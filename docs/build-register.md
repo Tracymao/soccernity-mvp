@@ -6290,3 +6290,7 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 ## 193. Updates 2026-11-28 (Admin Search page follows the premium design in code; no counter change)
 
 - Decision Log #621: the Admin Search page follows the Figma restyle (#968, #619). CSS values plus one class on "Try again"; no structure, copy or behaviour change. The shared admin search bar is unchanged (founder decision 2026-11-28: it stays white with a 1px border; the Search frames are to be put back to match in Figma). Report: `docs/admin-search-premium-code-report.md`.
+
+## 194. Updates 2026-11-28 (Figma: Search follow-up and admin Contest family restyle; no counter change)
+
+- Decision Log #622: the Search frames show the shipped admin search bar again (founder decision), and 17 admin Contest frames follow the shipped pages with the premium values; 1 frame archived (`6646:23984`). Figma and docs only. Report: `docs/figma-admin-contest-premium-report.md`.
