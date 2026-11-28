@@ -6307,3 +6307,7 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Stage 5, Video: hero, category chips, clip grid. Clips open in a new tab: the web CSP `frame-src` does not allow an embed host. Third-party thumbnails are not loaded (`safeImageUrl`), so they show the tinted block.
 - Not built because there is no data: clip duration, region status and locked clips, minute or team on clips, injury-time rows.
 - Figma corrections needed: Commentary (remove injury-time rows and the "added time" wording); Momentum (use the code's source note); Video (remove durations, locked cards and note, minute and team; use the provider's categories); all desktop frames (2022 sample data, "Close Window" link, old header and nav); Sports Page 1009:673 and 205:2 (News link, stories column, date picker and arrows, kickoff alert, Load more, mobile Leagues toggle, Top competitions grouping).
+
+## 196. Updates 2026-11-28 (Admin Contest pages follow the premium design in code; no counter change)
+
+- Decision Log #624, branch `sprint-6/admin-contest-premium-code`. `contest.css` values only; no markup, copy or behaviour change. Raw statuses still print in lower case ("active"), unlike the frames: needs a label in `StatusPill`. Report: `docs/admin-contest-premium-code-report.md`.
