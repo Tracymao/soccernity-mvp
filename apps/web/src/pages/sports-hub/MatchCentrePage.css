@@ -307,8 +307,6 @@
   color: var(--sn-brand-navy);
 }
 
-/* --- facts (summary / H2H) ------------------------------------------ */
-
 /* --- goals (summary) ------------------------------------------------- */
 
 /* --- statistics ------------------------------------------------------- */
@@ -589,48 +587,6 @@
   padding: 2px 8px;
   border-radius: 999px;
   flex-shrink: 0;
-}
-
-/* --- H2H previous meetings (reuses .sh-match visual shape) ---------- */
-
-.mc-match-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.mc-match-row {
-  display: grid;
-  grid-template-columns: 56px 1fr auto auto 1fr;
-  align-items: center;
-  gap: 10px;
-  padding: 12px;
-  background: var(--sn-background-surface);
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
-  font: 500 13px "Inter", sans-serif;
-  color: var(--sn-text-primary);
-  text-decoration: none;
-}
-
-.mc-match-row:hover {
-  border-color: var(--sn-brand-navy);
-}
-
-.mc-match-row__team:first-of-type {
-  text-align: left;
-}
-
-.mc-match-row__team:last-of-type {
-  text-align: right;
-}
-
-.mc-match-row__score {
-  font-weight: 700;
-  text-align: center;
 }
 
 /* --- standings ------------------------------------------------------- */
@@ -1182,28 +1138,8 @@
   color: var(--sn-text-primary);
 }
 
-/* Head-to-head record (also uses .mc-facts). */
 
-.mc-facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px 20px;
-  margin: 0;
-}
 
-.mc-facts dt {
-  font: 600 12px "Inter", sans-serif;
-  color: var(--sn-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  margin: 0;
-}
-
-.mc-facts dd {
-  font: 500 15px "Inter", sans-serif;
-  color: var(--sn-text-primary);
-  margin: 4px 0 0;
-}
 
 
 /* --- CH-H21: standings zone badges and legend (Figma 756:6433) ---- */

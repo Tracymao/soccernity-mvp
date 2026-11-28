@@ -5,6 +5,8 @@ import { RedisService } from '../redis/redis.service';
 // sports-data-budget.service.ts / RefreshTokenRedisClient in modules/auth/token/refresh-token.store.ts).
 export interface RefreshLockRedisClient {
   set(key: string, value: string, exMode: 'EX', ttlSeconds: number, nxMode: 'NX'): Promise<'OK' | null>;
+  set(key: string, value: string, exMode: 'EX', ttlSeconds: number): Promise<'OK' | null>;
+  get(key: string): Promise<string | null>;
 }
 
 // The core of this module's rate-limit-conscious caching strategy — see modules/sports/README.md's
@@ -36,5 +38,15 @@ export class SportsRefreshLock {
   async tryAcquire(key: string, ttlSeconds: number): Promise<boolean> {
     const result = await this.redis.set(key, '1', 'EX', ttlSeconds, 'NX');
     return result === 'OK';
+  }
+
+  // A short-lived JSON value for provider data that has no Postgres column of its own
+  // (a team's last five matches).
+  async readCached(key: string): Promise<string | null> {
+    return this.redis.get(key);
+  }
+
+  async writeCached(key: string, value: string, ttlSeconds: number): Promise<void> {
+    await this.redis.set(key, value, 'EX', ttlSeconds);
   }
 }

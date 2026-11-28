@@ -234,11 +234,17 @@ export interface PublicHeadToHeadAggregate {
   draws: number;
   homeTeamGoals: number;
   awayTeamGoals: number;
+  // Counted over the same scored meetings. "Home" and "away" are this match's two teams.
+  bothTeamsScored?: number;
+  cleanSheetsHome?: number;
+  cleanSheetsAway?: number;
 }
 
 export interface PublicHeadToHead {
   meetings: PublicMatchSummary[];
   aggregate: PublicHeadToHeadAggregate;
+  // Each team's last five matches; null when they could not be read.
+  recentForm?: { home: PublicMatchSummary[]; away: PublicMatchSummary[] } | null;
   updatedAt: string | null;
 }
 
@@ -1158,7 +1164,17 @@ export class SportsService {
     }
 
     const meetings = (row.h2h as unknown as RawMatch[] | null) ?? [];
-    const aggregate: PublicHeadToHeadAggregate = { played: 0, homeTeamWins: 0, awayTeamWins: 0, draws: 0, homeTeamGoals: 0, awayTeamGoals: 0 };
+    const aggregate = {
+      played: 0,
+      homeTeamWins: 0,
+      awayTeamWins: 0,
+      draws: 0,
+      homeTeamGoals: 0,
+      awayTeamGoals: 0,
+      bothTeamsScored: 0,
+      cleanSheetsHome: 0,
+      cleanSheetsAway: 0,
+    };
 
     for (const m of meetings) {
       const { home, away } = parseScore(m.state.score?.current);
@@ -1169,6 +1185,9 @@ export class SportsService {
       aggregate.played += 1;
       aggregate.homeTeamGoals += thisHomeTeamGoals;
       aggregate.awayTeamGoals += thisAwayTeamGoals;
+      if (thisHomeTeamGoals > 0 && thisAwayTeamGoals > 0) aggregate.bothTeamsScored += 1;
+      if (thisAwayTeamGoals === 0) aggregate.cleanSheetsHome += 1;
+      if (thisHomeTeamGoals === 0) aggregate.cleanSheetsAway += 1;
       if (thisHomeTeamGoals > thisAwayTeamGoals) aggregate.homeTeamWins += 1;
       else if (thisAwayTeamGoals > thisHomeTeamGoals) aggregate.awayTeamWins += 1;
       else aggregate.draws += 1;
@@ -1177,8 +1196,40 @@ export class SportsService {
     return {
       meetings: meetings.map((m) => this.rawMatchToSummary(m)),
       aggregate,
+      recentForm: await this.loadRecentForm(homeTeamId, awayTeamId),
       updatedAt: row.h2hUpdatedAt?.toISOString() ?? null,
     };
+  }
+
+  // Two provider calls at most, cached per team for the head-to-head TTL. Any failure (provider,
+  // budget, Redis) gives null: the head-to-head read never fails because of recent form.
+  private async loadRecentForm(
+    homeTeamId: string | null,
+    awayTeamId: string | null,
+  ): Promise<PublicHeadToHead['recentForm']> {
+    if (!homeTeamId || !awayTeamId) return null;
+    try {
+      const [home, away] = await Promise.all([this.lastFive(homeTeamId), this.lastFive(awayTeamId)]);
+      if (!home || !away) return null;
+      return {
+        home: home.map((m) => this.rawMatchToSummary(m)),
+        away: away.map((m) => this.rawMatchToSummary(m)),
+      };
+    } catch (err) {
+      this.logger.warn(`Recent form unavailable: ${err instanceof Error ? err.message : String(err)}`);
+      return null;
+    }
+  }
+
+  // null while another request holds the refresh lock and nothing is cached yet.
+  private async lastFive(teamId: string): Promise<RawMatch[] | null> {
+    const key = `sports:lastfive:team:${teamId}`;
+    const cached = await this.refreshLock.readCached(key);
+    if (cached) return JSON.parse(cached) as RawMatch[];
+    if (!(await this.refreshLock.tryAcquire(`${key}:refresh`, this.h2hTtl))) return null;
+    const rows = await this.client.getLastFiveGames(teamId);
+    await this.refreshLock.writeCached(key, JSON.stringify(rows), this.h2hTtl);
+    return rows;
   }
 
   private rawMatchToSummary(raw: RawMatch): PublicMatchSummary {

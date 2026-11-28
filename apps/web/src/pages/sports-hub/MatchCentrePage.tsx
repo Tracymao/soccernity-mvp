@@ -70,6 +70,7 @@ import {
   type StandingsZone,
   type TopScorers,
   type Highlights,
+  type TeamRef,
 } from "../../api/sports";
 import { useAccessToken } from "../../lib/AuthContext";
 import FieldAvailabilityGate from "./FieldAvailabilityGate";
@@ -78,10 +79,12 @@ import { KickoffAlertButton, KickoffAlertError, useKickoffAlert } from "./Kickof
 import SummaryTimeline from "./SummaryTimeline";
 import TeamStatRows from "./TeamStatRows";
 import PlayerStatsTable from "./PlayerStatsTable";
+import HeadToHeadSections from "./HeadToHeadSections";
 import { LineupPitch, PairedRows, canDrawPitch, coachRows } from "./LineupPitch";
 import LoadingState from "../../components/loading/LoadingState";
 import "./SportsHubPage.css";
 import "./MatchCentrePage.css";
+import "./MatchCentreTabs.css";
 
 type Level1Tab = "match" | "h2h" | "standings" | "video";
 type MatchSubTab = "summary" | "stats" | "lineups" | "momentum" | "commentary";
@@ -571,7 +574,12 @@ function CommentaryTab({ events, onRetry }: { events: Loadable<MatchEvents>; onR
 
 // ---------- H2H (level 1 tab) ----------
 
-function HeadToHeadTab({ h2h, onRetry }: { h2h: Loadable<HeadToHead>; onRetry: () => void }) {
+function HeadToHeadTab({ h2h, homeTeam, awayTeam, onRetry }: {
+  h2h: Loadable<HeadToHead>;
+  homeTeam: TeamRef;
+  awayTeam: TeamRef;
+  onRetry: () => void;
+}) {
   if (h2h.status === "idle" || h2h.status === "loading") {
     return <LoadingState variant="section" className="mc-status" label="Loading head-to-head record…" />;
   }
@@ -584,54 +592,7 @@ function HeadToHeadTab({ h2h, onRetry }: { h2h: Loadable<HeadToHead>; onRetry: (
     );
   }
 
-  const { meetings, aggregate } = h2h.data;
-  if (aggregate.played === 0) {
-    return <StatusMessage>No previous meetings between these two teams yet.</StatusMessage>;
-  }
-
-  return (
-    <Section title="Head to head">
-      <dl className="mc-facts mc-facts--h2h">
-        <div>
-          <dt>Played</dt>
-          <dd>{aggregate.played}</dd>
-        </div>
-        <div>
-          <dt>Home team wins</dt>
-          <dd>{aggregate.homeTeamWins}</dd>
-        </div>
-        <div>
-          <dt>Draws</dt>
-          <dd>{aggregate.draws}</dd>
-        </div>
-        <div>
-          <dt>Away team wins</dt>
-          <dd>{aggregate.awayTeamWins}</dd>
-        </div>
-        <div>
-          <dt>Goals</dt>
-          <dd>
-            {aggregate.homeTeamGoals} - {aggregate.awayTeamGoals}
-          </dd>
-        </div>
-      </dl>
-
-      <h3 className="mc-subheading">Previous meetings</h3>
-      <ul className="mc-match-list">
-        {meetings.map((m) => (
-          <li key={m.id}>
-            <Link to={`/sports-hub/matches/${m.id}`} className="mc-match-row">
-              <span className={phaseClass(m.status)}>{phaseLabel(m)}</span>
-              <span className="mc-match-row__team">{m.homeTeam.name}</span>
-              <span className="mc-match-row__score">{m.homeScore ?? "-"}</span>
-              <span className="mc-match-row__score">{m.awayScore ?? "-"}</span>
-              <span className="mc-match-row__team">{m.awayTeam.name}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Section>
-  );
+  return <HeadToHeadSections data={h2h.data} homeTeam={homeTeam} awayTeam={awayTeam} />;
 }
 
 // ---------- Standings (level 1 tab) ----------
@@ -1040,7 +1001,9 @@ export default function MatchCentrePage() {
           <MomentumTab momentum={momentum} homeTeamName={match.homeTeam.name} awayTeamName={match.awayTeam.name} onRetry={retryMomentum} />
         )}
         {commentaryActive && <CommentaryTab events={events} onRetry={retryEvents} />}
-        {h2hActive && <HeadToHeadTab h2h={h2h} onRetry={retryH2h} />}
+        {h2hActive && (
+          <HeadToHeadTab h2h={h2h} homeTeam={match.homeTeam} awayTeam={match.awayTeam} onRetry={retryH2h} />
+        )}
         {standingsActive && (
           <>
             <StandingsTab standings={standings} homeTeamId={match.homeTeam.id} awayTeamId={match.awayTeam.id} onRetry={loadStandings} />

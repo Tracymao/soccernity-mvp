@@ -1,0 +1,261 @@
+/* Match Centre H2H, Momentum, Commentary and Video tabs (CH-H22; Figma 756:11,
+ * 6508:21059, 6508:21321, 760:11533). Radius, elevation, duration and easing come from
+ * the shared scale; the --mc-* values are declared in MatchCentrePage.css. The panel's
+ * own fade-and-rise is MatchCentrePage.css's `.mc-content > *` rule. */
+
+.mc-card {
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
+  box-shadow: var(--sn-elevation-1);
+}
+
+/* Home is navy and away is green everywhere on these tabs. */
+.mc-swatch {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.mc-swatch--home {
+  background: var(--sn-brand-navy);
+}
+
+.mc-swatch--away {
+  background: var(--sn-brand-green);
+}
+
+.mc-swatch--draw {
+  background: var(--sn-icon-inactive);
+}
+
+@keyframes mc-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* --- head to head --------------------------------------------------- */
+
+.mc-h2h {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.mc-h2h-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mc-h2h-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 56px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px;
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
+  box-shadow: var(--sn-elevation-1);
+  font: 500 13px "Inter", sans-serif;
+  color: var(--sn-text-primary);
+  text-decoration: none;
+  transition:
+    border-color var(--sn-duration-fast) var(--sn-ease-out),
+    transform var(--sn-duration-fast) var(--sn-ease-out);
+}
+
+.mc-h2h-row:hover {
+  border-color: var(--sn-brand-navy);
+}
+
+.mc-h2h-row:active {
+  transform: scale(0.99);
+}
+
+.mc-h2h-row__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font: 400 12px "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-h2h-row__team {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mc-h2h-row__team--home {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.mc-h2h-row__score {
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-h2h-crest {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.mc-h2h-crest--mono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sn-green-tint-12);
+  font: 700 11px "Inter", sans-serif;
+}
+
+.mc-h2h-result {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--sn-radius-sm);
+  font: 700 12px "Inter", sans-serif;
+}
+
+.mc-h2h-result--W {
+  background: var(--sn-brand-green);
+  color: var(--sn-text-on-green);
+}
+
+.mc-h2h-result--D {
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
+}
+
+.mc-h2h-result--L {
+  background: var(--mc-badge-red);
+  color: var(--sn-background-surface);
+}
+
+.mc-h2h-more {
+  align-self: center;
+  min-height: 36px;
+}
+
+.mc-h2h-record {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+}
+
+.mc-h2h-tally {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  text-align: center;
+}
+
+.mc-h2h-tally li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font: 400 12px "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.mc-h2h-tally strong {
+  font: 600 32px "Montserrat", sans-serif;
+  color: var(--sn-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-h2h-split {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  border-radius: var(--sn-radius-full);
+  overflow: hidden;
+  transform-origin: left center;
+  animation: mc-grow-x var(--sn-duration-slow) var(--sn-ease-out) backwards;
+}
+
+.mc-h2h-split__part {
+  flex-basis: 0;
+}
+
+.mc-h2h-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  text-align: center;
+}
+
+.mc-h2h-figures div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.mc-h2h-figures dt {
+  font: 400 12px "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+}
+
+.mc-h2h-figures dd {
+  margin: 0;
+  font: 600 18px "Montserrat", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 699px) {
+  .mc-h2h-row {
+    grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr) 24px;
+  }
+
+  .mc-h2h-row__meta {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .mc-h2h-more {
+    min-height: 44px;
+  }
+
+  .mc-h2h-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-h2h-split {
+    animation: none;
+  }
+
+  .mc-h2h-row {
+    transition: none;
+  }
+}
