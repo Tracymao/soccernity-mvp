@@ -3,8 +3,8 @@
 // No session gate to seed -- every SportsService route is public.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router";
 import SportsHubPage, { groupLeagues } from "./SportsHubPage";
 import { SportsApiError, type League, type MatchSummary, type MatchesPage } from "../api/sports";
 
@@ -14,7 +14,25 @@ vi.mock("../api/sports", async () => {
 });
 
 import { listLiveScores, listFixtures, listLeagues } from "../api/sports";
+import { listArticles, type ArticleSummary } from "../api/blog";
+import { addDays } from "./sports-hub/sportsDate";
+import { todayIso } from "./sports-hub/format";
 import { clearSession } from "../test/session";
+
+vi.mock("../api/blog", async () => {
+  const actual = await vi.importActual<typeof import("../api/blog")>("../api/blog");
+  return { ...actual, listArticles: vi.fn() };
+});
+
+const article = (n: number): ArticleSummary => ({
+  id: `a${n}`,
+  title: `Story ${n}`,
+  excerpt: "",
+  publishedAt: "2026-09-10T12:00:00.000Z",
+  category: { id: "c1", name: "News", slug: "news" },
+  author: "Desk",
+  coverImage: null,
+});
 
 function team(id: string, name: string) {
   return { id, name, logo: null };
@@ -47,6 +65,7 @@ beforeEach(() => {
   vi.mocked(listLiveScores).mockReset().mockResolvedValue(page([]));
   vi.mocked(listFixtures).mockReset().mockResolvedValue(page([]));
   vi.mocked(listLeagues).mockReset().mockResolvedValue([]);
+  vi.mocked(listArticles).mockReset().mockResolvedValue({ items: [], nextCursor: null });
 });
 
 const lg = (id: string, name: string, rank: number | null, country: string | null = null): League => ({
@@ -193,14 +212,97 @@ describe("SportsHubPage", () => {
     expect(screen.getByText("Liverpool")).not.toBeNull();
   });
 
-  it("shows the illustrative caption is gone -- Recent Stories is unlabelled sample content, no vendor disclosure line", async () => {
-    vi.mocked(listLiveScores).mockResolvedValueOnce(page([]));
+  it("shows the latest three Blog articles as links", async () => {
+    vi.mocked(listArticles).mockResolvedValue({ items: [1, 2, 3, 4].map(article), nextCursor: null });
 
     renderPage();
-    await screen.findByText(/no live matches right now/i);
 
-    expect(screen.queryByText(/has not yet selected a sports-data vendor/i)).toBeNull();
+    const first = await screen.findByRole("link", { name: /Story 1/ });
+    expect(first.getAttribute("href")).toBe("/blog/a1");
     expect(screen.getByText("Most Recent Stories")).not.toBeNull();
+    expect(screen.queryByText("Story 4")).toBeNull();
+  });
+
+  it.each([
+    ["there are no articles", () => vi.mocked(listArticles).mockResolvedValue({ items: [], nextCursor: null })],
+    ["the read fails", () => vi.mocked(listArticles).mockRejectedValue(new Error("boom"))],
+  ])("leaves the stories column out when %s", async (_label, arrange) => {
+    arrange();
+
+    renderPage();
+
+    await waitFor(() => expect(screen.queryByText("Most Recent Stories")).toBeNull());
+  });
+
+  it("links News to the Blog", () => {
+    renderPage();
+    expect(screen.getByRole("link", { name: "News" }).getAttribute("href")).toBe("/blog");
+  });
+});
+
+describe("SportsHubPage date in the URL", () => {
+  const renderAt = (url: string) =>
+    render(
+      <MemoryRouter initialEntries={[url]}>
+        <SportsHubPage />
+        <Where />
+      </MemoryRouter>,
+    );
+
+  function Where() {
+    return <output data-testid="search">{useLocation().search}</output>;
+  }
+  const search = () => screen.getByTestId("search").textContent;
+
+  it("loads the day named in ?date=", async () => {
+    const day = addDays(todayIso(), -3);
+
+    renderAt(`/sports-hub?date=${day}`);
+
+    expect(await screen.findByText("No matches on this date.")).not.toBeNull();
+    expect(listFixtures).toHaveBeenCalledWith(day, undefined);
+    expect(listLiveScores).not.toHaveBeenCalled();
+  });
+
+  it.each(["nonsense", "2000-01-01"])("drops the unusable value %s and stays on Live", async (value) => {
+    renderAt(`/sports-hub?date=${value}`);
+
+    await screen.findByText(/no live matches right now/i);
+    expect(search()).toBe("");
+    expect(listFixtures).not.toHaveBeenCalled();
+  });
+
+  it("steps days with the arrows, writing the URL, and Today and Live clear it", async () => {
+    renderAt("/sports-hub");
+
+    fireEvent.click(screen.getByRole("button", { name: "Next day" }));
+    expect(search()).toBe(`?date=${addDays(todayIso(), 1)}`);
+    expect(await screen.findByText("No matches scheduled for this date.")).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    expect(search()).toBe("");
+    expect(await screen.findByText("No matches today.")).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Live" }));
+    expect(await screen.findByText(/no live matches right now/i)).not.toBeNull();
+  });
+
+  it("disables the arrow at the end of the range", () => {
+    renderAt(`/sports-hub?date=${addDays(todayIso(), 14)}`);
+    expect((screen.getByRole("button", { name: "Next day" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("ignores an older answer that arrives after a newer one", async () => {
+    let finishLive: (value: MatchesPage) => void = () => {};
+    vi.mocked(listLiveScores).mockReturnValueOnce(new Promise((resolve) => (finishLive = resolve)));
+    vi.mocked(listFixtures).mockResolvedValue(page([]));
+
+    renderAt("/sports-hub");
+    fireEvent.click(screen.getByRole("button", { name: "Previous day" }));
+    await screen.findByText("No matches on this date.");
+    await act(async () => finishLive(page([match()])));
+
+    expect(screen.queryByText("Liverpool")).toBeNull();
   });
 });
 
