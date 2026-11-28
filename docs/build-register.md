@@ -6311,3 +6311,9 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 ## 196. Updates 2026-11-28 (Admin Contest pages follow the premium design in code; no counter change)
 
 - Decision Log #624, branch `sprint-6/admin-contest-premium-code`. `contest.css` values only; no markup, copy or behaviour change. Raw statuses still print in lower case ("active"), unlike the frames: needs a label in `StatusPill`. Report: `docs/admin-contest-premium-code-report.md`.
+
+## 197. Updates 2026-11-28 (Figma: admin Create Article family premium restyle; no counter change)
+
+- Decision Log #625, branch `figma-admin-create-article-premium`. Figma and docs only. Report: `docs/figma-admin-create-article-premium-report.md`.
+- 8 Create New Post frames (G4-1 to G4-8) rebuilt from code; none archived. The Notes sticky was checked, not edited.
+- Open: the code PR for the form and picker CSS; the back link position (code has it above the header, frames below); the Articles list family (`123:56`, and the old `124:313`).
