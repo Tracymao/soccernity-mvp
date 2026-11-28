@@ -557,7 +557,7 @@ export default function SearchPage() {
           <div className="se-body">
             <Banner title="Couldn’t run the search" body="Check the connection and try again." tone="error" />
             <div>
-              <button type="button" className="se-btn" onClick={rerun}>
+              <button type="button" className="se-btn se-btn--retry" onClick={rerun}>
                 Try again
               </button>
             </div>
