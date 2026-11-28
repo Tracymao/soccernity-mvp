@@ -25,7 +25,7 @@ describe("Footer", () => {
     const footer = screen.getByRole("contentinfo");
     expect(within(footer).getByText("Soccernity")).toBeTruthy();
 
-    for (const label of ["facebook", "twitter", "Tik Tok", "YouTube"]) {
+    for (const label of ["facebook", "X", "Tik Tok", "YouTube"]) {
       expect(within(footer).getByText(label)).toBeTruthy();
     }
     // "Privacy Settings" removed to match Decision Log #222 (sprint-2/privacy-settings-to-code).
@@ -54,7 +54,7 @@ describe("Footer", () => {
     const footer = screen.getByRole("contentinfo");
     const expected: Record<string, string> = {
       facebook: "https://www.facebook.com/soccernity",
-      twitter: "https://x.com/soccernity",
+      X: "https://x.com/soccernity",
       "Tik Tok": "https://www.tiktok.com/@soccernity",
       YouTube: "https://www.youtube.com/@soccernity",
     };
