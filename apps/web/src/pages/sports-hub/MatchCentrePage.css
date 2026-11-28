@@ -22,6 +22,8 @@
   /* Figma's gold header-card border (frame 632:943), sampled from the frame.
      The palette has no gold: founder-directed for this one border only. */
   --mc-gold-border: #e8c56b;
+  /* The yellow-card glyph (Figma 6508:21321). */
+  --mc-gold: #dba111;
   /* Derived from tokens so white badge text reaches 4.5:1 (4.1:1 on the plain alert red). */
   --mc-badge-red: color-mix(in srgb, var(--sn-semantic-alert) 85%, var(--sn-brand-navy));
 
@@ -449,93 +451,6 @@
 .mc-subs-list__side {
   color: var(--sn-text-secondary);
   min-width: 90px;
-}
-
-/* --- momentum ------------------------------------------------------- */
-
-.mc-momentum-legend {
-  display: flex;
-  gap: 16px;
-  font: 500 13px "Inter", sans-serif;
-  color: var(--sn-text-primary);
-}
-
-.mc-momentum-legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.mc-momentum-legend__swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  display: inline-block;
-}
-
-.mc-momentum-legend__swatch--home {
-  background: var(--sn-brand-navy);
-}
-
-.mc-momentum-legend__swatch--away {
-  background: var(--sn-brand-green);
-}
-
-.mc-momentum-chart {
-  display: flex;
-  align-items: stretch;
-  height: 160px;
-  overflow-x: auto;
-  gap: 1px;
-  background: var(--sn-background-page);
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
-  padding: 4px;
-}
-
-.mc-momentum-chart__col {
-  flex: 0 0 4px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.mc-momentum-chart__home {
-  background: var(--sn-brand-navy);
-  align-self: flex-end;
-  width: 100%;
-}
-
-.mc-momentum-chart__away {
-  background: var(--sn-brand-green);
-  width: 100%;
-}
-
-.mc-momentum-chart__baseline {
-  height: 1px;
-  background: var(--sn-icon-inactive);
-  flex-shrink: 0;
-}
-
-.mc-momentum-markers {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.mc-momentum-markers li {
-  display: flex;
-  gap: 10px;
-  font: 400 12px "Inter", sans-serif;
-  color: var(--sn-text-primary);
-}
-
-.mc-momentum-markers__minute {
-  font-weight: 700;
-  min-width: 32px;
 }
 
 /* --- commentary ------------------------------------------------------- */

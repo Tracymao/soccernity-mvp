@@ -80,6 +80,7 @@ import SummaryTimeline from "./SummaryTimeline";
 import TeamStatRows from "./TeamStatRows";
 import PlayerStatsTable from "./PlayerStatsTable";
 import HeadToHeadSections from "./HeadToHeadSections";
+import MomentumChart from "./MomentumChart";
 import { LineupPitch, PairedRows, canDrawPitch, coachRows } from "./LineupPitch";
 import LoadingState from "../../components/loading/LoadingState";
 import "./SportsHubPage.css";
@@ -490,43 +491,11 @@ function MomentumTab({ momentum, homeTeamName, awayTeamName, onRetry }: {
     );
   }
 
-  const { bars, markers } = momentum.data;
-  if (bars.length === 0) {
+  if (momentum.data.bars.length === 0) {
     return <StatusMessage>Not enough match event data yet to chart momentum.</StatusMessage>;
   }
 
-  const maxAbs = bars.reduce((max, b) => Math.max(max, Math.abs(b.home), Math.abs(b.away)), 1);
-
-  return (
-    <Section title="Match momentum">
-      <div className="mc-momentum-legend">
-        <span><span className="mc-momentum-legend__swatch mc-momentum-legend__swatch--home" /> {homeTeamName}</span>
-        <span><span className="mc-momentum-legend__swatch mc-momentum-legend__swatch--away" /> {awayTeamName}</span>
-      </div>
-      <div className="mc-momentum-chart" role="img" aria-label="Match momentum chart">
-        {bars.map((bar) => (
-          <div className="mc-momentum-chart__col" key={bar.minute}>
-            <div className="mc-momentum-chart__home" style={{ height: `${(Math.max(bar.home, 0) / maxAbs) * 100}%` }} />
-            <div className="mc-momentum-chart__baseline" />
-            <div className="mc-momentum-chart__away" style={{ height: `${(Math.max(-bar.away, 0) / maxAbs) * 100}%` }} />
-          </div>
-        ))}
-      </div>
-      {markers.length > 0 && (
-        <ul className="mc-momentum-markers">
-          {markers.map((m, i) => (
-            <li key={i}>
-              <span className="mc-momentum-markers__minute">{m.minute}&rsquo;</span>
-              <span>{m.label}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <StatusMessage>
-        Momentum is a derived estimate based on goals and cards, not a measure of shots or possession.
-      </StatusMessage>
-    </Section>
-  );
+  return <MomentumChart data={momentum.data} homeTeamName={homeTeamName} awayTeamName={awayTeamName} />;
 }
 
 // ---------- Commentary (sub tab) ----------
