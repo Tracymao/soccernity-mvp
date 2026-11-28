@@ -188,7 +188,7 @@
 
 .sh-match {
   display: grid;
-  grid-template-columns: 56px 24px 1fr auto auto 1fr 24px;
+  grid-template-columns: 56px 24px minmax(0, 1fr) auto auto minmax(0, 1fr) 24px;
   align-items: center;
   gap: 12px;
   padding: 16px;
@@ -219,6 +219,12 @@
   top: 50%;
   right: 16px;
   transform: translateY(-50%);
+}
+
+/* Breaks inside a word only when the word cannot fit on a line of its own. */
+.sh-match__team {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .sh-match__crest {
@@ -423,13 +429,6 @@ a.sh-story:hover {
   pointer-events: none;
 }
 
-.sh-section-title__date {
-  margin-left: 8px;
-  font: 400 14px "Inter", sans-serif;
-  color: var(--sn-text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
 /* --- CH-H22: finish ----------------------------------------------------- */
 
 .sh-sidebar,
@@ -508,6 +507,31 @@ a.sh-story:active {
   animation: sh-fade var(--sn-duration-base) var(--sn-ease-out) backwards;
 }
 
+/* Between the phone layout and full width the side columns give the match list more room. */
+@media (min-width: 961px) and (max-width: 1160px) {
+  .sh-page {
+    grid-template-columns: 200px minmax(0, 1fr) 200px;
+    gap: 16px;
+  }
+
+  .sh-page--no-stories {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+
+  .sh-sidebar,
+  .sh-stories {
+    padding: 12px;
+  }
+
+  .sh-story {
+    flex-direction: column;
+  }
+
+  .sh-story__thumb {
+    width: 100%;
+  }
+}
+
 @media (max-width: 960px) {
   .sh-page,
   .sh-page--no-stories {
@@ -574,7 +598,7 @@ a.sh-story:active {
   }
 
   .sh-match {
-    grid-template-columns: 48px 20px 1fr auto auto 1fr 20px;
+    grid-template-columns: 48px 20px minmax(0, 1fr) auto auto minmax(0, 1fr) 20px;
     font-size: 13px;
   }
 }

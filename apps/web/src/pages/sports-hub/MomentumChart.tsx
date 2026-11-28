@@ -97,7 +97,10 @@ export default function MomentumChart({ data, homeTeamName, awayTeamName }: Mome
           const spell = bestSpell(bars, markers, side);
           return (
             <div key={side} className="mc-card mc-mo-stat">
-              <h4>{names[side]}&rsquo;s best spell</h4>
+              <h4>
+                {names[side]}
+                {names[side].endsWith("s") ? "’" : "’s"} best spell
+              </h4>
               {spell ? (
                 <>
                   <strong>

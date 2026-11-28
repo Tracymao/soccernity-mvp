@@ -870,6 +870,7 @@ export default function MatchCentrePage() {
           {match.competition}
           {match.league.round ? ` · ${match.league.round}` : ""}
         </p>
+        <p className="mc-header__kickoff">{formatKickoffFull(match.kickoffTime)}</p>
         <div className="mc-header__row">
           <div className="mc-header__team">
             <TeamCrest name={match.homeTeam.name} logo={match.homeTeam.logo} size={48} />

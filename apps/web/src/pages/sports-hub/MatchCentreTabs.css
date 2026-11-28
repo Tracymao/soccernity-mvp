@@ -230,8 +230,33 @@
 }
 
 @media (max-width: 699px) {
+  /* The two teams stack, so a long name is not broken mid-word. */
   .mc-h2h-row {
-    grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr) 24px;
+    grid-template-columns: minmax(0, 1fr) 48px 24px;
+  }
+
+  .mc-h2h-row__team {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .mc-h2h-row__team--home {
+    grid-row: 2;
+    flex-direction: row-reverse;
+    text-align: left;
+  }
+
+  .mc-h2h-row__score,
+  .mc-h2h-row > :last-child {
+    grid-row: 2 / span 2;
+  }
+
+  .mc-h2h-row__score {
+    grid-column: 2;
+  }
+
+  .mc-h2h-row > :last-child {
+    grid-column: 3;
   }
 
   .mc-h2h-row__meta {

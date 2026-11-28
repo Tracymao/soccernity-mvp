@@ -74,6 +74,13 @@
   align-items: center;
 }
 
+.mc-header__kickoff {
+  margin: 0;
+  font: 400 12px "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
 .mc-header__competition {
   font: 600 12px "Inter", sans-serif;
   color: var(--sn-text-secondary);

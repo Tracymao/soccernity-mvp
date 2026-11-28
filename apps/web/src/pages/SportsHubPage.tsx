@@ -58,10 +58,9 @@ import {
 } from "../api/sports";
 import { useAccessToken } from "../lib/AuthContext";
 import { listArticles } from "../api/blog";
-import { formatDate } from "../lib/formatDate";
 import DateControls from "./sports-hub/DateControls";
 import RecentStories, { STORY_COUNT, type StoriesState } from "./sports-hub/RecentStories";
-import { isSelectableDate, noonOf } from "./sports-hub/sportsDate";
+import { isSelectableDate } from "./sports-hub/sportsDate";
 import { matchHasStarted, monogramFor, phaseClass, phaseLabel, todayIso } from "./sports-hub/format";
 import { KickoffAlertButton, KickoffAlertError, useKickoffAlert } from "./sports-hub/KickoffAlertButton";
 import "./sports-hub/SportsHubPage.css";
@@ -387,12 +386,7 @@ export default function SportsHubPage() {
           <DateControls date={date} today={today} active={viewMode === "date"} onChoose={showDay} />
         </div>
 
-        <p className="sh-section-title">
-          {selectedLeagueName ?? "All matches"}
-          {viewMode === "date" && date !== today && (
-            <span className="sh-section-title__date">{formatDate(noonOf(date))}</span>
-          )}
-        </p>
+        <p className="sh-section-title">{selectedLeagueName ?? "All matches"}</p>
 
         {loadState === "loading" && (
           <SkeletonList shape="rows" label="Loading matches…" />
