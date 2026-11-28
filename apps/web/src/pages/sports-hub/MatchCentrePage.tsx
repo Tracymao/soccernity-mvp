@@ -82,6 +82,7 @@ import PlayerStatsTable from "./PlayerStatsTable";
 import HeadToHeadSections from "./HeadToHeadSections";
 import MomentumChart from "./MomentumChart";
 import CommentaryFeed from "./CommentaryFeed";
+import VideoClips from "./VideoClips";
 import { LineupPitch, PairedRows, canDrawPitch, coachRows } from "./LineupPitch";
 import LoadingState from "../../components/loading/LoadingState";
 import "./SportsHubPage.css";
@@ -722,28 +723,7 @@ function VideoTab({ highlights, onRetry }: { highlights: Loadable<Highlights>; o
     return <StatusMessage>No video clips for this match yet.</StatusMessage>;
   }
 
-  return (
-    <Section title="Video">
-      <ul className="mc-video-grid">
-        {items.map((h) => (
-          <li key={h.id} className="mc-video-card">
-            <a href={h.embedUrl ?? h.url} target="_blank" rel="noreferrer" className="mc-video-card__thumb">
-              {safeImageUrl(h.thumbnailUrl) ? (
-                <img src={safeImageUrl(h.thumbnailUrl) as string} alt="" />
-              ) : (
-                <span className="mc-video-card__placeholder" aria-hidden="true">▶</span>
-              )}
-            </a>
-            <p className="mc-video-card__title">{h.title}</p>
-            <p className="mc-video-card__meta">
-              {h.type}
-              {h.source ? ` · ${h.source}` : ""}
-            </p>
-          </li>
-        ))}
-      </ul>
-    </Section>
-  );
+  return <VideoClips items={items} />;
 }
 
 // ---------- Page ----------
