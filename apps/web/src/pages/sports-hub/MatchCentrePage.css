@@ -453,57 +453,6 @@
   min-width: 90px;
 }
 
-/* --- commentary ------------------------------------------------------- */
-
-.mc-commentary__disclosure {
-  font: 400 12px/1.5 "Inter", sans-serif;
-  color: var(--sn-text-secondary);
-  margin: 0;
-  padding: 10px 12px;
-  background: var(--sn-green-tint-12);
-  border-radius: 8px;
-}
-
-.mc-commentary-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.mc-commentary-list li {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-  font: 400 13px "Inter", sans-serif;
-  color: var(--sn-text-primary);
-  border-top: 1px solid var(--sn-icon-inactive);
-  padding-top: 10px;
-}
-
-.mc-commentary-list li:first-child {
-  border-top: none;
-  padding-top: 0;
-}
-
-.mc-commentary-list__minute {
-  font-weight: 700;
-  min-width: 40px;
-}
-
-.mc-commentary-list__badge {
-  font: 600 11px "Inter", sans-serif;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--sn-brand-navy);
-  background: var(--sn-green-tint-12);
-  padding: 2px 8px;
-  border-radius: 999px;
-  flex-shrink: 0;
-}
-
 /* --- standings ------------------------------------------------------- */
 
 .mc-standings-group {

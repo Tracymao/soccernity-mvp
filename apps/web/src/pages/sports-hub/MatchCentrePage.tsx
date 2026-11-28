@@ -81,6 +81,7 @@ import TeamStatRows from "./TeamStatRows";
 import PlayerStatsTable from "./PlayerStatsTable";
 import HeadToHeadSections from "./HeadToHeadSections";
 import MomentumChart from "./MomentumChart";
+import CommentaryFeed from "./CommentaryFeed";
 import { LineupPitch, PairedRows, canDrawPitch, coachRows } from "./LineupPitch";
 import LoadingState from "../../components/loading/LoadingState";
 import "./SportsHubPage.css";
@@ -500,7 +501,11 @@ function MomentumTab({ momentum, homeTeamName, awayTeamName, onRetry }: {
 
 // ---------- Commentary (sub tab) ----------
 
-function CommentaryTab({ events, onRetry }: { events: Loadable<MatchEvents>; onRetry: () => void }) {
+function CommentaryTab({ events, match, onRetry }: {
+  events: Loadable<MatchEvents>;
+  match: MatchSummary;
+  onRetry: () => void;
+}) {
   if (events.status === "idle" || events.status === "loading") {
     return <LoadingState variant="section" className="mc-status" label="Loading match events…" />;
   }
@@ -513,32 +518,7 @@ function CommentaryTab({ events, onRetry }: { events: Loadable<MatchEvents>; onR
     );
   }
 
-  const items = events.data.items;
-  return (
-    <Section title="Live commentary">
-      <p className="mc-commentary__disclosure">
-        This is an automated match-event feed, not written commentary. Every entry is generated directly
-        from timestamped match data. There is no commentator and no editorial narration.
-      </p>
-      {items.length === 0 ? (
-        <StatusMessage>No match events yet.</StatusMessage>
-      ) : (
-        <ul className="mc-commentary-list">
-          {items.map((e, i) => (
-            <li key={i}>
-              <span className="mc-commentary-list__minute">{e.displayMinute}</span>
-              <span className="mc-commentary-list__badge">{e.type}</span>
-              <span className="mc-commentary-list__body">
-                {e.player ?? ""}
-                {e.assist ? ` (assist: ${e.assist})` : ""}
-                {e.detail ? `: ${e.detail}` : ""}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Section>
-  );
+  return <CommentaryFeed items={events.data.items} match={match} />;
 }
 
 // ---------- H2H (level 1 tab) ----------
@@ -969,7 +949,7 @@ export default function MatchCentrePage() {
         {momentumActive && (
           <MomentumTab momentum={momentum} homeTeamName={match.homeTeam.name} awayTeamName={match.awayTeam.name} onRetry={retryMomentum} />
         )}
-        {commentaryActive && <CommentaryTab events={events} onRetry={retryEvents} />}
+        {commentaryActive && <CommentaryTab events={events} match={match} onRetry={retryEvents} />}
         {h2hActive && (
           <HeadToHeadTab h2h={h2h} homeTeam={match.homeTeam} awayTeam={match.awayTeam} onRetry={retryH2h} />
         )}
