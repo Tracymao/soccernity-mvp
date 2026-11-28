@@ -1,37 +1,38 @@
-/* Admin search results (Figma frames 6927:35930 .. 6928:37621). Light mode; every colour is a --sn-* token.
- * Radius 10 cards, Inter 13 px cells, 12 px uppercase table headers, as the other admin lists. */
+/* Admin search results (Figma frames 6927:35930 .. 6928:37621, premium restyle #968). Light mode; every colour is
+ * a --sn-* token. Radius 12 cards, Inter 14/22 cells, 12 px sentence-case table headers. Every se-* class is used
+ * by this page only. The search bar is the shared AdminSearchBar and is not styled here. */
 
 .se-page {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  max-width: 1100px;
+  gap: 20px;
+  max-width: 1098px;
 }
 
 .se-body {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
 }
 
 .se-intro {
   background-color: var(--sn-background-surface);
-  border-radius: 10px;
-  padding: 14px 20px;
+  border-radius: var(--sn-radius-lg);
+  padding: 20px;
 }
 
 .se-intro__title {
   margin: 0;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
   line-height: 24px;
   color: var(--sn-text-primary);
 }
 
 .se-intro__body {
-  margin: 2px 0 0;
-  font-size: 12px;
-  line-height: 16px;
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 22px;
   color: var(--sn-text-secondary);
 }
 
@@ -52,6 +53,7 @@
 .se-summary__count {
   margin: 0;
   font-size: 13px;
+  line-height: 20px;
   color: var(--sn-text-secondary);
 }
 
@@ -71,7 +73,7 @@
 
 .se-group__title {
   margin: 0;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
   line-height: 24px;
   color: var(--sn-text-primary);
@@ -79,12 +81,13 @@
 
 .se-group__note {
   font-size: 12px;
+  line-height: 16px;
   color: var(--sn-text-secondary);
 }
 
 .se-card {
   background-color: var(--sn-background-surface);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   overflow: hidden;
 }
 
@@ -93,23 +96,23 @@
   align-items: center;
   gap: 12px;
   padding: 10px 20px;
-  min-height: 54px;
+  min-height: 52px;
   box-sizing: border-box;
   border-top: 1px solid var(--sn-icon-inactive);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 22px;
   color: var(--sn-text-primary);
 }
 
 .se-row--head {
-  min-height: 43px;
-  padding-top: 14px;
-  padding-bottom: 14px;
+  min-height: 40px;
+  padding-top: 12px;
+  padding-bottom: 12px;
   border-top: none;
   background-color: var(--sn-green-tint-12);
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  line-height: 16px;
   color: var(--sn-text-secondary);
 }
 
@@ -178,11 +181,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px;
-  border-radius: 999px;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border-radius: var(--sn-radius-full);
   font-size: 12px;
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 16px;
   color: var(--sn-text-primary);
   background-color: var(--sn-icon-inactive);
   white-space: nowrap;
@@ -215,16 +220,27 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 16px;
-  border-radius: 6px;
+  height: 32px;
+  box-sizing: border-box;
+  padding: 5px 12px;
+  border-radius: var(--sn-radius-md);
   border: 1px solid var(--sn-brand-navy);
   background-color: var(--sn-background-surface);
   color: var(--sn-text-primary);
   font: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 20px;
   cursor: pointer;
   text-decoration: none;
+}
+
+/* "Try again" under the load error. */
+.se-btn--retry {
+  height: 40px;
+  padding: 8px 20px;
+  font-size: 14px;
+  line-height: 22px;
 }
 
 .se-btn:focus-visible {
@@ -238,12 +254,8 @@
   display: flex;
   align-items: stretch;
   gap: 12px;
-  padding: 14px 16px;
-  border-radius: 10px;
-  background-color: var(--sn-icon-inactive);
-}
-
-.se-banner--error {
+  padding: 12px 14px;
+  border-radius: var(--sn-radius-sm);
   background-color: var(--sn-green-tint-12);
 }
 
@@ -260,13 +272,13 @@
 .se-banner__text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
 }
 
 .se-banner__title {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 20px;
   color: var(--sn-text-primary);
@@ -275,6 +287,7 @@
 .se-banner__body {
   margin: 0;
   font-size: 13px;
+  line-height: 20px;
   color: var(--sn-text-primary);
 }
 
