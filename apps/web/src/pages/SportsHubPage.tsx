@@ -39,11 +39,15 @@
 // the collapsed class takes effect inside the media query in SportsHubPage.css, so the desktop
 // sidebar is never hidden, whatever the flag says.
 //
-// "Most Recent Stories" stays illustrative sample content -- no
-// news/story endpoint exists (see ./sports-hub/sportsHubData.ts).
+// "Most Recent Stories" is the latest three Blog articles (./sports-hub/RecentStories.tsx);
+// the column is left out when there are none or the read fails.
+//
+// The chosen day lives in the URL as ?date=YYYY-MM-DD, so Back and a shared link work.
+// Today carries no parameter (the history entry's state says the date view is showing).
+// The picker reaches 14 days either side of today (./sports-hub/sportsDate.ts).
 import { safeImageUrl } from "../lib/safeImageUrl";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import {
   listLiveScores,
   listFixtures,
@@ -53,13 +57,16 @@ import {
   type MatchListItem,
 } from "../api/sports";
 import { useAccessToken } from "../lib/AuthContext";
-import { RECENT_STORIES } from "./sports-hub/sportsHubData";
+import { listArticles } from "../api/blog";
+import DateControls from "./sports-hub/DateControls";
+import RecentStories, { STORY_COUNT, type StoriesState } from "./sports-hub/RecentStories";
+import { isSelectableDate } from "./sports-hub/sportsDate";
 import { matchHasStarted, monogramFor, phaseClass, phaseLabel, todayIso } from "./sports-hub/format";
 import { KickoffAlertButton, KickoffAlertError, useKickoffAlert } from "./sports-hub/KickoffAlertButton";
 import "./sports-hub/SportsHubPage.css";
 import { SkeletonList } from "../components/loading/Skeleton";
 
-type ViewMode = "live" | "today";
+type ViewMode = "live" | "date";
 type LoadState = "loading" | "loaded" | "error";
 
 function TeamCrest({ name, logo }: { name: string; logo: string | null }) {
@@ -134,7 +141,54 @@ export function groupLeagues(items: League[]): { label: string; leagues: League[
 
 export default function SportsHubPage() {
   const signedIn = useAccessToken() !== null;
-  const [viewMode, setViewMode] = useState<ViewMode>("live");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const today = todayIso();
+  const rawDate = searchParams.get("date");
+  const urlDate = rawDate !== null && rawDate !== today && isSelectableDate(rawDate, today) ? rawDate : null;
+  const date = urlDate ?? today;
+  const todayView = rawDate === today || (location.state as { view?: string } | null)?.view === "date";
+  const viewMode: ViewMode = urlDate !== null || todayView ? "date" : "live";
+
+  // Writes the day to the URL; null is the Live view. Today never carries a parameter.
+  const showDay = useCallback(
+    (day: string | null, replace = false) => {
+      setSearchParams(
+        (params) => {
+          if (day === null || day === today) params.delete("date");
+          else params.set("date", day);
+          return params;
+        },
+        { replace, state: day === null ? null : { view: "date" } },
+      );
+    },
+    [setSearchParams, today],
+  );
+
+  // An invalid or out-of-range value is dropped; ?date=<today> is tidied to no parameter.
+  useEffect(() => {
+    if (rawDate === null || urlDate !== null) return;
+    showDay(rawDate === today ? today : null, true);
+  }, [rawDate, urlDate, today, showDay]);
+
+  const [stories, setStories] = useState<StoriesState>({ status: "loading" });
+  useEffect(() => {
+    let active = true;
+    listArticles()
+      .then((page) => {
+        if (active) setStories({ status: "ready", items: page.items.slice(0, STORY_COUNT) });
+      })
+      .catch(() => {
+        if (active) setStories({ status: "error" });
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const showStories = stories.status === "loading" || (stories.status === "ready" && stories.items.length > 0);
+
+  // Only the newest list request may write: a slower, older answer is ignored.
+  const requestRef = useRef(0);
   const [leagueFilter, setLeagueFilter] = useState<string | null>(null);
   const [leagueSearch, setLeagueSearch] = useState("");
   const [leaguesOpen, setLeaguesOpen] = useState(false);
@@ -163,42 +217,49 @@ export default function SportsHubPage() {
     };
   }, []);
 
-  const load = useCallback(async (mode: ViewMode, league: string | null) => {
+  const load = useCallback(async (mode: ViewMode, league: string | null, day: string) => {
+    const request = ++requestRef.current;
     setLoadState("loading");
+    setLoadingMore(false);
+    setLoadMoreError(null);
     try {
       const page =
         mode === "live"
           ? await listLiveScores(league ? { league } : undefined)
-          : await listFixtures(todayIso(), league ? { league } : undefined);
+          : await listFixtures(day, league ? { league } : undefined);
+      if (request !== requestRef.current) return;
       setMatches(page.items);
       setCursor(page.nextCursor);
       setLoadState("loaded");
     } catch {
-      setLoadState("error");
+      if (request === requestRef.current) setLoadState("error");
     }
   }, []);
 
   // `signedIn` is a dependency on purpose: the three reads only fill in each match's `kickoffAlert`
   // for a request that carries the access token, so signing in or out re-reads the list.
   useEffect(() => {
-    load(viewMode, leagueFilter);
-  }, [load, viewMode, leagueFilter, signedIn]);
+    load(viewMode, leagueFilter, date);
+  }, [load, viewMode, leagueFilter, date, signedIn]);
 
   async function loadMore() {
     if (!cursor || loadingMore) return;
+    const request = requestRef.current;
     setLoadingMore(true);
     setLoadMoreError(null);
     try {
       const page =
         viewMode === "live"
           ? await listLiveScores({ ...(leagueFilter ? { league: leagueFilter } : {}), cursor })
-          : await listFixtures(todayIso(), { ...(leagueFilter ? { league: leagueFilter } : {}), cursor });
+          : await listFixtures(date, { ...(leagueFilter ? { league: leagueFilter } : {}), cursor });
+      if (request !== requestRef.current) return;
       setMatches((prev) => [...prev, ...page.items]);
       setCursor(page.nextCursor);
     } catch (err) {
+      if (request !== requestRef.current) return;
       setLoadMoreError(err instanceof SportsApiError ? err.message : "Couldn't load more matches.");
     } finally {
-      setLoadingMore(false);
+      if (request === requestRef.current) setLoadingMore(false);
     }
   }
 
@@ -220,16 +281,14 @@ export default function SportsHubPage() {
   }
 
   function emptyMessage(): string {
-    if (selectedLeagueName) {
-      return viewMode === "live"
-        ? `No live matches in ${selectedLeagueName} right now.`
-        : `No matches in ${selectedLeagueName} today.`;
-    }
-    return viewMode === "live" ? "No live matches right now." : "No matches today.";
+    const inLeague = selectedLeagueName ? ` in ${selectedLeagueName}` : "";
+    if (viewMode === "live") return `No live matches${inLeague} right now.`;
+    if (date === today) return `No matches${inLeague} today.`;
+    return date < today ? `No matches${inLeague} on this date.` : `No matches scheduled${inLeague} for this date.`;
   }
 
   return (
-    <div className="sh-page">
+    <div className={showStories ? "sh-page" : "sh-page sh-page--no-stories"}>
       <aside className="sh-sidebar">
         <button
           type="button"
@@ -305,27 +364,26 @@ export default function SportsHubPage() {
       <main className="sh-main">
         <header className="sh-main__header">
           <h1 className="sh-title">Livescores</h1>
-          <div className="sh-tabs">
-            <span className="sh-tab sh-tab--active">Scores</span>
-            <span className="sh-tab">News</span>
-          </div>
+          <nav className="sh-tabs" aria-label="Sports Hub sections">
+            <span className="sh-tab sh-tab--active" aria-current="page">
+              Scores
+            </span>
+            <Link to="/blog" className="sh-tab">
+              News
+            </Link>
+          </nav>
         </header>
 
         <div className="sh-filters">
           <button
             type="button"
             className={viewMode === "live" ? "sh-pill sh-pill--active" : "sh-pill"}
-            onClick={() => setViewMode("live")}
+            aria-pressed={viewMode === "live"}
+            onClick={() => showDay(null)}
           >
             Live
           </button>
-          <button
-            type="button"
-            className={viewMode === "today" ? "sh-pill sh-pill--active" : "sh-pill"}
-            onClick={() => setViewMode("today")}
-          >
-            Today
-          </button>
+          <DateControls date={date} today={today} active={viewMode === "date"} onChoose={showDay} />
         </div>
 
         <p className="sh-section-title">{selectedLeagueName ?? "All matches"}</p>
@@ -341,7 +399,7 @@ export default function SportsHubPage() {
         )}
 
         {loadState === "loaded" && (
-          <ul className="sh-match-list">
+          <ul className="sh-match-list sh-match-list--fade">
             {matches.length === 0 && <li className="sh-league-empty">{emptyMessage()}</li>}
             {matches.map((m) => (
               <MatchRow key={m.id} match={m} signedIn={signedIn} />
@@ -362,18 +420,7 @@ export default function SportsHubPage() {
         )}
       </main>
 
-      <aside className="sh-stories">
-        <p className="sh-sidebar__title">Most Recent Stories</p>
-        {RECENT_STORIES.map((s) => (
-          <div key={s.title} className="sh-story">
-            <div className="sh-story__thumb" aria-hidden="true" />
-            <div>
-              <p className="sh-story__title">{s.title}</p>
-              <p className="sh-story__meta">{s.meta}</p>
-            </div>
-          </div>
-        ))}
-      </aside>
+      {showStories && <RecentStories state={stories} />}
     </div>
   );
 }

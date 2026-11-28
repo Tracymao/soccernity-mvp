@@ -166,4 +166,24 @@ describe('HighlightlyClient', () => {
     expect(url).toContain('matchId=1');
     expect(url).toContain('limit=40');
   });
+
+  it('getLastFiveGames asks for the team and skips rows it cannot read', async () => {
+    const good = {
+      id: 1,
+      date: '2026-01-01T15:00:00.000Z',
+      homeTeam: { id: 10, name: 'Home' },
+      awayTeam: { id: 11, name: 'Away' },
+      state: { description: 'Finished', score: { current: '1 - 0' } },
+    };
+    const fetchSpy = jest
+      .fn()
+      .mockResolvedValue(mockJsonResponse(200, [good, null, { id: 2 }, { ...good, id: 3, date: 'soon' }]));
+    global.fetch = fetchSpy as unknown as typeof fetch;
+
+    const client = new HighlightlyClient(buildConfig(), buildBudget());
+    const rows = await client.getLastFiveGames('10');
+
+    expect(fetchSpy.mock.calls[0][0]).toContain('/last-five-games?teamId=10');
+    expect(rows).toEqual([good]);
+  });
 });

@@ -386,7 +386,8 @@ describe("MatchCentrePage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Video" }));
 
-    expect(await screen.findByText("Salah opens the scoring")).not.toBeNull();
+    // The clip is both the hero and a card in the grid.
+    expect(await screen.findAllByText("Salah opens the scoring")).toHaveLength(2);
     expect(getHighlights).toHaveBeenCalledWith("m1");
   });
 

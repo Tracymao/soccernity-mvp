@@ -227,11 +227,17 @@ export interface HeadToHeadAggregate {
   draws: number;
   homeTeamGoals: number;
   awayTeamGoals: number;
+  // Optional so a response from an older API still types.
+  bothTeamsScored?: number;
+  cleanSheetsHome?: number;
+  cleanSheetsAway?: number;
 }
 
 export interface HeadToHead {
   meetings: MatchSummary[];
   aggregate: HeadToHeadAggregate;
+  // Each team's last five matches; null when the server could not read them.
+  recentForm?: { home: MatchSummary[]; away: MatchSummary[] } | null;
   updatedAt: string | null;
 }
 

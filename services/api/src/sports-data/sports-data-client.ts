@@ -267,6 +267,8 @@ export abstract class SportsDataClient {
   abstract getMatchEvents(externalRef: string): Promise<RawMatchEvent[]>;
   abstract getMatchBoxScore(externalRef: string): Promise<RawBoxScoreTeam[]>;
   abstract getHeadToHead(homeTeamId: string, awayTeamId: string): Promise<RawMatch[]>;
+  // One team's last five matches. Rows that cannot be read are left out.
+  abstract getLastFiveGames(teamId: string): Promise<RawMatch[]>;
   abstract getStandings(leagueId: string, season: string): Promise<RawStandingsGroup[]>;
   abstract getHighlights(params: ListHighlightsParams): Promise<RawHighlightsPage>;
 }

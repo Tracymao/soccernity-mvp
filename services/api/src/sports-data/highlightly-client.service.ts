@@ -37,6 +37,22 @@ const REQUEST_TIMEOUT_MS = 10_000;
 // (403 "Missing mandatory HTTP Headers"). Sending `x-rapidapi-host` to the direct host is also
 // accepted (200), so the optional header is harmless there, but it is still only sent when
 // SPORTS_DATA_RAPIDAPI_HOST is set, i.e. when SPORTS_DATA_BASE_URL points at RapidAPI's gateway.
+// The fields a match row cannot be shown without.
+function isReadableMatch(row: unknown): row is RawMatch {
+  const m = row as Partial<RawMatch> | null;
+  return (
+    m != null &&
+    m.id != null &&
+    typeof m.date === 'string' &&
+    !Number.isNaN(Date.parse(m.date)) &&
+    m.homeTeam?.id != null &&
+    typeof m.homeTeam.name === 'string' &&
+    m.awayTeam?.id != null &&
+    typeof m.awayTeam.name === 'string' &&
+    typeof m.state?.description === 'string'
+  );
+}
+
 @Injectable()
 export class HighlightlyClient extends SportsDataClient {
   private readonly logger = new Logger(HighlightlyClient.name);
@@ -178,6 +194,18 @@ export class HighlightlyClient extends SportsDataClient {
   // the docs' own example (the last-10-meetings history).
   async getHeadToHead(homeTeamId: string, awayTeamId: string): Promise<RawMatch[]> {
     return this.request<RawMatch[]>('/head-2-head', { teamIdOne: homeTeamId, teamIdTwo: awayTeamId });
+  }
+
+  // GET /last-five-games?teamId= — documented as a bare top-level array of matches (checked against
+  // the provider's docs page, whose values are spec examples, not a captured response). Parsed
+  // defensively for that reason: a {data} wrapper is tolerated and an unreadable row is skipped.
+  async getLastFiveGames(teamId: string): Promise<RawMatch[]> {
+    const body = await this.request<unknown>('/last-five-games', { teamId });
+    const rows = Array.isArray(body) ? body : (body as { data?: unknown } | null)?.data;
+    if (!Array.isArray(rows)) {
+      throw new SportsDataUpstreamError('Highlightly returned an unexpected body for /last-five-games');
+    }
+    return rows.filter(isReadableMatch);
   }
 
   // GET /standings?leagueId=&season= — {groups: [{name, standings: RawStandingRow[]}], league}.
