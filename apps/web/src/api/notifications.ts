@@ -87,6 +87,7 @@ export function isContestEventType(type: string): type is ContestEventType {
 export type NotificationData =
   | { actor: NotificationActor }
   | { match: NotificationMatch }
+  | { postId: string }
   | { post: NotificationPost }
   | { conversationId: string; otherParticipant: NotificationOtherParticipant | null }
   | { fixture: NotificationFixture }

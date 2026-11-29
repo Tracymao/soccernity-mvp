@@ -287,6 +287,7 @@ export default function PostCard({
             <OwnPostMenu
               accessToken={accessToken}
               postId={post.id}
+              hasVideo={post.media?.some((m) => m.kind === "video")}
               commentPermission={commentPermission}
               onCommentPermissionChange={setCommentPermission}
               onDeleted={() => {

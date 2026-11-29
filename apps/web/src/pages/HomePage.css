@@ -840,7 +840,8 @@ a.home-story:focus-visible .home-story__title {
 
 .home-clip-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  /* Ten clips: five a row at full width. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr));
   gap: 12px;
   width: 100%;
 }
@@ -869,6 +870,27 @@ a.home-story:focus-visible .home-story__title {
 .home-clip__media .vp__video {
   height: 100%;
   object-fit: contain;
+}
+
+.home-clip__sponsored,
+.home-clip__source {
+  margin: 0;
+  font: 400 12px/1.5 "Inter", sans-serif;
+  color: var(--home-clip-meta, inherit);
+}
+
+/* A phone swipes along the row instead of stacking ten videos. */
+@media (max-width: 640px) {
+  .home-clip-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+  }
+
+  .home-clip-grid > .home-clip {
+    flex: 0 0 280px;
+    scroll-snap-align: start;
+  }
 }
 
 /* Bottom left: the player's mute button owns the bottom right. */

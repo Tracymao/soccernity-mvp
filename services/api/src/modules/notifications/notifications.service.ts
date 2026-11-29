@@ -131,6 +131,7 @@ export interface NotificationMatch {
 export type NotificationData =
   | { actor: NotificationActor }
   | { match: NotificationMatch }
+  | { postId: string }
   | { post: NotificationPost }
   | { conversationId: string; otherParticipant: NotificationOtherParticipant | null }
   | { fixture: NotificationFixture }
@@ -508,6 +509,9 @@ export class NotificationsService {
         const actor = lookups.userById.get(row.payloadRefId);
         return actor ? { actor } : null;
       }
+      // Talents (Decision Log #649): the id is all the client needs to ask the question.
+      case 'talents_feature_ask':
+        return { postId: row.payloadRefId };
       case 'like':
       case 'comment': {
         const post = lookups.postById.get(row.payloadRefId);

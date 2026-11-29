@@ -38,6 +38,7 @@ import { useEffect, useRef, useState, type ElementType, type FormEvent } from "r
 import { Link } from "react-router";
 import { createPost, FeedApiError, type CreatedPost } from "../../api/feed";
 import { submitContestEntry, ContestApiError, type CurrentContestResponse } from "../../api/contest";
+import { setFeatureOnHome } from "../../api/talents";
 import FinalWeekPanel from "./FinalWeekPanel";
 import { MediaAttachButtons, MediaUploadStatus } from "./MediaAttach";
 import { useMediaUploads } from "./useMediaUploads";
@@ -94,6 +95,8 @@ export default function PostComposer({
   const [error, setError] = useState<string | null>(null);
   const [refusal, setRefusal] = useState<WriteRefusal | null>(null);
   const [contestDone, setContestDone] = useState(false);
+  // Optional and off by default (Decision Log #649).
+  const [featureOnHome, setFeature] = useState(false);
 
   // If the contest closes (or wasn't open to begin with), never sit in contest mode.
   const effectiveMode: Mode = contestOpen ? mode : "post";
@@ -128,6 +131,13 @@ export default function PostComposer({
     if (effectiveMode === "contest") {
       try {
         await submitContestEntry(accessToken, post.id);
+        if (featureOnHome) {
+          // The entry stands either way; the post menu offers the same switch again.
+          await setFeatureOnHome(accessToken, post.id, true).catch(() => {
+            setError("Your entry was sent, but we could not save \"Feature on Home\". Try it from the post menu.");
+          });
+          setFeature(false);
+        }
         onCreated(post);
         setText("");
         uploads.clear();
@@ -265,6 +275,12 @@ export default function PostComposer({
               <p className="composer__note">
                 Your caption is posted to the feed and entered into this week&rsquo;s contest.
               </p>
+            )}
+            {effectiveMode === "contest" && (
+              <label className="composer__note">
+                <input type="checkbox" checked={featureOnHome} onChange={(e) => setFeature(e.target.checked)} /> Soccernity
+                may feature this clip on the homepage if it reaches the voting stage. Optional.
+              </label>
             )}
             {contestDone && (
               <p className="composer__contest-done" role="status">

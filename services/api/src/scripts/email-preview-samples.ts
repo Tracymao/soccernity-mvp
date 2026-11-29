@@ -61,6 +61,10 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
       subject: 'A safety action on the account you look after',
       data: { ...notice, contactLink: link('/contact') },
     },
+    'guardian-feature-request': {
+      subject: "Can Ade's clip appear on the Soccernity homepage?",
+      data: { minorDisplayName: 'Ade', link: link('/guardian-consent/feature?token=sample') },
+    },
     'two-factor-recovery-link': {
       subject: 'Remove two-factor from your Soccernity account?',
       data: { link: link('/two-factor/recovery/confirm?token=sample') },

@@ -17,6 +17,7 @@ import {
   updateCommentSettings,
   type CommentPermission,
 } from "../../api/feed";
+import FeatureOnHomeSetting from "../../components/talents/FeatureOnHomeSetting";
 import "./ReportAction.css";
 
 interface OwnPostMenuProps {
@@ -25,9 +26,11 @@ interface OwnPostMenuProps {
   commentPermission: CommentPermission;
   onCommentPermissionChange: (next: CommentPermission) => void;
   onDeleted: () => void;
+  /** Only a post with a video can be featured on the homepage. */
+  hasVideo?: boolean;
 }
 
-type Stage = "closed" | "menu" | "settings" | "confirm-delete";
+type Stage = "closed" | "menu" | "settings" | "feature" | "confirm-delete";
 
 export default function OwnPostMenu({
   accessToken,
@@ -35,6 +38,7 @@ export default function OwnPostMenu({
   commentPermission,
   onCommentPermissionChange,
   onDeleted,
+  hasVideo = false,
 }: OwnPostMenuProps) {
   const [stage, setStage] = useState<Stage>("closed");
   const [busy, setBusy] = useState(false);
@@ -83,6 +87,11 @@ export default function OwnPostMenu({
         <button type="button" role="menuitem" className="report-action__menu-item" onClick={() => setStage("settings")}>
           Manage comment settings
         </button>
+        {hasVideo && (
+          <button type="button" role="menuitem" className="report-action__menu-item" onClick={() => setStage("feature")}>
+            Feature on Home
+          </button>
+        )}
         <button
           type="button"
           role="menuitem"
@@ -94,6 +103,19 @@ export default function OwnPostMenu({
         <button type="button" className="report-action__menu-item report-action__menu-item--cancel" onClick={() => setStage("closed")}>
           Close
         </button>
+      </div>
+    );
+  }
+
+  if (stage === "feature") {
+    return (
+      <div className="report-action">
+        <FeatureOnHomeSetting accessToken={accessToken} postId={postId} />
+        <div className="report-action__buttons">
+          <button type="button" className="report-action__cancel" onClick={() => setStage("closed")}>
+            Done
+          </button>
+        </div>
       </div>
     );
   }

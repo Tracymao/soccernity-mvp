@@ -109,6 +109,7 @@ function linkFor(n: Notification): string | null {
     return `/grassroots/fixtures/${n.data.fixture.id}`;
   }
   if (n.type === "contest_win") return "/contest";
+  if (n.type === "talents_feature_ask" && "postId" in n.data) return `/feature-on-home/${n.data.postId}`;
   // The scheduled Contest events (B-123). Destinations are the ones drawn in Figma pass J2 and
   // fixed by Decision Log #405 item 2; NO Contest notification opens a profile.
   switch (n.type) {
@@ -142,6 +143,8 @@ function linkFor(n: Notification): string | null {
 function bodyFor(n: Notification): { subject: string; rest: string } {
   const data = n.data;
   switch (n.type) {
+    case "talents_feature_ask":
+      return { subject: "Your clip", rest: " could be featured on the Soccernity homepage. Allow it?" };
     case "follow":
       return {
         subject: data && "actor" in data ? data.actor.publicName : "Someone",
