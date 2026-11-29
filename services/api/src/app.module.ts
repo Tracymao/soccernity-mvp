@@ -43,6 +43,7 @@ import { AdminMediaReviewModule } from './modules/admin-media-review/admin-media
 import { SuspectedIllegalMediaModule } from './modules/suspected-illegal-media/suspected-illegal-media.module';
 import { PostMediaModule } from './modules/post-media/post-media.module';
 import { BlogModule } from './modules/blog/blog.module';
+import { PublicTalentsModule } from './modules/public-talents/public-talents.module';
 import { SportsModule } from './modules/sports/sports.module';
 import { SearchModule } from './modules/search/search.module';
 import { PageViewModule } from './modules/page-views/page-view.module';
@@ -330,6 +331,7 @@ import { GlobalRateLimitModule } from './rate-limit/global-rate-limit.module';
     // modules/blog/README.md for the full reasoning and the Decision Log
     // candidates this flags. Zero schema.prisma diff.
     BlogModule,
+    PublicTalentsModule,
     // sprint-4/sports-hub-highlightly-backend — Build Plan Section 4.6 (Sports Hub / Highlightly
     // integration), independent of the Blog module above (no shared code, no shared schema
     // tables). GET /sports/live-scores, GET /sports/fixtures?date=, GET /sports/matches/:id (+

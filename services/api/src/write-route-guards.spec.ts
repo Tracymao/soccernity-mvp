@@ -243,6 +243,7 @@ const NOT_INSPECTED_DIRS = [
   'blog', // read-only
   'leaderboard', // read-only
   'search', // read-only
+  'public-talents', // read-only, unauthenticated by design (Decision Log #644)
   'sports', // sports-standings.controller is read-only (matches controller is inspected)
   'health',
   'feed', // saved-posts.controller is read-only (feed.controller is inspected)
@@ -378,6 +379,7 @@ describe('write-route guard inventory (B-026 / B-118 / B-027)', () => {
       'modules/leaderboard/leaderboard.controller.ts',
       'modules/search/search.controller.ts',
       'modules/search/trending.controller.ts',
+      'modules/public-talents/public-talents.controller.ts',
     ];
     for (const f of files) {
       const text = fs.readFileSync(path.join(__dirname, f), 'utf8');

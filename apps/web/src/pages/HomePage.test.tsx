@@ -10,6 +10,8 @@ import type { ArticleSummary } from "../api/blog";
 import type { MatchListItem } from "../api/sports";
 import HomePage from "./HomePage";
 
+vi.mock("../api/talents", () => ({ listWeekendClips: vi.fn() }));
+
 vi.mock("../api/sports", async () => {
   const actual = await vi.importActual<typeof import("../api/sports")>("../api/sports");
   return { ...actual, listFixtures: vi.fn(), listLiveScores: vi.fn(), listRecentResults: vi.fn() };
@@ -21,6 +23,7 @@ vi.mock("../api/blog", async () => {
 
 import { listFixtures, listLiveScores, listRecentResults } from "../api/sports";
 import { listArticles } from "../api/blog";
+import { listWeekendClips, type WeekendClip } from "../api/talents";
 import { seedSession, clearSession } from "../test/session";
 
 function team(id: string, name: string, logo: string | null = null) {
@@ -65,6 +68,7 @@ beforeEach(() => {
   clearSession();
   serve({});
   vi.mocked(listArticles).mockReset().mockResolvedValue(page<ArticleSummary>([]));
+  vi.mocked(listWeekendClips).mockReset().mockResolvedValue([]);
 });
 
 interface Served {
@@ -570,5 +574,57 @@ describe("HomePage: signed in", () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(listFixtures).not.toHaveBeenCalled();
     expect(listArticles).not.toHaveBeenCalled();
+  });
+});
+
+describe("HomePage: clips from this weekend", () => {
+  const clip: WeekendClip = {
+    postId: "p1",
+    mediaUrl: "https://media.example/p1.mp4",
+    poster: null,
+    durationSeconds: 48,
+    displayName: "tunde_a",
+    caption: "Free-kick that won the derby",
+  };
+  const title = { name: "Clips from this weekend" };
+
+  it("renders each clip between the fixtures and Why Soccernity, never autoplaying", async () => {
+    serve({ scheduled: [match({ status: "scheduled", statusDetail: null })] });
+    vi.mocked(listWeekendClips).mockResolvedValue([clip]);
+    renderAt("/");
+    const heading = await screen.findByRole("heading", title);
+    const strip = await screen.findByRole("heading", { name: "Matches today" });
+    const why = screen.getByRole("heading", { name: /where no one keeps the record/i });
+    expect(strip.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(heading.compareDocumentPosition(why) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("tunde_a")).not.toBeNull();
+    expect(screen.getByText("0:48")).not.toBeNull();
+    const video = screen.getByLabelText(clip.caption) as HTMLVideoElement;
+    expect(video.autoplay).toBe(false);
+    expect(video.getAttribute("src")).toBe(`${clip.mediaUrl}#t=0.1`);
+    expect(screen.queryByRole("link", { name: /see all talents/i })).toBeNull();
+  });
+
+  it("is absent with no clips", async () => {
+    renderAt("/");
+    await waitFor(() => expect(listWeekendClips).toHaveBeenCalled());
+    expect(screen.queryByRole("heading", title)).toBeNull();
+  });
+
+  it("is absent when the request fails, and the rest of the page stays", async () => {
+    vi.mocked(listWeekendClips).mockRejectedValue(new Error("down"));
+    renderAt("/");
+    await waitFor(() => expect(listWeekendClips).toHaveBeenCalled());
+    expect(screen.queryByRole("heading", title)).toBeNull();
+    expect(screen.getByText(/deserves a record/i)).not.toBeNull();
+  });
+});
+
+describe("HomePage: kickoff time appears once", () => {
+  it("drops the status pill when the match line already says the kickoff time", async () => {
+    serve({ scheduled: [match({ status: "scheduled", statusDetail: null, venue: null })] });
+    renderAt("/");
+    await screen.findByText(/^Kickoff /);
+    expect(document.querySelector("a.home-fixture .home-pill")).toBeNull();
   });
 });
