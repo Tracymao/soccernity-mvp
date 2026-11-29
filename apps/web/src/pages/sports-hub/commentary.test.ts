@@ -41,12 +41,23 @@ describe("commentary feed", () => {
     ]);
   });
 
-  // The provider does not say which side an own goal is filed under.
+  // Filed under the scorer's own team, counting for the opposition; the score check is a guard.
   it.each(["home", "away"] as const)("credits an own goal correctly when filed under %s", (side) => {
     const score = match(0, 1);
     const feed = buildFeed([event(30, "Own Goal", side, "Own")], score, "goals");
     expect(text(feed)).toContain("Own scores – 0 – 1");
     expect(text(feed)).toContain("Half time · Home 0 – 1 Away");
+  });
+
+  it("credits own goals to the opposition when both readings fit the score", () => {
+    const events = [event(70, "Own Goal", "away", "B"), event(30, "Own Goal", "home", "A")];
+    expect(text(buildFeed(events, match(1, 1), "goals"))).toEqual([
+      "Full time · Home 1 – 1 Away",
+      "B scores – 1 – 1",
+      "Half time · Home 0 – 1 Away",
+      "A scores – 0 – 1",
+      "Kick off",
+    ]);
   });
 
   it("is empty when only the API's own period rows exist", () => {

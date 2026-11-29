@@ -332,7 +332,7 @@ describe('SportsService', () => {
       const prisma = buildPrismaMock();
       const client = buildClientMock();
       const lock = buildLockMock(true);
-      const events = [{ team: { id: 'away-1' }, time: '62', type: 'Substitution', substituted: 'Sterling', player: 'Palmer' }];
+      const events = [{ team: { id: 'away-1' }, time: '62', type: 'Substitution', player: 'Sterling', substituted: 'Palmer' }];
       const lineups = {
         homeTeam: { id: 'home-1', name: 'Liverpool', formation: '4-3-3', initialLineup: [[{ name: 'Alisson' }]], substitutes: [] },
         awayTeam: { id: 'away-1', name: 'Chelsea', formation: '4-2-3-1', initialLineup: [[{ name: 'Sánchez' }]], substitutes: [] },
@@ -567,6 +567,19 @@ describe('SportsService', () => {
     });
   });
 
+  describe('getMatchMomentum', () => {
+    it('builds the chart from the normalised rows', async () => {
+      const prisma = buildPrismaMock();
+      const events = [{ time: '30', type: 'Goal', player: 'Taker (pen)', team: { id: 'home-1' } }];
+      (prisma.matchData.findUnique as jest.Mock).mockResolvedValue(matchRow({ events, eventsUpdatedAt: new Date() }));
+
+      const service = new SportsService(prisma, buildClientMock(), buildLockMock(true), buildConfig());
+      const { markers } = await service.getMatchMomentum('match-1');
+
+      expect(markers).toEqual([expect.objectContaining({ type: 'Penalty', label: 'Penalty: Taker' })]);
+    });
+  });
+
   describe('getMatchEvents', () => {
     it('orders events newest-first (Decision Log #316 — Live Commentary reads newest-first)', async () => {
       const prisma = buildPrismaMock();
@@ -583,6 +596,27 @@ describe('SportsService', () => {
 
       const goalMinutes = result.items.filter((e) => e.type === 'Goal').map((e) => e.minute);
       expect(goalMinutes).toEqual([71, 23]);
+    });
+
+    it('normalises the provider rows: substitution direction and tagged goals', async () => {
+      const prisma = buildPrismaMock();
+      const events = [
+        { time: '62', type: 'Substitution', player: 'Off Man', substituted: 'On Man', team: { id: 'home-1' } },
+        { time: '30', type: 'Goal', player: 'Taker (pen)', team: { id: 'home-1' } },
+        { time: '10', type: 'Goal', player: 'Unlucky (OG)', team: { id: 'away-1' } },
+      ];
+      (prisma.matchData.findUnique as jest.Mock).mockResolvedValue(matchRow({ events, eventsUpdatedAt: new Date() }));
+
+      const service = new SportsService(prisma, buildClientMock(), buildLockMock(true), buildConfig());
+      const { items } = await service.getMatchEvents('match-1');
+
+      expect(items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ type: 'Substitution', player: 'On Man', detail: 'Replaced Off Man' }),
+          expect.objectContaining({ type: 'Penalty', player: 'Taker' }),
+          expect.objectContaining({ type: 'Own Goal', player: 'Unlucky' }),
+        ]),
+      );
     });
 
     it('includes synthetic Kick Off / Half Time / Full Time markers for a finished match', async () => {

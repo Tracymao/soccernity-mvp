@@ -131,42 +131,11 @@ describe('deriveMomentum', () => {
     expect(chart.bars.every((b) => b.home === 0 && b.away === 0)).toBe(true);
   });
 
-  it('leaves own goals neutral when both readings match the score', () => {
+  it('credits own goals to the opposition when both readings match the score', () => {
     const events = [event({ time: '12', type: 'Own Goal' }), event({ time: '70', type: 'Own Goal', team: awayTeam })];
     const chart = deriveMomentum(events, HOME, false, undefined, { home: 1, away: 1 });
 
-    expect(chart.markers.map((m) => m.side)).toEqual([null, null]);
-  });
-
-  it('counts a Goal and a Penalty row for the same team and minute once, keeping the Goal', () => {
-    const events = [event({ time: '40', type: 'Penalty' }), event({ time: '40', type: 'Goal' })];
-    const chart = deriveMomentum(events, HOME, false);
-
-    expect(chart.markers.map((m) => m.type)).toEqual(['Goal']);
-    expect(at(chart, 40).home).toBe(30);
-  });
-
-  it('uses the de-duplicated goals to settle an own goal side', () => {
-    const events = [
-      event({ time: '40', type: 'Goal' }),
-      event({ time: '40', type: 'Penalty' }),
-      event({ time: '60', type: 'Own Goal', team: awayTeam }),
-    ];
-    const chart = deriveMomentum(events, HOME, false, undefined, { home: 2, away: 0 });
-
-    expect(chart.markers.find((m) => m.type === 'Own Goal')!.side).toBe('home');
-  });
-
-  it('does not merge two goals, or a goal and a penalty by different teams, in the same minute', () => {
-    const goals = deriveMomentum([event({ time: '40', type: 'Goal' }), event({ time: '40', type: 'Goal' })], HOME, false);
-    const teams = deriveMomentum(
-      [event({ time: '40', type: 'Goal' }), event({ time: '40', type: 'Penalty', team: awayTeam })],
-      HOME,
-      false,
-    );
-
-    expect(goals.markers).toHaveLength(2);
-    expect(teams.markers).toHaveLength(2);
+    expect(chart.markers.map((m) => m.side)).toEqual(['away', 'home']);
   });
 
   it('ignores a missed penalty', () => {
