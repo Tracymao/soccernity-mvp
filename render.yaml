@@ -188,6 +188,9 @@ services:
       # Final https origin of apps/web for this environment (single-sourced with the static sites below; a spec keeps them equal).
       - key: WEB_APP_BASE_URL
         value: https://staging.soccernity.com
+      # CH-H26: this API's own public origin, for og:url on the article share page. Equal to the web site's VITE_API_BASE_URL.
+      - key: API_PUBLIC_BASE_URL
+        value: https://api.staging.soccernity.com
       # ADMIN_APP_BASE_URL: https origin of apps/admin. Used ONLY for the API CORS allowlist (QA D-01, Decision Log #407).
       - key: ADMIN_APP_BASE_URL
         value: https://admin.staging.soccernity.com
@@ -554,6 +557,9 @@ services:
       # Final https origin of apps/web for this environment (single-sourced with the static sites below; a spec keeps them equal).
       - key: WEB_APP_BASE_URL
         value: https://soccernity.com
+      # CH-H26: this API's own public origin, for og:url on the article share page. Equal to the web site's VITE_API_BASE_URL.
+      - key: API_PUBLIC_BASE_URL
+        value: https://api.soccernity.com
       # ADMIN_APP_BASE_URL: https origin of apps/admin. Used ONLY for the API CORS allowlist (QA D-01, Decision Log #407).
       - key: ADMIN_APP_BASE_URL
         value: https://admin.soccernity.com

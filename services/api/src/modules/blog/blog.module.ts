@@ -3,6 +3,7 @@ import { PrismaModule } from '../../prisma/prisma.module';
 import { ArticlesController } from './articles.controller';
 import { BlogService } from './blog.service';
 import { CategoriesController } from './categories.controller';
+import { ShareArticlesController } from './share-articles.controller';
 
 // sprint-4/public-blog-articles-feed — Build Plan Section 4, Sprint 4's
 // second deliverable (the first being Sports Hub — independent, no
@@ -18,7 +19,7 @@ import { CategoriesController } from './categories.controller';
 // publishedAt/createdAt on Article; id/name/slug/status/createdAt on
 // Category). No migration.
 @Module({
-  controllers: [ArticlesController, CategoriesController],
+  controllers: [ArticlesController, CategoriesController, ShareArticlesController],
   imports: [PrismaModule],
   providers: [BlogService],
 })
