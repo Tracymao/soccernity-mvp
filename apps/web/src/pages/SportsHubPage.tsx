@@ -69,13 +69,13 @@ import { SkeletonList } from "../components/loading/Skeleton";
 type ViewMode = "live" | "date";
 type LoadState = "loading" | "loaded" | "error";
 
-function TeamCrest({ name, logo }: { name: string; logo: string | null }) {
+function TeamCrest({ name, logo, side }: { name: string; logo: string | null; side: "home" | "away" }) {
   const safeLogo = safeImageUrl(logo);
   if (safeLogo) {
-    return <img className="sh-match__crest" src={safeLogo} alt="" aria-hidden="true" />;
+    return <img className={`sh-match__crest sh-match__crest--${side}`} src={safeLogo} alt="" aria-hidden="true" />;
   }
   return (
-    <span className="sh-match__crest sh-match__crest--mono" aria-hidden="true">
+    <span className={`sh-match__crest sh-match__crest--mono sh-match__crest--${side}`} aria-hidden="true">
       {monogramFor(name)}
     </span>
   );
@@ -98,12 +98,12 @@ function MatchRow({ match: m, signedIn }: { match: MatchListItem; signedIn: bool
           className={signedIn ? "sh-match sh-match--with-alert" : "sh-match"}
         >
           <span className={phaseClass(m.status)}>{phaseLabel(m)}</span>
-          <TeamCrest name={m.homeTeam.name} logo={m.homeTeam.logo} />
-          <span className="sh-match__team">{m.homeTeam.name}</span>
-          <span className="sh-match__score">{m.homeScore ?? "-"}</span>
-          <span className="sh-match__score">{m.awayScore ?? "-"}</span>
-          <span className="sh-match__team">{m.awayTeam.name}</span>
-          <TeamCrest name={m.awayTeam.name} logo={m.awayTeam.logo} />
+          <TeamCrest name={m.homeTeam.name} logo={m.homeTeam.logo} side="home" />
+          <span className="sh-match__team sh-match__team--home">{m.homeTeam.name}</span>
+          <span className="sh-match__score sh-match__score--home">{m.homeScore ?? "-"}</span>
+          <span className="sh-match__score sh-match__score--away">{m.awayScore ?? "-"}</span>
+          <span className="sh-match__team sh-match__team--away">{m.awayTeam.name}</span>
+          <TeamCrest name={m.awayTeam.name} logo={m.awayTeam.logo} side="away" />
         </Link>
         {signedIn && (
           <div className="sh-match-row__alert">
