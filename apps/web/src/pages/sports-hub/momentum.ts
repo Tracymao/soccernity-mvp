@@ -12,7 +12,8 @@ const FOLLOW_WINDOW = 3;
 // Only danger above zero is charted; a card's dip below zero draws nothing.
 export const valueOf = (bar: MomentumBar, side: Side): number => Math.max(bar[side], 0);
 
-const isGoal = (marker: MomentumMarker) => /^(own )?goal$/i.test(marker.type);
+// A scored goal: open play, own goal or penalty ("Missed Penalty" does not match).
+export const isGoal = (marker: MomentumMarker) => /^((own )?goal|penalty)$/i.test(marker.type);
 export const isCard = (marker: MomentumMarker) => /card/i.test(marker.type);
 export const goalCount = (markers: MomentumMarker[], side: Side) =>
   markers.filter((m) => m.side === side && isGoal(m)).length;
@@ -73,7 +74,8 @@ export function mostDangerousMinute(bars: MomentumBar[], markers: MomentumMarker
   const { minute } = best;
   const followedBy =
     markers
-      .filter((m) => (isGoal(m) || isCard(m)) && m.minute > minute && m.minute <= minute + FOLLOW_WINDOW)
+      // Goals and red cards only: a booking is not named as what followed.
+      .filter((m) => (isGoal(m) || /^red card$/i.test(m.type)) && m.minute > minute && m.minute <= minute + FOLLOW_WINDOW)
       .sort((a, b) => a.minute - b.minute)[0] ?? null;
   return { ...best, value: Math.round(best.value), followedBy };
 }

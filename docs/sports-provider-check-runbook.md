@@ -44,6 +44,13 @@ BASE=https://soccer.highlightly.net
 | Also | The `statistics` value of one player row | Is it a keyed object (seen 2026-10-03) or a list (as the provider's document says)? |
 | Also | API logs after opening the match on staging | Any `keys the parsers do not know` warning? Copy the key names. |
 
+## How the code defends against the unconfirmed answers
+
+- (b): the match summary and the momentum chart try both readings against the match score and use
+  one only if exactly one fits. Otherwise the chart draws a neutral own goal marker with no bar.
+- (c): the momentum chart counts a `Goal` and a `Penalty` row for the same team and minute once.
+  The summary's half-score count does not, so a double row would hide its scores.
+
 ## If an answer differs from the code
 
 - (a) reversed: swap the two in `services/api/src/modules/sports/sports.service.ts` (the

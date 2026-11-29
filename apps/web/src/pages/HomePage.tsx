@@ -24,6 +24,8 @@
 //     an error hides the strip; loading shows 4 skeletons.
 //   - listArticles() -> GET /articles feeds "Latest" (first article featured,
 //     next three in the side list); empty or error hides the section.
+//   - HomeTalentClips.tsx: GET /public/talents/weekend-clips, between the strip
+//     and "Why Soccernity"; empty or error renders nothing.
 // Nothing invented is shown: no grassroots data, no reading time, no view
 // counts or popularity ranking. The "Why Soccernity" pillars, the closing
 // CTA and the footer (rendered by FooterLayout, Decision Log #213) are
@@ -31,9 +33,10 @@
 //
 // FIGMA: the hero card and the strip now follow the new frames (Figma PR
 // #902, home hero live-scores card). Elsewhere the page still differs from the
-// canonical frame 5204:6728 (Decision Log #46): there is no Talents clips
-// section and the stories are real Blog articles (founder decision
-// 2026-11-24). Club crests: a real logo when the API supplies a safe one,
+// canonical frame 5204:6728 (Decision Log #46): the Talents clips sit before
+// "Why Soccernity" (the frame has them after it) with no "See all talents" link
+// (no talents route exists), and the stories are real Blog articles (founder
+// decision 2026-11-24). Club crests: a real logo when the API supplies a safe one,
 // else the club's first letter (the same rule Sports Hub uses).
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate } from "react-router";
@@ -45,6 +48,7 @@ import { getStoredAccessToken } from "../lib/session";
 import { formatKickoffTime, monogramFor, phaseLabel, todayIso } from "./sports-hub/format";
 import CoverMedia from "./blog/CoverMedia";
 import { HeroCard, HeroSkeleton, buildHeroLeagues, type HeroLeague } from "./HomeHeroCard";
+import HomeTalentClips from "./HomeTalentClips";
 import "./HomePage.css";
 
 const PILLARS = [
@@ -159,7 +163,10 @@ function FixtureStrip({ state }: { state: StripState }) {
             <Link key={match.id} to={`/sports-hub/matches/${match.id}`} className="home-fixture">
               <div className="home-fixture__meta">
                 <span className="home-fixture__league">{match.competition}</span>
-                <span className={pillClass(match.status)}>{phaseLabel(match)}</span>
+                {/* With no venue the line below carries the kickoff time, so the pill would repeat it. */}
+                {match.status === "scheduled" && !match.venue ? null : (
+                  <span className={pillClass(match.status)}>{phaseLabel(match)}</span>
+                )}
               </div>
               <div className="home-fixture__teams">
                 <TeamRows match={match} small />
@@ -342,6 +349,8 @@ function MarketingHome() {
       </section>
 
       <FixtureStrip state={strip} />
+
+      <HomeTalentClips />
 
       <section className="home-section home-section--surface home-section--center">
         <div className="home-section__head-centered">

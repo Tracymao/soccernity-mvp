@@ -687,7 +687,7 @@
 
 .mc-feed__row {
   display: grid;
-  grid-template-columns: 58px 112px minmax(0, 1fr);
+  grid-template-columns: 58px 128px minmax(0, 1fr);
   align-items: start;
   gap: 8px;
   padding: 12px;
@@ -723,7 +723,7 @@
   border-radius: var(--sn-radius-sm);
   background: var(--sn-background-surface);
   color: var(--sn-text-primary);
-  font: 700 11px/18px "Inter", sans-serif;
+  font: 700 12px/18px "Inter", sans-serif;
   text-transform: uppercase;
 }
 

@@ -64,7 +64,7 @@ describe('deriveMomentum', () => {
     expect(chart.markers).toHaveLength(0);
   });
 
-  it('creates a marker for every goal, red card, and VAR decision — not for yellow cards or substitutions', () => {
+  it('creates a marker for every goal, card and VAR decision, but not for substitutions', () => {
     const events: RawMatchEvent[] = [
       event({ time: '23', type: 'Goal', player: 'Salah' }),
       event({ time: '33', type: 'Yellow Card', player: 'Caicedo' }),
@@ -74,7 +74,7 @@ describe('deriveMomentum', () => {
     ];
     const chart = deriveMomentum(events, HOME, false);
 
-    expect(chart.markers.map((m) => m.type)).toEqual(['Goal', 'VAR Decision: Goal Disallowed', 'Red Card']);
+    expect(chart.markers.map((m) => m.type)).toEqual(['Goal', 'Yellow Card', 'VAR Decision: Goal Disallowed', 'Red Card']);
   });
 
   it('parses stoppage-time minute strings like "45+1" as their base minute for bucketing', () => {
@@ -94,5 +94,92 @@ describe('deriveMomentum', () => {
     const events = [event({ time: '94', type: 'Goal' })];
     const chart = deriveMomentum(events, HOME, false);
     expect(chart.bars.length).toBeGreaterThanOrEqual(94);
+  });
+
+  const at = (chart: ReturnType<typeof deriveMomentum>, minute: number) => chart.bars.find((b) => b.minute === minute)!;
+  const awayTeam = { id: AWAY, name: 'Away' };
+
+  it('treats a scored penalty as a goal: same bar and a marker', () => {
+    const chart = deriveMomentum([event({ time: '30', type: 'Penalty', player: 'Salah' })], HOME, false);
+
+    expect(at(chart, 30).home).toBe(30);
+    expect(chart.markers).toEqual([{ minute: 30, side: 'home', type: 'Penalty', label: 'Penalty: Salah' }]);
+  });
+
+  it('keeps an own goal on the filed side when only that reading matches the score', () => {
+    const chart = deriveMomentum([event({ time: '12', type: 'Own Goal' })], HOME, false, undefined, { home: 1, away: 0 });
+
+    expect(chart.markers[0].side).toBe('home');
+    expect(at(chart, 12)).toMatchObject({ home: 30, away: 0 });
+  });
+
+  it('credits an own goal to the other side when only that reading matches the score', () => {
+    const chart = deriveMomentum([event({ time: '12', type: 'Own Goal' })], HOME, false, undefined, { home: 0, away: 1 });
+
+    expect(chart.markers[0].side).toBe('away');
+    expect(at(chart, 12)).toMatchObject({ home: 0, away: 30 });
+  });
+
+  it.each([
+    ['there is no score', undefined],
+    ['the score is not known yet', { home: null, away: null }],
+    ['neither reading matches', { home: 3, away: 3 }],
+  ])('draws a neutral own goal marker with no bar when %s', (_name, score) => {
+    const chart = deriveMomentum([event({ time: '12', type: 'Own Goal' })], HOME, false, undefined, score);
+
+    expect(chart.markers).toEqual([{ minute: 12, side: null, type: 'Own Goal', label: 'Own Goal' }]);
+    expect(chart.bars.every((b) => b.home === 0 && b.away === 0)).toBe(true);
+  });
+
+  it('leaves own goals neutral when both readings match the score', () => {
+    const events = [event({ time: '12', type: 'Own Goal' }), event({ time: '70', type: 'Own Goal', team: awayTeam })];
+    const chart = deriveMomentum(events, HOME, false, undefined, { home: 1, away: 1 });
+
+    expect(chart.markers.map((m) => m.side)).toEqual([null, null]);
+  });
+
+  it('counts a Goal and a Penalty row for the same team and minute once, keeping the Goal', () => {
+    const events = [event({ time: '40', type: 'Penalty' }), event({ time: '40', type: 'Goal' })];
+    const chart = deriveMomentum(events, HOME, false);
+
+    expect(chart.markers.map((m) => m.type)).toEqual(['Goal']);
+    expect(at(chart, 40).home).toBe(30);
+  });
+
+  it('uses the de-duplicated goals to settle an own goal side', () => {
+    const events = [
+      event({ time: '40', type: 'Goal' }),
+      event({ time: '40', type: 'Penalty' }),
+      event({ time: '60', type: 'Own Goal', team: awayTeam }),
+    ];
+    const chart = deriveMomentum(events, HOME, false, undefined, { home: 2, away: 0 });
+
+    expect(chart.markers.find((m) => m.type === 'Own Goal')!.side).toBe('home');
+  });
+
+  it('does not merge two goals, or a goal and a penalty by different teams, in the same minute', () => {
+    const goals = deriveMomentum([event({ time: '40', type: 'Goal' }), event({ time: '40', type: 'Goal' })], HOME, false);
+    const teams = deriveMomentum(
+      [event({ time: '40', type: 'Goal' }), event({ time: '40', type: 'Penalty', team: awayTeam })],
+      HOME,
+      false,
+    );
+
+    expect(goals.markers).toHaveLength(2);
+    expect(teams.markers).toHaveLength(2);
+  });
+
+  it('ignores a missed penalty', () => {
+    const chart = deriveMomentum([event({ time: '30', type: 'Missed Penalty' })], HOME, false);
+
+    expect(chart.markers).toHaveLength(0);
+    expect(chart.bars.every((b) => b.home === 0 && b.away === 0)).toBe(true);
+  });
+
+  it('gives a yellow card a marker and keeps its small dip', () => {
+    const chart = deriveMomentum([event({ time: '33', type: 'Yellow Card', player: 'Caicedo' })], HOME, false);
+
+    expect(chart.markers[0]).toMatchObject({ type: 'Yellow Card', side: 'home', label: 'Yellow Card: Caicedo' });
+    expect(at(chart, 33).home).toBe(-5);
   });
 });
