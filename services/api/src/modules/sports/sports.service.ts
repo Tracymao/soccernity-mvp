@@ -22,6 +22,7 @@ import { decodeRankedCursor, encodeRankedCursor } from './cursor.util';
 import { compareLeagues, leagueRank } from './league-priority.constants';
 import { STANDINGS_ZONE_LABELS, StandingsZone, leagueZoneRules, zoneFor } from './standings-zones.constants';
 import { deriveMomentum, MomentumChart } from './momentum.util';
+import { normalizeProviderEvents } from '../../sports-data/normalize-provider-events';
 import {
   DEFAULT_BOX_SCORE_LIVE_CACHE_TTL_SECONDS,
   DEFAULT_FINISHED_CACHE_TTL_SECONDS,
@@ -1057,7 +1058,7 @@ export class SportsService {
       };
     };
 
-    const cachedEvents = (row.events as unknown as RawMatchEvent[] | null) ?? [];
+    const cachedEvents = normalizeProviderEvents((row.events as unknown as RawMatchEvent[] | null) ?? []);
     const substitutions: PublicSubstitution[] = cachedEvents
       .filter((e) => e.type === 'Substitution')
       .map((e) => ({
@@ -1106,7 +1107,7 @@ export class SportsService {
       });
     });
 
-    const raw = (row.events as unknown as RawMatchEvent[] | null) ?? [];
+    const raw = normalizeProviderEvents((row.events as unknown as RawMatchEvent[] | null) ?? []);
     const items: PublicEvent[] = raw.map((e) => {
       const { minute, addedTime } = parseEventMinuteLocal(e.time);
       return {
@@ -1153,7 +1154,7 @@ export class SportsService {
       });
     });
 
-    const raw = (row.events as unknown as RawMatchEvent[] | null) ?? [];
+    const raw = normalizeProviderEvents((row.events as unknown as RawMatchEvent[] | null) ?? []);
     const chart = deriveMomentum(raw, row.homeTeamId ?? '', phase === 'live', undefined, {
       home: row.homeScore,
       away: row.awayScore,

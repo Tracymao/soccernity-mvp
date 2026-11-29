@@ -144,6 +144,10 @@ export interface RawBoxScoreTeam {
   players: RawBoxScorePlayer[];
 }
 
+// PROVIDER-SHAPED, as stored: on a Substitution `player` is coming OFF and `substituted` is coming ON,
+// and a scored penalty or own goal is a Goal with a "(pen)" or "(OG)" tag in one of its text fields.
+// Read cached events through normalizeProviderEvents (normalize-provider-events.ts), which presents
+// them the other way round (`player` on, `substituted` off) with 'Penalty' and 'Own Goal' types.
 export interface RawMatchEvent {
   team?: RawTeamRef | null;
   time: string;
@@ -152,7 +156,7 @@ export interface RawMatchEvent {
   playerId?: string | number | null;
   assist?: string | null;
   assistingPlayerId?: string | number | null;
-  substituted?: string | null; // the player coming OFF, on a Substitution event
+  substituted?: string | null; // on a Substitution event, the player coming ON (see above)
 }
 
 export interface RawLineupPlayer {

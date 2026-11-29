@@ -91,33 +91,13 @@ export interface MatchScore {
   away: number | null;
 }
 
-// The provider does not document whether a scored penalty is one 'Penalty' row or also a 'Goal' row
-// (docs/sports-provider-check-runbook.md). A Penalty with a Goal for the same team at the same
-// minute is the same goal: the Goal row is kept. One Goal absorbs at most one Penalty.
-function dropDuplicatePenalties(events: ParsedEvent[]): ParsedEvent[] {
-  const used = new Set<ParsedEvent>();
-  return events.filter((penalty) => {
-    if (penalty.event.type !== 'Penalty' || !penalty.side) return true;
-    const goal = events.find(
-      (g) =>
-        g.event.type === 'Goal' &&
-        !used.has(g) &&
-        g.side === penalty.side &&
-        g.minute === penalty.minute &&
-        g.addedTime === penalty.addedTime,
-    );
-    if (!goal) return true;
-    used.add(goal);
-    return false;
-  });
-}
-
 const opposite = (side: MomentumSide): MomentumSide => (side === 'home' ? 'away' : 'home');
 
-// The provider does not document which team an own goal is filed under. Same rule as the web summary
-// (apps/web/src/pages/sports-hub/matchSummaryEvents.ts): try both readings against the match score
-// and keep one only if exactly one fits. Returns whether to credit own goals to the other side, or
-// null when that cannot be settled.
+// An own goal is filed under the scorer's own team and counts for the opposition (confirmed on staging
+// 2026-11-29). The score check is kept as a guard, same rule as the web summary
+// (apps/web/src/pages/sports-hub/matchSummaryEvents.ts): try both readings against the match score,
+// preferring the opposition one when both fit. Returns whether to credit own goals to the other side,
+// or null when neither reading fits or the goals cannot be checked.
 function ownGoalReading(events: ParsedEvent[], score?: MatchScore): boolean | null {
   const goals = events.filter((e) => GOAL_TYPES.has(e.event.type));
   if (!score || score.home == null || score.away == null) return null;
@@ -131,7 +111,8 @@ function ownGoalReading(events: ParsedEvent[], score?: MatchScore): boolean | nu
     }
     return total.home === score.home && total.away === score.away;
   });
-  return fits.length === 1 ? fits[0] : null;
+  // `false` is tried first, so the last fit is the opposition reading when both fit.
+  return fits.length > 0 ? fits[fits.length - 1] : null;
 }
 
 // `homeTeamId` disambiguates which bar (home/away) each event's own `team` field belongs to —
@@ -140,6 +121,7 @@ function ownGoalReading(events: ParsedEvent[], score?: MatchScore): boolean | nu
 // zero tail; a finished match uses the true last event's minute (or the 90-bar floor, whichever is
 // larger). `score` (the match's own score) is only used to settle which side an own goal counts for;
 // when it cannot, the own goal is a marker with no side and adds no bar.
+// Takes events already through normalizeProviderEvents, never provider-shaped rows.
 export function deriveMomentum(
   events: RawMatchEvent[],
   homeTeamId: string,
@@ -159,10 +141,9 @@ export function deriveMomentum(
 
   const bars: MomentumBar[] = Array.from({ length: barCount }, (_, i) => ({ minute: i + 1, home: 0, away: 0 }));
   const markers: MomentumMarker[] = [];
-  const counted = dropDuplicatePenalties(parsed);
-  const flipOwnGoals = ownGoalReading(counted, score);
+  const flipOwnGoals = ownGoalReading(parsed, score);
 
-  for (const { event, minute, side: filedSide } of counted) {
+  for (const { event, minute, side: filedSide } of parsed) {
     let side = filedSide;
     if (event.type === 'Own Goal') {
       side = filedSide && flipOwnGoals !== null ? (flipOwnGoals ? opposite(filedSide) : filedSide) : null;
