@@ -330,6 +330,19 @@ Do not start until: Parts 5 to 7 are GATE-passed, no tagged string remains (step
 7. If uploads are on: upload a picture; it appears only after the check; the approved picture is served from `media.soccernity.com`, and the private bucket has no public address (step 6.8).
 8. A lockout email arrives after repeated bad sign-ins (also proves email).
 
+**10.2a Article link previews.** WHO: FOUNDER. ROW: Decision Log #635. WHEN: after the production web site and API are both live and `VITE_SITE_INDEXABLE` is `true`. Publish one article with a cover picture, and copy its id from the end of its page address (`https://soccernity.com/blog/<id>`). In the commands below, replace `<id>` with it. On Windows type `curl.exe`, not `curl`.
+
+1. DO: `curl -s -i -A "facebookexternalhit/1.1" https://api.soccernity.com/share/articles/<id>`
+   YOU SHOULD SEE: `200`, `content-type: text/html`, and lines with `og:title`, `og:description` and `og:image` that show THIS article's title, summary and picture.
+2. DO: the same without the crawler name: `curl -s -i https://api.soccernity.com/share/articles/<id>`
+   YOU SHOULD SEE: `302` and `location: https://soccernity.com/blog/<id>`.
+3. DO: open the article and press each share button; or paste `https://api.soccernity.com/share/articles/<id>` into Facebook's Sharing Debugger (`https://developers.facebook.com/tools/debug/`), into a WhatsApp chat with yourself, and into a draft post on X (do not send the X post).
+   YOU SHOULD SEE: a card with the article's title and picture. The card shows the API's domain, `api.soccernity.com`; that is expected.
+4. DO: repeat command 1 with the id of a draft article, and with a made-up id.
+   YOU SHOULD SEE: `404` both times.
+
+On staging (`https://api.staging.soccernity.com`), checks 1, 2 and 4 work. The platform checks in 3 are for production: staging is not indexable, and a crawler may refuse a site that tells it to stay away.
+
 **10.3 Watch the first day.** Sentry events (once a DSN is live), Render logs, Upstash usage, Neon connections.
 
 ---
@@ -491,6 +504,7 @@ Auth limits (`AUTH_SIGNUP_*`, `AUTH_LOGIN_*`, `AUTH_IP_CEILING_*`, `AUTH_FORGOT_
 
 Exact names, one per line (kept so a name search finds each one; all are plain values in `render.yaml` equal to the code default, verified present in both `render.yaml` and `.env.example`):
 
+- `API_PUBLIC_BASE_URL` (the API's own https origin; CH-H26, article share page)
 - `AUTH_FORGOT_PASSWORD_EMAIL_MAX`
 - `AUTH_FORGOT_PASSWORD_EMAIL_WINDOW_MS`
 - `AUTH_IP_CEILING_MAX`

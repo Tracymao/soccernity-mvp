@@ -4,22 +4,24 @@
 // PLAIN LINKS ONLY (privacy rule R106): no third-party script, SDK, iframe or
 // request. Nothing leaves the page until the person clicks a link.
 //
-// The article's address is the site's canonical origin plus /blog/<id>, using
-// the same VITE_SITE_URL handling as index.html's canonical tag
-// (../../../vite-plugins/documentBasics.ts). That origin exists only on an
-// indexable production build; everywhere else it is window.location.origin.
+// WHAT IS SHARED: not the page's own /blog/<id> address but the API's share
+// page, <API origin>/share/articles/<id> (CH-H26). Preview crawlers read that
+// address and do not run scripts, so the single-page app would give every
+// article the same generic card. The share page carries the article's own tags
+// and redirects a person to /blog/<id>. It is on the API's domain because it is
+// not confirmed that a Render static-site rewrite forwards User-Agent and
+// returns the redirect unchanged.
 //
 // ICONS: Facebook and X reuse the shapes of ../../assets/icons/social-*.svg
 // (inline here so they take currentColor; the Facebook file's drop shadow is
 // left out). WhatsApp is the SVG export of the Figma glyph (5997:10934).
 import type { ReactNode } from "react";
-import { resolveDocumentBasics } from "../../../vite-plugins/documentBasics";
 import "./ShareLinks.css";
 
-function siteOrigin(): string {
-  const env = import.meta.env as unknown as Record<string, string | undefined>;
-  const { canonicalUrl } = resolveDocumentBasics(env, import.meta.env.PROD);
-  return canonicalUrl ? new URL(canonicalUrl).origin : window.location.origin;
+// Same variable and fallback as the API clients (../../api/blog.ts).
+function apiBaseUrl(): string {
+  const configured = import.meta.env.VITE_API_BASE_URL as string | undefined;
+  return (configured ?? "http://localhost:3000").replace(/\/+$/, "");
 }
 
 function Glyph({ children }: { children: ReactNode }) {
@@ -70,7 +72,7 @@ function WhatsAppIcon() {
 }
 
 export default function ShareLinks({ articleId, title }: { articleId: string; title: string }) {
-  const articleUrl = `${siteOrigin()}/blog/${encodeURIComponent(articleId)}`;
+  const articleUrl = `${apiBaseUrl()}/share/articles/${encodeURIComponent(articleId)}`;
   const links = [
     {
       name: "Facebook",

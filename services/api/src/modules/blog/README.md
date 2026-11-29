@@ -26,6 +26,12 @@ always passes. No route here has ever required a `JwtAuthGuard` or an
 - `GET /articles/:id` — a single published article, full body included.
   A draft's real id and a genuinely non-existent id both 404 identically
   — see "Don't leak draft existence" below.
+- `GET /share/articles/:id` — the address the article page's share links
+  carry (CH-H26). A link-preview crawler (matched by User-Agent) gets 200
+  HTML with that article's own Open Graph and Twitter tags; anyone else
+  gets a 302 to `<WEB_APP_BASE_URL>/blog/:id`. Same service method as
+  `GET /articles/:id`, so drafts and unknown ids 404 identically. `og:url`
+  is built from `API_PUBLIC_BASE_URL`. Not counted as a page view.
 - `GET /categories` — active categories only (`Category.status ===
   'active'`), keyset-paginated. No `status` query param at all (unlike
   the admin side's `GET /admin/categories`) — a public caller has no
