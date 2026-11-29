@@ -112,7 +112,7 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "talents.week_published", label: "Talents week published" },
   { value: "talents.week_ended", label: "Talents week ended" },
   { value: "talents.week_discarded", label: "Talents draft discarded" },
-  { value: "talents.permission_asked", label: "Talents permission asked" },
+  { value: "talents.permission_asked", label: "Talents entrants asked" },
 ];
 
 // The actions the server never returns to an admin who is not child-safety vetted (guardian notices, date of
