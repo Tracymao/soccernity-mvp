@@ -3,6 +3,8 @@
 import { useState } from "react";
 import type { MatchEvent, MatchSummary } from "../../api/sports";
 import { availableFilters, buildFeed, type Filter } from "./commentary";
+import { playerOff } from "./matchSummaryEvents";
+import Substitution from "./Substitution";
 
 interface CommentaryFeedProps {
   items: MatchEvent[];
@@ -71,7 +73,13 @@ export default function CommentaryFeed({ items, match }: CommentaryFeedProps) {
                     {item.event.side && (
                       <span className={`mc-feed__dot mc-swatch--${item.event.side}`} aria-hidden="true" />
                     )}
-                    <strong>{item.title}</strong>
+                    <strong>
+                      {item.badge === "Substitution" && item.event.player ? (
+                        <Substitution on={item.event.player} off={playerOff(item.event)} />
+                      ) : (
+                        item.title
+                      )}
+                    </strong>
                     {item.subtitle && <span className="mc-feed__subtitle">{item.subtitle}</span>}
                   </span>
                 </li>

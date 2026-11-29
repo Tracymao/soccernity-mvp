@@ -246,8 +246,16 @@ describe("Match Centre -- summary by half", () => {
     expect(names(second)).toEqual(["Salah", "Gakpo", "Palmer"]);
     expect(within(first).getByRole("img", { name: "Yellow card" })).not.toBeNull();
     expect(within(first).getByRole("img", { name: "Red card" })).not.toBeNull();
-    expect(within(second).getByRole("img", { name: "Substitution" })).not.toBeNull();
-    expect(within(second).getByText("Salah", { selector: ".mc-event__secondary" })).not.toBeNull();
+    expect(within(first).getByRole("img", { name: "Yellow card" }).className).toContain("mc-event__icon--yellow");
+    // Player on, then (player off), with one sentence for screen readers.
+    expect(within(second).getByText("Substitution: Gakpo replaces Salah")).not.toBeNull();
+    const sub = second.querySelector<HTMLElement>(".mc-sub")!;
+    const [on, off] = Array.from(sub.querySelectorAll(".mc-sub__side"));
+    expect(on.querySelector(".mc-sub__arrow--in")).not.toBeNull();
+    expect(on.textContent).toBe("Gakpo");
+    expect(off.querySelector(".mc-sub__arrow--out")).not.toBeNull();
+    expect(off.textContent).toBe("(Salah)");
+    expect(off.getAttribute("aria-hidden")).toBe("true");
     expect(within(second).getByText("(Szoboszlai)")).not.toBeNull();
     expect(within(second).getByText("VAR Penalty Cancelled")).not.toBeNull();
     expect(screen.queryByText("Half Time")).toBeNull();

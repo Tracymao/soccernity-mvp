@@ -1,14 +1,17 @@
 // Match Centre H2H tab (Figma 756:11): each team's last matches, the previous meetings
 // and the head-to-head record. "Last matches" shows only when the API sent them.
+// CH-H27: each list grows five at a time from its own "See more".
 import { useState } from "react";
 import { Link } from "react-router";
-import type { HeadToHead, MatchSummary, TeamRef } from "../../api/sports";
+import { getTeamRecentMatches, type HeadToHead, type MatchSummary, type TeamRef } from "../../api/sports";
 import { formatDate } from "../../lib/formatDate";
 import { safeImageUrl } from "../../lib/safeImageUrl";
 import { monogramFor, phaseLabel } from "./format";
 import { averageGoals, newestFirst, resultFor, type FormResult } from "./h2h";
+import { fromMatchState } from "./matchBack";
+import { SPORTS_LOAD_ERROR } from "../../api/sportsLoadError";
 
-const SHOWN = 5;
+const STEP = 5;
 const RESULT_WORD: Record<FormResult, string> = { W: "Win", D: "Draw", L: "Loss" };
 
 function Crest({ team }: { team: TeamRef }) {
@@ -30,7 +33,7 @@ function Rows({ matches, teamId }: { matches: MatchSummary[]; teamId?: string })
         const result = teamId ? resultFor(m, teamId) : null;
         return (
           <li key={m.id}>
-            <Link to={`/sports-hub/matches/${m.id}`} className="mc-h2h-row">
+            <Link to={`/sports-hub/matches/${m.id}`} state={fromMatchState} className="mc-h2h-row">
               <span className="mc-h2h-row__meta">
                 <span>{formatDate(m.kickoffTime)}</span>
                 <span>{m.competition}</span>
@@ -62,6 +65,56 @@ function Rows({ matches, teamId }: { matches: MatchSummary[]; teamId?: string })
   );
 }
 
+function SeeMore({ subject, busy, onClick }: { subject: string; busy?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" className="mc-retry mc-h2h-more" disabled={busy} aria-busy={busy} onClick={onClick}>
+      {busy ? "Loading…" : "See more"}
+      <span className="mc-visually-hidden"> {subject}</span>
+    </button>
+  );
+}
+
+// The first five come with the head-to-head read; older ones are only fetched when asked for.
+function LastMatches({ team, first }: { team: TeamRef; first: MatchSummary[] }) {
+  const [older, setOlder] = useState<MatchSummary[]>([]);
+  const [nextOffset, setNextOffset] = useState<number | null>(0);
+  const [load, setLoad] = useState<"idle" | "loading" | "error">("idle");
+
+  const shown = new Set(first.map((m) => m.id));
+  const matches = newestFirst([...first, ...older.filter((m) => !shown.has(m.id))]);
+
+  function more() {
+    if (nextOffset === null) return;
+    setLoad("loading");
+    getTeamRecentMatches(team.id, { offset: nextOffset, exclude: [...shown] })
+      .then((page) => {
+        setOlder((current) => [...current, ...page.items.filter((m) => !current.some((c) => c.id === m.id))]);
+        setNextOffset(page.nextOffset);
+        setLoad("idle");
+      })
+      .catch(() => setLoad("error"));
+  }
+
+  return (
+    <section className="mc-section">
+      <h3 className="mc-band">Last matches: {team.name}</h3>
+      <Rows matches={matches} teamId={team.id} />
+      {load === "error" ? (
+        <>
+          <p className="mc-status mc-status--error mc-h2h-error" role="alert">
+            {SPORTS_LOAD_ERROR}
+          </p>
+          <button type="button" className="mc-retry mc-h2h-more" onClick={more}>
+            Try again
+          </button>
+        </>
+      ) : (
+        nextOffset !== null && <SeeMore subject={`matches for ${team.name}`} busy={load === "loading"} onClick={more} />
+      )}
+    </section>
+  );
+}
+
 interface HeadToHeadSectionsProps {
   data: HeadToHead;
   homeTeam: TeamRef;
@@ -69,13 +122,13 @@ interface HeadToHeadSectionsProps {
 }
 
 export default function HeadToHeadSections({ data, homeTeam, awayTeam }: HeadToHeadSectionsProps) {
-  const [showAll, setShowAll] = useState(false);
+  const [visible, setVisible] = useState(STEP);
   const { aggregate, recentForm } = data;
   const meetings = newestFirst(data.meetings);
 
   const form = [
-    { team: homeTeam, matches: newestFirst(recentForm?.home ?? []).slice(0, SHOWN) },
-    { team: awayTeam, matches: newestFirst(recentForm?.away ?? []).slice(0, SHOWN) },
+    { team: homeTeam, matches: newestFirst(recentForm?.home ?? []).slice(0, STEP) },
+    { team: awayTeam, matches: newestFirst(recentForm?.away ?? []).slice(0, STEP) },
   ];
   const tally = [
     { key: "home", count: aggregate.homeTeamWins, label: `${homeTeam.name} wins` },
@@ -97,13 +150,7 @@ export default function HeadToHeadSections({ data, homeTeam, awayTeam }: HeadToH
   return (
     <div className="mc-h2h">
       {form.map(
-        ({ team, matches }, i) =>
-          matches.length > 0 && (
-            <section key={i} className="mc-section">
-              <h3 className="mc-band">Last matches: {team.name}</h3>
-              <Rows matches={matches} teamId={team.id} />
-            </section>
-          ),
+        ({ team, matches }, i) => matches.length > 0 && <LastMatches key={i} team={team} first={matches} />,
       )}
 
       {aggregate.played === 0 ? (
@@ -112,11 +159,9 @@ export default function HeadToHeadSections({ data, homeTeam, awayTeam }: HeadToH
         <>
           <section className="mc-section">
             <h3 className="mc-band">Head to head</h3>
-            <Rows matches={showAll ? meetings : meetings.slice(0, SHOWN)} />
-            {!showAll && meetings.length > SHOWN && (
-              <button type="button" className="mc-retry mc-h2h-more" onClick={() => setShowAll(true)}>
-                See more
-              </button>
+            <Rows matches={meetings.slice(0, visible)} />
+            {meetings.length > visible && (
+              <SeeMore subject="head to head meetings" onClick={() => setVisible((n) => n + STEP)} />
             )}
           </section>
 

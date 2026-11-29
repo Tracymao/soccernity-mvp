@@ -6,7 +6,7 @@
 // resource fetch has NOT fired until its own tab is activated.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -143,7 +143,7 @@ describe("MatchCentrePage", () => {
   });
 
   it("renders an honest 'Match not found' state on a 404, with a back link", async () => {
-    vi.mocked(getMatchById).mockRejectedValueOnce(new SportsApiError("Couldn't load that (404).", { status: 404 }));
+    vi.mocked(getMatchById).mockRejectedValueOnce(new SportsApiError("Couldn't load this right now. Please try again.", { status: 404 }));
 
     renderPage("does-not-exist");
 
@@ -249,7 +249,10 @@ describe("MatchCentrePage", () => {
     expect(await screen.findByText("Alisson")).not.toBeNull();
     expect(screen.getByText("4-3-3")).not.toBeNull();
     expect(screen.getByText("Arne Slot", { exact: false })).not.toBeNull();
-    expect(screen.getByText(/Salah/)).not.toBeNull();
+    expect(screen.getByText("Substitution: Gakpo replaces Salah")).not.toBeNull();
+    expect(screen.getByText("(Salah)")).not.toBeNull();
+    expect(document.querySelector(".mc-subs-list .mc-sub__arrow--in")).not.toBeNull();
+    expect(document.querySelector(".mc-subs-list .mc-sub__arrow--out")).not.toBeNull();
     expect(getMatchLineups).toHaveBeenCalledWith("m1");
   });
 
@@ -504,6 +507,8 @@ describe("MatchCentrePage — vendor-absent fields are hidden", () => {
     fireEvent.click(screen.getByRole("button", { name: "Statistics" }));
 
     expect(await screen.findByText("Salah")).not.toBeNull();
+    const clubs = document.querySelectorAll(".mc-lineup-list--ratings h4");
+    expect(Array.from(clubs).map((n) => n.textContent)).toEqual(["Liverpool", "Chelsea"]);
     expect(screen.getByText("8.2")).not.toBeNull();
     expect(screen.getByText("1.14")).not.toBeNull();
     expect(screen.getByText("0.25")).not.toBeNull();
@@ -571,7 +576,7 @@ describe("MatchCentrePage — vendor-absent fields are hidden", () => {
     await screen.findByText("Liverpool");
     fireEvent.click(screen.getByRole("button", { name: "Standings" }));
 
-    expect(await screen.findByText("Couldn't load top scorers.")).not.toBeNull();
+    expect(await screen.findByText("Couldn't load this right now. Please try again.")).not.toBeNull();
     expect(screen.getByRole("table")).not.toBeNull();
     expect(getTopScorers).toHaveBeenCalledWith("39", "2026");
   });
@@ -761,5 +766,79 @@ describe("removed vendor-absent wording", () => {
     };
     walk(root);
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("MatchCentrePage — tabs in the URL and the one-step Back", () => {
+  const OLD = { ...LIVERPOOL_V_CHELSEA, id: "old-m1", status: "finished" as const, statusDetail: "Finished" };
+
+  function Location() {
+    const { pathname, search } = useLocation();
+    return <p data-testid="url">{pathname + search}</p>;
+  }
+
+  function renderAt(url: string) {
+    render(
+      <MemoryRouter initialEntries={[url]}>
+        <Routes>
+          <Route path="/sports-hub/matches/:matchId" element={<MatchCentrePage />} />
+        </Routes>
+        <Location />
+      </MemoryRouter>,
+    );
+  }
+
+  const url = () => screen.getByTestId("url").textContent;
+  const back = () => screen.queryByRole("button", { name: "Back to the previous page" });
+
+  beforeEach(() => {
+    vi.mocked(getMatchById).mockResolvedValue(LIVERPOOL_V_CHELSEA);
+    vi.mocked(getHeadToHead).mockResolvedValue({
+      meetings: [OLD],
+      aggregate: { played: 1, homeTeamWins: 1, awayTeamWins: 0, draws: 0, homeTeamGoals: 3, awayTeamGoals: 1 },
+      updatedAt: null,
+    });
+  });
+
+  it("reads the tab and sub-tab from the URL and writes them back", async () => {
+    renderAt("/sports-hub/matches/m1?sub=lineups");
+    expect((await screen.findByRole("button", { name: "Lineups" })).getAttribute("aria-selected")).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Momentum" }));
+    expect(url()).toBe("/sports-hub/matches/m1?sub=momentum");
+    fireEvent.click(screen.getByRole("button", { name: "H2H" }));
+    expect(url()).toBe("/sports-hub/matches/m1?sub=momentum&tab=h2h");
+  });
+
+  it("shows no Back on a direct visit, nor for a state this page load did not make", async () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/sports-hub/matches/m1", state: { fromMatch: "before-reload" } }]}>
+        <Routes>
+          <Route path="/sports-hub/matches/:matchId" element={<MatchCentrePage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByRole("link", { name: /sports hub/i });
+    expect(back()).toBeNull();
+  });
+
+  it("opens a row's match on the default tab and goes one step back to the H2H tab", async () => {
+    renderAt("/sports-hub/matches/m1");
+    fireEvent.click(await screen.findByRole("button", { name: "H2H" }));
+    await screen.findByText("Head to head");
+    fireEvent.click(screen.getByRole("link", { name: /Liverpool.*Chelsea/s }));
+
+    await screen.findByRole("button", { name: "Summary" });
+    expect(url()).toBe("/sports-hub/matches/old-m1");
+    expect(screen.getByRole("button", { name: "Match" }).getAttribute("aria-selected")).toBe("true");
+    expect(back()).not.toBeNull();
+
+    // Changing tab keeps the link.
+    fireEvent.click(screen.getByRole("button", { name: "Statistics" }));
+    fireEvent.click(back()!);
+
+    await screen.findByText("Head to head");
+    expect(url()).toBe("/sports-hub/matches/m1?tab=h2h");
+    expect(back()).toBeNull();
   });
 });

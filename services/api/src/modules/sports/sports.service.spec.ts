@@ -546,7 +546,7 @@ describe('SportsService', () => {
     });
 
     it.each([
-      ['an unlisted league', { leagueId: '133', name: 'Bundesliga', countryName: 'Germany' }],
+      ['an unlisted league', { leagueId: '133', name: 'Championship', countryName: 'England' }],
       ['no stored metadata', null],
     ])('adds no zone fields for %s', async (_label, leagueRow) => {
       const { result } = await standingsFor(leagueRow);

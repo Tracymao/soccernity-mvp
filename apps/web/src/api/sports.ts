@@ -29,6 +29,7 @@
 // vendor does not supply (no placeholder, no notice).
 import { getStoredAccessToken } from "../lib/session";
 import { errorBodyCode } from "./twoFactorCodes";
+import { SPORTS_LOAD_ERROR } from "./sportsLoadError";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://localhost:3000";
 
@@ -322,7 +323,7 @@ async function get<T>(path: string, options?: { withCredentials?: boolean }): Pr
   }
 
   if (!response.ok) {
-    throw new SportsApiError(`Couldn't load that (${response.status}).`, { status: response.status });
+    throw new SportsApiError(SPORTS_LOAD_ERROR, { status: response.status });
   }
 
   return (await response.json()) as T;
@@ -434,6 +435,22 @@ export async function getMatchLineups(matchId: string): Promise<Lineups> {
 // GET /sports/matches/:id/h2h
 export async function getHeadToHead(matchId: string): Promise<HeadToHead> {
   return get<HeadToHead>(`/sports/matches/${matchId}/h2h`);
+}
+
+export interface TeamRecentMatches {
+  items: MatchSummary[];
+  nextOffset: number | null;
+}
+
+// GET /sports/teams/:teamId/recent-matches -- a team's older finished matches, newest first, without
+// the ids in `exclude`. `offset` is the `nextOffset` of the previous answer.
+export async function getTeamRecentMatches(
+  teamId: string,
+  options: { offset: number; exclude: string[] },
+): Promise<TeamRecentMatches> {
+  const params = new URLSearchParams({ offset: String(options.offset), limit: "5" });
+  if (options.exclude.length > 0) params.set("exclude", options.exclude.join(","));
+  return get<TeamRecentMatches>(`/sports/teams/${encodeURIComponent(teamId)}/recent-matches?${params}`);
 }
 
 // GET /sports/matches/:id/momentum -- NOT in Section 4.6's literal
