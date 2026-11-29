@@ -24,10 +24,13 @@
 // no Figma frame places a real cover; the hero keeps the design's own
 // slot, under the title and byline, rather than moving above the title.
 //
+// SHARE ROWS: real links to Facebook, X and WhatsApp (see ShareLinks.tsx),
+// under the title and again after the body, in the loaded state only.
+//
 // STILL PLACEHOLDER: the article's own body, its title and its category
-// are all real; the comment composer is rendered disabled, and the
-// comment composer is rendered disabled with an explanatory note (there is
-// no comments endpoint anywhere in Section 4, and no social-auth flow) --
+// are all real; the comment composer is rendered disabled with an
+// explanatory note (there is no comments endpoint anywhere in Section 4,
+// and no social-auth flow) --
 // the sample comments are captioned as such. This mirrors the "render it,
 // but visibly disabled, never faked as working" discipline
 // EditProfileModal.tsx applies to its own unbacked fields.
@@ -35,6 +38,7 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router";
 import { getArticleById, listArticles, BlogApiError, type Article, type ArticleSummary } from "../../api/blog";
 import CoverMedia from "./CoverMedia";
+import ShareLinks from "./ShareLinks";
 import { SAMPLE_COMMENTS } from "./blogData";
 import "./ArticleDetailPage.css";
 import LoadingState from "../../components/loading/LoadingState";
@@ -167,14 +171,11 @@ export default function ArticleDetailPage() {
 
       <h1 className="article-detail__title">{article.title}</h1>
 
-      <p className="article-detail__meta">
-        Posted by {article.author} &middot; {formatDate(article.publishedAt)} &middot; {formatTime(article.publishedAt)}
-      </p>
-
-      <div className="article-share" aria-hidden="true">
-        <span>Share via:</span>
-        <span className="article-share__icon">&#120143;</span>
-        <span className="article-share__icon">&#128241;</span>
+      <div className="article-detail__byline">
+        <p className="article-detail__meta">
+          Posted by {article.author} &middot; {formatDate(article.publishedAt)} &middot; {formatTime(article.publishedAt)}
+        </p>
+        <ShareLinks articleId={article.id} title={article.title} />
       </div>
 
       {/* Same hero slot as the Figma frames. With no cover this is the
@@ -186,6 +187,8 @@ export default function ArticleDetailPage() {
           <p key={i}>{paragraph}</p>
         ))}
       </div>
+
+      <ShareLinks articleId={article.id} title={article.title} />
 
       <section className="article-comments" aria-labelledby="article-comments-title">
         <h2 id="article-comments-title" className="article-comments__title">
