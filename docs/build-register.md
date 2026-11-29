@@ -6325,3 +6325,8 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Decision Log #626, B-342 (W0, 0 gap frames), branch `figma-sports-hub-corrections`. Figma and docs only. Report: `docs/figma-sports-hub-corrections-report.md`.
 - Desktop, mobile and state frames rebuilt in place from the built web app with mocked data; backups kept as `ARCHIVED —` frames; 4 half-statistics frames archived; 55 footer labels and 55 icon layers renamed to X.
 - Open: the live Sports Hub list breaks team names letter by letter at 390px (code fix needed); live pages render Inter where the desktop frames use Montserrat headings; other Figma footers still show instagram and LinkedIn.
+
+## 199. Updates 2026-11-29 (admin Create Article follows the premium design in code; Contest status labels; no counter change)
+
+- Decision Log #627, branch `sprint-6/admin-create-article-premium-code`. CSS values, the back link moved under the header (founder 2026-11-28), and Contest status pills read Active, Final, Completed (founder 2026-11-28). Report: `docs/admin-create-article-premium-code-report.md`.
+- Open: the Articles list family is not restyled; no field sets `aria-invalid`; the "all required" message is unreachable; the `routes.tsx` Media comment is out of date; API tests were not completed locally.

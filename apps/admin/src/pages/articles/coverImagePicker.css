@@ -22,6 +22,7 @@
 
 .ac-cover-picker__name {
   font-size: 13px;
+  line-height: 20px;
   color: var(--sn-text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -70,6 +71,7 @@
 
 .ac-cover-picker__item-size {
   padding: 4px 6px;
-  font-size: 11px;
+  font-size: 12px;
+  line-height: 16px;
   color: var(--sn-text-secondary);
 }
