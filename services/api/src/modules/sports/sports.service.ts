@@ -1154,7 +1154,10 @@ export class SportsService {
     });
 
     const raw = (row.events as unknown as RawMatchEvent[] | null) ?? [];
-    const chart = deriveMomentum(raw, row.homeTeamId ?? '', phase === 'live');
+    const chart = deriveMomentum(raw, row.homeTeamId ?? '', phase === 'live', undefined, {
+      home: row.homeScore,
+      away: row.awayScore,
+    });
     return { ...chart, updatedAt: row.eventsUpdatedAt?.toISOString() ?? null };
   }
 

@@ -46,12 +46,19 @@ interface EventWeight {
 // Weights are a deliberate, disclosed judgment call (there is no "correct" value — see this file's
 // own header comment) — a goal is by far the single biggest swing; cards register as a real but
 // smaller dip for the carded side; substitutions carry no intensity weight (tactical, not a danger
-// signal) but still appear as markers.
+// signal) and get no marker. A scored penalty and an own goal are goals and weigh the same as one.
+// 'Missed Penalty' is deliberately absent.
+const GOAL_WEIGHT: EventWeight = { delta: 30, spreadMinutes: 6 };
 const EVENT_WEIGHTS: Record<string, EventWeight> = {
-  Goal: { delta: 30, spreadMinutes: 6 },
+  Goal: GOAL_WEIGHT,
+  Penalty: GOAL_WEIGHT,
+  'Own Goal': GOAL_WEIGHT,
   'Red Card': { delta: -15, spreadMinutes: 5 },
   'Yellow Card': { delta: -5, spreadMinutes: 3 },
 };
+
+const GOAL_TYPES = new Set(['Goal', 'Penalty', 'Own Goal']);
+const MARKER_TYPES = new Set([...GOAL_TYPES, 'Red Card', 'Yellow Card']);
 
 const MIN_BAR_COUNT = 90;
 
@@ -72,13 +79,79 @@ function isVarDecision(type: string): boolean {
   return /var/i.test(type);
 }
 
+interface ParsedEvent {
+  event: RawMatchEvent;
+  minute: number;
+  addedTime: number;
+  side: MomentumSide | null;
+}
+
+export interface MatchScore {
+  home: number | null;
+  away: number | null;
+}
+
+// The provider does not document whether a scored penalty is one 'Penalty' row or also a 'Goal' row
+// (docs/sports-provider-check-runbook.md). A Penalty with a Goal for the same team at the same
+// minute is the same goal: the Goal row is kept. One Goal absorbs at most one Penalty.
+function dropDuplicatePenalties(events: ParsedEvent[]): ParsedEvent[] {
+  const used = new Set<ParsedEvent>();
+  return events.filter((penalty) => {
+    if (penalty.event.type !== 'Penalty' || !penalty.side) return true;
+    const goal = events.find(
+      (g) =>
+        g.event.type === 'Goal' &&
+        !used.has(g) &&
+        g.side === penalty.side &&
+        g.minute === penalty.minute &&
+        g.addedTime === penalty.addedTime,
+    );
+    if (!goal) return true;
+    used.add(goal);
+    return false;
+  });
+}
+
+const opposite = (side: MomentumSide): MomentumSide => (side === 'home' ? 'away' : 'home');
+
+// The provider does not document which team an own goal is filed under. Same rule as the web summary
+// (apps/web/src/pages/sports-hub/matchSummaryEvents.ts): try both readings against the match score
+// and keep one only if exactly one fits. Returns whether to credit own goals to the other side, or
+// null when that cannot be settled.
+function ownGoalReading(events: ParsedEvent[], score?: MatchScore): boolean | null {
+  const goals = events.filter((e) => GOAL_TYPES.has(e.event.type));
+  if (!score || score.home == null || score.away == null) return null;
+  if (!goals.every((g) => g.side && g.minute > 0)) return null;
+
+  const fits = [false, true].filter((flip) => {
+    const total = { home: 0, away: 0 };
+    for (const g of goals) {
+      const side = g.side as MomentumSide;
+      total[flip && g.event.type === 'Own Goal' ? opposite(side) : side] += 1;
+    }
+    return total.home === score.home && total.away === score.away;
+  });
+  return fits.length === 1 ? fits[0] : null;
+}
+
 // `homeTeamId` disambiguates which bar (home/away) each event's own `team` field belongs to —
 // MatchData's own homeTeamId column, not re-derived here. `now` (defaults to the real clock) lets a
 // still-live match's chart stop at the current minute rather than padding out to 90 with a flat
 // zero tail; a finished match uses the true last event's minute (or the 90-bar floor, whichever is
-// larger).
-export function deriveMomentum(events: RawMatchEvent[], homeTeamId: string, isLive: boolean, liveMinute?: number): MomentumChart {
-  const parsed = events.map((event) => ({ event, ...parseEventMinute(event.time) }));
+// larger). `score` (the match's own score) is only used to settle which side an own goal counts for;
+// when it cannot, the own goal is a marker with no side and adds no bar.
+export function deriveMomentum(
+  events: RawMatchEvent[],
+  homeTeamId: string,
+  isLive: boolean,
+  liveMinute?: number,
+  score?: MatchScore,
+): MomentumChart {
+  const parsed: ParsedEvent[] = events.map((event) => ({
+    event,
+    ...parseEventMinute(event.time),
+    side: sideOf(event, homeTeamId),
+  }));
   const lastEventMinute = parsed.reduce((max, e) => Math.max(max, e.minute), 0);
   const barCount = isLive && liveMinute
     ? Math.max(liveMinute, lastEventMinute)
@@ -86,9 +159,14 @@ export function deriveMomentum(events: RawMatchEvent[], homeTeamId: string, isLi
 
   const bars: MomentumBar[] = Array.from({ length: barCount }, (_, i) => ({ minute: i + 1, home: 0, away: 0 }));
   const markers: MomentumMarker[] = [];
+  const counted = dropDuplicatePenalties(parsed);
+  const flipOwnGoals = ownGoalReading(counted, score);
 
-  for (const { event, minute } of parsed) {
-    const side = sideOf(event, homeTeamId);
+  for (const { event, minute, side: filedSide } of counted) {
+    let side = filedSide;
+    if (event.type === 'Own Goal') {
+      side = filedSide && flipOwnGoals !== null ? (flipOwnGoals ? opposite(filedSide) : filedSide) : null;
+    }
     const weight = EVENT_WEIGHTS[event.type];
 
     if (weight && side) {
@@ -101,12 +179,10 @@ export function deriveMomentum(events: RawMatchEvent[], homeTeamId: string, isLi
       }
     }
 
-    // Markers: every goal, every red card, and every VAR decision — the events the design brief
-    // names as needing a timestamped marker on the chart. Substitutions and yellow cards are
-    // intensity-only (or, for yellows, not even that beyond the dip above) and don't clutter the
-    // marker row.
-    if (event.type === 'Goal' || event.type === 'Red Card' || isVarDecision(event.type)) {
-      markers.push({ minute, side, type: event.type, label: event.player ? `${event.type} — ${event.player}` : event.type });
+    // Markers: every goal (open play, scored penalty, own goal), every red and yellow card, and
+    // every VAR decision. Substitutions and missed penalties get none.
+    if (MARKER_TYPES.has(event.type) || isVarDecision(event.type)) {
+      markers.push({ minute, side, type: event.type, label: event.player ? `${event.type}: ${event.player}` : event.type });
     }
   }
 

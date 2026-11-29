@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { axisTicks, bestSpell, markerRows, mostDangerousMinute } from "./momentum";
+import { axisTicks, bestSpell, goalCount, markerRows, mostDangerousMinute } from "./momentum";
 
 const bars = (values: Record<number, [number, number]>) =>
   Array.from({ length: 90 }, (_, i) => ({ minute: i + 1, home: values[i + 1]?.[0] ?? 0, away: values[i + 1]?.[1] ?? 0 }));
@@ -26,6 +26,21 @@ describe("momentum calculations", () => {
     });
     expect(mostDangerousMinute(data, [marker(26, "home")])!.followedBy).toBeNull();
     expect(mostDangerousMinute(bars({}), [])).toBeNull();
+  });
+
+  it("counts penalties and own goals as goals, but not missed penalties or yellow cards", () => {
+    const markers = [
+      marker(22, "home", "Penalty"),
+      marker(40, "home", "Own Goal"),
+      marker(50, "home"),
+      marker(55, "home", "Missed Penalty"),
+      marker(56, "home", "Yellow Card"),
+    ];
+    expect(goalCount(markers, "home")).toBe(3);
+    expect(bestSpell(data, [marker(22, "home", "Penalty")], "home")!.converted).toBe(true);
+    expect(
+      mostDangerousMinute(data, [marker(23, "away", "Yellow Card"), marker(24, "home", "Penalty")])!.followedBy,
+    ).toMatchObject({ type: "Penalty" });
   });
 
   it("ticks every 15 minutes with HT at 45, and stacks close markers", () => {

@@ -7,6 +7,7 @@ import {
   bestSpell,
   goalCount,
   isCard,
+  isGoal,
   markerRows,
   mostDangerousMinute,
   valueOf,
@@ -28,10 +29,11 @@ export default function MomentumChart({ data, homeTeamName, awayTeamName }: Mome
 
   function pill(marker: MomentumMarker, key: number) {
     const card = isCard(marker);
-    const tone = !card && /goal/i.test(marker.type) && marker.side ? marker.side : "neutral";
+    const tone = !card && (isGoal(marker) || /goal/i.test(marker.type)) && marker.side ? marker.side : "neutral";
+    const colour = /^yellow card$/i.test(marker.type) ? "yellow" : "red";
     return (
       <li key={key} className={`mc-mo-pill mc-mo-pill--${tone}`} style={at(marker.minute)} title={marker.label}>
-        {card && <span className="mc-card-glyph mc-card-glyph--red" aria-hidden="true" />}
+        {card && <span className={`mc-card-glyph mc-card-glyph--${colour}`} aria-hidden="true" />}
         <span aria-hidden="true">{marker.minute}&rsquo;</span>
         <span className="mc-visually-hidden">
           {marker.minute} minutes: {marker.label}
