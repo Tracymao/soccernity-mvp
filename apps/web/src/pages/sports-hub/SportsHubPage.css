@@ -622,6 +622,54 @@ a.sh-story:active {
   .sh-filters {
     flex-wrap: wrap;
   }
+
+  /* CH-H24: seven columns leave the names no room on a phone, so status, home and away
+     each take their own line. */
+  .sh-match {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "status status status"
+      "home-crest home-team home-score"
+      "away-crest away-team away-score";
+    row-gap: 8px;
+  }
+
+  .sh-match .sh-status {
+    grid-area: status;
+    justify-self: start;
+  }
+
+  .sh-match__crest--home {
+    grid-area: home-crest;
+  }
+
+  .sh-match__crest--away {
+    grid-area: away-crest;
+  }
+
+  .sh-match__team--home {
+    grid-area: home-team;
+  }
+
+  .sh-match__team--away {
+    grid-area: away-team;
+  }
+
+  .sh-match .sh-match__team {
+    text-align: left;
+  }
+
+  .sh-match__score--home {
+    grid-area: home-score;
+  }
+
+  .sh-match__score--away {
+    grid-area: away-score;
+  }
+
+  .sh-match .sh-match__score {
+    text-align: right;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

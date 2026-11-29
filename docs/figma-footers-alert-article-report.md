@@ -168,3 +168,10 @@ Frames: `5997:10905`, `5997:11224` (desktop), `6000:11346`, `6000:11377` (mobile
 
 - The footer divider is visible on the live page (white at 15%) and invisible in Figma (navy at 15% on navy; the code comment and Decision Log #213 record this).
 - Mobile footer side padding is 20 in Figma and about 27px live.
+
+## After merging main (2026-11-29)
+
+#981 (CH-H24) and #982 (CH-H25) merged after the comparison above, so the statements above that they are open describe the time of writing. Figma was not rechecked or redrawn against either:
+
+- On narrow screens the live match row now puts status, home team and away team on separate lines. The mobile sheets still draw the single-row layout.
+- The live Blog article page now has real share links. The Figma share rows still show the earlier design with the X logo swapped in.
