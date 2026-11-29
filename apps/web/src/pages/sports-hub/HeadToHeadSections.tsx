@@ -9,6 +9,7 @@ import { safeImageUrl } from "../../lib/safeImageUrl";
 import { monogramFor, phaseLabel } from "./format";
 import { averageGoals, newestFirst, resultFor, type FormResult } from "./h2h";
 import { fromMatchState } from "./matchBack";
+import { SPORTS_LOAD_ERROR } from "../../api/sportsLoadError";
 
 const STEP = 5;
 const RESULT_WORD: Record<FormResult, string> = { W: "Win", D: "Draw", L: "Loss" };
@@ -101,7 +102,7 @@ function LastMatches({ team, first }: { team: TeamRef; first: MatchSummary[] }) 
       {load === "error" ? (
         <>
           <p className="mc-status mc-status--error mc-h2h-error" role="alert">
-            Couldn&rsquo;t load older matches.
+            {SPORTS_LOAD_ERROR}
           </p>
           <button type="button" className="mc-retry mc-h2h-more" onClick={more}>
             Try again

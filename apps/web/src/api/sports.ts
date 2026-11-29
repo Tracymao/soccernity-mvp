@@ -29,6 +29,7 @@
 // vendor does not supply (no placeholder, no notice).
 import { getStoredAccessToken } from "../lib/session";
 import { errorBodyCode } from "./twoFactorCodes";
+import { SPORTS_LOAD_ERROR } from "./sportsLoadError";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://localhost:3000";
 
@@ -322,7 +323,7 @@ async function get<T>(path: string, options?: { withCredentials?: boolean }): Pr
   }
 
   if (!response.ok) {
-    throw new SportsApiError(`Couldn't load that (${response.status}).`, { status: response.status });
+    throw new SportsApiError(SPORTS_LOAD_ERROR, { status: response.status });
   }
 
   return (await response.json()) as T;

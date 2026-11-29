@@ -20,6 +20,7 @@ import {
 } from './sports-data-client';
 import { SportsDataBudgetService } from './sports-data-budget.service';
 import { SportsDataUpstreamError } from './sports-data.errors';
+import { unknownBoxScoreKeys, unknownEventKeys } from './unknown-keys';
 
 const DEFAULT_BASE_URL = 'https://soccer.highlightly.net';
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -60,6 +61,7 @@ export class HighlightlyClient extends SportsDataClient {
   private readonly apiKey?: string;
   private readonly baseUrl: string;
   private readonly rapidApiHost?: string;
+  private readonly reportedUnknownKeys = new Set<string>();
 
   constructor(
     config: ConfigService,
@@ -184,13 +186,24 @@ export class HighlightlyClient extends SportsDataClient {
   // docs' own path is /events/{id}; `matchId` here is this client's consistent naming for every
   // per-match method.)
   async getMatchEvents(externalRef: string): Promise<RawMatchEvent[]> {
-    return this.request<RawMatchEvent[]>(`/events/${encodeURIComponent(externalRef)}`);
+    const body = await this.request<RawMatchEvent[]>(`/events/${encodeURIComponent(externalRef)}`);
+    this.reportUnknownKeys('events', unknownEventKeys(body));
+    return body;
   }
 
   // GET /box-score/{matchId} — the only per-player source Highlightly serves; confirmed live (Decision
   // Log #324). Returned verbatim, never trimmed here: SportsService owns the projection.
   async getMatchBoxScore(externalRef: string): Promise<RawBoxScoreTeam[]> {
-    return this.request<RawBoxScoreTeam[]>(`/box-score/${encodeURIComponent(externalRef)}`);
+    const body = await this.request<RawBoxScoreTeam[]>(`/box-score/${encodeURIComponent(externalRef)}`);
+    this.reportUnknownKeys('box-score', unknownBoxScoreKeys(body));
+    return body;
+  }
+
+  // One warning per endpoint per process, with key NAMES only (never values).
+  private reportUnknownKeys(endpoint: 'events' | 'box-score', names: string[]): void {
+    if (names.length === 0 || this.reportedUnknownKeys.has(endpoint)) return;
+    this.reportedUnknownKeys.add(endpoint);
+    this.logger.warn(`[sports-data] ${endpoint} row has keys the parsers do not know: ${JSON.stringify(names)}`);
   }
 
   // GET /head-2-head?teamIdOne=&teamIdTwo= — a bare top-level array of RawMatch, confirmed against
