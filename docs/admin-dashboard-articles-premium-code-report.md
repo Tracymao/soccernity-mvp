@@ -1,4 +1,4 @@
-# Admin Dashboard, Articles, Categories, Add Category: premium design in code (S-DASH-CODE, Decision Log #629)
+# Admin Dashboard, Articles, Categories, Add Category: premium design in code (S-DASH-CODE, Decision Log #630)
 
 Values only. No copy, behaviour, API or schema change. Source: Figma frames from #978 (Decision Log #628), read live.
 
@@ -42,7 +42,16 @@ The Visitor card was measured with the harness's "Newest first" caption in its h
 39 probe elements (Create article, other `ac-*`, Users, Moderation, Media, Settings roles, Contest, Activity, Search, page header):
 none changed in any measured property.
 
+## Checks run locally (one process at a time)
+- Vitest: `DashboardPage.test.tsx` 18/18, `articlesCategories.test.tsx` 27/27, `routes.test.tsx` 41/41. A first run of all three
+  together was stopped at 3 minutes. No test was edited.
+- `tsc --noEmit -p apps/admin`: clean.
+
 ## Skipped
+- **Left to CI:** ESLint (stopped at 3 minutes on the five changed `.tsx` files, no result), the full admin and web suites, API tests,
+  `npm run build`.
+- The content's x position (301) was not measured; only widths were. No page-shell CSS changed.
+- The harness ran before `origin/main` (#979, Figma and docs only) was merged in; the CSS has changed only in one comment since.
 - Founder decision 2 (Dashboard "Load more" at 32 high): **not applied**. The Dashboard has no "Load more" in code or in any of the four
   frames. The "Load more" at 29 high is on the Articles and Categories lists (`123:56`, `128:488` draw it at 29). Not changed; needs a
   founder answer on whether the lists' button was meant.
