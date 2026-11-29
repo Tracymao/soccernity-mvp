@@ -1,4 +1,4 @@
-// Create New Post — Figma node 124:313.
+// Create New Post — Figma frames G4-1 to G4-8 (Decision Log #625).
 //
 // Real data: POST /admin/articles (Build Plan Section 4.8, built by
 // sprint-5/admin-articles-categories-backend). Title/body/category are

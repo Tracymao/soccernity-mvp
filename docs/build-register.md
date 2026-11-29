@@ -6335,3 +6335,8 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 
 - Decision Log #628, branch `figma-admin-dashboard-articles-premium`. Figma and docs only. 4 Dashboard frames rebuilt to the code, Articles and Categories values corrected (3 frames), old composer `124:313` archived. Report: `docs/figma-admin-dashboard-articles-premium-report.md`.
 - Open: code PR for `DashboardPage.css` and the Add Category field; states without frames are listed in the report.
+
+## 201. Updates 2026-11-29 (admin Dashboard, Articles and Categories premium design in code; no counter change)
+
+- Decision Log #629, branch `sprint-6/admin-dashboard-articles-premium-code`. CSS values plus scoping classes; Dashboard cards and tiles are white (founder 2026-11-28). Report: `docs/admin-dashboard-articles-premium-code-report.md`.
+- Open: founder decision 2 (Dashboard "Load more" at row-button size) not applied, the Dashboard has no such button; confirm whether the Articles/Categories "Load more" was meant. States without frames are listed in the report.

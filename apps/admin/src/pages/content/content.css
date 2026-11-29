@@ -1,5 +1,6 @@
 /* Articles/Categories admin screens (Build Plan Section 4.8 — Figma
- * nodes 123:56 / 124:313 / 128:488 / 138:93), backed by
+ * nodes 123:56 / 128:488 / 138:93, and the G4-1 to G4-8 Create New Post
+ * frames), backed by
  * sprint-5/admin-articles-categories-backend. Light mode only; every
  * colour is a --sn-* token. Destructive/blocking actions are navy, not
  * red — no destructive token exists (non-negotiable #3), same convention
@@ -349,6 +350,26 @@
   color: var(--sn-text-secondary);
   font-size: 14px;
   font-weight: 400;
+}
+
+/* Articles, Categories and Add Category only (frames 123:56, 128:488, 138:93,
+ * Decision Log #629). */
+.ac-list-page {
+  max-width: 1098px;
+}
+
+.ac-add-category .ac-field input {
+  height: 44px;
+  padding: 0 12px;
+  border-width: 2px;
+  border-radius: var(--sn-radius-md);
+  background-color: var(--sn-green-tint-12);
+  line-height: 22px;
+}
+
+/* :not(:focus) keeps the shared focus border */
+.ac-add-category .ac-field input:not(:focus) {
+  border-color: transparent;
 }
 
 /* Create New Post only (frames G4-1 to G4-8, Decision Log #625). Everything

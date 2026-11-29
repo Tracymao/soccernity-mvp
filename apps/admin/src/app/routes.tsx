@@ -77,7 +77,7 @@ export const adminRoutes: RouteObject[] = [
         element: <AdminShell />,
         children: [
           { index: true, element: <Navigate to="/dashboard" replace /> },
-          // Stub (sprint-2/admin-dashboard-stub) — no GET /admin/dashboard/stats.
+          // Real data: GET /admin/dashboard/stats and /admin/dashboard/latest-posts.
           { path: "dashboard", element: <DashboardPage /> },
           // Real screens (sprint-5/admin-articles-categories-frontend) —
           // wired to GET/POST /admin/articles, PATCH /admin/articles/:id
