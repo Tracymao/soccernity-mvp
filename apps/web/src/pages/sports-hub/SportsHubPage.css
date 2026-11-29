@@ -1,6 +1,8 @@
 /* Sports Hub / Livescores. Figma source: 1009:673 / 205:2,
  * "Soccernity-MVP" (weZWWqggy9j13eX8bhFgs6). Three-column layout (league
- * sidebar / match list / stories), light theme --sn-* tokens only. */
+ * sidebar / match list / stories), light theme --sn-* tokens only. Radius, elevation,
+ * duration and easing come from the shared scale (packages/shared/src/tokens/foundations.css),
+ * the same one MatchCentrePage.css uses. */
 
 .sh-page {
   display: grid;
@@ -186,7 +188,7 @@
 
 .sh-match {
   display: grid;
-  grid-template-columns: 56px 24px 1fr auto auto 1fr 24px;
+  grid-template-columns: 56px 24px minmax(0, 1fr) auto auto minmax(0, 1fr) 24px;
   align-items: center;
   gap: 12px;
   padding: 16px;
@@ -217,6 +219,12 @@
   top: 50%;
   right: 16px;
   transform: translateY(-50%);
+}
+
+/* Breaks inside a word only when the word cannot fit on a line of its own. */
+.sh-match__team {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .sh-match__crest {
@@ -304,40 +312,229 @@
 
 /* --- stories column ----------------------------------------------------- */
 
-.sh-story {
-  display: flex;
-  gap: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--sn-icon-inactive);
+.sh-page--no-stories {
+  grid-template-columns: 260px 1fr;
 }
 
-.sh-story:first-of-type {
-  border-top: none;
-  padding-top: 0;
+.sh-stories__loading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sh-story {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-height: 56px;
+  padding: 4px;
+  border-radius: var(--sn-radius-md);
+  text-decoration: none;
+}
+
+a.sh-story:hover {
+  background: var(--sn-green-tint-12);
 }
 
 .sh-story__thumb {
-  flex-shrink: 0;
-  width: 56px;
-  height: 40px;
-  border-radius: 6px;
+  display: block;
+  flex: none;
+  width: 72px;
+  height: 52px;
+  border-radius: var(--sn-radius-sm);
   background: var(--sn-green-tint-12);
+}
+
+.sh-story__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
 .sh-story__title {
   font: 500 13px/1.4 "Inter", sans-serif;
   color: var(--sn-text-primary);
-  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .sh-story__meta {
   font: 400 12px "Inter", sans-serif;
   color: var(--sn-text-secondary);
-  margin: 4px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- date controls ------------------------------------------------------ */
+
+.sh-date {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sh-date__step,
+.sh-date__today {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-full);
+  background: var(--sn-background-surface);
+  color: var(--sn-text-primary);
+  font: 600 16px "Inter", sans-serif;
+  cursor: pointer;
+}
+
+.sh-date__today {
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.sh-date__step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.sh-date__label {
+  min-width: 104px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sh-date__input {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-md);
+  background: var(--sn-background-surface);
+  color: var(--sn-text-primary);
+  font: 400 13px "Inter", sans-serif;
+}
+
+/* Still rendered (showPicker() needs that), just not seen: the calendar button stands for it. */
+.sh-date__input--hidden {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* --- CH-H22: finish ----------------------------------------------------- */
+
+.sh-sidebar,
+.sh-stories,
+.sh-match {
+  border-radius: var(--sn-radius-lg);
+  box-shadow: var(--sn-elevation-1);
+}
+
+.sh-match__score,
+.sh-status {
+  font-variant-numeric: tabular-nums;
+}
+
+.sh-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 4px;
+  border-bottom: 2px solid transparent;
+  text-decoration: none;
+}
+
+.sh-tab--active {
+  border-bottom-color: var(--sn-brand-green);
+}
+
+a.sh-tab:hover {
+  color: var(--sn-text-primary);
+}
+
+.sh-pill {
+  min-height: 36px;
+}
+
+.sh-tab,
+.sh-pill,
+.sh-date__step,
+.sh-date__today,
+.sh-league,
+.sh-match,
+.sh-story,
+.sh-load-more {
+  transition:
+    background-color var(--sn-duration-fast) var(--sn-ease-out),
+    border-color var(--sn-duration-fast) var(--sn-ease-out),
+    color var(--sn-duration-fast) var(--sn-ease-out),
+    transform var(--sn-duration-fast) var(--sn-ease-out);
+}
+
+.sh-pill:active,
+.sh-date__step:not(:disabled):active,
+.sh-date__today:active,
+.sh-league:active,
+.sh-load-more:not(:disabled):active,
+a.sh-tab:active,
+a.sh-story:active {
+  transform: scale(0.97);
+}
+
+.sh-page a:focus-visible,
+.sh-page button:focus-visible,
+.sh-page input[type="date"]:focus-visible,
+.sh-search:focus-within {
+  outline: 2px solid var(--sn-text-primary);
+  outline-offset: 2px;
+}
+
+@keyframes sh-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.sh-match-list--fade > li:nth-child(-n + 8) {
+  animation: sh-fade var(--sn-duration-base) var(--sn-ease-out) backwards;
+}
+
+/* Between the phone layout and full width the side columns give the match list more room. */
+@media (min-width: 961px) and (max-width: 1160px) {
+  .sh-page {
+    grid-template-columns: 200px minmax(0, 1fr) 200px;
+    gap: 16px;
+  }
+
+  .sh-page--no-stories {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+
+  .sh-sidebar,
+  .sh-stories {
+    padding: 12px;
+  }
+
+  .sh-story {
+    flex-direction: column;
+  }
+
+  .sh-story__thumb {
+    width: 100%;
+  }
 }
 
 @media (max-width: 960px) {
-  .sh-page {
+  .sh-page,
+  .sh-page--no-stories {
     grid-template-columns: 1fr;
   }
 
@@ -401,7 +598,94 @@
   }
 
   .sh-match {
-    grid-template-columns: 48px 20px 1fr auto auto 1fr 20px;
+    grid-template-columns: 48px 20px minmax(0, 1fr) auto auto minmax(0, 1fr) 20px;
     font-size: 13px;
+  }
+}
+
+
+@media (max-width: 699px) {
+  .sh-tab,
+  .sh-pill,
+  .sh-date__step,
+  .sh-date__today,
+  .sh-date__input:not(.sh-date__input--hidden),
+  .sh-league,
+  .sh-load-more {
+    min-height: 44px;
+  }
+
+  .sh-date__step {
+    min-width: 44px;
+  }
+
+  .sh-filters {
+    flex-wrap: wrap;
+  }
+
+  /* CH-H24: seven columns leave the names no room on a phone, so status, home and away
+     each take their own line. */
+  .sh-match {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "status status status"
+      "home-crest home-team home-score"
+      "away-crest away-team away-score";
+    row-gap: 8px;
+  }
+
+  .sh-match .sh-status {
+    grid-area: status;
+    justify-self: start;
+  }
+
+  .sh-match__crest--home {
+    grid-area: home-crest;
+  }
+
+  .sh-match__crest--away {
+    grid-area: away-crest;
+  }
+
+  .sh-match__team--home {
+    grid-area: home-team;
+  }
+
+  .sh-match__team--away {
+    grid-area: away-team;
+  }
+
+  .sh-match .sh-match__team {
+    text-align: left;
+  }
+
+  .sh-match__score--home {
+    grid-area: home-score;
+  }
+
+  .sh-match__score--away {
+    grid-area: away-score;
+  }
+
+  .sh-match .sh-match__score {
+    text-align: right;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-match-list--fade > li:nth-child(-n + 8) {
+    animation: none;
+  }
+
+  .sh-tab,
+  .sh-pill,
+  .sh-date__step,
+  .sh-date__today,
+  .sh-league,
+  .sh-match,
+  .sh-story,
+  .sh-load-more,
+  .sh-league-toggle__chevron {
+    transition: none;
   }
 }

@@ -119,6 +119,15 @@ export interface BoxScorePlayer {
   rating: number | null;
   expectedGoals: number | null;
   expectedAssists: number | null;
+  // Sent only when the vendor row carries them.
+  goals?: number;
+  assists?: number;
+  shots?: number;
+  shotsOnTarget?: number;
+  passes?: number;
+  passAccuracy?: number;
+  tackles?: number;
+  fouls?: number;
 }
 
 export interface TeamBoxScore {
@@ -218,13 +227,21 @@ export interface HeadToHeadAggregate {
   draws: number;
   homeTeamGoals: number;
   awayTeamGoals: number;
+  // Optional so a response from an older API still types.
+  bothTeamsScored?: number;
+  cleanSheetsHome?: number;
+  cleanSheetsAway?: number;
 }
 
 export interface HeadToHead {
   meetings: MatchSummary[];
   aggregate: HeadToHeadAggregate;
+  // Each team's last five matches; null when the server could not read them.
+  recentForm?: { home: MatchSummary[]; away: MatchSummary[] } | null;
   updatedAt: string | null;
 }
+
+export type StandingsZone = "champions-league" | "europa-league" | "relegation";
 
 // `form` is present only when the active data provider supplies it (the server adds the
 // key only if the capability registry says so and the row carries data). With Highlightly
@@ -241,6 +258,8 @@ export interface StandingRow {
   goalsAgainst: number;
   goalDifference: number;
   form?: ("W" | "D" | "L")[];
+  // Present only for a league the server has zone rules for.
+  zone?: StandingsZone;
 }
 
 export interface StandingsGroup {
@@ -253,6 +272,7 @@ export interface Standings {
   season: string;
   groups: StandingsGroup[];
   updatedAt: string | null;
+  zones?: { zone: StandingsZone; label: string }[];
 }
 
 export interface Highlight {

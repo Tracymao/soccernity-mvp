@@ -1,7 +1,7 @@
 // ArticleDetailPage -- real data (sprint-4/public-blog-articles-feed).
 // Mocks ../../api/blog.ts, following BlogPage.test.tsx / ClubFanPage.test.tsx.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router";
 import ArticleDetailPage from "./ArticleDetailPage";
 import { BlogApiError, type Article, type ArticleSummary } from "../../api/blog";
@@ -179,5 +179,68 @@ describe("ArticleDetailPage", () => {
 
     expect(document.querySelectorAll("img").length).toBe(0);
     expect(document.querySelectorAll(".article-detail__hero").length).toBe(1);
+  });
+
+  it("renders two share rows of real Facebook, X and WhatsApp links, with values encoded", async () => {
+    const title = "Fish & chips? A derby day";
+    vi.mocked(getArticleById).mockResolvedValueOnce({ ...ZAHA, title });
+    vi.mocked(listArticles).mockResolvedValueOnce({ items: [], nextCursor: null });
+
+    renderAt(`/blog/${ZAHA.id}`);
+    await screen.findByRole("heading", { level: 1 });
+
+    const articleUrl = `http://localhost:3000/share/articles/${ZAHA.id}`;
+    const groups = screen.getAllByRole("group", { name: "Share this article" });
+    expect(groups.length).toBe(2);
+
+    groups.forEach((group) => {
+      expect(group.textContent).toContain("Share via:");
+      expect(group.closest("[aria-hidden]")).toBeNull();
+
+      const links = within(group).getAllByRole("link");
+      expect(links.map((a) => a.getAttribute("aria-label"))).toEqual([
+        "Share on Facebook (opens in a new tab)",
+        "Share on X (opens in a new tab)",
+        "Share on WhatsApp (opens in a new tab)",
+      ]);
+      links.forEach((a) => {
+        expect(a.getAttribute("target")).toBe("_blank");
+        expect(a.getAttribute("rel")).toBe("noopener noreferrer");
+      });
+
+      const [facebook, x, whatsapp] = links.map((a) => new URL(a.getAttribute("href") as string));
+      expect([facebook.host, facebook.pathname]).toEqual(["www.facebook.com", "/sharer/sharer.php"]);
+      expect(facebook.searchParams.get("u")).toBe(articleUrl);
+      expect([x.host, x.pathname]).toEqual(["x.com", "/intent/post"]);
+      expect(x.searchParams.get("url")).toBe(articleUrl);
+      expect(x.searchParams.get("text")).toBe(title);
+      expect([whatsapp.host, whatsapp.pathname]).toEqual(["wa.me", "/"]);
+      expect(whatsapp.searchParams.get("text")).toBe(`${title} ${articleUrl}`);
+      expect(links[1].getAttribute("href")).toContain(encodeURIComponent(title));
+    });
+  });
+
+  it("shares the share page on the configured API origin, not the page address", async () => {
+    vi.stubEnv("VITE_API_BASE_URL", "https://api.site.example/");
+    vi.mocked(getArticleById).mockResolvedValueOnce(ZAHA);
+    vi.mocked(listArticles).mockResolvedValueOnce({ items: [], nextCursor: null });
+
+    renderAt(`/blog/${ZAHA.id}`);
+    await screen.findByRole("heading", { level: 1 });
+
+    const link = screen.getAllByRole("link", { name: "Share on Facebook (opens in a new tab)" })[0];
+    expect(new URL(link.getAttribute("href") as string).searchParams.get("u")).toBe(
+      `https://api.site.example/share/articles/${ZAHA.id}`,
+    );
+    vi.unstubAllEnvs();
+  });
+
+  it("renders no share row on the not-found state", async () => {
+    vi.mocked(getArticleById).mockRejectedValueOnce(new BlogApiError("Not found", { status: 404 }));
+
+    renderAt("/blog/does-not-exist");
+    await screen.findByRole("heading", { name: /article not found/i });
+
+    expect(screen.queryByRole("group", { name: "Share this article" })).toBeNull();
   });
 });

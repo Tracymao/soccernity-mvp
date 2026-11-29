@@ -30,18 +30,18 @@ import { Link } from "react-router";
 import logoMark from "../assets/icons/soccernity-logo-mark.svg";
 import socialFacebook from "../assets/icons/social-facebook.svg";
 import socialInstagram from "../assets/icons/social-instagram.svg";
-import socialTwitter from "../assets/icons/social-twitter.svg";
+import socialX from "../assets/icons/social-x.svg";
 import socialTiktok from "../assets/icons/social-tiktok.svg";
 import socialYoutube from "../assets/icons/social-youtube.svg";
 import socialLinkedin from "../assets/icons/social-linkedin.svg";
 import "./Footer.css";
 
-// Labels are verbatim from the Figma frame's own text nodes. An entry is rendered only if it has an href;
-// adding an account later is a one-line change.
+// Labels follow the Figma footer frames; the X account label is 'X' (founder, 2026-11-28).
+// An entry is rendered only if it has an href; adding an account later is a one-line change.
 const SOCIALS: { label: string; icon: string; href?: string }[] = [
   { label: "facebook", icon: socialFacebook, href: "https://www.facebook.com/soccernity" },
   { label: "instagram", icon: socialInstagram },
-  { label: "twitter", icon: socialTwitter, href: "https://x.com/soccernity" },
+  { label: "X", icon: socialX, href: "https://x.com/soccernity" },
   { label: "Tik Tok", icon: socialTiktok, href: "https://www.tiktok.com/@soccernity" },
   { label: "YouTube", icon: socialYoutube, href: "https://www.youtube.com/@soccernity" },
   { label: "LinkedIn", icon: socialLinkedin },

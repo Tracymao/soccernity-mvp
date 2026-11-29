@@ -20,6 +20,7 @@ import { SportsDataBudgetExhaustedError } from '../../sports-data/sports-data.er
 import { SportsRefreshLock } from '../../sports-data/sports-refresh-lock';
 import { decodeRankedCursor, encodeRankedCursor } from './cursor.util';
 import { compareLeagues, leagueRank } from './league-priority.constants';
+import { STANDINGS_ZONE_LABELS, StandingsZone, leagueZoneRules, zoneFor } from './standings-zones.constants';
 import { deriveMomentum, MomentumChart } from './momentum.util';
 import {
   DEFAULT_BOX_SCORE_LIVE_CACHE_TTL_SECONDS,
@@ -233,11 +234,17 @@ export interface PublicHeadToHeadAggregate {
   draws: number;
   homeTeamGoals: number;
   awayTeamGoals: number;
+  // Counted over the same scored meetings. "Home" and "away" are this match's two teams.
+  bothTeamsScored?: number;
+  cleanSheetsHome?: number;
+  cleanSheetsAway?: number;
 }
 
 export interface PublicHeadToHead {
   meetings: PublicMatchSummary[];
   aggregate: PublicHeadToHeadAggregate;
+  // Each team's last five matches; null when they could not be read.
+  recentForm?: { home: PublicMatchSummary[]; away: PublicMatchSummary[] } | null;
   updatedAt: string | null;
 }
 
@@ -255,6 +262,8 @@ export interface PublicStandingRow {
   // OMITTED (key absent, never null/[]) unless the active provider supports standingsForm AND the row
   // carries form data. Oldest -> newest.
   form?: ('W' | 'D' | 'L')[];
+  // OMITTED unless the league has a rule in standings-zones.constants.ts and this position is in one.
+  zone?: StandingsZone;
 }
 
 export interface PublicStandingsGroup {
@@ -267,6 +276,8 @@ export interface PublicStandings {
   season: string;
   groups: PublicStandingsGroup[];
   updatedAt: string | null;
+  // Legend for the row `zone` values; OMITTED when no row has one.
+  zones?: { zone: StandingsZone; label: string }[];
 }
 
 export interface PublicHighlight {
@@ -300,6 +311,16 @@ export interface PublicBoxScorePlayer {
   rating: number | null;
   expectedGoals: number | null;
   expectedAssists: number | null;
+  // The keys below are OMITTED when the vendor row has no value for them (names from Highlightly's
+  // box-score docs).
+  goals?: number;
+  assists?: number;
+  shots?: number;
+  shotsOnTarget?: number;
+  passes?: number;
+  passAccuracy?: number;
+  tackles?: number;
+  fouls?: number;
 }
 
 export interface PublicTeamBoxScore {
@@ -335,6 +356,29 @@ function toFiniteNumber(value: unknown): number | null {
   return null;
 }
 
+// Public key -> vendor `statistics` key. `fouledOthers` is fouls committed (`fouledByOthers` is suffered).
+const BOX_SCORE_COUNTS = {
+  goals: 'goalsScored',
+  assists: 'assists',
+  shots: 'shotsTotal',
+  shotsOnTarget: 'shotsOnTarget',
+  passes: 'passesTotal',
+  passAccuracy: 'passesAccuracy',
+  tackles: 'tacklesTotal',
+  fouls: 'fouledOthers',
+} as const;
+
+function boxScoreCounts(statistics: RawBoxScorePlayer['statistics']): Partial<Record<keyof typeof BOX_SCORE_COUNTS, number>> {
+  const result: Partial<Record<keyof typeof BOX_SCORE_COUNTS, number>> = {};
+  for (const [key, vendorKey] of Object.entries(BOX_SCORE_COUNTS) as [keyof typeof BOX_SCORE_COUNTS, string][]) {
+    const raw = statistics?.[vendorKey];
+    // Rates arrive as strings such as "66.67 %".
+    const value = toFiniteNumber(typeof raw === 'string' ? raw.replace('%', '') : raw);
+    if (value != null) result[key] = value;
+  }
+  return result;
+}
+
 function toPublicBoxScorePlayer(p: RawBoxScorePlayer): PublicBoxScorePlayer {
   return {
     id: p.id != null ? String(p.id) : null,
@@ -346,6 +390,7 @@ function toPublicBoxScorePlayer(p: RawBoxScorePlayer): PublicBoxScorePlayer {
     rating: toFiniteNumber(p.matchRating),
     expectedGoals: toFiniteNumber(p.statistics?.expectedGoals),
     expectedAssists: toFiniteNumber(p.statistics?.expectedAssists),
+    ...boxScoreCounts(p.statistics),
   };
 }
 
@@ -1119,7 +1164,17 @@ export class SportsService {
     }
 
     const meetings = (row.h2h as unknown as RawMatch[] | null) ?? [];
-    const aggregate: PublicHeadToHeadAggregate = { played: 0, homeTeamWins: 0, awayTeamWins: 0, draws: 0, homeTeamGoals: 0, awayTeamGoals: 0 };
+    const aggregate = {
+      played: 0,
+      homeTeamWins: 0,
+      awayTeamWins: 0,
+      draws: 0,
+      homeTeamGoals: 0,
+      awayTeamGoals: 0,
+      bothTeamsScored: 0,
+      cleanSheetsHome: 0,
+      cleanSheetsAway: 0,
+    };
 
     for (const m of meetings) {
       const { home, away } = parseScore(m.state.score?.current);
@@ -1130,6 +1185,9 @@ export class SportsService {
       aggregate.played += 1;
       aggregate.homeTeamGoals += thisHomeTeamGoals;
       aggregate.awayTeamGoals += thisAwayTeamGoals;
+      if (thisHomeTeamGoals > 0 && thisAwayTeamGoals > 0) aggregate.bothTeamsScored += 1;
+      if (thisAwayTeamGoals === 0) aggregate.cleanSheetsHome += 1;
+      if (thisHomeTeamGoals === 0) aggregate.cleanSheetsAway += 1;
       if (thisHomeTeamGoals > thisAwayTeamGoals) aggregate.homeTeamWins += 1;
       else if (thisAwayTeamGoals > thisHomeTeamGoals) aggregate.awayTeamWins += 1;
       else aggregate.draws += 1;
@@ -1138,8 +1196,40 @@ export class SportsService {
     return {
       meetings: meetings.map((m) => this.rawMatchToSummary(m)),
       aggregate,
+      recentForm: await this.loadRecentForm(homeTeamId, awayTeamId),
       updatedAt: row.h2hUpdatedAt?.toISOString() ?? null,
     };
+  }
+
+  // Two provider calls at most, cached per team for the head-to-head TTL. Any failure (provider,
+  // budget, Redis) gives null: the head-to-head read never fails because of recent form.
+  private async loadRecentForm(
+    homeTeamId: string | null,
+    awayTeamId: string | null,
+  ): Promise<PublicHeadToHead['recentForm']> {
+    if (!homeTeamId || !awayTeamId) return null;
+    try {
+      const [home, away] = await Promise.all([this.lastFive(homeTeamId), this.lastFive(awayTeamId)]);
+      if (!home || !away) return null;
+      return {
+        home: home.map((m) => this.rawMatchToSummary(m)),
+        away: away.map((m) => this.rawMatchToSummary(m)),
+      };
+    } catch (err) {
+      this.logger.warn(`Recent form unavailable: ${err instanceof Error ? err.message : String(err)}`);
+      return null;
+    }
+  }
+
+  // null while another request holds the refresh lock and nothing is cached yet.
+  private async lastFive(teamId: string): Promise<RawMatch[] | null> {
+    const key = `sports:lastfive:team:${teamId}`;
+    const cached = await this.refreshLock.readCached(key);
+    if (cached) return JSON.parse(cached) as RawMatch[];
+    if (!(await this.refreshLock.tryAcquire(`${key}:refresh`, this.h2hTtl))) return null;
+    const rows = await this.client.getLastFiveGames(teamId);
+    await this.refreshLock.writeCached(key, JSON.stringify(rows), this.h2hTtl);
+    return rows;
   }
 
   private rawMatchToSummary(raw: RawMatch): PublicMatchSummary {
@@ -1218,15 +1308,34 @@ export class SportsService {
     });
 
     const groups = (row?.table as unknown as { name?: string | null; standings: RawStandingRow[] }[] | undefined) ?? [];
-    return {
+    // Name and country come from the stored league metadata only (`false`: never a vendor call).
+    const league = (await this.loadLeagueMeta([query.league], false)).get(query.league);
+    const rules = leagueZoneRules({ id: query.league, name: league?.name ?? null, country: league?.countryName ?? null });
+    const present = new Set<StandingsZone>();
+    const publicGroups: PublicStandingsGroup[] = groups.map((g) => ({
+      name: g.name ?? null,
+      rows: g.standings.map((r) => {
+        const publicRow = this.toPublicStandingRow(r);
+        const zone = rules ? zoneFor(rules, publicRow.position, g.standings.length) : undefined;
+        if (zone) {
+          publicRow.zone = zone;
+          present.add(zone);
+        }
+        return publicRow;
+      }),
+    }));
+    const result: PublicStandings = {
       leagueId: query.league,
       season,
-      groups: groups.map((g) => ({
-        name: g.name ?? null,
-        rows: g.standings.map((r) => this.toPublicStandingRow(r)),
-      })),
+      groups: publicGroups,
       updatedAt: row?.updatedAt?.toISOString() ?? null,
     };
+    if (present.size > 0) {
+      result.zones = (Object.keys(STANDINGS_ZONE_LABELS) as StandingsZone[])
+        .filter((zone) => present.has(zone))
+        .map((zone) => ({ zone, label: STANDINGS_ZONE_LABELS[zone] }));
+    }
+    return result;
   }
 
   // GET /sports/highlights/:matchId — no pagination (see cursor.util.ts's own comment: a single

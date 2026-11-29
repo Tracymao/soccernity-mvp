@@ -67,17 +67,27 @@ import {
   type Momentum,
   type HeadToHead,
   type Standings,
+  type StandingsZone,
   type TopScorers,
   type Highlights,
-  type MatchEvent,
+  type TeamRef,
 } from "../../api/sports";
 import { useAccessToken } from "../../lib/AuthContext";
 import FieldAvailabilityGate from "./FieldAvailabilityGate";
 import { formatKickoffFull, matchHasStarted, monogramFor, phaseClass, phaseLabel } from "./format";
 import { KickoffAlertButton, KickoffAlertError, useKickoffAlert } from "./KickoffAlertButton";
+import SummaryTimeline from "./SummaryTimeline";
+import TeamStatRows from "./TeamStatRows";
+import PlayerStatsTable from "./PlayerStatsTable";
+import HeadToHeadSections from "./HeadToHeadSections";
+import MomentumChart from "./MomentumChart";
+import CommentaryFeed from "./CommentaryFeed";
+import VideoClips from "./VideoClips";
+import { LineupPitch, PairedRows, canDrawPitch, coachRows } from "./LineupPitch";
 import LoadingState from "../../components/loading/LoadingState";
 import "./SportsHubPage.css";
 import "./MatchCentrePage.css";
+import "./MatchCentreTabs.css";
 
 type Level1Tab = "match" | "h2h" | "standings" | "video";
 type MatchSubTab = "summary" | "stats" | "lineups" | "momentum" | "commentary";
@@ -160,10 +170,6 @@ function RetryButton({ onRetry }: { onRetry: () => void }) {
 
 // ---------- Match Summary (sub tab) ----------
 
-function isGoalEvent(e: MatchEvent): boolean {
-  return e.type.toLowerCase() === "goal";
-}
-
 // The kickoff-alert control under the status line (B-070, Figma C3 / C4). Signed-in only; the
 // caller does not render it for a logged-out visitor.
 function MatchHeaderAlert({ match }: { match: MatchListItem }) {
@@ -183,7 +189,23 @@ function MatchHeaderAlert({ match }: { match: MatchListItem }) {
 function MatchSummaryTab({ match, events }: { match: MatchSummary; events: Loadable<MatchEvents> }) {
   return (
     <Section title="Match summary">
-      <dl className="mc-facts">
+      {events.status === "idle" || events.status === "loading" ? (
+        <LoadingState variant="section" className="mc-status" label="Loading match events…" />
+      ) : events.status === "error" ? (
+        <StatusMessage tone="error">Couldn&rsquo;t load this match&rsquo;s events.</StatusMessage>
+      ) : (
+        <SummaryTimeline items={events.data.items} match={match} />
+      )}
+
+      <h3 className="mc-band">Match information</h3>
+      {/* No referee: the match data does not carry one. */}
+      <dl className="mc-info">
+        {match.venue && (
+          <div>
+            <dt>Venue</dt>
+            <dd>{match.venue}</dd>
+          </div>
+        )}
         <div>
           <dt>Competition</dt>
           <dd>{match.competition}{match.league.round ? ` · ${match.league.round}` : ""}</dd>
@@ -192,39 +214,7 @@ function MatchSummaryTab({ match, events }: { match: MatchSummary; events: Loada
           <dt>Kickoff</dt>
           <dd>{formatKickoffFull(match.kickoffTime)}</dd>
         </div>
-        {match.venue && (
-          <div>
-            <dt>Venue</dt>
-            <dd>{match.venue}</dd>
-          </div>
-        )}
       </dl>
-
-      <h3 className="mc-subheading">Goals</h3>
-      {events.status === "idle" || events.status === "loading" ? (
-        <LoadingState variant="section" className="mc-status" label="Loading match events…" />
-      ) : events.status === "error" ? (
-        <StatusMessage tone="error">Couldn&rsquo;t load this match&rsquo;s events.</StatusMessage>
-      ) : (
-        (() => {
-          const goals = events.data.items.filter(isGoalEvent);
-          if (goals.length === 0) return <StatusMessage>No goals yet.</StatusMessage>;
-          return (
-            <ul className="mc-goal-list">
-              {goals.map((g, i) => (
-                <li key={i}>
-                  <span className="mc-goal__minute">{g.displayMinute}</span>
-                  <span className="mc-goal__side">{g.side === "home" ? match.homeTeam.name : g.side === "away" ? match.awayTeam.name : ""}</span>
-                  <span className="mc-goal__player">
-                    {g.player ?? "Unknown scorer"}
-                    {g.assist ? ` (assist: ${g.assist})` : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          );
-        })()
-      )}
     </Section>
   );
 }
@@ -265,37 +255,16 @@ function StatisticsTab({
     );
   }
 
-  const awayByLabel = new Map(away.statistics.map((s) => [s.label, s.value]));
-
   return (
     <>
     <Section>
+      {/* One "Match" heading only: the data has no per-half statistics. */}
+      <h3 className="mc-band">Match</h3>
       <div className="mc-stats-header">
         <span className="mc-stats-header__team">{home.team.name}</span>
         <span className="mc-stats-header__team mc-stats-header__team--right">{away.team.name}</span>
       </div>
-      <ul className="mc-stat-rows">
-        {home.statistics.map((row) => {
-          const awayValue = awayByLabel.get(row.label) ?? null;
-          const homeNum = typeof row.value === "number" ? row.value : null;
-          const awayNum = typeof awayValue === "number" ? awayValue : null;
-          const total = (homeNum ?? 0) + (awayNum ?? 0);
-          const homePct = total > 0 && homeNum != null ? (homeNum / total) * 100 : 50;
-          return (
-            <li key={row.label} className="mc-stat-row">
-              <span className="mc-stat-row__value mc-stat-row__value--home">{row.value ?? "—"}</span>
-              <span className="mc-stat-row__bar">
-                <span className="mc-stat-row__bar-fill" style={{ width: `${homePct}%` }} />
-              </span>
-              <span className="mc-stat-row__label">{row.label}</span>
-              <span className="mc-stat-row__bar mc-stat-row__bar--away">
-                <span className="mc-stat-row__bar-fill mc-stat-row__bar-fill--away" style={{ width: `${100 - homePct}%` }} />
-              </span>
-              <span className="mc-stat-row__value">{awayValue ?? "—"}</span>
-            </li>
-          );
-        })}
-      </ul>
+      <TeamStatRows home={home.statistics} away={away.statistics} />
     </Section>
     {advanced}
     </>
@@ -342,6 +311,7 @@ function BoxScoreSections({ boxScore, onRetry }: { boxScore: Loadable<MatchBoxSc
   const bothSides = home != null && away != null;
   return (
     <>
+      {bothSides && <PlayerStatsTable home={home} away={away} />}
       {availability.playerRatings === "available" && bothSides ? (
         <PlayerRatings home={home} away={away} />
       ) : (
@@ -461,17 +431,29 @@ function LineupsTab({ lineups, onRetry }: { lineups: Loadable<Lineups>; onRetry:
     );
   }
 
+  // The pitch needs a drawable formation on both sides; otherwise the list view is the fallback.
+  const pitch = canDrawPitch(home) && canDrawPitch(away);
   return (
     <>
     <Section>
-      <div className="mc-lineups">
-        <TeamLineupCard lineup={home} />
-        <TeamLineupCard lineup={away} />
-      </div>
+      {pitch ? (
+        <>
+          <LineupPitch home={home} away={away} />
+          <PairedRows title="Starting lineups" home={home.startingXI} away={away.startingXI} />
+          <PairedRows title="Substitutes" home={home.substitutes} away={away.substitutes} />
+          <PairedRows title="Missing players" home={home.missingPlayers} away={away.missingPlayers} />
+          <PairedRows title="Coaches" home={coachRows(home)} away={coachRows(away)} />
+        </>
+      ) : (
+        <div className="mc-lineups">
+          <TeamLineupCard lineup={home} />
+          <TeamLineupCard lineup={away} />
+        </div>
+      )}
 
       {substitutions.length > 0 && (
         <>
-          <h3 className="mc-subheading">Substitutions</h3>
+          <h3 className="mc-band">Substitutions</h3>
           <ul className="mc-subs-list">
             {substitutions.map((s, i) => (
               <li key={i}>
@@ -511,48 +493,20 @@ function MomentumTab({ momentum, homeTeamName, awayTeamName, onRetry }: {
     );
   }
 
-  const { bars, markers } = momentum.data;
-  if (bars.length === 0) {
+  if (momentum.data.bars.length === 0) {
     return <StatusMessage>Not enough match event data yet to chart momentum.</StatusMessage>;
   }
 
-  const maxAbs = bars.reduce((max, b) => Math.max(max, Math.abs(b.home), Math.abs(b.away)), 1);
-
-  return (
-    <Section title="Match momentum">
-      <div className="mc-momentum-legend">
-        <span><span className="mc-momentum-legend__swatch mc-momentum-legend__swatch--home" /> {homeTeamName}</span>
-        <span><span className="mc-momentum-legend__swatch mc-momentum-legend__swatch--away" /> {awayTeamName}</span>
-      </div>
-      <div className="mc-momentum-chart" role="img" aria-label="Match momentum chart">
-        {bars.map((bar) => (
-          <div className="mc-momentum-chart__col" key={bar.minute}>
-            <div className="mc-momentum-chart__home" style={{ height: `${(Math.max(bar.home, 0) / maxAbs) * 100}%` }} />
-            <div className="mc-momentum-chart__baseline" />
-            <div className="mc-momentum-chart__away" style={{ height: `${(Math.max(-bar.away, 0) / maxAbs) * 100}%` }} />
-          </div>
-        ))}
-      </div>
-      {markers.length > 0 && (
-        <ul className="mc-momentum-markers">
-          {markers.map((m, i) => (
-            <li key={i}>
-              <span className="mc-momentum-markers__minute">{m.minute}&rsquo;</span>
-              <span>{m.label}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <StatusMessage>
-        Momentum is a derived estimate based on goals and cards, not a measure of shots or possession.
-      </StatusMessage>
-    </Section>
-  );
+  return <MomentumChart data={momentum.data} homeTeamName={homeTeamName} awayTeamName={awayTeamName} />;
 }
 
 // ---------- Commentary (sub tab) ----------
 
-function CommentaryTab({ events, onRetry }: { events: Loadable<MatchEvents>; onRetry: () => void }) {
+function CommentaryTab({ events, match, onRetry }: {
+  events: Loadable<MatchEvents>;
+  match: MatchSummary;
+  onRetry: () => void;
+}) {
   if (events.status === "idle" || events.status === "loading") {
     return <LoadingState variant="section" className="mc-status" label="Loading match events…" />;
   }
@@ -565,37 +519,17 @@ function CommentaryTab({ events, onRetry }: { events: Loadable<MatchEvents>; onR
     );
   }
 
-  const items = events.data.items;
-  return (
-    <Section title="Live commentary">
-      <p className="mc-commentary__disclosure">
-        This is an automated match-event feed, not written commentary. Every entry is generated directly
-        from timestamped match data. There is no commentator and no editorial narration.
-      </p>
-      {items.length === 0 ? (
-        <StatusMessage>No match events yet.</StatusMessage>
-      ) : (
-        <ul className="mc-commentary-list">
-          {items.map((e, i) => (
-            <li key={i}>
-              <span className="mc-commentary-list__minute">{e.displayMinute}</span>
-              <span className="mc-commentary-list__badge">{e.type}</span>
-              <span className="mc-commentary-list__body">
-                {e.player ?? ""}
-                {e.assist ? ` (assist: ${e.assist})` : ""}
-                {e.detail ? `: ${e.detail}` : ""}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Section>
-  );
+  return <CommentaryFeed items={events.data.items} match={match} />;
 }
 
 // ---------- H2H (level 1 tab) ----------
 
-function HeadToHeadTab({ h2h, onRetry }: { h2h: Loadable<HeadToHead>; onRetry: () => void }) {
+function HeadToHeadTab({ h2h, homeTeam, awayTeam, onRetry }: {
+  h2h: Loadable<HeadToHead>;
+  homeTeam: TeamRef;
+  awayTeam: TeamRef;
+  onRetry: () => void;
+}) {
   if (h2h.status === "idle" || h2h.status === "loading") {
     return <LoadingState variant="section" className="mc-status" label="Loading head-to-head record…" />;
   }
@@ -608,57 +542,16 @@ function HeadToHeadTab({ h2h, onRetry }: { h2h: Loadable<HeadToHead>; onRetry: (
     );
   }
 
-  const { meetings, aggregate } = h2h.data;
-  if (aggregate.played === 0) {
-    return <StatusMessage>No previous meetings between these two teams yet.</StatusMessage>;
-  }
-
-  return (
-    <Section title="Head to head">
-      <dl className="mc-facts mc-facts--h2h">
-        <div>
-          <dt>Played</dt>
-          <dd>{aggregate.played}</dd>
-        </div>
-        <div>
-          <dt>Home team wins</dt>
-          <dd>{aggregate.homeTeamWins}</dd>
-        </div>
-        <div>
-          <dt>Draws</dt>
-          <dd>{aggregate.draws}</dd>
-        </div>
-        <div>
-          <dt>Away team wins</dt>
-          <dd>{aggregate.awayTeamWins}</dd>
-        </div>
-        <div>
-          <dt>Goals</dt>
-          <dd>
-            {aggregate.homeTeamGoals} - {aggregate.awayTeamGoals}
-          </dd>
-        </div>
-      </dl>
-
-      <h3 className="mc-subheading">Previous meetings</h3>
-      <ul className="mc-match-list">
-        {meetings.map((m) => (
-          <li key={m.id}>
-            <Link to={`/sports-hub/matches/${m.id}`} className="mc-match-row">
-              <span className={phaseClass(m.status)}>{phaseLabel(m)}</span>
-              <span className="mc-match-row__team">{m.homeTeam.name}</span>
-              <span className="mc-match-row__score">{m.homeScore ?? "-"}</span>
-              <span className="mc-match-row__score">{m.awayScore ?? "-"}</span>
-              <span className="mc-match-row__team">{m.awayTeam.name}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Section>
-  );
+  return <HeadToHeadSections data={h2h.data} homeTeam={homeTeam} awayTeam={awayTeam} />;
 }
 
 // ---------- Standings (level 1 tab) ----------
+
+const ZONE_PLACE: Record<StandingsZone, string> = {
+  "champions-league": "Champions League place",
+  "europa-league": "Europa League place",
+  relegation: "Relegation place",
+};
 
 function StandingsTab({ standings, homeTeamId, awayTeamId, onRetry }: {
   standings: Loadable<Standings>;
@@ -711,7 +604,16 @@ function StandingsTab({ standings, homeTeamId, awayTeamId, onRetry }: {
                 const highlighted = row.team.id === homeTeamId || row.team.id === awayTeamId;
                 return (
                   <tr key={row.team.id || row.position} className={highlighted ? "mc-standings-table__row--highlight" : undefined}>
-                    <td>{row.position}</td>
+                    <td>
+                      {row.zone ? (
+                        <span className={`mc-zone mc-zone--${row.zone}`} title={ZONE_PLACE[row.zone]}>
+                          {row.position}
+                          <span className="mc-visually-hidden">, {ZONE_PLACE[row.zone]}</span>
+                        </span>
+                      ) : (
+                        row.position
+                      )}
+                    </td>
                     <td className="mc-standings-table__team-col">
                       <span className="mc-standings-table__team">
                         <TeamCrest name={row.team.name} logo={row.team.logo} size={20} />
@@ -747,6 +649,16 @@ function StandingsTab({ standings, homeTeamId, awayTeamId, onRetry }: {
         </div>
         );
       })}
+      {standings.data.zones && (
+        <ul className="mc-zone-legend">
+          {standings.data.zones.map((z) => (
+            <li key={z.zone}>
+              <span className={`mc-zone-legend__swatch mc-zone--${z.zone}`} aria-hidden="true" />
+              {z.label}
+            </li>
+          ))}
+        </ul>
+      )}
     </Section>
   );
 }
@@ -811,31 +723,15 @@ function VideoTab({ highlights, onRetry }: { highlights: Loadable<Highlights>; o
     return <StatusMessage>No video clips for this match yet.</StatusMessage>;
   }
 
-  return (
-    <Section title="Video">
-      <ul className="mc-video-grid">
-        {items.map((h) => (
-          <li key={h.id} className="mc-video-card">
-            <a href={h.embedUrl ?? h.url} target="_blank" rel="noreferrer" className="mc-video-card__thumb">
-              {safeImageUrl(h.thumbnailUrl) ? (
-                <img src={safeImageUrl(h.thumbnailUrl) as string} alt="" />
-              ) : (
-                <span className="mc-video-card__placeholder" aria-hidden="true">▶</span>
-              )}
-            </a>
-            <p className="mc-video-card__title">{h.title}</p>
-            <p className="mc-video-card__meta">
-              {h.type}
-              {h.source ? ` · ${h.source}` : ""}
-            </p>
-          </li>
-        ))}
-      </ul>
-    </Section>
-  );
+  return <VideoClips items={items} />;
 }
 
 // ---------- Page ----------
+
+// The sub-tab row scrolls sideways on a phone; keep the active one visible.
+function keepInView(element: HTMLButtonElement | null) {
+  element?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+}
 
 const LEVEL1_TABS: { key: Level1Tab; label: string }[] = [
   { key: "match", label: "Match" },
@@ -974,10 +870,11 @@ export default function MatchCentrePage() {
           {match.competition}
           {match.league.round ? ` · ${match.league.round}` : ""}
         </p>
+        <p className="mc-header__kickoff">{formatKickoffFull(match.kickoffTime)}</p>
         <div className="mc-header__row">
           <div className="mc-header__team">
             <TeamCrest name={match.homeTeam.name} logo={match.homeTeam.logo} size={48} />
-            <span>{match.homeTeam.name}</span>
+            <span className="mc-header__name" title={match.homeTeam.name}>{match.homeTeam.name}</span>
           </div>
           <div className="mc-header__score">
             <span>{match.homeScore ?? "-"}</span>
@@ -985,7 +882,7 @@ export default function MatchCentrePage() {
             <span>{match.awayScore ?? "-"}</span>
           </div>
           <div className="mc-header__team mc-header__team--away">
-            <span>{match.awayTeam.name}</span>
+            <span className="mc-header__name" title={match.awayTeam.name}>{match.awayTeam.name}</span>
             <TeamCrest name={match.awayTeam.name} logo={match.awayTeam.logo} size={48} />
           </div>
         </div>
@@ -1013,6 +910,7 @@ export default function MatchCentrePage() {
             <button
               key={t.key}
               type="button"
+              ref={sub === t.key ? keepInView : undefined}
               aria-selected={sub === t.key}
               className={sub === t.key ? "mc-subtab mc-subtab--active" : "mc-subtab"}
               onClick={() => setSub(t.key)}
@@ -1032,8 +930,10 @@ export default function MatchCentrePage() {
         {momentumActive && (
           <MomentumTab momentum={momentum} homeTeamName={match.homeTeam.name} awayTeamName={match.awayTeam.name} onRetry={retryMomentum} />
         )}
-        {commentaryActive && <CommentaryTab events={events} onRetry={retryEvents} />}
-        {h2hActive && <HeadToHeadTab h2h={h2h} onRetry={retryH2h} />}
+        {commentaryActive && <CommentaryTab events={events} match={match} onRetry={retryEvents} />}
+        {h2hActive && (
+          <HeadToHeadTab h2h={h2h} homeTeam={match.homeTeam} awayTeam={match.awayTeam} onRetry={retryH2h} />
+        )}
         {standingsActive && (
           <>
             <StandingsTab standings={standings} homeTeamId={match.homeTeam.id} awayTeamId={match.awayTeam.id} onRetry={loadStandings} />

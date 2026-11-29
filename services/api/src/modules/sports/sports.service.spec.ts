@@ -21,6 +21,7 @@ function buildClientMock() {
     getMatchLineups: jest.fn(),
     getMatchEvents: jest.fn().mockResolvedValue([]),
     getHeadToHead: jest.fn(),
+    getLastFiveGames: jest.fn(),
     getStandings: jest.fn(),
     getHighlights: jest.fn(),
   } as unknown as SportsDataClient;
@@ -350,6 +351,66 @@ describe('SportsService', () => {
   });
 
   describe('getHeadToHead', () => {
+    const meeting = (id: number, current: string | null) => ({
+      id,
+      date: '2025-01-01T00:00:00.000Z',
+      homeTeam: { id: 'home-1', name: 'Liverpool' },
+      awayTeam: { id: 'away-1', name: 'Chelsea' },
+      state: { description: 'Finished', score: { current } },
+    });
+    const cachedRow = (h2h: unknown[]) => {
+      const prisma = buildPrismaMock();
+      (prisma.matchData.findUnique as jest.Mock).mockResolvedValue(matchRow({ h2h, h2hUpdatedAt: new Date() }));
+      return prisma;
+    };
+    const cacheLock = () => {
+      const store = new Map<string, string>();
+      return {
+        tryAcquire: jest.fn().mockResolvedValue(true),
+        readCached: jest.fn(async (key: string) => store.get(key) ?? null),
+        writeCached: jest.fn(async (key: string, value: string) => void store.set(key, value)),
+      } as unknown as SportsRefreshLock;
+    };
+
+    it('counts both-teams-scored and clean sheets, skipping a meeting with no score', async () => {
+      const prisma = cachedRow([
+        meeting(1, '2 - 1'),
+        meeting(2, '0 - 0'),
+        meeting(3, '3 - 0'),
+        meeting(4, '0 - 2'),
+        meeting(5, null),
+      ]);
+      const service = new SportsService(prisma, buildClientMock(), buildLockMock(true), buildConfig());
+
+      const { aggregate } = await service.getHeadToHead('match-1');
+
+      expect(aggregate).toMatchObject({ played: 4, draws: 1, bothTeamsScored: 1, cleanSheetsHome: 2, cleanSheetsAway: 2 });
+    });
+
+    it('returns each team its last matches and serves the second read from the cache', async () => {
+      const client = buildClientMock();
+      (client.getLastFiveGames as jest.Mock).mockResolvedValue([meeting(9, '1 - 0')]);
+      const service = new SportsService(cachedRow([]), client, cacheLock(), buildConfig());
+
+      const first = await service.getHeadToHead('match-1');
+      await service.getHeadToHead('match-1');
+
+      expect(first.recentForm?.home).toHaveLength(1);
+      expect(first.recentForm?.away[0]).toMatchObject({ id: '9', homeScore: 1, awayScore: 0 });
+      expect(client.getLastFiveGames).toHaveBeenCalledTimes(2);
+    });
+
+    it('gives recentForm: null, and still answers, when the provider call throws', async () => {
+      const client = buildClientMock();
+      (client.getLastFiveGames as jest.Mock).mockRejectedValue(new Error('upstream'));
+      const service = new SportsService(cachedRow([meeting(1, '1 - 1')]), client, cacheLock(), buildConfig());
+
+      const result = await service.getHeadToHead('match-1');
+
+      expect(result.recentForm).toBeNull();
+      expect(result.meetings).toHaveLength(1);
+    });
+
     it('computes the aggregate from the CURRENT match perspective, regardless of which side was home in each historical meeting', async () => {
       const prisma = buildPrismaMock();
       const client = buildClientMock();
@@ -444,6 +505,53 @@ describe('SportsService', () => {
           /SPORTS_DATA_PROVIDER/,
         );
       });
+    });
+  });
+
+  describe('getStandings zones', () => {
+    const table = [
+      {
+        standings: Array.from({ length: 20 }, (_, i) => ({
+          position: i + 1,
+          points: 40 - i,
+          team: { id: `t${i + 1}`, name: `Team ${i + 1}` },
+          total: { games: 10, wins: 5, draws: 0, loses: 5, scoredGoals: 10, receivedGoals: 10 },
+        })),
+      },
+    ];
+
+    async function standingsFor(leagueRow: Record<string, unknown> | null) {
+      const prisma = buildPrismaMock();
+      const client = buildClientMock();
+      (prisma.standing.findUnique as jest.Mock).mockResolvedValue({ table, updatedAt: new Date() });
+      Object.assign(prisma, { sportsLeague: { findMany: jest.fn().mockResolvedValue(leagueRow ? [leagueRow] : []) } });
+      const service = new SportsService(prisma, client, buildLockMock(true), buildConfig());
+      const result = await service.getStandings({ league: '133', season: '2026' } as never);
+      return { result, client };
+    }
+
+    it('adds row zones and a legend for a league with a rule, from the stored metadata only', async () => {
+      const { result, client } = await standingsFor({ leagueId: '133', name: 'Premier League', countryName: 'England' });
+      const rows = result.groups[0].rows;
+      expect(rows[0].zone).toBe('champions-league');
+      expect(rows[4].zone).toBe('europa-league');
+      expect(rows[5]).not.toHaveProperty('zone');
+      expect(rows[19].zone).toBe('relegation');
+      expect(result.zones).toEqual([
+        { zone: 'champions-league', label: 'UEFA Champions League' },
+        { zone: 'europa-league', label: 'UEFA Europa League' },
+        { zone: 'relegation', label: 'Relegation' },
+      ]);
+      expect((client as unknown as { getStandings: jest.Mock }).getStandings).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['an unlisted league', { leagueId: '133', name: 'Bundesliga', countryName: 'Germany' }],
+      ['no stored metadata', null],
+    ])('adds no zone fields for %s', async (_label, leagueRow) => {
+      const { result } = await standingsFor(leagueRow);
+      expect(result).not.toHaveProperty('zones');
+      expect(result.groups[0].rows.some((r) => 'zone' in r)).toBe(false);
     });
   });
 
