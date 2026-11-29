@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HighlightlyClient } from './highlightly-client.service';
 import { SportsDataBudgetService } from './sports-data-budget.service';
@@ -165,6 +166,47 @@ describe('HighlightlyClient', () => {
     expect(url).toContain('/highlights?');
     expect(url).toContain('matchId=1');
     expect(url).toContain('limit=40');
+  });
+
+  it.each([
+    [
+      'events',
+      [{ team: { id: 1 }, time: '10', type: 'Substitution', player: 'A', playerIn: 'SECRET-VALUE' }],
+      '["playerIn"]',
+    ],
+    [
+      'box-score',
+      [{ team: { id: 1 }, players: [{ id: 2, name: 'A', rating2: 'SECRET-VALUE', statistics: { passesTotal: 1, newStat: 9 } }] }],
+      '["rating2","statistics.newStat"]',
+    ],
+  ])('warns once, with key names only, about unknown %s keys and returns the body unchanged', async (endpoint, body, names) => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    global.fetch = jest.fn().mockResolvedValue(mockJsonResponse(200, body)) as unknown as typeof fetch;
+    const client = new HighlightlyClient(buildConfig(), buildBudget());
+    const call = () => (endpoint === 'events' ? client.getMatchEvents('1') : client.getMatchBoxScore('1'));
+
+    await expect(call()).resolves.toEqual(body);
+    await call();
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(`[sports-data] ${endpoint} row has keys the parsers do not know: ${names}`);
+  });
+
+  it('says nothing about rows with only known keys, or a body it cannot read', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const fetchSpy = jest
+      .fn()
+      .mockResolvedValueOnce(mockJsonResponse(200, [{ team: { id: 1 }, time: '10', type: 'Goal', player: 'A' }]))
+      .mockResolvedValueOnce(mockJsonResponse(200, null))
+      .mockResolvedValueOnce(mockJsonResponse(200, [null, { team: { id: 1 }, players: [null, { id: 2, statistics: [] }] }]));
+    global.fetch = fetchSpy as unknown as typeof fetch;
+    const client = new HighlightlyClient(buildConfig(), buildBudget());
+
+    await client.getMatchEvents('1');
+    await client.getMatchEvents('2');
+    await client.getMatchBoxScore('1');
+
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('getLastFiveGames asks for the team and skips rows it cannot read', async () => {

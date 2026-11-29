@@ -143,7 +143,7 @@ describe("MatchCentrePage", () => {
   });
 
   it("renders an honest 'Match not found' state on a 404, with a back link", async () => {
-    vi.mocked(getMatchById).mockRejectedValueOnce(new SportsApiError("Couldn't load that (404).", { status: 404 }));
+    vi.mocked(getMatchById).mockRejectedValueOnce(new SportsApiError("Couldn't load this right now. Please try again.", { status: 404 }));
 
     renderPage("does-not-exist");
 
@@ -576,7 +576,7 @@ describe("MatchCentrePage — vendor-absent fields are hidden", () => {
     await screen.findByText("Liverpool");
     fireEvent.click(screen.getByRole("button", { name: "Standings" }));
 
-    expect(await screen.findByText("Couldn't load top scorers.")).not.toBeNull();
+    expect(await screen.findByText("Couldn't load this right now. Please try again.")).not.toBeNull();
     expect(screen.getByRole("table")).not.toBeNull();
     expect(getTopScorers).toHaveBeenCalledWith("39", "2026");
   });

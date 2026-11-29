@@ -90,6 +90,7 @@ import LoadingState from "../../components/loading/LoadingState";
 import "./SportsHubPage.css";
 import "./MatchCentrePage.css";
 import "./MatchCentreTabs.css";
+import { SPORTS_LOAD_ERROR } from "../../api/sportsLoadError";
 
 type Level1Tab = "match" | "h2h" | "standings" | "video";
 type MatchSubTab = "summary" | "stats" | "lineups" | "momentum" | "commentary";
@@ -123,7 +124,7 @@ function useLazyTab<T>(matchId: string | undefined, active: boolean, loader: (id
     setState({ status: "loading" });
     loader(matchId)
       .then((data) => setState({ status: "loaded", data }))
-      .catch((err) => setState({ status: "error", message: errorMessage(err, "Couldn't load that.") }));
+      .catch((err) => setState({ status: "error", message: errorMessage(err, SPORTS_LOAD_ERROR) }));
   }, [matchId, loader]);
 
   useEffect(() => {
@@ -194,7 +195,7 @@ function MatchSummaryTab({ match, events }: { match: MatchSummary; events: Loada
       {events.status === "idle" || events.status === "loading" ? (
         <LoadingState variant="section" className="mc-status" label="Loading match events…" />
       ) : events.status === "error" ? (
-        <StatusMessage tone="error">Couldn&rsquo;t load this match&rsquo;s events.</StatusMessage>
+        <StatusMessage tone="error">{SPORTS_LOAD_ERROR}</StatusMessage>
       ) : (
         <SummaryTimeline items={events.data.items} match={match} />
       )}
@@ -240,7 +241,7 @@ function StatisticsTab({
   if (stats.status === "error") {
     return (
       <div>
-        <StatusMessage tone="error">Couldn&rsquo;t load this match&rsquo;s statistics.</StatusMessage>
+        <StatusMessage tone="error">{SPORTS_LOAD_ERROR}</StatusMessage>
         <RetryButton onRetry={onRetry} />
       </div>
     );
@@ -303,7 +304,7 @@ function BoxScoreSections({ boxScore, onRetry }: { boxScore: Loadable<MatchBoxSc
   if (boxScore.status === "error") {
     return (
       <div>
-        <StatusMessage tone="error">Couldn&rsquo;t load player ratings and expected goals.</StatusMessage>
+        <StatusMessage tone="error">{SPORTS_LOAD_ERROR}</StatusMessage>
         <RetryButton onRetry={onRetry} />
       </div>
     );
@@ -416,7 +417,7 @@ function LineupsTab({ lineups, onRetry }: { lineups: Loadable<Lineups>; onRetry:
   if (lineups.status === "error") {
     return (
       <div>
-        <StatusMessage tone="error">Couldn&rsquo;t load this match&rsquo;s lineups.</StatusMessage>
+        <StatusMessage tone="error">{SPORTS_LOAD_ERROR}</StatusMessage>
         <RetryButton onRetry={onRetry} />
       </div>
     );
@@ -487,7 +488,7 @@ function MomentumTab({ momentum, homeTeamName, awayTeamName, onRetry }: {
   if (momentum.status === "error") {
     return (
       <div>
-        <StatusMessage tone="error">Couldn&rsquo;t load match momentum.</StatusMessage>
+        <StatusMessage tone="error">{SPORTS_LOAD_ERROR}</StatusMessage>
         <RetryButton onRetry={onRetry} />
       </div>
     );
@@ -513,7 +514,7 @@ function CommentaryTab({ events, match, onRetry }: {
   if (events.status === "error") {
     return (
       <div>
-        <StatusMessage tone="error">Couldn&rsquo;t load this match&rsquo;s events.</StatusMessage>
+        <StatusMessage tone="error">{SPORTS_LOAD_ERROR}</StatusMessage>
         <RetryButton onRetry={onRetry} />
       </div>
     );
@@ -536,7 +537,7 @@ function HeadToHeadTab({ h2h, homeTeam, awayTeam, onRetry }: {
   if (h2h.status === "error") {
     return (
       <div>
-        <StatusMessage tone="error">Couldn&rsquo;t load this head-to-head record.</StatusMessage>
+        <StatusMessage tone="error">{SPORTS_LOAD_ERROR}</StatusMessage>
         <RetryButton onRetry={onRetry} />
       </div>
     );
@@ -712,7 +713,7 @@ function VideoTab({ highlights, onRetry }: { highlights: Loadable<Highlights>; o
   if (highlights.status === "error") {
     return (
       <div>
-        <StatusMessage tone="error">Couldn&rsquo;t load video clips for this match.</StatusMessage>
+        <StatusMessage tone="error">{SPORTS_LOAD_ERROR}</StatusMessage>
         <RetryButton onRetry={onRetry} />
       </div>
     );
@@ -792,7 +793,7 @@ export default function MatchCentrePage() {
       .catch((err) =>
         setMatchState({
           status: "error",
-          message: err instanceof SportsApiError && err.status === 404 ? "Match not found." : errorMessage(err, "Couldn't load this match."),
+          message: err instanceof SportsApiError && err.status === 404 ? "Match not found." : errorMessage(err, SPORTS_LOAD_ERROR),
         }),
       );
     // `signedIn`: the read only fills in this person's `kickoffAlert` when it carries their token (B-070).
@@ -833,7 +834,7 @@ export default function MatchCentrePage() {
     setStandings({ status: "loading" });
     getStandings(league.id, league.season ?? undefined)
       .then((data) => setStandings({ status: "loaded", data }))
-      .catch((err) => setStandings({ status: "error", message: errorMessage(err, "Couldn't load standings.") }));
+      .catch((err) => setStandings({ status: "error", message: errorMessage(err, SPORTS_LOAD_ERROR) }));
   }, [matchState]);
 
   useEffect(() => {
@@ -853,7 +854,7 @@ export default function MatchCentrePage() {
     setTopScorers({ status: "loading" });
     getTopScorers(league.id, league.season ?? undefined)
       .then((data) => setTopScorers({ status: "loaded", data }))
-      .catch((err) => setTopScorers({ status: "error", message: errorMessage(err, "Couldn't load top scorers.") }));
+      .catch((err) => setTopScorers({ status: "error", message: errorMessage(err, SPORTS_LOAD_ERROR) }));
   }, [matchState]);
 
   useEffect(() => {

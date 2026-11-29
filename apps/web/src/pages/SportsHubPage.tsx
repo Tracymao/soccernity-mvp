@@ -65,6 +65,7 @@ import { matchHasStarted, monogramFor, phaseClass, phaseLabel, todayIso } from "
 import { KickoffAlertButton, KickoffAlertError, useKickoffAlert } from "./sports-hub/KickoffAlertButton";
 import "./sports-hub/SportsHubPage.css";
 import { SkeletonList } from "../components/loading/Skeleton";
+import { SPORTS_LOAD_ERROR } from "../api/sportsLoadError";
 
 type ViewMode = "live" | "date";
 type LoadState = "loading" | "loaded" | "error";
@@ -257,7 +258,7 @@ export default function SportsHubPage() {
       setCursor(page.nextCursor);
     } catch (err) {
       if (request !== requestRef.current) return;
-      setLoadMoreError(err instanceof SportsApiError ? err.message : "Couldn't load more matches.");
+      setLoadMoreError(err instanceof SportsApiError ? err.message : SPORTS_LOAD_ERROR);
     } finally {
       if (request === requestRef.current) setLoadingMore(false);
     }
@@ -394,7 +395,7 @@ export default function SportsHubPage() {
 
         {loadState === "error" && (
           <p className="sh-page-status sh-page-status--error" role="alert">
-            Couldn&rsquo;t load matches. Please try again shortly.
+            {SPORTS_LOAD_ERROR}
           </p>
         )}
 

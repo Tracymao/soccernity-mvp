@@ -194,7 +194,6 @@
   padding: 16px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 10px;
   font: 500 15px "Inter", sans-serif;
   color: var(--sn-text-primary);
   text-decoration: none;
@@ -240,7 +239,7 @@
   justify-content: center;
   background: var(--sn-green-tint-12);
   color: var(--sn-brand-navy);
-  font: 700 11px "Inter", sans-serif;
+  font: 700 12px "Inter", sans-serif;
 }
 
 .sh-match__team:first-of-type {
@@ -472,11 +471,7 @@ a.sh-tab:hover {
 .sh-match,
 .sh-story,
 .sh-load-more {
-  transition:
-    background-color var(--sn-duration-fast) var(--sn-ease-out),
-    border-color var(--sn-duration-fast) var(--sn-ease-out),
-    color var(--sn-duration-fast) var(--sn-ease-out),
-    transform var(--sn-duration-fast) var(--sn-ease-out);
+  transition: transform var(--sn-duration-fast) var(--sn-ease-out);
 }
 
 .sh-pill:active,
