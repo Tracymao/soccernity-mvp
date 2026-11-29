@@ -37,38 +37,38 @@ BASE=https://soccer.highlightly.net
 
 | Item | Read | Look for |
 |---|---|---|
-| (a) Substitution direction | Each event with `type` = `Substitution`: `player`, `substituted`, `team`, `time` | Is `player` the person who came **on**? Compare with the match report. The code assumes `player` = on and `substituted` = off. Check at least two substitutions, one per team. |
-| (b) Own goal team | The event with `type` = `Own Goal`: `team.name`, `player` | Is `team` the **scorer's own** team, or the team **credited** with the goal? |
-| (c) Penalty filing | Events with `type` = `Penalty` or `Missed Penalty` | Is a scored penalty a single `Penalty` row, or is there also a `Goal` row at the same minute for the same player? (A double row would count the goal twice.) Is a miss filed as `Missed Penalty`? |
+| (a) Substitution direction | Each event with `type` = `Substitution`: `player`, `substituted`, `team`, `time` | **CONFIRMED** (founder, staging, 2026-11-29): `player` = coming **off**, `substituted` = coming **on**. The original assumption was wrong. |
+| (b) Own goal team | The own goal event: `team.name`, `player` | **CONFIRMED** (founder, staging, 2026-11-29, Everton v Liverpool): filed under the scorer's own team, counts for the opposition. It arrives as a `Goal` with an "(OG)" tag (founder, staging, 2026-11-29). |
+| (c) Penalty filing | The penalty events | **PARTLY confirmed** (founder, staging, 2026-11-29): a scored penalty is a `Goal` with a "(pen)" tag, a miss is a missed-penalty event. Still unknown: which field holds the tag. |
 | (d) `isSubstitute`, `minutesPlayed` | Two player rows: one who started, one who came off the bench | Do both keys exist? Is `isSubstitute` true for the bench player and false for the starter? Is `minutesPlayed` a number, and does it match the report? |
 | Also | The `statistics` value of one player row | Is it a keyed object (seen 2026-10-03) or a list (as the provider's document says)? |
 | Also | API logs after opening the match on staging | Any `keys the parsers do not know` warning? Copy the key names. |
 
 ## How the code defends against the unconfirmed answers
 
-- (b): the match summary and the momentum chart try both readings against the match score and use
-  one only if exactly one fits. Otherwise the chart draws a neutral own goal marker with no bar.
-- (c): the momentum chart counts a `Goal` and a `Penalty` row for the same team and minute once.
-  The summary's half-score count does not, so a double row would hide its scores.
+- The stored events are provider-shaped. `normalizeProviderEvents`
+  (`services/api/src/sports-data/normalize-provider-events.ts`) corrects them when they are read:
+  it swaps the two names on a substitution, turns a "(pen)" or "(OG)" `Goal` into `Penalty` or
+  `Own Goal` (checking every string field except `team` and `time`), and files either
+  missed-penalty wording as `Missed Penalty`.
+- (b): confirmed, and the score check stays as a guard. The match summary and the momentum chart
+  try both readings against the match score and prefer the opposition one when both fit. If
+  neither fits, the half scores are hidden and the chart draws a neutral own goal marker with no
+  bar.
+- (c): a literal `Penalty` row with a `Goal` row for the same team and time is read once.
 
 ## If an answer differs from the code
 
-- (a) reversed: swap the two in `services/api/src/modules/sports/sports.service.ts` (the
-  `substitutions` list and the event `detail` text) and the comment on `RawMatchEvent` in
-  `services/api/src/sports-data/sports-data-client.ts`. Check the Match Centre's commentary and
-  summary timeline, which read the same events.
-- (b): `apps/web/src/pages/sports-hub/matchSummaryEvents.ts` already tries both readings against the
-  final score; with a confirmed answer that guess can be removed.
-- (c) double row: the half-score count in `matchSummaryEvents.ts` needs to skip one of them.
+- (a), (b), (c): `normalize-provider-events.ts` and its spec.
 - (d): `toPublicBoxScorePlayer` in `sports.service.ts`.
 
 ## Results
 
 | Item | Match id and date checked | Answer | Matches the code? |
 |---|---|---|---|
-| (a) | | | |
-| (b) | | | |
-| (c) | | | |
+| (a) | Brighton v Newcastle, 2026-11-29 (staging) | `player` off, `substituted` on | Yes, since CH-H30 |
+| (b) | Everton v Liverpool, 2026-11-29 (staging) | Scorer's own team; counts for the opposition | Yes |
+| (c) | staging, 2026-11-29 | `Goal` with "(pen)"; tag field unknown | Yes, since CH-H30 |
 | (d) | | | |
 | `statistics` shape | | | |
 | Unknown key names | | | |

@@ -200,7 +200,7 @@ describe('Sports Hub e2e (Build Plan Section 4.6)', () => {
           awayTeam: { id: 'away-1', name: 'Chelsea', formation: '4-2-3-1', initialLineup: [[{ name: 'Sánchez' }]], substitutes: [] },
         },
         lineupsUpdatedAt: new Date(),
-        events: [{ time: '62', type: 'Substitution', team: { id: 'away-1' }, substituted: 'Sterling', player: 'Palmer' }],
+        events: [{ time: '62', type: 'Substitution', team: { id: 'away-1' }, player: 'Sterling', substituted: 'Palmer' }],
         eventsUpdatedAt: new Date(),
       });
 

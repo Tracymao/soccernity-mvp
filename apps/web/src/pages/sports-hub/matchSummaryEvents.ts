@@ -73,16 +73,16 @@ export function buildSummary(
   const goals = events.filter((e) => GOAL_TYPES.has(typeKey(e.type)));
   const usable = goals.every((g) => g.side != null && g.minute > 0);
 
-  // The provider does not document which side an own goal is filed under: try both readings and keep
-  // the one that matches the match score, only if exactly one does (or there is no own goal).
+  // An own goal is filed under the scorer's own team and counts for the opposition. The score check is a
+  // guard: try both readings against the match score, preferring the opposition one when both fit.
   let flipOwnGoals: boolean | null = null;
   if (usable && match.homeScore != null && match.awayScore != null) {
     const fits = [false, true].filter((flip) => {
       const total = countGoals(goals, flip);
       return total.home === match.homeScore && total.away === match.awayScore;
     });
-    const hasOwnGoal = goals.some((g) => eventKind(g.type) === "own-goal");
-    if (fits.length === 1 || (fits.length === 2 && !hasOwnGoal)) flipOwnGoals = fits[0];
+    // `false` is tried first, so the last fit is the opposition reading when both fit.
+    if (fits.length > 0) flipOwnGoals = fits[fits.length - 1];
   }
 
   const running = new Map<MatchEvent, Score>();
