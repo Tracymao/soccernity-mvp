@@ -1,5 +1,5 @@
 /* Media admin screens (Build Plan Section 4.8 — Figma nodes 361:553 /
- * 396:442 / 916:2362 / 917:24), backed by
+ * 396:442 / 916:2362 / 917:24, restyled by Decision Log #629), backed by
  * sprint-5/admin-media-storage-backend. Light mode only; every colour is
  * a --sn-* token. Destructive/blocking actions are navy, not red — no
  * destructive token exists (non-negotiable #3), same convention
@@ -9,7 +9,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  max-width: 1100px;
+  max-width: 1098px;
 }
 
 .med-back {
@@ -37,9 +37,10 @@
 .med-tab {
   background: none;
   border: none;
-  padding: 8px 4px;
+  padding: 7px 4px;
   font-size: 14px;
-  font-weight: 600;
+  line-height: 20px;
+  font-weight: 500;
   color: var(--sn-text-secondary);
   cursor: pointer;
   border-bottom: 2px solid transparent;
@@ -62,18 +63,31 @@
   font-size: 14px;
 }
 
+/* callout with an alert bar; positioned, so the text and Retry stay inline */
 .med-error {
-  padding: 10px 12px;
-  border: 1px solid var(--sn-brand-navy);
-  border-radius: 4px;
+  position: relative;
+  margin: 0;
+  padding: 12px 14px 12px 27px;
+  border-radius: var(--sn-radius-sm);
   background-color: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
-  font-weight: 600;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.med-error::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 14px;
+  width: 3px;
+  background-color: var(--sn-semantic-alert);
 }
 
 .med-card {
   background-color: var(--sn-background-surface);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -107,7 +121,7 @@
 
 .med-table {
   background-color: var(--sn-background-surface);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   overflow: hidden;
 }
 
@@ -116,21 +130,26 @@
   grid-template-columns: 1.6fr 180px 110px 110px;
   gap: 16px;
   align-items: center;
-  padding: 14px 20px;
-  font-size: 13px;
+  min-height: 52px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--sn-icon-inactive);
+  font-size: 14px;
+  line-height: 22px;
 }
 
 .med-table__row--head {
+  min-height: 40px;
+  border-bottom: 0;
   background-color: var(--sn-green-tint-12);
   font-size: 12px;
+  line-height: 16px;
   font-weight: 500;
   color: var(--sn-text-secondary);
-  text-transform: uppercase;
 }
 
 .med-cell--primary {
   color: var(--sn-text-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .med-cell--secondary {
@@ -148,9 +167,11 @@
 .med-pill {
   display: inline-flex;
   align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--sn-radius-full);
   font-size: 12px;
+  line-height: 16px;
   font-weight: 500;
   text-transform: lowercase;
   background-color: var(--sn-green-tint-12);
@@ -175,13 +196,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 20px;
-  border-radius: 6px;
+  padding: 9px 20px;
+  border-radius: var(--sn-radius-md);
   font-size: 14px;
+  line-height: 20px;
   font-weight: 600;
   border: 1px solid transparent;
   cursor: pointer;
   align-self: flex-start;
+}
+
+/* on the tabs line the button centres on the tabs */
+.med-action-row .med-btn {
+  align-self: center;
 }
 
 .med-btn:disabled {
@@ -201,8 +228,9 @@
 }
 
 .med-btn--sm {
-  padding: 6px 12px;
-  font-size: 12px;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 500;
 }
 
 /* upload picker */
@@ -210,7 +238,7 @@
 .med-dropzone {
   max-width: 480px;
   padding: 32px;
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   border: 1px dashed var(--sn-icon-inactive);
   background: var(--sn-green-tint-12);
   text-align: center;
@@ -235,7 +263,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-sm);
   background-color: var(--sn-background-surface);
   font-size: 13px;
 }
@@ -267,7 +295,7 @@
   width: 100%;
   max-width: 480px;
   aspect-ratio: 16 / 10;
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   overflow: hidden;
   background: var(--sn-green-tint-12);
   display: flex;

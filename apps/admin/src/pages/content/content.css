@@ -264,7 +264,7 @@
   line-height: 15px;
 }
 
-/* row actions are 32 high; Load more keeps the small size above */
+/* row actions are 32 high; the list pages' Load more matches (.ac-list-page below) */
 .ac-table__row .ac-btn--outline {
   align-self: center;
   padding: 5px 12px;
@@ -356,6 +356,13 @@
  * Decision Log #630). */
 .ac-list-page {
   max-width: 1098px;
+}
+
+/* Load more at row-button size (founder 2026-11-29) */
+.ac-list-page .ac-btn--sm {
+  padding: 5px 12px;
+  font-size: 13px;
+  line-height: 20px;
 }
 
 .ac-add-category .ac-field input {

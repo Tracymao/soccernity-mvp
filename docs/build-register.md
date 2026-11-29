@@ -6369,3 +6369,8 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Branch `figma-admin-media-lists-followup`. Figma and docs only; no new B-ID. Report: `docs/figma-admin-media-lists-followup-report.md`.
 - Frames: `916:2362`, `917:24`, `396:442`, `123:56`, `128:488`. No frames added; frame sizes unchanged.
 - Open: #633 is not yet in the Build Plan docx Section 9 or this register's Section 7 coverage table (this pass was limited to appends).
+
+## 206. Updates 2026-11-29 (admin Media premium design in code, and the lists' "Load more"; no counter change)
+
+- Decision Log #634, branch `sprint-6/admin-media-premium-code`. CSS values only; applies Decision Log #629 and #633 in code, and closes the "Load more" question left open by #630. Report: `docs/admin-media-premium-code-report.md`.
+- Open: no per-file download or delete; states without frames are listed in the report; #634 is not yet in the Build Plan docx Section 9 or Section 7 of this register.
