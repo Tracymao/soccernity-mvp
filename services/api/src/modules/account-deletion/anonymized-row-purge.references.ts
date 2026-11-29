@@ -163,6 +163,8 @@ export type PlainReferenceClass = 'content' | 'excluded' | 'tolerated';
  */
 export const PLAIN_USER_REFERENCES: Readonly<Record<string, PlainReferenceClass>> = {
   'Report.targetId': 'content', // targetType 'user', or a post/comment/message the user authored
+  // Talents (Decision Log #649): the author's own opt-in on their own post. It goes with the post (cascade).
+  'PostFeatureConsent.userId': 'content',
   // B-139 (founder decision 2026-10-30): blocks only while a hold is RUNNING. The record is deleted once its
   // user is anonymised and holdUntil has passed (AccountDeletionSweepService.anonymizeUser at anonymisation,
   // AnonymizedRowPurgeService.cleanupRevokedUsernames afterwards, and purgeOne for this row just before it

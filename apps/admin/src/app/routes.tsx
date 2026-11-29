@@ -35,6 +35,8 @@ import DashboardPage from "../pages/DashboardPage";
 import ArticlesPage from "../pages/articles/ArticlesPage";
 import CreateArticlePage from "../pages/articles/CreateArticlePage";
 import CategoriesPage from "../pages/categories/CategoriesPage";
+import TalentWeeksPage from "../pages/talents/TalentWeeksPage";
+import TalentWeekPage from "../pages/talents/TalentWeekPage";
 import AddCategoryPage from "../pages/categories/AddCategoryPage";
 import UsersPage from "../pages/users/UsersPage";
 import UserDetailPage from "../pages/users/UserDetailPage";
@@ -79,6 +81,9 @@ export const adminRoutes: RouteObject[] = [
           { index: true, element: <Navigate to="/dashboard" replace /> },
           // Real data: GET /admin/dashboard/stats and /admin/dashboard/latest-posts.
           { path: "dashboard", element: <DashboardPage /> },
+          // Talents weekly slate (Decision Log #649).
+          { path: "talents", element: <TalentWeeksPage /> },
+          { path: "talents/:weekStart", element: <TalentWeekPage /> },
           // Real screens (sprint-5/admin-articles-categories-frontend) —
           // wired to GET/POST /admin/articles, PATCH /admin/articles/:id
           // (Section 4.8, built by sprint-5/admin-articles-categories-backend).

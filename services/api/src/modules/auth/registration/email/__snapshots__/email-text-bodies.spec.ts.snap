@@ -174,6 +174,18 @@ The guardian email on that account has since been changed, so the approval link 
 If you are Sam Obi's guardian and did not expect this, please contact support@soccernity.com."
 `;
 
+exports[`plain-text email bodies guardian-feature-request is unchanged 1`] = `
+"Hi,
+
+Ade would like one of their videos to be eligible for the Talents section of the Soccernity homepage. Anyone can see that page, including people who are not signed in.
+
+It would show the video, a headline written by our editors and their username. It never shows age, club, location or real name.
+
+Allow it, or not: https://app.soccernity.com/guardian-consent/feature?token=sample
+
+The clip is not shown unless you allow it. You can use the same link later to withdraw your approval."
+`;
+
 exports[`plain-text email bodies guardian-minor-turned-18 is unchanged 1`] = `
 "Hi Ada,
 

@@ -36,6 +36,7 @@ export type RegistrationEmailTemplate =
   | 'guardian-email-replaced'
   | 'guardian-security-notice'
   | 'guardian-safety-notice'
+  | 'guardian-feature-request'
   | 'two-factor-recovery-link'
   | 'two-factor-recovery-guardian-link'
   | 'two-factor-recovery-minor-notice'
@@ -381,6 +382,20 @@ export class RegistrationEmailService {
       subject,
       template: 'guardian-security-notice',
       data: { summary, when },
+    });
+  }
+
+  // Talents (Decision Log #649). To the confirmed GUARDIAN of an under-16: may one
+  // clip appear on the public homepage? The link is the only way to answer, so with
+  // no usable link nothing is sent.
+  async sendGuardianFeatureRequestEmail(to: string, minorDisplayName: string, token: string): Promise<void> {
+    const link = this.linkFor('guardian-feature-request', '/guardian-consent/feature', token);
+    if (!link) return;
+    await this.dispatch({
+      to,
+      subject: `Can ${minorDisplayName}'s clip appear on the Soccernity homepage?`,
+      template: 'guardian-feature-request',
+      data: { minorDisplayName, link },
     });
   }
 
@@ -1143,6 +1158,22 @@ ${data.link}
         `You are receiving this because you are the guardian on this account. If you have questions, you can contact support through the Contact Us page on Soccernity` +
         (data.contactLink ? `: ${data.contactLink}` : '.')
       );
+    case 'guardian-feature-request':
+      return (
+        `Hi,
+
+` +
+        `${data.minorDisplayName} would like one of their videos to be eligible for the Talents section of the Soccernity homepage. Anyone can see that page, including people who are not signed in.
+
+` +
+        `It would show the video, a headline written by our editors and their username. It never shows age, club, location or real name.
+
+` +
+        `Allow it, or not: ${data.link}
+
+` +
+        `The clip is not shown unless you allow it. You can use the same link later to withdraw your approval.`
+      );
     case 'two-factor-recovery-link':
       return (
         `Hi,\n\n` +
@@ -1461,6 +1492,15 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         (data.contactLink
           ? `<a href="${escapeHtml(data.contactLink)}">Contact Us page</a> on Soccernity.</p>`
           : `Contact Us page on Soccernity.</p>`)
+      );
+    case 'guardian-feature-request':
+      return (
+        `<p>Hi,</p>` +
+        `<p>${escapeHtml(data.minorDisplayName)} would like one of their videos to be eligible for the Talents section of the Soccernity homepage. Anyone can see that page, including people who are not signed in.</p>` +
+        `<p>It would show the video, a headline written by our editors and their username. It never shows age, club, location or real name.</p>` +
+        renderEmailButton('Review the request', data.link) +
+        `<p>If the button does not work, copy this into your browser: ${escapeHtml(data.link)}</p>` +
+        `<p>The clip is not shown unless you allow it. You can use the same link later to withdraw your approval.</p>`
       );
     case 'two-factor-recovery-link':
       return (

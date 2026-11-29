@@ -33,9 +33,7 @@
 //
 // FIGMA: the hero card and the strip now follow the new frames (Figma PR
 // #902, home hero live-scores card). Elsewhere the page still differs from the
-// canonical frame 5204:6728 (Decision Log #46): the Talents clips sit before
-// "Why Soccernity" (the frame has them after it) with no "See all talents" link
-// (no talents route exists), and the stories are real Blog articles (founder
+// canonical frame 5204:6728 (Decision Log #46): the stories are real Blog articles (founder
 // decision 2026-11-24). Club crests: a real logo when the API supplies a safe one,
 // else the club's first letter (the same rule Sports Hub uses).
 import { useEffect, useRef, useState } from "react";

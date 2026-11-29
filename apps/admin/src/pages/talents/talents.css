@@ -1,0 +1,117 @@
+/* Admin Talents (Decision Log #649). Colours come from the shared tokens only. */
+.tl-weeks-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.tl-meta,
+.tl-meta__actions,
+.tl-controls,
+.tl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tl-meta__actions {
+  margin-left: auto;
+}
+
+.tl-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 698px) minmax(0, 384px);
+  gap: 16px;
+  align-items: start;
+}
+
+.tl-slots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tl-slot,
+.tl-suggestion {
+  border-top: 1px solid var(--sn-icon-inactive, currentColor);
+  padding: 12px 0;
+}
+
+.tl-slot {
+  display: flex;
+  gap: 12px;
+}
+
+.tl-slot__position {
+  width: 28px;
+  font-weight: 600;
+}
+
+.tl-slot__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.tl-thumb {
+  width: 96px;
+  height: 54px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.tl-slot label,
+.tl-suggestion label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.tl-slot input[type="text"],
+.tl-slot input:not([type]),
+.tl-suggestion input:not([type]),
+.tl-meta select,
+.tl-controls select {
+  height: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--sn-icon-inactive, currentColor);
+  padding: 0 12px;
+  background: var(--sn-background-surface);
+  color: inherit;
+}
+
+.tl-callout {
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-semantic-alert, currentColor);
+  border-radius: 12px;
+  padding: 12px 20px;
+}
+
+.tl-scrim {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* brand navy at 50% */
+  background: rgba(40, 46, 101, 0.5);
+  z-index: 50;
+}
+
+.tl-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  background: var(--sn-background-surface);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+@media (max-width: 1100px) {
+  .tl-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
