@@ -85,7 +85,7 @@ function describe(event: MatchEvent, team: string, running: Score | undefined) {
     return {
       tone: "plain" as Tone,
       badge: "Substitution",
-      title: player && off ? `${player} replaces ${off}` : `Substitution${player ? ` – ${player}` : ""}`,
+      title: player ? `${player}${off ? ` (${off})` : ""}` : "Substitution",
       subtitle: team,
     };
   }

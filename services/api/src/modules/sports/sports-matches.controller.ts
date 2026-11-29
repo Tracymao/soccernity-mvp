@@ -7,6 +7,7 @@ import { AccessTokenPayload } from '../auth/token/token.types';
 import { ListFixturesQueryDto } from './dto/list-fixtures-query.dto';
 import { ListLiveScoresQueryDto } from './dto/list-live-scores-query.dto';
 import { ListRecentResultsQueryDto } from './dto/list-recent-results-query.dto';
+import { ListTeamRecentMatchesQueryDto, TeamIdParamDto } from './dto/team-recent-matches.dto';
 import { MatchKickoffService } from './match-kickoff.service';
 import { SportsService } from './sports.service';
 
@@ -111,6 +112,12 @@ export class SportsMatchesController {
   @Get('matches/:id/h2h')
   async getH2h(@Param('id') id: string) {
     return this.sportsService.getHeadToHead(id);
+  }
+
+  // CH-H27: a team's older finished matches, for the H2H tab's "See more". Public, no per-caller data.
+  @Get('teams/:teamId/recent-matches')
+  async getTeamRecentMatches(@Param() params: TeamIdParamDto, @Query() query: ListTeamRecentMatchesQueryDto) {
+    return this.sportsService.getTeamRecentMatches(params.teamId, query);
   }
 
   // NOT in Section 4.6's own literal endpoint list — a Decision Log candidate flagged in

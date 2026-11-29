@@ -139,6 +139,9 @@ export class HighlightlyClient extends SportsDataClient {
     const body = await this.request<{ data?: RawMatch[]; pagination?: { totalCount?: number } }>('/matches', {
       date: params.date,
       leagueId: params.leagueId,
+      season: params.season,
+      homeTeamId: params.homeTeamId,
+      awayTeamId: params.awayTeamId,
       limit: params.limit,
       offset: params.offset,
     });

@@ -436,6 +436,22 @@ export async function getHeadToHead(matchId: string): Promise<HeadToHead> {
   return get<HeadToHead>(`/sports/matches/${matchId}/h2h`);
 }
 
+export interface TeamRecentMatches {
+  items: MatchSummary[];
+  nextOffset: number | null;
+}
+
+// GET /sports/teams/:teamId/recent-matches -- a team's older finished matches, newest first, without
+// the ids in `exclude`. `offset` is the `nextOffset` of the previous answer.
+export async function getTeamRecentMatches(
+  teamId: string,
+  options: { offset: number; exclude: string[] },
+): Promise<TeamRecentMatches> {
+  const params = new URLSearchParams({ offset: String(options.offset), limit: "5" });
+  if (options.exclude.length > 0) params.set("exclude", options.exclude.join(","));
+  return get<TeamRecentMatches>(`/sports/teams/${encodeURIComponent(teamId)}/recent-matches?${params}`);
+}
+
 // GET /sports/matches/:id/momentum -- NOT in Section 4.6's literal
 // endpoint list (a genuine addition, flagged in the backend's own
 // README), built to back the Figma redesign's Match Momentum section.

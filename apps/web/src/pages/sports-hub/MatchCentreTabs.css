@@ -938,3 +938,12 @@
     transition: none;
   }
 }
+
+.mc-h2h-more:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.mc-h2h-error {
+  margin: 0;
+}
