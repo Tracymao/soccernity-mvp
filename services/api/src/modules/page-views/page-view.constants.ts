@@ -29,6 +29,8 @@ export const PAGE_VIEW_ROUTE_DENYLIST: ReadonlySet<string> = new Set([
   '/auth/refresh',
   '/admin/auth/refresh',
   '/notifications/unread-count',
+  // CH-H26: link-preview crawlers and redirects, not page views; the article page itself is counted.
+  '/share/articles/:id',
 ]);
 
 // A request carrying this query param is a "load more" continuation of an

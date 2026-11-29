@@ -232,6 +232,17 @@ describe('render.yaml static sites (B-179)', () => {
     expect(new Set(flat).size).toBe(flat.length);
   });
 
+  it('gives each API its own public origin, the one its web site shares article links on (CH-H26)', () => {
+    for (const [api, web] of [
+      ['soccernity-api-staging', 'soccernity-web-staging'],
+      ['soccernity-api', 'soccernity-web'],
+    ]) {
+      expect(envValue(byName.get(api)!.chunk, 'API_PUBLIC_BASE_URL')).toBe(
+        envValue(byName.get(web)!.chunk, 'VITE_API_BASE_URL'),
+      );
+    }
+  });
+
   it('keeps the pending-copy gate in the production build path and out of staging', () => {
     expect(rootPackage.scripts['check:pending-copy']).toBeDefined();
     expect(rootPackage.scripts['build:release']).toContain('--workspace=apps/web');

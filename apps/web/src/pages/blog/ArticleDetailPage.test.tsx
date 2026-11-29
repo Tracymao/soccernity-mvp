@@ -189,7 +189,7 @@ describe("ArticleDetailPage", () => {
     renderAt(`/blog/${ZAHA.id}`);
     await screen.findByRole("heading", { level: 1 });
 
-    const articleUrl = `${window.location.origin}/blog/${ZAHA.id}`;
+    const articleUrl = `http://localhost:3000/share/articles/${ZAHA.id}`;
     const groups = screen.getAllByRole("group", { name: "Share this article" });
     expect(groups.length).toBe(2);
 
@@ -220,10 +220,8 @@ describe("ArticleDetailPage", () => {
     });
   });
 
-  it("shares the canonical VITE_SITE_URL address on an indexable production build", async () => {
-    vi.stubEnv("PROD", true);
-    vi.stubEnv("VITE_SITE_INDEXABLE", "true");
-    vi.stubEnv("VITE_SITE_URL", "https://site.example");
+  it("shares the share page on the configured API origin, not the page address", async () => {
+    vi.stubEnv("VITE_API_BASE_URL", "https://api.site.example/");
     vi.mocked(getArticleById).mockResolvedValueOnce(ZAHA);
     vi.mocked(listArticles).mockResolvedValueOnce({ items: [], nextCursor: null });
 
@@ -232,7 +230,7 @@ describe("ArticleDetailPage", () => {
 
     const link = screen.getAllByRole("link", { name: "Share on Facebook (opens in a new tab)" })[0];
     expect(new URL(link.getAttribute("href") as string).searchParams.get("u")).toBe(
-      `https://site.example/blog/${ZAHA.id}`,
+      `https://api.site.example/share/articles/${ZAHA.id}`,
     );
     vi.unstubAllEnvs();
   });

@@ -571,6 +571,19 @@ time and memory; the Node version Render picks; the CSP against a real browser s
 policy, with the Stripe card step, the upload PUT and the real bucket hosts, has not been exercised end to end); and
 everything about domains, DNS, Cloudflare and the bucket.
 
+### Article link previews (CH-H26, Decision Log #635)
+
+A shared Blog article link is `<API origin>/share/articles/<id>`, served by the API. A preview crawler (Facebook, X,
+WhatsApp, LinkedIn, Slack, Telegram, Discord, Pinterest, Skype) gets a small page with that article's title, summary and
+image; anyone else is redirected to `<WEB_APP_BASE_URL>/blog/<id>`. The API needs `API_PUBLIC_BASE_URL` (its own https
+origin, a plain value in `render.yaml`, not a secret) to fill `og:url`.
+
+The address is on the API's domain, so a pasted link shows `api.soccernity.com`. Serving it as
+`soccernity.com/s/articles/<id>` would need a Render static-site rewrite to an external URL. Render's
+redirects-and-rewrites page (read 2026-11-29) allows a full URL as a destination but does not say that the request's
+User-Agent is forwarded, or that the upstream's status and `Location` header come back unchanged, so no rewrite rule was
+added. Check after launch: launch-gate runbook step 10.2a.
+
 ## 5. After the first successful deploy
 
 1. Confirm each service's own URL from Render's dashboard (e.g.
