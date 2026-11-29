@@ -33,7 +33,7 @@ describe("commentary feed", () => {
     expect(text(buildFeed(events, match(1, 2), "all"))).toEqual([
       "Full time · Home 1 – 2 Away",
       "C scores – 1 – 2",
-      "On replaces Off",
+      "On (Off)",
       "Half time · Home 1 – 1 Away",
       "B scores – 1 – 1",
       "A scores – 0 – 1",

@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MatchData, Prisma, SportsLeague } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -39,6 +39,10 @@ import {
   SPORTS_RANKED_READ_CAP,
   SPORTS_RESULTS_LOOKBACK_DAYS,
   SportsStatusFilter,
+  TEAM_RECENT_CACHE_TTL_SECONDS,
+  TEAM_RECENT_DEFAULT_LIMIT,
+  TEAM_RECENT_MAX_MATCHES,
+  TEAM_RECENT_MAX_SEASONS,
 } from './sports.constants';
 import {
   FieldAvailability,
@@ -50,6 +54,7 @@ import {
   SportsDataProvider,
 } from './sports-data-provider.constants';
 import { GetStandingsQueryDto } from './dto/get-standings-query.dto';
+import { ListTeamRecentMatchesQueryDto } from './dto/team-recent-matches.dto';
 import { ListFixturesQueryDto } from './dto/list-fixtures-query.dto';
 import { ListLiveScoresQueryDto } from './dto/list-live-scores-query.dto';
 import { ListRecentResultsQueryDto } from './dto/list-recent-results-query.dto';
@@ -246,6 +251,11 @@ export interface PublicHeadToHead {
   // Each team's last five matches; null when they could not be read.
   recentForm?: { home: PublicMatchSummary[]; away: PublicMatchSummary[] } | null;
   updatedAt: string | null;
+}
+
+export interface PublicTeamRecentMatches {
+  items: PublicMatchSummary[];
+  nextOffset: number | null;
 }
 
 export interface PublicStandingRow {
@@ -470,6 +480,8 @@ export class SportsService {
   private readonly maxRefreshPages: number;
   private readonly maxLeagueMetaPages: number;
   private leaguesCache: { at: number; value: PublicLeaguesResponse } | null = null;
+  // Concurrent reads of one uncached team season share the same two provider calls.
+  private readonly teamSeasonLoads = new Map<string, Promise<PublicMatchSummary[]>>();
   private readonly provider: SportsDataProvider;
 
   constructor(
@@ -1230,6 +1242,71 @@ export class SportsService {
     const rows = await this.client.getLastFiveGames(teamId);
     await this.refreshLock.writeCached(key, JSON.stringify(rows), this.h2hTtl);
     return rows;
+  }
+
+  // GET /sports/teams/:teamId/recent-matches (CH-H27). The team's finished matches, newest first, one
+  // season after another starting with the current calendar year. A season is only fetched when the
+  // requested page reaches into it. `offset` counts within the list after `exclude` is removed.
+  async getTeamRecentMatches(teamId: string, query: ListTeamRecentMatchesQueryDto): Promise<PublicTeamRecentMatches> {
+    const offset = query.offset ?? 0;
+    const end = Math.min(offset + (query.limit ?? TEAM_RECENT_DEFAULT_LIMIT), TEAM_RECENT_MAX_MATCHES);
+    const seen = new Set(query.exclude?.split(',') ?? []);
+    const found: PublicMatchSummary[] = [];
+    const year = new Date().getUTCFullYear();
+
+    // One past the page, so nextOffset is only given when there really is another match.
+    for (let back = 0; back < TEAM_RECENT_MAX_SEASONS && found.length <= end; back += 1) {
+      let season: PublicMatchSummary[];
+      try {
+        season = await this.teamSeason(teamId, year - back);
+      } catch (err) {
+        this.logger.warn(`Team matches unavailable: ${err instanceof Error ? err.message : String(err)}`);
+        throw new ServiceUnavailableException('Older matches are unavailable right now. Please try again.');
+      }
+      for (const match of season) {
+        if (seen.has(match.id)) continue;
+        seen.add(match.id);
+        found.push(match);
+      }
+    }
+
+    return {
+      items: found.slice(offset, end),
+      nextOffset: found.length > end && end < TEAM_RECENT_MAX_MATCHES ? end : null,
+    };
+  }
+
+  // The provider has no teamId filter on /matches, so a season is the home list and the away list.
+  private async teamSeason(teamId: string, season: number): Promise<PublicMatchSummary[]> {
+    const key = `sports:teammatches:${teamId}:${season}`;
+    const cached = await this.refreshLock.readCached(key);
+    if (cached) return JSON.parse(cached) as PublicMatchSummary[];
+
+    let load = this.teamSeasonLoads.get(key);
+    if (!load) {
+      load = this.fetchTeamSeason(teamId, season)
+        .then(async (rows) => {
+          await this.refreshLock.writeCached(key, JSON.stringify(rows), TEAM_RECENT_CACHE_TTL_SECONDS);
+          return rows;
+        })
+        .finally(() => this.teamSeasonLoads.delete(key));
+      this.teamSeasonLoads.set(key, load);
+    }
+    return load;
+  }
+
+  private async fetchTeamSeason(teamId: string, season: number): Promise<PublicMatchSummary[]> {
+    const pages = await Promise.all([
+      this.client.getMatches({ homeTeamId: teamId, season, limit: 100 }),
+      this.client.getMatches({ awayTeamId: teamId, season, limit: 100 }),
+    ]);
+    const byId = new Map<string, PublicMatchSummary>();
+    for (const raw of pages.flatMap((page) => page.items)) {
+      if (!raw.homeTeam || !raw.awayTeam || !raw.state?.description || !(Date.parse(raw.date) < Date.now())) continue;
+      if (derivePhase(raw.state.description) !== 'finished') continue;
+      byId.set(String(raw.id), this.rawMatchToSummary(raw));
+    }
+    return [...byId.values()].sort((a, b) => b.kickoffTime.localeCompare(a.kickoffTime));
   }
 
   private rawMatchToSummary(raw: RawMatch): PublicMatchSummary {

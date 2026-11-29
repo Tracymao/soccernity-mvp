@@ -236,6 +236,9 @@ export interface RawHighlightsPage {
 export interface ListMatchesParams {
   date?: string; // YYYY-MM-DD
   leagueId?: string;
+  season?: number;
+  homeTeamId?: string;
+  awayTeamId?: string;
   limit?: number;
   offset?: number;
 }

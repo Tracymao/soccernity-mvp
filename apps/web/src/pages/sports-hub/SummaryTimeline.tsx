@@ -2,21 +2,22 @@
 // events on the right, with the minute on the outer edge. An event type this file does not know is
 // written out with its type, never dropped.
 import type { MatchEvent, MatchSummary } from "../../api/sports";
+import Substitution from "./Substitution";
 import { buildSummary, eventKind, playerOff, type Score, type SummaryHalf, type SummaryKind } from "./matchSummaryEvents";
 
-const KIND_LABEL: Record<Exclude<SummaryKind, "other">, string> = {
+const KIND_LABEL: Record<Exclude<SummaryKind, "other" | "substitution">, string> = {
   goal: "Goal",
   penalty: "Penalty goal",
   "own-goal": "Own goal",
   yellow: "Yellow card",
   red: "Red card",
-  substitution: "Substitution",
 };
 
 const isGoalKind = (kind: SummaryKind) => kind === "goal" || kind === "penalty" || kind === "own-goal";
 
 function EventIcon({ kind }: { kind: SummaryKind }) {
-  if (kind === "other") return null;
+  // A substitution draws its own two arrows (Substitution.tsx).
+  if (kind === "other" || kind === "substitution") return null;
   return (
     <span className={`mc-event__icon mc-event__icon--${kind}`} role="img" aria-label={KIND_LABEL[kind]} title={KIND_LABEL[kind]}>
       {isGoalKind(kind) && (
@@ -25,19 +26,12 @@ function EventIcon({ kind }: { kind: SummaryKind }) {
           <path d="M8 5 L11 7.2 L9.8 10.8 L6.2 10.8 L5 7.2 Z" />
         </svg>
       )}
-      {kind === "substitution" && (
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M3 5 H13 M10 2 L13 5 L10 8" />
-          <path d="M13 11 H3 M6 8 L3 11 L6 14" />
-        </svg>
-      )}
     </span>
   );
 }
 
 function EventRow({ event, running, teamName }: { event: MatchEvent; running: Score | undefined; teamName: string }) {
   const kind = eventKind(event.type);
-  const off = kind === "substitution" ? playerOff(event) : null;
   const goal = isGoalKind(kind);
   return (
     <li className={`mc-event mc-event--${event.side === "away" ? "away" : "home"}`}>
@@ -50,13 +44,16 @@ function EventRow({ event, running, teamName }: { event: MatchEvent; running: Sc
           {running.home} - {running.away}
         </span>
       )}
-      <span className="mc-event__player">
-        {event.player ?? (goal ? "Unknown scorer" : "")}
-        {kind === "penalty" && " (pen)"}
-        {kind === "own-goal" && " (OG)"}
-      </span>
+      {kind === "substitution" ? (
+        <Substitution on={event.player} off={playerOff(event)} onClassName="mc-event__player" />
+      ) : (
+        <span className="mc-event__player">
+          {event.player ?? (goal ? "Unknown scorer" : "")}
+          {kind === "penalty" && " (pen)"}
+          {kind === "own-goal" && " (OG)"}
+        </span>
+      )}
       {goal && event.assist && <span className="mc-event__secondary">({event.assist})</span>}
-      {off && <span className="mc-event__secondary">{off}</span>}
       {kind === "other" && event.detail && <span className="mc-event__secondary">{event.detail}</span>}
     </li>
   );

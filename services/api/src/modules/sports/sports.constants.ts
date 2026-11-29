@@ -39,3 +39,11 @@ export const SPORTS_RESULTS_LOOKBACK_DAYS = 7;
 export const SPORTS_RANKED_READ_CAP = 2000;
 export const SPORTS_STATUS_FILTERS = ['scheduled', 'live', 'finished'] as const;
 export type SportsStatusFilter = (typeof SPORTS_STATUS_FILTERS)[number];
+
+// CH-H27, GET /sports/teams/:teamId/recent-matches. One season costs two provider calls (home and away),
+// so one team costs at most eight calls per cache window however often "See more" is pressed.
+export const TEAM_RECENT_DEFAULT_LIMIT = 5;
+export const TEAM_RECENT_MAX_LIMIT = 10;
+export const TEAM_RECENT_MAX_MATCHES = 50;
+export const TEAM_RECENT_MAX_SEASONS = 4;
+export const TEAM_RECENT_CACHE_TTL_SECONDS = 10 * 60;

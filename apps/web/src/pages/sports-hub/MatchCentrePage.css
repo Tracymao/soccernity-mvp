@@ -918,7 +918,6 @@
   fill: var(--sn-text-primary);
 }
 
-/* The palette has no yellow: a yellow card is the outlined card, a red card the solid one. */
 .mc-event__icon--yellow,
 .mc-event__icon--red {
   width: 11px;
@@ -928,8 +927,7 @@
 }
 
 .mc-event__icon--yellow {
-  border: 2px solid var(--sn-text-primary);
-  background: var(--sn-green-tint-28);
+  background: var(--mc-gold);
 }
 
 .mc-event__icon--red {
@@ -1729,4 +1727,73 @@
 .mc-pitch__half--away .mc-pitch__shirt svg {
   stroke: var(--sn-brand-navy);
   stroke-width: 1.5;
+}
+
+/* ===== CH-H27 ======================================================== */
+
+/* Substitution: green arrow and the player coming on, then a red arrow and (player going off). */
+.mc-sub {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.mc-sub__side {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mc-sub__arrow {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mc-sub__arrow--in {
+  stroke: var(--sn-brand-green);
+}
+
+.mc-sub__arrow--out {
+  stroke: var(--sn-semantic-alert);
+}
+
+.mc-sub__off {
+  font-weight: 400;
+  color: var(--sn-text-secondary);
+}
+
+.mc-lineup-list--ratings h4 {
+  font-weight: 700;
+  color: var(--sn-brand-navy);
+}
+
+/* "← Sports Hub" and the one-step "← Back" share a line. */
+.mc-backbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+button.mc-back {
+  margin-left: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+button.mc-back:hover {
+  background: var(--sn-green-tint-12);
+}
+
+.mc-event--away .mc-sub {
+  justify-content: flex-end;
 }
