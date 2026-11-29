@@ -42,7 +42,7 @@ export default function AddCategoryPage() {
         <Link to="/categories">← Categories</Link>
       </div>
       <AdminPageHeader title="Add a new category" />
-      <div className="ac-page">
+      <div className="ac-page ac-list-page ac-add-category">
         {error ? (
           <p className="ac-error" role="alert">
             {error}
