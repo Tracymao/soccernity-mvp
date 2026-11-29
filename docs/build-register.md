@@ -6458,3 +6458,9 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Yellow cards are markers with the gold glyph; "followed by" still names goals and red cards only.
 - Commentary type badge (its column widened to 128px) and standings headings are 12px. Uppercase labels kept (founder, 2026-11-29).
 - Open: own goal side and penalty filing unconfirmed against the live provider; Figma frames still draw the badge and headings at 11px; other Sports Hub text under 12px is unchanged.
+
+## 216. Updates 2026-11-29 (Figma: Talents weekly slate; B-354)
+
+- Decision Log #647, B-354 (W9, 0 gap frames), branch `figma-talents-slate`. Figma and docs only. Report: `docs/figma-talents-slate-report.md`.
+- Founder decisions 2026-11-29: featuring age 13 (was 18) with guardian approval under 16, per-clip opt-in, human approval of every slot, fast takedown, username only; signed-out visitors see it; 10 clips a week (weeks 1 and 3 community, 2 and 4 past stage 2 contest entries, max 2 per contest, 6 month cooldown); sponsored slots count inside the 10 and are labelled. Assumed: sponsored only in positions 4 to 10. Founder: legal review not required.
+- Open: Admin Shell has no Talents item; code to follow.
