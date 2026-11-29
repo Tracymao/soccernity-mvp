@@ -6362,3 +6362,10 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Decision Log #632, B-344 (W0, 0 gap frames), branch `figma-footers-alert-article`. Figma and docs only. Report: `docs/figma-footers-alert-article-report.md`.
 - 52 footers found, 50 changed, 2 already correct; sheet `6992:59734` rebuilt (backup `7466:81220`); 12 bird glyphs replaced with the X logo.
 - Open: `Frame 393`, `394`, `397` (social-post graphics) still show Instagram; the sign-in badges keep `#55acee`; the footer divider is invisible in Figma.
+
+## 205. Updates 2026-11-29 (Figma: Media radius 12 and list "Load more" buttons)
+
+- Decision Log #633 (founder, 2026-11-29): the Media upload drop zone and preview image box use radius 12 (was 10); "Load more" on the Articles and Categories lists is 32 high, padding 5/12, 13 Medium. Code is the source of truth.
+- Branch `figma-admin-media-lists-followup`. Figma and docs only; no new B-ID. Report: `docs/figma-admin-media-lists-followup-report.md`.
+- Frames: `916:2362`, `917:24`, `396:442`, `123:56`, `128:488`. No frames added; frame sizes unchanged.
+- Open: #633 is not yet in the Build Plan docx Section 9 or this register's Section 7 coverage table (this pass was limited to appends).
