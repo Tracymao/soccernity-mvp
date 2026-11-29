@@ -69,12 +69,19 @@ export function roundStatusLabel(round: AdminContestRoundSummary, calendar: Cont
   return "Scheduled";
 }
 
+/** Display labels for the raw cycle statuses. Anything else (round labels, unknown values) shows as sent. */
+const STATUS_LABELS = new Map([
+  ["active", "Active"],
+  ["final", "Final"],
+  ["completed", "Completed"],
+]);
+
 export function StatusPill({ value }: { value: string }) {
   // Live states render navy; settled or waiting states the calmer green-tint pill.
   const strong = ["open", "final", "active", "Entries open", "Voting open", "Uploads open", "Live ranking"].includes(
     value,
   );
-  return <span className={`ct-pill ${strong ? "ct-pill--strong" : "ct-pill--soft"}`}>{value}</span>;
+  return <span className={`ct-pill ${strong ? "ct-pill--strong" : "ct-pill--soft"}`}>{STATUS_LABELS.get(value) ?? value}</span>;
 }
 
 /** One line describing where the contest is, for the header pill. */

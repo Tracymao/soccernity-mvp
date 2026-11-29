@@ -350,3 +350,104 @@
   font-size: 14px;
   font-weight: 400;
 }
+
+/* Create New Post only (frames G4-1 to G4-8, Decision Log #625). Everything
+ * here sits under .ac-create so the list pages that share this file do not move. */
+.ac-create {
+  max-width: 1098px;
+}
+
+.ac-create .ac-back {
+  line-height: 20px;
+}
+
+.ac-create .ac-field > label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ac-create .ac-field > label > span {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--sn-text-secondary);
+}
+
+.ac-create .ac-hint {
+  line-height: 16px;
+}
+
+/* hints that are direct children of .ac-field are not labels */
+.ac-create .ac-field > span.ac-hint {
+  font-weight: 400;
+}
+
+.ac-create .ac-field :is(input, select, textarea) {
+  height: 44px;
+  padding: 0 12px;
+  border-width: 2px;
+  border-radius: 8px;
+  background-color: var(--sn-green-tint-12);
+  line-height: 22px;
+}
+
+.ac-create .ac-field textarea {
+  height: 90px;
+  padding: 10px 12px;
+}
+
+/* :not(:focus) keeps the shared focus border */
+.ac-create .ac-field :is(input, select, textarea):not(:focus) {
+  border-color: transparent;
+}
+
+.ac-create .ac-field :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: var(--sn-semantic-alert);
+}
+
+.ac-create .ac-btn {
+  box-sizing: border-box;
+  height: 40px;
+  border-radius: 8px;
+}
+
+.ac-create .ac-btn--sm {
+  height: 32px;
+  padding: 5px 12px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.ac-create .ac-cover-picker__selected .ac-btn {
+  align-self: center;
+}
+
+.ac-create .ac-error {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+}
+
+.ac-create .ac-error::before {
+  content: "";
+  flex: 0 0 3px;
+  background-color: var(--sn-semantic-alert);
+}
+
+.ac-create .ac-attach {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ac-create .ac-attach p {
+  margin: 0;
+}

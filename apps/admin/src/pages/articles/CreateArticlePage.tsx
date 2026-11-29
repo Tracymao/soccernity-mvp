@@ -87,11 +87,12 @@ export default function CreateArticlePage() {
 
   return (
     <>
-      <div className="ac-back">
-        <Link to="/articles">← Articles</Link>
-      </div>
       <AdminPageHeader title="Create New Post" />
-      <div className="ac-page">
+      <div className="ac-page ac-create">
+        <div className="ac-back">
+          <Link to="/articles">← Articles</Link>
+        </div>
+
         {error ? (
           <p className="ac-error" role="alert">
             {error}
@@ -154,7 +155,7 @@ export default function CreateArticlePage() {
           ) : null}
         </label>
 
-        <div>
+        <div className="ac-attach">
           <p className="ac-note">Add up to 5 images, each no larger than 50 MB.</p>
           <div className="ac-action-row">
             <button type="button" className="ac-btn ac-btn--outline" disabled title="Not available yet">
