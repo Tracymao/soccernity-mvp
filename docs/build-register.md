@@ -6330,3 +6330,8 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 
 - Decision Log #627, branch `sprint-6/admin-create-article-premium-code`. CSS values, the back link moved under the header (founder 2026-11-28), and Contest status pills read Active, Final, Completed (founder 2026-11-28). Report: `docs/admin-create-article-premium-code-report.md`.
 - Open: the Articles list family is not restyled; no field sets `aria-invalid`; the "all required" message is unreachable; the `routes.tsx` Media comment is out of date; API tests were not completed locally.
+
+## 200. Updates 2026-11-29 (Figma: admin Dashboard, Articles and Categories premium restyle; no counter change)
+
+- Decision Log #628, branch `figma-admin-dashboard-articles-premium`. Figma and docs only. 4 Dashboard frames rebuilt to the code, Articles and Categories values corrected (3 frames), old composer `124:313` archived. Report: `docs/figma-admin-dashboard-articles-premium-report.md`.
+- Open: code PR for `DashboardPage.css` and the Add Category field; states without frames are listed in the report.
