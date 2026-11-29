@@ -6487,3 +6487,9 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Weeks 1 and 3 default to community, 2 and 4 to contest. Editors and superadmins run the slate; moderators may pull a clip and end a week.
 - Open: shares are not stored, so not scored; cache purge is per API instance; ending the current week does not hide it; the consent record is not in the data export; the privacy notice does not describe homepage featuring.
 - Not checked in a browser, against a database or with real email.
+
+## 219. Updates 2026-11-29 (Figma: bordered fixture cards on Home; no counter change)
+
+- Decision Log #650, branch `figma-fixture-border`. Today's fixtures and Latest results cards get a 1px `color/icon/inactive` border, radius 16, padding 20, gap 16 desktop and 12 mobile. Report: `docs/figma-fixture-border-report.md`.
+- Hover (navy border, 1px lift, 150 ms, none with reduced motion) and the existing 2px navy focus outline are for the code pass. Pillars, stories and Talents unchanged.
+- Code not changed.
