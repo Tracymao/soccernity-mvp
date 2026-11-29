@@ -100,6 +100,9 @@ describe("SportsHubPage", () => {
     await screen.findByText("Liverpool");
     expect(listLiveScores).toHaveBeenCalledWith(undefined);
     expect(listFixtures).not.toHaveBeenCalled();
+    // CH-H24: the phone layout places each name by these classes.
+    expect(screen.getByText("Liverpool").classList.contains("sh-match__team--home")).toBe(true);
+    expect(screen.getByText("Chelsea").classList.contains("sh-match__team--away")).toBe(true);
   });
 
   it("switching to Today calls GET /sports/fixtures?date=", async () => {
