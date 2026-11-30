@@ -81,7 +81,7 @@ describe('ContestController (HTTP layer)', () => {
     it('GET /contest/current passes the caller id through', async () => {
       contestService.getCurrentContest.mockResolvedValue({ cycle: null });
       await request(app.getHttpServer()).get('/contest/current').expect(200);
-      expect(contestService.getCurrentContest).toHaveBeenCalledWith('user-1');
+      expect(contestService.getCurrentContest).toHaveBeenCalledWith('user-1', undefined, undefined);
       expect(prisma.user.findUnique).not.toHaveBeenCalled();
     });
 
@@ -255,5 +255,13 @@ describe('ContestController (HTTP layer)', () => {
       const res = await request(app.getHttpServer()).put('/contest/entries/e2/vote').expect(409);
       expect(res.body.code).toBe('contest_already_voted');
     });
+  });
+
+  it('passes ?clubId= to the current contest read and rejects a non-UUID (Decision Log #660)', async () => {
+    contestService.getCurrentContest.mockReset().mockResolvedValue({});
+    const clubId = '22222222-2222-4222-8222-222222222222';
+    await request(app.getHttpServer()).get(`/contest/current?clubId=${clubId}`).expect(200);
+    expect(contestService.getCurrentContest).toHaveBeenCalledWith(CALLER.sub, undefined, clubId);
+    await request(app.getHttpServer()).get('/contest/current?clubId=nope').expect(400);
   });
 });

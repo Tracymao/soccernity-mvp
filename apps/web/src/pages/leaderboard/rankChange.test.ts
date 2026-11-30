@@ -24,17 +24,13 @@ describe("describeRankChange (B-053)", () => {
     });
   });
 
-  it("null (not on the board seven days ago) shows New with no arrow", () => {
-    expect(describeRankChange(null)).toMatchObject({
+  it.each([null, undefined, Number.NaN])("no figure (%s) is a dash with no arrow", (value) => {
+    expect(describeRankChange(value)).toEqual({
       direction: "none",
       arrow: null,
-      figure: "New",
-      label: "New on the board in the last 7 days",
+      figure: "—",
+      label: "No rank change figure for the last 7 days",
     });
-  });
-
-  it("a missing figure is a dash, not New", () => {
-    expect(describeRankChange(undefined)).toMatchObject({ direction: "none", arrow: null, figure: "—" });
   });
 
   it("uses the singular for one place", () => {
