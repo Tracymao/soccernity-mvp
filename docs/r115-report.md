@@ -1,6 +1,6 @@
 # R115 report: Competition umbrella, part 1 (B-100 / B-052)
 
-Branch `dev/r115-competition-backend`, 2026-11-30. Backend only. Built against the founder decisions in the brief, since recorded as Decision Log #661 (merged while this was being built, and matching the brief).
+Branch `dev/r115-competition-backend`, 2026-11-30. Backend only, apart from nine label lines in `apps/admin` (section 8). Built against the founder decisions in the brief, since recorded as Decision Log #661 (merged while this was being built, and matching the brief).
 
 ## 1. What was built
 
@@ -137,3 +137,19 @@ Also:
 - `npx prisma migrate diff --from-url <test database> --to-schema-datamodel prisma/schema.prisma`: empty.
 
 An earlier combined run was cut off when the session ended and its result was never recorded; the table above replaces it. `write-route-guards.spec.ts` was not rerun: it skips controllers whose file or folder is named `admin`, as these are.
+
+## 8. Fix after the first CI run
+
+CI failed on two tests in `apps/admin/src/api/actionLogKinds.test.ts`: the admin app keeps its own copy of the audit-log action keys, which must match the backend's, and the eight new `competition.*` keys were missing. This was not caught because only `services/api` tests were looked for.
+
+The brief said not to touch `apps/admin`; the founder approved this one edit on 2026-11-30. `apps/admin/src/api/adminActionLog.ts` gains eight action labels and the target type label "Competition". A competition target is plain text in the audit log, as there is no competition screen yet.
+
+Run from `apps/admin`, one file at a time:
+
+| Command | Passed |
+|---|---|
+| `npx vitest run --no-file-parallelism src/api/actionLogKinds.test.ts` | 5 / 5 |
+| `npx vitest run --no-file-parallelism src/pages/activity/auditLog.test.tsx` | 36 / 36 |
+
+`npx tsc --noEmit -p tsconfig.json` and `npx eslint src/api/adminActionLog.ts`: no errors. The full admin suite was not run locally.
+
