@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import type { ArticleSummary } from "../../api/blog";
 import { formatDate } from "../../lib/formatDate";
 import CoverMedia from "../blog/CoverMedia";
-import Skeleton from "../../components/loading/Skeleton";
+import "../../components/loading/loading.css";
 
 export const STORY_COUNT = 3;
 
@@ -30,9 +30,22 @@ export default function RecentStories({ state }: { state: StoriesState }) {
         <div role="status" className="sh-stories__loading">
           <span className="sn-visually-hidden">Loading stories…</span>
           {Array.from({ length: STORY_COUNT }, (_, i) => (
-            <div key={i} className="sh-story" aria-hidden="true">
-              <Skeleton variant="block" className="sh-story__thumb" />
-              <Skeleton width="60%" />
+            <div key={i} className="sh-story sh-story--skeleton" aria-hidden="true">
+              <span className="sn-skeleton sh-story__thumb sh-story__thumb--skeleton" />
+              <span className="sh-story__text">
+                {/* Two lines: what a title takes at least, in most cases, in this narrow column. */}
+                <span className="sh-story__title">
+                  <span className="sh-skel-line">
+                    <span className="sn-skeleton sh-skel-bar sh-skel-bar--title" />
+                  </span>
+                  <span className="sh-skel-line">
+                    <span className="sn-skeleton sh-skel-bar sh-skel-bar--title-end" />
+                  </span>
+                </span>
+                <span className="sh-story__meta">
+                  <span className="sn-skeleton sh-skel-bar sh-skel-bar--meta" />
+                </span>
+              </span>
             </div>
           ))}
         </div>
