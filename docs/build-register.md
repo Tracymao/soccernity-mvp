@@ -6506,4 +6506,13 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 ## 221. Updates 2026-11-30 (Figma: Leaderboard polish; no counter change)
 
 - Decision Log #652, branch `figma-leaderboard-polish`. Figma only. 28 Leaderboard frames restyled to match code and premium values, 8 state frames added, replaced blocks archived in `7510:102761`.
-- Code follow-up open: filter numbering, 11px labels, uppercase table headers, borders and control heights still differ in code. Report: `docs/figma-leaderboard-polish-report.md`.
+- Code follow-up open: filter numbering, 11px labels, uppercase table headers, borders and control heights still differ in code. Report: `docs/figma-leaderboard-polish-report.md`. (Followed up by Decision Log #653, Section 222; borders remain.)
+
+## 222. Updates 2026-11-30 (Leaderboard polish in code; no counter change)
+
+- Decision Log #653, branch `sprint-6/leaderboard-polish-code`. Code follow-up to #652. `LeaderboardPage.tsx` (labels only) and `LeaderboardPage.css`; `lb-*` classes only. `ContestBoard.tsx` unchanged.
+- Filter labels lose the "1 ·" to "4 ·" prefixes and are 12px Medium (were 11px). No text under 12px in the stylesheet.
+- Cards radius 12, padding 20, no shadow. Table radius 12, 40 high header on 12% green tint, sentence case, rows at least 52. Selects and segmented controls 44, Reset filters 40 (44 at 720px and below). Finalist rows radius 12 (were 10).
+- 150 ms ease-out colour change on tab, segment and row hover; none with reduced motion. Tabs, segments, buttons and links at least 44 at 720px and below.
+- Copy, data and behaviour otherwise unchanged.
+- Open: the 1px borders on cards, table and finalist rows are kept; the Figma frames of #652 draw them without. Layout not checked in a browser at 390, 768 or 1440; dark mode not checked.

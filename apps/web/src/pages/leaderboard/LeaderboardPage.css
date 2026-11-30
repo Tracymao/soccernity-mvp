@@ -95,7 +95,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 24px;
-  padding: 16px;
+  padding: 20px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
   border-radius: 12px;
@@ -108,14 +108,15 @@
 }
 
 .lb-filter__label {
-  font: 600 11px "Inter", sans-serif;
-  letter-spacing: 0.04em;
+  font: 500 12px "Inter", sans-serif;
+  letter-spacing: 0.02em;
   color: var(--sn-text-secondary);
   text-transform: uppercase;
 }
 
 .lb-segmented {
   display: flex;
+  height: 44px;
   background: var(--sn-background-page);
   border: 1px solid var(--sn-icon-inactive);
   border-radius: 8px;
@@ -138,7 +139,7 @@
 }
 
 .lb-dropdown {
-  height: 43px;
+  height: 44px;
   padding: 0 14px;
   border: 1px solid var(--sn-icon-inactive);
   border-radius: 8px;
@@ -146,6 +147,7 @@
   color: var(--sn-text-primary);
   font: 400 14px "Inter", sans-serif;
   min-width: 200px;
+  max-width: 100%;
 }
 
 .lb-dropdown:disabled {
@@ -157,7 +159,9 @@
 
 .lb-table {
   width: 100%;
-  border-collapse: collapse;
+  /* separate, not collapse: a collapsed table ignores its own border-radius. */
+  border-collapse: separate;
+  border-spacing: 0;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
   border-radius: 12px;
@@ -165,17 +169,18 @@
 }
 
 .lb-table th {
+  height: 40px;
   text-align: left;
-  font: 600 11px "Inter", sans-serif;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font: 500 12px "Inter", sans-serif;
   color: var(--sn-text-secondary);
-  padding: 14px 16px;
+  background: var(--sn-green-tint-12);
+  padding: 0 16px;
   border-bottom: 1px solid var(--sn-icon-inactive);
 }
 
 .lb-table td {
-  padding: 12px 16px;
+  height: 52px;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--sn-icon-inactive);
   font: 400 15px "Inter", sans-serif;
   color: var(--sn-text-primary);
@@ -234,7 +239,7 @@
 }
 
 .lb-you-tag {
-  font: 600 11px "Inter", sans-serif;
+  font: 600 12px "Inter", sans-serif;
   color: var(--sn-brand-navy);
   background: var(--sn-green-tint-28);
   border-radius: 999px;
@@ -256,7 +261,7 @@
 }
 
 .lb-change__arrow {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1;
 }
 
@@ -275,7 +280,7 @@
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 44px 24px 40px;
+  padding: 20px;
   text-align: center;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
@@ -309,7 +314,8 @@
 
 .lb-empty-card__reset {
   margin-top: 8px;
-  padding: 11px 22px;
+  height: 40px;
+  padding: 0 20px;
   border: 1px solid var(--sn-brand-navy);
   border-radius: 8px;
   background: var(--sn-brand-navy);
@@ -420,11 +426,17 @@
   }
 
   .lb-row {
+    min-height: 52px;
     padding: 12px 16px;
     border-bottom: 1px solid var(--sn-icon-inactive);
   }
 
+  .lb-row:last-child {
+    border-bottom: none;
+  }
+
   .lb-table td {
+    height: auto;
     border-bottom: none;
     padding: 4px 0;
   }
@@ -450,11 +462,15 @@
     display: flex;
     align-items: center;
     gap: 12px;
+    min-height: 40px;
     padding: 0 16px;
+    background: var(--sn-green-tint-12);
   }
 
   .lb-table--compact th {
-    padding: 14px 0;
+    height: auto;
+    padding: 0;
+    background: transparent;
     border-bottom: none;
   }
 
@@ -529,14 +545,14 @@
 .lb-finalists__row {
   background-color: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 10px;
-  padding: 10px 14px;
+  border-radius: 12px;
+  padding: 20px;
 }
 
 .lb-contest__final-task {
   background-color: var(--sn-green-tint-12);
   border-radius: 12px;
-  padding: 14px 18px;
+  padding: 20px;
 }
 
 .lb-contest__final-task-title {
@@ -550,4 +566,78 @@
   font: 400 14px/1.6 "Inter", sans-serif;
   color: var(--sn-text-secondary);
   overflow-wrap: anywhere;
+}
+
+/* Hover states. Colour only, so nothing shifts. */
+@media (hover: hover) {
+  .lb-tab:hover {
+    color: var(--sn-brand-navy);
+  }
+
+  .lb-segment:not(.lb-segment--active):not(:disabled):hover {
+    background: var(--sn-green-tint-12);
+    color: var(--sn-brand-navy);
+  }
+
+  .lb-row:hover {
+    background: var(--sn-green-tint-12);
+  }
+
+  .lb-row--you:hover {
+    background: var(--sn-green-tint-28);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lb-tab,
+  .lb-segment,
+  .lb-row {
+    transition:
+      color 150ms ease-out,
+      background-color 150ms ease-out,
+      border-color 150ms ease-out;
+  }
+}
+
+/* Touch targets of at least 44px, and nothing wider than a 390px screen. */
+@media (max-width: 720px) {
+  .lb-tab {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* The border is drawn as an outline so the segments get the container's full 44px. */
+  .lb-segmented {
+    padding: 0;
+    border: none;
+    outline: 1px solid var(--sn-icon-inactive);
+    outline-offset: -1px;
+  }
+
+  .lb-segment {
+    min-width: 44px;
+  }
+
+  .lb-filter {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .lb-empty-card__reset,
+  .lb-load-more {
+    min-height: 44px;
+  }
+
+  .lb-status a,
+  .lb-contest__footer a,
+  .lb-player__name--link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .lb-player__text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 }

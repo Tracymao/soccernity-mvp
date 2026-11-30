@@ -10658,3 +10658,4 @@ Do NOT open this whole file in a session. Use grep -n and sed -n ranges.
 - 2026-11-29, `sprint-6/home-fixture-cards-bordered` (Decision Log #651, B-357, register section 220): Home fixture and result cards are bordered in code, closing the code follow-up from #650. CSS only; not checked in a browser.
 
 - 2026-11-30, `figma-leaderboard-polish` (Decision Log #652, register section 221): Leaderboard frames restyled in Figma to match code and premium values. Code not changed. Report: `docs/figma-leaderboard-polish-report.md`.
+- 2026-11-30, `sprint-6/leaderboard-polish-code` (Decision Log #653, register section 222): Leaderboard polish in code, following #652. Filter number prefixes removed, sizes and surfaces updated, hover motion added. Card and table borders kept. Not checked in a browser.
