@@ -1,4 +1,4 @@
-# Figma: borders on Leaderboard and Admin Dashboard cards, Leaderboard notes (Decision Log #654, register section 223)
+# Figma: borders on Leaderboard and Admin Dashboard cards, Leaderboard notes (Decision Log #656, register section 225)
 
 File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Figma and docs only. No code changed.
 

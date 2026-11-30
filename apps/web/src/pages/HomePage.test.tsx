@@ -343,8 +343,21 @@ describe("HomePage: hero card", () => {
     renderAt("/");
     const sk = screen.getByTestId("hero-skeleton");
     expect(sk.getAttribute("aria-busy")).toBe("true");
-    expect(sk.querySelectorAll(".home-hero-skel--row").length).toBe(3);
+    // Structure only: jsdom computes no layout, so heights are not checked.
+    expect(sk.classList.contains("home-hero-card")).toBe(true);
+    expect(sk.querySelectorAll(".home-hero-row.home-hero-skel--row").length).toBe(3);
+    expect(sk.querySelectorAll(".home-skeleton").length).toBe(0);
+    expect(sk.querySelector(".home-hero-tabs")).not.toBeNull();
+    expect(sk.querySelector(".home-hero-card__foot")).not.toBeNull();
     expect(document.querySelector(".home-hero--solo")).toBeNull();
+  });
+
+  it("replaces the skeleton with the card when matches arrive", async () => {
+    serve({ live: [match()] });
+    renderAt("/");
+    expect(screen.getByTestId("hero-skeleton")).not.toBeNull();
+    await findHero();
+    expect(screen.queryByTestId("hero-skeleton")).toBeNull();
   });
 
   it("hides the card and widens the hero copy when nothing is live or finished today", async () => {
