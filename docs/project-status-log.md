@@ -10656,3 +10656,9 @@ Do NOT open this whole file in a session. Use grep -n and sed -n ranges.
 
 - 2026-11-29, `figma-fixture-border` (Decision Log #650, register section 219): Home fixture and result cards are bordered again in Figma (radius 16, gap 16/12). Code not changed yet. Report: `docs/figma-fixture-border-report.md`.
 - 2026-11-29, `sprint-6/home-fixture-cards-bordered` (Decision Log #651, B-357, register section 220): Home fixture and result cards are bordered in code, closing the code follow-up from #650. CSS only; not checked in a browser.
+
+- 2026-11-30, `figma-leaderboard-polish` (Decision Log #652, register section 221): Leaderboard frames restyled in Figma to match code and premium values. Code not changed. Report: `docs/figma-leaderboard-polish-report.md`.
+- 2026-11-30, `sprint-6/leaderboard-polish-code` (Decision Log #653, register section 222): Leaderboard polish in code, following #652. Filter number prefixes removed, sizes and surfaces updated, hover motion added. Card and table borders kept. Not checked in a browser.
+- 2026-11-30, `ch-h31-loading-placeholders` (Decision Log #654, B-358, register section 223): loading placeholders on the Home hero card and Sports Hub now match the real content and fade in after a short delay. The empty-day hero collapse is unchanged. Not checked in a browser.
+- 2026-11-30, `figma-borders` (Decision Log #656, register section 225): borders back on Leaderboard and Admin Dashboard cards in Figma; Leaderboard notes rewritten. Dashboard code borders still open (closed by Decision Log #655). Report: `docs/figma-borders-report.md`.
+- 2026-11-30, `sprint-6/admin-dashboard-borders` (Decision Log #655, register section 224): 1px borders and radius 12 on the admin Dashboard tiles, cards, Latest posts table, skeleton and error callouts. Not checked in a browser.

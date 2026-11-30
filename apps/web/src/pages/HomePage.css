@@ -853,16 +853,78 @@ a.home-story:focus-visible .home-story__title {
   text-decoration: underline;
 }
 
-.home-hero-skel--title {
-  display: block;
-  height: 22px;
-  width: 55%;
-  border-radius: 6px;
+/* Hero placeholder: the real card's classes set every height; these only draw
+ * the bars. The card holds its space at once and its contents fade in late, as
+ * the shared loaders do, so a fast answer shows no flash. */
+.home-hero-skel-card > * {
+  animation: sn-loading-appear var(--sn-duration-base) var(--sn-ease-out) 150ms both;
 }
 
-.home-hero-skel--row {
-  height: 52px;
-  border-radius: 8px;
+.sn-skeleton.home-hero-skel {
+  display: inline-block;
+  height: 10px;
+  vertical-align: middle;
+}
+
+.sn-skeleton.home-hero-skel--title {
+  width: 140px;
+}
+
+.sn-skeleton.home-hero-skel--name {
+  width: 64px;
+}
+
+.sn-skeleton.home-hero-skel--score {
+  width: 36px;
+}
+
+.sn-skeleton.home-hero-skel--caption {
+  width: 90%;
+}
+
+.sn-skeleton.home-hero-skel--caption-short {
+  width: 40%;
+}
+
+.sn-skeleton.home-hero-skel--link {
+  width: 96px;
+}
+
+.home-hero-tab.home-hero-skel-tab {
+  width: 96px;
+  border-color: transparent;
+  background: var(--sn-icon-inactive);
+  cursor: default;
+}
+
+.home-hero-pill.home-hero-skel-pill {
+  width: 36px;
+  background: var(--sn-icon-inactive);
+}
+
+.sn-skeleton.home-hero-skel-crest {
+  border-radius: 50%;
+  background: var(--sn-icon-inactive);
+}
+
+.home-hero-skel-line {
+  display: block;
+}
+
+.home-hero-skel-line--narrow {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .home-hero-skel-line--narrow {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero-skel-card > * {
+    animation: none;
+  }
 }
 
 @media (max-width: 900px) {

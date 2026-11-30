@@ -64,7 +64,7 @@ import { isSelectableDate } from "./sports-hub/sportsDate";
 import { matchHasStarted, monogramFor, phaseClass, phaseLabel, todayIso } from "./sports-hub/format";
 import { KickoffAlertButton, KickoffAlertError, useKickoffAlert } from "./sports-hub/KickoffAlertButton";
 import "./sports-hub/SportsHubPage.css";
-import { SkeletonList } from "../components/loading/Skeleton";
+import MatchListSkeleton from "./sports-hub/MatchListSkeleton";
 import { SPORTS_LOAD_ERROR } from "../api/sportsLoadError";
 
 type ViewMode = "live" | "date";
@@ -389,9 +389,7 @@ export default function SportsHubPage() {
 
         <p className="sh-section-title">{selectedLeagueName ?? "All matches"}</p>
 
-        {loadState === "loading" && (
-          <SkeletonList shape="rows" label="Loading matches…" />
-        )}
+        {loadState === "loading" && <MatchListSkeleton signedIn={signedIn} />}
 
         {loadState === "error" && (
           <p className="sh-page-status sh-page-status--error" role="alert">

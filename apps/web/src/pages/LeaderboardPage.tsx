@@ -276,7 +276,7 @@ export default function LeaderboardPage() {
 
       <div className="lb-filter-bar">
         <div className="lb-filter">
-          <span className="lb-filter__label">1 · SCOPE</span>
+          <span className="lb-filter__label">SCOPE</span>
           <div className="lb-segmented" role="radiogroup" aria-label="Scope">
             <button
               type="button"
@@ -306,7 +306,7 @@ export default function LeaderboardPage() {
         </div>
 
         <div className="lb-filter">
-          <span className="lb-filter__label">2 · CLUB</span>
+          <span className="lb-filter__label">CLUB</span>
           <select
             className="lb-dropdown"
             aria-label="Club"
@@ -326,7 +326,7 @@ export default function LeaderboardPage() {
 
         {tab === "competition" && (
           <div className="lb-filter">
-            <span className="lb-filter__label">3 · COMPETITION TYPE</span>
+            <span className="lb-filter__label">COMPETITION TYPE</span>
             <select
               className="lb-dropdown"
               aria-label="Competition type"
@@ -340,7 +340,7 @@ export default function LeaderboardPage() {
         )}
 
         <div className="lb-filter">
-          <span className="lb-filter__label">4 · TIME PERIOD</span>
+          <span className="lb-filter__label">TIME PERIOD</span>
           <div className="lb-segmented" role="radiogroup" aria-label="Time period">
             <button
               type="button"
