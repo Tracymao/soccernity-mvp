@@ -6525,3 +6525,9 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Cause (read from the code, not measured): a 200px minimum height on each block of the Home hero placeholder, and generic shared rows on the Sports Hub match list. The stories placeholder's thumb height depended on stylesheet order.
 - Left as is: on a day with no live or finished match the hero card is removed after loading and the copy column widens. It needs a founder decision. The Sports Hub still drops the stories column when there are no stories or the read fails.
 - Not checked in a browser; heights are derived from the CSS. Story titles longer than two lines make a real row taller than its placeholder.
+
+## 225. Updates 2026-11-30 (Figma: card and table borders on Leaderboard and Admin Dashboard; no counter change)
+
+- Decision Log #656, branch `figma-borders`. 1px inside border in `color/icon/inactive`, radius 12, no shadow, on Leaderboard cards and tables and Admin Dashboard cards. Closes the Figma side of the border difference left open by #652 and #653 (Sections 221, 222).
+- Leaderboard notes rewritten to the shipped design; old versions archived in `7510:102761`. Report: `docs/figma-borders-report.md`.
+- Open (code): Dashboard card borders; "Task for the final" border (Figma has it, code does not); the Leaderboard CLUB dropdown state noted in the report.
