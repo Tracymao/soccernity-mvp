@@ -107,6 +107,17 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   // room back to active that STAFF had deactivated (room_deactivated on a report). targetType 'banter_room', targetId
   // the room; notes carry the report that deactivated it and the optional note. The room's creator is never told.
   BANTER_ROOM_REACTIVATED: 'banter_room.reactivated',
+  // Talents weekly slate (Decision Log #649). targetType 'talent_week'; targetId is the week's first day.
+  TALENTS_WEEK_SOURCE_SET: 'talents.week_source_set',
+  TALENTS_CLIP_ADDED: 'talents.clip_added',
+  TALENTS_CLIP_EDITED: 'talents.clip_edited',
+  TALENTS_CLIP_MOVED: 'talents.clip_moved',
+  TALENTS_CLIP_REMOVED: 'talents.clip_removed',
+  TALENTS_CLIP_PULLED: 'talents.clip_pulled',
+  TALENTS_WEEK_PUBLISHED: 'talents.week_published',
+  TALENTS_WEEK_ENDED: 'talents.week_ended',
+  TALENTS_WEEK_DISCARDED: 'talents.week_discarded',
+  TALENTS_PERMISSION_ASKED: 'talents.permission_asked',
 } as const;
 
 export type AdminActionLogAction = (typeof ADMIN_ACTION_LOG_ACTIONS)[keyof typeof ADMIN_ACTION_LOG_ACTIONS];
@@ -129,6 +140,7 @@ export const ADMIN_ACTION_LOG_TARGET_TYPES = {
   CONTACT_ENQUIRY: 'contact_enquiry',
   SEARCH: 'search',
   BANTER_ROOM: 'banter_room',
+  TALENT_WEEK: 'talent_week',
 } as const;
 
 export type AdminActionLogTargetType =

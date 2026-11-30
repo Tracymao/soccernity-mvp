@@ -79,6 +79,8 @@ import ContinuePage from "../pages/ContinuePage";
 import ClubPickerRoute from "../pages/signup/ClubPickerRoute";
 import ProfilePage from "../pages/ProfilePage";
 import NotificationCentrePage from "../pages/NotificationCentrePage";
+import FeatureOnHomePage from "../pages/talents/FeatureOnHomePage";
+import GuardianFeaturePage from "../pages/talents/GuardianFeaturePage";
 import PrivacySettingsPage from "../pages/PrivacySettingsPage";
 import DirectMessagesSettingsPage from "../pages/settings/DirectMessagesSettingsPage";
 import YourPostsSettingsPage from "../pages/settings/YourPostsSettingsPage";
@@ -152,6 +154,8 @@ const pageRoutes: RouteObject[] = [
       // (a guardian has no account and needs no site nav), and the Figma frame 5108:6629 is a bare
       // centred card with the logo. The page's full-bleed CSS cancels AuthChrome's 32px padding.
       { path: "guardian-consent/confirm", element: <GuardianConsentConfirmPage /> },
+      // Talents (Decision Log #649): a guardian's answer about one clip.
+      { path: "guardian-consent/feature", element: <GuardianFeaturePage /> },
       // User two-factor recovery (B-278; backend B-276, Decision Log #455, #456): the pages the lost-device
       // recovery emails link to. Nobody is signed in here (the person cannot sign in; a guardian has no
       // account), so they sit under the logo-only Top Bar like the guardian pages. `?token=` selects the
@@ -381,6 +385,7 @@ const pageRoutes: RouteObject[] = [
       // finalized Figma design (Decision Log #279). No site footer — not
       // in the Figma frame, matching Community/Clubs/Grassroots/Banter.
       { path: "notifications", element: <NotificationCentrePage /> },
+      { path: "feature-on-home/:postId", element: <FeatureOnHomePage /> },
 
       // Settings (Decision Log #230 consolidated structure). SettingsLayout
       // is the shared shell (Figma "Settings Shell" 6339:16094: desktop

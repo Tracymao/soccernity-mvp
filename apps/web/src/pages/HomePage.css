@@ -308,23 +308,55 @@
 .home-fixture-grid,
 .home-pillar-grid {
   display: grid;
-  gap: 12px;
   width: 100%;
+}
+
+.home-pillar-grid {
+  gap: 12px;
 }
 
 .home-fixture-grid {
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 600px) {
+  .home-fixture-grid {
+    gap: 12px;
+  }
 }
 
 .home-fixture {
   background: var(--sn-background-surface);
-  border-radius: 12px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 16px;
   padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 16px;
   text-decoration: none;
   color: inherit;
+}
+
+a.home-fixture {
+  transition:
+    border-color 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+a.home-fixture:hover {
+  border-color: var(--sn-brand-navy);
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.home-fixture {
+    transition: none;
+  }
+
+  a.home-fixture:hover {
+    transform: none;
+  }
 }
 
 a.home-fixture:hover .home-team-row__name {
@@ -373,6 +405,11 @@ a.home-fixture:focus-visible {
   border-radius: 12px;
   min-height: 200px;
   animation: home-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+/* Beats the .home-skeleton radius above; the border comes from .home-fixture. */
+.home-fixture.home-skeleton {
+  border-radius: 16px;
 }
 
 .home-skeleton--featured {
@@ -840,7 +877,8 @@ a.home-story:focus-visible .home-story__title {
 
 .home-clip-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  /* Ten clips: five a row at full width. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr));
   gap: 12px;
   width: 100%;
 }
@@ -869,6 +907,27 @@ a.home-story:focus-visible .home-story__title {
 .home-clip__media .vp__video {
   height: 100%;
   object-fit: contain;
+}
+
+.home-clip__sponsored,
+.home-clip__source {
+  margin: 0;
+  font: 400 12px/1.5 "Inter", sans-serif;
+  color: var(--home-clip-meta, inherit);
+}
+
+/* A phone swipes along the row instead of stacking ten videos. */
+@media (max-width: 640px) {
+  .home-clip-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+  }
+
+  .home-clip-grid > .home-clip {
+    flex: 0 0 280px;
+    scroll-snap-align: start;
+  }
 }
 
 /* Bottom left: the player's mute button owns the bottom right. */

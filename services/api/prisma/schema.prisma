@@ -1045,6 +1045,9 @@ model Post {
   hashtags          PostHashtag[]
 
   @@index([removedByReportId])
+  // Talents weekly slate (Decision Log #649).
+  featureConsent PostFeatureConsent?
+  talentSlots    TalentSlateItem[]
 }
 
 model Comment {
@@ -3229,4 +3232,55 @@ model ReportContextMessage {
 
   @@id([reportId, messageId])
   @@index([messageId])
+}
+
+// Talents weekly slate (Decision Log #649). weekStart is the Europe/London date of
+// the first day of the week (1, 8, 15 or 22), as YYYY-MM-DD. The status shown to
+// admins (draft, scheduled, live, ended) is derived from publishedAt, endedAt and
+// the date, so nothing has to flip it on a timer.
+model TalentWeek {
+  id            String            @id @default(uuid())
+  weekStart     String            @unique
+  source        String // community | contest
+  publishedById String?
+  publishedAt   DateTime?
+  endedAt       DateTime?
+  createdAt     DateTime          @default(now())
+  items         TalentSlateItem[]
+}
+
+model TalentSlateItem {
+  id          String     @id @default(uuid())
+  weekId      String
+  week        TalentWeek @relation(fields: [weekId], references: [id], onDelete: Cascade)
+  postId      String
+  post        Post       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  position    Int
+  headline    String
+  slotType    String     @default("organic") // organic | editor_pick | sponsored
+  sponsorName String?
+  addedById   String
+  addedAt     DateTime   @default(now())
+  pulledAt    DateTime?
+  pulledById  String?
+
+  @@unique([weekId, postId])
+  @@index([postId])
+}
+
+// SAFEGUARDING. The author's opt-in to have one clip featured on the public
+// homepage. For an author under 16 it counts only while guardianStatus is
+// "approved". The guardian link token is stored hashed.
+model PostFeatureConsent {
+  id                     String    @id @default(uuid())
+  postId                 String    @unique
+  post                   Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId                 String
+  grantedAt              DateTime
+  withdrawnAt            DateTime?
+  guardianStatus         String? // null (16 or over) | pending | approved | declined
+  guardianTokenHash      String?   @unique
+  guardianEmailHash      String? // which guardian was asked; a replaced guardian voids the answer
+  guardianTokenExpiresAt DateTime?
+  guardianDecidedAt      DateTime?
 }

@@ -103,6 +103,16 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "media.suspected_illegal_not_filed", label: "Suspected illegal file: not filed" },
   { value: "admin.search_performed", label: "Search performed" },
   { value: "banter_room.reactivated", label: "Bants room reactivated" },
+  { value: "talents.week_source_set", label: "Talents week source changed" },
+  { value: "talents.clip_added", label: "Talents clip added" },
+  { value: "talents.clip_edited", label: "Talents clip edited" },
+  { value: "talents.clip_moved", label: "Talents clip moved" },
+  { value: "talents.clip_removed", label: "Talents clip removed" },
+  { value: "talents.clip_pulled", label: "Talents clip pulled" },
+  { value: "talents.week_published", label: "Talents week published" },
+  { value: "talents.week_ended", label: "Talents week ended" },
+  { value: "talents.week_discarded", label: "Talents draft discarded" },
+  { value: "talents.permission_asked", label: "Talents entrants asked" },
 ];
 
 // The actions the server never returns to an admin who is not child-safety vetted (guardian notices, date of
@@ -134,6 +144,7 @@ export const TARGET_TYPE_LABELS: Record<string, string> = {
   contact_enquiry: "Contact enquiry",
   search: "Search",
   banter_room: "Bants room",
+  talent_week: "Talents week",
 };
 
 export function targetTypeLabel(targetType: string): string {
