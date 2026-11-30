@@ -10656,3 +10656,5 @@ Do NOT open this whole file in a session. Use grep -n and sed -n ranges.
 
 - 2026-11-29, `figma-fixture-border` (Decision Log #650, register section 219): Home fixture and result cards are bordered again in Figma (radius 16, gap 16/12). Code not changed yet. Report: `docs/figma-fixture-border-report.md`.
 - 2026-11-29, `sprint-6/home-fixture-cards-bordered` (Decision Log #651, B-357, register section 220): Home fixture and result cards are bordered in code, closing the code follow-up from #650. CSS only; not checked in a browser.
+
+- 2026-11-30, `figma-leaderboard-polish` (Decision Log #652, register section 221): Leaderboard frames restyled in Figma to match code and premium values. Code not changed. Report: `docs/figma-leaderboard-polish-report.md`.

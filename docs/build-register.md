@@ -6502,3 +6502,8 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Today's fixtures and Latest results cards: 1px `--sn-icon-inactive` border, radius 16, padding 20, grid gap 16, or 12 at 600px and below. Pillar grid keeps 12.
 - Linked cards: hover turns the border navy and lifts 1px over 150 ms; reduced motion has no lift and no transition. Focus outline unchanged. Loading skeletons share the border and radius.
 - Not checked in a browser. Dark mode is not wired up; when it is, the navy hover border and focus outline on the dark surface need a contrast check.
+
+## 221. Updates 2026-11-30 (Figma: Leaderboard polish; no counter change)
+
+- Decision Log #652, branch `figma-leaderboard-polish`. Figma only. 28 Leaderboard frames restyled to match code and premium values, 8 state frames added, replaced blocks archived in `7510:102761`.
+- Code follow-up open: filter numbering, 11px labels, uppercase table headers, borders and control heights still differ in code. Report: `docs/figma-leaderboard-polish-report.md`.
