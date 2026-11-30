@@ -6539,3 +6539,12 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Decision Log #656, branch `figma-borders`. 1px inside border in `color/icon/inactive`, radius 12, no shadow, on Leaderboard cards and tables and Admin Dashboard cards. Closes the Figma side of the border difference left open by #652 and #653 (Sections 221, 222).
 - Leaderboard notes rewritten to the shipped design; old versions archived in `7510:102761`. Report: `docs/figma-borders-report.md`.
 - Open (code): Dashboard card borders (closed by Decision Log #655, Section 224); "Task for the final" border (Figma has it, code does not); the Leaderboard CLUB dropdown state noted in the report.
+
+## 226. Updates 2026-11-30 (Leaderboard follow-ups: final-task border, club filter fix, no "0" rank change; no counter change)
+
+- Decision Log #657, branch `sprint-6/leaderboard-followups`. Web only; no API or data change. Closes the two open code items of Section 225.
+- "Task for the final": 1px `--sn-icon-inactive` border. The green tint stays, as Figma 5524:7512 draws it (founder choice over a white surface). Radius 12 and padding 20 unchanged.
+- Club bug, confirmed by a failing test first: a CLUB dropdown pick on the Contest tab changed which club the Overall "By club" board requested. The pick now has its own state (`tabClubId`); the Overall board and its dropdown value use the represented club only.
+- 7-day change (founder decision 2026-11-30, no "0"): same rank shows "—"; API `null` shows "New" (label "New on the board in the last 7 days"); a missing field shows "—". Up and down unchanged.
+- Open (founder): the CLUB dropdown changes nothing on Contest (the board takes no club) or Competition (sample data). Proposal: disable it there with a short explanation. Not changed.
+- Not checked: no built app or browser (border in light and dark, "New" at 390px); the updated browser test `37-b053-leaderboard-columns` was not run.

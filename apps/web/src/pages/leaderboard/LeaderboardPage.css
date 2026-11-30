@@ -551,6 +551,7 @@
 
 .lb-contest__final-task {
   background-color: var(--sn-green-tint-12);
+  border: 1px solid var(--sn-icon-inactive);
   border-radius: 12px;
   padding: 20px;
 }

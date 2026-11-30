@@ -125,14 +125,14 @@ describe("Overall board: 7-day change (sign: negative = moved UP)", () => {
     expect(down.textContent).toBe("▼2");
   });
 
-  it("draws 0 with no arrow for a zero change, and a dash with no arrow for null", async () => {
+  it("draws a dash with no arrow for a zero change, and New with no arrow for null", async () => {
     renderPage();
     await screen.findByText("Held Steady");
 
     const zero = within(row("Held Steady")).getByLabelText("Rank unchanged over the last 7 days");
-    expect(zero.textContent).toBe("0");
-    const none = within(row("Newcomer")).getByLabelText("No rank change figure for the last 7 days");
-    expect(none.textContent).toBe("—");
+    expect(zero.textContent).toBe("—");
+    const none = within(row("Newcomer")).getByLabelText("New on the board in the last 7 days");
+    expect(none.textContent).toBe("New");
     expect(row("Held Steady").textContent).not.toMatch(/[▲▼]/);
     expect(row("Newcomer").textContent).not.toMatch(/[▲▼]/);
   });
@@ -183,7 +183,7 @@ describe("Overall board: mobile layout (Figma 5540:7264)", () => {
     expect(first.getByLabelText("Up 3 places over the last 7 days").textContent).toBe("▲3");
     // The same sign mapping holds on mobile.
     expect(within(row("Moved Down")).getByLabelText("Down 2 places over the last 7 days").textContent).toBe("▼2");
-    expect(within(row("Newcomer")).getByLabelText("No rank change figure for the last 7 days").textContent).toBe("—");
+    expect(within(row("Newcomer")).getByLabelText("New on the board in the last 7 days").textContent).toBe("New");
   });
 });
 

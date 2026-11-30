@@ -15,13 +15,25 @@ describe("describeRankChange (B-053)", () => {
     expect(view.label).toBe("Down 2 places over the last 7 days");
   });
 
-  it("zero has no arrow and is a real zero, not a dash", () => {
-    expect(describeRankChange(0)).toMatchObject({ direction: "same", arrow: null, figure: "0" });
+  it("zero shows a dash with no arrow, never 0", () => {
+    expect(describeRankChange(0)).toMatchObject({
+      direction: "same",
+      arrow: null,
+      figure: "—",
+      label: "Rank unchanged over the last 7 days",
+    });
   });
 
-  it("null (not on the board seven days ago) has no arrow and shows a dash, never 0", () => {
-    const view = describeRankChange(null);
-    expect(view).toMatchObject({ direction: "none", arrow: null, figure: "—" });
+  it("null (not on the board seven days ago) shows New with no arrow", () => {
+    expect(describeRankChange(null)).toMatchObject({
+      direction: "none",
+      arrow: null,
+      figure: "New",
+      label: "New on the board in the last 7 days",
+    });
+  });
+
+  it("a missing figure is a dash, not New", () => {
     expect(describeRankChange(undefined)).toMatchObject({ direction: "none", arrow: null, figure: "—" });
   });
 
