@@ -285,6 +285,29 @@ describe("LeaderboardPage", () => {
     expect(screen.queryByText(/you don.t represent a club yet/i)).toBeNull();
   });
 
+  it("keeps the Overall By club board on the represented club after a CLUB dropdown pick on the Contest tab", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(listClubs).mockResolvedValueOnce({ items: [IKOYI, PORT_HARCOURT], nextCursor: null });
+    vi.mocked(getUser).mockResolvedValueOnce(profileWithRepresented({ id: IKOYI.id, name: IKOYI.name }));
+
+    renderPage();
+    await screen.findByText("Emeka John");
+    fireEvent.click(screen.getByRole("radio", { name: "By club" }));
+    await waitFor(() =>
+      expect(getLeaderboard).toHaveBeenLastCalledWith(expect.any(String), { clubId: IKOYI.id }),
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: "Contest" }));
+    fireEvent.change(screen.getByLabelText("Club"), { target: { value: PORT_HARCOURT.id } });
+    expect((screen.getByLabelText("Club") as HTMLSelectElement).value).toBe(PORT_HARCOURT.id);
+    fireEvent.click(screen.getByRole("tab", { name: "Overall" }));
+    await screen.findByText("Emeka John");
+
+    expect(getLeaderboard).toHaveBeenLastCalledWith(expect.any(String), { clubId: IKOYI.id });
+    expect(getLeaderboard).not.toHaveBeenCalledWith(expect.any(String), { clubId: PORT_HARCOURT.id });
+    expect((screen.getByLabelText("Club") as HTMLSelectElement).value).toBe(IKOYI.id);
+  });
+
   it("switches to the Contest tab and shows the real weekly winners from GET /contest/current", async () => {
     seedSession(fakeAccessToken());
     vi.mocked(listClubs).mockResolvedValueOnce({ items: [], nextCursor: null });

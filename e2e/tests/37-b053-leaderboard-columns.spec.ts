@@ -96,9 +96,9 @@ test.describe('Leaderboard: All-time, Club and 7-day change', () => {
     const downRow = await row(page, down.username);
     await expect(downRow.getByLabel('Down 1 place over the last 7 days')).toHaveText('▼1');
     const sameRow = await row(page, same.username);
-    await expect(sameRow.getByLabel('Rank unchanged over the last 7 days')).toHaveText('0');
+    await expect(sameRow.getByLabel('Rank unchanged over the last 7 days')).toHaveText('—');
     const freshRow = await row(page, fresh.username);
-    await expect(freshRow.getByLabel('No rank change figure for the last 7 days')).toHaveText('—');
+    await expect(freshRow.getByLabel('New on the board in the last 7 days')).toHaveText('New');
 
     // A person with no club shows a plain dash in the Club column.
     const clubCell = sameRow.getByRole('cell').nth(2);

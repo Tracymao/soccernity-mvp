@@ -38,10 +38,11 @@
 // Log #128 ties "By club" to clubMemberships; GET /clubs, Decision Log
 // #154, is the source). Its initial selection is the caller's real
 // represented club from GET /users/:id (Decision Log #74, PATCH
-// /users/:id/represented-club). Changing the dropdown here does NOT write
-// the represented club; the Settings selector owns that write. The Overall
-// board's "By club" scope requests GET /leaderboard?clubId= for the
-// caller's represented club (Decision Log #128).
+// /users/:id/represented-club). The Overall board's "By club" scope requests
+// GET /leaderboard?clubId= for that represented club only (Decision Log
+// #128). A dropdown pick on the Contest or Competition tab is kept in its own
+// state (tabClubId): it neither writes the represented club (the Settings
+// selector owns that write) nor changes which club the Overall board requests.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { listClubs, ClubsApiError, type ClubSummary } from "../api/clubs";
@@ -62,8 +63,8 @@ type BoardTab = "overall" | "contest" | "competition";
 type Scope = "global" | "club";
 type TimePeriod = "weekly" | "all-time";
 
-// The 7-day change cell: an arrow (up for a place gained, down for a place lost, none for 0 or no figure) and
-// a number, plain and monochrome (the frames carry a "never colour-coded" note). See ./leaderboard/rankChange.ts.
+// The 7-day change cell: an arrow and a number for places gained or lost, a dash for the same rank, "New" for
+// someone not on the board seven days ago. Plain and monochrome (the frames carry a "never colour-coded" note). See ./leaderboard/rankChange.ts.
 function RankChange({ value }: { value: number | null | undefined }) {
   const view = describeRankChange(value);
   return (
@@ -101,6 +102,8 @@ export default function LeaderboardPage() {
   // to populate the CLUB filter -- see this file's header comment.
   const [myClubs, setMyClubs] = useState<ClubSummary[]>([]);
   const [representedClubId, setRepresentedClubId] = useState<string | null>(null);
+  // The CLUB dropdown's pick on the Contest and Competition tabs. Starts as the represented club.
+  const [tabClubId, setTabClubId] = useState<string | null>(null);
   const [clubsError, setClubsError] = useState(false);
 
   // Real data: the Contest tab is wired to GET /contest/current
@@ -145,6 +148,7 @@ export default function LeaderboardPage() {
       try {
         const profile = await getUser(token, myUserId);
         setRepresentedClubId(profile.representedClub?.id ?? null);
+        setTabClubId(profile.representedClub?.id ?? null);
       } catch {
         // Leaves the CLUB filter with no represented club selected; the
         // board itself is unaffected.
@@ -311,8 +315,8 @@ export default function LeaderboardPage() {
             className="lb-dropdown"
             aria-label="Club"
             disabled={overall || scope !== "club" || myClubs.length === 0}
-            value={representedClubId ?? ""}
-            onChange={(e) => setRepresentedClubId(e.target.value || null)}
+            value={(overall ? representedClubId : tabClubId) ?? ""}
+            onChange={(e) => setTabClubId(e.target.value || null)}
           >
             {myClubs.length === 0 && <option value="">No clubs joined yet</option>}
             {myClubs.length > 0 && representedClubId === null && <option value="">No represented club</option>}
