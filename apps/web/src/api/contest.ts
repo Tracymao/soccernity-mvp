@@ -243,8 +243,13 @@ async function failure(response: Response, fallback: string): Promise<ContestApi
 
 // GET /contest/current -- the single call the Contest page, the Voting page, the Leaderboard Contest
 // tab and the Create Post "Contest" tab all read.
-export async function getCurrentContest(accessToken: string): Promise<CurrentContestResponse> {
-  const response = await authedFetch("/contest/current", accessToken);
+// `clubId` (Decision Log #660) narrows the people lists to one joined club; everything else is unchanged.
+export async function getCurrentContest(
+  accessToken: string,
+  query: { clubId?: string } = {},
+): Promise<CurrentContestResponse> {
+  const search = query.clubId ? `?clubId=${encodeURIComponent(query.clubId)}` : "";
+  const response = await authedFetch(`/contest/current${search}`, accessToken);
   if (!response.ok) throw await failure(response, `Couldn't load the contest (${response.status}).`);
   return (await response.json()) as CurrentContestResponse;
 }

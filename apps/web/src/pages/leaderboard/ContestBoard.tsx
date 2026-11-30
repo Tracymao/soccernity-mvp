@@ -15,6 +15,8 @@
 //     lists WHO the finalists are, never what they posted. From the reveal the ranking is likes +
 //     comments (`points`); names open the finalist's profile (#404 item 15).
 //   - The minimum tally and every view / impression figure are admin-only and never appear.
+//   - With the CLUB filter on (Decision Log #660) the API narrows the people lists; the banner, task and
+//     forfeited weeks are unchanged, and an empty list reads "No contest entries from this club yet."
 //   - Winner rows carry only { week, position, name } (no club, no points), so the Figma "CLUB" and
 //     "WEEKLY POINTS" columns are omitted rather than filled with dummy data.
 import type { ReactElement } from "react";
@@ -159,9 +161,11 @@ function FinalRankingTable({ rows }: { rows: ContestFinalRankingRow[] }) {
 export default function ContestBoard({
   contest,
   contestError,
+  clubFiltered = false,
 }: {
   contest: CurrentContestResponse | null;
   contestError: boolean;
+  clubFiltered?: boolean;
 }) {
   if (contestError || !contest) {
     return (
@@ -187,8 +191,18 @@ export default function ContestBoard({
       ? (contest.rounds.find((r) => r.weekNumber === 4)?.task ?? null)
       : null;
 
+  const noClubEntries = (
+    <p className="lb-status lb-status--inline" role="status">
+      No contest entries from this club yet.
+    </p>
+  );
+
   let body: ReactElement;
-  if (kind === "completed" && contest.monthlyStandings.length > 0) {
+  if (clubFiltered && kind === "completed" && contest.finalOutcome === "winners" && !contest.monthlyStandings.length) {
+    body = noClubEntries;
+  } else if (clubFiltered && kind === "final_live" && !contest.finalRanking?.length) {
+    body = noClubEntries;
+  } else if (kind === "completed" && contest.monthlyStandings.length > 0) {
     body = (
       <table className="lb-table">
         <thead>
@@ -229,11 +243,21 @@ export default function ContestBoard({
             </li>
           ))}
         </ul>
+      ) : clubFiltered ? (
+        noClubEntries
       ) : (
         <p className="lb-status lb-status--inline" role="status">
           The finalists are being confirmed.
         </p>
       );
+  } else if (clubFiltered && contest.weeklyWinners.length === 0) {
+    // WeeklyTable draws nothing but any "Forfeited" weeks here: those are contest facts, not people.
+    body = (
+      <>
+        <WeeklyTable contest={contest} />
+        {noClubEntries}
+      </>
+    );
   } else if (contest.weeklyWinners.length > 0 || contest.rounds.some((r) => r.forfeited)) {
     body = <WeeklyTable contest={contest} />;
   } else if (kind === "no_final" || kind === "completed") {

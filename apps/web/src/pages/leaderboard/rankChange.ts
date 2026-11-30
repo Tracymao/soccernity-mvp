@@ -11,9 +11,8 @@
 //   - negative -> an up arrow and the number of places gained
 //   - positive -> a down arrow and the number of places lost
 //   - zero     -> a dash, no arrow (same rank both times)
-//   - null     -> "New", no arrow (not on the board seven days ago)
-//   - undefined or not a finite number -> a dash, no arrow: there is no figure, which is not the same as
-//                 the API saying null, so nobody is called new on the strength of a missing field
+//   - null, undefined or not a finite number -> a dash, no arrow: there is no figure (founder decision
+//                 2026-11-30: nobody is marked as a new entrant)
 
 export type RankChangeDirection = "up" | "down" | "same" | "none";
 
@@ -21,7 +20,7 @@ export interface RankChangeView {
   direction: RankChangeDirection;
   // "▲", "▼" or null when no arrow is drawn.
   arrow: string | null;
-  // The number, dash or "New" shown next to the arrow.
+  // The number or dash shown next to the arrow.
   figure: string;
   // Accessible description, since the glyph and the number alone do not say what they measure.
   label: string;
@@ -32,10 +31,7 @@ function places(count: number): string {
 }
 
 export function describeRankChange(rankChange7d: number | null | undefined): RankChangeView {
-  if (rankChange7d === null) {
-    return { direction: "none", arrow: null, figure: "New", label: "New on the board in the last 7 days" };
-  }
-  if (rankChange7d === undefined || !Number.isFinite(rankChange7d)) {
+  if (rankChange7d === null || rankChange7d === undefined || !Number.isFinite(rankChange7d)) {
     return { direction: "none", arrow: null, figure: "—", label: "No rank change figure for the last 7 days" };
   }
   if (rankChange7d === 0) {

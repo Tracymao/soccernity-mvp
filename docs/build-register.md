@@ -6560,3 +6560,18 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Decision Log #659, branch `figma/leaderboard-club-filter`. Design only. 7-day change: up ▲ n, down ▼ n, same rank or no figure —, never colour-coded (supersedes the "New" marker of #657 and #658). CLUB filter applies on all three tabs; four new desktop and mobile states. Report: `docs/figma-leaderboard-club-filter-report.md`.
 - Open (code): `rankChange.ts` still shows "New" for `null`; web and API do not filter Contest or Competition by club.
 - Open (founder): whether minors are left out of club-filtered results, since presence in the list reveals the club (#472).
+
+## 229. Updates 2026-11-30 (Leaderboard: "New" removed, CLUB filter works on Contest and Competition; no counter change)
+
+- Decision Log #660 (founder decisions 2026-11-30), branch `sprint-6/leaderboard-club-filter`. Supersedes the "New" part of #658 and closes both open items of Section 227 and the code item of Section 228. Code only; the Figma half is Decision Log #659.
+- 7-day change: "▲ n", "▼ n" or "—". API `null` and a missing field read "—" (label "No rank change figure for the last 7 days"); same rank reads "—" (label "Rank unchanged over the last 7 days").
+- API: `GET /contest/current` takes an optional `clubId` (UUID). It narrows `weeklyWinners`, `finalists`, `finalRanking` and `monthlyStandings` only; ranks are not renumbered, and status, phase, tasks, outcome and the caller's own fields are unchanged. No schema migration; no new route; no club is added to any row.
+- Matching and privacy: the person's represented club, as on `GET /leaderboard?clubId=`, with the board's own visibility rules (active account; never a minor, which covers every restricted-pending account). So no under-18 appears under any club filter. A club the caller has not joined, or an unknown one, gives empty lists. Unlike the leaderboard (own represented club only, 403 otherwise), any joined club is accepted.
+- Web: on Contest and Competition the CLUB dropdown is enabled whenever the viewer has a club to pick, picking one selects "By club", and at Global it reads "All clubs" (as in Figma, #659). Filtered Competition rows are ranked from 1 within the filtered list (as in Figma); Contest ranks are not renumbered. Empty states: "No contest entries from this club yet." / "No entries from this club yet." Forfeited weeks still show. The Competition rows are sample data, read through `getCompetitionRows(type, { clubId }, clubs)`; no Competition API was built. The Overall board still uses the represented club only.
+- The represented club is now always offered in the dropdown, even when it is not on the first page of `GET /clubs`.
+- Closes the founder question of Section 228: minors are left out of club-filtered results.
+- Open (founder): a viewer with no represented club who chooses "By club" on these tabs sees everything until they pick a club.
+- Open: the dropdown lists joined clubs from the first page of `GET /clubs` only (plus the represented club), so other joined clubs further down the A-Z list are missing.
+- Open: SCOPE is shared by the three tabs, so "By club" chosen on Contest carries to Overall; with no represented club the Overall board then shows nothing until "Global" is chosen.
+- Open: TIME PERIOD still changes nothing on Contest and Competition.
+- Not checked: no built app, browser or database (the Prisma club-membership and user queries ran against stubs only); the updated browser test `37-b053-leaderboard-columns` was not run; no full suites or builds.

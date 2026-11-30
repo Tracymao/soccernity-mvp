@@ -396,11 +396,11 @@ describe("LeaderboardPage", () => {
 
     const clubSelect = screen.getByLabelText("Club") as HTMLSelectElement;
     // Only the two `joined: true` clubs are real options -- NOT_JOINED is excluded.
-    // The "No represented club" placeholder appears too, since this caller has none.
+    // "All clubs" leads the list while the scope is Global.
     const optionLabels = within(clubSelect)
       .getAllByRole("option")
       .map((o) => o.textContent);
-    expect(optionLabels).toEqual(["No represented club", "Ikoyi Rovers FC", "Port Harcourt Blues"]);
+    expect(optionLabels).toEqual(["All clubs", "Ikoyi Rovers FC", "Port Harcourt Blues"]);
 
     fireEvent.click(screen.getByRole("radio", { name: "By club" }));
     expect(clubSelect.disabled).toBe(false);
@@ -415,6 +415,8 @@ describe("LeaderboardPage", () => {
     await screen.findByText("Chukwu James");
 
     const clubSelect = screen.getByLabelText("Club") as HTMLSelectElement;
+    expect(clubSelect.value).toBe("");
+    fireEvent.click(screen.getByRole("radio", { name: "By club" }));
     expect(clubSelect.value).toBe(PORT_HARCOURT.id);
     expect(within(clubSelect).queryByRole("option", { name: "No represented club" })).toBeNull();
   });
@@ -428,6 +430,7 @@ describe("LeaderboardPage", () => {
     await screen.findByText("Chukwu James");
 
     const clubSelect = screen.getByLabelText("Club") as HTMLSelectElement;
+    fireEvent.click(screen.getByRole("radio", { name: "By club" }));
     expect(clubSelect.value).toBe("");
     expect(within(clubSelect).getByRole("option", { name: "No represented club" })).not.toBeNull();
   });
@@ -465,4 +468,61 @@ describe("LeaderboardPage", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Weekly" }));
     await waitFor(() => expect(screen.getByRole("radio", { name: "Weekly" }).getAttribute("aria-checked")).toBe("true"));
   });
+
+  it("refetches the contest with the picked club and shows the empty state; Overall keeps the represented club", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(listClubs).mockResolvedValueOnce({ items: [IKOYI, PORT_HARCOURT], nextCursor: null });
+    vi.mocked(getUser).mockResolvedValueOnce(profileWithRepresented({ id: IKOYI.id, name: IKOYI.name }));
+    vi.mocked(getCurrentContest).mockImplementation(async (_token, query) =>
+      query?.clubId ? contestResponse({ weeklyWinners: [] }) : contestResponse(),
+    );
+
+    renderPage("/leaderboard?tab=contest");
+    await screen.findByText("Chukwu James");
+    const clubSelect = screen.getByLabelText("Club") as HTMLSelectElement;
+    expect(clubSelect.disabled).toBe(false);
+
+    // Picking a club selects "By club" and refetches with it.
+    fireEvent.change(clubSelect, { target: { value: PORT_HARCOURT.id } });
+    expect(await screen.findByText("No contest entries from this club yet.")).not.toBeNull();
+    expect(getCurrentContest).toHaveBeenLastCalledWith(expect.any(String), { clubId: PORT_HARCOURT.id });
+    expect(screen.getByRole("radio", { name: "By club" }).getAttribute("aria-checked")).toBe("true");
+
+    // Global drops the filter.
+    fireEvent.click(screen.getByRole("radio", { name: "Global" }));
+    expect(screen.getByText("Chukwu James")).not.toBeNull();
+    expect(screen.queryByText("No contest entries from this club yet.")).toBeNull();
+
+    fireEvent.click(screen.getByRole("radio", { name: "By club" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Overall" }));
+    await waitFor(() =>
+      expect(getLeaderboard).toHaveBeenLastCalledWith(expect.any(String), { clubId: IKOYI.id }),
+    );
+    expect(getLeaderboard).not.toHaveBeenCalledWith(expect.any(String), { clubId: PORT_HARCOURT.id });
+  });
+
+  it("filters the Competition sample rows by the picked club, with the empty state when none match", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(listClubs).mockResolvedValueOnce({ items: [IKOYI, PORT_HARCOURT], nextCursor: null });
+
+    renderPage();
+    await screen.findByText("Emeka John");
+    fireEvent.click(screen.getByRole("tab", { name: "Competition" }));
+
+    fireEvent.change(screen.getByLabelText("Club"), { target: { value: PORT_HARCOURT.id } });
+    expect(screen.getByText("Abdul Yusuf")).not.toBeNull();
+    expect(screen.queryByText("Sarah Bello")).toBeNull();
+
+    // Filtered rows are ranked within the filtered list (third overall becomes first).
+    fireEvent.change(screen.getByLabelText("Club"), { target: { value: IKOYI.id } });
+    expect(within(screen.getAllByRole("row")[1]).getByText("1")).not.toBeNull();
+    fireEvent.change(screen.getByLabelText("Club"), { target: { value: PORT_HARCOURT.id } });
+
+    // No commentary sample row is from this club.
+    fireEvent.change(screen.getByLabelText(/competition type/i), { target: { value: "commentary" } });
+    expect(screen.getByText("No entries from this club yet.")).not.toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getByText(/this table shows sample/i)).not.toBeNull();
+  });
 });
+

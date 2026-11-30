@@ -78,10 +78,32 @@ export class ContestService {
     @Optional() @Inject(APP_CLOCK) private readonly clock: Clock = systemClock,
   ) {}
 
+  // Which of `userIds` count as `clubId` for the caller (Decision Log #660). The club is the one the person
+  // represents (supports as a fan), as on GET /leaderboard?clubId=, and the visibility rules are the
+  // leaderboard's own: an active account only, and never a minor (the board withholds a minor's club, so a
+  // match here would reveal it). A club the caller has not joined, or one that does not exist, matches nobody.
+  private async peopleInClub(callerId: string, clubId: string, userIds: string[]): Promise<Set<string>> {
+    if (userIds.length === 0) return new Set();
+    const joined = await this.prisma.clubPage.findFirst({
+      where: { id: clubId, members: { some: { id: callerId } } },
+      select: { id: true },
+    });
+    if (!joined) return new Set();
+    const rows = await this.prisma.user.findMany({
+      where: { id: { in: [...new Set(userIds)] }, accountStatus: 'active', isMinor: false, representedClubId: clubId },
+      select: { id: true },
+    });
+    return new Set(rows.map((r) => r.id));
+  }
+
   // -------------------------------------------------------------------------------------------
   // GET /contest/current
   // -------------------------------------------------------------------------------------------
-  async getCurrentContest(userId: string, now: Date = this.clock.now()): Promise<CurrentContestResponse> {
+  async getCurrentContest(
+    userId: string,
+    now: Date = this.clock.now(),
+    clubId?: string,
+  ): Promise<CurrentContestResponse> {
     const cycle = await this.resolveCurrentCycle(now);
     if (!cycle) {
       return {
@@ -149,6 +171,19 @@ export class ContestService {
     const callerIsFinalist = parts.finalistUserIds.includes(userId);
     const callerCanEnter = weeklyOpen ? weeklyEntry === null : finalOpen ? callerIsFinalist && finalEntry === null : false;
 
+    // Decision Log #660: a club filter narrows the four people lists and nothing else. The status, phase,
+    // tasks, outcome and the caller's own fields are all worked out from the unfiltered contest.
+    const inClub = clubId
+      ? await this.peopleInClub(userId, clubId, [
+          ...parts.weeklyWinners.map((w) => w.userId),
+          ...parts.finalists.map((f) => f.userId),
+          ...(parts.finalRanking?.map((r) => r.userId) ?? []),
+          ...parts.monthlyStandings.map((m) => m.userId),
+        ])
+      : null;
+    const keep = <T extends { userId: string }>(rows: T[]): T[] =>
+      inClub ? rows.filter((r) => inClub.has(r.userId)) : rows;
+
     return {
       cycle: parts.cycle,
       phase: parts.phase,
@@ -156,11 +191,11 @@ export class ContestService {
       isAcceptingEntries: weeklyOpen || (finalOpen && parts.finalistUserIds.length > 0),
       activeRound,
       rounds: parts.rounds,
-      weeklyWinners: parts.weeklyWinners,
-      finalists: parts.finalists,
+      weeklyWinners: keep(parts.weeklyWinners),
+      finalists: keep(parts.finalists),
       forfeitedWeeks: parts.forfeitedWeeks,
-      finalRanking: parts.finalRanking,
-      monthlyStandings: parts.phase === 'crowned' ? parts.monthlyStandings : [],
+      finalRanking: parts.finalRanking && keep(parts.finalRanking),
+      monthlyStandings: parts.phase === 'crowned' ? keep(parts.monthlyStandings) : [],
       finalOutcome: parts.finalOutcome,
       callerEntry:
         weeklyEntry && activeRoundRow

@@ -10,6 +10,7 @@ import { ContestExposureService } from './contest-exposure.service';
 import { ContestVotingService } from './contest-voting.service';
 import { ContestService } from './contest.service';
 import { CarouselQueryDto } from './dto/carousel-query.dto';
+import { CurrentContestQueryDto } from './dto/current-contest-query.dto';
 import { RecordImpressionDto } from './dto/record-impression.dto';
 import { SubmitEntryDto } from './dto/submit-entry.dto';
 import { SubmitFinalEntryDto } from './dto/submit-final-entry.dto';
@@ -36,8 +37,9 @@ export class ContestController {
   // anything Leaderboard-adjacent is login-gated but not consent-gated).
   @Get('current')
   @UseGuards(JwtAuthGuard)
-  async current(@CurrentUser() user: AccessTokenPayload) {
-    return this.contestService.getCurrentContest(user.sub);
+  async current(@CurrentUser() user: AccessTokenPayload, @Query() query: CurrentContestQueryDto) {
+    // `?clubId=` (Decision Log #660) narrows the people lists only, for the Leaderboard Contest tab.
+    return this.contestService.getCurrentContest(user.sub, undefined, query.clubId);
   }
 
   // GET /contest/cycles/:id -- one cycle in full, for the "past months" view. Declared AFTER `current`
