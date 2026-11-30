@@ -15,6 +15,7 @@ import { Link } from "react-router";
 import type { MatchListItem } from "../api/sports";
 import { safeImageUrl } from "../lib/safeImageUrl";
 import { monogramFor } from "./sports-hub/format";
+import "../components/loading/loading.css";
 
 export const HERO_MAX_TABS = 3;
 export const HERO_MAX_ROWS = 3;
@@ -111,15 +112,67 @@ function Row({ match }: { match: MatchListItem }) {
   );
 }
 
+function Bar({ shape }: { shape: string }) {
+  return <span className={`sn-skeleton home-hero-skel home-hero-skel--${shape}`} />;
+}
+
+// Built from the real card's own classes, so its height comes from the same CSS.
+// It matches the multi-league card (tabs, three rows), the common case; a
+// single-league card has a one-line league name instead of tabs and is shorter.
 export function HeroSkeleton() {
   return (
-    <div className="home-hero__card home-hero-card" aria-busy="true" data-testid="hero-skeleton">
-      <div className="home-hero-card__head">
-        <span className="home-skeleton home-hero-skel home-hero-skel--title" />
+    <div
+      className="home-hero__card home-hero-card home-hero-skel-card"
+      aria-busy="true"
+      data-testid="hero-skeleton"
+    >
+      <div className="home-hero-card__head" aria-hidden="true">
+        <span className="home-hero-card__title">
+          <Bar shape="title" />
+        </span>
       </div>
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="home-skeleton home-hero-skel home-hero-skel--row" />
-      ))}
+      <div className="home-hero-tabs" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <span key={i} className="home-hero-tab home-hero-skel-tab">
+            {" "}
+          </span>
+        ))}
+      </div>
+      <div className="home-hero-rows" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="home-hero-row home-hero-skel--row">
+            <span className="home-hero-row__team home-hero-row__team--home">
+              <Bar shape="name" />
+              <span className="sn-skeleton home-hero-crest home-hero-skel-crest" />
+            </span>
+            <span className="home-hero-row__mid">
+              <span className="home-hero-row__score">
+                <Bar shape="score" />
+              </span>
+              <span className="home-hero-pill home-hero-skel-pill">{" "}</span>
+            </span>
+            <span className="home-hero-row__team home-hero-row__team--away">
+              <span className="sn-skeleton home-hero-crest home-hero-skel-crest" />
+              <Bar shape="name" />
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="home-hairline" aria-hidden="true" />
+      <div className="home-hero-card__foot" aria-hidden="true">
+        <p className="home-hero-card__caption">
+          <span className="home-hero-skel-line">
+            <Bar shape="caption" />
+          </span>
+          {/* The caption wraps to a second line on narrow phones. */}
+          <span className="home-hero-skel-line home-hero-skel-line--narrow">
+            <Bar shape="caption-short" />
+          </span>
+        </p>
+        <span className="home-hero-card__link">
+          <Bar shape="link" />
+        </span>
+      </div>
     </div>
   );
 }

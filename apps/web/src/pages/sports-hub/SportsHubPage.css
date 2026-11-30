@@ -502,6 +502,67 @@ a.sh-story:active {
   animation: sh-fade var(--sn-duration-base) var(--sn-ease-out) backwards;
 }
 
+/* --- loading placeholders ------------------------------------------------ */
+
+/* Same delayed fade as the shared loaders; the space is taken at once. */
+.sh-match-list--skeleton {
+  position: relative;
+  animation: sn-loading-appear var(--sn-duration-base) var(--sn-ease-out) 150ms both;
+}
+
+.sh-match--skeleton:hover {
+  border-color: var(--sn-icon-inactive);
+}
+
+.sn-skeleton.sh-skel-status {
+  min-width: 40px;
+}
+
+.sn-skeleton.sh-skel-crest {
+  border-radius: 50%;
+  background: var(--sn-icon-inactive);
+}
+
+.sn-skeleton.sh-skel-bar {
+  display: inline-block;
+  height: 10px;
+  vertical-align: middle;
+}
+
+.sn-skeleton.sh-skel-bar--team {
+  width: 70%;
+}
+
+.sn-skeleton.sh-skel-bar--score {
+  width: 12px;
+}
+
+.sh-story--skeleton .sh-story__text {
+  width: 100%;
+}
+
+.sh-skel-line {
+  display: block;
+}
+
+.sn-skeleton.sh-skel-bar--title {
+  width: 100%;
+}
+
+.sn-skeleton.sh-skel-bar--title-end {
+  width: 60%;
+}
+
+.sn-skeleton.sh-skel-bar--meta {
+  width: 64px;
+}
+
+/* Its own height, whatever order the stylesheets load in. */
+.sh-story__thumb.sh-story__thumb--skeleton {
+  height: 52px;
+  background: var(--sn-icon-inactive);
+}
+
 /* Between the phone layout and full width the side columns give the match list more room. */
 @media (min-width: 961px) and (max-width: 1160px) {
   .sh-page {
@@ -668,6 +729,7 @@ a.sh-story:active {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sh-match-list--skeleton,
   .sh-match-list--fade > li:nth-child(-n + 8) {
     animation: none;
   }
