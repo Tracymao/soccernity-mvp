@@ -308,23 +308,55 @@
 .home-fixture-grid,
 .home-pillar-grid {
   display: grid;
-  gap: 12px;
   width: 100%;
+}
+
+.home-pillar-grid {
+  gap: 12px;
 }
 
 .home-fixture-grid {
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 600px) {
+  .home-fixture-grid {
+    gap: 12px;
+  }
 }
 
 .home-fixture {
   background: var(--sn-background-surface);
-  border-radius: 12px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 16px;
   padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 16px;
   text-decoration: none;
   color: inherit;
+}
+
+a.home-fixture {
+  transition:
+    border-color 150ms ease-out,
+    transform 150ms ease-out;
+}
+
+a.home-fixture:hover {
+  border-color: var(--sn-brand-navy);
+  transform: translateY(-1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.home-fixture {
+    transition: none;
+  }
+
+  a.home-fixture:hover {
+    transform: none;
+  }
 }
 
 a.home-fixture:hover .home-team-row__name {
@@ -373,6 +405,11 @@ a.home-fixture:focus-visible {
   border-radius: 12px;
   min-height: 200px;
   animation: home-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+/* Beats the .home-skeleton radius above; the border comes from .home-fixture. */
+.home-fixture.home-skeleton {
+  border-radius: 16px;
 }
 
 .home-skeleton--featured {

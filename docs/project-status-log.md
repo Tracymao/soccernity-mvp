@@ -10655,3 +10655,4 @@ Do NOT open this whole file in a session. Use grep -n and sed -n ranges.
 - Talents weekly slate in code (Decision Log #649, B-356, branch `feat/talents-weekly-slate`): replaces the newest-3 clips feed with an admin-published weekly slate; age 13+ with consent, guardian approval under 16. Migration `20261204090000_add_talent_slate` not applied anywhere; not checked in a browser or against a database.
 
 - 2026-11-29, `figma-fixture-border` (Decision Log #650, register section 219): Home fixture and result cards are bordered again in Figma (radius 16, gap 16/12). Code not changed yet. Report: `docs/figma-fixture-border-report.md`.
+- 2026-11-29, `sprint-6/home-fixture-cards-bordered` (Decision Log #651, B-357, register section 220): Home fixture and result cards are bordered in code, closing the code follow-up from #650. CSS only; not checked in a browser.
