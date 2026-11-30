@@ -154,7 +154,7 @@ function LatestPostsCard() {
           </button>
         </div>
       ) : loading ? (
-        <div className="admin-dashboard__posts-skeleton" aria-busy="true">
+        <div className="admin-dashboard__posts-frame" aria-busy="true">
           <div className="admin-dashboard__posts-head" aria-hidden>
             {POST_COLUMNS.map((c) => (
               <span key={c}>{c}</span>
@@ -180,41 +180,43 @@ function LatestPostsCard() {
           <span>Posts that people share will appear here.</span>
         </div>
       ) : posts ? (
-        <table className="admin-dashboard__posts">
-          <thead>
-            <tr>
-              {POST_COLUMNS.map((c) => (
-                <th key={c} scope="col">
-                  {c}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {posts.map((post) => (
-              <tr key={post.id}>
-                <td>{postDate(post.createdAt)}</td>
-                <td>
-                  {post.mediaType ? (
-                    <span className="admin-dashboard__media-tag">
-                      {post.mediaType === "video" ? "Video" : "Photo"}
-                    </span>
-                  ) : (
-                    <span className="admin-dashboard__muted" aria-label="No media">
-                      —
-                    </span>
-                  )}
-                </td>
-                <td className="admin-dashboard__post-text">
-                  <span>{post.excerpt}</span>
-                </td>
-                <td>{post.author.publicName}</td>
-                <td>{post.likeCount}</td>
-                <td>{post.commentCount}</td>
+        <div className="admin-dashboard__posts-frame">
+          <table className="admin-dashboard__posts">
+            <thead>
+              <tr>
+                {POST_COLUMNS.map((c) => (
+                  <th key={c} scope="col">
+                    {c}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {posts.map((post) => (
+                <tr key={post.id}>
+                  <td>{postDate(post.createdAt)}</td>
+                  <td>
+                    {post.mediaType ? (
+                      <span className="admin-dashboard__media-tag">
+                        {post.mediaType === "video" ? "Video" : "Photo"}
+                      </span>
+                    ) : (
+                      <span className="admin-dashboard__muted" aria-label="No media">
+                        —
+                      </span>
+                    )}
+                  </td>
+                  <td className="admin-dashboard__post-text">
+                    <span>{post.excerpt}</span>
+                  </td>
+                  <td>{post.author.publicName}</td>
+                  <td>{post.likeCount}</td>
+                  <td>{post.commentCount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : null}
     </section>
   );

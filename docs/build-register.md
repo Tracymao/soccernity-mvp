@@ -6516,3 +6516,12 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - 150 ms ease-out colour change on tab, segment and row hover; none with reduced motion. Tabs, segments, buttons and links at least 44 at 720px and below.
 - Copy, data and behaviour otherwise unchanged.
 - Open: the 1px borders on cards, table and finalist rows are kept; the Figma frames of #652 draw them without. Layout not checked in a browser at 390, 768 or 1440; dark mode not checked.
+
+## 224. Updates 2026-11-30 (admin Dashboard borders in code; no counter change)
+
+- Decision Log #655, branch `sprint-6/admin-dashboard-borders`. Closes the Dashboard code follow-up of Decision Log #654 (branch `figma-borders`, Section 223). `DashboardPage.css`, `DashboardPage.tsx` (table wrapper only); `admin-dashboard*` classes only.
+- 1px `--sn-icon-inactive` border and radius 12 on stat tiles, cards, the Latest posts table and its loading skeleton, the stats error and the posts load-error banner (both banners were radius 6). Padding unchanged.
+- The table and skeleton share a new `.admin-dashboard__posts-frame` that clips the header corners; the last row drops its hairline so the bottom edge is not doubled.
+- Differs from #654: Figma borders the card only, not the table inside it, and does not count the border in layout. In code each bordered tile and card is 2px taller and its content area 2px narrower.
+- Numbers: #654 and Section 223 are also claimed by open PR #1007; whichever merges second renumbers.
+- Open: not checked in a built app or browser (light and dark, header corners, heights).

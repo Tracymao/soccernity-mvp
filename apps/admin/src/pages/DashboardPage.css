@@ -13,7 +13,8 @@
   gap: 12px;
   margin: 0;
   padding: 12px 14px;
-  border-radius: var(--sn-radius-sm);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
   background-color: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
   font-size: 13px;
@@ -48,6 +49,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 20px;
+  border: 1px solid var(--sn-icon-inactive);
   border-radius: var(--sn-radius-lg);
   background-color: var(--sn-background-surface);
 }
@@ -112,6 +114,7 @@
   flex-direction: column;
   gap: 16px;
   padding: 20px;
+  border: 1px solid var(--sn-icon-inactive);
   border-radius: var(--sn-radius-lg);
   background-color: var(--sn-background-surface);
 }
@@ -153,6 +156,18 @@
 }
 
 /* ---- Latest posts table ---- */
+/* Outer frame of the table and of its loading skeleton; it clips the header corners. */
+.admin-dashboard__posts-frame {
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
+  overflow: hidden;
+}
+/* the frame's bottom edge replaces the last row's hairline */
+.admin-dashboard__posts tbody tr:last-child td,
+.admin-dashboard__posts-row:last-child {
+  border-bottom: 0;
+}
+
 .admin-dashboard__posts {
   width: 100%;
   border-collapse: separate;
@@ -171,12 +186,6 @@
   line-height: 16px;
   font-weight: 500;
   color: var(--sn-text-secondary);
-}
-.admin-dashboard__posts th:first-child {
-  border-top-left-radius: var(--sn-radius-lg);
-}
-.admin-dashboard__posts th:last-child {
-  border-top-right-radius: var(--sn-radius-lg);
 }
 .admin-dashboard__posts td {
   height: 52px; /* includes the hairline */
@@ -235,7 +244,6 @@
 }
 .admin-dashboard__posts-head {
   height: 40px;
-  border-radius: var(--sn-radius-lg) var(--sn-radius-lg) 0 0;
   background-color: var(--sn-green-tint-12);
   font-size: 12px;
   line-height: 16px;
@@ -281,7 +289,8 @@
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: var(--sn-radius-sm);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
   background-color: var(--sn-green-tint-12);
 }
 .admin-dashboard__banner-bar {
