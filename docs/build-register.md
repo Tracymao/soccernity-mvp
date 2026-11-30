@@ -6526,8 +6526,16 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Left as is: on a day with no live or finished match the hero card is removed after loading and the copy column widens. It needs a founder decision. The Sports Hub still drops the stories column when there are no stories or the read fails.
 - Not checked in a browser; heights are derived from the CSS. Story titles longer than two lines make a real row taller than its placeholder.
 
+## 224. Updates 2026-11-30 (admin Dashboard borders in code; no counter change)
+
+- Decision Log #655, branch `sprint-6/admin-dashboard-borders`. Closes the Dashboard code border follow-up of Decision Log #656 (Section 225). `DashboardPage.css`, `DashboardPage.tsx` (table wrapper only); `admin-dashboard*` classes only.
+- 1px `--sn-icon-inactive` border and radius 12 on stat tiles, cards, the Latest posts table and its loading skeleton, the stats error and the posts load-error banner (both banners were radius 6). Padding unchanged.
+- The table and skeleton share a new `.admin-dashboard__posts-frame` that clips the header corners; the last row drops its hairline so the bottom edge is not doubled.
+- Differs from #656: Figma borders the card only, not the table inside it, and does not count the border in layout. In code each bordered tile and card is 2px taller and its content area 2px narrower.
+- Open: not checked in a built app or browser (light and dark, header corners, heights).
+
 ## 225. Updates 2026-11-30 (Figma: card and table borders on Leaderboard and Admin Dashboard; no counter change)
 
 - Decision Log #656, branch `figma-borders`. 1px inside border in `color/icon/inactive`, radius 12, no shadow, on Leaderboard cards and tables and Admin Dashboard cards. Closes the Figma side of the border difference left open by #652 and #653 (Sections 221, 222).
 - Leaderboard notes rewritten to the shipped design; old versions archived in `7510:102761`. Report: `docs/figma-borders-report.md`.
-- Open (code): Dashboard card borders; "Task for the final" border (Figma has it, code does not); the Leaderboard CLUB dropdown state noted in the report.
+- Open (code): Dashboard card borders (closed by Decision Log #655, Section 224); "Task for the final" border (Figma has it, code does not); the Leaderboard CLUB dropdown state noted in the report.
