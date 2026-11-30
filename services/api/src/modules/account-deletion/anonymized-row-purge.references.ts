@@ -92,6 +92,10 @@ export const CONTENT_RELATIONS: readonly RelationKey[] = [
   'ContestEngagement.user',
   'ContestStanding.user', // CASCADE
   'ContestFinalist.user', // CASCADE (B-300: the frozen finalist set)
+  // R115 (B-100): classified as the Contest's are. The anonymiser keeps competition entries and votes
+  // (no founder-approved change to it yet, docs/r115-report.md), so a row blocks the purge.
+  'CompetitionEntry.user', // CASCADE
+  'CompetitionVote.voter', // CASCADE
   'PointsLedgerEntry.user', // CASCADE
   'PostMediaReport.reporter',
   // B-044: an admin legal / bad-faith hold is audit evidence of who held whom and why. It survives the
@@ -180,6 +184,7 @@ export const PLAIN_USER_REFERENCES: Readonly<Record<string, PlainReferenceClass>
   'ProfileImageCheck.userId': 'content',
   'AdminActionLog.targetId': 'content', // targetType 'user'; veto-able default
   'ContestVoteEvent.voterId': 'content', // append-only audit of this user's votes
+  'CompetitionVoteEvent.voterId': 'content', // the same, for competition votes (R115)
   'AgeReclassificationLog.userId': 'content', // append-only audit; veto-able default
   'BanterRoom.createdBy': 'content', // the room survives its creator (a bare string, no FK)
   'Conversation.participantIds': 'content', // a thread this user is a party to
@@ -260,6 +265,10 @@ async function plainContentBlocker(db: Prisma.TransactionClient, userId: string)
     [
       'ContestVoteEvent.voterId',
       () => db.contestVoteEvent.findFirst({ where: { voterId: userId }, select: { id: true } }),
+    ],
+    [
+      'CompetitionVoteEvent.voterId',
+      () => db.competitionVoteEvent.findFirst({ where: { voterId: userId }, select: { id: true } }),
     ],
     [
       'AgeReclassificationLog.userId',

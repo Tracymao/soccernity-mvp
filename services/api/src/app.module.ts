@@ -18,6 +18,7 @@ import { AgeReclassificationModule } from './modules/age-reclassification/age-re
 import { ContestNotificationsModule } from './modules/contest-notifications/contest-notifications.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { ContestModule } from './modules/contest/contest.module';
+import { AdminCompetitionsModule } from './modules/admin-competitions/admin-competitions.module';
 import { GrassrootsModule } from './modules/grassroots/grassroots.module';
 import { BanterModule } from './modules/banter/banter.module';
 import { MessagingModule } from './modules/messaging/messaging.module';
@@ -262,6 +263,8 @@ import { GlobalRateLimitModule } from './rate-limit/global-rate-limit.module';
     // Leaderboard build; the Leaderboard aggregation / GET /leaderboard
     // itself is still Sprint 6. See modules/contest/README.md.
     ContestModule,
+    // R115 (B-100): the Competition umbrella's admin API and lifecycle.
+    AdminCompetitionsModule,
     // sprint-5/grassroots-records-service — Section 4.5 (Grassroots
     // Records Service), full: POST /teams, GET /teams, GET /teams/:id,
     // GET /teams/:id/fixtures, POST /fixtures, GET /fixtures/:id,
