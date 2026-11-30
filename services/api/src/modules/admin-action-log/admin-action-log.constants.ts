@@ -86,6 +86,15 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   // PATCH /admin/contest/cycles/:id -- an admin edited a Contest within the locking rules. Notes list
   // the field NAMES that changed (the minimum tally and points are recorded as changed, not by value).
   CONTEST_CYCLE_UPDATED: 'contest_cycle.updated',
+  // R115 (B-100): every admin write on a competition. targetId is the Competition id.
+  COMPETITION_CREATED: 'competition.created',
+  COMPETITION_UPDATED: 'competition.updated',
+  COMPETITION_CLOSING_EXTENDED: 'competition.closing_extended',
+  COMPETITION_FIXTURES_ATTACHED: 'competition.fixtures_attached',
+  COMPETITION_FIXTURE_DETACHED: 'competition.fixture_detached',
+  COMPETITION_OPENED: 'competition.opened',
+  COMPETITION_CLOSED: 'competition.closed',
+  COMPETITION_CANCELLED: 'competition.cancelled',
   // POST /admin/media-review/:id/approve and /reject (backend/w15-media-review-queue, B-037). targetType
   // 'post_media', or 'profile_image' for an avatar / cover (B-037). Approving an approved-but-reported item (keeping
   // it) is logged as MEDIA_APPROVED with a note. The reject note carries the reason the uploader reads.
@@ -133,6 +142,7 @@ export const ADMIN_ACTION_LOG_TARGET_TYPES = {
   ADMIN_USER: 'admin_user',
   USER: 'user',
   CONTEST_CYCLE: 'contest_cycle',
+  COMPETITION: 'competition',
   POST_MEDIA: 'post_media',
   // backend/b037-profile-image-review (B-037): an approved / rejected avatar or cover. targetId is the PERSON'S user id
   // (so the audit log can hide a minor's rows from an unvetted admin); the notes name the kind (avatar | cover).
