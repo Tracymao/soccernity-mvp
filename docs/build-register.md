@@ -6516,3 +6516,9 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - 150 ms ease-out colour change on tab, segment and row hover; none with reduced motion. Tabs, segments, buttons and links at least 44 at 720px and below.
 - Copy, data and behaviour otherwise unchanged.
 - Open: the 1px borders on cards, table and finalist rows are kept; the Figma frames of #652 draw them without. Layout not checked in a browser at 390, 768 or 1440; dark mode not checked.
+
+## 223. Updates 2026-11-30 (Figma: card and table borders on Leaderboard and Admin Dashboard; no counter change)
+
+- Decision Log #654, branch `figma-borders`. 1px inside border in `color/icon/inactive`, radius 12, no shadow, on Leaderboard cards and tables and Admin Dashboard cards. Closes the Figma side of the border difference left open by #652 and #653 (Sections 221, 222).
+- Leaderboard notes rewritten to the shipped design; old versions archived in `7510:102761`. Report: `docs/figma-borders-report.md`.
+- Open (code): Dashboard card borders; "Task for the final" border (Figma has it, code does not); the Leaderboard CLUB dropdown state noted in the report.

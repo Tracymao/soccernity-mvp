@@ -10659,3 +10659,4 @@ Do NOT open this whole file in a session. Use grep -n and sed -n ranges.
 
 - 2026-11-30, `figma-leaderboard-polish` (Decision Log #652, register section 221): Leaderboard frames restyled in Figma to match code and premium values. Code not changed. Report: `docs/figma-leaderboard-polish-report.md`.
 - 2026-11-30, `sprint-6/leaderboard-polish-code` (Decision Log #653, register section 222): Leaderboard polish in code, following #652. Filter number prefixes removed, sizes and surfaces updated, hover motion added. Card and table borders kept. Not checked in a browser.
+- 2026-11-30, `figma-borders` (Decision Log #654, register section 223): borders back on Leaderboard and Admin Dashboard cards in Figma; Leaderboard notes rewritten. Dashboard code borders still open. Report: `docs/figma-borders-report.md`.
