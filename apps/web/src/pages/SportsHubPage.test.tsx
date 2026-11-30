@@ -237,6 +237,36 @@ describe("SportsHubPage", () => {
     await waitFor(() => expect(screen.queryByText("Most Recent Stories")).toBeNull());
   });
 
+  // Structure only: jsdom computes no layout, so heights are not checked.
+  it("shows match-card placeholders while loading, then the real matches", async () => {
+    let finish: (value: MatchesPage) => void = () => {};
+    vi.mocked(listLiveScores).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    renderPage();
+
+    const list = screen.getByText("Loading matches…").parentElement as HTMLElement;
+    expect(list.getAttribute("role")).toBe("status");
+    expect(list.classList.contains("sh-match-list")).toBe(true);
+    expect(list.querySelectorAll('.sh-match[aria-hidden="true"]').length).toBe(6);
+
+    await act(async () => finish(page([match()])));
+    expect(screen.queryByText("Loading matches…")).toBeNull();
+    expect(document.querySelector(".sh-match--skeleton")).toBeNull();
+    expect(screen.getByText("Liverpool")).not.toBeNull();
+  });
+
+  it("shows three story-shaped placeholders under the panel title while stories load", () => {
+    vi.mocked(listArticles).mockReturnValue(new Promise(() => {}));
+    renderPage();
+
+    expect(screen.getByText("Most Recent Stories")).not.toBeNull();
+    const list = screen.getByText("Loading stories…").parentElement as HTMLElement;
+    const items = list.querySelectorAll('.sh-story[aria-hidden="true"]');
+    expect(items.length).toBe(3);
+    expect(items[0].querySelector(".sh-story__thumb--skeleton")).not.toBeNull();
+    expect(items[0].querySelector(".sh-story__title")).not.toBeNull();
+    expect(items[0].querySelector(".sh-story__meta")).not.toBeNull();
+  });
+
   it("links News to the Blog", () => {
     renderPage();
     expect(screen.getByRole("link", { name: "News" }).getAttribute("href")).toBe("/blog");
