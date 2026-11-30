@@ -6542,15 +6542,21 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 
 ## 226. Updates 2026-11-30 (Figma: 7-day change markers on the Overall Leaderboard; no counter change)
 
-- Decision Log #657, branch `figma/rank-change-markers`. Up ▲ n, down ▼ n, same rank —, new on the board "New", never colour-coded. Replaces the "0" / "—" display recorded on B-053. Six Overall frames and three notes updated. Report: `docs/figma-rank-change-report.md`.
+- Decision Log #657, branch `figma/rank-change-markers`. Up ▲ n, down ▼ n, same rank —, new on the board "New", never colour-coded. Replaces the "0" / "—" display recorded on B-053. Six Overall frames and three notes updated. Report: `docs/figma-rank-change-report.md`. ("New" marker superseded by Decision Log #659, Section 228.)
 - Open: the web code (`rankChange.ts`) still shows the old markers; `rankChange7d` is also null for a missing baseline, which would read "New". (Web code closed by Decision Log #658, Section 227; the null caveat stays open.)
 
 ## 227. Updates 2026-11-30 (Leaderboard follow-ups: final-task border, club filter fix, no "0" rank change; no counter change)
 
-- Decision Log #658, branch `sprint-6/leaderboard-followups`. Web only; no API or data change. Closes the two open code items of Section 225.
+- Decision Log #658, branch `sprint-6/leaderboard-followups`. Web only; no API or data change. Closes the two open code items of Section 225. ("New" marker superseded by Decision Log #659, Section 228.)
 - "Task for the final": 1px `--sn-icon-inactive` border. The green tint stays, as Figma 5524:7512 draws it (founder choice over a white surface). Radius 12 and padding 20 unchanged.
 - Club bug, confirmed by a failing test first: a CLUB dropdown pick on the Contest tab changed which club the Overall "By club" board requested. The pick now has its own state (`tabClubId`); the Overall board and its dropdown value use the represented club only.
 - 7-day change (founder decision 2026-11-30, no "0"): same rank shows "—"; API `null` shows "New" (label "New on the board in the last 7 days"); a missing field shows "—". Up and down unchanged. Follows the Figma rule of Decision Log #657.
 - Open (founder): the API also sends `null` for a row with no baseline yet, which reads "New". On Weekly the baseline is last week's board at the same moment, so "New" will be common early in a week.
 - Open (founder): the CLUB dropdown changes nothing on Contest (the board takes no club) or Competition (sample data). Proposal: disable it there with a short explanation. Not changed.
 - Not checked: no built app or browser (border in light and dark, "New" at 390px); the updated browser test `37-b053-leaderboard-columns` was not run.
+
+## 228. Updates 2026-11-30 (Figma: Leaderboard club filter on Contest and Competition; "New" marker removed; no counter change)
+
+- Decision Log #659, branch `figma/leaderboard-club-filter`. Design only. 7-day change: up ▲ n, down ▼ n, same rank or no figure —, never colour-coded (supersedes the "New" marker of #657 and #658). CLUB filter applies on all three tabs; four new desktop and mobile states. Report: `docs/figma-leaderboard-club-filter-report.md`.
+- Open (code): `rankChange.ts` still shows "New" for `null`; web and API do not filter Contest or Competition by club.
+- Open (founder): whether minors are left out of club-filtered results, since presence in the list reveals the club (#472).
