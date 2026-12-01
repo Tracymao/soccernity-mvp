@@ -1,5 +1,8 @@
 import { quartersToDisplayPoints } from '../points/quarter-points.util';
 import { ForbiddenException, Injectable } from '@nestjs/common';
+import { competitionNotFound } from '../competition/competition-lifecycle.service';
+import { metricFor, readRankedRows } from '../competition/competition-results.query';
+import { decodeFeedCursor, encodeFeedCursor } from '../feed/cursor.util';
 import { PrismaService } from '../../prisma/prisma.service';
 import { decodeLeaderboardCursor, encodeLeaderboardCursor } from './cursor.util';
 import { getCurrentIsoWeekPeriod, parseIsoWeekPeriod } from './iso-week.util';
@@ -10,6 +13,7 @@ import {
   LEADERBOARD_MAX_PAGE_SIZE,
 } from './leaderboard.constants';
 import { LeaderboardClubView, LeaderboardEntryView, LeaderboardPage } from './leaderboard.types';
+import { CompetitionBoardQueryDto, CompetitionListQueryDto } from './dto/competition-board-query.dto';
 import { LeaderboardQueryDto } from './dto/leaderboard-query.dto';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
 
@@ -134,4 +138,64 @@ export class LeaderboardService {
       nextCursor: hasMore && last ? encodeLeaderboardCursor({ rank: last.rank ?? 0, userId: last.userId }) : null,
     };
   }
+
+  // ---- R117 (B-100 / B-052): the Competition tab --------------------------------------------------
+
+  // Published AND leaderboardVisible only, newest first.
+  async listCompetitions(query: CompetitionListQueryDto) {
+    const limit = Math.min(query.limit ?? LEADERBOARD_DEFAULT_PAGE_SIZE, LEADERBOARD_MAX_PAGE_SIZE);
+    const cursor = query.cursor ? decodeFeedCursor(query.cursor) : null;
+    const rows = await this.prisma.competition.findMany({
+      where: {
+        ...BOARD_COMPETITION,
+        ...(cursor
+          ? { OR: [{ publishedAt: { lt: cursor.createdAt } }, { publishedAt: cursor.createdAt, id: { lt: cursor.id } }] }
+          : {}),
+      },
+      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      select: BOARD_COMPETITION_SELECT,
+    });
+    const page = rows.slice(0, limit);
+    const last = page[page.length - 1];
+    return {
+      items: page.map(toBoardCompetition),
+      nextCursor:
+        rows.length > limit && last ? encodeFeedCursor({ createdAt: last.publishedAt as Date, id: last.id }) : null,
+    };
+  }
+
+  // One competition's places; the newest published one when none is named.
+  async getCompetitionResults(callerId: string, query: CompetitionBoardQueryDto) {
+    const competition = await this.prisma.competition.findFirst({
+      where: { ...BOARD_COMPETITION, ...(query.competitionId ? { id: query.competitionId } : {}) },
+      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+      select: BOARD_COMPETITION_SELECT,
+    });
+    if (!competition) {
+      if (query.competitionId) throw competitionNotFound();
+      return { competition: null, items: [], nextCursor: null };
+    }
+    // The Contest tab's club rule (Decision Log #660): a club the caller has not joined matches nobody.
+    if (query.clubId) {
+      const joined = await this.prisma.clubPage.findFirst({
+        where: { id: query.clubId, members: { some: { id: callerId } } },
+        select: { id: true },
+      });
+      if (!joined) return { competition: toBoardCompetition(competition), items: [], nextCursor: null };
+    }
+    const rows = await readRankedRows(this.prisma, competition, {
+      clubId: query.clubId,
+      afterRank: query.cursor,
+      limit: Math.min(query.limit ?? LEADERBOARD_DEFAULT_PAGE_SIZE, LEADERBOARD_MAX_PAGE_SIZE),
+    });
+    return { competition: toBoardCompetition(competition), ...rows };
+  }
+}
+
+const BOARD_COMPETITION = { status: 'published', leaderboardVisible: true } as const;
+const BOARD_COMPETITION_SELECT = { id: true, name: true, type: true, mechanism: true, publishedAt: true } as const;
+
+function toBoardCompetition(c: { id: string; name: string; type: string; mechanism: string; publishedAt: Date | null }) {
+  return { id: c.id, name: c.name, type: c.type, publishedAt: c.publishedAt, metric: metricFor(c.mechanism) };
 }

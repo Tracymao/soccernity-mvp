@@ -4,6 +4,7 @@ import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
 import { notBlockedWith } from '../block/block.util';
 import { competitionNotFound, lockCompetition } from '../competition/competition-lifecycle.service';
+import { medalFor, metricFor, readRankedRows } from '../competition/competition-results.query';
 import { CompetitionType } from '../competition/competition.constants';
 import { badRequest, nextEntrySequence } from '../competition/competition.rules';
 import { COMPETITION_LIVE_ENTRY } from '../competition/competition-visibility.filters';
@@ -23,7 +24,7 @@ import {
 import { CompetitionSection, ListCompetitionsQueryDto } from './dto/list-competitions-query.dto';
 
 // R116 (B-100 / B-052): the player's reads, entries and predictions. Voting is CompetitionVotingService.
-// No scoring, points or notification here (R117).
+// Scoring, points and notices are modules/competition (R117); `results` here only reads what they stored.
 //
 // PREDICTIONS ARE PRIVATE: every query in this file that reads CompetitionPrediction is reached through an
 // entry filtered by the CALLER's userId. No endpoint returns another player's prediction.
@@ -46,6 +47,7 @@ const OWN_ENTRY_SELECT = {
   postId: true,
   submittedAt: true,
   score: true,
+  accuracy: true,
   rank: true,
   post: { select: { removedByModerationAt: true } },
   predictions: {
@@ -194,13 +196,38 @@ export class CompetitionPlayerService {
         })),
         // Results are shown only once published; a scored or judged competition is not published yet.
         score: published ? e.score : null,
-        rank: published ? e.rank : null,
+        rank: published && !e.post?.removedByModerationAt ? e.rank : null,
       })),
+      results: published ? await this.results(c, entries) : null,
       canEnter: cannotEnterReason === null,
       cannotEnterReason,
       notEligibleBecause: ineligible,
       votingOpen: votingState(c, now) === 'open',
       callerVote: vote?.entryId ?? null,
+    };
+  }
+
+  // The first page of places (GET /leaderboard/competition-results pages the rest) and the caller's own:
+  // their placed entry, else their best. A private leaderboard shows the caller their own only.
+  private async results(c: Competition, entries: Prisma.CompetitionEntryGetPayload<{ select: typeof OWN_ENTRY_SELECT }>[]) {
+    const top = c.leaderboardVisible ? await readRankedRows(this.prisma, c, { limit: FEED_MAX_PAGE_SIZE }) : null;
+    const mine = entries
+      .filter((e) => !e.post?.removedByModerationAt)
+      .sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || (b.score ?? -1) - (a.score ?? -1))[0];
+    return {
+      metric: metricFor(c.mechanism),
+      items: top?.items ?? [],
+      hasMore: Boolean(top?.nextCursor),
+      mine: mine
+        ? {
+            entryId: mine.id,
+            rank: mine.rank,
+            score: mine.score,
+            accuracy: c.mechanism === 'accuracy' ? mine.accuracy : null,
+            votes: c.mechanism === 'community_vote' ? mine.score : null,
+            medal: medalFor(mine.rank),
+          }
+        : null,
     };
   }
 

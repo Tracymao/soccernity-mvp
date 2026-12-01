@@ -11,6 +11,7 @@ import {
   lockCompetition,
   TransitionResult,
 } from '../competition/competition-lifecycle.service';
+import { CompetitionResultsService, CustomScore } from '../competition/competition-results.service';
 import { COMPETITION_MAX_FIXTURES, CompetitionMechanism, CompetitionType } from '../competition/competition.constants';
 import {
   assertValidDefinition,
@@ -20,7 +21,12 @@ import {
   hasVoting,
 } from '../competition/competition.rules';
 import { COMPETITION_LIVE_ENTRY } from '../competition/competition-visibility.filters';
-import { CreateCompetitionDto, ListCompetitionsQueryDto, UpdateCompetitionDto } from './dto/competition.dto';
+import {
+  CompetitionResultsQueryDto,
+  CreateCompetitionDto,
+  ListCompetitionsQueryDto,
+  UpdateCompetitionDto,
+} from './dto/competition.dto';
 
 const DEFAULT_PAGE_SIZE = 20;
 const COUNTS = { _count: { select: { fixtures: true, entries: { where: COMPETITION_LIVE_ENTRY } } } } satisfies Prisma.CompetitionInclude;
@@ -31,6 +37,7 @@ export class AdminCompetitionsService {
     private readonly prisma: PrismaService,
     private readonly lifecycle: CompetitionLifecycleService,
     private readonly actionLog: AdminActionLogService,
+    private readonly resultsService: CompetitionResultsService,
   ) {}
 
   async create(adminId: string, dto: CreateCompetitionDto) {
@@ -158,6 +165,27 @@ export class AdminCompetitionsService {
 
   cancel(adminId: string, id: string) {
     return this.afterTransition(adminId, id, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_CANCELLED, this.lifecycle.cancel(id));
+  }
+
+  results(id: string, query: CompetitionResultsQueryDto) {
+    return this.resultsService.preview(id, { cursor: query.cursor, limit: query.limit ?? DEFAULT_PAGE_SIZE });
+  }
+
+  async setScores(adminId: string, id: string, scores: CustomScore[]) {
+    const { changed } = await this.resultsService.setCustomScores(id, scores);
+    // Counts only: no score and no entrant goes in the audit notes.
+    if (changed > 0) await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_SCORES_SET, id, `entries=${changed}`);
+    return { competitionId: id, changed };
+  }
+
+  markReady(adminId: string, id: string) {
+    const transition = this.resultsService.markReady(id);
+    return this.afterTransition(adminId, id, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_MARKED_READY, transition);
+  }
+
+  publish(adminId: string, id: string) {
+    const transition = this.resultsService.publish(id);
+    return this.afterTransition(adminId, id, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_PUBLISHED, transition);
   }
 
   async list(query: ListCompetitionsQueryDto) {

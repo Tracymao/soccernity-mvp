@@ -12,8 +12,9 @@ import { badRequest, hasVoting } from './competition.rules';
 //
 // Every method locks the competition row, so two callers (an admin, and later R117's scheduler)
 // serialise. A call whose target state the competition is ALREADY in changes nothing and returns
-// changed: false; any other illegal call is a 409 competition_illegal_transition. No scheduler, no
-// scoring, no points and no notification here (R117). All instants are UTC.
+// changed: false; any other illegal call is a 409 competition_illegal_transition. All instants are UTC.
+// Scoring, ranking and points are passed in as `work` (CompetitionResultsService, R117), so they commit or
+// roll back together with the status change; no notification here.
 
 export type CompetitionAction = 'open' | 'close' | 'score' | 'judge' | 'publish' | 'cancel';
 
@@ -30,6 +31,12 @@ export interface TransitionResult {
   competition: Competition;
   changed: boolean;
 }
+
+/** Run inside the transition's transaction, with the competition row locked, before the status changes. */
+export type TransitionWork = (tx: Prisma.TransactionClient, competition: Competition) => Promise<void>;
+
+// Scoring or tallying a large competition takes far longer than Prisma's 5-second default.
+const TX_OPTIONS = { timeout: 120_000, maxWait: 10_000 } as const;
 
 export interface ExtendClosingInput {
   closesAt?: Date;
@@ -78,25 +85,40 @@ export class CompetitionLifecycleService {
     return this.transition(id, 'close', async () => ({ closedAt: now }));
   }
 
-  markScored(id: string, now: Date = this.clock.now()): Promise<TransitionResult> {
-    return this.transition(id, 'score', async (_tx, c) => {
+  /** The scheduler's close: refused unless closesAt has passed, judged under the lock (it may just have moved). */
+  closeIfDue(id: string, now: Date = this.clock.now()): Promise<TransitionResult> {
+    return this.transition(id, 'close', async (_tx, c) => {
+      if (c.closesAt.getTime() > now.getTime()) {
+        throw competitionConflict('competition_not_due', 'closesAt has not passed');
+      }
+      return { closedAt: now };
+    });
+  }
+
+  markScored(id: string, now: Date = this.clock.now(), work?: TransitionWork): Promise<TransitionResult> {
+    return this.transition(id, 'score', async (tx, c) => {
       this.assertType(c, 'prediction', 'score');
+      await work?.(tx, c);
       return { resultsReadyAt: now };
     });
   }
 
-  markJudged(id: string, now: Date = this.clock.now()): Promise<TransitionResult> {
-    return this.transition(id, 'judge', async (_tx, c) => {
+  markJudged(id: string, now: Date = this.clock.now(), work?: TransitionWork): Promise<TransitionResult> {
+    return this.transition(id, 'judge', async (tx, c) => {
       this.assertType(c, 'commentary', 'judge');
       if (hasVoting(c.mechanism) && c.votingClosesAt && now.getTime() < c.votingClosesAt.getTime()) {
         throw competitionConflict('competition_voting_still_open', 'Voting has not closed yet');
       }
+      await work?.(tx, c);
       return { resultsReadyAt: now };
     });
   }
 
-  publish(id: string, now: Date = this.clock.now()): Promise<TransitionResult> {
-    return this.transition(id, 'publish', async () => ({ publishedAt: now }));
+  publish(id: string, now: Date = this.clock.now(), work?: TransitionWork): Promise<TransitionResult> {
+    return this.transition(id, 'publish', async (tx, c) => {
+      await work?.(tx, c);
+      return { publishedAt: now };
+    });
   }
 
   cancel(id: string, now: Date = this.clock.now()): Promise<TransitionResult> {
@@ -182,6 +204,6 @@ export class CompetitionLifecycleService {
       }
       const data = await guard(tx, c);
       return { competition: await tx.competition.update({ where: { id }, data: { ...data, status: to } }), changed: true };
-    });
+    }, TX_OPTIONS);
   }
 }

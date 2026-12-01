@@ -19,5 +19,7 @@ import { SportsService } from './sports.service';
   imports: [PrismaModule, ConfigModule, SportsDataModule, AuthFoundationModule],
   controllers: [SportsMatchesController, SportsStandingsController],
   providers: [SportsService, MatchKickoffService],
+  // R117: the Competition scheduler re-reads the dates of matches it is waiting on.
+  exports: [SportsService],
 })
 export class SportsModule {}

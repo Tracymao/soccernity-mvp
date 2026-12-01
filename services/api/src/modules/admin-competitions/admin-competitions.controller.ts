@@ -1,11 +1,18 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { AdminJwtAuthGuard } from '../admin/guards/admin-jwt-auth.guard';
 import { AdminRoles } from '../admin/guards/admin-roles.decorator';
 import { AdminRolesGuard } from '../admin/guards/admin-roles.guard';
 import { CurrentAdmin } from '../admin/guards/current-admin.decorator';
 import { AdminAccessTokenPayload } from '../admin/token/admin-token.types';
 import { AdminCompetitionsService } from './admin-competitions.service';
-import { AttachFixturesDto, CreateCompetitionDto, ListCompetitionsQueryDto, UpdateCompetitionDto } from './dto/competition.dto';
+import {
+  AttachFixturesDto,
+  CompetitionResultsQueryDto,
+  CreateCompetitionDto,
+  ListCompetitionsQueryDto,
+  SetCustomScoresDto,
+  UpdateCompetitionDto,
+} from './dto/competition.dto';
 
 // R115 (B-100): editor and superadmin create and manage; a moderator can only view. Every route names
 // its roles (AdminRolesGuard lets through a route that names none).
@@ -72,5 +79,31 @@ export class AdminCompetitionsController {
   @AdminRoles(...MANAGERS)
   cancel(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string) {
     return this.service.cancel(admin.sub, id);
+  }
+
+  @Get(':id/results')
+  @AdminRoles(...VIEWERS)
+  results(@Param('id') id: string, @Query() query: CompetitionResultsQueryDto) {
+    return this.service.results(id, query);
+  }
+
+  @Put(':id/scores')
+  @AdminRoles(...MANAGERS)
+  setScores(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string, @Body() dto: SetCustomScoresDto) {
+    return this.service.setScores(admin.sub, id, dto.scores);
+  }
+
+  @Post(':id/mark-ready')
+  @HttpCode(200)
+  @AdminRoles(...MANAGERS)
+  markReady(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string) {
+    return this.service.markReady(admin.sub, id);
+  }
+
+  @Post(':id/publish')
+  @HttpCode(200)
+  @AdminRoles(...MANAGERS)
+  publish(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string) {
+    return this.service.publish(admin.sub, id);
   }
 }

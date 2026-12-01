@@ -18,5 +18,8 @@ export const COMPETITION_MIN_ENTRIES_PER_USER = 1;
 export const COMPETITION_MAX_ENTRIES_PER_USER = 5;
 export const COMPETITION_MIN_FIXTURES = 1;
 export const COMPETITION_MAX_FIXTURES = 10;
+// R117 (ASSUMED): a hand-entered score, and how many one request may set.
+export const COMPETITION_CUSTOM_SCORE_MAX = 1_000_000;
+export const COMPETITION_CUSTOM_SCORES_PER_REQUEST = 200;
 // "3 days after closesAt", taken as 72 hours of real time.
 export const COMPETITION_DEFAULT_VOTING_MS = 3 * 24 * 60 * 60 * 1000;

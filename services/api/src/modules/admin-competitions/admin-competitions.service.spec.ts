@@ -1,6 +1,7 @@
 import { PrismaService } from '../../prisma/prisma.service';
 import { AdminActionLogService } from '../admin-action-log/admin-action-log.service';
 import { CompetitionLifecycleService } from '../competition/competition-lifecycle.service';
+import { CompetitionResultsService } from '../competition/competition-results.service';
 import { AdminCompetitionsService } from './admin-competitions.service';
 
 // R115 (B-100): the admin service's validation and edit rules and its audit rows. Prisma is a mock;
@@ -46,6 +47,7 @@ function setup(row: Record<string, unknown> = {}) {
     prisma as unknown as PrismaService,
     lifecycle as unknown as CompetitionLifecycleService,
     log as unknown as AdminActionLogService,
+    {} as CompetitionResultsService,
   );
   return { service, db, lifecycle, log };
 }
