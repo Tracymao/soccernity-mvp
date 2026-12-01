@@ -6589,3 +6589,9 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Open (founder): one points ledger row per user per competition, but up to 5 entries per player.
 - Open (counsel): predictions for under-18s (#661 item 4).
 - Not run: the full API and e2e suites (left to QA, R113).
+
+## 232. Updates 2026-12-01 (Figma: Leaderboard open club search and By region; no counter change)
+
+- Decision Log #663, branch `figma/leaderboard-region`. Figma and docs only. 36 new frames, 14 archived; Filter Matrix and design notes rewritten. SCOPE is Global / By region (continent); CLUB search on Overall and Competition only; TIME PERIOD on Overall only; continent label on Contest people rows; fan clubs public, under-18s included (founder 2026-12-01). Report: `docs/figma-leaderboard-region-report.md`.
+- Section 231 and Decision Log #662 are left for the code PR.
+- Open: the code work has no mobile bottom sheet; its loading and failed-search states have no frame; Overall default frames show All-time while the code opens on Weekly.
