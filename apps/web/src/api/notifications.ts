@@ -67,6 +67,14 @@ export interface NotificationMatch {
 
 export type ContestNotificationOutcome = "winners" | "no_winner";
 
+// The three Competition events (R117, services/api competition-notification.copy.ts).
+export const COMPETITION_EVENT_TYPES = ["competition_opens", "competition_results", "competition_placed"] as const;
+export type CompetitionEventType = (typeof COMPETITION_EVENT_TYPES)[number];
+
+export function isCompetitionEventType(type: string): type is CompetitionEventType {
+  return (COMPETITION_EVENT_TYPES as readonly string[]).includes(type);
+}
+
 // The seven scheduled Contest event types (services/api contest-notifications, B-122). No push and no
 // email: these are in-app rows only.
 export const CONTEST_EVENT_TYPES = [
@@ -86,6 +94,8 @@ export function isContestEventType(type: string): type is ContestEventType {
 
 export type NotificationData =
   | { actor: NotificationActor }
+  // R117. The server also sends `message` and `link`; this app words the row and builds the link itself.
+  | { competition: { id: string; name: string } }
   | { match: NotificationMatch }
   | { postId: string }
   | { post: NotificationPost }

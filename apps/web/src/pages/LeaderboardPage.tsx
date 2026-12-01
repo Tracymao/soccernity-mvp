@@ -50,6 +50,7 @@ import ContestBoard from "./leaderboard/ContestBoard";
 import ClubSearch, { type ClubOption } from "./leaderboard/ClubSearch";
 import { describeRankChange } from "./leaderboard/rankChange";
 import { getCompetitionRows, initialsFor, type CompetitionType } from "./leaderboard/leaderboardData";
+import { COMPETITION_COPY } from "./competitions/competitionCopy";
 import "./leaderboard/LeaderboardPage.css";
 import { SkeletonList } from "../components/loading/Skeleton";
 
@@ -508,6 +509,12 @@ export default function LeaderboardPage() {
         <p className="lb-note" data-testid="rounded-points-note">
           Points are shown rounded to the nearest whole number. Ranking uses the exact total, so players who show
           the same points can hold different ranks.
+        </p>
+      )}
+
+      {tab === "competition" && (
+        <p className="lb-note">
+          <Link to="/competitions">{COMPETITION_COPY.browseLink} &rsaquo;</Link>
         </p>
       )}
 
