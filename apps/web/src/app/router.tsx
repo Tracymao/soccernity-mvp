@@ -44,6 +44,9 @@ import ContestPage from "../pages/ContestPage";
 import ContestVotingPage from "../pages/ContestVotingPage";
 import CompetitionsPage from "../pages/competitions/CompetitionsPage";
 import CompetitionDetailPage from "../pages/competitions/CompetitionDetailPage";
+import CompetitionEnterPage from "../pages/competitions/CompetitionEnterPage";
+import CompetitionPredictPage from "../pages/competitions/CompetitionPredictPage";
+import CompetitionVotePage from "../pages/competitions/CompetitionVotePage";
 import CommunityPage from "../pages/CommunityPage";
 import PostPage from "../pages/PostPage";
 import SearchTrendingPage from "../pages/SearchTrendingPage";
@@ -242,6 +245,11 @@ const pageRoutes: RouteObject[] = [
       // tab and from competition notifications. No site footer, as the Contest pages.
       { path: "competitions", element: <CompetitionsPage /> },
       { path: "competitions/:id", element: <CompetitionDetailPage /> },
+      // R119b: the play screens. As the Contest routes: inside the shell, no footer, each asks for a login.
+      { path: "competitions/:id/predict", element: <CompetitionPredictPage /> },
+      { path: "competitions/:id/entries/:entryId", element: <CompetitionPredictPage /> },
+      { path: "competitions/:id/enter", element: <CompetitionEnterPage /> },
+      { path: "competitions/:id/vote", element: <CompetitionVotePage /> },
       // One post on its own page: where a Final week carousel tile opens the entry (B-092).
       { path: "posts/:postId", element: <PostPage /> },
       // Search & Trending (Build Plan Section 4.7's GET /search, Decision

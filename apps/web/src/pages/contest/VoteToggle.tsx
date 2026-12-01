@@ -9,7 +9,8 @@ import "./VoteToggle.css";
 
 interface Props {
   voted: boolean;
-  voteCount: number;
+  /** Omitted where counts are not shown (competition voting): no count is rendered. */
+  voteCount?: number;
   busy?: boolean;
   onToggle: () => void;
   /** Used in the accessible name: "Vote for Chuks". */
@@ -29,9 +30,11 @@ export default function VoteToggle({ voted, voteCount, busy, onToggle, entrantNa
       >
         {voted ? "Voted" : "Vote"}
       </button>
-      <span className="vote-toggle__count" aria-live="polite">
-        {pluralVotes(voteCount)}
-      </span>
+      {voteCount !== undefined && (
+        <span className="vote-toggle__count" aria-live="polite">
+          {pluralVotes(voteCount)}
+        </span>
+      )}
     </div>
   );
 }

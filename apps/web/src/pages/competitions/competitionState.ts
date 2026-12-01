@@ -3,12 +3,12 @@
 import type { CompetitionDetail } from "../../api/competitions";
 import { COMPETITION_COPY as copy, NOT_ELIGIBLE_COPY } from "./competitionCopy";
 
-// R119b builds the enter, predict and vote screens and R119c the results. Until then every primary
-// action is drawn disabled. Turn each on here when its route exists.
+// R119b built the enter, predict and vote screens; the results screen is R119c and its action stays
+// disabled until its route exists. A Prediction competition's /enter redirects to /predict.
 export const LIVE_ACTIONS: Record<CompetitionActionKind, boolean> = {
-  enter: false,
-  predict: false,
-  vote: false,
+  enter: true,
+  predict: true,
+  vote: true,
   results: false,
 };
 
@@ -17,7 +17,7 @@ export type CompetitionActionKind = "enter" | "predict" | "vote" | "results";
 export interface CompetitionAction {
   kind: CompetitionActionKind;
   label: string;
-  /** The R119b / R119c route this action will open. */
+  /** The route this action opens. */
   to: string;
   /** Set when the server says the person cannot do this: the plain sentence shown under the button. */
   reason: string | null;
