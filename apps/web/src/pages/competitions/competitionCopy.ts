@@ -10,6 +10,8 @@ export const COMPETITION_COPY = {
   listTitle: "Competitions",
   sectionOpen: "Open now",
   sectionVoting: "Voting",
+  sectionClosed: "Waiting for results",
+  closedNote: "Entries are closed. Results will be published soon.",
   sectionPast: "Past",
   emptyList: "No competitions right now. Check back soon.",
   loadingList: "Loading competitions…",
@@ -119,7 +121,7 @@ export const COMPETITION_PLAY_COPY = {
   postsErrorMore: "Couldn’t load more posts. Please try again.",
   checking: "Checking",
   notApproved: "Not approved",
-  contestEntry: "Contest entry",
+  inCompetition: "Already in a competition", // DRAFT COPY (R121)
   continueAction: "Continue",
   confirmTitle: "Enter this post",
   confirmAction: "Enter this post",
@@ -150,6 +152,7 @@ export const COMPETITION_PLAY_COPY = {
   notVotable: "That entry can no longer be voted on.",
   voteError: "Couldn’t update your vote. Please try again.",
   mediaUnavailable: "This file can’t be shown yet.",
+  entryChecking: "This file is still being checked.", // DRAFT COPY (R121)
   viewPost: "View post",
   showMore: "Show more",
   showMoreError: "Couldn’t load more. Please try again.",

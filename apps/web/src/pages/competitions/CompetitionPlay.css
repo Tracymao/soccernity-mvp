@@ -281,6 +281,21 @@ a.competition-button:focus-visible {
   object-fit: cover;
 }
 
+/* The confirm step's file, behind the feed's tap-to-view cover (SensitiveMedia). */
+.competition-pick__sensitive {
+  flex: none;
+  width: 120px;
+  max-height: 120px;
+  overflow: hidden;
+  border-radius: var(--sn-radius-md);
+}
+
+/* A sensitive file in a vote tile keeps the tile's size and rounded corners. */
+.voting-entry__media--sensitive {
+  overflow: hidden;
+  max-height: 420px;
+}
+
 .competition-pick__text {
   flex: 1;
   min-width: 0;

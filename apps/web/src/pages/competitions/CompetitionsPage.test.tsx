@@ -10,7 +10,7 @@ vi.mock("../../api/competitions", async () => {
 
 import { getCompetition, listCompetitions, listCompetitionSection } from "../../api/competitions";
 import { seedSession, clearSession } from "../../test/session";
-import { detail, sections, summary } from "./testData";
+import { sections, summary } from "./testData";
 
 const show = () =>
   render(
@@ -28,7 +28,6 @@ beforeEach(() => {
   vi.mocked(listCompetitions).mockReset();
   vi.mocked(listCompetitionSection).mockReset();
   vi.mocked(getCompetition).mockReset();
-  vi.mocked(getCompetition).mockRejectedValue(new Error("none"));
 });
 
 describe("CompetitionsPage", () => {
@@ -59,19 +58,34 @@ describe("CompetitionsPage", () => {
     expect(await screen.findByText("No competitions right now. Check back soon.")).toBeTruthy();
   });
 
-  it("orders the sections Open now, Voting, Past and makes each card one link", async () => {
+  it("opens with exactly one request and never reads a single competition", async () => {
+    vi.mocked(listCompetitions).mockResolvedValue(
+      sections({
+        open: [summary(), summary({ id: "c2" }), summary({ id: "c3" })],
+        past: [summary({ id: "c4", status: "published" })],
+      }),
+    );
+    show();
+    await screen.findAllByText("Weekend predictor");
+    expect(listCompetitions).toHaveBeenCalledTimes(1);
+    expect(getCompetition).not.toHaveBeenCalled();
+    expect(listCompetitionSection).not.toHaveBeenCalled();
+  });
+
+  it("orders the sections Open now, Voting, Waiting for results, Past and makes each card one link", async () => {
     vi.mocked(listCompetitions).mockResolvedValue(
       sections({
         open: [summary()],
         voting: [
           summary({ id: "c2", name: "Best take", type: "commentary", votingClosesAt: "2026-12-08T18:00:00.000Z" }),
         ],
+        closed: [summary({ id: "c5", name: "Just ended", status: "closed" })],
         past: [summary({ id: "c3", name: "Last week", status: "published" })],
       }),
     );
     show();
     await screen.findByText("Weekend predictor");
-    expect(sectionTitles()).toEqual(["Open now", "Voting", "Past"]);
+    expect(sectionTitles()).toEqual(["Open now", "Voting", "Waiting for results", "Past"]);
     const card = screen.getByRole("link", { name: /Best take/ });
     expect(card.getAttribute("href")).toBe("/competitions/c2");
     expect(within(card).getByText("Commentary")).toBeTruthy();
@@ -80,53 +94,60 @@ describe("CompetitionsPage", () => {
     expect(screen.getByRole("link", { name: /Weekend predictor/ }).textContent).toContain("Closes Sat 5 Dec, 18:00");
   });
 
-  it("hides an empty section", async () => {
+  it("shows the closed section's card with the waiting line, and no top three", async () => {
+    vi.mocked(listCompetitions).mockResolvedValue(
+      sections({ closed: [summary({ id: "c5", name: "Just ended", status: "scored" })] }),
+    );
+    show();
+    const card = await screen.findByRole("link", { name: /Just ended/ });
+    expect(sectionTitles()).toEqual(["Waiting for results"]);
+    expect(card.getAttribute("href")).toBe("/competitions/c5");
+    expect(card.textContent).toContain("Entries are closed. Results will be published soon.");
+    expect(card.textContent).toContain("Closed Sat 5 Dec, 18:00");
+    expect(within(card).queryByRole("list", { name: "Top three" })).toBeNull();
+    // The other sections do not carry the line.
+    cleanup();
+    vi.mocked(listCompetitions).mockResolvedValue(sections({ open: [summary()] }));
+    show();
+    await screen.findByText("Weekend predictor");
+    expect(screen.queryByText("Entries are closed. Results will be published soon.")).toBeNull();
+  });
+
+  it("hides an empty section, the waiting section included", async () => {
     vi.mocked(listCompetitions).mockResolvedValue(sections({ past: [summary({ status: "published" })] }));
     show();
     await screen.findByText("Weekend predictor");
     expect(sectionTitles()).toEqual(["Past"]);
   });
 
-  it("shows the caller's status chip, with the limit once the detail arrives", async () => {
+  it("shows the brief, the entry count and the chip from the list item alone", async () => {
     vi.mocked(listCompetitions).mockResolvedValue(
-      sections({ open: [summary(), summary({ id: "c2", name: "Second", myEntryCount: 1 })] }),
+      sections({
+        open: [
+          summary(),
+          summary({ id: "c2", name: "Second", myEntryCount: 1, maxEntriesPerUser: 3, entryBrief: "Second brief." }),
+          summary({ id: "c3", name: "Solo", myEntryCount: 1, maxEntriesPerUser: 1 }),
+        ],
+      }),
     );
-    vi.mocked(getCompetition).mockImplementation(async (_token, id) => detail({ id }));
     show();
     await screen.findByText("Second");
     expect(screen.getByText("Not entered")).toBeTruthy();
-    expect(await screen.findByText("1 of 3 entries")).toBeTruthy();
-    expect(screen.getAllByText("12 entries")).toHaveLength(2);
+    expect(screen.getByText("1 of 3 entries")).toBeTruthy();
+    expect(screen.getByText("1 of 1 entry")).toBeTruthy();
+    expect(screen.getAllByText("12 entries")).toHaveLength(3);
     expect(screen.getAllByText("Call the scores for the weekend.")).toHaveLength(2);
+    expect(screen.getByText("Second brief.")).toBeTruthy();
   });
 
-  it("still shows the card and a plain chip when the detail fails", async () => {
-    vi.mocked(listCompetitions).mockResolvedValue(sections({ open: [summary({ myEntryCount: 1 })] }));
-    show();
-    await screen.findByText("Weekend predictor");
-    expect(screen.getByText("You: 1 entry")).toBeTruthy();
-  });
-
-  it("names the top three on a past card, with the place in text", async () => {
-    vi.mocked(listCompetitions).mockResolvedValue(sections({ past: [summary({ status: "published" })] }));
-    vi.mocked(getCompetition).mockResolvedValue(
-      detail({
-        status: "published",
-        results: {
-          items: ["Ada", "Bayo", "Chi", "Dee"].map((publicName, i) => ({
-            entryId: `e${i}`,
-            userId: `u${i}`,
-            publicName,
-            rank: i + 1,
-            club: null,
-            score: 9 - i,
-            accuracy: 80,
-            votes: null,
-          })),
-          metric: "accuracy",
-          hasMore: false,
-          mine: null,
-        },
+  it("names the top three on a past card from the list, with the place in text", async () => {
+    const place = (rank: number, publicName: string) => ({ rank, publicName, medal: ["gold", "silver", "bronze"][rank - 1] });
+    vi.mocked(listCompetitions).mockResolvedValue(
+      sections({
+        past: [
+          summary({ status: "published", topThree: [place(1, "Ada"), place(2, "Bayo"), place(3, "Chi")] }),
+          summary({ id: "c8", name: "No placings", status: "published", topThree: [] }),
+        ],
       }),
     );
     show();
@@ -136,6 +157,8 @@ describe("CompetitionsPage", () => {
         .getAllByRole("listitem")
         .map((li) => li.textContent),
     ).toEqual(["11st: Ada", "22nd: Bayo", "33rd: Chi"]);
+    // A card with no placings (private leaderboard) shows no empty list.
+    expect(screen.getAllByRole("list", { name: "Top three" })).toHaveLength(1);
   });
 
   it("pages one section with Show more", async () => {

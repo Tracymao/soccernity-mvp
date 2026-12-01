@@ -486,7 +486,10 @@ export default function NotificationCentrePage() {
       <header className="notif-page__header">
         <div className="notif-page__titles">
           <h1 className="notif-page__title">Notifications</h1>
-          <p className="notif-page__subtitle">Follows, likes, comments, messages, fixtures, results and Contest wins.</p>
+          {/* DRAFT COPY (R121): "competitions" added for the maintenance session to confirm. */}
+          <p className="notif-page__subtitle">
+            Follows, likes, comments, messages, fixtures, results, Contest wins and competitions.
+          </p>
         </div>
         <button
           type="button"

@@ -54,6 +54,13 @@ function typePassword(value: string) {
 
 const prepare = () => fireEvent.click(screen.getByRole("button", { name: "Prepare my file" }));
 
+describe("what the file includes (R121, DRAFT COPY)", () => {
+  it("says the download includes competition entries, predictions and results", async () => {
+    await openForm();
+    expect(screen.getByText(/It also includes your competition entries, predictions and results./)).not.toBeNull();
+  });
+});
+
 describe("signed out", () => {
   it("asks to log in and calls nothing", () => {
     renderPage();

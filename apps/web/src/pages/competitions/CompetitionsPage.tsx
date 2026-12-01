@@ -1,16 +1,13 @@
-// /competitions -- the discovery list (R119a, B-100 / B-052): Open now, Voting, Past. Login required.
-// No Figma frame exists; the layout is recorded in docs/r119a-report.md for the Figma sync.
+// /competitions -- the discovery list (R119a, R121; B-100 / B-052): Open now, Voting, Waiting for results,
+// Past. Login required. No Figma frame exists; the layout is recorded in docs/r119a-report.md.
 //
-// THE LIST ENDPOINT CARRIES NO BRIEF, ENTRY LIMIT OR PLACINGS (docs/r116-report.md section 1), and the
-// cards need all three, so the first few cards of each section are filled in from GET /competitions/:id.
-// The card renders from the list alone; a failed fill-in leaves those lines out.
+// Since R120 the list endpoint carries each card’s brief, entry limit and top three, so opening the page is
+// ONE request (plus one per "Show more"). The section keys are the API’s.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
-  getCompetition,
   listCompetitions,
   listCompetitionSection,
-  type CompetitionDetail,
   type CompetitionSection,
   type CompetitionSections,
   type CompetitionSummary,
@@ -21,12 +18,10 @@ import { COMPETITION_COPY as copy, entriesCountText, myEntriesText } from "./com
 import { CompetitionTime } from "./competitionTime";
 import "./Competitions.css";
 
-// Bounds the extra reads: the global limit is 120 requests a minute for each person.
-export const CARDS_FILLED_PER_PAGE = 6;
-
 const SECTIONS: { key: CompetitionSection; title: string }[] = [
   { key: "open", title: copy.sectionOpen },
   { key: "voting", title: copy.sectionVoting },
+  { key: "closed", title: copy.sectionClosed },
   { key: "past", title: copy.sectionPast },
 ];
 
@@ -59,26 +54,25 @@ function TimeLine({ section, item }: { section: CompetitionSection; item: Compet
 function CompetitionCard({
   section,
   item,
-  detail,
 }: {
   section: CompetitionSection;
   item: CompetitionSummary;
-  detail?: CompetitionDetail;
 }) {
-  const topThree = section === "past" ? (detail?.results?.items ?? []).slice(0, 3) : [];
+  const topThree = section === "past" ? (item.topThree ?? []) : [];
   return (
     <li>
       <Link to={`/competitions/${item.id}`} className="competition-card">
         <TypeChip type={item.type} />
         <h3 className="competition-card__name">{item.name}</h3>
-        {detail && <p className="competition-card__brief competition-fade">{detail.entryBrief}</p>}
+        {item.entryBrief && <p className="competition-card__brief">{item.entryBrief}</p>}
         <TimeLine section={section} item={item} />
+        {section === "closed" && <p className="competition-card__note">{copy.closedNote}</p>}
         {topThree.length > 0 && (
-          <ol className="competition-podium competition-fade" aria-label={copy.topThree}>
+          <ol className="competition-podium" aria-label={copy.topThree}>
             {topThree.map((row) => {
-              const place = row.rank ?? 0;
+              const place = row.rank;
               return (
-                <li key={row.entryId} className="competition-podium__row">
+                <li key={row.rank} className="competition-podium__row">
                   <span className={`competition-medal competition-medal--${place}`} aria-hidden="true">
                     {place}
                   </span>
@@ -97,7 +91,7 @@ function CompetitionCard({
             }
           >
             {item.myEntryCount > 0 && <span aria-hidden="true">✓ </span>}
-            {myEntriesText(item.myEntryCount, detail?.maxEntriesPerUser)}
+            {myEntriesText(item.myEntryCount, item.maxEntriesPerUser)}
           </span>
         </span>
       </Link>
@@ -125,24 +119,9 @@ export default function CompetitionsPage() {
   const token = getStoredAccessToken();
   const [sections, setSections] = useState<CompetitionSections | null>(null);
   const [failed, setFailed] = useState(false);
-  const [details, setDetails] = useState<Record<string, CompetitionDetail>>({});
   const [loadingMore, setLoadingMore] = useState<CompetitionSection | null>(null);
   const [moreFailed, setMoreFailed] = useState<CompetitionSection | null>(null);
   const alive = useRef(true);
-
-  const fillIn = useCallback(
-    (items: CompetitionSummary[]) => {
-      if (!token) return;
-      for (const item of items.slice(0, CARDS_FILLED_PER_PAGE)) {
-        getCompetition(token, item.id)
-          .then((detail) => {
-            if (alive.current) setDetails((prev) => ({ ...prev, [item.id]: detail }));
-          })
-          .catch(() => undefined);
-      }
-    },
-    [token],
-  );
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -152,11 +131,10 @@ export default function CompetitionsPage() {
       const result = await listCompetitions(token);
       if (!alive.current) return;
       setSections(result);
-      for (const { key } of SECTIONS) fillIn(result[key].items);
     } catch {
       if (alive.current) setFailed(true);
     }
-  }, [token, fillIn]);
+  }, [token]);
 
   useEffect(() => {
     alive.current = true;
@@ -178,7 +156,6 @@ export default function CompetitionsPage() {
           ? { ...prev, [section]: { items: [...prev[section].items, ...page.items], nextCursor: page.nextCursor } }
           : prev,
       );
-      fillIn(page.items);
     } catch {
       if (alive.current) setMoreFailed(section);
     } finally {
@@ -194,7 +171,7 @@ export default function CompetitionsPage() {
     );
   }
 
-  const shown = sections ? SECTIONS.filter(({ key }) => sections[key].items.length > 0) : [];
+  const shown = sections ? SECTIONS.filter(({ key }) => (sections[key]?.items.length ?? 0) > 0) : [];
 
   return (
     <div className="competition-page">
@@ -218,7 +195,7 @@ export default function CompetitionsPage() {
         </p>
       ) : (
         shown.map(({ key, title }) => {
-          const { items, nextCursor } = sections[key];
+          const { items, nextCursor } = sections[key]!;
           return (
             <section key={key} className="competition-section competition-stagger" aria-labelledby={`competition-${key}`}>
               <h2 className="competition-section__title" id={`competition-${key}`}>
@@ -226,7 +203,7 @@ export default function CompetitionsPage() {
               </h2>
               <ul className="competition-cards">
                 {items.map((item) => (
-                  <CompetitionCard key={item.id} section={key} item={item} detail={details[item.id]} />
+                  <CompetitionCard key={item.id} section={key} item={item} />
                 ))}
               </ul>
               {moreFailed === key && (

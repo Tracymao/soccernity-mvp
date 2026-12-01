@@ -68,7 +68,11 @@ describe("Download my data row", () => {
     const link = screen.getByRole("link", { name: /download my data/i });
     expect(link.getAttribute("href")).toBe("/settings/privacy/download-data");
     expect(link.className).not.toMatch(/disabled/);
-    expect(screen.getByText("Download a copy of your profile, posts, comments, follows and the messages you sent.")).not.toBeNull();
+    expect(
+      screen.getByText(
+        "Download a copy of your profile, posts, comments, follows and the messages you sent. It also includes your competition entries, predictions and results.",
+      ),
+    ).not.toBeNull();
     expect(link.textContent).not.toMatch(/not available yet/i);
   });
 });

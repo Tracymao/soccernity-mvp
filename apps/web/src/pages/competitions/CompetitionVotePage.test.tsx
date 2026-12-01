@@ -246,3 +246,60 @@ describe("what is shown", () => {
     expect(await ready()).toBeTruthy();
   });
 });
+
+describe("the files of an entry (R121)", () => {
+  const withMedia = (over: Partial<CompetitionEntryListItem>): CompetitionEntryListItem => ({
+    ...item("a", "Ada", ["https://x/a"]),
+    ...over,
+  });
+  const show1 = async (entry: CompetitionEntryListItem) => {
+    vi.mocked(listCompetitionEntries).mockResolvedValue(page({ items: [entry] }));
+    show();
+    await ready();
+  };
+
+  it("takes the file's kind from mediaKinds, not from the address", async () => {
+    await show1(withMedia({ media: [{ id: "m1", kind: "video" }], mediaKinds: ["video"] }));
+    expect(document.querySelector("video")).toBeTruthy();
+    cleanup();
+    await show1(withMedia({ media: [{ id: "m1", kind: "image" }], mediaKinds: ["image"] }));
+    expect(document.querySelector("video")).toBeNull();
+    expect(document.querySelector("img.voting-entry__media")?.getAttribute("src")).toBe("https://x/a");
+  });
+
+  it("says a player's own file is still being checked, from its signed link, not 'can't be shown'", async () => {
+    await show1(
+      withMedia({ media: [{ id: "m1", kind: "image", viewUrl: "https://x/signed.jpg" }], mediaKinds: ["image"] }),
+    );
+    const img = document.querySelector("img.voting-entry__media") as HTMLImageElement;
+    expect(img.getAttribute("src")).toBe("https://x/signed.jpg");
+    expect(screen.getByText("This file is still being checked.")).toBeTruthy();
+    // Even when the signed link does not load, the state is still "being checked".
+    fireEvent.error(img);
+    expect(await screen.findByText("This file is still being checked.")).toBeTruthy();
+    expect(screen.queryByText("This file can’t be shown yet.")).toBeNull();
+  });
+
+  it("still says it can't be shown for a public file that fails to load", async () => {
+    await show1(withMedia({ media: [{ id: "m1", kind: "image" }], mediaKinds: ["image"] }));
+    fireEvent.error(document.querySelector("img.voting-entry__media") as HTMLImageElement);
+    expect(await screen.findByText("This file can’t be shown yet.")).toBeTruthy();
+    expect(screen.queryByText("This file is still being checked.")).toBeNull();
+  });
+
+  it("blurs a sensitive file behind the feed's tap to view, and reveals it on tap", async () => {
+    await show1(
+      withMedia({ media: [{ id: "m1", kind: "image" }], mediaKinds: ["image"], mediaSensitive: true }),
+    );
+    expect(document.querySelector(".sensitive__media--blurred")).toBeTruthy();
+    fireEvent.load(document.querySelector(".sensitive img.post__media-img") as HTMLImageElement);
+    fireEvent.click(await screen.findByRole("button", { name: "Sensitive picture hidden. Tap to view." }));
+    expect(document.querySelector(".sensitive__media--blurred")).toBeNull();
+    expect(screen.getByRole("button", { name: "Hide" })).toBeTruthy();
+  });
+
+  it("leaves a file that is not sensitive unblurred", async () => {
+    await show1(withMedia({ media: [{ id: "m1", kind: "image" }], mediaKinds: ["image"], mediaSensitive: false }));
+    expect(document.querySelector(".sensitive")).toBeNull();
+  });
+});

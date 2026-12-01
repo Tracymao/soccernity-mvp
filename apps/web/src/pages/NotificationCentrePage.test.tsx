@@ -631,4 +631,17 @@ describe("Competition notifications (R119a)", () => {
     expect(link.textContent).toContain(text);
     expect(link.getAttribute("href")).toBe("/competitions/c1");
   });
+
+  it("names competitions in the page subtitle, after Contest wins (R121, DRAFT COPY)", async () => {
+    seedSession("token");
+    vi.mocked(listNotifications).mockResolvedValue({ items: [], nextCursor: null, unreadCount: 0 });
+    render(
+      <MemoryRouter>
+        <NotificationCentrePage />
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByText("Follows, likes, comments, messages, fixtures, results, Contest wins and competitions."),
+    ).toBeTruthy();
+  });
 });

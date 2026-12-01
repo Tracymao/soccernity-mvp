@@ -1,15 +1,20 @@
-// /competitions/:id/enter (R119b, B-100 / B-052). Commentary: pick one of your own posts, confirm, done.
+// /competitions/:id/enter (R119b, R121; B-100 / B-052). Commentary: pick one of your own posts, confirm, done.
 // A Prediction competition goes to its predict screen. "Write a new post" is the normal Community composer
 // with ?forCompetition=<id>, which comes back here with ?post=<new id>.
 //
-// There is no "my posts" endpoint: the picker pages GET /posts/feed (own posts and followed accounts) and
-// keeps the caller's own. See docs/r119b-report.md.
+// The picker reads GET /competitions/my-posts (R120): the caller's own posts, newest first, each with the API's
+// check state (ready, checking, rejected) and whether it is already in a competition. The confirm step's own
+// refusal stays as the fallback for a race.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
-import { createCompetitionEntry, type CompetitionDetail } from "../../api/competitions";
-import { getFeed, type FeedPost } from "../../api/feed";
-import { getUpload } from "../../api/postMedia";
-import { decodeAccessToken, getStoredAccessToken } from "../../lib/session";
+import {
+  createCompetitionEntry,
+  listCompetitionOwnPosts,
+  type CompetitionDetail,
+  type CompetitionOwnPost,
+} from "../../api/competitions";
+import { getStoredAccessToken } from "../../lib/session";
+import SensitiveMedia from "../community/SensitiveMedia";
 import {
   COMPETITION_COPY as base,
   COMPETITION_PLAY_COPY as copy,
@@ -26,47 +31,45 @@ import {
 } from "./CompetitionScreen";
 import { useCompetition } from "./useCompetition";
 
-/** Feed pages read in one go while looking for the caller's own posts. */
-const PAGES_PER_LOAD = 3;
+type Block = "checking" | "rejected" | "entered" | null;
 
-type Block = "checking" | "rejected" | "contest" | null;
+const BLOCK_LABEL = { checking: copy.checking, rejected: copy.notApproved, entered: copy.inCompetition } as const;
 
-interface PickablePost {
-  post: FeedPost;
-  block: Block;
+// The API's state decides; nothing is read per file any more.
+function blockFor(post: CompetitionOwnPost): Block {
+  if (post.inCompetition) return "entered";
+  if (post.mediaState === "rejected") return "rejected";
+  return post.mediaState === "checking" ? "checking" : null;
 }
 
-const BLOCK_LABEL = { checking: copy.checking, rejected: copy.notApproved, contest: copy.contestEntry } as const;
-
-// Only a file that is not public yet carries `viewUrl`; its status says why.
-async function blockFor(token: string, post: FeedPost): Promise<Block> {
-  if (post.contest) return "contest";
-  const waiting = (post.media ?? []).filter((m) => m.viewUrl);
-  if (waiting.length === 0) return null;
-  const statuses = await Promise.all(
-    waiting.map((m) =>
-      getUpload(token, m.id)
-        .then((view) => view.status)
-        .catch(() => "pending" as const),
-    ),
-  );
-  if (statuses.includes("rejected")) return "rejected";
-  return statuses.includes("pending") ? "checking" : null;
+// The address of the first file: the caller's own signed link for a file that is not public yet, else its
+// public address.
+function firstFile(post: CompetitionOwnPost) {
+  const media = post.media[0];
+  if (!media) return null;
+  return { kind: post.mediaKinds[0] ?? media.kind, src: media.viewUrl ?? post.mediaUrls[0] };
 }
 
-function PostPreview({ post }: { post: FeedPost }) {
-  const media = post.media?.[0];
-  const src = media ? (media.viewUrl ?? post.mediaUrls[0]) : undefined;
+// A sensitive post (the author's setting) never gets a thumbnail: the list leaves the file out and the confirm
+// step shows it only behind the feed's tap-to-view cover.
+function PostPreview({ post, confirm = false }: { post: CompetitionOwnPost; confirm?: boolean }) {
+  const file = firstFile(post);
+  const thumb = !post.mediaSensitive;
   return (
     <>
-      {media && src && (
+      {file?.src && thumb && (
         <span className="competition-pick__thumb">
-          {media.kind === "video" ? (
+          {file.kind === "video" ? (
             // A still first frame, not a player: choosing the tile is the only action here.
-            <video src={`${src}#t=0.1`} preload="metadata" muted playsInline aria-label={copy.videoLabel} />
+            <video src={`${file.src}#t=0.1`} preload="metadata" muted playsInline aria-label={copy.videoLabel} />
           ) : (
-            <img src={src} alt={copy.imageAlt} />
+            <img src={file.src} alt={copy.imageAlt} />
           )}
+        </span>
+      )}
+      {file?.src && post.mediaSensitive && confirm && (
+        <span className="competition-pick__sensitive">
+          <SensitiveMedia kind={file.kind} src={file.src} />
         </span>
       )}
       <span className="competition-pick__text">{post.contentText}</span>
@@ -112,10 +115,9 @@ interface PickerProps {
 }
 
 function Picker({ token, competition, onEntered }: PickerProps) {
-  const userId = decodeAccessToken(token)?.sub;
   const [searchParams] = useSearchParams();
   const preselect = searchParams.get("post");
-  const [posts, setPosts] = useState<PickablePost[]>([]);
+  const [posts, setPosts] = useState<CompetitionOwnPost[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [load, setLoad] = useState<"loading" | "loaded" | "error">("loading");
   const [loadingMore, setLoadingMore] = useState(false);
@@ -126,39 +128,20 @@ function Picker({ token, competition, onEntered }: PickerProps) {
   const [error, setError] = useState<string | null>(null);
   const alive = useRef(true);
   const left = Math.max(0, competition.maxEntriesPerUser - competition.myEntries.length);
-  // The posts already entered here, as one stable string so a refresh does not reload the list.
-  const enteredIds = competition.myEntries.map((e) => e.postId).join(",");
-
-  const readOwn = useCallback(
-    async (from?: string) => {
-      const entered = new Set(enteredIds.split(","));
-      const own: FeedPost[] = [];
-      let next: string | undefined = from;
-      for (let page = 0; page < PAGES_PER_LOAD; page += 1) {
-        const result = await getFeed(token, next);
-        own.push(...result.items.filter((p) => p.authorId === userId && !entered.has(p.id)));
-        next = result.nextCursor ?? undefined;
-        if (!next || own.length > 0) break;
-      }
-      const items = await Promise.all(own.map(async (post) => ({ post, block: await blockFor(token, post) })));
-      return { items, cursor: next ?? null };
-    },
-    [token, userId, enteredIds],
-  );
 
   const first = useCallback(async () => {
     setLoad("loading");
     try {
-      const page = await readOwn();
+      const page = await listCompetitionOwnPosts(token);
       if (!alive.current) return;
       setPosts(page.items);
-      setCursor(page.cursor);
+      setCursor(page.nextCursor);
       setLoad("loaded");
-      if (page.items.some((p) => p.post.id === preselect && !p.block)) setSelected(preselect);
+      if (page.items.some((p) => p.postId === preselect && !blockFor(p))) setSelected(preselect);
     } catch {
       if (alive.current) setLoad("error");
     }
-  }, [readOwn, preselect]);
+  }, [token, preselect]);
 
   useEffect(() => {
     alive.current = true;
@@ -173,9 +156,9 @@ function Picker({ token, competition, onEntered }: PickerProps) {
     setLoadingMore(true);
     setMoreError(false);
     try {
-      const page = await readOwn(cursor);
-      setPosts((all) => [...all, ...page.items]);
-      setCursor(page.cursor);
+      const page = await listCompetitionOwnPosts(token, cursor);
+      setPosts((all) => [...all, ...page.items.filter((i) => !all.some((a) => a.postId === i.postId))]);
+      setCursor(page.nextCursor);
     } catch {
       setMoreError(true);
     } finally {
@@ -195,7 +178,7 @@ function Picker({ token, competition, onEntered }: PickerProps) {
     }
   }
 
-  const chosen = posts.find((p) => p.post.id === selected && !p.block);
+  const chosen = posts.find((p) => p.postId === selected && !blockFor(p));
 
   if (load === "loading") return <CompetitionSkeletons label={copy.loadingPosts} />;
   if (load === "error") return <CompetitionError message={copy.postsError} onRetry={() => void first()} />;
@@ -207,7 +190,7 @@ function Picker({ token, competition, onEntered }: PickerProps) {
           {copy.confirmTitle}
         </h2>
         <div className="competition-pick competition-pick--static">
-          <PostPreview post={chosen.post} />
+          <PostPreview post={chosen} confirm />
         </div>
         <p className="competition-note">{entriesLeftText(left)}</p>
         {error && (
@@ -220,7 +203,7 @@ function Picker({ token, competition, onEntered }: PickerProps) {
             type="button"
             className="competition-button competition-button--primary"
             disabled={submitting}
-            onClick={() => void submit(chosen.post.id)}
+            onClick={() => void submit(chosen.postId)}
           >
             {submitting ? copy.entering : copy.confirmAction}
           </button>
@@ -249,25 +232,28 @@ function Picker({ token, competition, onEntered }: PickerProps) {
       ) : (
         <fieldset className="competition-picks competition-fade">
           <legend className="competition-section__title">{copy.chooseLegend}</legend>
-          {posts.map(({ post, block }) => (
-            <label
-              key={post.id}
-              className={`competition-pick${block ? " competition-pick--off" : ""}${
-                selected === post.id ? " competition-pick--on" : ""
-              }`}
-            >
-              <input
-                type="radio"
-                name="competition-post"
-                value={post.id}
-                checked={selected === post.id}
-                disabled={block !== null}
-                onChange={() => setSelected(post.id)}
-              />
-              <PostPreview post={post} />
-              {block && <span className="competition-chip competition-chip--neutral">{BLOCK_LABEL[block]}</span>}
-            </label>
-          ))}
+          {posts.map((post) => {
+            const block = blockFor(post);
+            return (
+              <label
+                key={post.postId}
+                className={`competition-pick${block ? " competition-pick--off" : ""}${
+                  selected === post.postId ? " competition-pick--on" : ""
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="competition-post"
+                  value={post.postId}
+                  checked={selected === post.postId}
+                  disabled={block !== null}
+                  onChange={() => setSelected(post.postId)}
+                />
+                <PostPreview post={post} />
+                {block && <span className="competition-chip competition-chip--neutral">{BLOCK_LABEL[block]}</span>}
+              </label>
+            );
+          })}
         </fieldset>
       )}
       {cursor && (

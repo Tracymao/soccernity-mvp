@@ -90,6 +90,19 @@ describe("Competition results on the detail page", () => {
     expect(cells(bodyRows()[3]).slice(2)).toEqual(["—", "86%", "16"]);
   });
 
+  it("shows the club of a minor's row: the page hides no club (R120 fixed it in the API)", async () => {
+    // The row is an under-18 player's: the API now sends their represented club like anyone else's, and the
+    // table draws whatever club the row carries, for every place.
+    await showing({
+      results: results({
+        items: [row(1, { publicName: "Under-18 winner", club: { id: "k9", name: "Youth Athletic" } }), row(2), row(3)],
+      }),
+    });
+    expect(cells(bodyRows()[0])[1]).toContain("Under-18 winner");
+    expect(cells(bodyRows()[0])[2]).toBe("Youth Athletic");
+    expect(cells(bodyRows()[1])[2]).toBe("Club 2");
+  });
+
   it("pins the caller's own place and highlights their row", async () => {
     await showing();
     expect(screen.getByText("You placed 2nd")).toBeTruthy();
