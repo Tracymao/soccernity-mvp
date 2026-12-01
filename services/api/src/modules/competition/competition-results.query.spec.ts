@@ -24,6 +24,7 @@ function mock(rows: unknown[] = []) {
   const findMany = jest.fn().mockResolvedValue(rows);
   const prisma = {
     competitionEntry: { findMany },
+    competitionFixture: { count: jest.fn().mockResolvedValue(1) },
     competition: { findUnique: jest.fn().mockResolvedValue({ ...COMPETITION, status: 'published' }) },
   } as unknown as PrismaService;
   return { prisma, findMany };

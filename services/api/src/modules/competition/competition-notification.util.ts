@@ -50,6 +50,20 @@ export async function notifyCompetition(
   return created;
 }
 
+/**
+ * R120: a cancelled competition is a 404 for players, so its unread "is open" notices are marked read. The
+ * notifications module has no recall; rows are kept.
+ */
+export async function markOpensNotificationsRead(
+  db: Pick<Prisma.TransactionClient, 'notification'>,
+  competitionId: string,
+): Promise<void> {
+  await db.notification.updateMany({
+    where: { type: 'competition_opens', payloadRefId: competitionId, read: false },
+    data: { read: true },
+  });
+}
+
 export async function createCompetitionNotifications(
   db: Pick<Prisma.TransactionClient, 'notification'>,
   type: CompetitionNotificationType,

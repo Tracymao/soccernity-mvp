@@ -32,6 +32,13 @@ export class CompetitionPlayerController {
     return this.competitions.list(user.sub, query);
   }
 
+  // R120: declared before ':id'. Guards as the Contest entry routes (POST /contest/entries).
+  @Get('my-posts')
+  @UseGuards(JwtAuthGuard, GuardianConsentGuard, EmailVerifiedGuard, ProfileCompleteGuard)
+  myPosts(@CurrentUser() user: AccessTokenPayload, @Query() query: FeedQueryDto) {
+    return this.competitions.listOwnPosts(user.sub, query);
+  }
+
   @Get(':id')
   @UseGuards(JwtAuthGuard)
   detail(@CurrentUser() user: AccessTokenPayload, @Param('id') id: string) {

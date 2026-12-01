@@ -66,6 +66,10 @@ export class SportsDataBudgetService {
 
   // Pure read (never increments) — used only for diagnostics/health, never on the hot path of an
   // actual sports-data fetch (reserveRequest above is what gates real calls).
+  get dailyLimit(): number {
+    return this.dailyBudget;
+  }
+
   async getRemainingRequests(now: Date = new Date()): Promise<number> {
     const raw = await this.redis.get(todayUtcKey(now));
     const used = raw ? Number(raw) : 0;

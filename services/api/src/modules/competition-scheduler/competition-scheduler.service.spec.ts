@@ -196,3 +196,56 @@ describe('the Redis lock', () => {
     expect(t.redis.eval).not.toHaveBeenCalled();
   });
 });
+
+// R120: the 15-minute refresh that keeps the pick lock's kickoff and status fresh.
+describe('fixture freshness', () => {
+  function withRefresh(refs: string[], outcome: (ref: string) => string = () => 'refreshed') {
+    const findMany = jest.fn().mockResolvedValue(refs.map((matchExternalRef) => ({ matchExternalRef })));
+    const refresh = jest.fn(async (ref: string, _purpose: string) => outcome(ref));
+    const service = new CompetitionSchedulerService(
+      { competitionFixture: { findMany } } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      { now: () => NOW },
+      { refresh } as never,
+    );
+    return { service, findMany, refresh };
+  }
+
+  it('asks for Open and Closed Prediction competitions with a kickoff in the next 24 hours, nearest first', async () => {
+    const t = withRefresh(['m1']);
+    await t.service.refreshUpcomingFixtures();
+    const { where, orderBy } = t.findMany.mock.calls[0][0];
+    expect(where).toEqual({
+      voidedAt: null,
+      match: { is: { kickoffTime: { gt: NOW }, status: { not: 'finished' } } },
+      competition: {
+        is: {
+          type: 'prediction',
+          status: { in: ['open', 'closed'] },
+          fixtures: {
+            some: { voidedAt: null, match: { is: { status: { not: 'finished' }, kickoffTime: { gt: NOW, lte: hours(24) } } } },
+          },
+        },
+      },
+    });
+    expect(orderBy[0]).toEqual({ match: { kickoffTime: 'asc' } });
+  });
+
+  it('refreshes each match once, and a failing provider does not stop the next', async () => {
+    const t = withRefresh(['bad', 'bad', 'good'], (ref) => (ref === 'bad' ? 'failed' : 'refreshed'));
+    await expect(t.service.refreshUpcomingFixtures()).resolves.toBe(1);
+    expect(t.refresh.mock.calls).toEqual([
+      ['bad', 'scheduled'],
+      ['good', 'scheduled'],
+    ]);
+  });
+
+  it('the cron swallows a database failure', async () => {
+    const t = withRefresh([]);
+    t.findMany.mockRejectedValue(new Error('down'));
+    await expect(t.service.handleFixtureRefreshCron()).resolves.toBeUndefined();
+  });
+});

@@ -11,10 +11,11 @@ import {
   lockCompetition,
   TransitionResult,
 } from './competition-lifecycle.service';
-import { COMPETITION_OPENS_AUDIENCE, notifyCompetition } from './competition-notification.util';
+import { COMPETITION_OPENS_AUDIENCE, markOpensNotificationsRead, notifyCompetition } from './competition-notification.util';
 import { metricFor, RESULT_ENTRY_SELECT, toResultRow } from './competition-results.query';
 import {
   finishedResults,
+  placeableWhere,
   reconcileCompetitionPoints,
   rerankCompetition,
   scorePredictionEntries,
@@ -27,6 +28,40 @@ import { badRequest } from './competition.rules';
 // R117 (B-100): scoring, judging, publishing and their notifications. The scheduler and the admin API both
 // call these. Every method is safe to run twice: the lifecycle runs `work` only on a real transition, and
 // notifications are deduplicated.
+
+type PreviewEntry = Prisma.CompetitionEntryGetPayload<{ select: typeof RESULT_ENTRY_SELECT }>;
+
+export type CannotPlaceReason =
+  | 'account_not_eligible'
+  | 'media_not_approved'
+  | 'no_picks'
+  | 'all_matches_void'
+  | 'no_score'
+  | 'no_votes'
+  | 'not_best_entry'
+  | 'not_ranked';
+
+/** The first rule that keeps an entry out of the places, or null. `ranked` is false before places exist. */
+export function cannotPlaceReason(e: {
+  accountEligible: boolean;
+  placeable: boolean;
+  hasPick: boolean | null;
+  liveFixtures: number | null;
+  mechanism: string;
+  score: number | null;
+  rank: number | null;
+  ranked: boolean;
+  playerPlacedElsewhere: boolean;
+}): CannotPlaceReason | null {
+  if (!e.accountEligible) return 'account_not_eligible';
+  if (!e.placeable) return 'media_not_approved';
+  if (e.hasPick === false) return 'no_picks';
+  if (e.liveFixtures === 0) return 'all_matches_void';
+  if (e.mechanism === 'custom' && e.score === null) return 'no_score';
+  if (!e.ranked || e.rank !== null) return null;
+  if (e.mechanism === 'community_vote' && !e.score) return 'no_votes';
+  return e.playerPlacedElsewhere ? 'not_best_entry' : 'not_ranked';
+}
 
 export interface CustomScore {
   entryId: string;
@@ -145,6 +180,8 @@ export class CompetitionResultsService {
     if (c.status !== 'open' || c.opensNotifiedAt || c.opensAt > now || c.closesAt <= now) return 0;
     const created = await notifyCompetition(this.prisma, 'competition_opens', id, COMPETITION_OPENS_AUDIENCE);
     await this.prisma.competition.updateMany({ where: { id, opensNotifiedAt: null }, data: { opensNotifiedAt: now } });
+    // R120: a cancel that landed while the notices were being written has not seen the later rows.
+    if ((await this.find(id)).status === 'cancelled') await markOpensNotificationsRead(this.prisma, id);
     return created;
   }
 
@@ -179,13 +216,51 @@ export class CompetitionResultsService {
       status: c.status,
       mechanism: c.mechanism,
       metric: metricFor(c.mechanism),
-      items: page.map((e) => ({
+      items: await this.previewItems(c, page, ready),
+      nextCursor: rows.length > query.limit ? String(skip + query.limit) : null,
+    };
+  }
+
+  // R120: why an entry cannot place, judged on today's facts (publish re-derives the places the same way).
+  private async previewItems(c: Competition, page: PreviewEntry[], ranked: boolean) {
+    if (page.length === 0) return [];
+    const ids = page.map((e) => e.id);
+    const [eligible, approved, picked, liveFixtures, placed] = await Promise.all([
+      this.prisma.competitionEntry.findMany({ where: { id: { in: ids }, user: CONTEST_ELIGIBLE_USER }, select: { id: true } }),
+      this.prisma.competitionEntry.findMany({ where: { ...placeableWhere(c), id: { in: ids } }, select: { id: true } }),
+      c.type === 'prediction'
+        ? this.prisma.competitionEntry.findMany({ where: { id: { in: ids }, predictions: { some: {} } }, select: { id: true } })
+        : [],
+      c.mechanism === 'accuracy' ? this.prisma.competitionFixture.count({ where: { competitionId: c.id, voidedAt: null } }) : null,
+      this.prisma.competitionEntry.findMany({
+        where: { competitionId: c.id, userId: { in: page.map((e) => e.userId) }, rank: { not: null } },
+        select: { userId: true },
+      }),
+    ]);
+    const has = (rows: { id: string }[]) => new Set(rows.map((r) => r.id));
+    const [eligibleIds, placeableIds, pickedIds] = [has(eligible), has(approved), has(picked)];
+    const placedUsers = new Set(placed.map((p) => p.userId));
+
+    return page.map((e) => {
+      const reason = cannotPlaceReason({
+        accountEligible: eligibleIds.has(e.id),
+        placeable: placeableIds.has(e.id),
+        hasPick: c.type === 'prediction' ? pickedIds.has(e.id) : null,
+        liveFixtures,
+        mechanism: c.mechanism,
+        score: e.score,
+        rank: e.rank,
+        ranked,
+        playerPlacedElsewhere: placedUsers.has(e.userId),
+      });
+      return {
         ...toResultRow(c.mechanism, e),
         submittedAt: e.submittedAt,
         placementPoints: e.rank === null ? null : (COMPETITION_PLACEMENT_POINTS[e.rank - 1] ?? null),
-      })),
-      nextCursor: rows.length > query.limit ? String(skip + query.limit) : null,
-    };
+        eligibleToPlace: reason === null,
+        cannotPlaceReason: reason,
+      };
+    });
   }
 
   private async find(id: string): Promise<Competition> {

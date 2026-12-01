@@ -8,6 +8,7 @@ import { RedisService } from '../../redis/redis.service';
 import { CompetitionLifecycleService } from '../competition/competition-lifecycle.service';
 import { CompetitionResultsService } from '../competition/competition-results.service';
 import { voidFixtures } from '../competition/competition-results.util';
+import { FixtureRefreshService } from '../sports/fixture-refresh.service';
 import { SportsService } from '../sports/sports.service';
 
 // R117 (B-100): the Competition scheduler. As the Contest lifecycle does (contest-lifecycle.service.ts),
@@ -19,6 +20,8 @@ import { SportsService } from '../sports/sports.service';
 
 export const COMPETITION_SCHEDULER_LOCK_KEY = 'competition:scheduler:lock';
 const LOCK_SECONDS = 10 * 60;
+// R120: the pick lock reads MatchData, so matches about to be played are re-read.
+export const FIXTURE_FRESHNESS_WINDOW_MS = 24 * 60 * 60 * 1000;
 const RELEASE_IF_MINE = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) end return 0";
 
 // The ordinary "not this tick" answers, not failures.
@@ -45,7 +48,45 @@ export class CompetitionSchedulerService {
     private readonly sports: SportsService,
     private readonly redis: RedisService,
     @Optional() @Inject(APP_CLOCK) private readonly clock: Clock = systemClock,
+    @Optional() private readonly fixtureRefresh?: FixtureRefreshService,
   ) {}
+
+  @Cron('*/15 * * * *')
+  async handleFixtureRefreshCron(): Promise<void> {
+    await this.step('fixture freshness', () => this.refreshUpcomingFixtures(this.clock.now()));
+  }
+
+  /**
+   * R120: while any attached kickoff of an Open or Closed Prediction competition is within 24 hours, re-reads
+   * that competition's matches still to be played, nearest kickoff first, one provider call each. Each call is
+   * marker- and budget-gated (FixtureRefreshService), so a second instance or an overlap spends nothing.
+   * Returns how many were refreshed.
+   */
+  async refreshUpcomingFixtures(now: Date = this.clock.now()): Promise<number> {
+    if (!this.fixtureRefresh) return 0;
+    const upcoming: Prisma.MatchDataWhereInput = { kickoffTime: { gt: now }, status: { not: 'finished' } };
+    const soon = new Date(now.getTime() + FIXTURE_FRESHNESS_WINDOW_MS);
+    const fixtures = await this.prisma.competitionFixture.findMany({
+      where: {
+        voidedAt: null,
+        match: { is: upcoming },
+        competition: {
+          is: {
+            type: 'prediction',
+            status: { in: ['open', 'closed'] },
+            fixtures: { some: { voidedAt: null, match: { is: { ...upcoming, kickoffTime: { gt: now, lte: soon } } } } },
+          },
+        },
+      },
+      orderBy: [{ match: { kickoffTime: 'asc' } }, { matchExternalRef: 'asc' }],
+      select: { matchExternalRef: true },
+    });
+    let refreshed = 0;
+    for (const ref of new Set(fixtures.map((f) => f.matchExternalRef))) {
+      if ((await this.fixtureRefresh.refresh(ref, 'scheduled')) === 'refreshed') refreshed += 1;
+    }
+    return refreshed;
+  }
 
   @Cron(CronExpression.EVERY_MINUTE)
   async handleCron(): Promise<void> {

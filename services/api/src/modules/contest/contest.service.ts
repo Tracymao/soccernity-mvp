@@ -39,6 +39,7 @@ export const CONTEST_NOT_ACCEPTING_ENTRIES_CODE = 'contest_not_accepting_entries
 export const CONTEST_ENTRIES_CLOSED_CODE = 'contest_entries_closed';
 export const CONTEST_FINAL_UPLOAD_CLOSED_CODE = 'contest_final_upload_closed';
 export const CONTEST_NOT_FINALIST_CODE = 'contest_not_finalist';
+export const CONTEST_POST_IN_COMPETITION_CODE = 'contest_post_in_competition';
 
 const conflict = (code: string, message: string) =>
   new ConflictException({ statusCode: 409, error: 'Conflict', code, message });
@@ -295,6 +296,12 @@ export class ContestService {
         const fresh = await tx.contestRound.findUniqueOrThrow({ where: { id: round.id }, select: { status: true } });
         if (fresh.status !== 'open') {
           throw conflict(CONTEST_ENTRIES_CLOSED_CODE, 'No contest round is currently open for entries');
+        }
+        // R120: a post is in the Contest or in a Competition, never both. The row lock is the one
+        // POST /competitions/:id/entries takes, so two requests for one post serialise.
+        await tx.$queryRaw`SELECT 1 FROM "Post" WHERE "id" = ${postId} FOR NO KEY UPDATE`;
+        if (await tx.competitionEntry.findUnique({ where: { postId }, select: { id: true } })) {
+          throw conflict(CONTEST_POST_IN_COMPETITION_CODE, 'A competition entry cannot be entered in the Contest.');
         }
         return tx.contestEntry.create({
           data: {

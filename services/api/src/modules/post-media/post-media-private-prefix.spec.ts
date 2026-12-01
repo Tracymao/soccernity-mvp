@@ -34,6 +34,7 @@ function build(env: Record<string, string> = {}) {
       deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     contestEntry: { findUnique: jest.fn().mockResolvedValue(null) },
+    competitionEntry: { findUnique: jest.fn().mockResolvedValue(null) },
     // B-283: the protection rule reads active admin holds and the reports on a post, and writes deferrals.
     suspectedIllegalMedia: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn().mockResolvedValue(null) },
     accountHold: { findMany: jest.fn().mockResolvedValue([]) },

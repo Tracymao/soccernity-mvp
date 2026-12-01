@@ -63,18 +63,20 @@ export interface Placeable {
   /** Commentary: when the entry reached its vote count. null for every other mechanism. */
   reachedAt: Date | null;
   submittedAt: Date;
+  /** Prediction: how many picks the entry has saved. null for a Commentary entry. */
+  picks: number | null;
 }
 
 /**
  * The places, best first. Score descending, then whoever reached that count first (nulls last), then the
- * earlier submission, then the entry id. A player places once: only their best entry takes a rank, and the
+ * earlier submission, then the entry id. A Prediction entry with no saved pick does not place. A player places once: only their best entry takes a rank, and the
  * next rank goes to the next player. An entry with no score, or below `minimumScore`, does not place.
  * `entries` must already exclude removed entries and ineligible authors.
  */
 export function placeEntries(entries: readonly Placeable[], minimumScore = 0): { entryId: string; userId: string; rank: number }[] {
   const reached = (d: Date | null) => d?.getTime() ?? Number.MAX_SAFE_INTEGER;
   const sorted = entries
-    .filter((e): e is Placeable & { score: number } => e.score !== null && e.score >= minimumScore)
+    .filter((e): e is Placeable & { score: number } => e.picks !== 0 && e.score !== null && e.score >= minimumScore)
     .sort(
       (a, b) =>
         b.score - a.score ||

@@ -26,6 +26,7 @@ function setup(overrides: Record<string, unknown> = {}, fixtureCount = 3) {
     $queryRaw: jest.fn().mockResolvedValue([]),
     competition: { findUnique: jest.fn(() => Promise.resolve(row)), update },
     competitionFixture: { count: jest.fn().mockResolvedValue(fixtureCount) },
+    notification: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
   };
   const prisma = { $transaction: (work: (t: typeof tx) => unknown) => work(tx) };
   const service = new CompetitionLifecycleService(prisma as unknown as PrismaService, { now: () => NOW });
@@ -205,5 +206,23 @@ describe('CompetitionLifecycleService.extendClosingDate', () => {
       votingClosesAt: at('2026-12-26T00:00:00Z'),
     });
     expect(t.get().closesAt).toEqual(at('2026-12-23T00:00:00Z'));
+  });
+});
+
+// R120: a cancelled competition is a 404 for players, so its "is open" notices are marked read.
+describe('cancel and the "is open" notice', () => {
+  it('marks only that competition’s unread opens notices read', async () => {
+    const t = setup({ status: 'open' });
+    await t.service.cancel('c1');
+    expect(t.tx.notification.updateMany).toHaveBeenCalledWith({
+      where: { type: 'competition_opens', payloadRefId: 'c1', read: false },
+      data: { read: true },
+    });
+  });
+
+  it('touches nothing when it was already cancelled', async () => {
+    const t = setup({ status: 'cancelled' });
+    await t.service.cancel('c1');
+    expect(t.tx.notification.updateMany).not.toHaveBeenCalled();
   });
 });
