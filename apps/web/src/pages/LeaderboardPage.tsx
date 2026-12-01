@@ -14,15 +14,12 @@
 //     endpoint returns { userId, publicName, points, rank } per row for
 //     ONE ISO week (defaults to the current week), keyset-paginated, so the
 //     board shows the current week only and pages with "Load more". It
-//     supports a club board for the caller's OWN represented club only
-//     (`?clubId=`, Decision Log #128), which the "By club" scope uses
-//     (disabled until the caller has a represented club). B-053 (Decision
-//     Log #472): `?period=all-time` is the All-time board, and every row
-//     carries `club` (null for a minor, and for a person with no club) and
-//     `rankChange7d` (rank now minus rank seven days ago: NEGATIVE = moved
-//     UP, null = not on the board then). The Club and 7-day change columns
-//     are drawn on desktop (Figma 5171:6633); on mobile (5540:7264) the club
-//     sits under the name and the change under the points.
+//     takes `?clubId=` (the people who support that club, any club) and `?region=` (a continent); both keep
+//     the ranks of the unfiltered board (Decision Log #662). B-053 (Decision Log #472): `?period=all-time`
+//     is the All-time board, and every row carries `club` (the club the person supports, null when none)
+//     and `rankChange7d` (rank now minus rank seven days ago: NEGATIVE = moved UP, null = not on the board
+//     then). The Club and 7-day change columns are drawn on desktop (Figma 5171:6633); on mobile
+//     (5540:7264) the club sits under the name and the change under the points.
 //   - COMPETITION board: still illustrative -- the Competition data model
 //     (Prediction / Commentary) does not exist (Decision Log #72/#73). See
 //     ./leaderboard/leaderboardData.ts.
@@ -34,22 +31,15 @@
 //     states. `?tab=contest` deep-links this tab (used by the Contest page's
 //     connector and the contest notifications).
 //
-// The CLUB filter's options are the caller's real joined clubs (Decision
-// Log #128 ties "By club" to clubMemberships; GET /clubs, Decision Log
-// #154, is the source). Its initial selection is the caller's real
-// represented club from GET /users/:id (Decision Log #74, PATCH
-// /users/:id/represented-club). The Overall board's "By club" scope requests
-// GET /leaderboard?clubId= for that represented club only (Decision Log
-// #128). A dropdown pick on the Contest or Competition tab is kept in its own
-// state (tabClubId): it neither writes the represented club (the Settings
-// selector owns that write) nor changes which club the Overall board requests.
-// On those two tabs (Decision Log #660) "By club" filters by that pick:
-// Contest sends it as GET /contest/current?clubId=, Competition passes it to
-// getCompetitionRows. Picking a club in the dropdown selects "By club"; at
-// Global the dropdown reads "All clubs".
-import { useCallback, useEffect, useMemo, useState } from "react";
+// FILTERS (Decision Log #662), each kept per tab:
+//   - SCOPE, all three tabs: Global / By region (one of six continents).
+//   - CLUB, Overall and Competition only: a type-ahead over every club (./leaderboard/ClubSearch.tsx).
+//     Nothing chosen reads "All clubs". Combines with the region.
+//   - TIME PERIOD, Overall only.
+// Competition passes the same clubId / region to getCompetitionRows that the other boards send to the API.
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { listClubs, ClubsApiError, type ClubSummary } from "../api/clubs";
+import { CONTINENTS, type Continent } from "@soccernity/shared";
 import { getUser } from "../api/users";
 import { getCurrentContest, type CurrentContestResponse } from "../api/contest";
 import { getLeaderboard, type LeaderboardEntryView } from "../api/leaderboard";
@@ -57,6 +47,7 @@ import { formatPoints } from "../lib/points";
 import { useIsMobile } from "../layout/useIsMobile";
 import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
 import ContestBoard from "./leaderboard/ContestBoard";
+import ClubSearch, { type ClubOption } from "./leaderboard/ClubSearch";
 import { describeRankChange } from "./leaderboard/rankChange";
 import { getCompetitionRows, initialsFor, type CompetitionType } from "./leaderboard/leaderboardData";
 import "./leaderboard/LeaderboardPage.css";
@@ -64,7 +55,7 @@ import { SkeletonList } from "../components/loading/Skeleton";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
 type BoardTab = "overall" | "contest" | "competition";
-type Scope = "global" | "club";
+type Scope = "global" | "region";
 type TimePeriod = "weekly" | "all-time";
 
 // The 7-day change cell: an arrow and a number for places gained or lost, a dash for the same rank or no
@@ -83,6 +74,13 @@ function RankChange({ value }: { value: number | null | undefined }) {
   );
 }
 
+// The line for a filtered list with nothing in it, or null when no filter is on.
+function filteredEmptyCopy(hasClub: boolean, hasRegion: boolean, club: string, region: string): string | null {
+  if (hasClub && hasRegion) return "Nobody matches these filters yet.";
+  if (hasClub) return club;
+  return hasRegion ? region : null;
+}
+
 function medalClass(rank: number): string | null {
   if (rank === 1) return "lb-medal lb-medal--1";
   if (rank === 2) return "lb-medal lb-medal--2";
@@ -96,20 +94,27 @@ export default function LeaderboardPage() {
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [tab, setTab] = useState<BoardTab>(searchParams.get("tab") === "contest" ? "contest" : "overall");
-  const [scope, setScope] = useState<Scope>("global");
+  // Kept per tab, so one tab's choice never changes another's.
+  const [scopes, setScopes] = useState<Record<BoardTab, Scope>>({
+    overall: "global",
+    contest: "global",
+    competition: "global",
+  });
+  const [regions, setRegions] = useState<Record<BoardTab, Continent | "">>({
+    overall: "",
+    contest: "",
+    competition: "",
+  });
+  const [clubs, setClubs] = useState<{ overall: ClubOption | null; competition: ClubOption | null }>({
+    overall: null,
+    competition: null,
+  });
   const [timePeriod, setTimePeriod] = useState<TimePeriod>("weekly");
   const isMobile = useIsMobile();
   const [competitionType, setCompetitionType] = useState<CompetitionType>("prediction");
 
-  // Real data: the caller's own club memberships, via the already-live
-  // GET /clubs (Decision Log #154's per-caller `joined` field). Used only
-  // to populate the CLUB filter -- see this file's header comment.
-  const [myClubs, setMyClubs] = useState<ClubSummary[]>([]);
-  const [representedClubId, setRepresentedClubId] = useState<string | null>(null);
-  const [representedClub, setRepresentedClub] = useState<{ id: string; name: string } | null>(null);
-  // The CLUB dropdown's pick on the Contest and Competition tabs. Starts as the represented club.
-  const [tabClubId, setTabClubId] = useState<string | null>(null);
-  const [clubsError, setClubsError] = useState(false);
+  // The club the viewer supports, offered first in the CLUB search. It filters nothing until chosen.
+  const [representedClub, setRepresentedClub] = useState<ClubOption | null>(null);
 
   // Real data: the Contest tab is wired to GET /contest/current
   // (sprint-2/contest-data-model-backend). Its derived phase and real
@@ -140,24 +145,12 @@ export default function LeaderboardPage() {
       return;
     }
     setLoadState("loading");
-    try {
-      const page = await listClubs(token);
-      setMyClubs(page.items.filter((c) => c.joined));
-    } catch (err) {
-      // A failed clubs fetch shouldn't block the whole board -- Global
-      // scope and the tables still render; only the "By club" option
-      // becomes unavailable.
-      setClubsError(err instanceof ClubsApiError);
-    }
     if (myUserId) {
       try {
         const profile = await getUser(token, myUserId);
-        setRepresentedClubId(profile.representedClub?.id ?? null);
         setRepresentedClub(profile.representedClub ?? null);
-        setTabClubId(profile.representedClub?.id ?? null);
       } catch {
-        // Leaves the CLUB filter with no represented club selected; the
-        // board itself is unaffected.
+        // The CLUB search just has no "Your club" group; the board itself is unaffected.
       }
     }
     try {
@@ -168,26 +161,30 @@ export default function LeaderboardPage() {
     setLoadState("loaded");
   }, [token, myUserId]);
 
-  // Decision Log #128 -- "By club" on the Overall board is the viewer's OWN
-  // represented club. Scope "club" with no represented club is shown as an
-  // explicit note (clubScopeUnavailable), never as a silent global fallback.
-  const clubScopeActive = scope === "club";
-  const clubScopeUnavailable = clubScopeActive && representedClubId === null;
-  const boardClubId = clubScopeActive ? representedClubId : null;
+  // The region a tab is filtered by: only with "By region" on and one of the six chosen.
+  const regionFor = (t: BoardTab): Continent | undefined =>
+    scopes[t] === "region" ? regions[t] || undefined : undefined;
+  const overallClubId = clubs.overall?.id;
+  const overallRegion = regionFor("overall");
   // Weekly = the server's default (the current ISO week), so no `period` is sent for it.
   const boardPeriod = timePeriod === "all-time" ? "all-time" : undefined;
+  // Which board the rows belong to, so a late "Load more" for other filters is dropped.
+  const boardKey = `${overallClubId ?? ""}|${overallRegion ?? ""}|${boardPeriod ?? ""}`;
+  const boardKeyRef = useRef(boardKey);
+  boardKeyRef.current = boardKey;
 
   useEffect(() => {
-    if (!token || clubScopeUnavailable) return;
+    if (!token) return;
     let cancelled = false;
     setOverallLoaded(false);
-    getLeaderboard(token, { clubId: boardClubId ?? undefined, period: boardPeriod })
+    setOverallError(false);
+    setLoadMoreError(false);
+    setLoadingMore(false);
+    getLeaderboard(token, { clubId: overallClubId, region: overallRegion, period: boardPeriod })
       .then((page) => {
         if (cancelled) return;
         setOverallRows(page.items);
         setOverallCursor(page.nextCursor);
-        setOverallError(false);
-        setLoadMoreError(false);
         setOverallLoaded(true);
       })
       .catch(() => {
@@ -196,24 +193,27 @@ export default function LeaderboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [token, boardClubId, boardPeriod, clubScopeUnavailable]);
+  }, [token, overallClubId, overallRegion, boardPeriod]);
 
   async function loadMoreOverall() {
     if (!token || !overallCursor || loadingMore) return;
     setLoadingMore(true);
     setLoadMoreError(false);
+    const requested = boardKey;
     try {
       const page = await getLeaderboard(token, {
         cursor: overallCursor,
-        clubId: boardClubId ?? undefined,
+        clubId: overallClubId,
+        region: overallRegion,
         period: boardPeriod,
       });
+      if (boardKeyRef.current !== requested) return;
       setOverallRows((prev) => [...prev, ...page.items]);
       setOverallCursor(page.nextCursor);
     } catch {
-      setLoadMoreError(true);
+      if (boardKeyRef.current === requested) setLoadMoreError(true);
     } finally {
-      setLoadingMore(false);
+      if (boardKeyRef.current === requested) setLoadingMore(false);
     }
   }
 
@@ -221,29 +221,28 @@ export default function LeaderboardPage() {
     load();
   }, [load]);
 
-  // The club the Contest and Competition tabs are filtered by, or null for Global (or nothing picked yet).
-  const tabClubFilterId = scope === "club" ? tabClubId : null;
-  const contestClubId = tab === "contest" ? tabClubFilterId : null;
-  // The filtered contest, tagged with its club so an earlier club's answer is never shown for a new pick.
-  const [clubContest, setClubContest] = useState<{ clubId: string; data: CurrentContestResponse | null } | null>(
-    null,
-  );
+  const contestRegion = tab === "contest" ? regionFor("contest") : undefined;
+  // The filtered contest, tagged with its region so an earlier answer is never shown for a new pick.
+  const [regionContest, setRegionContest] = useState<{
+    region: Continent;
+    data: CurrentContestResponse | null;
+  } | null>(null);
 
   useEffect(() => {
-    if (!token || !contestClubId) return;
+    if (!token || !contestRegion) return;
     let cancelled = false;
-    setClubContest(null);
-    getCurrentContest(token, { clubId: contestClubId })
+    setRegionContest(null);
+    getCurrentContest(token, { region: contestRegion })
       .then((data) => {
-        if (!cancelled) setClubContest({ clubId: contestClubId, data });
+        if (!cancelled) setRegionContest({ region: contestRegion, data });
       })
       .catch(() => {
-        if (!cancelled) setClubContest({ clubId: contestClubId, data: null });
+        if (!cancelled) setRegionContest({ region: contestRegion, data: null });
       });
     return () => {
       cancelled = true;
     };
-  }, [token, contestClubId]);
+  }, [token, contestRegion]);
 
   if (loadState === "no-session") {
     return (
@@ -253,28 +252,35 @@ export default function LeaderboardPage() {
     );
   }
 
-  if (loadState === "loading") {
+  if (loadState === "loading" || !token) {
     return (
       <SkeletonList shape="rows" label="Loading the leaderboard…" />
     );
   }
 
-  // Club scope on the Overall board is for the viewer's own represented club only (Decision Log #128).
-  // The time period (Weekly / All-time) applies to the Overall board since B-053.
   const overall = tab === "overall";
-  const scopeValue: Scope = scope;
-  const periodValue: TimePeriod = timePeriod;
-  const filtersAreDefault = scope === "global" && timePeriod === "weekly";
+  const scope = scopes[tab];
+  const filtersAreDefault = !overallClubId && !overallRegion && timePeriod === "weekly";
   function resetFilters() {
-    setScope("global");
+    setScopes((prev) => ({ ...prev, overall: "global" }));
+    setRegions((prev) => ({ ...prev, overall: "" }));
+    setClubs((prev) => ({ ...prev, overall: null }));
     setTimePeriod("weekly");
   }
+  const overallEmptyCopy = filteredEmptyCopy(
+    Boolean(overallClubId),
+    Boolean(overallRegion),
+    "No one on this board supports this club yet.",
+    "No one on this board from this region yet.",
+  );
 
-  // The represented club is always offered, even if it is not on the first page of GET /clubs.
-  const clubOptions =
-    representedClub && !myClubs.some((c) => c.id === representedClub.id) ? [representedClub, ...myClubs] : myClubs;
-  const competitionRows = getCompetitionRows(competitionType, { clubId: tabClubFilterId ?? undefined }, clubOptions);
-  const clubContestReady = clubContest !== null && clubContest.clubId === contestClubId;
+  const competitionRegion = regionFor("competition");
+  const competitionRows = getCompetitionRows(
+    competitionType,
+    { clubId: clubs.competition?.id, region: competitionRegion },
+    clubs.competition?.name,
+  );
+  const regionContestReady = regionContest !== null && regionContest.region === contestRegion;
 
   return (
     <div className="lb-page">
@@ -316,58 +322,45 @@ export default function LeaderboardPage() {
         <div className="lb-filter">
           <span className="lb-filter__label">SCOPE</span>
           <div className="lb-segmented" role="radiogroup" aria-label="Scope">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={scopeValue === "global"}
-              className={scopeValue === "global" ? "lb-segment lb-segment--active" : "lb-segment"}
-              onClick={() => setScope("global")}
-            >
-              Global
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={scopeValue === "club"}
-              disabled={overall && representedClubId === null}
-              title={
-                overall && representedClubId === null
-                  ? "Choose a club to represent in Settings to see the club board"
-                  : undefined
-              }
-              className={scopeValue === "club" ? "lb-segment lb-segment--active" : "lb-segment"}
-              onClick={() => setScope("club")}
-            >
-              By club
-            </button>
+            {(["global", "region"] as Scope[]).map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="radio"
+                aria-checked={scope === s}
+                className={scope === s ? "lb-segment lb-segment--active" : "lb-segment"}
+                onClick={() => setScopes((prev) => ({ ...prev, [tab]: s }))}
+              >
+                {s === "global" ? "Global" : "By region"}
+              </button>
+            ))}
           </div>
+          {scope === "region" && (
+            <select
+              className="lb-dropdown"
+              aria-label="Region"
+              value={regions[tab]}
+              onChange={(e) => setRegions((prev) => ({ ...prev, [tab]: e.target.value as Continent | "" }))}
+            >
+              <option value="">All regions</option>
+              {CONTINENTS.map((continent) => (
+                <option key={continent} value={continent}>
+                  {continent}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
-        <div className="lb-filter">
-          <span className="lb-filter__label">CLUB</span>
-          <select
-            className="lb-dropdown"
-            aria-label="Club"
-            disabled={overall || clubOptions.length === 0}
-            value={(overall ? representedClubId : tabClubFilterId) ?? ""}
-            onChange={(e) => {
-              setTabClubId(e.target.value || null);
-              if (e.target.value) setScope("club");
-            }}
-          >
-            {clubOptions.length === 0 && <option value="">No clubs joined yet</option>}
-            {/* Off Overall, nothing is filtered at Global, so the dropdown does not name a club (Figma, #660). */}
-            {clubOptions.length > 0 && !overall && scope === "global" && <option value="">All clubs</option>}
-            {clubOptions.length > 0 && representedClubId === null && (overall || scope === "club") && (
-              <option value="">No represented club</option>
-            )}
-            {clubOptions.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        {tab !== "contest" && (
+          <ClubSearch
+            key={tab}
+            token={token}
+            value={clubs[tab]}
+            yourClub={representedClub}
+            onChange={(club) => setClubs((prev) => ({ ...prev, [tab]: club }))}
+          />
+        )}
 
         {tab === "competition" && (
           <div className="lb-filter">
@@ -384,84 +377,75 @@ export default function LeaderboardPage() {
           </div>
         )}
 
-        <div className="lb-filter">
-          <span className="lb-filter__label">TIME PERIOD</span>
-          <div className="lb-segmented" role="radiogroup" aria-label="Time period">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={periodValue === "weekly"}
-              className={periodValue === "weekly" ? "lb-segment lb-segment--active" : "lb-segment"}
-              onClick={() => setTimePeriod("weekly")}
-            >
-              Weekly
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={periodValue === "all-time"}
-              className={periodValue === "all-time" ? "lb-segment lb-segment--active" : "lb-segment"}
-              onClick={() => setTimePeriod("all-time")}
-            >
-              All-time
-            </button>
+        {overall && (
+          <div className="lb-filter">
+            <span className="lb-filter__label">TIME PERIOD</span>
+            <div className="lb-segmented" role="radiogroup" aria-label="Time period">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={timePeriod === "weekly"}
+                className={timePeriod === "weekly" ? "lb-segment lb-segment--active" : "lb-segment"}
+                onClick={() => setTimePeriod("weekly")}
+              >
+                Weekly
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={timePeriod === "all-time"}
+                className={timePeriod === "all-time" ? "lb-segment lb-segment--active" : "lb-segment"}
+                onClick={() => setTimePeriod("all-time")}
+              >
+                All-time
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
-      {overall && representedClubId === null && (
-        <p className="lb-status lb-status--inline" role="status">
-          You don&rsquo;t represent a club yet, so the club board isn&rsquo;t available.{" "}
-          <Link to="/settings/account/club-representation">Choose a club to represent</Link>
-        </p>
-      )}
-
-      {!overall && scope === "club" && clubOptions.length === 0 && (
-        <p className="lb-status lb-status--inline" role="status">
-          {clubsError
-            ? "Couldn't load your clubs. Showing Global instead."
-            : "You haven't joined a club yet, so club scope has nothing to show. "}
-          <Link to="/clubs">Browse clubs</Link>
-        </p>
-      )}
-
       {tab === "contest" &&
-        (!contestClubId ? (
+        (!contestRegion ? (
           <ContestBoard contest={contest} contestError={contestError} />
-        ) : clubContestReady ? (
-          <ContestBoard contest={clubContest.data} contestError={clubContest.data === null} clubFiltered />
+        ) : regionContestReady ? (
+          <ContestBoard contest={regionContest.data} contestError={regionContest.data === null} regionFiltered />
         ) : (
           <SkeletonList shape="rows" label="Loading the contest…" />
         ))}
 
       {tab === "overall" &&
-        !clubScopeUnavailable &&
         (overallError ? (
           <p className="lb-status lb-status--inline" role="alert">
             Couldn&rsquo;t load the leaderboard right now. Please try again later.
           </p>
+        ) : !overallLoaded ? (
+          <SkeletonList shape="rows" label="Loading the leaderboard…" />
         ) : overallRows.length === 0 ? (
-          overallLoaded && (
-            // Figma 5542:7344 / 5542:7695 (Empty State Card). The frame's copy says "in this club" because it
-            // is drawn for By club; the board-wide wording is used when the scope is Global. "Reset filters" is
-            // shown only when a filter differs from the default (Global, Weekly), since otherwise it would do
-            // nothing.
-            <div className="lb-empty-card">
-              <span className="lb-empty-card__icon" aria-hidden="true">
-                —
-              </span>
-              <p className="lb-empty-card__title">No ranked players here yet</p>
-              <p className="lb-empty-card__body">
-                {scope === "club" ? "Nobody in this club" : "Nobody"} has earned points for the selected time
-                period yet. Points update every 15 minutes. Check back, or widen the filters.
+          // Figma 5542:7344 / 5542:7695 (Empty State Card). "Reset filters" is shown only when a filter differs
+          // from the default (all clubs, no region, Weekly), since otherwise it would do nothing.
+          <div className="lb-empty-card">
+            <span className="lb-empty-card__icon" aria-hidden="true">
+              —
+            </span>
+            {overallEmptyCopy ? (
+              <p className="lb-empty-card__title" role="status">
+                {overallEmptyCopy}
               </p>
-              {!filtersAreDefault && (
-                <button type="button" className="lb-empty-card__reset" onClick={resetFilters}>
-                  Reset filters
-                </button>
-              )}
-            </div>
-          )
+            ) : (
+              <>
+                <p className="lb-empty-card__title">No ranked players here yet</p>
+                <p className="lb-empty-card__body">
+                  Nobody has earned points for the selected time period yet. Points update every 15 minutes. Check
+                  back, or widen the filters.
+                </p>
+              </>
+            )}
+            {!filtersAreDefault && (
+              <button type="button" className="lb-empty-card__reset" onClick={resetFilters}>
+                Reset filters
+              </button>
+            )}
+          </div>
         ) : (
           <table className={isMobile ? "lb-table lb-table--overall lb-table--compact" : "lb-table lb-table--overall"}>
             <thead>
@@ -476,8 +460,7 @@ export default function LeaderboardPage() {
             <tbody>
               {overallRows.map((row) => {
                 const isYou = row.userId === myUserId;
-                // A minor's club arrives as null, like a person with no club: both show a plain dash, never a
-                // marker that would hint a club is being withheld.
+                // The club the person supports; a plain dash when they support none.
                 const clubName = row.club?.name ?? null;
                 return (
                   <tr key={row.userId} className={isYou ? "lb-row lb-row--you" : "lb-row"}>
@@ -521,7 +504,7 @@ export default function LeaderboardPage() {
           </table>
         ))}
 
-      {tab === "overall" && !clubScopeUnavailable && !overallError && overallRows.length > 0 && (
+      {tab === "overall" && !overallError && overallLoaded && overallRows.length > 0 && (
         <p className="lb-note" data-testid="rounded-points-note">
           Points are shown rounded to the nearest whole number. Ranking uses the exact total, so players who show
           the same points can hold different ranks.
@@ -530,7 +513,12 @@ export default function LeaderboardPage() {
 
       {tab === "competition" && competitionRows.length === 0 && (
         <p className="lb-status lb-status--inline" role="status">
-          No entries from this club yet.
+          {filteredEmptyCopy(
+            Boolean(clubs.competition),
+            Boolean(competitionRegion),
+            "No entries from this club yet.",
+            "No entries from this region yet.",
+          )}
         </p>
       )}
 
@@ -584,7 +572,7 @@ export default function LeaderboardPage() {
         </p>
       )}
 
-      {tab === "overall" && !clubScopeUnavailable && !overallError && overallCursor && (
+      {tab === "overall" && !overallError && overallLoaded && overallCursor && (
         <button type="button" className="lb-load-more" onClick={loadMoreOverall} disabled={loadingMore}>
           {loadingMore ? "Loading…" : "Load more"}
         </button>

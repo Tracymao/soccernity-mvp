@@ -3,12 +3,14 @@
 //
 // JwtAuthGuard-only (login required, Decision Log #129). Reads the
 // materialized LeaderboardEntry table; `period` is an ISO-8601 week
-// ("YYYY-Www") and defaults server-side to the current week. `clubId` (Decision
-// Log #128) selects the club board for the caller's OWN represented club; any
-// other club is a 403 server-side. `period: "all-time"` (B-053, Decision Log #472) is the one non-weekly
+// ("YYYY-Www") and defaults server-side to the current week. `clubId` keeps only the people who support that
+// club (any club) and `region` only those on that continent; both keep the ranks of the unfiltered board
+// (Decision Log #662). `period: "all-time"` (B-053, Decision Log #472) is the one non-weekly
 // value. Each row also carries `club` and `rankChange7d`.
 //
 // Shapes mirror services/api/src/modules/leaderboard/leaderboard.types.ts.
+import type { Continent } from "@soccernity/shared";
+
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://localhost:3000";
 
 export interface LeaderboardClubView {
@@ -21,7 +23,7 @@ export interface LeaderboardEntryView {
   publicName: string;
   points: number;
   rank: number;
-  // null for a minor on every board, and for a person with no represented club.
+  // The club the person supports, whatever their age; null when they support none.
   club?: LeaderboardClubView | null;
   // Rank now minus rank seven days earlier: NEGATIVE means the person moved UP. null = not on the board
   // seven days ago (never 0 for "new"). Optional here only so a response from an older server still types.
@@ -45,11 +47,12 @@ export class LeaderboardApiError extends Error {
 
 export async function getLeaderboard(
   accessToken: string,
-  options: { period?: string; clubId?: string; cursor?: string; limit?: number } = {},
+  options: { period?: string; clubId?: string; region?: Continent; cursor?: string; limit?: number } = {},
 ): Promise<LeaderboardPage> {
   const url = new URL(`${API_BASE_URL}/leaderboard`);
   if (options.period) url.searchParams.set("period", options.period);
   if (options.clubId) url.searchParams.set("clubId", options.clubId);
+  if (options.region) url.searchParams.set("region", options.region);
   if (options.cursor) url.searchParams.set("cursor", options.cursor);
   if (options.limit) url.searchParams.set("limit", String(options.limit));
 

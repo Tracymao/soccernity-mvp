@@ -226,7 +226,7 @@ describe('Competition scoring, points and results (e2e)', () => {
     expect(detail.results.mine).toMatchObject({ entryId: annBest, rank: 1, score: 6, accuracy: 100, medal: 'gold' });
     expect(detail.results.items).toHaveLength(4);
 
-    // The Competition tab, and its club filter (Decision Log #660).
+    // The Competition tab, and its club filter (Decision Log #662).
     expect((await ben.get('/leaderboard/competitions').expect(200)).body.items).toEqual([
       expect.objectContaining({ id, name: 'Weekend', metric: 'accuracy' }),
     ]);
@@ -236,12 +236,12 @@ describe('Competition scoring, points and results (e2e)', () => {
     const clubBoard = (await ann.get(`/leaderboard/competition-results?clubId=${club.id}`).expect(200)).body;
     expect(clubBoard.items.map((r: Record<string, unknown>) => [r.userId, r.rank, r.overallRank])).toEqual([
       [ann.id, 1, 1],
-      [cam.id, 2, 3],
+      [cam.id, 3, 3],
     ]);
     const secondPage = (await ann.get(`/leaderboard/competition-results?clubId=${club.id}&limit=1&cursor=1`).expect(200)).body;
-    expect(secondPage.items).toEqual([expect.objectContaining({ userId: cam.id, rank: 2 })]);
-    // A club the caller has not joined matches nobody.
-    expect((await ben.get(`/leaderboard/competition-results?clubId=${club.id}`).expect(200)).body.items).toEqual([]);
+    expect(secondPage.items).toEqual([expect.objectContaining({ userId: cam.id, rank: 3 })]);
+    // Any club, joined or not.
+    expect((await ben.get(`/leaderboard/competition-results?clubId=${club.id}`).expect(200)).body.items).toHaveLength(2);
 
     // competition_result flows into the weekly, all-time and club boards like Contest points.
     const week = getCurrentIsoWeekPeriod(clockNow);

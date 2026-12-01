@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { notBlockedWith } from '../block/block.util';
+import { findClubIdsByName } from './club-name-search';
 import { decodeClubCursor, encodeClubCursor } from './cursor.util';
 import {
   CLUB_MEMBERS_DEFAULT_PAGE_SIZE,
@@ -153,6 +154,8 @@ export class ClubsService {
     const filters: Prisma.ClubPageWhereInput[] = [];
     if (query.league) filters.push({ league: query.league });
     if (query.country) filters.push({ country: query.country });
+    // The search only narrows the set; order and keyset paging stay those of the plain list.
+    if (query.q?.trim()) filters.push({ id: { in: await findClubIdsByName(this.prisma, query.q) } });
     if (query.cursor) filters.push(this.buildCursorFilter(query.cursor));
 
     const where: Prisma.ClubPageWhereInput = filters.length > 0 ? { AND: filters } : {};

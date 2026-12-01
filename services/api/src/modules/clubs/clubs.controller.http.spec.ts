@@ -94,6 +94,14 @@ describe('ClubsController (HTTP layer)', () => {
       );
     });
 
+    it('trims q, and rejects one longer than 50 characters with 400', async () => {
+      clubsService.listClubs.mockResolvedValue({ items: [], nextCursor: null });
+      await request(app.getHttpServer()).get('/clubs').query({ q: '  arse  ' }).expect(200);
+      expect(clubsService.listClubs.mock.calls[0][0]).toEqual({ q: 'arse' });
+      await request(app.getHttpServer()).get('/clubs').query({ q: 'a'.repeat(51) }).expect(400);
+      expect(clubsService.listClubs).toHaveBeenCalledTimes(1);
+    });
+
     it('rejects a limit above the max page size with 400', async () => {
       await request(app.getHttpServer()).get('/clubs?limit=999').expect(400);
       expect(clubsService.listClubs).not.toHaveBeenCalled();

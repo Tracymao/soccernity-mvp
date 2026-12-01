@@ -257,11 +257,11 @@ describe('ContestController (HTTP layer)', () => {
     });
   });
 
-  it('passes ?clubId= to the current contest read and rejects a non-UUID (Decision Log #660)', async () => {
+  it('passes ?region= to the current contest read; an unknown region or the old clubId is a 400', async () => {
     contestService.getCurrentContest.mockReset().mockResolvedValue({});
-    const clubId = '22222222-2222-4222-8222-222222222222';
-    await request(app.getHttpServer()).get(`/contest/current?clubId=${clubId}`).expect(200);
-    expect(contestService.getCurrentContest).toHaveBeenCalledWith(CALLER.sub, undefined, clubId);
-    await request(app.getHttpServer()).get('/contest/current?clubId=nope').expect(400);
+    await request(app.getHttpServer()).get('/contest/current?region=Europe').expect(200);
+    expect(contestService.getCurrentContest).toHaveBeenCalledWith(CALLER.sub, undefined, 'Europe');
+    await request(app.getHttpServer()).get('/contest/current?region=Narnia').expect(400);
+    await request(app.getHttpServer()).get('/contest/current?clubId=22222222-2222-4222-8222-222222222222').expect(400);
   });
 });
