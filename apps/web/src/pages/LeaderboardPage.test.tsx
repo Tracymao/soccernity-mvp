@@ -1,8 +1,7 @@
 // Follows ClubsPage.test.tsx / CommunityPage.test.tsx's pattern -- plain
 // DOM assertions, mocks src/api/clubs.ts rather than hitting the network,
-// session seeded directly into the in-memory session store. The Overall board is real
-// (api/leaderboard.ts, mocked here); the Competition board is still local
-// illustrative content (leaderboardData.ts).
+// session seeded directly into the in-memory session store. The boards' APIs are mocked here; the
+// Competition tab's own states are in leaderboard/CompetitionBoard.test.tsx.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
@@ -22,6 +21,14 @@ vi.mock("../api/leaderboard", async () => {
   return {
     ...actual,
     getLeaderboard: vi.fn(),
+  };
+});
+
+vi.mock("../api/competitions", async () => {
+  const actual = await vi.importActual<typeof import("../api/competitions")>("../api/competitions");
+  return {
+    ...actual,
+    listLeaderboardCompetitions: vi.fn(async () => ({ items: [], nextCursor: null })),
   };
 });
 
@@ -309,25 +316,6 @@ describe("LeaderboardPage", () => {
     expect(await screen.findByText(/first weekly round is running now/i)).not.toBeNull();
   });
 
-  it("switches to the Competition tab and toggles between Prediction and Commentary", async () => {
-    seedSession(fakeAccessToken());
-    vi.mocked(listClubs).mockResolvedValueOnce({ items: [], nextCursor: null });
-
-    renderPage();
-    await screen.findByText("Emeka John");
-
-    fireEvent.click(screen.getByRole("tab", { name: "Competition" }));
-
-    expect(await screen.findByText("Abdul Yusuf")).not.toBeNull();
-    expect(screen.getByText("94% accuracy")).not.toBeNull();
-    expect(screen.getByRole("columnheader", { name: "Accuracy" })).not.toBeNull();
-
-    fireEvent.change(screen.getByLabelText(/competition type/i), { target: { value: "commentary" } });
-
-    expect(await screen.findByText("Blessing Ade")).not.toBeNull();
-    expect(screen.getByRole("columnheader", { name: "Votes" })).not.toBeNull();
-  });
-
   it("links to the competitions list from the Competition tab only", async () => {
     seedSession(fakeAccessToken());
     vi.mocked(listClubs).mockResolvedValueOnce({ items: [], nextCursor: null });
@@ -527,32 +515,5 @@ describe("LeaderboardPage scope, region and empty states (Decision Log #662)", (
     chooseRegion("Oceania");
     expect(await screen.findByText("No contest entries from this region yet.")).not.toBeNull();
     expect(getCurrentContest).toHaveBeenLastCalledWith(expect.any(String), { region: "Oceania" });
-  });
-
-  it("filters the Competition sample rows by club and region without renumbering", async () => {
-    const yaba: ClubSummary = { ...NOT_JOINED };
-    clubResults(yaba);
-    await renderSignedIn();
-    openTab("Competition");
-
-    await pickClub(yaba.name);
-    expect(screen.queryByText("Abdul Yusuf")).toBeNull();
-    // Sarah Bello keeps rank 2.
-    expect(within(screen.getByText("Sarah Bello").closest("tr") as HTMLElement).getByText("2")).not.toBeNull();
-
-    chooseRegion("Asia");
-    expect(screen.getByText("Nobody matches these filters yet.")).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Clear club" }));
-    expect(screen.getByText("No entries from this region yet.")).not.toBeNull();
-    expect(screen.getByText(/this table shows sample/i)).not.toBeNull();
-  });
-
-  it("says no entries from this club when only the club filter is empty", async () => {
-    clubResults(IKOYI);
-    await renderSignedIn();
-    openTab("Competition");
-    fireEvent.change(screen.getByLabelText(/competition type/i), { target: { value: "commentary" } });
-    await pickClub(IKOYI.name);
-    expect(screen.getByText("No entries from this club yet.")).not.toBeNull();
   });
 });

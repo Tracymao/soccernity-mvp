@@ -64,7 +64,6 @@ export const COMPETITION_COPY = {
   actionEnter: "Enter",
   actionPredict: "Make your picks",
   actionVote: "Vote",
-  actionResults: "View results",
 
   // Why the action is not available
   reasonNotOpenYet: "This competition hasn’t opened yet.",
@@ -262,3 +261,44 @@ export function myEntriesText(mine: number, max: number | undefined): string {
 export function picksMadeText(made: number, total: number): string {
   return `${made} of ${total} ${total === 1 ? "match" : "matches"} picked`;
 }
+
+// DRAFT COPY (R119c). Published results: the detail page and the Leaderboard's Competition tab.
+export const COMPETITION_RESULTS_COPY = {
+  // Table
+  rank: "Rank",
+  player: "Player",
+  club: "Club",
+  score: "Score",
+  accuracy: "Accuracy",
+  votes: "Votes",
+  you: "You",
+
+  // Detail page
+  title: "Results",
+  podium: "Top three",
+  placed: "You placed",
+  notPlaced: "You entered but didn’t place.",
+  noPlacings: "No placings in this competition.",
+  privatePlacings: "Placings for this competition aren’t public.",
+  points: "points",
+  showMore: "Show more",
+  showMoreError: "Couldn’t load more. Please try again.",
+  loadingMore: "Loading…",
+
+  // Leaderboard tab
+  pickerLabel: "COMPETITION",
+  pickerName: "Competition",
+  loading: "Loading the results…",
+  error: "Couldn’t load competition results. Please try again.",
+  retry: "Retry",
+  nonePublished: {
+    prediction: "No published Prediction competitions yet.",
+    commentary: "No published Commentary competitions yet.",
+  },
+  clubEmpty: "No placings from this club in this competition.",
+  regionUnavailable: "By region isn’t available for competitions yet.",
+  meta: "Competition board, published results",
+} as const;
+
+/** The fixed points for places 1 to 3 (services/api points.constants.ts, COMPETITION_PLACEMENT_POINTS). */
+export const PLACEMENT_POINTS = [500, 300, 150] as const;

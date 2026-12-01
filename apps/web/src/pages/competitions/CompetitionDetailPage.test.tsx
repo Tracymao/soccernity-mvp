@@ -40,17 +40,16 @@ beforeEach(() => {
 
 describe("primaryAction", () => {
   const cannot = (over: Partial<CompetitionDetail>) =>
-    primaryAction(detail({ canEnter: false, cannotEnterReason: "not_eligible", ...over }));
+    primaryAction(detail({ canEnter: false, cannotEnterReason: "not_eligible", ...over }))!;
 
   it.each([
     ["enter", detail()],
     ["predict", detail({ myEntries: [ownEntry()] })],
     ["predict", detail({ status: "closed", canEnter: false, cannotEnterReason: "closed", myEntries: [ownEntry()] })],
     ["vote", detail({ type: "commentary", status: "closed", votingOpen: true, canEnter: false })],
-    ["results", detail({ status: "published", canEnter: false })],
     ["enter", detail({ type: "commentary", myEntries: [ownEntry()] })],
   ])("chooses %s", (kind, c) => {
-    const action = primaryAction(c);
+    const action = primaryAction(c)!;
     expect(action.kind).toBe(kind);
     expect(action.to).toBe(`/competitions/c1/${kind}`);
     expect(action.reason).toBeNull();
@@ -74,6 +73,10 @@ describe("primaryAction", () => {
     expect(cannot({ cannotEnterReason }).reason).toBe(sentence);
   });
 
+  it("has no action once published: the results are on the page", () => {
+    expect(primaryAction(detail({ status: "published", canEnter: false }))).toBeNull();
+  });
+
   it("lets a voter with an incomplete profile vote, but not one with an unverified email", () => {
     const voting = { type: "commentary", status: "closed", votingOpen: true } as const;
     expect(cannot({ ...voting, notEligibleBecause: "profile_incomplete" }).reason).toBeNull();
@@ -91,7 +94,7 @@ describe("primaryAction", () => {
       myEntries: [ownEntry()],
       fixtures,
     });
-    expect(primaryAction(c).kind).toBe("enter");
+    expect(primaryAction(c)!.kind).toBe("enter");
   });
 });
 
@@ -135,9 +138,9 @@ describe("CompetitionDetailPage", () => {
     expect(screen.getByRole("link", { name: label }).getAttribute("href")).toBe(`/competitions/c1/${path}`);
   });
 
-  it("keeps View results disabled until the results screen exists", async () => {
+  it("draws no action button once published", async () => {
     await showing({ status: "published", canEnter: false });
-    expect((screen.getByRole("button", { name: "View results" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: /^(Enter|Vote|View results|Make your picks)$/ })).toBeNull();
   });
 
   it("marks a locked and a voided fixture in words", async () => {
