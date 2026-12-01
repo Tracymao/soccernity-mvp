@@ -225,8 +225,10 @@ export default function PrivacySettingsPage() {
               </span>
               <div className="privacy-row__body">
                 <p className="privacy-row__title">Download my data</p>
+                {/* DRAFT COPY (R121): the competition sentence is for the maintenance session to confirm. */}
                 <p className="privacy-row__desc">
-                  Download a copy of your profile, posts, comments, follows and the messages you sent.
+                  Download a copy of your profile, posts, comments, follows and the messages you sent. It also includes
+                  your competition entries, predictions and results.
                 </p>
               </div>
               <span className="privacy-row__chevron" aria-hidden="true">

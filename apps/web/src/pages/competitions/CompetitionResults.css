@@ -1,0 +1,125 @@
+/* Published results (R119c). No Figma frame: see docs/r119c-report.md. Foundation tokens and --sn-* colours
+ * only; the table and medals are the Leaderboard's (LeaderboardPage.css). Motion is transform and opacity. */
+
+.competition-mine-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--sn-green-tint-12);
+  border: 1px solid var(--sn-brand-green);
+  border-radius: var(--sn-radius-lg);
+}
+
+.competition-mine-result__title {
+  flex: 1;
+  margin: 0;
+  font-family: var(--sn-font-display);
+  font-size: var(--sn-text-lead-size);
+  line-height: var(--sn-text-lead-line);
+  font-weight: 600;
+}
+
+.competition-mine-result__figures {
+  display: flex;
+  gap: 20px;
+  margin: 0;
+}
+
+.competition-mine-result__figures dt {
+  font-size: var(--sn-text-caption-size);
+  line-height: var(--sn-text-caption-line);
+  color: var(--sn-text-secondary);
+}
+
+.competition-mine-result__figures dd {
+  margin: 0;
+  font-size: var(--sn-text-body-lg-size);
+  line-height: var(--sn-text-body-lg-line);
+  font-weight: 600;
+}
+
+.competition-stand {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas: "second first third";
+  align-items: end;
+  gap: 12px;
+}
+
+.competition-stand__place {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 12px;
+  text-align: center;
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
+  box-shadow: var(--sn-elevation-1);
+  animation: competition-rise var(--sn-duration-slow) var(--sn-ease-out) both;
+}
+
+.competition-stand__place--1 {
+  grid-area: first;
+  padding-top: 32px;
+  border-color: var(--sn-brand-green);
+  box-shadow: var(--sn-elevation-2);
+}
+
+.competition-stand__place--2 {
+  grid-area: second;
+  animation-delay: calc(var(--sn-stagger-step) * 2);
+}
+
+.competition-stand__place--3 {
+  grid-area: third;
+  animation-delay: calc(var(--sn-stagger-step) * 4);
+}
+
+.competition-stand__name {
+  max-width: 100%;
+  font-size: var(--sn-text-body-size);
+  line-height: var(--sn-text-body-line);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.competition-stand__points {
+  font-size: var(--sn-text-body-sm-size);
+  line-height: var(--sn-text-body-sm-line);
+  color: var(--sn-text-secondary);
+}
+
+@media (max-width: 480px) {
+  .competition-stand {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: none;
+    gap: 8px;
+  }
+
+  .competition-stand__place,
+  .competition-stand__place--1,
+  .competition-stand__place--2,
+  .competition-stand__place--3 {
+    grid-area: auto;
+    flex-direction: row;
+    padding: 12px 16px;
+    text-align: left;
+  }
+
+  .competition-stand__name {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .competition-stand__place {
+    animation: none;
+  }
+}

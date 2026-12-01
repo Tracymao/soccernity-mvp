@@ -125,12 +125,12 @@ describe("Overall board: 7-day change (sign: negative = moved UP)", () => {
     expect(down.textContent).toBe("▼2");
   });
 
-  it("draws 0 with no arrow for a zero change, and a dash with no arrow for null", async () => {
+  it("draws a dash with no arrow for a zero change and for null", async () => {
     renderPage();
     await screen.findByText("Held Steady");
 
     const zero = within(row("Held Steady")).getByLabelText("Rank unchanged over the last 7 days");
-    expect(zero.textContent).toBe("0");
+    expect(zero.textContent).toBe("—");
     const none = within(row("Newcomer")).getByLabelText("No rank change figure for the last 7 days");
     expect(none.textContent).toBe("—");
     expect(row("Held Steady").textContent).not.toMatch(/[▲▼]/);
@@ -153,8 +153,7 @@ describe("Overall board: Club column", () => {
 
     expect(within(row("Moved Up")).getByText("Ikoyi Rovers FC")).not.toBeNull();
     expect(within(row("Moved Down")).getByText("Surulere United")).not.toBeNull();
-    // A person with no club and a minor (whose club the API withholds) look the same: a dash, with no text
-    // that hints a club exists.
+    // A person who supports no club shows a dash.
     const cells = within(row("Held Steady")).getAllByRole("cell");
     expect(cells[2].textContent).toBe("—");
     expect(row("Held Steady").textContent).not.toMatch(/hidden|private|withheld/i);
@@ -209,7 +208,7 @@ describe("Overall board: All-time", () => {
     expect(screen.getByText(/all-time/i, { selector: ".lb-meta__muted" })).not.toBeNull();
   });
 
-  it("keeps the all-time period when loading more and when switching to the club board", async () => {
+  it("keeps the all-time period when loading more and when filtering by region", async () => {
     vi.mocked(getUser).mockResolvedValue(profile({ id: IKOYI.id, name: IKOYI.name }));
     vi.mocked(getLeaderboard).mockResolvedValue({ items: ROWS, nextCursor: "cur-2" });
     renderPage();
@@ -232,10 +231,11 @@ describe("Overall board: All-time", () => {
       }),
     );
 
-    fireEvent.click(screen.getByRole("radio", { name: "By club" }));
+    fireEvent.click(screen.getByRole("radio", { name: "By region" }));
+    fireEvent.change(screen.getByLabelText("Region"), { target: { value: "Africa" } });
     await waitFor(() =>
       expect(vi.mocked(getLeaderboard)).toHaveBeenLastCalledWith(expect.any(String), {
-        clubId: IKOYI.id,
+        region: "Africa",
         period: "all-time",
       }),
     );
@@ -255,16 +255,12 @@ describe("Overall board: empty states (Figma 5542:7344 / 5542:7695)", () => {
     expect(screen.queryByRole("table")).toBeNull();
   });
 
-  it("says 'in this club' on the club board and offers Reset filters, which returns to Global and Weekly", async () => {
-    vi.mocked(getUser).mockResolvedValue(profile({ id: IKOYI.id, name: IKOYI.name }));
+  it("offers Reset filters for a non-default filter, which returns to Global and Weekly", async () => {
     renderPage();
     await screen.findByText("No ranked players here yet");
 
     fireEvent.click(screen.getByRole("radio", { name: "All-time" }));
-    fireEvent.click(screen.getByRole("radio", { name: "By club" }));
-    expect(await screen.findByText(/nobody in this club has earned points/i)).not.toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Reset filters" }));
     await waitFor(() =>
       expect(vi.mocked(getLeaderboard)).toHaveBeenLastCalledWith(expect.any(String), {
         clubId: undefined,

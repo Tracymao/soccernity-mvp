@@ -80,14 +80,21 @@ export class ClubsApiError extends Error {
   }
 }
 
-export async function listClubs(accessToken: string, cursor?: string): Promise<ClubPageResult> {
+// `q` searches club names (Decision Log #662): case- and accent-insensitive, from the start of any word.
+export async function listClubs(
+  accessToken: string,
+  cursor?: string,
+  options: { q?: string; signal?: AbortSignal } = {},
+): Promise<ClubPageResult> {
   const url = new URL(`${API_BASE_URL}/clubs`);
   if (cursor) url.searchParams.set("cursor", cursor);
+  if (options.q) url.searchParams.set("q", options.q);
 
   let response: Response;
   try {
     response = await fetch(url, {
       headers: { Authorization: `Bearer ${accessToken}` },
+      signal: options.signal,
     });
   } catch {
     throw new ClubsApiError("Couldn't reach the Soccernity server.");

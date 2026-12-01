@@ -1,3 +1,8 @@
+import {
+  COMPETITION_NOTIFICATION_TYPES,
+  competitionLink,
+  competitionMessage,
+} from '../competition/competition-notification.util';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -131,6 +136,9 @@ export interface NotificationMatch {
 export type NotificationData =
   | { actor: NotificationActor }
   | { match: NotificationMatch }
+  // competition_opens | competition_results | competition_placed (R117): payloadRefId is the Competition id.
+  // `message` is PLACEHOLDER wording (competition-notification.copy.ts) until the founder writes it.
+  | { competition: { id: string; name: string }; message: string; link: string }
   | { postId: string }
   | { post: NotificationPost }
   | { conversationId: string; otherParticipant: NotificationOtherParticipant | null }
@@ -320,6 +328,12 @@ export class NotificationsService {
     ];
     const matchRefIds = refIdsFor(['match_kickoff']);
     const mediaRefIds = refIdsFor([...POST_MEDIA_NOTIFICATION_TYPES]);
+    const competitionRefIds = refIdsFor(COMPETITION_NOTIFICATION_TYPES);
+    // Outside the batch below only to keep that readable: still one query, and only when a page needs it.
+    const competitions = competitionRefIds.length
+      ? await this.prisma.competition.findMany({ where: { id: { in: competitionRefIds } }, select: { id: true, name: true } })
+      : [];
+    const competitionById = new Map(competitions.map((c) => [c.id, c]));
 
     const [posts, conversations, fixtures, cycles, matches, standingCycleRows, mediaRows] = await Promise.all([
       postRefIds.length > 0
@@ -462,6 +476,7 @@ export class NotificationsService {
         matchByRef,
         cyclesWithStandings,
         mediaById,
+        competitionById,
       }),
     }));
   }
@@ -487,6 +502,7 @@ export class NotificationsService {
       cycleById: Map<string, { id: string; title: string }>;
       cyclesWithStandings: Set<string>;
       mediaById: Map<string, { id: string; kind: string }>;
+      competitionById: Map<string, { id: string; name: string }>;
       matchByRef: Map<
         string,
         {
@@ -562,6 +578,13 @@ export class NotificationsService {
       case 'match_kickoff': {
         const match = lookups.matchByRef.get(row.payloadRefId);
         return match ? { match } : null;
+      }
+      case 'competition_opens':
+      case 'competition_results':
+      case 'competition_placed': {
+        const competition = lookups.competitionById.get(row.payloadRefId);
+        if (!competition) return null;
+        return { competition, message: competitionMessage(row.type, competition.name), link: competitionLink(competition.id) };
       }
       case 'age_milestone':
         return { milestone: row.payloadRefId };

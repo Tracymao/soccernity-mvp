@@ -116,6 +116,9 @@ export const ANONYMISER_DELETES_RELATIONS: readonly RelationKey[] = [
   'Block.blocked',
   'MatchSubscription.user',
   'ContestImpression.viewer',
+  // R116 (founder decision 2026-12-01): competition entries (predictions cascade with them) and votes.
+  'CompetitionEntry.user', // CASCADE; deleted
+  'CompetitionVote.voter', // CASCADE; deleted
   'PostMedia.uploader', // rows deleted; the files follow, a rejected one's private object too unless held / open report (B-283)
   'UserBackupCode.user', // B-086: CASCADE; deleted (credential material goes with the account's ability to sign in)
   'TwoFactorRecoveryRequest.user', // B-276: CASCADE; deleted (open recovery requests hold link-token hashes)
@@ -180,6 +183,8 @@ export const PLAIN_USER_REFERENCES: Readonly<Record<string, PlainReferenceClass>
   'ProfileImageCheck.userId': 'content',
   'AdminActionLog.targetId': 'content', // targetType 'user'; veto-able default
   'ContestVoteEvent.voterId': 'content', // append-only audit of this user's votes
+  // R116: deleted by anonymizeUser with the votes; 'content' so a survivor blocks the purge.
+  'CompetitionVoteEvent.voterId': 'content',
   'AgeReclassificationLog.userId': 'content', // append-only audit; veto-able default
   'BanterRoom.createdBy': 'content', // the room survives its creator (a bare string, no FK)
   'Conversation.participantIds': 'content', // a thread this user is a party to
@@ -260,6 +265,10 @@ async function plainContentBlocker(db: Prisma.TransactionClient, userId: string)
     [
       'ContestVoteEvent.voterId',
       () => db.contestVoteEvent.findFirst({ where: { voterId: userId }, select: { id: true } }),
+    ],
+    [
+      'CompetitionVoteEvent.voterId',
+      () => db.competitionVoteEvent.findFirst({ where: { voterId: userId }, select: { id: true } }),
     ],
     [
       'AgeReclassificationLog.userId',

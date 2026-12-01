@@ -3,16 +3,16 @@
 // GET /leaderboard returns `rankChange7d` = the person's rank NOW minus their rank on the same board seven
 // days earlier, so the sign is the opposite of what a reader expects: a NEGATIVE number means the person
 // moved UP the board. `null` means they were not on that board seven days ago; the API never makes up a 0
-// for that, and neither does this file.
+// for that.
 //
 // Display, per the Figma frames (5171:6633 and 5540:7264): plain, monochrome text. The frames carry a note
 // that the change is never colour-coded (the palette has no red or negative token), so direction is shown
-// by an arrow glyph and a number only.
+// by an arrow glyph and a number only. Founder decision 2026-11-30: no "0" is ever shown.
 //   - negative -> an up arrow and the number of places gained
 //   - positive -> a down arrow and the number of places lost
-//   - zero     -> "0", no arrow (a real "same rank both times")
-//   - null     -> a dash, no arrow (what the frames draw where there is no figure; no frame draws a
-//                 separate "new entry" mark)
+//   - zero     -> a dash, no arrow (same rank both times)
+//   - null, undefined or not a finite number -> a dash, no arrow: there is no figure (founder decision
+//                 2026-11-30: nobody is marked as a new entrant)
 
 export type RankChangeDirection = "up" | "down" | "same" | "none";
 
@@ -35,7 +35,7 @@ export function describeRankChange(rankChange7d: number | null | undefined): Ran
     return { direction: "none", arrow: null, figure: "—", label: "No rank change figure for the last 7 days" };
   }
   if (rankChange7d === 0) {
-    return { direction: "same", arrow: null, figure: "0", label: "Rank unchanged over the last 7 days" };
+    return { direction: "same", arrow: null, figure: "—", label: "Rank unchanged over the last 7 days" };
   }
   const moved = Math.abs(rankChange7d);
   if (rankChange7d < 0) {

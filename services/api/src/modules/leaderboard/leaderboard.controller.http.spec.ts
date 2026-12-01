@@ -12,7 +12,7 @@ import { LeaderboardService } from './leaderboard.service';
 // when the guard is left to run for real.
 describe('LeaderboardController (HTTP layer)', () => {
   let app: INestApplication;
-  const leaderboardService = { getLeaderboard: jest.fn() };
+  const leaderboardService = { getLeaderboard: jest.fn(), listCompetitions: jest.fn(), getCompetitionResults: jest.fn() };
 
   const CALLER = { sub: 'user-1', role: 'fan' };
 
@@ -55,7 +55,7 @@ describe('LeaderboardController (HTTP layer)', () => {
 
       await request(app.getHttpServer()).get('/leaderboard').expect(200);
 
-      expect(leaderboardService.getLeaderboard).toHaveBeenCalledWith(CALLER.sub, {});
+      expect(leaderboardService.getLeaderboard).toHaveBeenCalledWith({});
     });
 
     it('passes period/cursor/limit query params through to the service', async () => {
@@ -67,7 +67,7 @@ describe('LeaderboardController (HTTP layer)', () => {
         .query({ period: '2026-W33', cursor: 'abc', limit: '10' })
         .expect(200);
 
-      expect(leaderboardService.getLeaderboard).toHaveBeenCalledWith(CALLER.sub, {
+      expect(leaderboardService.getLeaderboard).toHaveBeenCalledWith({
         period: '2026-W33',
         cursor: 'abc',
         limit: 10,
@@ -111,14 +111,14 @@ describe('LeaderboardController (HTTP layer)', () => {
   });
 
   describe('GET /leaderboard?clubId=', () => {
-    it('passes a valid clubId through to the service, alongside the caller id', async () => {
+    it('passes a valid clubId through to the service', async () => {
       app = await buildApp(true);
       leaderboardService.getLeaderboard.mockResolvedValue({ items: [], nextCursor: null });
       const clubId = '11111111-1111-4111-8111-111111111111';
 
       await request(app.getHttpServer()).get(`/leaderboard?clubId=${clubId}`).expect(200);
 
-      expect(leaderboardService.getLeaderboard).toHaveBeenCalledWith(CALLER.sub, { clubId });
+      expect(leaderboardService.getLeaderboard).toHaveBeenCalledWith({ clubId });
     });
 
     it('rejects a clubId that is not a UUID with 400, before reaching the service', async () => {
@@ -127,6 +127,73 @@ describe('LeaderboardController (HTTP layer)', () => {
       await request(app.getHttpServer()).get('/leaderboard?clubId=not-a-uuid').expect(400);
 
       expect(leaderboardService.getLeaderboard).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('GET /leaderboard?region=', () => {
+    it('passes one of the six continents through', async () => {
+      app = await buildApp(true);
+      leaderboardService.getLeaderboard.mockResolvedValue({ items: [], nextCursor: null });
+      await request(app.getHttpServer()).get('/leaderboard').query({ region: 'North America' }).expect(200);
+      expect(leaderboardService.getLeaderboard).toHaveBeenCalledWith({ region: 'North America' });
+    });
+
+    it.each(['Antarctica', 'africa', ''])('rejects region "%s" with 400', async (region) => {
+      app = await buildApp(true);
+      await request(app.getHttpServer()).get('/leaderboard').query({ region }).expect(400);
+      expect(leaderboardService.getLeaderboard).not.toHaveBeenCalled();
+    });
+  });
+
+  // R117 (B-100 / B-052): the Competition tab's two reads.
+  describe('GET /leaderboard/competitions and /leaderboard/competition-results', () => {
+    const ID = '11111111-1111-4111-8111-111111111111';
+
+    it.each(['/leaderboard/competitions', '/leaderboard/competition-results'])('%s is JwtAuthGuard-gated', async (path) => {
+      app = await buildApp(false);
+      await request(app.getHttpServer()).get(path).expect(403);
+      expect(leaderboardService.listCompetitions).not.toHaveBeenCalled();
+      expect(leaderboardService.getCompetitionResults).not.toHaveBeenCalled();
+    });
+
+    it('lists with a limit, and defaults the results to no competition named', async () => {
+      app = await buildApp(true);
+      leaderboardService.listCompetitions.mockResolvedValue({ items: [], nextCursor: null });
+      leaderboardService.getCompetitionResults.mockResolvedValue({ competition: null, items: [], nextCursor: null });
+      await request(app.getHttpServer()).get('/leaderboard/competitions?limit=5').expect(200);
+      expect(leaderboardService.listCompetitions).toHaveBeenCalledWith({ limit: 5 });
+      await request(app.getHttpServer()).get('/leaderboard/competition-results').expect(200);
+      expect(leaderboardService.getCompetitionResults).toHaveBeenCalledWith({});
+    });
+
+    it('passes the competition, club and cursor through', async () => {
+      app = await buildApp(true);
+      leaderboardService.getCompetitionResults.mockResolvedValue({});
+      await request(app.getHttpServer())
+        .get(`/leaderboard/competition-results?competitionId=${ID}&clubId=${ID}&cursor=20&limit=50`)
+        .expect(200);
+      expect(leaderboardService.getCompetitionResults).toHaveBeenCalledWith({
+        competitionId: ID,
+        clubId: ID,
+        cursor: 20,
+        limit: 50,
+      });
+    });
+
+    it('passes a region through, with a club', async () => {
+      app = await buildApp(true);
+      leaderboardService.getCompetitionResults.mockResolvedValue({});
+      await request(app.getHttpServer())
+        .get('/leaderboard/competition-results')
+        .query({ region: 'North America', clubId: ID })
+        .expect(200);
+      expect(leaderboardService.getCompetitionResults).toHaveBeenCalledWith({ region: 'North America', clubId: ID });
+    });
+
+    it.each(['competitionId=x', 'clubId=x', 'region=Antarctica', 'region=africa', 'region=', 'cursor=0', 'limit=51', 'period=all-time'])('rejects %s', async (query) => {
+      app = await buildApp(true);
+      await request(app.getHttpServer()).get(`/leaderboard/competition-results?${query}`).expect(400);
+      expect(leaderboardService.getCompetitionResults).not.toHaveBeenCalled();
     });
   });
 });

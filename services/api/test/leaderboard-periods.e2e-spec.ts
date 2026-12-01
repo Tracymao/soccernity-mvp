@@ -287,7 +287,7 @@ describe('Leaderboard all-time, club and 7-day change e2e (B-053)', () => {
       expect(second).toEqual(first);
     });
 
-    it('the weekly change still works on club boards, ranked within the club by the club snapshot on the ledger row', async () => {
+    it('a club filter keeps the rank and the change of the main board (Decision Log #662)', async () => {
       const clubA = await createClub('Club A');
       const alice = await createUser('alice', { representedClubId: clubA });
       const bob = await createUser('bob', { representedClubId: clubA });
@@ -327,7 +327,7 @@ describe('Leaderboard all-time, club and 7-day change e2e (B-053)', () => {
       }
     });
 
-    it("is null for a minor on every board, even when the minor represents a club", async () => {
+    it("is the minor's own fan club on every board (Decision Log #662)", async () => {
       const clubA = await createClub('Lagos Rovers');
       const adult = await createUser('adult', { representedClubId: clubA });
       const minor = await createUser('minor', { isMinor: true, representedClubId: clubA });
@@ -338,13 +338,12 @@ describe('Leaderboard all-time, club and 7-day change e2e (B-053)', () => {
       for (const query of [{ period: WEEK }, { period: 'all-time' }, { period: WEEK, clubId: clubA }] as Record<string, string>[]) {
         const res = await board(adult.accessToken, query).expect(200);
         const rows = byId(res.body.items);
-        expect(rows[minor.userId]).toBeDefined(); // still ranked: only the club is withheld
-        expect(rows[minor.userId].club).toBeNull();
+        expect(rows[minor.userId].club).toEqual({ id: clubA, name: 'Lagos Rovers' });
         expect(rows[adult.userId].club).toEqual({ id: clubA, name: 'Lagos Rovers' });
       }
     });
 
-    it("on a club board the row's club is that club, even if the person has since switched club", async () => {
+    it('a club filter follows the club the person supports now', async () => {
       const clubA = await createClub('Club A');
       const clubB = await createClub('Club B');
       const alice = await createUser('alice', { representedClubId: clubA });
@@ -355,11 +354,7 @@ describe('Leaderboard all-time, club and 7-day change e2e (B-053)', () => {
       await runAllRollups();
 
       const res = await board(alice.accessToken, { period: WEEK, clubId: clubA }).expect(200);
-      expect(res.body.items.map((i: Item) => i.club)).toEqual([
-        { id: clubA, name: 'Club A' },
-        { id: clubA, name: 'Club A' },
-      ]);
-      // On the Overall board bob shows the club he represents NOW.
+      expect(res.body.items.map((i: Item) => i.club)).toEqual([{ id: clubA, name: 'Club A' }]);
       const overall = await board(alice.accessToken, { period: WEEK }).expect(200);
       expect(byId(overall.body.items)[bob.userId].club).toEqual({ id: clubB, name: 'Club B' });
     });

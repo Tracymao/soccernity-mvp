@@ -101,6 +101,7 @@ interface Fixture {
   comments?: Array<Record<string, unknown>>;
   follows?: Array<Record<string, unknown>>;
   messages?: Array<Record<string, unknown>>;
+  competitionEntries?: Array<Record<string, unknown>>;
 }
 
 function buildPrisma(f: Fixture = {}) {
@@ -115,6 +116,7 @@ function buildPrisma(f: Fixture = {}) {
     comment: { findMany: page(f.comments) },
     follow: { findMany: page(f.follows) },
     message: { findMany: page(f.messages) },
+    competitionEntry: { findMany: page(f.competitionEntries) },
   };
   return prisma;
 }
@@ -122,13 +124,55 @@ function buildPrisma(f: Fixture = {}) {
 const asPrisma = (p: unknown) => p as unknown as PrismaService;
 
 describe('buildDataExportFile', () => {
-  it('has the five sections and nothing else', async () => {
+  it('has the six sections and nothing else', async () => {
     const out = await buildDataExportFile(asPrisma(buildPrisma()), dob, 'user-1', NOW);
     expect(Object.keys(out).sort()).toEqual(
-      ['comments', 'following', 'format', 'formatVersion', 'generatedAt', 'posts', 'profile', 'sentMessages'].sort(),
+      [
+        'comments',
+        'competitionEntries',
+        'following',
+        'format',
+        'formatVersion',
+        'generatedAt',
+        'posts',
+        'profile',
+        'sentMessages',
+      ].sort(),
     );
     expect(out.format).toBe('soccernity-data-export');
     expect(out.generatedAt).toBe(NOW.toISOString());
+  });
+
+  it("exports the owner's own competition entries and predictions, with no result before publication", async () => {
+    const entry = (id: string, status: string, postId: string | null) => ({
+      id,
+      userId: 'user-1',
+      postId,
+      submittedAt: NOW,
+      score: 7,
+      rank: 2,
+      competition: { id: `comp-${id}`, name: 'Scores', type: postId ? 'commentary' : 'prediction', status },
+      predictions: postId
+        ? []
+        : [{ predictedHomeGoals: 2, predictedAwayGoals: 0, updatedAt: NOW, fixture: { matchExternalRef: 'm1' } }],
+    });
+    const prisma = buildPrisma({ competitionEntries: [entry('e1', 'scored', null), entry('e2', 'published', 'p1')] });
+    const out = await buildDataExportFile(asPrisma(prisma), dob, 'user-1', NOW);
+    expect(prisma.competitionEntry.findMany.mock.calls[0][0].where).toEqual({ userId: 'user-1' });
+    expect(out.competitionEntries).toEqual([
+      {
+        id: 'e1',
+        competitionId: 'comp-e1',
+        competitionName: 'Scores',
+        competitionType: 'prediction',
+        postId: null,
+        submittedAt: NOW.toISOString(),
+        score: null,
+        rank: null,
+        predictions: [{ matchId: 'm1', homeGoals: 2, awayGoals: 0, updatedAt: NOW.toISOString() }],
+      },
+      expect.objectContaining({ id: 'e2', postId: 'p1', score: 7, rank: 2, predictions: [] }),
+    ]);
   });
 
   it('exports the profile as the owner sees it, with the date of birth decrypted', async () => {

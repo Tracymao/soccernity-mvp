@@ -411,8 +411,10 @@ export default function DataExportPage() {
       </Link>
       <div className="cpw__header">
         <h2 className="cpw__title">Download my data</h2>
+        {/* DRAFT COPY (R121): the competition sentence is for the maintenance session to confirm. */}
         <p className="cpw__lead">
-          Get a copy of your own Soccernity data: your profile, posts, comments, follows and the messages you sent.
+          Get a copy of your own Soccernity data: your profile, posts, comments, follows and the messages you sent. It
+          also includes your competition entries, predictions and results.
         </p>
       </div>
 

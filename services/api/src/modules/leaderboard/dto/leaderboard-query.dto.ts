@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
+import { Continent, CONTINENTS } from '../../../continents/continents';
 import { LEADERBOARD_MAX_PAGE_SIZE } from '../leaderboard.constants';
 
 // GET /leaderboard?period=&cursor=&limit= — Build Plan Section 4.9 /
@@ -21,11 +22,16 @@ export class LeaderboardQueryDto {
   @IsString()
   period?: string;
 
-  // Decision Log #128 -- the club board for the caller's own represented
-  // club. Authorised in LeaderboardController, not here.
+  // Only people who support this club (User.representedClubId). Any club (Decision Log #662); an unknown id
+  // gives an empty list.
   @IsOptional()
   @IsUUID()
   clubId?: string;
+
+  // Only people whose effective continent this is (see ../../../continents).
+  @IsOptional()
+  @IsIn(CONTINENTS)
+  region?: Continent;
 
   @IsOptional()
   @IsString()

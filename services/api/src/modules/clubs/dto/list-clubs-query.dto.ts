@@ -1,5 +1,5 @@
-import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 
 // Build Plan Section 5.5: every list endpoint must be paginated — GET
 // /clubs is a browsable catalog (Build Plan Section 4.4), and this DTO
@@ -18,6 +18,8 @@ import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 // cursor: they're plain WHERE-clause equality conditions ANDed alongside
 // the (name, id) cursor filter, not part of the ordering/tiebreak logic
 // itself, so adding them doesn't touch the cursor's own correctness.
+export const CLUB_SEARCH_MAX_LENGTH = 50;
+
 export class ListClubsQueryDto {
   @IsOptional()
   @IsString()
@@ -37,6 +39,13 @@ export class ListClubsQueryDto {
   @IsOptional()
   @IsString()
   country?: string;
+
+  // Name search (Decision Log #662): see ../club-name-search.ts. Blank means no search.
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MaxLength(CLUB_SEARCH_MAX_LENGTH)
+  q?: string;
 }
 
 export const CLUBS_DEFAULT_PAGE_SIZE = 20;

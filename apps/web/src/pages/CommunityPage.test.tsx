@@ -3,7 +3,7 @@
 // session seeded directly into the in-memory session store.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import CommunityPage from "./CommunityPage";
 import type { FeedPost } from "../api/feed";
 
@@ -364,5 +364,48 @@ describe("CommunityPage", () => {
   it("does not load conversations when there is no session", () => {
     renderPage();
     expect(listConversations).not.toHaveBeenCalled();
+  });
+});
+
+// R119b: "Write a new post" from a competition's enter screen.
+describe("CommunityPage, writing a post for a competition", () => {
+  const where = () => screen.queryByTestId("where")?.textContent;
+  function Where() {
+    const location = useLocation();
+    return <p data-testid="where">{location.pathname + location.search}</p>;
+  }
+  const show = () =>
+    render(
+      <MemoryRouter initialEntries={["/community?forCompetition=c1"]}>
+        <Routes>
+          <Route path="/community" element={<CommunityPage />} />
+          <Route path="/competitions/:id/enter" element={<Where />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+  beforeEach(() => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getFeed).mockResolvedValue({ items: [], nextCursor: null });
+    vi.mocked(getUser).mockResolvedValue({ publicName: "Ada Player" } as never);
+    vi.mocked(getCurrentContest).mockResolvedValue(baseOpenContest());
+  });
+
+  it("shows a banner with a way back and no Contest tab", async () => {
+    show();
+    expect(screen.getByText(/Writing a post for a competition/)).not.toBeNull();
+    expect(screen.getByRole("link", { name: "Back without posting" }).getAttribute("href")).toBe("/competitions/c1/enter");
+    await screen.findByText(/your feed is quiet/i);
+    await waitFor(() => expect(getCurrentContest).toHaveBeenCalled());
+    expect(screen.queryByRole("tab")).toBeNull();
+  });
+
+  it("goes back to the enter screen with the new post", async () => {
+    vi.mocked(createPost).mockResolvedValueOnce(post({ id: "new-post", authorId: "user-1" }));
+    show();
+    await screen.findByText(/your feed is quiet/i);
+    fireEvent.change(screen.getByLabelText("What's happening?"), { target: { value: "My take" } });
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    await waitFor(() => expect(where()).toBe("/competitions/c1/enter?post=new-post"));
   });
 });

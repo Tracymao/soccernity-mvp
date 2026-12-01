@@ -35,7 +35,8 @@ export function profileVisibleTo(viewerId?: string): Prisma.UserWhereInput {
 // public content by design, whoever wrote it:
 //   - a Banter Room post (a room is an open public forum, Decision Log #403 item 16 / B-117);
 //   - a Contest entry (entering a contest is a public act; the carousel and the entry pages stay as
-//     they are). DEFAULT, founder-veto-able.
+//     they are). DEFAULT, founder-veto-able;
+//   - a Competition entry (R116, the same reason and the same default: others must be able to view and vote).
 // Everything else (home feed, club feed, single post, comments, likes, saves, views, search, media
 // reports) must AND this in.
 export function postProfileVisibleTo(viewerId?: string): Prisma.PostWhereInput {
@@ -43,6 +44,7 @@ export function postProfileVisibleTo(viewerId?: string): Prisma.PostWhereInput {
     OR: [
       { banterRoomId: { not: null } },
       { contestEntry: { isNot: null } },
+      { competitionEntry: { isNot: null } },
       { author: { is: profileVisibleTo(viewerId) } },
     ],
   };

@@ -20,13 +20,10 @@ module" as more than it is:
 - It does **not** touch `FeedService`, `UsersService`, or
   `ContestService` (the point-award writers, via `points/points.util.ts`'s
   `awardPoints`) — this module is read/rollup only.
-- **Club boards (Decision Log #128) — built.** `GET /leaderboard?clubId=`
-  returns the board for the caller's OWN represented club and nothing
-  else. Any other `clubId`, or any `clubId` when the caller represents no
-  club, is a 403 (checked server-side against a fresh read of
-  `User.representedClubId`). The club is a **snapshot at earning time**
-  (see below), not a live join, and points earned before this change are
-  unattributed.
+- **Filters (Decision Log #662).** `GET /leaderboard?clubId=&region=` narrows the MAIN board in the
+  database: the club a person supports now (`User.representedClubId`) and their effective continent
+  (`src/continents`). Any club is allowed; an unknown one gives an empty page. Ranks are not renumbered.
+  The per-club boards of Decision Log #128 are no longer read, and no longer written (Decision Log #664).
 - It does **not** build the Competition board (Prediction/Commentary
   types, Decision Log #72/#73) — Build Plan Section 2.2 defers it.
 - It does **not** touch `apps/web` or Figma. `LeaderboardPage.tsx`'s
@@ -279,7 +276,7 @@ interface LeaderboardEntryView {
   publicName: string;
   points: number;
   rank: number;
-  club: { id: string; name: string } | null; // B-053, null for a minor
+  club: { id: string; name: string } | null; // the supported club, minors included (#662)
   rankChange7d: number | null; // B-053, rank now - rank 7 days ago, negative = moved up
 }
 interface LeaderboardPage {
@@ -333,9 +330,8 @@ whole ledger every 15 minutes; fine at MVP volume, the first thing to revisit if
   is a lookup of the club they already represent; a person who has since switched club still shows the
   club of the board they are on.
 - `null` when the person represents no club.
-- **`null` for a minor (`User.isMinor`), always, on every board** (adopted default, veto-able, the same rule
-  as B-234). The minor stays on the board and keeps their rank; only the club is withheld. The login gate
-  and the active-account / restricted-pending visibility rules are unchanged.
+- **Shown for everyone, under-18s included** (Decision Log #662, which reverses the minor default of #472).
+  The club is the one the person supports as a fan; the grassroots club they play for is never here.
 Only the club id and name are selected.
 
 **3. 7-day change.** Every item has `rankChange7d: number | null` = **the person's rank now minus their rank
@@ -373,6 +369,11 @@ Honest limits:
   breaking.
 
 ## Club boards (Decision Log #128)
+
+**Retired (Decision Log #664).** The rollup and the 7-day baseline now write main-board rows only
+(`clubId = ''`). Rows already stored for clubs are not deleted and are no longer updated. The column and the
+`PointsLedgerEntry.clubId` snapshot at award time stay. What follows, and the club-board wording in the
+section above, describes the earlier behaviour.
 
 **Snapshot, not live.** `awardPoints()` (`points/points.util.ts`) reads
 `User.representedClubId` inside the award transaction and writes it to

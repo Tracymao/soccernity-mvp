@@ -28,6 +28,7 @@
 //     always exactly 2 people).
 //   - fixture_scheduled / result_logged: the real initiating team's name
 //     (+ the real score, once logged).
+//   - competition_opens / _results / _placed (R117, R119a): the competition's name, linking to its page.
 //   - contest_win: only the cycle's title is resolvable server-side (no
 //     round/position — the backend's own documented limitation), so this
 //     renders "you won a round in {cycle title}", not Figma's illustrative
@@ -67,6 +68,8 @@ import {
   markNotificationRead,
   NotificationsApiError,
   isContestEventType,
+  isCompetitionEventType,
+  type CompetitionEventType,
   type Notification,
 } from "../api/notifications";
 import { getStoredAccessToken } from "../lib/session";
@@ -78,6 +81,7 @@ import notifBell from "../assets/icons/notif-bell.svg";
 import notifImageAdd from "../assets/icons/notif-image-add.svg";
 import notifUsernameReview from "../assets/icons/notif-username-review.svg";
 import { USERNAME_REVIEW_APPROVED_REST, USERNAME_REVIEW_DECLINED_REST } from "./notifications/usernameReviewCopy";
+import { COMPETITION_NOTIFICATION_ROWS } from "./competitions/competitionCopy";
 import "./notifications/NotificationCentrePage.css";
 import LoadingState from "../components/loading/LoadingState";
 
@@ -109,6 +113,9 @@ function linkFor(n: Notification): string | null {
     return `/grassroots/fixtures/${n.data.fixture.id}`;
   }
   if (n.type === "contest_win") return "/contest";
+  if (isCompetitionEventType(n.type) && "competition" in n.data) {
+    return `/competitions/${encodeURIComponent(n.data.competition.id)}`;
+  }
   if (n.type === "talents_feature_ask" && "postId" in n.data) return `/feature-on-home/${n.data.postId}`;
   // The scheduled Contest events (B-123). Destinations are the ones drawn in Figma pass J2 and
   // fixed by Decision Log #405 item 2; NO Contest notification opens a profile.
@@ -201,6 +208,12 @@ function bodyFor(n: Notification): { subject: string; rest: string } {
     }
     case "contest_upload_reminder":
       return { subject: "Reminder", rest: ": upload your final entry before the deadline at 23:59:59 on day 24." };
+    case "competition_opens":
+    case "competition_results":
+    case "competition_placed": {
+      const name = data && "competition" in data ? data.competition.name : COMPETITION_NOTIFICATION_ROWS.fallbackName;
+      return { subject: name, rest: COMPETITION_NOTIFICATION_ROWS[n.type as CompetitionEventType] };
+    }
     case "match_kickoff": {
       const match = data && "match" in data ? data.match : null;
       const teams = [match?.homeTeamName, match?.awayTeamName].filter((t): t is string => Boolean(t));
@@ -256,7 +269,7 @@ function isShownType(n: Notification): boolean {
 }
 
 function isKnownType(type: string): boolean {
-  return KNOWN_TYPES.has(type) || isContestEventType(type);
+  return KNOWN_TYPES.has(type) || isContestEventType(type) || isCompetitionEventType(type);
 }
 
 function RowAvatar({ notification }: { notification: Notification }) {
@@ -267,6 +280,7 @@ function RowAvatar({ notification }: { notification: Notification }) {
     type === "result_logged" ||
     type === "contest_win" ||
     isContestEventType(type) ||
+    isCompetitionEventType(type) ||
     type === "age_milestone" ||
     type === "profile_image_rejected" ||
     type === "post_media_rejected" ||
@@ -303,7 +317,7 @@ function RowAvatar({ notification }: { notification: Notification }) {
       </span>
     );
   }
-  if (type === "contest_win" || isContestEventType(type)) {
+  if (type === "contest_win" || isContestEventType(type) || isCompetitionEventType(type)) {
     return (
       <span className={className}>
         <img src={notifTrophy} alt="" width={20} height={20} />
@@ -472,7 +486,10 @@ export default function NotificationCentrePage() {
       <header className="notif-page__header">
         <div className="notif-page__titles">
           <h1 className="notif-page__title">Notifications</h1>
-          <p className="notif-page__subtitle">Follows, likes, comments, messages, fixtures, results and Contest wins.</p>
+          {/* DRAFT COPY (R121): "competitions" added for the maintenance session to confirm. */}
+          <p className="notif-page__subtitle">
+            Follows, likes, comments, messages, fixtures, results, Contest wins and competitions.
+          </p>
         </div>
         <button
           type="button"

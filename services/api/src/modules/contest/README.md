@@ -31,7 +31,7 @@ Every boundary is **exclusive at its end, to the millisecond** (`contest-schedul
 | `contest-engagement.util.ts` | The contest side of a like / comment (called by `FeedService` in its own transaction); the final-entry lock; `recordQualifiedView`, called by `ViewQualificationService` (B-093) |
 | `contest-lifecycle.service.ts` | The scheduler (`@Cron` every minute): Phase 1 close, forfeit, lock, finalists, reveal, crown, pin removal |
 | `contest-voting.service.ts` | `PUT` / `DELETE /contest/entries/:entryId/vote` |
-| `contest.service.ts` | `GET /contest/current`, `/cycles/:id`, `/rounds/:roundId/entries`, `/users/:userId/pinned-entry`; `POST /contest/entries`, `/contest/final-entry` |
+| `contest.service.ts` | `GET /contest/current` (optional `?region=`, Decision Log #662: narrows the people lists only; each people row carries `continent`), `/cycles/:id`, `/rounds/:roundId/entries`, `/users/:userId/pinned-entry`; `POST /contest/entries`, `/contest/final-entry` |
 | `contest-admin.service.ts` | `POST` / `PATCH /admin/contest/cycles`, the admin reads |
 | `contest-exposure.util.ts` | B-092: the impression thresholds, the London-day key, the seeded shuffle, the balanced-rotation ordering and the admin spread. Pure |
 | `contest-exposure.service.ts` | B-092: the Final-week carousel, the impression event, the admin distribution view |

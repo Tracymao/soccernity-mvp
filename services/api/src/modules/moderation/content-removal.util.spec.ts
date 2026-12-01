@@ -16,6 +16,7 @@ function tx() {
     message: { updateMany: jest.fn(), findUnique: jest.fn() },
     // B-300: a removed/restored POST asks whether it is a contest entry (null = it is not).
     contestEntry: { findUnique: jest.fn().mockResolvedValue(null) },
+    competitionEntry: { findUnique: jest.fn().mockResolvedValue(null) },
   };
 }
 type Tx = ReturnType<typeof tx>;
@@ -54,6 +55,22 @@ describe('content-removal.util', () => {
       (u.post.updateMany as jest.Mock).mockResolvedValue({ count: 0 });
       await expect(restoreContentRemoval(asTx(u), ref('post'), NOW)).resolves.toBe(false);
       expect(u.contestEntry.findUnique).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the competition seam (R116)', () => {
+    it('a removed or restored post also looks up its competition entry; a comment or message never does', async () => {
+      const t = tx();
+      (t.post.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
+      await applyContentRemoval(asTx(t), ref('post'), NOW);
+      await restoreContentRemoval(asTx(t), ref('post'), NOW);
+      expect(t.competitionEntry.findUnique).toHaveBeenCalledTimes(2);
+      expect(t.competitionEntry.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { postId: 'target-1' } }));
+
+      const u = tx();
+      (u.message.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
+      await applyContentRemoval(asTx(u), ref('message'), NOW);
+      expect(u.competitionEntry.findUnique).not.toHaveBeenCalled();
     });
   });
 

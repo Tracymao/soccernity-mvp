@@ -431,6 +431,15 @@ export class PostMediaService {
       if (entry) {
         throw postMediaError(409, POST_MEDIA_CODES.mediaInContestEntry, "A contest entry's file can't be removed.");
       }
+      // R120: a competition entry's file likewise, whatever the competition's state (a moderator-removed
+      // entry included).
+      const competitionEntry = await this.prisma.competitionEntry.findUnique({
+        where: { postId: row.postId },
+        select: { id: true },
+      });
+      if (competitionEntry) {
+        throw postMediaError(409, POST_MEDIA_CODES.mediaInCompetitionEntry, "A competition entry's file can't be removed.");
+      }
     }
     let keys: string[] = [];
     await this.prisma.$transaction(async (tx) => {

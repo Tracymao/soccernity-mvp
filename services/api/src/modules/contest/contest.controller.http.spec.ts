@@ -81,7 +81,7 @@ describe('ContestController (HTTP layer)', () => {
     it('GET /contest/current passes the caller id through', async () => {
       contestService.getCurrentContest.mockResolvedValue({ cycle: null });
       await request(app.getHttpServer()).get('/contest/current').expect(200);
-      expect(contestService.getCurrentContest).toHaveBeenCalledWith('user-1');
+      expect(contestService.getCurrentContest).toHaveBeenCalledWith('user-1', undefined, undefined);
       expect(prisma.user.findUnique).not.toHaveBeenCalled();
     });
 
@@ -255,5 +255,13 @@ describe('ContestController (HTTP layer)', () => {
       const res = await request(app.getHttpServer()).put('/contest/entries/e2/vote').expect(409);
       expect(res.body.code).toBe('contest_already_voted');
     });
+  });
+
+  it('passes ?region= to the current contest read; an unknown region or the old clubId is a 400', async () => {
+    contestService.getCurrentContest.mockReset().mockResolvedValue({});
+    await request(app.getHttpServer()).get('/contest/current?region=Europe').expect(200);
+    expect(contestService.getCurrentContest).toHaveBeenCalledWith(CALLER.sub, undefined, 'Europe');
+    await request(app.getHttpServer()).get('/contest/current?region=Narnia').expect(400);
+    await request(app.getHttpServer()).get('/contest/current?clubId=22222222-2222-4222-8222-222222222222').expect(400);
   });
 });

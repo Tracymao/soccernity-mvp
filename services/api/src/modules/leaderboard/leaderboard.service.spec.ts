@@ -1,4 +1,5 @@
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
+import { usersInContinent } from '../../continents/continent-filter';
 import { PrismaService } from '../../prisma/prisma.service';
 import { encodeLeaderboardCursor } from './cursor.util';
 import { getCurrentIsoWeekPeriod } from './iso-week.util';
@@ -28,7 +29,7 @@ describe('LeaderboardService', () => {
       const prisma = buildMock();
       (prisma.leaderboardEntry.findMany as jest.Mock).mockResolvedValue([]);
 
-      await new LeaderboardService(prisma).getLeaderboard('caller-1', {});
+      await new LeaderboardService(prisma).getLeaderboard({});
 
       const call = (prisma.leaderboardEntry.findMany as jest.Mock).mock.calls[0][0];
       expect(call.where.period).toBe(getCurrentIsoWeekPeriod());
@@ -38,7 +39,7 @@ describe('LeaderboardService', () => {
       const prisma = buildMock();
       (prisma.leaderboardEntry.findMany as jest.Mock).mockResolvedValue([]);
 
-      await new LeaderboardService(prisma).getLeaderboard('caller-1', { period: '2026-W33' });
+      await new LeaderboardService(prisma).getLeaderboard({ period: '2026-W33' });
 
       const call = (prisma.leaderboardEntry.findMany as jest.Mock).mock.calls[0][0];
       expect(call.where.period).toBe('2026-W33');
@@ -47,7 +48,7 @@ describe('LeaderboardService', () => {
     it('rejects a malformed period with 400 before ever querying Postgres', async () => {
       const prisma = buildMock();
 
-      await expect(new LeaderboardService(prisma).getLeaderboard('caller-1', { period: 'not-a-period' })).rejects.toThrow(
+      await expect(new LeaderboardService(prisma).getLeaderboard({ period: 'not-a-period' })).rejects.toThrow(
         BadRequestException,
       );
       expect(prisma.leaderboardEntry.findMany).not.toHaveBeenCalled();
@@ -55,7 +56,7 @@ describe('LeaderboardService', () => {
 
     it('rejects an out-of-range week with 400', async () => {
       const prisma = buildMock();
-      await expect(new LeaderboardService(prisma).getLeaderboard('caller-1', { period: '2025-W53' })).rejects.toThrow(
+      await expect(new LeaderboardService(prisma).getLeaderboard({ period: '2025-W53' })).rejects.toThrow(
         BadRequestException,
       );
     });
@@ -64,7 +65,7 @@ describe('LeaderboardService', () => {
       const prisma = buildMock();
       (prisma.leaderboardEntry.findMany as jest.Mock).mockResolvedValue([]);
 
-      await new LeaderboardService(prisma).getLeaderboard('caller-1', { period: '2026-W33' });
+      await new LeaderboardService(prisma).getLeaderboard({ period: '2026-W33' });
 
       const call = (prisma.leaderboardEntry.findMany as jest.Mock).mock.calls[0][0];
       expect(call.where.user).toEqual({ accountStatus: 'active' });
@@ -74,7 +75,7 @@ describe('LeaderboardService', () => {
       const prisma = buildMock();
       (prisma.leaderboardEntry.findMany as jest.Mock).mockResolvedValue([]);
 
-      await new LeaderboardService(prisma).getLeaderboard('caller-1', { period: '2026-W33' });
+      await new LeaderboardService(prisma).getLeaderboard({ period: '2026-W33' });
 
       const call = (prisma.leaderboardEntry.findMany as jest.Mock).mock.calls[0][0];
       expect(call.orderBy).toEqual([{ rank: 'asc' }, { userId: 'asc' }]);
@@ -87,7 +88,7 @@ describe('LeaderboardService', () => {
         row({ userId: 'u-2', rank: 2, displayName: 'Bob Real' }),
       ]);
 
-      const result = await new LeaderboardService(prisma).getLeaderboard('caller-1', { period: '2026-W33', limit: 20 });
+      const result = await new LeaderboardService(prisma).getLeaderboard({ period: '2026-W33', limit: 20 });
 
       expect(result.items.map((i) => i.publicName)).toEqual(['ali_9', 'Soccernity member']);
       expect(JSON.stringify(result)).not.toContain('Alice Real');
@@ -100,7 +101,7 @@ describe('LeaderboardService', () => {
         row({ userId: 'u-2', rank: 2, quarterPoints: 721, displayName: 'Bob' }),
       ]);
 
-      const result = await new LeaderboardService(prisma).getLeaderboard('caller-1', { period: '2026-W33', limit: 20 });
+      const result = await new LeaderboardService(prisma).getLeaderboard({ period: '2026-W33', limit: 20 });
 
       expect(result).toEqual({
         items: [
@@ -120,7 +121,7 @@ describe('LeaderboardService', () => {
       ];
       (prisma.leaderboardEntry.findMany as jest.Mock).mockResolvedValue(rows);
 
-      const result = await new LeaderboardService(prisma).getLeaderboard('caller-1', { period: '2026-W33', limit: 2 });
+      const result = await new LeaderboardService(prisma).getLeaderboard({ period: '2026-W33', limit: 2 });
 
       const call = (prisma.leaderboardEntry.findMany as jest.Mock).mock.calls[0][0];
       expect(call.take).toBe(3);
@@ -136,7 +137,7 @@ describe('LeaderboardService', () => {
       // The DTO itself would reject > 50 at the HTTP layer (class-validator
       // @Max), but the service is defensive too, matching the DTO's own
       // ceiling exactly rather than trusting the caller.
-      await new LeaderboardService(prisma).getLeaderboard('caller-1', { period: '2026-W33', limit: 999 });
+      await new LeaderboardService(prisma).getLeaderboard({ period: '2026-W33', limit: 999 });
 
       const call = (prisma.leaderboardEntry.findMany as jest.Mock).mock.calls[0][0];
       expect(call.take).toBe(51);
@@ -146,7 +147,7 @@ describe('LeaderboardService', () => {
       const prisma = buildMock();
       (prisma.leaderboardEntry.findMany as jest.Mock).mockResolvedValue([]);
 
-      await new LeaderboardService(prisma).getLeaderboard('caller-1', { period: '2026-W33' });
+      await new LeaderboardService(prisma).getLeaderboard({ period: '2026-W33' });
 
       const call = (prisma.leaderboardEntry.findMany as jest.Mock).mock.calls[0][0];
       expect(call.take).toBe(21);
@@ -157,7 +158,7 @@ describe('LeaderboardService', () => {
       (prisma.leaderboardEntry.findMany as jest.Mock).mockResolvedValue([]);
       const cursor = encodeLeaderboardCursor({ rank: 5, userId: 'u-5' });
 
-      await new LeaderboardService(prisma).getLeaderboard('caller-1', { period: '2026-W33', cursor });
+      await new LeaderboardService(prisma).getLeaderboard({ period: '2026-W33', cursor });
 
       const call = (prisma.leaderboardEntry.findMany as jest.Mock).mock.calls[0][0];
       expect(call.where.OR).toEqual([
@@ -169,7 +170,7 @@ describe('LeaderboardService', () => {
     it('rejects an invalid cursor with 400', async () => {
       const prisma = buildMock();
       await expect(
-        new LeaderboardService(prisma).getLeaderboard('caller-1', { period: '2026-W33', cursor: 'not-base64-json' }),
+        new LeaderboardService(prisma).getLeaderboard({ period: '2026-W33', cursor: 'not-base64-json' }),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -177,61 +178,57 @@ describe('LeaderboardService', () => {
       const prisma = buildMock();
       (prisma.leaderboardEntry.findMany as jest.Mock).mockResolvedValue([]);
 
-      const result = await new LeaderboardService(prisma).getLeaderboard('caller-1', { period: '2026-W01' });
+      const result = await new LeaderboardService(prisma).getLeaderboard({ period: '2026-W01' });
 
       expect(result).toEqual({ items: [], nextCursor: null });
     });
   });
 });
 
-describe('LeaderboardService club boards (Decision Log #128)', () => {
-  it('reads the Overall board (clubId "") when no clubId is supplied', async () => {
+describe('LeaderboardService competition results filters', () => {
+  it('hands the club, the region and the cursor to the database query', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const prisma = {
+      competition: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'c1', name: 'W', type: 'prediction', mechanism: 'accuracy' }),
+      },
+      competitionEntry: { findMany },
+    } as unknown as PrismaService;
+
+    await new LeaderboardService(prisma).getCompetitionResults({ clubId: 'club-a', region: 'Asia', cursor: 3 });
+
+    expect(findMany.mock.calls[0][0].where.user).toEqual({
+      is: { accountStatus: 'active', representedClubId: 'club-a', ...usersInContinent('Asia') },
+    });
+    expect(findMany.mock.calls[0][0].where.rank).toEqual({ gt: 3 });
+  });
+});
+
+describe('LeaderboardService club and region filters (Decision Log #662)', () => {
+  async function whereFor(query: Parameters<LeaderboardService['getLeaderboard']>[0]) {
     const prisma = buildMock();
     (prisma.leaderboardEntry.findMany as jest.Mock).mockResolvedValue([]);
-
-    await new LeaderboardService(prisma).getLeaderboard('caller-1', { period: '2026-W33' });
-
-    const call = (prisma.leaderboardEntry.findMany as jest.Mock).mock.calls[0][0];
-    expect(call.where.clubId).toBe('');
+    await expect(new LeaderboardService(prisma).getLeaderboard(query)).resolves.toEqual({ items: [], nextCursor: null });
     expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    return (prisma.leaderboardEntry.findMany as jest.Mock).mock.calls[0][0].where;
+  }
+
+  it('always reads the main board, so ranks are the unfiltered ones', async () => {
+    const where = await whereFor({ period: '2026-W33' });
+    expect(where.clubId).toBe('');
+    expect(where.user).toEqual({ accountStatus: 'active' });
   });
 
-  it('reads the club board for the represented club of the caller', async () => {
-    const prisma = buildMock();
-    (prisma.user.findUnique as jest.Mock).mockResolvedValue({ representedClubId: 'club-a' });
-    (prisma.leaderboardEntry.findMany as jest.Mock).mockResolvedValue([]);
-
-    await new LeaderboardService(prisma).getLeaderboard('caller-1', {
-      period: '2026-W33',
-      clubId: 'club-a',
-    });
-
-    expect(prisma.user.findUnique).toHaveBeenCalledWith({
-      where: { id: 'caller-1' },
-      // B-053: the same read now also returns the club's name, for the club column on a club board.
-      select: { representedClubId: true, representedClub: { select: { id: true, name: true } } },
-    });
-    const call = (prisma.leaderboardEntry.findMany as jest.Mock).mock.calls[0][0];
-    expect(call.where.clubId).toBe('club-a');
+  it('matches any club on the represented club, with no membership check and no age filter', async () => {
+    const where = await whereFor({ period: '2026-W33', clubId: 'any-club' });
+    expect(where.clubId).toBe('');
+    expect(where.user).toEqual({ accountStatus: 'active', representedClubId: 'any-club' });
   });
 
-  it('refuses a club the caller does not represent, without reading the board', async () => {
-    const prisma = buildMock();
-    (prisma.user.findUnique as jest.Mock).mockResolvedValue({ representedClubId: 'club-a' });
-
-    await expect(
-      new LeaderboardService(prisma).getLeaderboard('caller-1', { period: '2026-W33', clubId: 'club-b' }),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(prisma.leaderboardEntry.findMany).not.toHaveBeenCalled();
-  });
-
-  it('refuses any clubId when the caller represents no club', async () => {
-    const prisma = buildMock();
-    (prisma.user.findUnique as jest.Mock).mockResolvedValue({ representedClubId: null });
-
-    await expect(
-      new LeaderboardService(prisma).getLeaderboard('caller-1', { period: '2026-W33', clubId: 'club-a' }),
-    ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(prisma.leaderboardEntry.findMany).not.toHaveBeenCalled();
+  it('combines club and region in the database query, beside the paging cursor', async () => {
+    const cursor = encodeLeaderboardCursor({ rank: 4, userId: 'u-4' });
+    const where = await whereFor({ period: '2026-W33', clubId: 'club-a', region: 'Africa', cursor });
+    expect(where.user).toEqual({ accountStatus: 'active', representedClubId: 'club-a', ...usersInContinent('Africa') });
+    expect(where.OR).toEqual([{ rank: { gt: 4 } }, { rank: 4, userId: { gt: 'u-4' } }]);
   });
 });

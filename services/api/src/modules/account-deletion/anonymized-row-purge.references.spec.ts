@@ -57,6 +57,8 @@ describe('purge reference classification', () => {
         'BanterRoomMember.user',
         'CommunityGroup.createdBy',
         'CommunityGroupMember.user',
+        'CompetitionEntry.user',
+        'CompetitionVote.voter',
         'ContestEntry.user',
         'ContestFinalist.user',
         'ContestRoundWinner.user',

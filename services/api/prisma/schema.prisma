@@ -401,6 +401,10 @@ model User {
   // sprint-2/account-deletion-sweep -- backs AccountDeletionSweepService's
   // own query (accountStatus = 'pending_deletion' AND pendingDeletionAt
   // <= cutoff), so the daily sweep isn't a full table scan.
+  // R115 (B-100): Competition entries and community votes.
+  competitionEntries CompetitionEntry[]
+  competitionVotes   CompetitionVote[]
+
   @@index([accountStatus, pendingDeletionAt])
   @@index([suspendedByReportId])
   // backend/w6-purge-anonymised-rows -- backs AnonymizedRowPurgeService's selection.
@@ -1043,6 +1047,8 @@ model Post {
   // sprint-4/trending-topics-backend (Build Plan Section 4.7, GET
   // /trending) -- see PostHashtag below.
   hashtags          PostHashtag[]
+  // R115 (B-100): set when this post is a Commentary competition entry.
+  competitionEntry CompetitionEntry?
 
   @@index([removedByReportId])
   // Talents weekly slate (Decision Log #649).
@@ -1498,7 +1504,7 @@ model Notification {
   // (contest.service.ts, one per ContestRoundWinner row, not the monthly
   // ContestStanding crown). `reply` / `system` (this comment's previous
   // wording) were never actually implemented anywhere -- dropped.
-  type         String // follow | like | comment | message | fixture_scheduled | result_logged | contest_win | profile_image_rejected (B-214, payloadRefId = 'avatar' | 'cover'; the reason is NOT copied, it lives on User) | age_milestone (age-reclassification sweep, user turned 16; payloadRefId = milestone key) | match_kickoff (sports kickoff watch, payloadRefId = MatchData.externalRef) | contest_week_opens | contest_votes_closing | contest_week_result (payloadRefId = "<cycleId>:<week>") | contest_finalist | contest_reveal | contest_final_result | contest_upload_reminder (payloadRefId = "<cycleId>") -- backend/w3c-contest-notifications, Decision Log #404 item 16 | username_review_decided (backend/b139-username-review, Decision Log #467; payloadRefId = 'reinstated' | 'declined'; the admin's reason is NOT copied)
+  type         String // follow | like | comment | message | fixture_scheduled | result_logged | contest_win | profile_image_rejected (B-214, payloadRefId = 'avatar' | 'cover'; the reason is NOT copied, it lives on User) | age_milestone (age-reclassification sweep, user turned 16; payloadRefId = milestone key) | match_kickoff (sports kickoff watch, payloadRefId = MatchData.externalRef) | contest_week_opens | contest_votes_closing | contest_week_result (payloadRefId = "<cycleId>:<week>") | contest_finalist | contest_reveal | contest_final_result | contest_upload_reminder (payloadRefId = "<cycleId>") | competition_opens | competition_results | competition_placed (R117, payloadRefId = Competition id, dedupeKey "<type>|<competitionId>|-|<userId>") -- backend/w3c-contest-notifications, Decision Log #404 item 16 | username_review_decided (backend/b139-username-review, Decision Log #467; payloadRefId = 'reinstated' | 'declined'; the admin's reason is NOT copied)
   payloadRefId String?
   read         Boolean  @default(false)
   createdAt    DateTime @default(now())
@@ -2182,6 +2188,7 @@ model AdminUser {
   guardianNoticeWithholds GuardianNoticeWithhold[] @relation("guardianNoticeWithholdSetBy")
   // backend/w7-contact-us-enquiry (B-046) -- reverse relation for ContactEnquiry.handledByAdmin.
   handledContactEnquiries ContactEnquiry[]         @relation("contactEnquiryHandledBy")
+  competitionsCreated     Competition[]
 }
 
 // schema/report-severity-escalation-admin-vetting -- a genuine new model,
@@ -2318,6 +2325,8 @@ model MatchData {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  // R115 (B-100): Prediction competitions this match is attached to.
+  competitionFixtures CompetitionFixture[]
 
   @@index([kickoffTime])
   @@index([leagueId])
@@ -3283,4 +3292,142 @@ model PostFeatureConsent {
   guardianEmailHash      String? // which guardian was asked; a replaced guardian voids the answer
   guardianTokenExpiresAt DateTime?
   guardianDecidedAt      DateTime?
+}
+
+// ---------------------------------------------------------------------------
+// Competition umbrella, part 1 (R115, B-100 / B-052; Decision Log #72, #73,
+// #385, #392 item 1). Separate from the Contest tables: Competition reuses the
+// Contest's rules, not its rows. Money and prizes are deliberately absent.
+// Placement points are fixed (500/300/150), so there is no column for them.
+// Strings, not enums, for type / mechanism / status (the file's convention);
+// the allowed values are in modules/competition/competition.constants.ts.
+// ---------------------------------------------------------------------------
+model Competition {
+  id                String    @id @default(uuid())
+  name              String
+  type              String // prediction | commentary
+  mechanism         String // accuracy | community_vote | custom
+  customScoringText String? // required when mechanism is custom, else null
+  entryBrief        String
+  status            String    @default("draft") // draft | open | closed | scored | judged | published | cancelled
+  // All instants are UTC; callers display them in Europe/London.
+  opensAt           DateTime
+  closesAt          DateTime
+  votingClosesAt    DateTime? // community_vote only, else null
+  maxEntriesPerUser Int       @default(1) // 1..5
+  leaderboardVisible Boolean  @default(true)
+  openedAt          DateTime?
+  closedAt          DateTime?
+  resultsReadyAt    DateTime? // when it became scored / judged
+  publishedAt       DateTime?
+  cancelledAt       DateTime?
+  // R117: when every account was told it opened / its entrants were told the results. NULL = still to send.
+  opensNotifiedAt   DateTime?
+  resultsNotifiedAt DateTime?
+  createdByAdminId  String
+  createdByAdmin    AdminUser @relation(fields: [createdByAdminId], references: [id], onDelete: Restrict)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  fixtures CompetitionFixture[]
+  entries  CompetitionEntry[]
+  votes    CompetitionVote[]
+
+  @@index([status])
+  @@index([type])
+  @@index([createdAt, id])
+}
+
+// A Sports Hub match (MatchData, NOT the grassroots Fixture model) attached to a
+// Prediction competition. Restrict: a match that a competition scores against
+// must not disappear underneath it.
+model CompetitionFixture {
+  id               String      @id @default(uuid())
+  competitionId    String
+  competition      Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  matchExternalRef String
+  match            MatchData   @relation(fields: [matchExternalRef], references: [externalRef], onDelete: Restrict)
+  voidedAt         DateTime? // postponed / abandoned / cancelled: void for everyone (set by R117)
+  createdAt        DateTime    @default(now())
+
+  predictions CompetitionPrediction[]
+
+  @@unique([competitionId, matchExternalRef])
+  @@index([matchExternalRef])
+}
+
+// No "removed" column, as ContestEntry has none: an entry is removed when its
+// post has removedByModerationAt set (contest-removal.rules.ts).
+model CompetitionEntry {
+  id            String      @id @default(uuid())
+  competitionId String
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sequence      Int // 1..maxEntriesPerUser, per (competition, user)
+  postId        String?     @unique // Commentary only
+  post          Post?       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  submittedAt   DateTime    @default(now())
+  // R117: the frozen tally, written once when the competition leaves Closed. score = prediction points,
+  // community votes, or the admin's custom score. accuracy = prediction accuracy %, tieReachedAt = when a
+  // Commentary entry reached its vote count. rank is re-derived from these.
+  score         Int?
+  accuracy      Int?
+  tieReachedAt  DateTime?
+  rank          Int?
+
+  predictions CompetitionPrediction[]
+  votes       CompetitionVote[]
+
+  @@unique([competitionId, userId, sequence])
+  @@index([userId])
+}
+
+model CompetitionPrediction {
+  id                 String             @id @default(uuid())
+  entryId            String
+  entry              CompetitionEntry   @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  fixtureId          String
+  fixture            CompetitionFixture @relation(fields: [fixtureId], references: [id], onDelete: Cascade)
+  predictedHomeGoals Int
+  predictedAwayGoals Int
+  points             Int?
+  outcomeCorrect     Boolean?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@unique([entryId, fixtureId])
+  @@index([fixtureId])
+}
+
+// Same semantics as ContestVote: ONE vote per voter per competition (the
+// Contest's is one per voter per round), a retraction deletes the row, and the
+// event log below keeps the history.
+model CompetitionVote {
+  id            String           @id @default(uuid())
+  competitionId String
+  competition   Competition      @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  voterId       String
+  voter         User             @relation(fields: [voterId], references: [id], onDelete: Cascade)
+  entryId       String
+  entry         CompetitionEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  createdAt     DateTime         @default(now())
+
+  @@unique([competitionId, voterId])
+  @@index([entryId])
+  @@index([voterId])
+}
+
+// Append-only, as ContestVoteEvent (no foreign keys): action is cast | retract |
+// release | restore. Needed to give a freed vote back when a removed entry is
+// restored while voting is open (contest-removal.rules.ts votesToRestore).
+model CompetitionVoteEvent {
+  id            String   @id @default(uuid())
+  competitionId String
+  voterId       String
+  entryId       String
+  action        String
+  occurredAt    DateTime
+
+  @@index([competitionId, voterId, occurredAt])
 }

@@ -1,0 +1,104 @@
+/* Competition screens: only what the Contest styles (contest.css) do not already give. */
+.cp-list .ct-table__row {
+  grid-template-columns: minmax(0, 1fr) 110px 100px 160px 160px 64px 56px;
+}
+
+.cp-fixtures .ct-table__row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 160px) 170px 100px 90px;
+}
+
+.cp-list,
+.cp-fixtures {
+  overflow-x: auto;
+}
+
+.cp-filters,
+.cp-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.cp-details {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.cp-details dt {
+  color: var(--sn-text-secondary);
+}
+
+.cp-details dd {
+  margin: 0;
+  color: var(--sn-text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cp-dialog-text {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+@media (max-width: 700px) {
+  .cp-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cp-scores .ct-table__row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 200px) 220px;
+}
+
+.cp-scores .ct-field input {
+  width: 100%;
+}
+
+/* Rank, player, club, [accuracy or votes], score, [eligible to place], points. */
+.cp-results .ct-table__row {
+  grid-template-columns: 48px minmax(0, 1fr) minmax(0, 170px) 80px 90px;
+}
+
+.cp-results--metric .ct-table__row {
+  grid-template-columns: 48px minmax(0, 1fr) minmax(0, 170px) 80px 80px 90px;
+}
+
+.cp-results--preview .ct-table__row {
+  grid-template-columns: 48px minmax(0, 1fr) minmax(0, 170px) 80px 120px 90px;
+}
+
+.cp-results--preview.cp-results--metric .ct-table__row {
+  grid-template-columns: 48px minmax(0, 1fr) minmax(0, 170px) 80px 80px 120px 90px;
+}
+
+.cp-results .cp-results__placed {
+  background-color: var(--sn-green-tint-12);
+}
+
+.cp-scores,
+.cp-results {
+  overflow-x: auto;
+}
+
+.cp-skeleton {
+  display: grid;
+  gap: 12px;
+}
+
+.cp-skeleton span {
+  height: 14px;
+  border-radius: 6px;
+  background-color: var(--sn-icon-inactive);
+}
+
+.cp-winners {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 22px;
+}

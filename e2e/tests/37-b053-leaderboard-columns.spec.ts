@@ -96,7 +96,7 @@ test.describe('Leaderboard: All-time, Club and 7-day change', () => {
     const downRow = await row(page, down.username);
     await expect(downRow.getByLabel('Down 1 place over the last 7 days')).toHaveText('▼1');
     const sameRow = await row(page, same.username);
-    await expect(sameRow.getByLabel('Rank unchanged over the last 7 days')).toHaveText('0');
+    await expect(sameRow.getByLabel('Rank unchanged over the last 7 days')).toHaveText('—');
     const freshRow = await row(page, fresh.username);
     await expect(freshRow.getByLabel('No rank change figure for the last 7 days')).toHaveText('—');
 
