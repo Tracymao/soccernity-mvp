@@ -1,6 +1,6 @@
 // Data for the Leaderboard's Competition tab: the published competitions (GET /leaderboard/competitions,
 // every page, so a type's competitions are all in the picker) and the chosen one's places. Nothing is asked
-// for until the tab is open. An answer for an earlier competition or club is never shown for a later one.
+// for until the tab is open. An answer for an earlier competition, club or region is never shown for a later one.
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getLeaderboardCompetitionResults,
@@ -9,6 +9,7 @@ import {
   type CompetitionType,
   type LeaderboardCompetition,
 } from "../../api/competitions";
+import type { Continent } from "@soccernity/shared";
 
 export type BoardStatus = "loading" | "ready" | "error";
 
@@ -50,6 +51,7 @@ export function useCompetitionBoard(
   active: boolean,
   type: CompetitionType,
   clubId: string | undefined,
+  region: Continent | undefined,
 ) {
   const [list, setList] = useState<{ status: BoardStatus; items: LeaderboardCompetition[] }>({
     status: "loading",
@@ -80,7 +82,7 @@ export function useCompetitionBoard(
   // The list is newest first, so the first of the type is the latest published.
   const selected = options.find((c) => c.id === pickedId) ?? options[0] ?? null;
   const selectedId = selected?.id;
-  const key = selectedId ? `${selectedId}|${clubId ?? ""}` : "";
+  const key = selectedId ? `${selectedId}|${clubId ?? ""}|${region ?? ""}` : "";
   const keyRef = useRef(key);
   keyRef.current = key;
 
@@ -88,7 +90,7 @@ export function useCompetitionBoard(
     if (!token || !active || !selectedId) return;
     let cancelled = false;
     setRows(emptyRows(key));
-    getLeaderboardCompetitionResults(token, { competitionId: selectedId, clubId })
+    getLeaderboardCompetitionResults(token, { competitionId: selectedId, clubId, region })
       .then((page) => {
         if (!cancelled) setRows({ ...emptyRows(key, "ready"), items: page.items, nextCursor: page.nextCursor });
       })
@@ -98,7 +100,7 @@ export function useCompetitionBoard(
     return () => {
       cancelled = true;
     };
-  }, [token, active, selectedId, clubId, key, attempt]);
+  }, [token, active, selectedId, clubId, region, key, attempt]);
 
   const current = rows.key === key ? rows : emptyRows(key);
 
@@ -113,6 +115,7 @@ export function useCompetitionBoard(
       const page = await getLeaderboardCompetitionResults(token, {
         competitionId: selectedId,
         clubId,
+        region,
         cursor: current.nextCursor,
       });
       update((prev) => ({
@@ -124,7 +127,7 @@ export function useCompetitionBoard(
     } catch {
       update((prev) => ({ ...prev, loadingMore: false, moreFailed: true }));
     }
-  }, [token, selectedId, clubId, key, current.nextCursor, current.loadingMore]);
+  }, [token, selectedId, clubId, region, key, current.nextCursor, current.loadingMore]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 

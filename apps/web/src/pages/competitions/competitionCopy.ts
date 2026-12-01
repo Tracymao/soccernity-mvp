@@ -296,7 +296,8 @@ export const COMPETITION_RESULTS_COPY = {
     commentary: "No published Commentary competitions yet.",
   },
   clubEmpty: "No placings from this club in this competition.",
-  regionUnavailable: "By region isn’t available for competitions yet.",
+  regionEmpty: "No entries from this region yet.",
+  filtersEmpty: "Nobody matches these filters yet.",
   meta: "Competition board, published results",
 } as const;
 

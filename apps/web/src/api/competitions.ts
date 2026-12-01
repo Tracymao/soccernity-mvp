@@ -3,6 +3,8 @@
 // Reads need a login only; the writes also sit behind the consent, verified-email and complete-profile
 // guards. Dates are the ISO UTC strings they serialise to. A refusal is read by its `code`, never its
 // message.
+import type { Continent } from "@soccernity/shared";
+
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://localhost:3000";
 
 export type CompetitionType = "prediction" | "commentary";
@@ -283,13 +285,15 @@ export function listLeaderboardCompetitions(
   return authedGet(`/leaderboard/competitions?${query.toString()}`, accessToken);
 }
 
-// GET /leaderboard/competition-results. `cursor` is the previous page's nextCursor. There is no region filter.
+// GET /leaderboard/competition-results. `cursor` is the previous page's nextCursor. `clubId` and `region` filter
+// the places and keep the overall ranks.
 export function getLeaderboardCompetitionResults(
   accessToken: string,
-  options: { competitionId: string; clubId?: string; cursor?: string },
+  options: { competitionId: string; clubId?: string; region?: Continent; cursor?: string },
 ): Promise<LeaderboardCompetitionResults> {
   const query = new URLSearchParams({ competitionId: options.competitionId });
   if (options.clubId) query.set("clubId", options.clubId);
+  if (options.region) query.set("region", options.region);
   if (options.cursor) query.set("cursor", options.cursor);
   return authedGet(`/leaderboard/competition-results?${query.toString()}`, accessToken);
 }

@@ -180,7 +180,17 @@ describe('LeaderboardController (HTTP layer)', () => {
       });
     });
 
-    it.each(['competitionId=x', 'clubId=x', 'cursor=0', 'limit=51', 'period=all-time'])('rejects %s', async (query) => {
+    it('passes a region through, with a club', async () => {
+      app = await buildApp(true);
+      leaderboardService.getCompetitionResults.mockResolvedValue({});
+      await request(app.getHttpServer())
+        .get('/leaderboard/competition-results')
+        .query({ region: 'North America', clubId: ID })
+        .expect(200);
+      expect(leaderboardService.getCompetitionResults).toHaveBeenCalledWith({ region: 'North America', clubId: ID });
+    });
+
+    it.each(['competitionId=x', 'clubId=x', 'region=Antarctica', 'region=africa', 'region=', 'cursor=0', 'limit=51', 'period=all-time'])('rejects %s', async (query) => {
       app = await buildApp(true);
       await request(app.getHttpServer()).get(`/leaderboard/competition-results?${query}`).expect(400);
       expect(leaderboardService.getCompetitionResults).not.toHaveBeenCalled();

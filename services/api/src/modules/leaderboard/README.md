@@ -23,7 +23,7 @@ module" as more than it is:
 - **Filters (Decision Log #662).** `GET /leaderboard?clubId=&region=` narrows the MAIN board in the
   database: the club a person supports now (`User.representedClubId`) and their effective continent
   (`src/continents`). Any club is allowed; an unknown one gives an empty page. Ranks are not renumbered.
-  The per-club boards the rollup still writes (Decision Log #128, attributed points) are no longer read.
+  The per-club boards of Decision Log #128 are no longer read, and no longer written (Decision Log #664).
 - It does **not** build the Competition board (Prediction/Commentary
   types, Decision Log #72/#73) — Build Plan Section 2.2 defers it.
 - It does **not** touch `apps/web` or Figma. `LeaderboardPage.tsx`'s
@@ -369,6 +369,11 @@ Honest limits:
   breaking.
 
 ## Club boards (Decision Log #128)
+
+**Retired (Decision Log #664).** The rollup and the 7-day baseline now write main-board rows only
+(`clubId = ''`). Rows already stored for clubs are not deleted and are no longer updated. The column and the
+`PointsLedgerEntry.clubId` snapshot at award time stay. What follows, and the club-board wording in the
+section above, describes the earlier behaviour.
 
 **Snapshot, not live.** `awardPoints()` (`points/points.util.ts`) reads
 `User.representedClubId` inside the award transaction and writes it to

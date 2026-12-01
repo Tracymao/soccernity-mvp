@@ -16,6 +16,12 @@ Branch `dev/r117-competition-scoring`, from `origin/main` after R116 merged (PR 
 
 ## 2. Endpoints for R118b and R119
 
+> **Correction, 2026-12-01 (Decision Log #662 and #664). Where this note and the text below differ, this note is right.**
+> - A minor's club is shown. `club` is the represented club for everyone, on `GET /leaderboard/competition-results`, `GET /competitions/:id` and the admin results preview.
+> - A club filter keeps the overall ranks: `rank` equals `overallRank`, and nothing is counted within the club.
+> - Any club is accepted, joined or not. An unknown club gives an empty list.
+> - `GET /leaderboard/competition-results` takes `region` (one of the six continents), combines with `clubId`, and keeps the overall ranks. No continent or country field is returned.
+
 Admin. Viewers: editor, moderator, superadmin. Managers: editor, superadmin.
 
 | Method and path | Roles | Body or query | Returns |

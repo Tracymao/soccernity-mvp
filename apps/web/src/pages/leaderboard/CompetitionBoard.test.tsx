@@ -113,6 +113,11 @@ const picker = () => screen.getByRole("combobox", { name: "Competition" }) as HT
 const typeSelect = () => screen.getByRole("combobox", { name: "Competition type" });
 const optionNames = () => within(picker()).getAllByRole("option").map((o) => o.textContent);
 
+function chooseRegion(region: string) {
+  fireEvent.click(screen.getByRole("radio", { name: "By region" }));
+  fireEvent.change(screen.getByLabelText("Region"), { target: { value: region } });
+}
+
 async function pickClub(name: string) {
   fireEvent.focus(screen.getByRole("combobox", { name: "CLUB" }));
   fireEvent.click(await screen.findByRole("option", { name }));
@@ -140,6 +145,7 @@ describe("Leaderboard Competition tab", () => {
     expect(getLeaderboardCompetitionResults).toHaveBeenLastCalledWith(token, {
       competitionId: "pre-new",
       clubId: undefined,
+      region: undefined,
     });
     expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
       "Rank",
@@ -204,6 +210,7 @@ describe("Leaderboard Competition tab", () => {
     expect(getLeaderboardCompetitionResults).toHaveBeenLastCalledWith(token, {
       competitionId: "pre-new",
       clubId: "k9",
+      region: undefined,
     });
     expect(within((await screen.findByText("Cid")).closest("tr")!).getByText("4")).toBeTruthy();
 
@@ -214,16 +221,60 @@ describe("Leaderboard Competition tab", () => {
     expect(await screen.findByText("No placings from this club in this competition.")).toBeTruthy();
   });
 
-  it("has no TIME PERIOD, and By region is disabled with the reason", async () => {
+  it("filters by region, keeps the ranks, pages with the region, and has no TIME PERIOD", async () => {
+    vi.mocked(getLeaderboardCompetitionResults).mockImplementation(async (_token, query) => {
+      if (!query.region) return page(query.competitionId);
+      return query.cursor ? page("pre-new", [row(9, "Gbenga")]) : page("pre-new", [row(4, "Cid")], "4");
+    });
     await openTab();
     await screen.findByText("Ada");
     expect(screen.queryByText("TIME PERIOD")).toBeNull();
-    const byRegion = screen.getByRole("radio", { name: "By region" }) as HTMLButtonElement;
-    expect(byRegion.disabled).toBe(true);
-    expect(screen.getByText("By region isn’t available for competitions yet.").id).toBe(
-      byRegion.getAttribute("aria-describedby"),
+    expect((screen.getByRole("radio", { name: "By region" }) as HTMLButtonElement).disabled).toBe(false);
+
+    chooseRegion("Africa");
+    await waitFor(() => expect(screen.queryByText("Ada")).toBeNull());
+    expect(getLeaderboardCompetitionResults).toHaveBeenLastCalledWith(token, {
+      competitionId: "pre-new",
+      clubId: undefined,
+      region: "Africa",
+    });
+    expect(within((await screen.findByText("Cid")).closest("tr")!).getByText("4")).toBeTruthy();
+    // No continent label on competition rows.
+    expect(within(screen.getByRole("table")).queryByText("Africa")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    expect(await screen.findByText("Gbenga")).toBeTruthy();
+    expect(getLeaderboardCompetitionResults).toHaveBeenLastCalledWith(token, {
+      competitionId: "pre-new",
+      clubId: undefined,
+      region: "Africa",
+      cursor: "4",
+    });
+
+    fireEvent.click(screen.getByRole("radio", { name: "Global" }));
+    expect(await screen.findByText("Ada")).toBeTruthy();
+  });
+
+  it("has an empty state for the region, and another for club and region together", async () => {
+    vi.mocked(getLeaderboardCompetitionResults).mockImplementation(async (_token, query) =>
+      page(query.competitionId, query.region || query.clubId ? [] : undefined),
     );
-    expect(screen.getByRole("radio", { name: "Global" }).getAttribute("aria-checked")).toBe("true");
+    await openTab();
+    await screen.findByText("Ada");
+
+    chooseRegion("Oceania");
+    expect(await screen.findByText("No entries from this region yet.")).toBeTruthy();
+
+    await pickClub("Yaba Athletic");
+    expect(await screen.findByText("Nobody matches these filters yet.")).toBeTruthy();
+    expect(getLeaderboardCompetitionResults).toHaveBeenLastCalledWith(token, {
+      competitionId: "pre-new",
+      clubId: "k9",
+      region: "Oceania",
+    });
+
+    fireEvent.click(screen.getByRole("radio", { name: "Global" }));
+    expect(await screen.findByText("No placings from this club in this competition.")).toBeTruthy();
   });
 
   it("says when a published competition has no placings", async () => {
@@ -284,7 +335,6 @@ describe("Overall and Contest tabs are unchanged", () => {
 
     expect(screen.getByText("TIME PERIOD")).toBeTruthy();
     expect(screen.queryByRole("combobox", { name: "Competition" })).toBeNull();
-    expect(screen.queryByText("By region isn’t available for competitions yet.")).toBeNull();
     expect((screen.getByRole("radio", { name: "By region" }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
       "Rank",

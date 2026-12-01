@@ -47,9 +47,9 @@ export class LeaderboardService {
     const rows = await this.prisma.leaderboardEntry.findMany({
       where: {
         period,
-        // Filters narrow the MAIN board, so a person keeps the rank they hold unfiltered. The per-club boards
-        // the rollup also writes are not read: they only hold points attributed to a club at the time they
-        // were earned, so a supporter can be missing from them, and they rank within the club.
+        // Filters narrow the MAIN board, so a person keeps the rank they hold unfiltered. Older per-club rows
+        // (no longer written) are never read: they only hold points attributed to a club at the time they were
+        // earned, and they rank within the club.
         clubId: GLOBAL_BOARD_CLUB_ID,
         // Defensive, second-stage active-account exclusion (Decision Log
         // #221) — mirrors feed.service.ts's ACTIVE_AUTHOR_POST_FILTER /
@@ -160,8 +160,7 @@ export class LeaderboardService {
     }
     const rows = await readRankedRows(this.prisma, competition, {
       clubId: query.clubId,
-      // The leaderboard shows the club each person supports, whatever their age (Decision Log #662).
-      showMinorClub: true,
+      region: query.region,
       afterRank: query.cursor,
       limit: Math.min(query.limit ?? LEADERBOARD_DEFAULT_PAGE_SIZE, LEADERBOARD_MAX_PAGE_SIZE),
     });

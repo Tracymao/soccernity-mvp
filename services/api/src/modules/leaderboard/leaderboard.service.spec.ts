@@ -185,6 +185,25 @@ describe('LeaderboardService', () => {
   });
 });
 
+describe('LeaderboardService competition results filters', () => {
+  it('hands the club, the region and the cursor to the database query', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const prisma = {
+      competition: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'c1', name: 'W', type: 'prediction', mechanism: 'accuracy' }),
+      },
+      competitionEntry: { findMany },
+    } as unknown as PrismaService;
+
+    await new LeaderboardService(prisma).getCompetitionResults({ clubId: 'club-a', region: 'Asia', cursor: 3 });
+
+    expect(findMany.mock.calls[0][0].where.user).toEqual({
+      is: { accountStatus: 'active', representedClubId: 'club-a', ...usersInContinent('Asia') },
+    });
+    expect(findMany.mock.calls[0][0].where.rank).toEqual({ gt: 3 });
+  });
+});
+
 describe('LeaderboardService club and region filters (Decision Log #662)', () => {
   async function whereFor(query: Parameters<LeaderboardService['getLeaderboard']>[0]) {
     const prisma = buildMock();
