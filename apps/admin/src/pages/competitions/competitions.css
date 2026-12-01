@@ -50,3 +50,55 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.cp-scores .ct-table__row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 200px) 220px;
+}
+
+.cp-scores .ct-field input {
+  width: 100%;
+}
+
+/* Rank, player, club, [accuracy or votes], score, [eligible to place], points. */
+.cp-results .ct-table__row {
+  grid-template-columns: 48px minmax(0, 1fr) minmax(0, 170px) 80px 90px;
+}
+
+.cp-results--metric .ct-table__row {
+  grid-template-columns: 48px minmax(0, 1fr) minmax(0, 170px) 80px 80px 90px;
+}
+
+.cp-results--preview .ct-table__row {
+  grid-template-columns: 48px minmax(0, 1fr) minmax(0, 170px) 80px 120px 90px;
+}
+
+.cp-results--preview.cp-results--metric .ct-table__row {
+  grid-template-columns: 48px minmax(0, 1fr) minmax(0, 170px) 80px 80px 120px 90px;
+}
+
+.cp-results .cp-results__placed {
+  background-color: var(--sn-green-tint-12);
+}
+
+.cp-scores,
+.cp-results {
+  overflow-x: auto;
+}
+
+.cp-skeleton {
+  display: grid;
+  gap: 12px;
+}
+
+.cp-skeleton span {
+  height: 14px;
+  border-radius: 6px;
+  background-color: var(--sn-icon-inactive);
+}
+
+.cp-winners {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 22px;
+}

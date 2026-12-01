@@ -17,6 +17,7 @@ vi.mock("../../api/competitions", async (original) => ({
   transitionCompetition: vi.fn(),
   listSportsLeagues: vi.fn(),
   listSportsFixtures: vi.fn(),
+  getCompetitionResults: vi.fn(),
 }));
 
 const as = (role: string) =>
@@ -62,6 +63,14 @@ const match = (id: string, home: string, away: string) => ({
 
 beforeEach(() => {
   as("editor");
+  vi.mocked(api.getCompetitionResults).mockResolvedValue({
+    competitionId: "c1",
+    status: "scored",
+    mechanism: "accuracy",
+    metric: "accuracy",
+    items: [],
+    nextCursor: null,
+  });
   vi.mocked(api.listSportsLeagues).mockResolvedValue({
     items: [{ id: "39", name: "Premier League", country: "England" }],
   });
@@ -128,7 +137,7 @@ describe("controls by status", () => {
     expect(button("Cancel competition")).not.toBeNull();
   });
 
-  it.each(["scored", "judged", "published", "cancelled"] as const)("%s: read-only", async (status) => {
+  it.each(["published", "cancelled"] as const)("%s: read-only", async (status) => {
     await open({ status, fixtures: [FIXTURE] });
     expect(screen.queryByRole("button")).toBeNull();
     expect(form("Edit draft")).toBeNull();
