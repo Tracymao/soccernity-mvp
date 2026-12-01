@@ -1,6 +1,8 @@
 // /competitions/:id/vote (R119b, B-100 / B-052). One vote each, movable until voting closes; no counts and
 // no standings. The tile and the shared VideoPlayer are the Contest voting page's; the list keeps the
 // server's order (oldest entry first), which says nothing about the votes. A removed entry is not returned.
+// R121: the file's kind comes from `mediaKinds`; a player's own file that is not public yet comes with a signed
+// `viewUrl` and reads "still being checked"; `mediaSensitive` puts the feed's tap-to-view cover on the file.
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import {
@@ -13,6 +15,7 @@ import {
 import VideoPlayer from "../../components/VideoPlayer/VideoPlayer";
 import { isVideoUrl } from "../../lib/media";
 import { getStoredAccessToken } from "../../lib/session";
+import SensitiveMedia from "../community/SensitiveMedia";
 import VoteToggle from "../contest/VoteToggle";
 import { COMPETITION_COPY as base, COMPETITION_PLAY_COPY as copy, NOT_ELIGIBLE_COPY } from "./competitionCopy";
 import { refusalText } from "./competitionRefusal";
@@ -30,20 +33,60 @@ import "../contest/ContestVotingPage.css";
 // Voting needs consent and a verified email, not a complete profile (the API's own guards).
 const VOTE_BLOCKS = ["account_restricted", "guardian_consent_pending", "email_not_verified"];
 
-function EntryMedia({ urls }: { urls: string[] }) {
+// The file to show: the first video, else the first file. The address is the caller's own signed link while the
+// file is not public yet (`viewUrl`), else its public address.
+export function pickEntryFile(entry: CompetitionEntryListItem) {
+  const urls = entry.post?.mediaUrls ?? [];
+  const kinds = entry.mediaKinds ?? entry.media?.map((m) => m.kind) ?? [];
+  const kindAt = (i: number) => kinds[i] ?? (urls[i] && isVideoUrl(urls[i]) ? "video" : "image");
+  const count = Math.max(urls.length, kinds.length, entry.media?.length ?? 0);
+  if (count === 0) return null;
+  let index = 0;
+  for (let i = 0; i < count; i += 1) {
+    if (kindAt(i) === "video") {
+      index = i;
+      break;
+    }
+  }
+  const viewUrl = entry.media?.[index]?.viewUrl;
+  const src = viewUrl ?? urls[index];
+  return src ? { kind: kindAt(index) as "image" | "video", src, checking: Boolean(viewUrl) } : null;
+}
+
+function EntryMedia({ entry }: { entry: CompetitionEntryListItem }) {
   const [failed, setFailed] = useState(false);
-  const video = urls.find(isVideoUrl);
-  if (failed) return <p className="competition-note">{copy.mediaUnavailable}</p>;
-  if (video) {
+  const file = pickEntryFile(entry);
+  if (!file) return null;
+  // A file that is not public yet is the player's own and is still being looked at: say so, whether or not
+  // the signed link loads.
+  const checkingNote = file.checking ? <p className="competition-note">{copy.entryChecking}</p> : null;
+  if (failed) return <p className="competition-note">{file.checking ? copy.entryChecking : copy.mediaUnavailable}</p>;
+  if (entry.mediaSensitive) {
     return (
-      <div className="voting-entry__media">
-        <VideoPlayer src={video} fill videoLabel={copy.videoLabel} onLoadError={() => setFailed(true)} />
-      </div>
+      <>
+        <div className="voting-entry__media voting-entry__media--sensitive">
+          <SensitiveMedia kind={file.kind} src={file.src} onLoadError={() => setFailed(true)} />
+        </div>
+        {checkingNote}
+      </>
     );
   }
-  return urls[0] ? (
-    <img className="voting-entry__media" src={urls[0]} alt={copy.imageAlt} onError={() => setFailed(true)} />
-  ) : null;
+  if (file.kind === "video") {
+    return (
+      <>
+        <div className="voting-entry__media">
+          <VideoPlayer src={file.src} fill videoLabel={copy.videoLabel} onLoadError={() => setFailed(true)} />
+        </div>
+        {checkingNote}
+      </>
+    );
+  }
+  return (
+    <>
+      <img className="voting-entry__media" src={file.src} alt={copy.imageAlt} onError={() => setFailed(true)} />
+      {checkingNote}
+    </>
+  );
 }
 
 function Entries({ token, competitionId, onClosed }: { token: string; competitionId: string; onClosed: () => void }) {
@@ -183,7 +226,7 @@ function Entries({ token, competitionId, onClosed }: { token: string; competitio
                 className={`voting-entry competition-vote${mine ? " competition-vote--mine" : ""}`}
                 aria-label={entry.entrant.publicName}
               >
-                <EntryMedia urls={post.mediaUrls} />
+                <EntryMedia entry={entry} />
                 <div className="voting-entry__card">
                   {mine && (
                     <span className="competition-chip competition-chip--entered competition-fade">

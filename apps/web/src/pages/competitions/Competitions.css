@@ -181,6 +181,13 @@ a.competition-card:active {
   font-weight: 600;
 }
 
+.competition-card__note {
+  margin: 0;
+  font-size: var(--sn-text-body-size);
+  line-height: var(--sn-text-body-line);
+  color: var(--sn-text-secondary);
+}
+
 .competition-card__foot {
   align-self: stretch;
   display: flex;

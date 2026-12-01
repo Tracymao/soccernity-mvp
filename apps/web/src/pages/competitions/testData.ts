@@ -11,11 +11,19 @@ export const summary = (over: Partial<CompetitionSummary> = {}): CompetitionSumm
   votingClosesAt: null,
   entryCount: 12,
   myEntryCount: 0,
+  entryBrief: "Call the scores for the weekend.",
+  maxEntriesPerUser: 3,
+  topThree: [],
   ...over,
 });
 
+// The detail has no `topThree` (it carries the full `results` instead).
+const summaryFields = Object.fromEntries(
+  Object.entries(summary()).filter(([key]) => key !== "topThree"),
+) as Omit<CompetitionSummary, "topThree">;
+
 export const detail = (over: Partial<CompetitionDetail> = {}): CompetitionDetail => ({
-  ...summary(),
+  ...summaryFields,
   entryBrief: "Call the scores for the weekend.",
   mechanism: "accuracy",
   customScoringText: null,
@@ -63,5 +71,6 @@ export const sections = (
 ): CompetitionSections => ({
   open: { items: over.open ?? [], nextCursor: null },
   voting: { items: over.voting ?? [], nextCursor: null },
+  closed: { items: over.closed ?? [], nextCursor: null },
   past: { items: over.past ?? [], nextCursor: null },
 });

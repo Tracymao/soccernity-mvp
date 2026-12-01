@@ -10,7 +10,14 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?
 export type CompetitionType = "prediction" | "commentary";
 export type CompetitionMechanism = "accuracy" | "community_vote" | "custom";
 export type CompetitionStatus = "open" | "closed" | "scored" | "judged" | "published";
-export type CompetitionSection = "open" | "voting" | "past";
+// The API's section keys (R120): `closed` is "Waiting for results", between Voting and Past.
+export type CompetitionSection = "open" | "voting" | "closed" | "past";
+
+export interface CompetitionTopThreeRow {
+  rank: number;
+  publicName: string;
+  medal: string;
+}
 
 export interface CompetitionSummary {
   id: string;
@@ -22,6 +29,11 @@ export interface CompetitionSummary {
   votingClosesAt: string | null;
   entryCount: number;
   myEntryCount: number;
+  // R120: the list carries the brief, the entry limit and (Published only) the top three, so the list page
+  // reads no single competition.
+  entryBrief: string;
+  maxEntriesPerUser: number;
+  topThree: CompetitionTopThreeRow[];
 }
 
 export interface CompetitionSectionPage {
@@ -114,7 +126,8 @@ export type NotEligibleReason =
   | "profile_incomplete"
   | "age";
 
-export interface CompetitionDetail extends CompetitionSummary {
+// The detail has its own results; `topThree` belongs to the list.
+export interface CompetitionDetail extends Omit<CompetitionSummary, "topThree"> {
   entryBrief: string;
   mechanism: CompetitionMechanism;
   customScoringText: string | null;
@@ -132,10 +145,21 @@ export interface CompetitionDetail extends CompetitionSummary {
   callerVote: string | null;
 }
 
+/** One file of an entry's post. `viewUrl` is present only on the caller's own file that is not public yet. */
+export interface CompetitionEntryMedia {
+  id: string;
+  kind: "image" | "video";
+  viewUrl?: string;
+}
+
 export interface CompetitionEntryListItem {
   entryId: string;
   entrant: { userId: string; publicName: string };
   post: { id: string; contentText: string | null; mediaUrls: string[] } | null;
+  // R120: the files, in `mediaUrls` order, and the author's sensitive-media setting (the feed's rule).
+  media?: CompetitionEntryMedia[];
+  mediaKinds?: Array<"image" | "video">;
+  mediaSensitive?: boolean;
   submittedAt: string;
   votedByCaller: boolean;
 }
@@ -255,7 +279,31 @@ export function retractCompetitionVote(accessToken: string, id: string, entryId:
   return authedWrite("DELETE", `${competitionPath(id)}/votes/${encodeURIComponent(entryId)}`, accessToken);
 }
 
-// GET /competitions -- all three sections, first page of each.
+// GET /competitions/my-posts (R120) -- the caller's own posts for the entry picker, newest first. `mediaState`
+// is the API's check state; `inCompetition` is true for a post already entered anywhere.
+export type CompetitionPostState = "ready" | "checking" | "rejected";
+
+export interface CompetitionOwnPost {
+  postId: string;
+  contentText: string | null;
+  createdAt: string;
+  mediaUrls: string[];
+  media: CompetitionEntryMedia[];
+  mediaKinds: Array<"image" | "video">;
+  mediaSensitive: boolean;
+  mediaState: CompetitionPostState;
+  inCompetition: boolean;
+}
+
+export function listCompetitionOwnPosts(
+  accessToken: string,
+  cursor?: string,
+): Promise<{ items: CompetitionOwnPost[]; nextCursor: string | null }> {
+  const query = cursor ? `?${new URLSearchParams({ cursor }).toString()}` : "";
+  return authedGet(`/competitions/my-posts${query}`, accessToken);
+}
+
+// GET /competitions -- every section, first page of each.
 export function listCompetitions(accessToken: string): Promise<CompetitionSections> {
   return authedGet<CompetitionSections>("/competitions", accessToken);
 }
