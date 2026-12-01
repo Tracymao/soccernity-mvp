@@ -45,17 +45,18 @@ const ROUTES: Route[] = [
   { name: 'predict', method: 'put', url: `/competitions/${ID}/entries/${ENTRY}/predictions/m1`, body: { homeGoals: 1, awayGoals: 0 } },
   { name: 'vote', method: 'post', url: `/competitions/${ID}/votes`, body: { entryId: ENTRY } },
   { name: 'unvote', method: 'delete', url: `/competitions/${ID}/votes/${ENTRY}` },
+  { name: 'myPosts', method: 'get', url: '/competitions/my-posts' },
 ];
 
 const READS = { list: 200, detail: 200, entries: 200 };
 const EXPECTED: Record<string, Record<string, number>> = {
-  'signed-out': { list: 401, detail: 401, entries: 401, enter: 401, predict: 401, vote: 401, unvote: 401 },
-  eligible: { ...READS, enter: 201, predict: 200, vote: 200, unvote: 200 },
-  unverified: { ...READS, enter: 403, predict: 403, vote: 403, unvote: 200 },
-  incomplete: { ...READS, enter: 403, predict: 403, vote: 200, unvote: 200 },
-  'minor-consented': { ...READS, enter: 201, predict: 200, vote: 200, unvote: 200 },
-  'minor-pending': { ...READS, enter: 403, predict: 403, vote: 403, unvote: 403 },
-  restricted: { list: 401, detail: 401, entries: 401, enter: 401, predict: 401, vote: 401, unvote: 401 },
+  'signed-out': { myPosts: 401, list: 401, detail: 401, entries: 401, enter: 401, predict: 401, vote: 401, unvote: 401 },
+  eligible: { myPosts: 200, ...READS, enter: 201, predict: 200, vote: 200, unvote: 200 },
+  unverified: { myPosts: 403, ...READS, enter: 403, predict: 403, vote: 403, unvote: 200 },
+  incomplete: { myPosts: 403, ...READS, enter: 403, predict: 403, vote: 200, unvote: 200 },
+  'minor-consented': { myPosts: 200, ...READS, enter: 201, predict: 200, vote: 200, unvote: 200 },
+  'minor-pending': { myPosts: 403, ...READS, enter: 403, predict: 403, vote: 403, unvote: 403 },
+  restricted: { myPosts: 401, list: 401, detail: 401, entries: 401, enter: 401, predict: 401, vote: 401, unvote: 401 },
 };
 
 describe('CompetitionPlayerController (HTTP layer)', () => {
@@ -66,6 +67,7 @@ describe('CompetitionPlayerController (HTTP layer)', () => {
     listEntries: jest.fn().mockResolvedValue({}),
     createEntry: jest.fn().mockResolvedValue({}),
     setPrediction: jest.fn().mockResolvedValue({}),
+    listOwnPosts: jest.fn().mockResolvedValue({}),
   };
   const voting = { castVote: jest.fn().mockResolvedValue({}), retractVote: jest.fn().mockResolvedValue({}) };
   const prisma = { user: { findUnique: jest.fn() }, guardian: { findUnique: jest.fn() } };
@@ -157,5 +159,50 @@ describe('CompetitionPlayerController (HTTP layer)', () => {
       .get('/competitions?section=draft')
       .set('Authorization', 'Bearer eligible')
       .expect(400);
+  });
+});
+
+// R120.
+describe('CompetitionPlayerController, R120 queries', () => {
+  let app: INestApplication;
+  const competitions = { list: jest.fn().mockResolvedValue({}), listOwnPosts: jest.fn().mockResolvedValue({}), detail: jest.fn() };
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      controllers: [CompetitionPlayerController],
+      providers: [
+        { provide: CompetitionPlayerService, useValue: competitions },
+        { provide: CompetitionVotingService, useValue: {} },
+        { provide: PrismaService, useValue: { user: { findUnique: jest.fn().mockResolvedValue(CALLERS.eligible) }, guardian: {} } },
+        { provide: TokenService, useValue: { verifyActiveAccessToken: jest.fn().mockResolvedValue({ sub: 'eligible', role: 'fan' }) } },
+        JwtAuthGuard,
+        GuardianConsentGuard,
+        EmailVerifiedGuard,
+        ProfileCompleteGuard,
+      ],
+    }).compile();
+    app = moduleRef.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  const get = (url: string) => request(app.getHttpServer()).get(url).set('Authorization', 'Bearer eligible');
+
+  it('accepts section=closed and refuses an unknown section', async () => {
+    await get('/competitions?section=closed').expect(200);
+    expect(competitions.list).toHaveBeenCalledWith('eligible', { section: 'closed' });
+    await get('/competitions?section=judging').expect(400);
+  });
+
+  it('routes my-posts to the own-posts list, not to a competition id, and validates its paging', async () => {
+    await get('/competitions/my-posts?limit=5').expect(200);
+    expect(competitions.listOwnPosts).toHaveBeenCalledWith('eligible', { limit: 5 });
+    expect(competitions.detail).not.toHaveBeenCalled();
+    await get('/competitions/my-posts?limit=51').expect(400);
+    await get('/competitions/my-posts?authorId=x').expect(400);
   });
 });

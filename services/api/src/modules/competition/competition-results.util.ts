@@ -126,7 +126,7 @@ export async function tallyCommunityVotes(tx: Tx, competition: Pick<Competition,
 type RankedCompetition = Pick<Competition, 'id' | 'type' | 'mechanism'>;
 
 /** The entries that can place: an eligible author and, for Commentary, an approved post not removed. */
-function placeableWhere(competition: RankedCompetition): Prisma.CompetitionEntryWhereInput {
+export function placeableWhere(competition: RankedCompetition): Prisma.CompetitionEntryWhereInput {
   return {
     competitionId: competition.id,
     user: CONTEST_ELIGIBLE_USER,
@@ -144,7 +144,14 @@ export async function rerankCompetition(tx: Tx, competition: RankedCompetition) 
     ? []
     : await tx.competitionEntry.findMany({
         where: placeableWhere(competition),
-        select: { id: true, userId: true, score: true, tieReachedAt: true, submittedAt: true },
+        select: {
+          id: true,
+          userId: true,
+          score: true,
+          tieReachedAt: true,
+          submittedAt: true,
+          _count: { select: { predictions: true } },
+        },
       });
   const places = placeEntries(
     entries.map((e) => ({
@@ -153,6 +160,7 @@ export async function rerankCompetition(tx: Tx, competition: RankedCompetition) 
       score: e.score,
       reachedAt: e.tieReachedAt,
       submittedAt: e.submittedAt,
+      picks: competition.type === 'prediction' ? e._count.predictions : null,
     })),
     // A community-voted entry needs at least one vote to place.
     competition.mechanism === 'community_vote' ? 1 : 0,

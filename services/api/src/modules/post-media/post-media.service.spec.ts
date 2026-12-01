@@ -20,6 +20,7 @@ function build(env: Record<string, string> = {}, overrides: { count?: number } =
       delete: jest.fn(),
     },
     contestEntry: { findUnique: jest.fn().mockResolvedValue(null) },
+    competitionEntry: { findUnique: jest.fn().mockResolvedValue(null) },
     $executeRaw: jest.fn(),
     $transaction: jest.fn(),
   };
@@ -138,6 +139,16 @@ describe('PostMediaService own-upload routes', () => {
     prisma.postMedia.findFirst.mockResolvedValue({ id: 'x', uploadState: 'ready', postId: 'p1', publicUrl: 'u', publicKey: 'k', quarantineKey: null });
     prisma.contestEntry.findUnique.mockResolvedValue({ id: 'e1' });
     await expect(service.deleteOwnUpload('u1', 'x')).rejects.toMatchObject({ status: 409, response: { code: 'media_in_contest_entry' } });
+    expect(prisma.postMedia.delete).not.toHaveBeenCalled();
+
+    // R120: a competition entry's file likewise (a moderator-removed entry keeps its row, so it is covered).
+    prisma.contestEntry.findUnique.mockResolvedValue(null);
+    prisma.competitionEntry.findUnique.mockResolvedValue({ id: 'ce1' });
+    await expect(service.deleteOwnUpload('u1', 'x')).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'media_in_competition_entry' },
+    });
+    expect(prisma.competitionEntry.findUnique).toHaveBeenLastCalledWith({ where: { postId: 'p1' }, select: { id: true } });
     expect(prisma.postMedia.delete).not.toHaveBeenCalled();
   });
 });

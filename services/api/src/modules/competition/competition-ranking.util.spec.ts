@@ -11,6 +11,7 @@ const entry = (entryId: string, score: number | null, over: Partial<Placeable> =
   score,
   reachedAt: null,
   submittedAt: at(10),
+  picks: null,
   ...over,
 });
 const order = (entries: Placeable[], min?: number) => placeEntries(entries, min).map((p) => p.entryId);
@@ -113,5 +114,24 @@ describe('placeEntries', () => {
 
   it('custom scores: a zero places, an unscored entry does not', () => {
     expect(order([entry('zero', 0), entry('none', null), entry('ten', 10)])).toEqual(['ten', 'zero']);
+  });
+});
+
+// R120: a Prediction entry needs at least one saved pick to place.
+describe('placeEntries and saved picks', () => {
+  it('never places a Prediction entry with no pick, even when fewer than three did better', () => {
+    expect(order([entry('none', 0, { picks: 0 }), entry('one', 0, { picks: 1 })])).toEqual(['one']);
+  });
+
+  it('places nobody when nobody picked', () => {
+    expect(order([entry('a', 0, { picks: 0 }), entry('b', 0, { picks: 0 })])).toEqual([]);
+  });
+
+  it('does not take the player’s one place with a pickless entry', () => {
+    expect(order([entry('a1', 0, { userId: 'a', picks: 0 }), entry('a2', 0, { userId: 'a', picks: 3 })])).toEqual(['a2']);
+  });
+
+  it('leaves Commentary (picks null) to the vote rule', () => {
+    expect(order([entry('voted', 1), entry('none', 0)], 1)).toEqual(['voted']);
   });
 });

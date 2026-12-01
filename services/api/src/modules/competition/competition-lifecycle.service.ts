@@ -2,6 +2,7 @@ import { ConflictException, Inject, Injectable, NotFoundException, Optional } fr
 import { Competition, Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
+import { markOpensNotificationsRead } from './competition-notification.util';
 import { COMPETITION_MAX_FIXTURES, COMPETITION_MIN_FIXTURES, CompetitionStatus } from './competition.constants';
 import { badRequest, hasVoting } from './competition.rules';
 
@@ -122,7 +123,10 @@ export class CompetitionLifecycleService {
   }
 
   cancel(id: string, now: Date = this.clock.now()): Promise<TransitionResult> {
-    return this.transition(id, 'cancel', async () => ({ cancelledAt: now }));
+    return this.transition(id, 'cancel', async (tx) => {
+      await markOpensNotificationsRead(tx, id);
+      return { cancelledAt: now };
+    });
   }
 
   /**

@@ -279,18 +279,18 @@ describe('reads', () => {
 
   it('shows only the caller rank when the published leaderboard is private', async () => {
     const db = mockPrisma(competition({ type: 'commentary', status: 'published', leaderboardVisible: false }));
-    const row = (userId: string, rank: number) => ({ id: userId, userId, submittedAt: NOW, rank, user: {}, post: {} });
+    const row = (userId: string, rank: number) => ({ id: userId, userId, submittedAt: NOW, rank, user: {}, post: { mediaUrls: [], media: [] } });
     db.competitionEntry.findMany.mockResolvedValue([row('them', 1), row(ME, 2)]);
     const out = await service(db).listEntries(ME, 'c1', {});
     expect(out.items.map((i) => i.rank)).toEqual([null, 2]);
   });
 
-  it('asks for the three sections, or the one named, and a cursor needs its section', async () => {
+  it('asks for the four sections, or the one named, and a cursor needs its section', async () => {
     const db = mockPrisma();
-    expect(Object.keys(await service(db).list(ME, {}))).toEqual(['open', 'voting', 'past']);
+    expect(Object.keys(await service(db).list(ME, {}))).toEqual(['open', 'voting', 'closed', 'past']);
     expect(Object.keys(await service(db).list(ME, { section: 'past' }))).toEqual(['past']);
     await expect(service(db).list(ME, { cursor: 'x' })).rejects.toMatchObject(code('competition_cursor_needs_section'));
     expect(db.competition.findMany.mock.calls[0][0].where).toEqual({ AND: [{ status: 'open' }] });
-    expect(db.competition.findMany.mock.calls[2][0].where).toEqual({ AND: [{ status: 'published' }] });
+    expect(db.competition.findMany.mock.calls[3][0].where).toEqual({ AND: [{ status: 'published' }] });
   });
 });

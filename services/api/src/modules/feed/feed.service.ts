@@ -6,7 +6,6 @@ import {
   Logger,
   NotFoundException,
   Optional,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
@@ -35,8 +34,7 @@ import { attachMediaToPost, loadAttachableMedia } from '../post-media/post-media
 import { collectPostMediaKeys, deleteStoredObjects } from '../post-media/post-media-cleanup.util';
 import { POST_MEDIA_ALL_APPROVED, postMediaVisibleTo } from '../post-media/post-media-visibility.util';
 import { PostMediaConfig } from '../post-media/post-media.config';
-import { currentObjectKey } from '../post-media/post-media.service';
-import { shouldBePublic } from '../post-media/post-media-objects.service';
+import { orderedPostMedia, ownMediaViewUrls } from '../post-media/own-media-view-urls.util';
 import { DirectUploadStorageService } from '../../storage/direct-upload-storage.service';
 import { recordPostHashtags } from '../search/hashtag.util';
 import { PUBLIC_NAME_SELECT, toPublicUser } from '../users/public-name.util';
@@ -150,9 +148,7 @@ export type FeedPost = Omit<RawFeedPost, 'author' | 'contestEntry' | 'media'> & 
 function toFeedPost(row: RawFeedPost, now: Date): FeedPost {
   const { contestEntry, media: rawMedia, ...rest } = row;
   // Same order as mediaUrls (the order the author listed the files), not upload order.
-  const media: FeedPostMedia[] = [...rawMedia]
-    .sort((a, b) => row.mediaUrls.indexOf(a.publicUrl ?? '') - row.mediaUrls.indexOf(b.publicUrl ?? ''))
-    .map((m) => ({ id: m.id, kind: m.kind as 'image' | 'video' }));
+  const media: FeedPostMedia[] = orderedPostMedia(row.mediaUrls, rawMedia);
   const contest: FeedPostContest | null = contestEntry
     ? {
         entryId: contestEntry.id,
@@ -441,25 +437,9 @@ export class FeedService {
    * leaves the links off.
    */
   private async withAuthorMediaViewUrls<T extends FeedPost>(viewerId: string, posts: T[]): Promise<T[]> {
-    if (!this.directStorage) return posts;
     const ownMediaIds = posts.filter((p) => p.authorId === viewerId).flatMap((p) => p.media.map((m) => m.id));
-    if (ownMediaIds.length === 0) return posts;
-    const rows = await this.prisma.postMedia.findMany({
-      where: { id: { in: ownMediaIds }, uploaderId: viewerId, uploadState: 'ready' },
-      select: { id: true, status: true, hiddenPendingReview: true, publishedAt: true, publicKey: true, privateKey: true },
-    });
     const ttl = this.postMediaConfig?.viewUrlTtlSeconds ?? 300;
-    const links = new Map<string, string>();
-    for (const r of rows) {
-      if (shouldBePublic(r)) continue; // public: the author reads it from mediaUrls like everyone else
-      const key = currentObjectKey(r);
-      if (!key) continue;
-      try {
-        links.set(r.id, await this.directStorage.createDownloadUrl(key, ttl));
-      } catch (err) {
-        if (!(err instanceof ServiceUnavailableException)) throw err;
-      }
-    }
+    const links = await ownMediaViewUrls(this.prisma, this.directStorage, ttl, viewerId, ownMediaIds);
     if (links.size === 0) return posts;
     return posts.map((p) =>
       p.authorId !== viewerId ? p : { ...p, media: p.media.map((m) => (links.has(m.id) ? { ...m, viewUrl: links.get(m.id) } : m)) },

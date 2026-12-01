@@ -666,6 +666,11 @@ export class SportsService {
     );
   }
 
+  // R120: one match, one provider call. Throws on failure. FixtureRefreshService decides when to spend it.
+  async refreshMatch(externalRef: string): Promise<void> {
+    await this.upsertMatch(await this.client.getMatchById(externalRef));
+  }
+
   private async fetchMatchesForDate(date: string, leagueId: string | undefined): Promise<void> {
     let offset = 0;
     for (let page = 0; page < this.maxRefreshPages; page += 1) {

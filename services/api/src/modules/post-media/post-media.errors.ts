@@ -26,6 +26,7 @@ export const POST_MEDIA_CODES = {
   tooManyVideos: 'too_many_videos',
   finalEntryNeedsVideo: 'final_entry_needs_one_video',
   mediaInContestEntry: 'media_in_contest_entry',
+  mediaInCompetitionEntry: 'media_in_competition_entry',
   heicNotSupported: 'heic_not_supported',
 } as const;
 

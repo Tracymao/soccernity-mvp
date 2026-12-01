@@ -2,6 +2,7 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { Competition, Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
+import { DirectUploadStorageService } from '../../storage/direct-upload-storage.service';
 import { notBlockedWith } from '../block/block.util';
 import { competitionNotFound, lockCompetition } from '../competition/competition-lifecycle.service';
 import { medalFor, metricFor, readRankedRows } from '../competition/competition-results.query';
@@ -11,6 +12,9 @@ import { COMPETITION_LIVE_ENTRY } from '../competition/competition-visibility.fi
 import { decodeFeedCursor, encodeFeedCursor } from '../feed/cursor.util';
 import { FEED_DEFAULT_PAGE_SIZE, FEED_MAX_PAGE_SIZE, FeedQueryDto } from '../feed/dto/feed-query.dto';
 import { visibleToViewer } from '../feed/feed.service';
+import { orderedPostMedia, ownMediaViewUrls } from '../post-media/own-media-view-urls.util';
+import { PostMediaConfig } from '../post-media/post-media.config';
+import { FixtureRefreshService } from '../sports/fixture-refresh.service';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
 import { ineligibleReason, PLAYER_FACTS_SELECT } from './competition-eligibility';
 import { conflict, forbidden, notFound } from './competition-player.errors';
@@ -29,16 +33,37 @@ import { CompetitionSection, ListCompetitionsQueryDto } from './dto/list-competi
 // PREDICTIONS ARE PRIVATE: every query in this file that reads CompetitionPrediction is reached through an
 // entry filtered by the CALLER's userId. No endpoint returns another player's prediction.
 
+const PICK_REFRESH_KICKOFF_WINDOW_MS = 3 * 60 * 60 * 1000;
+
 const SECTION_ORDER = {
   open: { field: 'closesAt', direction: 'asc' },
   voting: { field: 'votingClosesAt', direction: 'asc' },
+  // R120: waiting for results, most recently closed first.
+  closed: { field: 'closesAt', direction: 'desc' },
   past: { field: 'publishedAt', direction: 'desc' },
 } as const;
 
 function sectionWhere(section: CompetitionSection, now: Date): Prisma.CompetitionWhereInput {
   if (section === 'open') return { status: 'open' };
   if (section === 'past') return { status: 'published' };
-  return { status: 'closed', type: 'commentary', mechanism: 'community_vote', votingClosesAt: { gt: now } };
+  const votingOpen: Prisma.CompetitionWhereInput = { type: 'commentary', mechanism: 'community_vote', votingClosesAt: { gt: now } };
+  if (section === 'voting') return { status: 'closed', ...votingOpen };
+  // R120: everything else that is no longer Open and not yet Published. Written as positive conditions,
+  // because a NOT over the nullable votingClosesAt would drop the rows where it is null.
+  return {
+    OR: [
+      { status: { in: ['scored', 'judged'] } },
+      {
+        status: 'closed',
+        OR: [
+          { type: { not: 'commentary' } },
+          { mechanism: { not: 'community_vote' } },
+          { votingClosesAt: null },
+          { votingClosesAt: { lte: now } },
+        ],
+      },
+    ],
+  };
 }
 
 const OWN_ENTRY_SELECT = {
@@ -60,6 +85,10 @@ export class CompetitionPlayerService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() @Inject(APP_CLOCK) private readonly clock: Clock = systemClock,
+    // R120. Optional as in FeedService: a unit test needs no provider and no object store.
+    @Optional() private readonly fixtureRefresh?: FixtureRefreshService,
+    @Optional() private readonly directStorage?: DirectUploadStorageService,
+    @Optional() private readonly postMediaConfig?: PostMediaConfig,
   ) {}
 
   // ---- GET /competitions -------------------------------------------------------------------------
@@ -70,7 +99,7 @@ export class CompetitionPlayerService {
     }
     const now = this.clock.now();
     const limit = Math.min(query.limit ?? FEED_DEFAULT_PAGE_SIZE, FEED_MAX_PAGE_SIZE);
-    const sections: CompetitionSection[] = query.section ? [query.section] : ['open', 'voting', 'past'];
+    const sections: CompetitionSection[] = query.section ? [query.section] : ['open', 'voting', 'closed', 'past'];
     const pages = await Promise.all(sections.map((s) => this.section(s, userId, now, limit, query.cursor)));
     return Object.fromEntries(sections.map((s, i) => [s, pages[i]]));
   }
@@ -98,11 +127,42 @@ export class CompetitionPlayerService {
         })
       : [];
     const mineBy = new Map(mine.map((m) => [m.competitionId, m._count._all]));
+    const topBy = await this.topThree(page);
     const last = page[page.length - 1];
     return {
-      items: page.map((c) => this.summary(c, c._count.entries, mineBy.get(c.id) ?? 0)),
+      items: page.map((c) => ({
+        ...this.summary(c, c._count.entries, mineBy.get(c.id) ?? 0),
+        entryBrief: c.entryBrief,
+        maxEntriesPerUser: c.maxEntriesPerUser,
+        topThree: topBy.get(c.id) ?? [],
+      })),
       nextCursor: rows.length > limit && last ? encodeFeedCursor({ createdAt: last[field] as Date, id: last.id }) : null,
     };
+  }
+
+  // R120: ranks 1 to 3 of the Published competitions on this page whose leaderboard is public, in one query,
+  // with the results table's own filters (a removed entry or an inactive account is not named).
+  private async topThree(page: Competition[]) {
+    const ids = page.filter((c) => c.status === 'published' && c.leaderboardVisible).map((c) => c.id);
+    const rows = ids.length
+      ? await this.prisma.competitionEntry.findMany({
+          where: {
+            competitionId: { in: ids },
+            rank: { not: null, lte: 3 },
+            ...COMPETITION_LIVE_ENTRY,
+            user: { is: { accountStatus: 'active' } },
+          },
+          orderBy: [{ competitionId: 'asc' }, { rank: 'asc' }],
+          select: { competitionId: true, rank: true, user: { select: PUBLIC_NAME_SELECT } },
+        })
+      : [];
+    const by = new Map<string, { rank: number; publicName: string; medal: ReturnType<typeof medalFor> }[]>();
+    for (const r of rows) {
+      const list = by.get(r.competitionId) ?? [];
+      list.push({ rank: r.rank as number, publicName: resolvePublicName(r.user), medal: medalFor(r.rank) });
+      by.set(r.competitionId, list);
+    }
+    return by;
   }
 
   private summary(c: Competition, entryCount: number, myEntryCount: number) {
@@ -231,6 +291,75 @@ export class CompetitionPlayerService {
     };
   }
 
+  // ---- GET /competitions/my-posts ------------------------------------------------------------------
+
+  // R120: the caller's own posts for the Commentary entry picker, newest first. Left out: posts a moderator
+  // removed and Contest entries, which can never be entered. A post with a rejected file, or already in a
+  // competition, is listed and marked, so the picker can say why it cannot be chosen.
+  async listOwnPosts(userId: string, query: FeedQueryDto) {
+    const limit = Math.min(query.limit ?? FEED_DEFAULT_PAGE_SIZE, FEED_MAX_PAGE_SIZE);
+    const filters: Prisma.PostWhereInput[] = [{ authorId: userId, removedByModerationAt: null, contestEntry: { is: null } }];
+    if (query.cursor) {
+      const c = decodeFeedCursor(query.cursor);
+      filters.push({ OR: [{ createdAt: { lt: c.createdAt } }, { createdAt: c.createdAt, id: { lt: c.id } }] });
+    }
+    const rows = await this.prisma.post.findMany({
+      where: { AND: filters },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      select: {
+        id: true,
+        contentText: true,
+        createdAt: true,
+        mediaUrls: true,
+        author: { select: { mediaSensitive: true } },
+        media: { select: { id: true, kind: true, publicUrl: true, status: true, hiddenPendingReview: true } },
+        competitionEntry: { select: { id: true } },
+      },
+    });
+    const page = rows.slice(0, limit);
+    const links = await this.ownViewUrls(userId, page.flatMap((p) => p.media.map((m) => m.id)));
+    const last = page[page.length - 1];
+    return {
+      items: page.map((p) => ({
+        postId: p.id,
+        contentText: p.contentText,
+        createdAt: p.createdAt,
+        mediaUrls: p.mediaUrls,
+        ...this.mediaFields(p, p.author.mediaSensitive, links),
+        mediaState: p.media.some((m) => m.status === 'rejected')
+          ? ('rejected' as const)
+          : p.media.some((m) => m.status !== 'approved' || m.hiddenPendingReview)
+            ? ('checking' as const)
+            : ('ready' as const),
+        inCompetition: p.competitionEntry !== null,
+      })),
+      nextCursor: rows.length > limit && last ? encodeFeedCursor({ createdAt: last.createdAt, id: last.id }) : null,
+    };
+  }
+
+  private ownViewUrls(userId: string, mediaIds: string[]) {
+    const ttl = this.postMediaConfig?.viewUrlTtlSeconds ?? 300;
+    return ownMediaViewUrls(this.prisma, this.directStorage, ttl, userId, mediaIds);
+  }
+
+  // The feed's own fields (toFeedPost): files in mediaUrls order, viewUrl only on a link signed for the
+  // viewer, and mediaSensitive true only for a post that has media whose author has the setting on.
+  private mediaFields(
+    post: { mediaUrls: string[]; media: { id: string; kind: string; publicUrl: string | null }[] },
+    authorMediaSensitive: boolean,
+    links: Map<string, string>,
+  ) {
+    const media = orderedPostMedia(post.mediaUrls, post.media).map((m) =>
+      links.has(m.id) ? { ...m, viewUrl: links.get(m.id) } : m,
+    );
+    return {
+      media,
+      mediaKinds: media.map((m) => m.kind),
+      mediaSensitive: (media.length > 0 || post.mediaUrls.length > 0) && authorMediaSensitive === true,
+    };
+  }
+
   // ---- POST /competitions/:id/entries --------------------------------------------------------------
 
   async createEntry(userId: string, competitionId: string, postId?: string) {
@@ -285,6 +414,9 @@ export class CompetitionPlayerService {
   // pipeline (media comes only from verified uploads). Media still being checked is accepted, as in the
   // Contest: the post stays visible to its author only until it is approved.
   private async assertEnterablePost(tx: Prisma.TransactionClient, userId: string, postId: string): Promise<void> {
+    // R120: POST /contest/entries takes the same row lock, so one post cannot be entered into both at once.
+    // NO KEY UPDATE: likes and comments on the post are not held up.
+    await tx.$queryRaw`SELECT 1 FROM "Post" WHERE "id" = ${postId} FOR NO KEY UPDATE`;
     const post = await tx.post.findUnique({
       where: { id: postId },
       select: {
@@ -323,6 +455,8 @@ export class CompetitionPlayerService {
     matchId: string,
     goals: { homeGoals: number; awayGoals: number },
   ) {
+    // Before the transaction: no provider call is made while a row is locked.
+    await this.refreshIfKickoffNear(competitionId, matchId);
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT 1 FROM "Competition" WHERE "id" = ${competitionId} FOR SHARE`;
       const c = await tx.competition.findUnique({ where: { id: competitionId } });
@@ -372,6 +506,28 @@ export class CompetitionPlayerService {
     });
   }
 
+  // R120: the lock reads MatchData, which is only as fresh as the last provider read. A match kicking off within
+  // 3 hours (on the stored time) is re-read first, with a short timeout; if that fails, or the read was recent,
+  // or the day's budget is nearly spent, the stored row decides.
+  private async refreshIfKickoffNear(competitionId: string, matchId: string): Promise<void> {
+    if (!this.fixtureRefresh) return;
+    const fixture = await this.prisma.competitionFixture.findUnique({
+      where: { competitionId_matchExternalRef: { competitionId, matchExternalRef: matchId } },
+      select: {
+        voidedAt: true,
+        competition: { select: { type: true, status: true } },
+        match: { select: { status: true, kickoffTime: true } },
+      },
+    });
+    if (!fixture || fixture.voidedAt) return;
+    if (fixture.competition.type !== 'prediction' || !predictionsAcceptedInStatus(fixture.competition.status)) return;
+    const now = this.clock.now();
+    // Already locked on the stored row, or too far off.
+    if (fixtureLocked(fixture.match, now)) return;
+    if (fixture.match.kickoffTime.getTime() - now.getTime() > PICK_REFRESH_KICKOFF_WINDOW_MS) return;
+    await this.fixtureRefresh.refresh(matchId, 'submit');
+  }
+
   // ---- GET /competitions/:id/entries (Commentary only) ---------------------------------------------
 
   async listEntries(userId: string, competitionId: string, query: FeedQueryDto) {
@@ -408,9 +564,17 @@ export class CompetitionPlayerService {
           userId: true,
           submittedAt: true,
           rank: true,
-          user: { select: PUBLIC_NAME_SELECT },
+          user: { select: { ...PUBLIC_NAME_SELECT, mediaSensitive: true } },
           post: {
-            select: { id: true, contentText: true, mediaUrls: true, createdAt: true, likeCount: true, commentCount: true },
+            select: {
+              id: true,
+              contentText: true,
+              mediaUrls: true,
+              createdAt: true,
+              likeCount: true,
+              commentCount: true,
+              media: { select: { id: true, kind: true, publicUrl: true } },
+            },
           },
         },
       }),
@@ -422,6 +586,10 @@ export class CompetitionPlayerService {
     const page = rows.slice(0, limit);
     const last = page[page.length - 1];
     const published = c.status === 'published';
+    const links = await this.ownViewUrls(
+      userId,
+      page.filter((r) => r.userId === userId).flatMap((r) => r.post?.media.map((m) => m.id) ?? []),
+    );
     return {
       competitionId,
       votingOpen: votingState(c, now) === 'open',
@@ -429,7 +597,20 @@ export class CompetitionPlayerService {
       items: page.map((r) => ({
         entryId: r.id,
         entrant: { userId: r.userId, publicName: resolvePublicName(r.user) },
-        post: r.post,
+        // `post` keeps its old keys; the file rows (and their stored URL) are not part of it.
+        post: r.post && {
+          id: r.post.id,
+          contentText: r.post.contentText,
+          mediaUrls: r.post.mediaUrls,
+          createdAt: r.post.createdAt,
+          likeCount: r.post.likeCount,
+          commentCount: r.post.commentCount,
+        },
+        ...this.mediaFields(
+          { mediaUrls: r.post?.mediaUrls ?? [], media: r.post?.media ?? [] },
+          r.user.mediaSensitive,
+          r.userId === userId ? links : new Map(),
+        ),
         submittedAt: r.submittedAt,
         votedByCaller: vote?.entryId === r.id,
         // Published only. With the leaderboard set to private, a player sees their own rank and no other.
