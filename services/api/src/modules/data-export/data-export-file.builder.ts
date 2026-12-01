@@ -4,7 +4,8 @@ import { resolvePublicName } from '../users/public-name.util';
 import { DATA_EXPORT_FORMAT, DATA_EXPORT_FORMAT_VERSION, DATA_EXPORT_PAGE_SIZE } from './data-export.constants';
 
 // backend/b060-data-export (B-060; Decision Log #472 (g)). Builds the JSON document for ONE account holder. The
-// scope is fixed by the founder: the person's own profile, posts, comments, follows and sent messages. NOTHING else.
+// scope is fixed by the founder: the person's own profile, posts, comments, follows and sent messages, and (R116,
+// founder decision 2026-12-01) their own competition entries and predictions. NOTHING else.
 //
 // HOW THE SCOPE IS ENFORCED, in three layers so a later edit cannot widen it by accident:
 //   1. every query below has an explicit `select` naming only the columns that go in the file (no `include`, no
@@ -28,6 +29,7 @@ export interface DataExportFile {
   comments: Array<Record<string, unknown>>;
   following: Array<{ id: string; publicName: string }>;
   sentMessages: Array<Record<string, unknown>>;
+  competitionEntries: Array<Record<string, unknown>>;
 }
 
 // The columns that make up the profile, "as the owner sees them". Exported so the spec can assert the allowlist.
@@ -79,6 +81,24 @@ export const MESSAGE_SELECT = {
   editedAt: true,
 } as const;
 
+// Own entries only; `score` and `rank` are written to the file only once the results are published.
+export const COMPETITION_ENTRY_SELECT = {
+  id: true,
+  postId: true,
+  submittedAt: true,
+  score: true,
+  rank: true,
+  competition: { select: { id: true, name: true, type: true, status: true } },
+  predictions: {
+    select: {
+      predictedHomeGoals: true,
+      predictedAwayGoals: true,
+      updatedAt: true,
+      fixture: { select: { matchExternalRef: true } },
+    },
+  },
+} as const;
+
 /** Reads a table in pages of DATA_EXPORT_PAGE_SIZE by id cursor (the order each caller asks for is stable). */
 async function readAll<T extends { id: string }>(
   page: (cursor: string | undefined, take: number) => Promise<T[]>,
@@ -104,7 +124,7 @@ export async function buildDataExportFile(
   const user = await prisma.user.findUnique({ where: { id: userId }, select: PROFILE_SELECT });
   if (!user) throw new Error('Account not found');
 
-  const [posts, comments, follows, messages] = await Promise.all([
+  const [posts, comments, follows, messages, competitionEntries] = await Promise.all([
     readAll((cursor, take) =>
       prisma.post.findMany({
         where: { authorId: userId },
@@ -139,6 +159,16 @@ export async function buildDataExportFile(
         where: { senderId: userId, deletedForEveryoneAt: null },
         select: MESSAGE_SELECT,
         orderBy: [{ sentAt: 'asc' }, { id: 'asc' }],
+        take,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      }),
+    ),
+    // The person's OWN entries only, so only their own predictions. A Commentary entry is a post reference.
+    readAll((cursor, take) =>
+      prisma.competitionEntry.findMany({
+        where: { userId },
+        select: COMPETITION_ENTRY_SELECT,
+        orderBy: [{ submittedAt: 'asc' }, { id: 'asc' }],
         take,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       }),
@@ -200,6 +230,22 @@ export async function buildDataExportFile(
       contentText: m.contentText,
       sentAt: iso(m.sentAt),
       editedAt: iso(m.editedAt),
+    })),
+    competitionEntries: competitionEntries.map((e) => ({
+      id: e.id,
+      competitionId: e.competition.id,
+      competitionName: e.competition.name,
+      competitionType: e.competition.type,
+      postId: e.postId,
+      submittedAt: iso(e.submittedAt),
+      score: e.competition.status === 'published' ? e.score : null,
+      rank: e.competition.status === 'published' ? e.rank : null,
+      predictions: e.predictions.map((p) => ({
+        matchId: p.fixture.matchExternalRef,
+        homeGoals: p.predictedHomeGoals,
+        awayGoals: p.predictedAwayGoals,
+        updatedAt: iso(p.updatedAt),
+      })),
     })),
   };
 }

@@ -10,6 +10,7 @@ import {
 } from '../points/engagement-points.util';
 import { FeedPostWithViewerState, FeedService, visibleToViewer } from './feed.service';
 import { POST_MEDIA_ALL_APPROVED } from '../post-media/post-media-visibility.util';
+import { COMPETITION_POST_RELEASED } from '../competition/competition-visibility.filters';
 import { postProfileVisibleTo } from '../users/profile-visibility.util';
 
 // backend/w12-points (B-093): the baseline points engine has its own unit spec (engagement-points.util.spec.ts)
@@ -53,7 +54,10 @@ const visibleTo = (viewerId: string) => ({
   ],
 });
 // GET /posts/feed omits a final entry until the pin is removed (Post.communityFeedFrom).
-const inCommunityFeed = { OR: [{ communityFeedFrom: null }, { communityFeedFrom: { lte: FIXED_NOW } }] };
+// R116: ...and a Commentary competition entry until its results are published or it is cancelled.
+const inCommunityFeed = {
+  AND: [{ OR: [{ communityFeedFrom: null }, { communityFeedFrom: { lte: FIXED_NOW } }] }, COMPETITION_POST_RELEASED],
+};
 
 function buildPrismaMock() {
   const prisma = {

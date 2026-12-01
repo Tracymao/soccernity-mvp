@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { DobEncryptionService } from '../../crypto/dob-encryption.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { COMPETITION_POST_RELEASED } from '../competition/competition-visibility.filters';
 import { calculateAge } from '../auth/registration/age.util';
 import { POST_MEDIA_ALL_APPROVED } from '../post-media/post-media-visibility.util';
 
@@ -47,6 +48,8 @@ export function featurePostWhere(now: Date): Prisma.PostWhereInput {
       { removedByModerationAt: null },
       { OR: [{ visibleFrom: null }, { visibleFrom: { lte: now } }] },
       { OR: [{ contestEntry: { is: null } }, { contestEntry: { is: { cycle: { is: { status: 'completed' } } } } }] },
+      // R116: likewise a competition entry, until its results are published or it is cancelled.
+      COMPETITION_POST_RELEASED,
       { OR: [{ banterRoomId: null }, { banterRoom: { is: { status: 'active' } } }] },
       POST_MEDIA_ALL_APPROVED,
       { media: { none: { reportCount: { gt: 0 } } } },

@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { onCompetitionEntryPostRemoved, onCompetitionEntryPostRestored } from '../competition/competition-removal.util';
 import { onContestEntryPostRemoved, onContestEntryPostRestored } from '../contest/contest-entry-removal.util';
 
 // backend/b289-content-removal (B-289, Decision Log #483). A moderator's `content_removed` is ENFORCED for exactly
@@ -52,6 +53,8 @@ export async function applyContentRemoval(
         // B-300 (Decision Log #488): if this post is a CONTEST ENTRY, the contest follows in the SAME transaction
         // (ranking, votes, podiums, points). A post that is not an entry costs one indexed lookup.
         await onContestEntryPostRemoved(tx, report.targetId, now);
+        // R116: a Commentary competition entry frees its votes while voting is open.
+        await onCompetitionEntryPostRemoved(tx, report.targetId, now);
         return 'removed';
       }
       const row = await tx.post.findUnique({ where: { id: report.targetId }, select: { id: true } });
@@ -100,6 +103,7 @@ export async function restoreContentRemoval(
       if (done.count !== 1) return false;
       // B-300: an overturned appeal brings a removed contest entry back with its points, in the same transaction.
       await onContestEntryPostRestored(tx, report.targetId, now);
+      await onCompetitionEntryPostRestored(tx, report.targetId, now);
       return true;
     }
     case 'message': {

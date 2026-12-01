@@ -495,6 +495,13 @@ export class AccountDeletionSweepService {
       // purge of this row exactly like a report does. Deliberately NOT in deleteBehaviouralRows: a
       // report-held account is minimised, not erased, and keeps what a case may need.
       await tx.contactEnquiry.deleteMany({ where: { userId, escalatedReportId: null } });
+      // R116 (founder decision 2026-12-01): the user's competition votes, their vote history and their entries
+      // go with the account. Deleting an entry cascades its predictions and the votes others cast on it. Posts
+      // and points ledger rows stay (#341, #661 item 7) and published ranks are not recomputed. Deliberately
+      // NOT in deleteBehaviouralRows: a report-held account is minimised, not erased.
+      await tx.competitionVote.deleteMany({ where: { voterId: userId } });
+      await tx.competitionVoteEvent.deleteMany({ where: { voterId: userId } });
+      await tx.competitionEntry.deleteMany({ where: { userId } });
       // B-280 (Decision Log #458): the "withhold guardian notices" flag goes with the account, in this same
       // transaction. Deliberately NOT in deleteBehaviouralRows: a report-held account is minimised, not erased,
       // and keeps its flag (the guardian notices stay off for it). The flag's history lives in AdminActionLog.

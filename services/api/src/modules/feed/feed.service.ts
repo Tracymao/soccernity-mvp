@@ -14,6 +14,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../../storage/storage.service';
 import { hasBlockBetween, notBlockedWith } from '../block/block.util';
 import { postProfileVisibleTo } from '../users/profile-visibility.util';
+import { COMPETITION_POST_RELEASED } from '../competition/competition-visibility.filters';
 import { POST_NOT_REMOVED } from '../moderation/content-removal.util';
 import { shouldCreateNotification } from '../notifications/notification-policy.util';
 import {
@@ -200,8 +201,10 @@ export function visibleToViewer(viewerId: string, now: Date): Prisma.PostWhereIn
   };
 }
 
+// R116: a Commentary competition entry is held back the same way, until its results are published or it is
+// cancelled (competition-visibility.filters.ts).
 function inCommunityFeed(now: Date): Prisma.PostWhereInput {
-  return { OR: [{ communityFeedFrom: null }, { communityFeedFrom: { lte: now } }] };
+  return { AND: [{ OR: [{ communityFeedFrom: null }, { communityFeedFrom: { lte: now } }] }, COMPETITION_POST_RELEASED] };
 }
 
 // Options for createPost that only the contest uses (the final entry's upload).

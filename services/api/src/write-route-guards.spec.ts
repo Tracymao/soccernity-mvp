@@ -10,6 +10,7 @@ import { BanterController } from './modules/banter/banter.controller';
 import { BlockController } from './modules/block/block.controller';
 import { ClubsController } from './modules/clubs/clubs.controller';
 import { CommunityGroupsController } from './modules/community-groups/community-groups.controller';
+import { CompetitionPlayerController } from './modules/competition-player/competition-player.controller';
 import { ContestController } from './modules/contest/contest.controller';
 import { FeedController } from './modules/feed/feed.controller';
 import { GrassrootsFixturesController } from './modules/grassroots/grassroots-fixtures.controller';
@@ -167,6 +168,11 @@ const EXPECTED: Record<string, Flags> = {
   'PATCH /conversations/:id/messages/:messageId': 'CEP',
   'DELETE /conversations/:id/messages/:messageId': 'C',
   'DELETE /conversations/:id': 'C',
+  // competitions (R116, B-100): the Contest's guards, route type for route type
+  'POST /competitions/:id/entries': 'CEP',
+  'PUT /competitions/:id/entries/:entryId/predictions/:matchId': 'CEP',
+  'POST /competitions/:id/votes': 'CE',
+  'DELETE /competitions/:id/votes/:entryId': 'C',
   // contest (backend/w7-contest, B-091)
   'POST /contest/entries': 'CEP',
   // A finalist's final upload creates a post under the user's identity: the full CEP stack.
@@ -212,6 +218,7 @@ const CONTROLLERS = [
   CommunityGroupsController,
   ConversationsController,
   ContestController,
+  CompetitionPlayerController,
   GrassrootsTeamsController,
   GrassrootsFixturesController,
   ReportsController,

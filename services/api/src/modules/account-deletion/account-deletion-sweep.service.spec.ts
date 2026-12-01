@@ -47,6 +47,10 @@ function buildPrismaMock(opts: { held?: boolean } = {}) {
     conversationHide: { deleteMany: jest.fn() },
     // B-092: a viewer's Final-week carousel impression rows go with their account.
     contestImpression: { deleteMany: jest.fn() },
+    // R116: the user's competition votes, vote history and entries go at anonymisation.
+    competitionVote: { deleteMany: jest.fn() },
+    competitionVoteEvent: { deleteMany: jest.fn() },
+    competitionEntry: { deleteMany: jest.fn() },
     banterRoomMember: { deleteMany: jest.fn() },
     communityGroupMember: { deleteMany: jest.fn() },
     grassrootsTeam: { updateMany: jest.fn() },
@@ -481,6 +485,10 @@ describe('AccountDeletionSweepService', () => {
       });
       expect(prisma.notification.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
       expect(prisma.contestImpression.deleteMany).toHaveBeenCalledWith({ where: { viewerId: 'user-1' } });
+      // R116: a report-held account is minimised, not erased: its competition entries and votes stay.
+      expect(prisma.competitionVote.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.competitionVoteEvent.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.competitionEntry.deleteMany).not.toHaveBeenCalled();
       expect(prisma.matchSubscription.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
       expect(prisma.profileImageCheck.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
       expect(prisma.messageHide.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
