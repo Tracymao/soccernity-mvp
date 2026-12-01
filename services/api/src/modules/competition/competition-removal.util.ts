@@ -1,12 +1,24 @@
 import { Prisma } from '@prisma/client';
 import { releaseOccurredAt, votesToRestore } from '../contest/contest-removal.rules';
+import {
+  restoreEngagementPointsForRemoval,
+  revokeEngagementPointsForRemoval,
+} from '../points/engagement-points.util';
+import { createCompetitionNotifications } from './competition-notification.util';
+import { reconcileCompetitionPoints, rerankCompetition } from './competition-results.util';
 import { hasVoting } from './competition.rules';
 
-// R116 (B-100; #661 item 7, "removed entries behave as in the Contest"). What a moderator's removal (or an
-// overturned appeal's restore) of a Commentary entry's post does WHILE VOTING IS OPEN: the votes on it are
-// freed, and come back on a restore only for a voter who has not used the slot since. The Contest's own pure
-// rules (contest-removal.rules.ts) decide which votes come back. Outside the voting window nothing happens
-// here: the removed state is read from the post, and the recompute after voting closes is R117's.
+// R116 / R117 (B-100; #661 item 7, "removed entries behave as in the Contest"). What a moderator's removal (or
+// an overturned appeal's restore) of a Commentary entry's post does:
+//   WHILE VOTING IS OPEN   the votes on it are freed, and come back on a restore only for a voter who has not
+//                          used the slot since (the Contest's pure rules, contest-removal.rules.ts).
+//   SCORED / JUDGED        ranks are recomputed from the frozen tally; no points exist yet.
+//   PUBLISHED              ranks and placement points are recomputed: the next entry is promoted, a restore
+//                          reverses it, ledger rows are revoked and never deleted, and only a person paid for
+//                          the first time is told.
+//   otherwise              no votes or places change: the removed state is read from the post at the tally.
+// In EVERY state the like and comment points earned on the entry's post are revoked with it and come back on a
+// restore (Decision Log #495 (a), as the Contest does).
 
 type Tx = Prisma.TransactionClient;
 
@@ -22,12 +34,22 @@ async function reconcile(tx: Tx, postId: string, now: Date, trigger: 'removed' |
   const entry = await tx.competitionEntry.findUnique({ where: { postId }, select: { id: true, competitionId: true } });
   if (!entry) return;
   const { id: entryId, competitionId } = entry;
-  // FOR UPDATE waits for every vote in flight (each holds a share lock on this row), so none slips past.
+  if (trigger === 'removed') await revokeEngagementPointsForRemoval(tx, postId, now);
+  else await restoreEngagementPointsForRemoval(tx, postId);
+  // FOR UPDATE waits for every vote in flight (each holds a share lock on this row), so none slips past, and
+  // serialises with scoring and publishing.
   await tx.$queryRaw`SELECT 1 FROM "Competition" WHERE "id" = ${competitionId} FOR UPDATE`;
   const c = await tx.competition.findUniqueOrThrow({
     where: { id: competitionId },
-    select: { status: true, mechanism: true, votingClosesAt: true },
+    select: { type: true, status: true, mechanism: true, votingClosesAt: true, publishedAt: true },
   });
+  if (c.status === 'scored' || c.status === 'judged' || c.status === 'published') {
+    const places = await rerankCompetition(tx, { id: competitionId, type: c.type, mechanism: c.mechanism });
+    if (c.status !== 'published') return;
+    const firstTime = await reconcileCompetitionPoints(tx, competitionId, places, c.publishedAt ?? now, now);
+    await createCompetitionNotifications(tx, 'competition_placed', competitionId, firstTime);
+    return;
+  }
   const votingOpen =
     c.status === 'closed' &&
     hasVoting(c.mechanism) &&

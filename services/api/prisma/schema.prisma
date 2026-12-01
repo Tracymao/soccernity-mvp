@@ -1504,7 +1504,7 @@ model Notification {
   // (contest.service.ts, one per ContestRoundWinner row, not the monthly
   // ContestStanding crown). `reply` / `system` (this comment's previous
   // wording) were never actually implemented anywhere -- dropped.
-  type         String // follow | like | comment | message | fixture_scheduled | result_logged | contest_win | profile_image_rejected (B-214, payloadRefId = 'avatar' | 'cover'; the reason is NOT copied, it lives on User) | age_milestone (age-reclassification sweep, user turned 16; payloadRefId = milestone key) | match_kickoff (sports kickoff watch, payloadRefId = MatchData.externalRef) | contest_week_opens | contest_votes_closing | contest_week_result (payloadRefId = "<cycleId>:<week>") | contest_finalist | contest_reveal | contest_final_result | contest_upload_reminder (payloadRefId = "<cycleId>") -- backend/w3c-contest-notifications, Decision Log #404 item 16 | username_review_decided (backend/b139-username-review, Decision Log #467; payloadRefId = 'reinstated' | 'declined'; the admin's reason is NOT copied)
+  type         String // follow | like | comment | message | fixture_scheduled | result_logged | contest_win | profile_image_rejected (B-214, payloadRefId = 'avatar' | 'cover'; the reason is NOT copied, it lives on User) | age_milestone (age-reclassification sweep, user turned 16; payloadRefId = milestone key) | match_kickoff (sports kickoff watch, payloadRefId = MatchData.externalRef) | contest_week_opens | contest_votes_closing | contest_week_result (payloadRefId = "<cycleId>:<week>") | contest_finalist | contest_reveal | contest_final_result | contest_upload_reminder (payloadRefId = "<cycleId>") | competition_opens | competition_results | competition_placed (R117, payloadRefId = Competition id, dedupeKey "<type>|<competitionId>|-|<userId>") -- backend/w3c-contest-notifications, Decision Log #404 item 16 | username_review_decided (backend/b139-username-review, Decision Log #467; payloadRefId = 'reinstated' | 'declined'; the admin's reason is NOT copied)
   payloadRefId String?
   read         Boolean  @default(false)
   createdAt    DateTime @default(now())
@@ -3321,6 +3321,9 @@ model Competition {
   resultsReadyAt    DateTime? // when it became scored / judged
   publishedAt       DateTime?
   cancelledAt       DateTime?
+  // R117: when every account was told it opened / its entrants were told the results. NULL = still to send.
+  opensNotifiedAt   DateTime?
+  resultsNotifiedAt DateTime?
   createdByAdminId  String
   createdByAdmin    AdminUser @relation(fields: [createdByAdminId], references: [id], onDelete: Restrict)
   createdAt         DateTime  @default(now())
@@ -3365,7 +3368,12 @@ model CompetitionEntry {
   postId        String?     @unique // Commentary only
   post          Post?       @relation(fields: [postId], references: [id], onDelete: Cascade)
   submittedAt   DateTime    @default(now())
+  // R117: the frozen tally, written once when the competition leaves Closed. score = prediction points,
+  // community votes, or the admin's custom score. accuracy = prediction accuracy %, tieReachedAt = when a
+  // Commentary entry reached its vote count. rank is re-derived from these.
   score         Int?
+  accuracy      Int?
+  tieReachedAt  DateTime?
   rank          Int?
 
   predictions CompetitionPrediction[]

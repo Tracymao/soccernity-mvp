@@ -2,6 +2,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsBoolean,
   IsIn,
@@ -10,14 +11,18 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   Max,
   MaxLength,
   Min,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 import {
   COMPETITION_BRIEF_MAX_LENGTH,
+  COMPETITION_CUSTOM_SCORE_MAX,
+  COMPETITION_CUSTOM_SCORES_PER_REQUEST,
   COMPETITION_CUSTOM_TEXT_MAX_LENGTH,
   COMPETITION_MAX_ENTRIES_PER_USER,
   COMPETITION_MAX_FIXTURES,
@@ -169,6 +174,42 @@ export class ListCompetitionsQueryDto {
   @IsOptional()
   @IsString()
   cursor?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit?: number;
+}
+
+export class CustomScoreDto {
+  @IsUUID()
+  entryId!: string;
+
+  @IsInt()
+  @Min(0)
+  @Max(COMPETITION_CUSTOM_SCORE_MAX)
+  score!: number;
+}
+
+export class SetCustomScoresDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(COMPETITION_CUSTOM_SCORES_PER_REQUEST)
+  @ArrayUnique((s: CustomScoreDto) => s?.entryId)
+  @ValidateNested({ each: true })
+  @Type(() => CustomScoreDto)
+  scores!: CustomScoreDto[];
+}
+
+export class CompetitionResultsQueryDto {
+  /** The nextCursor of the previous page. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  cursor?: number;
 
   @IsOptional()
   @Type(() => Number)

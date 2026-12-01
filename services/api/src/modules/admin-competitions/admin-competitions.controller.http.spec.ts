@@ -32,7 +32,9 @@ const body = () => ({
   closesAt: '2026-12-05T12:00:00+01:00',
 });
 
-type Verb = 'get' | 'post' | 'patch' | 'delete';
+type Verb = 'get' | 'post' | 'patch' | 'put' | 'delete';
+const ENTRY = '11111111-1111-4111-8111-111111111111';
+
 const ROUTES: { verb: Verb; path: string; method: string; read: boolean; status: number; body?: object }[] = [
   { verb: 'get', path: '/admin/competitions', method: 'list', read: true, status: 200 },
   { verb: 'get', path: '/admin/competitions/c1', method: 'detail', read: true, status: 200 },
@@ -43,6 +45,11 @@ const ROUTES: { verb: Verb; path: string; method: string; read: boolean; status:
   { verb: 'post', path: '/admin/competitions/c1/open', method: 'open', read: false, status: 200 },
   { verb: 'post', path: '/admin/competitions/c1/close', method: 'close', read: false, status: 200 },
   { verb: 'post', path: '/admin/competitions/c1/cancel', method: 'cancel', read: false, status: 200 },
+  // R117
+  { verb: 'get', path: '/admin/competitions/c1/results', method: 'results', read: true, status: 200 },
+  { verb: 'put', path: '/admin/competitions/c1/scores', method: 'setScores', read: false, status: 200, body: { scores: [{ entryId: ENTRY, score: 7 }] } },
+  { verb: 'post', path: '/admin/competitions/c1/mark-ready', method: 'markReady', read: false, status: 200 },
+  { verb: 'post', path: '/admin/competitions/c1/publish', method: 'publish', read: false, status: 200 },
 ];
 
 describe('AdminCompetitionsController (HTTP layer)', () => {
@@ -149,6 +156,31 @@ describe('AdminCompetitionsController (HTTP layer)', () => {
     it('refuses to null a required field on update', async () => {
       await call('patch', '/admin/competitions/c1', 'editor', { name: null }).expect(400);
       expect(service.update).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['an empty list', { scores: [] }],
+      ['a negative score', { scores: [{ entryId: ENTRY, score: -1 }] }],
+      ['a fraction', { scores: [{ entryId: ENTRY, score: 1.5 }] }],
+      ['a score over the maximum', { scores: [{ entryId: ENTRY, score: 1_000_001 }] }],
+      ['an id that is not a uuid', { scores: [{ entryId: 'e1', score: 1 }] }],
+      ['the same entry twice', { scores: [{ entryId: ENTRY, score: 1 }, { entryId: ENTRY, score: 2 }] }],
+      ['a points field', { scores: [{ entryId: ENTRY, score: 1, points: 900 }] }],
+    ])('rejects custom scores with %s', async (_label, payload) => {
+      await call('put', '/admin/competitions/c1/scores', 'editor', payload).expect(400);
+      expect(service.setScores).not.toHaveBeenCalled();
+    });
+
+    it('passes the scores through', async () => {
+      await call('put', '/admin/competitions/c1/scores', 'editor', { scores: [{ entryId: ENTRY, score: 7 }] }).expect(200);
+      expect(service.setScores).toHaveBeenCalledWith('a-editor', 'c1', [{ entryId: ENTRY, score: 7 }]);
+    });
+
+    it('pages the results and caps the page size', async () => {
+      await call('get', '/admin/competitions/c1/results?cursor=20&limit=50', 'moderator').expect(200);
+      expect(service.results).toHaveBeenCalledWith('c1', { cursor: 20, limit: 50 });
+      await call('get', '/admin/competitions/c1/results?limit=51', 'editor').expect(400);
+      await call('get', '/admin/competitions/c1/results?cursor=-1', 'editor').expect(400);
     });
 
     it('accepts the list filters and rejects unknown ones', async () => {

@@ -95,6 +95,10 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   COMPETITION_OPENED: 'competition.opened',
   COMPETITION_CLOSED: 'competition.closed',
   COMPETITION_CANCELLED: 'competition.cancelled',
+  // R117: the scheduler writes none of these; only an admin's own call does.
+  COMPETITION_SCORES_SET: 'competition.scores_set',
+  COMPETITION_MARKED_READY: 'competition.marked_ready',
+  COMPETITION_PUBLISHED: 'competition.published',
   // POST /admin/media-review/:id/approve and /reject (backend/w15-media-review-queue, B-037). targetType
   // 'post_media', or 'profile_image' for an avatar / cover (B-037). Approving an approved-but-reported item (keeping
   // it) is logged as MEDIA_APPROVED with a note. The reject note carries the reason the uploader reads.
