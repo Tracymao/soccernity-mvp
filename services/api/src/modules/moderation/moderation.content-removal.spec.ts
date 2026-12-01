@@ -40,6 +40,7 @@ function build(reportRow: Record<string, unknown>) {
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     contestEntry: { findUnique: jest.fn().mockResolvedValue(null) },
+    competitionEntry: { findUnique: jest.fn().mockResolvedValue(null) },
     user: { findUnique: jest.fn().mockResolvedValue({ id: 'author-1' }) },
     adminUser: { findUnique: jest.fn().mockResolvedValue({ childSafetyVetted: true }) },
     notification: { create: jest.fn() },

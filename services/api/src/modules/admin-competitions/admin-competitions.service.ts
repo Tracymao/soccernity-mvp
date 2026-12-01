@@ -19,13 +19,11 @@ import {
   defaultVotingClosesAt,
   hasVoting,
 } from '../competition/competition.rules';
-import { POST_NOT_REMOVED } from '../moderation/content-removal.filters';
+import { COMPETITION_LIVE_ENTRY } from '../competition/competition-visibility.filters';
 import { CreateCompetitionDto, ListCompetitionsQueryDto, UpdateCompetitionDto } from './dto/competition.dto';
 
 const DEFAULT_PAGE_SIZE = 20;
-// An entry counts unless a moderator removed its post (a Prediction entry has no post).
-const LIVE_ENTRY: Prisma.CompetitionEntryWhereInput = { OR: [{ postId: null }, { post: { is: POST_NOT_REMOVED } }] };
-const COUNTS = { _count: { select: { fixtures: true, entries: { where: LIVE_ENTRY } } } } satisfies Prisma.CompetitionInclude;
+const COUNTS = { _count: { select: { fixtures: true, entries: { where: COMPETITION_LIVE_ENTRY } } } } satisfies Prisma.CompetitionInclude;
 
 @Injectable()
 export class AdminCompetitionsService {

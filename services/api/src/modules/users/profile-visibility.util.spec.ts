@@ -20,11 +20,12 @@ describe('profileVisibleTo', () => {
 });
 
 describe('postProfileVisibleTo', () => {
-  it("shows a post when its author's profile is visible, or it is a Banter Room post, or a Contest entry", () => {
+  it("shows a post when its author's profile is visible, or it is a Banter Room post, or a Contest or Competition entry", () => {
     expect(postProfileVisibleTo('v1')).toEqual({
       OR: [
         { banterRoomId: { not: null } },
         { contestEntry: { isNot: null } },
+        { competitionEntry: { isNot: null } },
         { author: { is: profileVisibleTo('v1') } },
       ],
     });
@@ -35,6 +36,7 @@ describe('postProfileVisibleTo', () => {
       OR: [
         { banterRoomId: { not: null } },
         { contestEntry: { isNot: null } },
+        { competitionEntry: { isNot: null } },
         { author: { is: profileVisibleTo(undefined) } },
       ],
     });
