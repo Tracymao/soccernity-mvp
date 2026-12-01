@@ -47,8 +47,7 @@ export type ReceivedSource =
   | 'engagement_like_received'
   | 'engagement_comment_received';
 
-// 'competition_result' is reserved for Decision Log #73's admin-created Competition system (B-100).
-// Nothing writes it yet -- it is listed here so the union does not need touching when it is built.
+// 'competition_result' is a Competition placement prize (R117, B-100), refId = the competition id.
 export type PointsSource =
   | GivenSource
   | ReceivedSource
@@ -88,3 +87,7 @@ export function receivedSourceFor(kind: EngagementPointKind): ReceivedSource {
 // converted to quarter units on the way into the ledger (points.util.ts / quarter-points.util.ts).
 export const DEFAULT_WEEKLY_PLACEMENT_POINTS = [500, 300, 150] as const;
 export const DEFAULT_MONTHLY_PLACEMENT_POINTS = [2000, 1200, 600] as const;
+
+// A Competition's prizes are FIXED (R117; founder decision of 2026-11-30, Decision Log #661): no admin
+// field and no override, unlike the Contest defaults above that #385 lets an admin change.
+export const COMPETITION_PLACEMENT_POINTS = [500, 300, 150] as const;
