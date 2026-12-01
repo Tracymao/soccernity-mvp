@@ -406,3 +406,6 @@ at award time. For contests, that is judging time, not entry time, so a user
 who switches club between entering a round and it being judged credits the
 win to the new club.
 
+## Account status on the three tabs (2026-12-01, Decision Log #666)
+
+The footnote "Accounts that aren't active don't appear on this board." holds on every tab. Overall and Competition leave out inactive accounts as before. The Contest tab (`GET /contest/current`: weekly winners, monthly standings, finalists, final ranking) now does the same, as a display filter in `ContestService` only: ranks are not renumbered, and status, phase, points and votes are unchanged. Anonymised accounts have `accountStatus: 'deleted'`, so they are covered.

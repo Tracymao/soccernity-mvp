@@ -36,6 +36,8 @@ The footnote was applied as written. It is not the whole truth on two tabs.
 
 Suggested follow-up: either filter the Contest lists by account status, or show the footnote on Overall and Competition only.
 
+**Correction 2026-12-01 (Decision Log #666):** the founder chose the first option. The Contest lists (weekly winners, monthly standings, finalists, final ranking) now leave out anyone whose account is not active, so the Contest bullet above no longer holds and the footnote is true on all three tabs. The Competition footnote is unchanged.
+
 ## 4. Watch items (no change made)
 
 - **Club search speed.** `GET /clubs?q=` scans the club table. Adding an index needs a migration. Revisit when the table passes a few thousand rows.

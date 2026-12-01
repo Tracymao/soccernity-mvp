@@ -19,6 +19,8 @@ describe('ContestService.getCurrentContest continent and region', () => {
     person('minor-signup-only', null, 'GB', true),
     person('adult-af', 'NG', 'GB'),
     { ...person('gone-eu', 'FR', 'FR'), accountStatus: 'deactivated' },
+    { ...person('pending-eu', 'FR', 'FR'), accountStatus: 'pending_deletion' },
+    { ...person('anon-eu', 'FR', 'FR'), accountStatus: 'deleted' },
   ];
   const people = users.map((u, i) => ({ userId: u.id, rank: i + 1, position: i + 1 }));
   const parts = {
@@ -49,9 +51,11 @@ describe('ContestService.getCurrentContest continent and region', () => {
   const run = (region?: Continent) => service.getCurrentContest('adult-af', new Date('2026-09-26T12:00:00Z'), region);
   const lists = (r: Awaited<ReturnType<typeof run>>) => [r.weeklyWinners, r.finalists, r.finalRanking ?? [], r.monthlyStandings];
 
+  const ids = (list: Array<{ userId: string }>) => list.map((r) => r.userId);
+
   it('labels every row with a continent or null, and returns no club or country code', async () => {
     for (const list of lists(await run())) {
-      expect(list.map((r) => r.continent)).toEqual(['Europe', 'Europe', 'Europe', null, 'Africa', null]);
+      expect(list.map((r) => r.continent)).toEqual(['Europe', 'Europe', 'Europe', null, 'Africa']);
     }
     const body = JSON.stringify(await run());
     expect(body).not.toMatch(/club|Country|"(FR|GB|NG|DE)"/);
@@ -77,5 +81,32 @@ describe('ContestService.getCurrentContest continent and region', () => {
       monthlyStandings: null,
     });
     expect(rest(await run('Oceania'))).toEqual(rest(await run()));
+  });
+
+  // Founder decision 2026-12-01: the four lists show active accounts only (display filter, nothing else).
+  it.each(['gone-eu', 'pending-eu', 'anon-eu'])('leaves %s out of all four lists, with or without a region', async (id) => {
+    for (const list of [...lists(await run()), ...lists(await run('Europe'))]) {
+      expect(ids(list as any)).not.toContain(id);
+    }
+  });
+
+  it('keeps every active person, ranks untouched (a gap is fine)', async () => {
+    for (const list of lists(await run())) {
+      expect(ids(list as any)).toEqual(['profile-eu', 'signup-eu', 'minor-profile-eu', 'minor-signup-only', 'adult-af']);
+      expect(list.map((r) => (r as any).rank)).toEqual([1, 2, 3, 4, 5]);
+    }
+    // an inactive row in the middle leaves a gap rather than renumbering
+    parts.weeklyWinners = [people[0], { ...people[5], rank: 2 }, { ...people[4], rank: 3 }];
+    expect((await run()).weeklyWinners.map((r) => (r as any).rank)).toEqual([1, 3]);
+    parts.weeklyWinners = people;
+  });
+
+  it('does not change the contest status, week banner, task, phase or caller fields', async () => {
+    const r = await run();
+    expect(r.cycle).toBe(parts.cycle);
+    expect(r.phase).toBe('crowned');
+    expect(r.rounds).toBe(parts.rounds);
+    expect(r.finalOutcome).toBe('pending');
+    expect(r.callerIsFinalist).toBe(true); // from the unfiltered finalist ids
   });
 });

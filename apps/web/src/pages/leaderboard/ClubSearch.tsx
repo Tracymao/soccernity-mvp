@@ -7,6 +7,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { createPortal } from "react-dom";
 import { listClubs } from "../../api/clubs";
 import { useIsMobile } from "../../layout/useIsMobile";
+import { usePageScrollLock, useSheetHistoryEntry, useVisualViewportSizing } from "./useBottomSheet";
 
 export interface ClubOption {
   id: string;
@@ -53,6 +54,7 @@ export default function ClubSearch({
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ClubOption[]>([]);
@@ -112,14 +114,17 @@ export default function ClubSearch({
   useLayoutEffect(() => {
     if (!sheetOpen) return;
     const trigger = triggerRef.current;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     inputRef.current?.focus({ preventScroll: true });
-    return () => {
-      document.body.style.overflow = overflow;
-      trigger?.focus({ preventScroll: true });
-    };
+    return () => trigger?.focus({ preventScroll: true });
   }, [sheetOpen]);
+  // The page behind the sheet is pinned (also released when the page unmounts on a route change), the sheet
+  // follows the visible viewport above the keyboard, and the Android Back button closes it.
+  // Deliberately NO viewport-fit=cover in index.html: without it the browser keeps the page inside the device
+  // safe area, so the sheet already clears the home indicator and the inset reading 0 is correct. The
+  // env(safe-area-inset-bottom) padding in the CSS is harmless; do not add the flag to "fix" it.
+  usePageScrollLock(sheetOpen);
+  useVisualViewportSizing(sheetOpen, backdropRef);
+  useSheetHistoryEntry(sheetOpen, close);
 
   // Escape from anywhere in the sheet closes it, and Tab stays inside it.
   function onSheetKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -291,6 +296,7 @@ export default function ClubSearch({
         {open &&
           createPortal(
             <div
+              ref={backdropRef}
               className="lb-sheet-backdrop"
               onClick={(e) => {
                 if (e.target === e.currentTarget) close();
