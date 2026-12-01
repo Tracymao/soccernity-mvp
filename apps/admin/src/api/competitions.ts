@@ -158,3 +158,57 @@ export function listSportsFixtures(q: { date: string; league?: string; cursor?: 
     { auth: false },
   );
 }
+
+// ---- Results (R117, docs/r117-report.md section 2) --------------------------
+
+export const SCORE_MAX = 1_000_000;
+export const SCORES_PER_REQUEST = 200;
+export const RESULTS_PAGE_MAX = 50;
+
+export type CompetitionMetric = "accuracy" | "votes" | null;
+
+/** One live entry. Removed entries are not returned. `rank: null` means the entry does not place. */
+export interface CompetitionResultItem {
+  entryId: string;
+  userId: string;
+  publicName: string;
+  club: { id: string; name: string } | null;
+  rank: number | null;
+  overallRank: number | null;
+  score: number | null;
+  accuracy: number | null;
+  votes: number | null;
+  medal: "gold" | "silver" | "bronze" | null;
+  submittedAt: string;
+  placementPoints: number | null;
+}
+
+export interface CompetitionResults {
+  competitionId: string;
+  status: CompetitionStatus;
+  mechanism: CompetitionMechanism;
+  metric: CompetitionMetric;
+  items: CompetitionResultItem[];
+  nextCursor: string | null;
+}
+
+export function getCompetitionResults(id: string, q: { cursor?: string } = {}) {
+  return adminFetch<CompetitionResults>(
+    `${base(id)}/results${query({ cursor: q.cursor, limit: String(RESULTS_PAGE_MAX) })}`,
+  );
+}
+
+export function setCompetitionScores(id: string, scores: { entryId: string; score: number }[]) {
+  return adminFetch<{ competitionId: string; changed: number }>(`${base(id)}/scores`, {
+    method: "PUT",
+    body: { scores },
+  });
+}
+
+export function markCompetitionReady(id: string) {
+  return adminFetch<CompetitionDetail>(`${base(id)}/mark-ready`, { method: "POST" });
+}
+
+export function publishCompetition(id: string) {
+  return adminFetch<CompetitionDetail>(`${base(id)}/publish`, { method: "POST" });
+}

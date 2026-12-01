@@ -1,15 +1,19 @@
 // One competition -- GET /admin/competitions/:id and its writes (R115). What can be changed depends on
 // the status (Decision Log #661): everything while Draft; later closing dates while Open or Closed;
-// nothing once Scored, Judged, Published or Cancelled. A moderator only reads. Scoring, judging and
-// publishing have no screens yet.
-import { useState, type FormEvent } from "react";
+// nothing once Scored, Judged, Published or Cancelled. A moderator only reads. R118b adds custom score
+// entry (Closed), the results preview with Publish and Cancel (Scored, Judged) and the read-only results
+// (Published). Accuracy scoring and vote judging are the scheduler's; there is no button for them.
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import {
   getCompetition,
+  markCompetitionReady,
+  publishCompetition,
   transitionCompetition,
   updateCompetition,
   type CompetitionDetail,
+  type CompetitionResultItem,
 } from "../../api/competitions";
 import { AdminApiError } from "../../api/adminClient";
 import { useAsyncData } from "../contest/contestShared";
@@ -18,6 +22,9 @@ import "../two-factor/twoFactor.css";
 import CompetitionFields from "./CompetitionFields";
 import CompetitionFixtures from "./CompetitionFixtures";
 import ExtendDatesCard, { canExtend } from "./ExtendDatesCard";
+import ResultsCard from "./ResultsCard";
+import ScoreEntryCard from "./ScoreEntryCard";
+import { useCompetitionResults, type ResultsMode } from "./useCompetitionResults";
 import { formFromCompetition, toPatch, validate } from "./competitionForm";
 import {
   CompetitionStatusPill,
@@ -31,7 +38,7 @@ import { formatLondon } from "./londonTime";
 const messageOf = (err: unknown) =>
   err instanceof AdminApiError ? err.message : "Something went wrong. Please try again.";
 
-type Action = "open" | "close" | "cancel";
+type Action = "open" | "close" | "cancel" | "ready" | "publish";
 
 const DIALOGS: Record<Action, { title: string; body: string; confirm: string }> = {
   open: {
@@ -49,17 +56,36 @@ const DIALOGS: Record<Action, { title: string; body: string; confirm: string }> 
     body: "It is marked Cancelled and cannot be restarted. It is not deleted.",
     confirm: "Cancel competition",
   },
+  ready: {
+    title: "Mark results ready?",
+    body: "Scores become read-only. Nothing is published and no points are paid yet.",
+    confirm: "Mark results ready",
+  },
+  publish: {
+    title: "Publish results?",
+    body: "This adds these points to their accounts and sends notifications to players. It cannot be undone.",
+    confirm: "Publish results",
+  },
 };
+
+const NO_WINNERS_BODY =
+  "Nobody can place, so no points are added. Notifications are still sent to players. It cannot be undone.";
+// DECISION 2026-12-01: Cancel stays available on Scored and Judged.
+const CANCEL_WITH_RESULTS = " Nothing is paid and players are not notified of points.";
 
 function ConfirmDialog({
   action,
   name,
+  body,
   busy,
+  children,
   onConfirm,
   onClose,
 }: {
   action: Action;
   name: string;
+  body?: string;
+  children?: ReactNode;
   busy: boolean;
   onConfirm: () => void;
   onClose: () => void;
@@ -70,7 +96,8 @@ function ConfirmDialog({
       <p className="cp-dialog-text">
         <strong>{name}</strong>
       </p>
-      <p className="cp-dialog-text">{copy.body}</p>
+      {children}
+      <p className="cp-dialog-text">{body ?? copy.body}</p>
       <div className="tf-actions">
         <button type="button" className="tf-btn tf-btn--outline" onClick={onClose} disabled={busy}>
           Go back
@@ -80,6 +107,35 @@ function ConfirmDialog({
         </button>
       </div>
     </TwoFactorDialog>
+  );
+}
+
+function Winners({ winners }: { winners: CompetitionResultItem[] }) {
+  if (winners.length === 0) return null;
+  return (
+    <ol className="cp-winners" aria-label="Winners">
+      {winners.map((w) => (
+        <li key={w.entryId}>
+          {w.publicName} <strong>+{w.placementPoints}</strong>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The Closed status line when an admin has nothing to do but wait. */
+function Waiting({ competition }: { competition: CompetitionDetail }) {
+  const voting =
+    competition.mechanism === "community_vote" &&
+    competition.votingClosesAt !== null &&
+    Date.now() < Date.parse(competition.votingClosesAt);
+  return (
+    <section className="ct-card" aria-labelledby="cp-waiting-title">
+      <h2 className="ct-card__title" id="cp-waiting-title">
+        {voting ? `Voting is open until ${formatLondon(competition.votingClosesAt)}` : "Waiting for scores"}
+      </h2>
+      <p className="ct-note">Entries: {competition.entryCount}. There is nothing to do here.</p>
+    </section>
   );
 }
 
@@ -206,30 +262,54 @@ function Manage({ initial }: { initial: CompetitionDetail }) {
   const editingDraft = canManage && draft;
   const extend = canExtend(competition);
   const canClose = status === "open";
-  const canCancel = draft || status === "open" || status === "closed";
+  const resultsReady = status === "scored" || status === "judged";
+  const canCancel = draft || status === "open" || status === "closed" || resultsReady;
+  const scoring = status === "closed" && competition.mechanism === "custom";
+  const mode: ResultsMode = scoring ? "all" : resultsReady || status === "published" ? "page" : null;
+  const results = useCompetitionResults(id, status, mode);
+  // Placed entries come first, so the first page holds every winner.
+  const winners = (results.data?.items ?? []).filter((i) => i.placementPoints !== null);
+  // A second click can arrive before the buttons have re-rendered as disabled.
+  const inFlight = useRef(false);
 
-  async function write(call: () => Promise<CompetitionDetail>, done: string) {
+  async function write(call: () => Promise<CompetitionDetail>, done: string | ((next: CompetitionDetail) => string)) {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
-      setCompetition(await call());
+      const next = await call();
+      setCompetition(next);
       setVersion((v) => v + 1);
       setDirty(false);
-      setNotice(done);
+      setNotice(typeof done === "string" ? done : done(next));
     } catch (err) {
       setError(messageOf(err));
     } finally {
+      inFlight.current = false;
       setBusy(false);
       setDialog(null);
     }
   }
 
-  const DONE: Record<Action, string> = {
+  const DONE: Record<Action, string | ((next: CompetitionDetail) => string)> = {
     open: "Competition opened.",
     close: "Entries closed.",
     cancel: "Competition cancelled.",
+    ready: "Results marked ready.",
+    publish: (next) => `Published ${formatLondon(next.publishedAt)}.`,
   };
+
+  function run(action: Action) {
+    const call =
+      action === "ready"
+        ? () => markCompetitionReady(id)
+        : action === "publish"
+          ? () => publishCompetition(id)
+          : () => transitionCompetition(id, action);
+    void write(call, DONE[action]);
+  }
 
   return (
     <>
@@ -252,6 +332,16 @@ function Manage({ initial }: { initial: CompetitionDetail }) {
                 Close entries
               </button>
             ) : null}
+            {resultsReady ? (
+              <button
+                type="button"
+                className="ct-btn ct-btn--primary"
+                disabled={busy || !results.data || results.loading || Boolean(results.error)}
+                onClick={() => setDialog("publish")}
+              >
+                Publish results
+              </button>
+            ) : null}
             <button type="button" className="ct-btn ct-btn--outline" disabled={busy} onClick={() => setDialog("cancel")}>
               Cancel competition
             </button>
@@ -268,6 +358,20 @@ function Manage({ initial }: { initial: CompetitionDetail }) {
       ) : null}
 
       <Summary competition={competition} />
+
+      {scoring ? (
+        <ScoreEntryCard
+          competitionId={id}
+          results={results}
+          canManage={canManage}
+          busy={busy}
+          onMarkReady={() => setDialog("ready")}
+        />
+      ) : status === "closed" ? (
+        <Waiting competition={competition} />
+      ) : mode === "page" ? (
+        <ResultsCard results={results} published={status === "published"} />
+      ) : null}
 
       {editingDraft ? (
         <DraftForm
@@ -307,9 +411,18 @@ function Manage({ initial }: { initial: CompetitionDetail }) {
           action={dialog}
           name={competition.name}
           busy={busy}
+          body={
+            dialog === "publish" && winners.length === 0
+              ? NO_WINNERS_BODY
+              : dialog === "cancel" && resultsReady
+                ? DIALOGS.cancel.body + CANCEL_WITH_RESULTS
+                : undefined
+          }
           onClose={() => setDialog(null)}
-          onConfirm={() => void write(() => transitionCompetition(id, dialog), DONE[dialog])}
-        />
+          onConfirm={() => run(dialog)}
+        >
+          {dialog === "publish" ? <Winners winners={winners} /> : null}
+        </ConfirmDialog>
       ) : null}
     </>
   );
