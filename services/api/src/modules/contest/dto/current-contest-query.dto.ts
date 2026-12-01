@@ -1,9 +1,10 @@
-import { IsOptional, IsUUID } from 'class-validator';
+import { IsIn, IsOptional } from 'class-validator';
+import { Continent, CONTINENTS } from '../../../continents/continents';
 
-// GET /contest/current?clubId= (Decision Log #660). Same validation as GET /leaderboard?clubId=. It narrows
+// GET /contest/current?region= (Decision Log #662). Same validation as GET /leaderboard?region=. It narrows
 // the response's people lists only; see ContestService.getCurrentContest.
 export class CurrentContestQueryDto {
   @IsOptional()
-  @IsUUID()
-  clubId?: string;
+  @IsIn(CONTINENTS)
+  region?: Continent;
 }

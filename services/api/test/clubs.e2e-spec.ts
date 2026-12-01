@@ -797,4 +797,40 @@ describe('Clubs e2e: POST/DELETE /clubs/:id/join against the real "_ClubMembersh
       ]);
     });
   });
+
+  describe('GET /clubs?q= (Decision Log #662)', () => {
+    const NAMES = ['Atlético Madrid', 'Bodø/Glimt', 'FC Barcelona', 'Leeds United', 'Madrid CFF', 'Manchester United'];
+
+    async function search(accessToken: string, query: Record<string, string>) {
+      const res = await request(app.getHttpServer())
+        .get('/clubs')
+        .query(query)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(200);
+      return res.body as { items: { name: string }[]; nextCursor: string | null };
+    }
+
+    it('matches the start of any word, ignoring case and accents, in A to Z order with keyset paging', async () => {
+      await getTestPrismaClient().clubPage.createMany({ data: NAMES.map((name) => ({ name })) });
+      const { accessToken } = await registerAndLogin();
+      const names = async (q: string) => (await search(accessToken, { q })).items.map((c) => c.name);
+
+      await expect(names('atletico')).resolves.toEqual(['Atlético Madrid']);
+      await expect(names('ATLÉ')).resolves.toEqual(['Atlético Madrid']);
+      await expect(names('bodo')).resolves.toEqual(['Bodø/Glimt']);
+      await expect(names('glim')).resolves.toEqual(['Bodø/Glimt']);
+      await expect(names('madrid')).resolves.toEqual(['Atlético Madrid', 'Madrid CFF']);
+      await expect(names('manchester u')).resolves.toEqual(['Manchester United']);
+      await expect(names('nited')).resolves.toEqual([]);
+      await expect(names('%')).resolves.toEqual([]);
+      await expect(names("x' OR '1'='1")).resolves.toEqual([]);
+      await expect(names('  ')).resolves.toEqual((await search(accessToken, {})).items.map((c) => c.name));
+
+      const first = await search(accessToken, { q: 'united', limit: '1' });
+      expect(first.items.map((c) => c.name)).toEqual(['Leeds United']);
+      const second = await search(accessToken, { q: 'united', limit: '1', cursor: first.nextCursor as string });
+      expect(second.items.map((c) => c.name)).toEqual(['Manchester United']);
+      expect(second.nextCursor).toBeNull();
+    });
+  });
 });

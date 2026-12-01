@@ -2,3 +2,4 @@
 // and admin import from this package.
 export * from "./tokens";
 export * from "./types";
+export * from "./continents";

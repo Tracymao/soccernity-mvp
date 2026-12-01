@@ -434,90 +434,96 @@ describe('Leaderboard e2e (Section 4.9)', () => {
         .set('Authorization', `Bearer ${accessToken}`);
     }
 
-    it('a club board ranks only points attributed to that club; the Overall board still counts everyone', async () => {
+    it('filters the main board by the club people support now, keeping their ranks, for any club', async () => {
       const clubA = await createClub('Club A');
+      const clubB = await createClub('Club B');
       const alice = await createUser('alice');
       const bob = await createUser('bob');
       const carol = await createUser('carol');
-      await setRepresented(alice.userId, clubA);
-      await setRepresented(bob.userId, clubA);
-
-      await awardWhileRepresenting(alice.userId, 'engagement_like_given', 3, 'post-a');
-      await awardWhileRepresenting(bob.userId, 'contest_weekly_win', 6, 'round-b');
-      // Carol represents no club, so her points are unattributed.
       await awardLedgerEntry(carol.userId, 'contest_weekly_win', 9, 'round-c');
-
-      await rollup.rollupPeriod(PERIOD);
-
-      const club = await getBoard(alice.accessToken, { clubId: clubA }).expect(200);
-      expect(club.body.items).toEqual([
-        { userId: bob.userId, publicName: 'E2E Leaderboard bob', points: 6, rank: 1, club: { id: clubA, name: 'Club A' }, rankChange7d: null },
-        { userId: alice.userId, publicName: 'E2E Leaderboard alice', points: 3, rank: 2, club: { id: clubA, name: 'Club A' }, rankChange7d: null },
-      ]);
-
-      const overall = await getBoard(alice.accessToken, {}).expect(200);
-      expect(overall.body.items.map((i: { userId: string }) => i.userId)).toEqual([
-        carol.userId,
-        bob.userId,
-        alice.userId,
-      ]);
-    });
-
-    it('snapshots the represented club at earning time: changing club later does not move earned points', async () => {
-      const clubA = await createClub('Club A');
-      const clubB = await createClub('Club B');
-      const alice = await createUser('alice');
-      const bob = await createUser('bob');
+      await awardLedgerEntry(bob.userId, 'contest_weekly_win', 6, 'round-b');
+      // Alice's points were earned while representing nobody: she still counts as a supporter once she does.
+      await awardWhileRepresenting(alice.userId, 'engagement_like_given', 3, 'post-a');
       await setRepresented(alice.userId, clubA);
       await setRepresented(bob.userId, clubA);
-
-      await awardWhileRepresenting(alice.userId, 'engagement_like_given', 3, 'post-before');
-
-      // Alice switches to Club B, then earns more.
-      await setRepresented(alice.userId, clubB);
-      await awardWhileRepresenting(alice.userId, 'engagement_like_given', 6, 'post-after');
-
       await rollup.rollupPeriod(PERIOD);
 
-      const rowsA = await getTestPrismaClient().leaderboardEntry.findMany({
-        where: { period: PERIOD, clubId: clubA },
-      });
-      const rowsB = await getTestPrismaClient().leaderboardEntry.findMany({
-        where: { period: PERIOD, clubId: clubB },
-      });
-      expect(rowsA.map((r) => [r.userId, r.quarterPoints / 4])).toEqual([[alice.userId, 3]]);
-      expect(rowsB.map((r) => [r.userId, r.quarterPoints / 4])).toEqual([[alice.userId, 6]]);
-
-      // Bob still represents Club A, so he can read it and sees Alice's pre-switch points there.
-      const boardA = await getBoard(bob.accessToken, { clubId: clubA }).expect(200);
-      expect(boardA.body.items).toEqual([
-        { userId: alice.userId, publicName: 'E2E Leaderboard alice', points: 3, rank: 1, club: { id: clubA, name: 'Club A' }, rankChange7d: null },
+      // Carol represents and has joined no club, and may still read any club's rows.
+      const res = await getBoard(carol.accessToken, { clubId: clubA }).expect(200);
+      expect(res.body.items.map((i: { userId: string; rank: number; club: unknown }) => [i.userId, i.rank, i.club])).toEqual([
+        [bob.userId, 2, { id: clubA, name: 'Club A' }],
+        [alice.userId, 3, { id: clubA, name: 'Club A' }],
       ]);
+      expect((await getBoard(carol.accessToken, { clubId: clubB }).expect(200)).body.items).toEqual([]);
+      const unknown = '99999999-9999-4999-8999-999999999999';
+      expect((await getBoard(carol.accessToken, { clubId: unknown }).expect(200)).body.items).toEqual([]);
     });
 
-    it('sums every unrevoked row on a club board too (no weekly cap there either)', async () => {
+    it('filters by region in the database, so paging stays correct; minors never use the sign-up country', async () => {
       const clubA = await createClub('Club A');
-      const alice = await createUser('alice');
-      await setRepresented(alice.userId, clubA);
-
-      await awardWhileRepresenting(alice.userId, 'engagement_like_given', 80, 'post-1');
-      await awardWhileRepresenting(alice.userId, 'engagement_like_given', 80, 'post-2');
-
+      // In points order. [label, profile country, sign-up country, minor]
+      const people: [string, string | null, string | null, boolean][] = [
+        ['profile-eu', 'FR', 'NG', false],
+        ['adult-af', 'NG', 'GB', false],
+        ['minor-signup-only', null, 'GB', true],
+        ['signup-eu', null, 'GB', false],
+        ['minor-profile-eu', 'DE', null, true],
+        ['nowhere', null, null, false],
+        ['gone-eu', 'FR', 'FR', false],
+      ];
+      const ids: Record<string, string> = {};
+      let token = '';
+      for (const [i, [label, profileCountry, derivedCountry, isMinor]] of people.entries()) {
+        const user = await createUser(label);
+        ids[user.userId] = label;
+        token = token || user.accessToken;
+        await getTestPrismaClient().user.update({
+          where: { id: user.userId },
+          data: {
+            profileCountry,
+            isMinor,
+            representedClubId: clubA,
+            // The derived-country columns are coherent under a CHECK constraint (B-023).
+            ...(derivedCountry
+              ? { derivedCountry, countryDerivationMethod: 'geolite2_local', countryDerivedAt: new Date() }
+              : {}),
+          },
+        });
+        await awardLedgerEntry(user.userId, 'contest_weekly_win', 20 - i, `round-${label}`);
+      }
       await rollup.rollupPeriod(PERIOD);
+      const goneId = Object.keys(ids).find((id) => ids[id] === 'gone-eu') as string;
+      await getTestPrismaClient().user.update({ where: { id: goneId }, data: { accountStatus: 'deactivated' } });
 
-      const board = await getBoard(alice.accessToken, { clubId: clubA }).expect(200);
-      expect(board.body.items[0].points).toBe(160);
-    });
+      const seen: [string, number][] = [];
+      let cursor: string | null = null;
+      do {
+        const page: { body: { items: { userId: string; rank: number }[]; nextCursor: string | null } } = await getBoard(token, {
+          region: 'Europe',
+          limit: '1',
+          ...(cursor ? { cursor } : {}),
+        }).expect(200);
+        seen.push(...page.body.items.map((i): [string, number] => [ids[i.userId], i.rank]));
+        cursor = page.body.nextCursor;
+      } while (cursor);
+      expect(seen).toEqual([
+        ['profile-eu', 1],
+        ['signup-eu', 4],
+        ['minor-profile-eu', 5],
+      ]);
 
-    it('refuses a club the caller does not represent, and any club when they represent none', async () => {
-      const clubA = await createClub('Club A');
-      const clubB = await createClub('Club B');
-      const alice = await createUser('alice');
-      const bob = await createUser('bob');
-      await setRepresented(alice.userId, clubA);
+      const names = async (query: Record<string, string>) =>
+        (await getBoard(token, query).expect(200)).body.items.map((i: { userId: string }) => ids[i.userId]);
+      await expect(names({ region: 'Europe', clubId: clubA })).resolves.toEqual(['profile-eu', 'signup-eu', 'minor-profile-eu']);
+      await expect(names({ region: 'Africa' })).resolves.toEqual(['adult-af']);
+      // Global holds everyone active, the minor with no continent included.
+      await expect(names({})).resolves.toEqual(people.slice(0, 6).map(([label]) => label));
 
-      await getBoard(alice.accessToken, { clubId: clubB }).expect(403);
-      await getBoard(bob.accessToken, { clubId: clubA }).expect(403);
+      // Changing the profile country moves the person at once, with no new rollup.
+      const movedId = Object.keys(ids).find((id) => ids[id] === 'signup-eu') as string;
+      await getTestPrismaClient().user.update({ where: { id: movedId }, data: { profileCountry: 'BR' } });
+      await expect(names({ region: 'South America' })).resolves.toEqual(['signup-eu']);
+      await getBoard(token, { region: 'Atlantis' }).expect(400);
     });
   });
 });

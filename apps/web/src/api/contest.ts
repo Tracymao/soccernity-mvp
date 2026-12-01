@@ -16,6 +16,8 @@
 //   - POST /contest/entries and POST /contest/final-entry need a confirmed-consent, verified, profile-
 //     complete account; PUT (cast) also needs a verified email, DELETE (retract) does not. A refusal is
 //     a coded 403 (see `code`), shown with the server's own message.
+import type { Continent } from "@soccernity/shared";
+
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://localhost:3000";
 
 // The derived coarse phase (never stored). The finer, clock-driven answer is `calendarState`.
@@ -75,6 +77,8 @@ export interface ContestRoundSummary {
 }
 
 export interface ContestWinnerSummary {
+  /** On GET /contest/current only (Decision Log #662). */
+  continent?: Continent | null;
   weekNumber: number;
   position: number;
   userId: string;
@@ -84,12 +88,16 @@ export interface ContestWinnerSummary {
 }
 
 export interface ContestStandingSummary {
+  /** On GET /contest/current only (Decision Log #662). */
+  continent?: Continent | null;
   position: number;
   userId: string;
   publicName: string;
 }
 
 export interface ContestFinalistSummary {
+  /** On GET /contest/current only (Decision Log #662). */
+  continent?: Continent | null;
   userId: string;
   publicName: string;
 }
@@ -100,6 +108,8 @@ export interface ContestForfeitedWeek {
 }
 
 export interface ContestFinalRankingRow {
+  /** On GET /contest/current only (Decision Log #662). */
+  continent?: Continent | null;
   rank: number;
   entryId: string;
   postId: string;
@@ -243,12 +253,12 @@ async function failure(response: Response, fallback: string): Promise<ContestApi
 
 // GET /contest/current -- the single call the Contest page, the Voting page, the Leaderboard Contest
 // tab and the Create Post "Contest" tab all read.
-// `clubId` (Decision Log #660) narrows the people lists to one joined club; everything else is unchanged.
+// `region` (Decision Log #662) narrows the people lists to one continent; everything else is unchanged.
 export async function getCurrentContest(
   accessToken: string,
-  query: { clubId?: string } = {},
+  query: { region?: Continent } = {},
 ): Promise<CurrentContestResponse> {
-  const search = query.clubId ? `?clubId=${encodeURIComponent(query.clubId)}` : "";
+  const search = query.region ? `?region=${encodeURIComponent(query.region)}` : "";
   const response = await authedFetch(`/contest/current${search}`, accessToken);
   if (!response.ok) throw await failure(response, `Couldn't load the contest (${response.status}).`);
   return (await response.json()) as CurrentContestResponse;

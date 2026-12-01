@@ -38,8 +38,8 @@ export class ContestController {
   @Get('current')
   @UseGuards(JwtAuthGuard)
   async current(@CurrentUser() user: AccessTokenPayload, @Query() query: CurrentContestQueryDto) {
-    // `?clubId=` (Decision Log #660) narrows the people lists only, for the Leaderboard Contest tab.
-    return this.contestService.getCurrentContest(user.sub, undefined, query.clubId);
+    // `?region=` (Decision Log #662) narrows the people lists only, for the Leaderboard Contest tab.
+    return this.contestService.getCurrentContest(user.sub, undefined, query.region);
   }
 
   // GET /contest/cycles/:id -- one cycle in full, for the "past months" view. Declared AFTER `current`

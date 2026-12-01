@@ -1,3 +1,4 @@
+import { Continent } from '../../continents/continents';
 import { ContestCalendarState } from './contest-schedule.util';
 
 // backend/w7-contest (B-091). Response shapes of the self-running Contest.
@@ -98,6 +99,9 @@ export interface ContestFinalRankingRow {
   points: number;
 }
 
+/** A people row of GET /contest/current: the person's continent, or null (Decision Log #662). */
+export type WithContinent<T> = T & { continent: Continent | null };
+
 // GET /contest/current -- everything the Create Post "For Contest" tab (Decision Log #188), the
 // Contest page and the Leaderboard Contest tab (Decision Log #61/#70) need in one call.
 export interface CurrentContestResponse {
@@ -117,15 +121,15 @@ export interface CurrentContestResponse {
   activeRound: ContestRoundSummary | null;
   rounds: ContestRoundSummary[];
   /** Weekly top-3s decided so far, ordered by week then position. */
-  weeklyWinners: ContestWinnerSummary[];
+  weeklyWinners: WithContinent<ContestWinnerSummary>[];
   /** The weekly winners, once week 3 is decided. They are the only ones who can enter the final. */
-  finalists: ContestFinalistSummary[];
+  finalists: WithContinent<ContestFinalistSummary>[];
   /** Weeks that were forfeited, for the Contest-page pop-up (oldest first). */
   forfeitedWeeks: ContestForfeitedWeek[];
   /** The week-4 ranking: live from the reveal, final once crowned. null before the reveal. */
-  finalRanking: ContestFinalRankingRow[] | null;
+  finalRanking: WithContinent<ContestFinalRankingRow>[] | null;
   /** Populated only once the month is crowned. */
-  monthlyStandings: ContestStandingSummary[];
+  monthlyStandings: WithContinent<ContestStandingSummary>[];
   finalOutcome: ContestFinalOutcome | null;
   /** The caller's weekly entry in the round whose entry window is open. */
   callerEntry: { roundId: string; weekNumber: number; postId: string } | null;

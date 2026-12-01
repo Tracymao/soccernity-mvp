@@ -1,8 +1,9 @@
 import { quartersToDisplayPoints } from '../points/quarter-points.util';
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { competitionNotFound } from '../competition/competition-lifecycle.service';
 import { metricFor, readRankedRows } from '../competition/competition-results.query';
 import { decodeFeedCursor, encodeFeedCursor } from '../feed/cursor.util';
+import { usersInContinent } from '../../continents/continent-filter';
 import { PrismaService } from '../../prisma/prisma.service';
 import { decodeLeaderboardCursor, encodeLeaderboardCursor } from './cursor.util';
 import { getCurrentIsoWeekPeriod, parseIsoWeekPeriod } from './iso-week.util';
@@ -12,7 +13,7 @@ import {
   LEADERBOARD_DEFAULT_PAGE_SIZE,
   LEADERBOARD_MAX_PAGE_SIZE,
 } from './leaderboard.constants';
-import { LeaderboardClubView, LeaderboardEntryView, LeaderboardPage } from './leaderboard.types';
+import { LeaderboardEntryView, LeaderboardPage } from './leaderboard.types';
 import { CompetitionBoardQueryDto, CompetitionListQueryDto } from './dto/competition-board-query.dto';
 import { LeaderboardQueryDto } from './dto/leaderboard-query.dto';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
@@ -30,12 +31,9 @@ import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util
 export class LeaderboardService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // JwtAuthGuard-only at the controller (Decision Log #129: no
-  // logged-out Leaderboard view) — this method itself is not scoped to
-  // any particular caller (no @CurrentUser() needed), matching
-  // GET /clubs / GET /banter-rooms's own "reading the directory isn't
-  // caller-specific" shape, NOT GET /posts/feed's caller-scoped shape.
-  async getLeaderboard(callerId: string, query: LeaderboardQueryDto): Promise<LeaderboardPage> {
+  // JwtAuthGuard-only at the controller (Decision Log #129: no logged-out Leaderboard view). Nothing here is
+  // scoped to the caller: any signed-in user may filter by any club or continent (Decision Log #662).
+  async getLeaderboard(query: LeaderboardQueryDto): Promise<LeaderboardPage> {
     const period = query.period ?? getCurrentIsoWeekPeriod();
     // Throws BadRequestException for a malformed/out-of-range period —
     // see iso-week.util.ts. Return value discarded; this call is purely
@@ -43,34 +41,16 @@ export class LeaderboardService {
     // B-053: 'all-time' is the one non-weekly period; it has no week to validate.
     if (!isAllTimePeriod(period)) parseIsoWeekPeriod(period);
 
-    // Decision Log #128 -- the club board is only ever the caller's OWN
-    // represented club. Checked here, server-side, against a fresh read,
-    // so the API can't be used as a club-directory browser the UI doesn't
-    // offer. A club the caller doesn't represent, or any clubId when they
-    // represent none, is a 403.
-    const boardClubId = query.clubId ?? GLOBAL_BOARD_CLUB_ID;
-    // B-053: on a club board every row belongs to THAT club (the board only exists because the points were
-    // attributed to it), which is the caller's own represented club. Null on the Overall board, where each
-    // row carries its person's own represented club instead.
-    let boardClub: LeaderboardClubView | null = null;
-    if (query.clubId !== undefined) {
-      const caller = await this.prisma.user.findUnique({
-        where: { id: callerId },
-        select: { representedClubId: true, representedClub: { select: { id: true, name: true } } },
-      });
-      if (caller?.representedClubId !== query.clubId) {
-        throw new ForbiddenException('You can only view the leaderboard for the club you represent.');
-      }
-      boardClub = caller.representedClub ?? null;
-    }
-
     const limit = Math.min(query.limit ?? LEADERBOARD_DEFAULT_PAGE_SIZE, LEADERBOARD_MAX_PAGE_SIZE);
     const cursor = query.cursor ? decodeLeaderboardCursor(query.cursor) : null;
 
     const rows = await this.prisma.leaderboardEntry.findMany({
       where: {
         period,
-        clubId: boardClubId,
+        // Filters narrow the MAIN board, so a person keeps the rank they hold unfiltered. The per-club boards
+        // the rollup also writes are not read: they only hold points attributed to a club at the time they
+        // were earned, so a supporter can be missing from them, and they rank within the club.
+        clubId: GLOBAL_BOARD_CLUB_ID,
         // Defensive, second-stage active-account exclusion (Decision Log
         // #221) — mirrors feed.service.ts's ACTIVE_AUTHOR_POST_FILTER /
         // users.service.ts's ACTIVE_FOLLOW_ENTRY_FILTER exactly. The
@@ -81,7 +61,11 @@ export class LeaderboardService {
         // rollup ticks would otherwise stay visible here with a stale
         // row until the next tick. This filter hides them immediately,
         // at read time, with no dependency on rollup cadence.
-        user: { accountStatus: 'active' },
+        user: {
+          accountStatus: 'active',
+          ...(query.clubId ? { representedClubId: query.clubId } : {}),
+          ...(query.region ? usersInContinent(query.region) : {}),
+        },
         ...(cursor
           ? {
               OR: [
@@ -95,8 +79,7 @@ export class LeaderboardService {
         user: {
           select: {
             ...PUBLIC_NAME_SELECT,
-            // B-053: the club column and its minor rule.
-            isMinor: true,
+            // The club this person supports as a fan (B-053).
             representedClub: { select: { id: true, name: true } },
           },
         },
@@ -124,10 +107,9 @@ export class LeaderboardService {
       // Rank was computed on the exact units, so rounding never creates a false tie.
       points: quartersToDisplayPoints(row.quarterPoints),
       rank: row.rank ?? 0,
-      // B-053 (Decision Log #472). A minor's club is NEVER returned (adopted default, veto-able, same as
-      // B-234): null whatever board it is. Otherwise the board's club on a club board, else the person's
-      // current represented club, else null.
-      club: row.user.isMinor ? null : (boardClub ?? row.user.representedClub ?? null),
+      // The club the person supports (User.representedClub), public for everyone, under-18s included
+      // (founder decision 2026-12-01, Decision Log #662). Only the grassroots club they play for is private.
+      club: row.user.representedClub ?? null,
       // Rank now minus rank on this board seven days earlier (negative = moved up); null when they were
       // not on it then. Never a made-up 0.
       rankChange7d: computeRankChange7d(row.rank, row.rankSevenDaysAgo),
@@ -166,7 +148,7 @@ export class LeaderboardService {
   }
 
   // One competition's places; the newest published one when none is named.
-  async getCompetitionResults(callerId: string, query: CompetitionBoardQueryDto) {
+  async getCompetitionResults(query: CompetitionBoardQueryDto) {
     const competition = await this.prisma.competition.findFirst({
       where: { ...BOARD_COMPETITION, ...(query.competitionId ? { id: query.competitionId } : {}) },
       orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
@@ -176,16 +158,10 @@ export class LeaderboardService {
       if (query.competitionId) throw competitionNotFound();
       return { competition: null, items: [], nextCursor: null };
     }
-    // The Contest tab's club rule (Decision Log #660): a club the caller has not joined matches nobody.
-    if (query.clubId) {
-      const joined = await this.prisma.clubPage.findFirst({
-        where: { id: query.clubId, members: { some: { id: callerId } } },
-        select: { id: true },
-      });
-      if (!joined) return { competition: toBoardCompetition(competition), items: [], nextCursor: null };
-    }
     const rows = await readRankedRows(this.prisma, competition, {
       clubId: query.clubId,
+      // The leaderboard shows the club each person supports, whatever their age (Decision Log #662).
+      showMinorClub: true,
       afterRank: query.cursor,
       limit: Math.min(query.limit ?? LEADERBOARD_DEFAULT_PAGE_SIZE, LEADERBOARD_MAX_PAGE_SIZE),
     });
