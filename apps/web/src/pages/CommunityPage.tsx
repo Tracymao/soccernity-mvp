@@ -30,7 +30,7 @@
 // Session is read directly via src/lib/session.ts (no AuthContext exists
 // yet -- see that file's header comment).
 import { useCallback, useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { getFeed, FeedApiError, type FeedPost } from "../api/feed";
 import { getCurrentContest, type CurrentContestResponse } from "../api/contest";
 import { getUser, type UserProfile } from "../api/users";
@@ -40,6 +40,7 @@ import FinalWeekCarousel from "./community/FinalWeekCarousel";
 import PostComposer from "./community/PostComposer";
 import CommunityMessages from "./community/messages/CommunityMessages";
 import "./community/CommunityPage.css";
+import { COMPETITION_PLAY_COPY } from "./competitions/competitionCopy";
 import { SkeletonList } from "../components/loading/Skeleton";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
@@ -62,6 +63,11 @@ export default function CommunityPage() {
   // /community?compose=contest deep-links the composer into contest mode (used by the
   // Contest page's "Enter this week" CTA). Ignored if no contest is accepting entries.
   const composeContest = searchParams.get("compose") === "contest";
+  // R119b: /community?forCompetition=<id> is "Write a new post" from a competition's enter screen. The
+  // composer is unchanged apart from having no Contest tab; the new post goes back to that screen.
+  const forCompetition = searchParams.get("forCompetition");
+  const navigate = useNavigate();
+  const competitionReturn = forCompetition ? `/competitions/${encodeURIComponent(forCompetition)}/enter` : null;
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -155,21 +161,31 @@ export default function CommunityPage() {
       {leftRail}
 
       <div className="community__center">
+        {competitionReturn && (
+          <div className="community-status" role="status">
+            {COMPETITION_PLAY_COPY.composeBanner} <Link to={competitionReturn}>{COMPETITION_PLAY_COPY.composeBack}</Link>
+          </div>
+        )}
+
         {token && (
           <PostComposer
             accessToken={token}
             authorName={profile?.publicName ?? "You"}
-            contest={contest}
+            contest={competitionReturn ? null : contest}
             initialMode={composeContest ? "contest" : "post"}
-            onCreated={(post) =>
+            onCreated={(post) => {
+              if (competitionReturn) {
+                navigate(`${competitionReturn}?post=${encodeURIComponent(post.id)}`);
+                return;
+              }
               // POST /posts doesn't return the per-caller viewer-state
               // fields (Decision Log #153); for a post you just created
               // they're all deterministically false.
               setPosts((prev) => [
                 { ...post, isLiked: false, isSaved: false, author: { ...post.author, isFollowing: false } },
                 ...prev,
-              ])
-            }
+              ]);
+            }}
             onContestSubmitted={loadContest}
           />
         )}

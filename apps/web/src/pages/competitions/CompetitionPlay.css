@@ -1,0 +1,393 @@
+/* Competition predict, enter and vote screens (R119b). No Figma frame: see docs/r119b-report.md.
+ * Same tokens and motion rules as Competitions.css, which is loaded with it: transform and opacity only,
+ * and everything stops under reduced motion. */
+
+.competition-play__count {
+  margin: 0;
+  font-size: var(--sn-text-lead-size);
+  line-height: var(--sn-text-lead-line);
+  font-weight: 600;
+}
+
+.competition-play__bar,
+.competition-play__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.competition-play__bar {
+  justify-content: space-between;
+}
+
+.competition-error-line {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--sn-semantic-alert);
+  font-size: var(--sn-text-body-size);
+  line-height: var(--sn-text-body-line);
+  font-weight: 500;
+  color: var(--sn-text-primary);
+  text-align: left;
+}
+
+.competition-button--small {
+  padding: 8px 16px;
+}
+
+a.competition-button:focus-visible {
+  outline: 2px solid var(--sn-text-primary);
+  outline-offset: 2px;
+}
+
+/* ---- Entry switcher ---- */
+
+.competition-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.competition-switcher__label {
+  min-width: 104px;
+  text-align: center;
+  font-size: var(--sn-text-body-size);
+  line-height: var(--sn-text-body-line);
+  font-weight: 600;
+}
+
+.competition-switcher__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-md);
+  color: var(--sn-text-primary);
+  font-size: 20px;
+  text-decoration: none;
+}
+
+.competition-switcher__arrow--off {
+  color: var(--sn-icon-inactive);
+}
+
+/* ---- Match rows ---- */
+
+.competition-matches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.competition-match {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
+  box-shadow: var(--sn-elevation-1);
+}
+
+.competition-match--locked {
+  box-shadow: none;
+}
+
+.competition-match__kickoff {
+  margin: 0;
+  font-size: var(--sn-text-body-sm-size);
+  line-height: var(--sn-text-body-sm-line);
+  color: var(--sn-text-secondary);
+}
+
+.competition-match__sides {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.competition-match__side {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.competition-match__team {
+  min-width: 0;
+  font-size: var(--sn-text-body-lg-size);
+  line-height: var(--sn-text-body-lg-line);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Sits where the stepper's middle box sits (44 + 4 either side of 56). */
+.competition-match__score {
+  flex: none;
+  width: 56px;
+  margin: 0 48px;
+  text-align: center;
+  font-family: var(--sn-font-display);
+  font-size: var(--sn-text-title-sm-size);
+  line-height: 44px;
+  font-weight: 700;
+}
+
+.competition-match__state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sn-icon-inactive);
+  font-size: var(--sn-text-body-sm-size);
+  line-height: var(--sn-text-body-sm-line);
+  color: var(--sn-text-secondary);
+}
+
+.competition-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.competition-mark--saved {
+  color: var(--sn-text-primary);
+}
+
+.competition-mark--saved > [aria-hidden] {
+  color: var(--sn-brand-green);
+}
+
+.competition-stepper {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.competition-stepper__button,
+.competition-stepper__value {
+  box-sizing: border-box;
+  height: 44px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-md);
+  background: var(--sn-background-surface);
+  color: var(--sn-text-primary);
+}
+
+.competition-stepper__button {
+  width: 44px;
+  padding: 0;
+  font: 600 22px/1 var(--sn-font-ui);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--sn-duration-fast) var(--sn-ease-out);
+}
+
+.competition-stepper__button:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.competition-stepper__button:disabled {
+  color: var(--sn-icon-inactive);
+  cursor: not-allowed;
+}
+
+.competition-stepper__value {
+  width: 56px;
+  padding: 0;
+  text-align: center;
+  font: 700 20px/1 var(--sn-font-display);
+}
+
+/* ---- Post picker and the entered state ---- */
+
+.competition-picks {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.competition-picks legend {
+  padding: 0;
+  margin-bottom: 12px;
+}
+
+.competition-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 12px 16px;
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
+  cursor: pointer;
+}
+
+.competition-pick--on {
+  border-color: var(--sn-brand-green);
+  box-shadow: 0 0 0 1px var(--sn-brand-green);
+}
+
+.competition-pick--off {
+  cursor: not-allowed;
+}
+
+.competition-pick--off .competition-pick__text,
+.competition-pick--off .competition-pick__thumb {
+  opacity: 0.6;
+}
+
+.competition-pick--static {
+  cursor: default;
+}
+
+.competition-pick input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--sn-brand-green);
+}
+
+.competition-pick__thumb {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: var(--sn-radius-md);
+  background: var(--sn-green-tint-12);
+}
+
+.competition-pick__thumb video,
+.competition-pick__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.competition-pick__text {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--sn-text-body-size);
+  line-height: var(--sn-text-body-line);
+}
+
+.competition-pick:focus-within {
+  outline: 2px solid var(--sn-text-primary);
+  outline-offset: 2px;
+}
+
+.competition-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 20px;
+  text-align: center;
+  background: var(--sn-green-tint-12);
+  border-radius: var(--sn-radius-lg);
+}
+
+.competition-done__tick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--sn-brand-green);
+  color: var(--sn-text-on-green);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+/* ---- Vote tiles (the Contest tile, plus the chosen state) ---- */
+
+.competition-vote {
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: var(--sn-radius-lg);
+}
+
+.competition-vote--mine {
+  border-color: var(--sn-brand-green);
+}
+
+.competition-offer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.competition-offer p {
+  margin: 0;
+  font-size: var(--sn-text-body-size);
+  line-height: var(--sn-text-body-line);
+}
+
+.competition-offer .competition-play__actions {
+  justify-content: center;
+}
+
+.competition-fade {
+  animation: competition-fade var(--sn-duration-base) var(--sn-ease-out);
+}
+
+.competition-switcher__arrow:focus-visible,
+.competition-stepper__button:focus-visible,
+.competition-stepper__value:focus-visible {
+  outline: 2px solid var(--sn-text-primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .competition-match {
+    padding: 16px 12px;
+  }
+
+  .competition-pick {
+    padding: 12px;
+  }
+
+  .competition-pick__thumb {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .competition-fade {
+    animation: none;
+  }
+
+  .competition-stepper__button {
+    transition: none;
+  }
+
+  .competition-stepper__button:active:not(:disabled) {
+    transform: none;
+  }
+}

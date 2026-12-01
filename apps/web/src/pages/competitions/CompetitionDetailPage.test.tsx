@@ -117,15 +117,27 @@ describe("CompetitionDetailPage", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Weekend predictor" })).toBeTruthy();
   });
 
-  it("draws the Prediction page: scoring, fixtures, own picks and a disabled action", async () => {
+  it("draws the Prediction page: scoring, fixtures, own picks and the picks action", async () => {
     await showing({ myEntries: [ownEntry()] });
     expect(pill()).toBe("Open");
     expect(screen.getByText(/3 points for the exact score and 1 for the right result\. Picks lock/)).toBeTruthy();
     expect(screen.getByText("Northside v Southside")).toBeTruthy();
     expect(screen.getByText("Your pick: 2–1")).toBeTruthy();
     expect(screen.getByText(/1 of 1 match picked/)).toBeTruthy();
-    // R119b has not built the predict screen yet.
-    expect((screen.getByRole("button", { name: "Make your picks" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("link", { name: "Make your picks" }).getAttribute("href")).toBe("/competitions/c1/predict");
+  });
+
+  it.each([
+    ["Enter", "enter", {}],
+    ["Vote", "vote", { type: "commentary" as const, status: "closed" as const, votingOpen: true, canEnter: false }],
+  ])("links %s to its screen", async (label, path, over) => {
+    await showing(over);
+    expect(screen.getByRole("link", { name: label }).getAttribute("href")).toBe(`/competitions/c1/${path}`);
+  });
+
+  it("keeps View results disabled until the results screen exists", async () => {
+    await showing({ status: "published", canEnter: false });
+    expect((screen.getByRole("button", { name: "View results" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("marks a locked and a voided fixture in words", async () => {

@@ -1,8 +1,8 @@
 // Competition client -- the player reads of services/api/src/modules/competition-player
 // (R116, docs/r116-report.md) plus the `results` field R117 added to the detail.
-// Login only (JwtAuthGuard). Dates are the ISO UTC strings they serialise to.
-//
-// R119a uses the two reads only; entering, predicting and voting arrive with R119b.
+// Reads need a login only; the writes also sit behind the consent, verified-email and complete-profile
+// guards. Dates are the ISO UTC strings they serialise to. A refusal is read by its `code`, never its
+// message.
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://localhost:3000";
 
 export type CompetitionType = "prediction" | "commentary";
@@ -91,13 +91,50 @@ export interface CompetitionDetail extends CompetitionSummary {
   callerVote: string | null;
 }
 
+export interface CompetitionEntryListItem {
+  entryId: string;
+  entrant: { userId: string; publicName: string };
+  post: { id: string; contentText: string | null; mediaUrls: string[] } | null;
+  submittedAt: string;
+  votedByCaller: boolean;
+}
+
+export interface CompetitionEntryPage {
+  competitionId: string;
+  votingOpen: boolean;
+  callerVote: string | null;
+  items: CompetitionEntryListItem[];
+  nextCursor: string | null;
+}
+
+export interface CompetitionVoteState {
+  competitionId: string;
+  entryId: string;
+  voted: boolean;
+  callerVote: string | null;
+}
+
+interface CompetitionErrorOptions {
+  status?: number;
+  code?: string;
+  notEligibleBecause?: NotEligibleReason;
+  votedEntryId?: string | null;
+}
+
 export class CompetitionApiError extends Error {
   readonly status?: number;
+  readonly code?: string;
+  readonly notEligibleBecause?: NotEligibleReason;
+  /** Set on 409 competition_already_voted: the entry that holds the caller's vote. */
+  readonly votedEntryId?: string | null;
 
-  constructor(message: string, options?: { status?: number }) {
+  constructor(message: string, options?: CompetitionErrorOptions) {
     super(message);
     this.name = "CompetitionApiError";
     this.status = options?.status;
+    this.code = options?.code;
+    this.notEligibleBecause = options?.notEligibleBecause;
+    this.votedEntryId = options?.votedEntryId;
   }
 }
 
@@ -112,6 +149,69 @@ async function authedGet<T>(path: string, accessToken: string): Promise<T> {
     throw new CompetitionApiError(`Couldn't load competitions (${response.status}).`, { status: response.status });
   }
   return (await response.json()) as T;
+}
+
+async function authedWrite<T>(method: string, path: string, accessToken: string, body?: object): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method,
+      // keepalive: a pick sent as the page is left still reaches the server.
+      keepalive: true,
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        ...(body ? { "Content-Type": "application/json" } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new CompetitionApiError("Couldn't reach the Soccernity server.");
+  }
+  if (!response.ok) {
+    const failure = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+    throw new CompetitionApiError(`The request was refused (${response.status}).`, {
+      status: response.status,
+      code: typeof failure?.code === "string" ? failure.code : undefined,
+      notEligibleBecause: failure?.notEligibleBecause as NotEligibleReason | undefined,
+      votedEntryId: typeof failure?.votedEntryId === "string" ? failure.votedEntryId : null,
+    });
+  }
+  return (await response.json()) as T;
+}
+
+const competitionPath = (id: string) => `/competitions/${encodeURIComponent(id)}`;
+
+// POST /competitions/:id/entries -- Prediction: no postId. Commentary: the post to enter.
+export function createCompetitionEntry(accessToken: string, id: string, postId?: string): Promise<{ entryId: string }> {
+  return authedWrite("POST", `${competitionPath(id)}/entries`, accessToken, postId ? { postId } : {});
+}
+
+// PUT /competitions/:id/entries/:entryId/predictions/:matchId
+export function setPrediction(
+  accessToken: string,
+  id: string,
+  entryId: string,
+  matchId: string,
+  goals: { homeGoals: number; awayGoals: number },
+): Promise<{ submittedAt: string }> {
+  const path = `${competitionPath(id)}/entries/${encodeURIComponent(entryId)}/predictions/${encodeURIComponent(matchId)}`;
+  return authedWrite("PUT", path, accessToken, { homeGoals: goals.homeGoals, awayGoals: goals.awayGoals });
+}
+
+// GET /competitions/:id/entries (Commentary) -- oldest first, so the order says nothing about votes.
+export function listCompetitionEntries(accessToken: string, id: string, cursor?: string): Promise<CompetitionEntryPage> {
+  const query = cursor ? `?${new URLSearchParams({ cursor }).toString()}` : "";
+  return authedGet<CompetitionEntryPage>(`${competitionPath(id)}/entries${query}`, accessToken);
+}
+
+// POST /competitions/:id/votes
+export function castCompetitionVote(accessToken: string, id: string, entryId: string): Promise<CompetitionVoteState> {
+  return authedWrite("POST", `${competitionPath(id)}/votes`, accessToken, { entryId });
+}
+
+// DELETE /competitions/:id/votes/:entryId
+export function retractCompetitionVote(accessToken: string, id: string, entryId: string): Promise<CompetitionVoteState> {
+  return authedWrite("DELETE", `${competitionPath(id)}/votes/${encodeURIComponent(entryId)}`, accessToken);
 }
 
 // GET /competitions -- all three sections, first page of each.

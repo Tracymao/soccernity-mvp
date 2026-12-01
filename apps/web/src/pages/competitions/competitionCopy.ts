@@ -75,6 +75,124 @@ export const COMPETITION_COPY = {
   browseLink: "Browse competitions",
 } as const;
 
+// DRAFT COPY (R119b). The predict, enter and vote screens.
+export const COMPETITION_PLAY_COPY = {
+  // Shared
+  backToCompetition: "Back to the competition",
+  loading: "Loading…",
+  loadError: "Couldn’t load this page. Please try again.",
+  rateLimited: "Too many changes at once. Wait a moment, then try again.",
+  actionError: "That didn’t work. Please try again.",
+  notOpenYet: "This competition hasn’t opened yet.",
+
+  // Predict
+  predictTitle: "Your picks",
+  predictScoring: "You get 3 points for the exact score, 1 for the right result and 0 for a match you don’t pick.",
+  predictClosed: "Picks are closed for this competition.",
+  startTitle: "You haven’t entered yet.",
+  startAction: "Start your picks",
+  addEntry: "Add another entry",
+  adding: "Adding…",
+  allEntriesUsed: "You’ve used all your entries.",
+  switcherLabel: "Your entries",
+  previousEntry: "Previous entry",
+  nextEntry: "Next entry",
+  entryUnavailable: "That entry isn’t available.",
+  saved: "Saved",
+  saving: "Saving…",
+  failed: "Not saved.",
+  retry: "Retry",
+  lockedAtKickoff: "Locked at kickoff",
+  locked: "Locked",
+  voided: "Void",
+  voidedNote: "This match doesn’t count for anyone.",
+  needBoth: "Add both scores to save.",
+  noPick: "No pick",
+
+  // Enter Commentary
+  enterTitle: "Enter Commentary",
+  chooseLegend: "Choose one of your posts",
+  writeNew: "Write a new post",
+  noPosts: "You have no posts to enter yet.",
+  olderPosts: "Show older posts",
+  loadingPosts: "Loading your posts…",
+  postsError: "Couldn’t load your posts. Please try again.",
+  postsErrorMore: "Couldn’t load more posts. Please try again.",
+  checking: "Checking",
+  notApproved: "Not approved",
+  contestEntry: "Contest entry",
+  continueAction: "Continue",
+  confirmTitle: "Enter this post",
+  confirmAction: "Enter this post",
+  entering: "Entering…",
+  chooseAnother: "Choose a different post",
+  youreIn: "You’re in",
+  youreInBody: "Your post is entered. It stays out of the Community feed until the results are out.",
+  viewEntry: "View your entry",
+  enterAnother: "Enter another post",
+  videoLabel: "Video attached to this post",
+  imageAlt: "Picture attached to this post",
+
+  // Community page, while writing a post for a competition
+  composeBanner: "Writing a post for a competition. Post it, then choose it to enter.",
+  composeBack: "Back without posting",
+
+  // Vote
+  voteTitle: "Entries",
+  voteIntro: "You have 1 vote. You can change it until voting closes.",
+  yourVote: "Your vote",
+  noEntries: "No entries to vote on",
+  votingNotOpen: "Voting hasn’t opened yet.",
+  votingClosed: "Voting isn’t open.",
+  alreadyVoted: "You’ve already voted for another entry.",
+  moveVote: "Move my vote here",
+  keepVote: "Keep my vote",
+  voteMovedHalf: "Your old vote was removed, but this one wasn’t saved. Vote again.",
+  notVotable: "That entry can no longer be voted on.",
+  voteError: "Couldn’t update your vote. Please try again.",
+  mediaUnavailable: "This file can’t be shown yet.",
+  viewPost: "View post",
+  showMore: "Show more",
+  showMoreError: "Couldn’t load more. Please try again.",
+} as const;
+
+// Refusals of POST /competitions/:id/entries, by code.
+export const ENTER_ERROR_COPY: Record<string, string> = {
+  competition_post_already_entered: "That post is already in a competition.",
+  competition_post_not_eligible: "That post can’t be entered.",
+  competition_post_not_found: "That post is no longer available.",
+  competition_post_not_yours: "You can only enter your own post.",
+  competition_entry_limit_reached: "You’ve used all your entries.",
+  competition_entries_closed: "Entries are closed.",
+  competition_not_open_yet: "This competition hasn’t opened yet.",
+};
+
+export function picksHeaderText(made: number, total: number): string {
+  return `${made} of ${total} ${total === 1 ? "pick" : "picks"} made`;
+}
+
+export function entryPositionText(position: number, count: number): string {
+  return `Entry ${position} of ${count}`;
+}
+
+export function entriesLeftText(left: number): string {
+  return left === 1
+    ? "This is your last entry for this competition."
+    : `You have ${left} entries left, including this one.`;
+}
+
+export function savedAnnouncement(home: string, away: string, homeGoals: number, awayGoals: number): string {
+  return `Saved: ${home} ${homeGoals}, ${away} ${awayGoals}`;
+}
+
+export function stepperLabel(direction: "increase" | "decrease", team: string): string {
+  return `${direction === "increase" ? "Increase" : "Decrease"} ${team} goals`;
+}
+
+export function goalsLabel(team: string): string {
+  return `${team} goals`;
+}
+
 export const NOT_ELIGIBLE_COPY: Record<NotEligibleReason, string> = {
   account_restricted: "Your account can’t enter competitions right now.",
   guardian_consent_pending: "You can enter once your parent or guardian has given consent.",
