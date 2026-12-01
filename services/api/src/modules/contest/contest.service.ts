@@ -175,8 +175,14 @@ export class ContestService {
       ...(parts.finalRanking?.map((r) => r.userId) ?? []),
       ...parts.monthlyStandings.map((m) => m.userId),
     ]);
+    // Display filter (founder decision 2026-12-01): `continents` holds active accounts only (deactivated,
+    // pending-deletion and anonymised accounts are absent), so a row whose user is not in it is left out
+    // of the public lists, as on the Overall and Competition boards. Nothing else changes: ranks are not
+    // renumbered, and status, phase, points, votes and the caller's own fields are untouched.
     const people = <T extends { userId: string }>(rows: T[]) => {
-      const labelled = rows.map((r) => ({ ...r, continent: continents.get(r.userId) ?? null }));
+      const labelled = rows
+        .filter((r) => continents.has(r.userId))
+        .map((r) => ({ ...r, continent: continents.get(r.userId) ?? null }));
       return region ? labelled.filter((r) => r.continent === region) : labelled;
     };
 
@@ -435,7 +441,7 @@ export class ContestService {
     // account's content is hidden, and a block hides content in both directions.
     const base: Prisma.ContestEntryWhereInput = {
       roundId,
-      user: { is: { AND: [{ accountStatus: { in: ['active', 'deleted'] } }, notBlockedWith(userId)] } },
+      user: { is: { AND: [{ accountStatus: 'active' }, notBlockedWith(userId)] } },
       // A final entry is a 404 to everyone but its author until the reveal.
       // ...and so is any entry whose uploaded media is not all approved yet (Decision Log #419 item 5/7).
       post: { is: visibleToViewer(userId, now) },
