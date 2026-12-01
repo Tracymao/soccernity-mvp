@@ -328,6 +328,18 @@ describe("LeaderboardPage", () => {
     expect(screen.getByRole("columnheader", { name: "Votes" })).not.toBeNull();
   });
 
+  it("links to the competitions list from the Competition tab only", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(listClubs).mockResolvedValueOnce({ items: [], nextCursor: null });
+
+    renderPage();
+    await screen.findByText("Emeka John");
+    expect(screen.queryByRole("link", { name: /browse competitions/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Competition" }));
+    expect(screen.getByRole("link", { name: /browse competitions/i }).getAttribute("href")).toBe("/competitions");
+  });
+
   it("still renders the board if GET /clubs fails", async () => {
     seedSession(fakeAccessToken());
     vi.mocked(listClubs).mockRejectedValue(new Error("network down"));

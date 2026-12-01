@@ -42,6 +42,8 @@ import ArticleDetailPage from "../pages/blog/ArticleDetailPage";
 import LeaderboardPage from "../pages/LeaderboardPage";
 import ContestPage from "../pages/ContestPage";
 import ContestVotingPage from "../pages/ContestVotingPage";
+import CompetitionsPage from "../pages/competitions/CompetitionsPage";
+import CompetitionDetailPage from "../pages/competitions/CompetitionDetailPage";
 import CommunityPage from "../pages/CommunityPage";
 import PostPage from "../pages/PostPage";
 import SearchTrendingPage from "../pages/SearchTrendingPage";
@@ -236,6 +238,10 @@ const pageRoutes: RouteObject[] = [
       // Follow, Build Plan Section 4.3 / 4.2). See CommunityPage.tsx. No
       // footer -- not in the Figma frame.
       { path: "community", element: <CommunityPage /> },
+      // Competitions (R119a, B-100 / B-052): no navbar entry; reached from the Leaderboard's Competition
+      // tab and from competition notifications. No site footer, as the Contest pages.
+      { path: "competitions", element: <CompetitionsPage /> },
+      { path: "competitions/:id", element: <CompetitionDetailPage /> },
       // One post on its own page: where a Final week carousel tile opens the entry (B-092).
       { path: "posts/:postId", element: <PostPage /> },
       // Search & Trending (Build Plan Section 4.7's GET /search, Decision

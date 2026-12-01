@@ -600,3 +600,35 @@ describe("NotificationCentrePage", () => {
     expect(screen.queryByText(/no longer available/i)).toBeNull();
   });
 });
+
+describe("Competition notifications (R119a)", () => {
+  it.each([
+    ["competition_opens", "Weekend predictor is open"],
+    ["competition_results", "Weekend predictor results are out"],
+    ["competition_placed", "Weekend predictor: you placed in the top three"],
+  ])("renders %s as a link to its competition", async (type, text) => {
+    seedSession("token");
+    vi.mocked(listNotifications).mockResolvedValue({
+      items: [
+        {
+          id: "n-comp",
+          type,
+          read: true,
+          createdAt: "2026-12-01T09:00:00.000Z",
+          payloadRefId: "c1",
+          data: { competition: { id: "c1", name: "Weekend predictor" } },
+        },
+      ],
+      nextCursor: null,
+      unreadCount: 0,
+    });
+    render(
+      <MemoryRouter>
+        <NotificationCentrePage />
+      </MemoryRouter>,
+    );
+    const link = await screen.findByRole("link", { name: /Weekend predictor/ });
+    expect(link.textContent).toContain(text);
+    expect(link.getAttribute("href")).toBe("/competitions/c1");
+  });
+});
