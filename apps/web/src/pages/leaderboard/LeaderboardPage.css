@@ -155,6 +155,12 @@
   cursor: not-allowed;
 }
 
+.lb-filter__hint {
+  max-width: 220px;
+  font: 400 12px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+}
+
 /* --- club search (combobox) ------------------------------------------- */
 
 .lb-combobox {
@@ -418,6 +424,21 @@
 
 .lb-table--compact .lb-points__value {
   display: block;
+}
+
+/* The "You" tag moves under a long name instead of breaking. */
+.lb-table--results .lb-player__name {
+  flex-wrap: wrap;
+}
+
+.lb-table--results .lb-you-tag {
+  white-space: nowrap;
+}
+
+.lb-points__metric {
+  display: block;
+  font: 400 12px "Inter", sans-serif;
+  color: var(--sn-text-secondary);
 }
 
 /* Rank medals -- ranks 1-3 only, Decision Log #69: palette-only, no

@@ -20,9 +20,9 @@
 //     and `rankChange7d` (rank now minus rank seven days ago: NEGATIVE = moved UP, null = not on the board
 //     then). The Club and 7-day change columns are drawn on desktop (Figma 5171:6633); on mobile
 //     (5540:7264) the club sits under the name and the change under the points.
-//   - COMPETITION board: still illustrative -- the Competition data model
-//     (Prediction / Commentary) does not exist (Decision Log #72/#73). See
-//     ./leaderboard/leaderboardData.ts.
+//   - COMPETITION board: REAL (R119c). One published, leaderboard-visible competition at a time:
+//     GET /leaderboard/competitions fills the picker (latest published first) and
+//     GET /leaderboard/competition-results the places. See ./leaderboard/useCompetitionBoard.ts.
 //   - CONTEST board: REAL. Wired to GET /contest/current and rendered by
 //     ./leaderboard/ContestBoard.tsx against the self-running Contest
 //     (backend/w7-contest, B-099): the clock-driven calendar state, weekly
@@ -32,11 +32,11 @@
 //     connector and the contest notifications).
 //
 // FILTERS (Decision Log #662), each kept per tab:
-//   - SCOPE, all three tabs: Global / By region (one of six continents).
+//   - SCOPE, all three tabs: Global / By region (one of six continents). On Competition "By region" is
+//     disabled: its API has no region parameter (docs/r119c-report.md).
 //   - CLUB, Overall and Competition only: a type-ahead over every club (./leaderboard/ClubSearch.tsx).
 //     Nothing chosen reads "All clubs". Combines with the region.
 //   - TIME PERIOD, Overall only.
-// Competition passes the same clubId / region to getCompetitionRows that the other boards send to the API.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { CONTINENTS, type Continent } from "@soccernity/shared";
@@ -48,9 +48,12 @@ import { useIsMobile } from "../layout/useIsMobile";
 import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
 import ContestBoard from "./leaderboard/ContestBoard";
 import ClubSearch, { type ClubOption } from "./leaderboard/ClubSearch";
+import CompetitionBoard from "./leaderboard/CompetitionBoard";
+import { useCompetitionBoard } from "./leaderboard/useCompetitionBoard";
 import { describeRankChange } from "./leaderboard/rankChange";
-import { getCompetitionRows, initialsFor, type CompetitionType } from "./leaderboard/leaderboardData";
-import { COMPETITION_COPY } from "./competitions/competitionCopy";
+import { initialsFor } from "./leaderboard/leaderboardData";
+import type { CompetitionType } from "../api/competitions";
+import { COMPETITION_COPY, COMPETITION_RESULTS_COPY } from "./competitions/competitionCopy";
 import "./leaderboard/LeaderboardPage.css";
 import { SkeletonList } from "../components/loading/Skeleton";
 
@@ -116,6 +119,8 @@ export default function LeaderboardPage() {
 
   // The club the viewer supports, offered first in the CLUB search. It filters nothing until chosen.
   const [representedClub, setRepresentedClub] = useState<ClubOption | null>(null);
+
+  const competitionBoard = useCompetitionBoard(token, tab === "competition", competitionType, clubs.competition?.id);
 
   // Real data: the Contest tab is wired to GET /contest/current
   // (sprint-2/contest-data-model-backend). Its derived phase and real
@@ -275,12 +280,6 @@ export default function LeaderboardPage() {
     "No one on this board from this region yet.",
   );
 
-  const competitionRegion = regionFor("competition");
-  const competitionRows = getCompetitionRows(
-    competitionType,
-    { clubId: clubs.competition?.id, region: competitionRegion },
-    clubs.competition?.name,
-  );
   const regionContestReady = regionContest !== null && regionContest.region === contestRegion;
 
   return (
@@ -294,7 +293,7 @@ export default function LeaderboardPage() {
           <p>Points update every 15 minutes</p>
           <p className="lb-meta__muted">
             {tab === "competition"
-              ? "Competition board shows sample data for now"
+              ? COMPETITION_RESULTS_COPY.meta
               : tab === "contest"
                 ? "Contest board, live data"
                 : timePeriod === "all-time"
@@ -330,12 +329,19 @@ export default function LeaderboardPage() {
                 role="radio"
                 aria-checked={scope === s}
                 className={scope === s ? "lb-segment lb-segment--active" : "lb-segment"}
+                disabled={tab === "competition" && s === "region"}
+                aria-describedby={tab === "competition" && s === "region" ? "lb-region-unavailable" : undefined}
                 onClick={() => setScopes((prev) => ({ ...prev, [tab]: s }))}
               >
                 {s === "global" ? "Global" : "By region"}
               </button>
             ))}
           </div>
+          {tab === "competition" && (
+            <span className="lb-filter__hint" id="lb-region-unavailable">
+              {COMPETITION_RESULTS_COPY.regionUnavailable}
+            </span>
+          )}
           {scope === "region" && (
             <select
               className="lb-dropdown"
@@ -370,10 +376,32 @@ export default function LeaderboardPage() {
               className="lb-dropdown"
               aria-label="Competition type"
               value={competitionType}
-              onChange={(e) => setCompetitionType(e.target.value as CompetitionType)}
+              onChange={(e) => {
+                setCompetitionType(e.target.value as CompetitionType);
+                // Back to the latest published competition of the new type.
+                competitionBoard.pick(null);
+              }}
             >
               <option value="prediction">Prediction</option>
               <option value="commentary">Commentary</option>
+            </select>
+          </div>
+        )}
+
+        {tab === "competition" && competitionBoard.selected && (
+          <div className="lb-filter">
+            <span className="lb-filter__label">{COMPETITION_RESULTS_COPY.pickerLabel}</span>
+            <select
+              className="lb-dropdown"
+              aria-label={COMPETITION_RESULTS_COPY.pickerName}
+              value={competitionBoard.selected.id}
+              onChange={(e) => competitionBoard.pick(e.target.value)}
+            >
+              {competitionBoard.options.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
             </select>
           </div>
         )}
@@ -518,65 +546,13 @@ export default function LeaderboardPage() {
         </p>
       )}
 
-      {tab === "competition" && competitionRows.length === 0 && (
-        <p className="lb-status lb-status--inline" role="status">
-          {filteredEmptyCopy(
-            Boolean(clubs.competition),
-            Boolean(competitionRegion),
-            "No entries from this club yet.",
-            "No entries from this region yet.",
-          )}
-        </p>
-      )}
-
-      {tab === "competition" && competitionRows.length > 0 && (
-        <table className="lb-table">
-          <thead>
-            <tr>
-              <th scope="col">Rank</th>
-              <th scope="col">Player</th>
-              <th scope="col">Club</th>
-              <th scope="col">{competitionType === "prediction" ? "Accuracy" : "Votes"}</th>
-              <th scope="col">Score</th>
-            </tr>
-          </thead>
-          <tbody>
-            {competitionRows.map((row) => (
-              <tr key={row.rank} className="lb-row">
-                <td>
-                  {medalClass(row.rank) ? (
-                    <span className={medalClass(row.rank) as string} aria-hidden="true">
-                      {row.rank}
-                    </span>
-                  ) : (
-                    row.rank
-                  )}
-                </td>
-                <td>
-                  <div className="lb-player">
-                    <span className="lb-avatar" aria-hidden="true">
-                      {initialsFor(row.name)}
-                    </span>
-                    <span className="lb-player__text">
-                      <span className="lb-player__name">{row.name}</span>
-                      <span className="lb-player__handle">{row.handle}</span>
-                    </span>
-                  </div>
-                </td>
-                <td>{row.club}</td>
-                <td>{row.metric}</td>
-                <td className="lb-points">{formatPoints(row.score)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-
       {tab === "competition" && (
-        <p className="lb-note">
-          The Competition board (Prediction / Commentary) isn&rsquo;t live yet. This table shows sample
-          data.
-        </p>
+        <CompetitionBoard
+          board={competitionBoard}
+          type={competitionType}
+          clubFiltered={Boolean(clubs.competition)}
+          myUserId={myUserId}
+        />
       )}
 
       {tab === "overall" && !overallError && overallLoaded && overallCursor && (

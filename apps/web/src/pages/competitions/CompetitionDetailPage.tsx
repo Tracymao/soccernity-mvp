@@ -1,6 +1,5 @@
 // /competitions/:id (R119a, B-100 / B-052). Login required. No Figma frame exists; see
-// docs/r119a-report.md. The enter, predict and vote screens are R119b and the results state R119c:
-// until then the one primary action is drawn disabled (competitionState.ts, LIVE_ACTIONS).
+// docs/r119a-report.md. One primary action until published; then the results (R119c) take its place.
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
@@ -14,7 +13,8 @@ import { getStoredAccessToken } from "../../lib/session";
 import { COMPETITION_COPY as copy, entriesCountText, picksMadeText } from "./competitionCopy";
 import CompetitionRulesModal from "./CompetitionRulesModal";
 import { TypeChip } from "./CompetitionsPage";
-import { LIVE_ACTIONS, PILL_LABEL, pillFor, primaryAction } from "./competitionState";
+import CompetitionResultsSection from "./CompetitionResultsSection";
+import { PILL_LABEL, pillFor, primaryAction } from "./competitionState";
 import { CompetitionTime } from "./competitionTime";
 import "./Competitions.css";
 
@@ -117,10 +117,10 @@ function OwnEntries({ c }: { c: CompetitionDetail }) {
 
 function PrimaryAction({ c }: { c: CompetitionDetail }) {
   const action = primaryAction(c);
-  const live = LIVE_ACTIONS[action.kind] && !action.reason;
+  if (!action) return null;
   return (
     <div className="competition-action competition-stagger">
-      {live ? (
+      {!action.reason ? (
         <Link to={action.to} className="competition-button competition-button--primary">
           {action.label}
         </Link>
@@ -129,7 +129,7 @@ function PrimaryAction({ c }: { c: CompetitionDetail }) {
           type="button"
           className="competition-button competition-button--primary"
           disabled
-          aria-describedby={action.reason ? "competition-action-reason" : undefined}
+          aria-describedby="competition-action-reason"
         >
           {action.label}
         </button>
@@ -238,8 +238,8 @@ export default function CompetitionDetailPage() {
         <p className="competition-brief">{data.entryBrief}</p>
       </header>
 
-      {/* The results state is R119c: until then a published competition adds only its status pill. */}
       <PrimaryAction c={data} />
+      {data.status === "published" && data.results && <CompetitionResultsSection c={data} results={data.results} />}
 
       <section className="competition-section competition-stagger competition-panel" aria-labelledby="competition-how">
         <h2 className="competition-section__title" id="competition-how">

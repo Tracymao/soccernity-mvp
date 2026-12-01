@@ -3,16 +3,9 @@
 import type { CompetitionDetail } from "../../api/competitions";
 import { COMPETITION_COPY as copy, NOT_ELIGIBLE_COPY } from "./competitionCopy";
 
-// R119b built the enter, predict and vote screens; the results screen is R119c and its action stays
-// disabled until its route exists. A Prediction competition's /enter redirects to /predict.
-export const LIVE_ACTIONS: Record<CompetitionActionKind, boolean> = {
-  enter: true,
-  predict: true,
-  vote: true,
-  results: false,
-};
-
-export type CompetitionActionKind = "enter" | "predict" | "vote" | "results";
+// A published competition has no action: its results are on the detail page itself (R119c).
+// A Prediction competition's /enter redirects to /predict.
+export type CompetitionActionKind = "enter" | "predict" | "vote";
 
 export interface CompetitionAction {
   kind: CompetitionActionKind;
@@ -53,7 +46,8 @@ function reasonFor(c: CompetitionDetail): string | null {
   }
 }
 
-export function primaryAction(c: CompetitionDetail): CompetitionAction {
+export function primaryAction(c: CompetitionDetail): CompetitionAction | null {
+  if (c.status === "published") return null;
   const base = `/competitions/${c.id}`;
   const action = (kind: CompetitionActionKind, label: string, path: string, reason: string | null = null) => ({
     kind,
@@ -61,8 +55,6 @@ export function primaryAction(c: CompetitionDetail): CompetitionAction {
     to: `${base}/${path}`,
     reason,
   });
-
-  if (c.status === "published") return action("results", copy.actionResults, "results");
 
   if (c.votingOpen) {
     // Voting needs consent and a verified email, not a complete profile (the API's own guards).

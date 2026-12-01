@@ -57,11 +57,50 @@ export interface CompetitionOwnEntry {
   rank: number | null;
 }
 
+/** What the middle column shows; null for a competition scored by hand. */
+export type CompetitionMetric = "accuracy" | "votes" | null;
+
 export interface CompetitionResultRow {
   entryId: string;
   userId: string;
   publicName: string;
+  club: { id: string; name: string } | null;
   rank: number | null;
+  score: number | null;
+  accuracy: number | null;
+  votes: number | null;
+}
+
+export interface CompetitionOwnResult {
+  entryId: string;
+  /** Null when the caller entered but did not place. */
+  rank: number | null;
+  score: number | null;
+  accuracy: number | null;
+  votes: number | null;
+}
+
+export interface CompetitionResults {
+  metric: CompetitionMetric;
+  /** The first page of places; empty when the leaderboard is private. */
+  items: CompetitionResultRow[];
+  hasMore: boolean;
+  mine: CompetitionOwnResult | null;
+}
+
+/** A published, leaderboard-visible competition, as the Leaderboard lists it. */
+export interface LeaderboardCompetition {
+  id: string;
+  name: string;
+  type: CompetitionType;
+  publishedAt: string;
+  metric: CompetitionMetric;
+}
+
+export interface LeaderboardCompetitionResults {
+  competition: LeaderboardCompetition | null;
+  items: CompetitionResultRow[];
+  nextCursor: string | null;
 }
 
 export type CannotEnterReason = "not_eligible" | "not_open_yet" | "closed" | "limit_reached";
@@ -82,8 +121,8 @@ export interface CompetitionDetail extends CompetitionSummary {
   publishedAt: string | null;
   fixtures: CompetitionFixture[];
   myEntries: CompetitionOwnEntry[];
-  /** Null until published. `items` is empty when the leaderboard is private. */
-  results: { items: CompetitionResultRow[] } | null;
+  /** Null until published. */
+  results: CompetitionResults | null;
   canEnter: boolean;
   cannotEnterReason: CannotEnterReason | null;
   notEligibleBecause: NotEligibleReason | null;
@@ -233,4 +272,24 @@ export async function listCompetitionSection(
 // GET /competitions/:id
 export function getCompetition(accessToken: string, id: string): Promise<CompetitionDetail> {
   return authedGet<CompetitionDetail>(`/competitions/${encodeURIComponent(id)}`, accessToken);
+}
+
+// GET /leaderboard/competitions -- published and leaderboard-visible only, newest first.
+export function listLeaderboardCompetitions(
+  accessToken: string,
+  cursor?: string,
+): Promise<{ items: LeaderboardCompetition[]; nextCursor: string | null }> {
+  const query = new URLSearchParams({ limit: "50", ...(cursor ? { cursor } : {}) });
+  return authedGet(`/leaderboard/competitions?${query.toString()}`, accessToken);
+}
+
+// GET /leaderboard/competition-results. `cursor` is the previous page's nextCursor. There is no region filter.
+export function getLeaderboardCompetitionResults(
+  accessToken: string,
+  options: { competitionId: string; clubId?: string; cursor?: string },
+): Promise<LeaderboardCompetitionResults> {
+  const query = new URLSearchParams({ competitionId: options.competitionId });
+  if (options.clubId) query.set("clubId", options.clubId);
+  if (options.cursor) query.set("cursor", options.cursor);
+  return authedGet(`/leaderboard/competition-results?${query.toString()}`, accessToken);
 }
