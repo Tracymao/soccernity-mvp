@@ -6607,3 +6607,8 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Decision Log #663, branch `figma/leaderboard-region`. Figma and docs only. 36 new frames, 14 archived; Filter Matrix and design notes rewritten. SCOPE is Global / By region (continent); CLUB search on Overall and Competition only; TIME PERIOD on Overall only; continent label on Contest people rows; fan clubs public, under-18s included (founder 2026-12-01). Report: `docs/figma-leaderboard-region-report.md`.
 - Section 231 and Decision Log #662 are left for the code PR.
 - Open: the code work has no mobile bottom sheet; its loading and failed-search states have no frame; Overall default frames show All-time while the code opens on Weekly.
+
+## 234. Updates 2026-12-01 (Figma: Leaderboard sync to the shipped code; no counter change)
+
+- Decision Log #665, branch `figma/leaderboard-sync`. Figma and docs only. Weekly default, Competition tab on real data, detail Results, club search states, footnote. Report: `docs/figma-leaderboard-sync-report.md`.
+- Section 233 and Decision Log #664 are left for the parallel code work.
