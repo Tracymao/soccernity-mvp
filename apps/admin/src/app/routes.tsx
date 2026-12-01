@@ -14,10 +14,9 @@
 // /admin/users/:id/child-safety-vetting — feat/admin-roles-vetting-wiring —
 // EditRolePage's role select + its child-safety-vetting toggle are real;
 // "Add Role" is real since B-057 (POST /admin/staff, Decision Log #191);
-// "Delete Role" stays a disclosed stub, no deletion endpoint exists). Only
-// Competitions remains an honest disclosed stub (its backend endpoint
-// doesn't exist yet). A stub's PR swaps it for real data when its
-// endpoints land; the paths and the nav do not change.
+// "Delete Role" stays a disclosed stub, no deletion endpoint exists);
+// Competitions (/admin/competitions* -- R115 / R118). A stub's PR swaps it
+// for real data when its endpoints land; the paths and the nav do not change.
 //
 // `adminRoutes` (the RouteObject[]) is exported separately from `router`
 // so a test can mount the real tree via createMemoryRouter — the same
@@ -46,7 +45,8 @@ import MediaLibraryPage from "../pages/media/MediaLibraryPage";
 import MediaPreviewPage from "../pages/media/MediaPreviewPage";
 import MediaUploadPage from "../pages/media/MediaUploadPage";
 import CreateCompetitionPage from "../pages/competitions/CreateCompetitionPage";
-import CompetitionCreatedPage from "../pages/competitions/CompetitionCreatedPage";
+import CompetitionListPage from "../pages/competitions/CompetitionListPage";
+import CompetitionManagePage from "../pages/competitions/CompetitionManagePage";
 import ContestConsolePage from "../pages/contest/ContestConsolePage";
 import ContestFormPage from "../pages/contest/ContestFormPage";
 import ContestImpressionsPage from "../pages/contest/ContestImpressionsPage";
@@ -148,9 +148,12 @@ export const adminRoutes: RouteObject[] = [
           { path: "contest/impressions", element: <ContestImpressionsPage /> },
           { path: "contest/cycles/:id", element: <ContestCycleDetailPage /> },
           { path: "contest/cycles/:id/edit", element: <ContestFormPage mode="edit" /> },
-          // Stubs (sprint-2/admin-competitions-stub) — Competition umbrella parked (Decision Log #72/#73).
-          { path: "competitions", element: <CreateCompetitionPage /> },
-          { path: "competitions/created", element: <CompetitionCreatedPage /> },
+          // Competition umbrella (R115 API, R118 screens). /competitions/created was the old stub success
+          // screen; it redirects so an old link does not 404.
+          { path: "competitions", element: <CompetitionListPage /> },
+          { path: "competitions/new", element: <CreateCompetitionPage /> },
+          { path: "competitions/created", element: <Navigate to="/competitions" replace /> },
+          { path: "competitions/:id", element: <CompetitionManagePage /> },
           // Real screens (sprint-5/admin-media-storage-frontend) — wired
           // to GET/POST /admin/media*. media/preview gained a real :id
           // param (was a bare stub route with no identity concept) —
