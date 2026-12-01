@@ -6613,7 +6613,12 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Decision Log #664 (founder decisions 2026-12-01), branch `dev/r120-leaderboard-sync`. Code and docs; no Figma change; no schema migration. Report: `docs/r120-leaderboard-sync-report.md`.
 - Closes the open items of Section 231 on minors' clubs, the footnote and the Competition `region` parameter, and the mobile bottom sheet item of Section 232.
 - Kept as is by founder decision: the Overall board has no size cap (20 a page, 50 maximum, "Load more") and opens on Weekly.
-- Open (Figma): default frames still to show Weekly; frames for the club search's loading and failed states; competition results frames and real-data Competition tab frames.
+- The Figma items (Weekly default, search loading and failed frames, competition results and Competition tab frames) were done by Section 234 (Decision Log #665). The three code differences it lists (Competition "By region", mobile sheet, footnote) are closed here.
 - Open (founder): the new footnote is not strictly true on the Contest tab, whose winners, standings, finalists and final ranking are not filtered by account status; competition placings also leave out more than inactive accounts (report section 3).
 - Watch: `GET /clubs?q=` has no index (revisit when the club table passes a few thousand rows); no club short names or aliases (revisit when the founder supplies a nickname list).
 - Not checked: no built app, browser or database; no Playwright spec, e2e suite, full suite or build.
+
+## 234. Updates 2026-12-01 (Figma: Leaderboard sync to the shipped code; no counter change)
+
+- Decision Log #665, branch `figma/leaderboard-sync`. Figma and docs only. Weekly default, Competition tab on real data, detail Results, club search states, footnote. Report: `docs/figma-leaderboard-sync-report.md`.
+- Section 233 and Decision Log #664 are left for the parallel code work.

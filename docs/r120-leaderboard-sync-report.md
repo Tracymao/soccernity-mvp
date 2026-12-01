@@ -1,6 +1,6 @@
 # R120: Leaderboard sync, code half (B-053, B-052, B-100)
 
-Branch `dev/r120-leaderboard-sync`, from `origin/main` at `ed83d02` (PR #1027), 2026-12-01. Decision Log #664, register section 233. `services/api`, `apps/web` and docs. No schema migration. No Figma change.
+Branch `dev/r120-leaderboard-sync`, from `origin/main` at `ed83d02` (PR #1027), 2026-12-01. Decision Log #664, register section 233. `services/api`, `apps/web` and docs. No schema migration. No Figma change on this branch.
 
 **Not run:** full suites, builds, e2e (real database) specs, Playwright specs.
 
@@ -48,9 +48,9 @@ Suggested follow-up: either filter the Contest lists by account status, or show 
 - The changed 7-day baseline SQL against Postgres. Only its text is checked.
 - `leaderboard.e2e-spec.ts`, `leaderboard-periods.e2e-spec.ts`, `competition-scoring.e2e-spec.ts`, `points-engine.e2e-spec.ts`, `contest-entry-retention.e2e-spec.ts` and Playwright specs 37 and 72.
 
-## 6. Left for Figma
+## 6. Figma
 
-Weekly as the default on the Overall frames, loading and failed-search frames for the club search, competition results frames and the Competition tab on real data. The sheet follows the frames' description in `figma-leaderboard-region-report.md`; the frames were not opened.
+The Figma half merged separately (PR #1028, Decision Log #665, `figma-leaderboard-sync-report.md`). The three differences it lists against the code (Competition "By region", the mobile sheet, the footnote) are closed by this branch. The sheet was built from the written description; the frames were not opened.
 
 ## 7. Tests
 
