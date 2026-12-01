@@ -18,8 +18,7 @@ describe('LeaderboardRollupService', () => {
         .mockResolvedValueOnce([
           { userId: 'u-1', totalQuarterPoints: 250, rank: 1 },
           { userId: 'u-2', totalQuarterPoints: 180, rank: 2 },
-        ])
-        .mockResolvedValueOnce([]);
+        ]);
 
       const result = await new LeaderboardRollupService(prisma).rollupPeriod('2026-W33');
 
@@ -130,47 +129,24 @@ describe('LeaderboardRollupService', () => {
       const service = new LeaderboardRollupService(prisma);
 
       await expect(service.runRollup()).resolves.toBeUndefined();
-      // Two periods (current + previous), each with a global and a club query.
-      expect(prisma.$queryRaw).toHaveBeenCalledTimes(4);
+      // Two periods (current + previous), one main-board query each.
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
     });
   });
 
-  describe('club boards (Decision Log #128)', () => {
-    it('upserts each club board row under that club id, separately from the global board', async () => {
+  describe('club boards (no longer written)', () => {
+    it('runs the main-board query only, and every row it writes is a main-board row', async () => {
       const prisma = buildMock();
-      (prisma.$queryRaw as jest.Mock)
-        .mockResolvedValueOnce([{ userId: 'u-1', totalQuarterPoints: 90, rank: 1 }])
-        .mockResolvedValueOnce([
-          { clubId: 'club-a', userId: 'u-1', totalQuarterPoints: 60, rank: 1 },
-          { clubId: 'club-a', userId: 'u-2', totalQuarterPoints: 30, rank: 2 },
-        ]);
+      (prisma.$queryRaw as jest.Mock).mockResolvedValue([{ userId: 'u-1', totalQuarterPoints: 90, rank: 1 }]);
 
       const result = await new LeaderboardRollupService(prisma).rollupPeriod('2026-W33');
 
-      expect(result).toEqual({ period: '2026-W33', upserted: 3 });
-      expect(prisma.leaderboardEntry.upsert).toHaveBeenCalledWith({
-        where: { userId_period_clubId: { userId: 'u-1', period: '2026-W33', clubId: '' } },
-        update: { quarterPoints: 90, rank: 1 },
-        create: { userId: 'u-1', period: '2026-W33', clubId: '', quarterPoints: 90, rank: 1 },
-      });
-      expect(prisma.leaderboardEntry.upsert).toHaveBeenCalledWith({
-        where: { userId_period_clubId: { userId: 'u-1', period: '2026-W33', clubId: 'club-a' } },
-        update: { quarterPoints: 60, rank: 1 },
-        create: { userId: 'u-1', period: '2026-W33', clubId: 'club-a', quarterPoints: 60, rank: 1 },
-      });
-    });
-
-    it('builds the club query over attributed points only, ranked per club', async () => {
-      const prisma = buildMock();
-      (prisma.$queryRaw as jest.Mock).mockResolvedValue([]);
-
-      await new LeaderboardRollupService(prisma).rollupPeriod('2026-W33');
-
-      const clubQuery = (prisma.$queryRaw as jest.Mock).mock.calls[1][0] as readonly string[];
-      const sql = clubQuery.join('?');
-      expect(sql).toContain('ple."clubId" IS NOT NULL');
-      expect(sql).toContain('PARTITION BY "clubId"');
-      expect(sql).toContain('GROUP BY ple."clubId", ple."userId"');
+      expect(result).toEqual({ period: '2026-W33', upserted: 1 });
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      const sql = ((prisma.$queryRaw as jest.Mock).mock.calls[0][0] as readonly string[]).join('?');
+      expect(sql).not.toContain('clubId');
+      expect(prisma.leaderboardEntry.upsert).toHaveBeenCalledTimes(1);
+      expect((prisma.leaderboardEntry.upsert as jest.Mock).mock.calls[0][0].create.clubId).toBe('');
     });
   });
 });

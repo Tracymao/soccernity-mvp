@@ -5,7 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { getCurrentIsoWeekPeriod, getPreviousIsoWeekPeriod } from './iso-week.util';
 import { getSevenDayBaseline } from './leaderboard-period.util';
 import { LeaderboardRollupService } from './leaderboard-rollup.service';
-import { ALL_TIME_PERIOD } from './leaderboard.constants';
+import { ALL_TIME_PERIOD, GLOBAL_BOARD_CLUB_ID } from './leaderboard.constants';
 
 export interface HistoryRollupResult {
   period: string;
@@ -56,13 +56,11 @@ export class LeaderboardHistoryRollupService {
     );
   }
 
-  // Sets rankSevenDaysAgo on every LeaderboardEntry row of `period` (the Overall board and every club
-  // board), in ONE statement: a row whose person was not on that board seven days earlier gets NULL.
+  // Sets rankSevenDaysAgo on every main-board LeaderboardEntry row of `period`, in ONE statement: a row whose person was not on that board seven days earlier gets NULL.
   //
   // `ranked` re-ranks the board as it stood at `asOf`: ledger rows awarded in [windowStart, asOf] that
   // were not revoked at asOf, active accounts only (see the caveat below), points > 0, RANK() exactly as
-  // the live rollup does. The global board is the '' clubId; club boards are partitioned by the snapshot
-  // clubId on the ledger row, mirroring LeaderboardRollupService.aggregateClubBoards.
+  // the live rollup does. The main board is the '' clubId; older per-club rows are left untouched.
   //
   // CAVEAT (stated, not hidden): "active account" is the account's status NOW. A person deactivated
   // since is on neither today's board nor, here, the earlier one, so others' earlier ranks are computed
@@ -73,7 +71,6 @@ export class LeaderboardHistoryRollupService {
     const rowsUpdated = await this.prisma.$executeRaw`
       WITH earlier AS (
         SELECT
-          '' AS "clubId",
           ple."userId" AS "userId",
           CAST(COALESCE(SUM(ple."quarterPoints"), 0) AS INTEGER) AS "totalQuarterPoints"
         FROM "PointsLedgerEntry" ple
@@ -83,33 +80,20 @@ export class LeaderboardHistoryRollupService {
           AND (ple."revokedAt" IS NULL OR ple."revokedAt" > ${asOf})
           AND u."accountStatus" = 'active'
         GROUP BY ple."userId"
-        UNION ALL
-        SELECT
-          ple."clubId" AS "clubId",
-          ple."userId" AS "userId",
-          CAST(COALESCE(SUM(ple."quarterPoints"), 0) AS INTEGER) AS "totalQuarterPoints"
-        FROM "PointsLedgerEntry" ple
-        INNER JOIN "User" u ON u.id = ple."userId"
-        WHERE ple."occurredAt" >= ${windowStart}
-          AND ple."occurredAt" <= ${asOf}
-          AND (ple."revokedAt" IS NULL OR ple."revokedAt" > ${asOf})
-          AND ple."clubId" IS NOT NULL
-          AND u."accountStatus" = 'active'
-        GROUP BY ple."clubId", ple."userId"
       ),
       ranked AS (
         SELECT
-          "clubId",
           "userId",
-          CAST(RANK() OVER (PARTITION BY "clubId" ORDER BY "totalQuarterPoints" DESC) AS INTEGER) AS "rank"
+          CAST(RANK() OVER (ORDER BY "totalQuarterPoints" DESC) AS INTEGER) AS "rank"
         FROM earlier
         WHERE "totalQuarterPoints" > 0
       )
       UPDATE "LeaderboardEntry" le
       SET "rankSevenDaysAgo" = (
-        SELECT r."rank" FROM ranked r WHERE r."userId" = le."userId" AND r."clubId" = le."clubId"
+        SELECT r."rank" FROM ranked r WHERE r."userId" = le."userId"
       )
       WHERE le."period" = ${period}
+        AND le."clubId" = ${GLOBAL_BOARD_CLUB_ID}
     `;
 
     return { period, rowsUpdated };

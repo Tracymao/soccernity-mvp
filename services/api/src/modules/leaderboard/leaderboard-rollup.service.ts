@@ -18,12 +18,6 @@ interface AggregatedLeaderboardRow {
   rank: number;
 }
 
-// Decision Log #128 -- the same shape, plus the club board the row belongs to.
-interface AggregatedClubLeaderboardRow extends AggregatedLeaderboardRow {
-  clubId: string;
-}
-
-
 export interface RollupPeriodResult {
   period: string;
   upserted: number;
@@ -93,24 +87,19 @@ export class LeaderboardRollupService {
     // A weekly period is its ISO week; 'all-time' (B-053) is the whole ledger. Weekly behaviour unchanged.
     const { start, end } = getBoardWindow(period);
 
-    const globalRows = await this.aggregateGlobalBoard(start, end);
-    const clubRows = await this.aggregateClubBoards(start, end);
+    // The main board only. The per-club boards of Decision Log #128 are no longer written: no endpoint reads
+    // them. Rows already stored are left as they are.
+    const rows = await this.aggregateGlobalBoard(start, end);
 
-    for (const row of globalRows) {
-      await this.upsertEntry(row, period, GLOBAL_BOARD_CLUB_ID);
-    }
-    for (const row of clubRows) {
-      await this.upsertEntry(row, period, row.clubId);
+    for (const row of rows) {
+      await this.upsertEntry(row, period);
     }
 
-    return { period, upserted: globalRows.length + clubRows.length };
+    return { period, upserted: rows.length };
   }
 
-  private async upsertEntry(
-    row: AggregatedLeaderboardRow,
-    period: string,
-    clubId: string,
-  ): Promise<void> {
+  private async upsertEntry(row: AggregatedLeaderboardRow, period: string): Promise<void> {
+    const clubId = GLOBAL_BOARD_CLUB_ID;
     await this.prisma.leaderboardEntry.upsert({
       where: { userId_period_clubId: { userId: row.userId, period, clubId } },
       update: { quarterPoints: row.totalQuarterPoints, rank: row.rank },
@@ -159,36 +148,6 @@ export class LeaderboardRollupService {
         "userId",
         "totalQuarterPoints",
         CAST(RANK() OVER (ORDER BY "totalQuarterPoints" DESC) AS INTEGER) AS "rank"
-      FROM aggregated
-      WHERE "totalQuarterPoints" > 0
-    `;
-  }
-
-  // Decision Log #128 -- one row per (club, user) for the club boards. Same revocation rule, same
-  // active-account filter, same ledger window as the global board, with two differences: only points
-  // attributed to a club (ple."clubId" IS NOT NULL) count, and RANK() is partitioned by club so each
-  // club board is ranked on its own.
-  private async aggregateClubBoards(start: Date, end: Date): Promise<AggregatedClubLeaderboardRow[]> {
-    return this.prisma.$queryRaw<AggregatedClubLeaderboardRow[]>`
-      WITH aggregated AS (
-        SELECT
-          ple."clubId" AS "clubId",
-          ple."userId" AS "userId",
-          CAST(COALESCE(SUM(ple."quarterPoints"), 0) AS INTEGER) AS "totalQuarterPoints"
-        FROM "PointsLedgerEntry" ple
-        INNER JOIN "User" u ON u.id = ple."userId"
-        WHERE ple."occurredAt" >= ${start}
-          AND ple."occurredAt" < ${end}
-          AND ple."revokedAt" IS NULL
-          AND ple."clubId" IS NOT NULL
-          AND u."accountStatus" = 'active'
-        GROUP BY ple."clubId", ple."userId"
-      )
-      SELECT
-        "clubId",
-        "userId",
-        "totalQuarterPoints",
-        CAST(RANK() OVER (PARTITION BY "clubId" ORDER BY "totalQuarterPoints" DESC) AS INTEGER) AS "rank"
       FROM aggregated
       WHERE "totalQuarterPoints" > 0
     `;

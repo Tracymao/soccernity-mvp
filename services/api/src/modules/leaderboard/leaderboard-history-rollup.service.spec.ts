@@ -67,11 +67,12 @@ describe('LeaderboardHistoryRollupService (B-053)', () => {
       expect(sql).toContain('ple."occurredAt" <=');
       expect(sql).toContain('(ple."revokedAt" IS NULL OR ple."revokedAt" >');
       expect(sql).toContain(`u."accountStatus" = 'active'`);
-      expect(sql).toContain('PARTITION BY "clubId"');
+      // The main board only: no per-club boards are re-ranked, and older per-club rows are not updated.
+      expect(sql).not.toContain('PARTITION BY');
+      expect(sql).not.toContain('ple."clubId"');
+      expect(sql).toContain('AND le."clubId" =');
       expect(sql).toContain('RANK() OVER');
       expect(sql).toContain('"totalQuarterPoints" > 0');
-      // Club boards use the snapshot clubId on the ledger row, like the live rollup.
-      expect(sql).toContain('ple."clubId" IS NOT NULL');
       // A person not on the earlier board gets NULL (the scalar subquery finds nothing), never 0.
       expect(sql).toContain('SET "rankSevenDaysAgo" = (');
       expect(sql).not.toContain('COALESCE(r."rank"');

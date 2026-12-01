@@ -32,8 +32,7 @@
 //     connector and the contest notifications).
 //
 // FILTERS (Decision Log #662), each kept per tab:
-//   - SCOPE, all three tabs: Global / By region (one of six continents). On Competition "By region" is
-//     disabled: its API has no region parameter (docs/r119c-report.md).
+//   - SCOPE, all three tabs: Global / By region (one of six continents).
 //   - CLUB, Overall and Competition only: a type-ahead over every club (./leaderboard/ClubSearch.tsx).
 //     Nothing chosen reads "All clubs". Combines with the region.
 //   - TIME PERIOD, Overall only.
@@ -61,6 +60,9 @@ type LoadState = "loading" | "loaded" | "error" | "no-session";
 type BoardTab = "overall" | "contest" | "competition";
 type Scope = "global" | "region";
 type TimePeriod = "weekly" | "all-time";
+
+// DRAFT COPY. The footnote under every board.
+const BOARD_FOOTNOTE = "Accounts that aren’t active don’t appear on this board.";
 
 // The 7-day change cell: an arrow and a number for places gained or lost, a dash for the same rank or no
 // figure. Plain and monochrome (the frames carry a "never colour-coded" note). See ./leaderboard/rankChange.ts.
@@ -120,7 +122,6 @@ export default function LeaderboardPage() {
   // The club the viewer supports, offered first in the CLUB search. It filters nothing until chosen.
   const [representedClub, setRepresentedClub] = useState<ClubOption | null>(null);
 
-  const competitionBoard = useCompetitionBoard(token, tab === "competition", competitionType, clubs.competition?.id);
 
   // Real data: the Contest tab is wired to GET /contest/current
   // (sprint-2/contest-data-model-backend). Its derived phase and real
@@ -170,6 +171,14 @@ export default function LeaderboardPage() {
   // The region a tab is filtered by: only with "By region" on and one of the six chosen.
   const regionFor = (t: BoardTab): Continent | undefined =>
     scopes[t] === "region" ? regions[t] || undefined : undefined;
+  const competitionRegion = regionFor("competition");
+  const competitionBoard = useCompetitionBoard(
+    token,
+    tab === "competition",
+    competitionType,
+    clubs.competition?.id,
+    competitionRegion,
+  );
   const overallClubId = clubs.overall?.id;
   const overallRegion = regionFor("overall");
   // Weekly = the server's default (the current ISO week), so no `period` is sent for it.
@@ -329,19 +338,12 @@ export default function LeaderboardPage() {
                 role="radio"
                 aria-checked={scope === s}
                 className={scope === s ? "lb-segment lb-segment--active" : "lb-segment"}
-                disabled={tab === "competition" && s === "region"}
-                aria-describedby={tab === "competition" && s === "region" ? "lb-region-unavailable" : undefined}
                 onClick={() => setScopes((prev) => ({ ...prev, [tab]: s }))}
               >
                 {s === "global" ? "Global" : "By region"}
               </button>
             ))}
           </div>
-          {tab === "competition" && (
-            <span className="lb-filter__hint" id="lb-region-unavailable">
-              {COMPETITION_RESULTS_COPY.regionUnavailable}
-            </span>
-          )}
           {scope === "region" && (
             <select
               className="lb-dropdown"
@@ -551,6 +553,7 @@ export default function LeaderboardPage() {
           board={competitionBoard}
           type={competitionType}
           clubFiltered={Boolean(clubs.competition)}
+          regionFiltered={Boolean(competitionRegion)}
           myUserId={myUserId}
         />
       )}
@@ -567,10 +570,7 @@ export default function LeaderboardPage() {
         </p>
       )}
 
-      <p className="lb-note">
-        Restricted-pending accounts (guardian consent still pending) and minors under review do not appear on this
-        board, per Soccernity&rsquo;s safeguarding rules.
-      </p>
+      <p className="lb-note">{BOARD_FOOTNOTE}</p>
     </div>
   );
 }

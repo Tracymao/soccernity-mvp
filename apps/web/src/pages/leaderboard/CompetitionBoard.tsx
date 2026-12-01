@@ -9,11 +9,13 @@ export default function CompetitionBoard({
   board,
   type,
   clubFiltered,
+  regionFiltered,
   myUserId,
 }: {
   board: ReturnType<typeof useCompetitionBoard>;
   type: CompetitionType;
   clubFiltered: boolean;
+  regionFiltered: boolean;
   myUserId: string | null;
 }) {
   if (board.status === "error") {
@@ -29,10 +31,17 @@ export default function CompetitionBoard({
   if (board.status === "loading") return <SkeletonList shape="rows" label={copy.loading} />;
 
   const { selected, rows } = board;
+  const emptyCopy = regionFiltered
+    ? clubFiltered
+      ? copy.filtersEmpty
+      : copy.regionEmpty
+    : clubFiltered
+      ? copy.clubEmpty
+      : copy.noPlacings;
   if (!selected || rows.length === 0) {
     return (
       <p className="lb-status lb-status--inline" role="status">
-        {!selected ? copy.nonePublished[type] : clubFiltered ? copy.clubEmpty : copy.noPlacings}
+        {!selected ? copy.nonePublished[type] : emptyCopy}
       </p>
     );
   }
