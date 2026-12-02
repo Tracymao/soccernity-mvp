@@ -6685,3 +6685,8 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - The desktop icon navbar already has a Grassroots entry (Decision Log #272); the stale comment in `app/router.tsx` is corrected.
 - Open: the Figma Own Profile and Grassroots browse frames do not yet show these two additions.
 - Not checked: no browser, phone, build, e2e or full suite.
+
+## 243. Updates 2026-12-02 (Figma: sign-in and setup flows, round A; no counter change)
+
+- Decision Log #669, branch `figma/auth-round-a`. Figma and docs only. The sign-in, setup and Inactive Account frames follow the shared 48px auth form spec; new frame `7578:115694` "Auth form primitives". Report: `docs/figma-auth-round-a-report.md`.
+- Open: panel spacing not re-laid out to the code.
