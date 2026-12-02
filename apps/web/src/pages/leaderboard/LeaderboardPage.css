@@ -250,6 +250,9 @@
 .lb-sheet-backdrop {
   position: fixed;
   inset: 0;
+  /* With the on-screen keyboard up, useVisualViewportSizing sets these to the visible viewport. */
+  top: var(--lb-sheet-top, 0);
+  height: var(--lb-sheet-viewport-height, auto);
   z-index: 1000;
   display: flex;
   align-items: flex-end;
@@ -263,11 +266,16 @@
   gap: 12px;
   width: 100%;
   max-height: 80vh;
-  max-height: 80dvh;
+  max-height: var(--lb-sheet-height, 80dvh);
   padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
   background: var(--sn-background-surface);
   border-radius: 16px 16px 0 0;
   animation: lb-sheet-in 200ms ease-out;
+}
+
+/* Scrolling the list never moves the page behind it. */
+.lb-sheet__list {
+  overscroll-behavior: contain;
 }
 
 @keyframes lb-sheet-in {

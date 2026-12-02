@@ -38,6 +38,7 @@ function Host() {
 }
 
 beforeEach(() => {
+  window.scrollTo = vi.fn() as unknown as typeof window.scrollTo; // the page lock restores the scroll position
   onChange.mockReset();
   vi.mocked(listClubs)
     .mockReset()
