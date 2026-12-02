@@ -61,7 +61,7 @@ The shipped create flow has no success screen: `createCompetition` then `navigat
 
 ## 5. Differences I could not reconcile, and simplifications
 
-- **No committed screenshots exist for the admin screens** in `docs/r118b-screens` for the list or create form, and I did not open the ones that exist (score entry, results, dialogs). Frames were built from the JSX and CSS and compared by eye only with the Contest admin frames. Four frames were looked at after drawing: list, create validation, scored preview, closed custom, and the publish dialog. The rest are unreviewed by screenshot.
+- **No committed screenshots exist for the admin screens** in `docs/r118b-screens` for the list or create form, and I did not open the ones that exist (score entry, results, dialogs). Frames were built from the JSX and CSS and compared by eye only with the Contest admin frames. Five frames were looked at after drawing (list populated, create validation, scored preview, closed Custom, publish dialog). The rest were not reviewed by screenshot.
 - **Dialog.** The code uses `TwoFactorDialog` (title, bold name, optional winners list, body, "Go back" and confirm). I used the library `Dialog` instance and put the name, winners and body in its one body text with bold ranges, since sublayers cannot be inserted into an instance. The close button and spacing are the library's.
 - **Date inputs** are drawn as filled text with a calendar glyph, not the browser's native `datetime-local`.
 - **Checkbox, select chevron and score inputs** are simple frames, not components (none exist for admin).
