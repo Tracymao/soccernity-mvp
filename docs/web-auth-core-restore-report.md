@@ -1,6 +1,6 @@
 # Core auth: round A reversed, previous colours kept, polish applied
 
-Decision Log #675, register Section 249, branch `sprint-6/auth-core-restore-polish`. `apps/web` only. Founder decision of 2026-12-02.
+Decision Log #676, register Section 250, branch `sprint-6/auth-core-restore-polish`. `apps/web` only. Founder decision of 2026-12-02.
 
 Pages: Login, Age Gate, below minimum age, Guardian Details, Register, Forgot Password and link sent, Reset Password and success, Create Profile (with flagged fields and username review), Inactive Account and delete confirm, Continue.
 

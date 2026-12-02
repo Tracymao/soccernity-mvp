@@ -423,6 +423,7 @@ Agent legend: DS = figma-design-system, SB = figma-screen-builder, BE = backend-
 | B-371 | CH-H35 follow-up: Figma frames for the roster screens and the guardian team-approval page (Decision Log #672) | 0 | Guardian and roster frames, page 0:1 | The roster UI and the guardian page were built with no design | Built in Figma 2026-12-02 (CH-F6, Decision Log #674, B-373, Section 248) |
 | B-372 | CH-H33: profile Posts and Media tabs, own and other people's (founder, staging, 2026-12-02) | 0 | No frame counted here | Both tabs showed "not available yet"; no endpoint returned a person's own posts or media | Built (branch `ch-h33-profile-posts-media-tabs`, Decision Log #673): `GET /users/:id/posts` and `/media` on the feed's own visibility rules; web tabs on both profile pages. Open: the Media tab shows post cards, not a grid; not run against a real database or in a browser. Figma frames drawn 2026-12-02 (CH-F6, Decision Log #674, B-373, Section 248) | #673 | none | none | BE+FE | W8 | N |
 | B-373 | Figma re-sync: profile Posts and Media tabs, guardian contact, grassroots browse and team rosters, guardian team-approval and reinstatement pages, roster notification rows and Match Centre 12px follow the shipped pages (CH-F6, Decision Log #674) | 0 | No frame counted here | Frames for CH-H29 to CH-H35 were missing or behind the code. | Built in Figma (CH-F6). Open: older three-column desktop profile frames; some grassroots text under 12px in frames and code | #674 | page 0:1 | figma, docs | none | W0 | DS |
+| B-374 | CH-H36: no font under 12px on the Grassroots pages (Decision Log #675) | 0 | Frames still show the older sizes (CH-F7 corrects them) | Four rules in `GrassrootsPage.css` were 10 to 11px | Built (branch `ch-h36-grassroots-min-font`, CSS only; see Section 249). Fit checked by font metrics, not in a browser | #675 | none |
 
 ## 3. Waves
 
@@ -6677,7 +6678,7 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 
 ## 241. Updates 2026-12-02 (Sign-in and setup flows, round A: auth form primitives, code; no counter change)
 
-- **Superseded 2026-12-02 for the core auth pages by Decision Log #675 (Section 249).**
+- **Superseded 2026-12-02 for the core auth pages by Decision Log #676 (Section 250).**
 - Decision Log #667, branch `sprint-6/auth-round-a`. apps/web styling only: no schema, API, route, copy, validation or behaviour change. Report: `docs/web-auth-round-a-report.md`.
 - Founder decisions 2026-12-02: 48px inputs (desktop and mobile); one input style (white, 1px token border); the navy button darkens on hover (never green), with a focus ring and a press state; rounds A to D stay in order, and round A takes every page that shares `LoginPage.css`, `Auth.css` and `SignupSplitScreen.css`. Round B is the guardian-consent pages only. The 11px "[COPY PENDING LEGAL REVIEW]" tags go to 12px in Figma (Figma session; wording unchanged).
 - One source: `apps/web/src/styles/authForm.css`. Pages: Login, Forgot, Reset, Age Gate, Guardian Details, Register, Create Profile (with the username review card and flagged fields), Inactive Account, Continue. The Settings deactivate and delete pages keep their old look.
@@ -6742,12 +6743,19 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Decision Log #674, branch `figma-profile-guardian-grassroots`, row B-373. Report: `docs/figma-profile-guardian-grassroots-report.md`.
 - 128 frames added and 21 corrected (backups kept as "before CH-F6"). Admin baseline 1857274486 and Sports Hub baseline a33a8789 unchanged.
 - Closes B-371 and the Figma notes on B-367, B-369, B-370 and B-372.
-- Found, not fixed: `apps/web/src/pages/signup/SignupSplitScreen.css` lacks the closing brace of its 960px media query, so later stylesheets (consent and notification pages) are unstyled on desktop. (Removed by the #675 restore, Section 249.)
+- Found, not fixed: `apps/web/src/pages/signup/SignupSplitScreen.css` lacks the closing brace of its 960px media query, so later stylesheets (consent and notification pages) are unstyled on desktop. (Removed by the #676 restore, Section 250.)
 - Open: older three-column desktop profile frames; the register size line and wave totals do not count B-359 to B-372; the Build Plan Decision Log has no rows for #665 to #673.
 
-## 249. Updates 2026-12-02 (Round A reversed for core auth; previous colour combination kept; polish values; no counter change)
+## 249. Updates 2026-12-02 (CH-H36: Grassroots minimum font 12px; no counter change)
 
-- Decision Log #675, branch `sprint-6/auth-core-restore-polish`. `apps/web` only: no schema, API, route, copy, validation or behaviour change. Report: `docs/web-auth-core-restore-report.md`. Supersedes #667 (Section 241) for the core auth pages.
+- Decision Log #675, branch `ch-h36-grassroots-min-font`, row B-374. CSS only.
+- `.grassroots-badge` 10px to 12px; `.grassroots-fixture__venue`, `.grassroots-pill` and `.grassroots-form__eyebrow` 11px to 12px. Weight, family, line-height, letter-spacing and uppercase unchanged.
+- So the 12px badge stays on one line at 390px: badge side padding 11px to 8px; at 560px and under, team card side padding 20px to 12px and row gap 16px to 12px.
+- Closes the 10 to 11px items listed in the CH-F6 report. The Figma frames still show the older sizes (CH-F7 corrects them).
+
+## 250. Updates 2026-12-02 (Round A reversed for core auth; previous colour combination kept; polish values; no counter change)
+
+- Decision Log #676, branch `sprint-6/auth-core-restore-polish`. `apps/web` only: no schema, API, route, copy, validation or behaviour change. Report: `docs/web-auth-core-restore-report.md`. Supersedes #667 (Section 241) for the core auth pages.
 - Founder decision 2026-12-02: undo round A's colour changes, keep the previous combination, polish without changing colours. The separate missing-brace hotfix is not used; the restore removes the broken file.
 - Colours match `720b926` except 8 declarations: elevation-1 button shadow, a navy outline added to the green field focus, and signup error text now navy with an alert bar.
 - `apps/web/src/styles/authForm.css` now holds sizes, type, focus, touch targets and motion only. `authForm.test.ts` guards brace balance and media-query nesting.

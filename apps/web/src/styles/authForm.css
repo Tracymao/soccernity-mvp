@@ -1,4 +1,4 @@
-/* Shared geometry, type and motion for the core auth pages (Decision Log #675).
+/* Shared geometry, type and motion for the core auth pages (Decision Log #676).
  *
  * Colour does NOT live here. Every fill, text colour, border and hover stays in
  * the page's own stylesheet (the combination from before auth round A):

@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import postcss, { type Rule } from "postcss";
 
-// Core auth stylesheets (Decision Log #675). A missing closing brace once put every
+// Core auth stylesheets (Decision Log #676). A missing closing brace once put every
 // later rule inside a media query; jsdom lays nothing out, so these read the text.
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file: string) => readFileSync(path.join(SRC, file), "utf8");
