@@ -6645,3 +6645,10 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Baseline: top-level 2,345 to 2,346, hash of the first 2,027 ids unchanged (1857274486).
 - Open: local Button, Chip and Medal components were drawn because the library ones do not match the shipped CSS; strong-weight Web text styles do not exist (276 text layers unlinked, all on the type scale).
 - Not checked: no built app, browser or test run. Only three frames were compared against a committed screenshot.
+
+## 238. Updates 2026-12-02 (Figma: Competition admin frames, R122b; no counter change)
+
+- Branch `figma/competition-admin`. Figma and docs only. 22 frames in a new section `Competition (admin)` (`7562:112042`): list (4 states), Create form (6), manage page for Draft, Open, Closed (automatic and Custom score entry), Scored, Judged, Published, Cancelled, the publish and cancel confirm dialogs, and two moderator view-only frames. Report: `docs/r122b-report.md`.
+- Archived by the archive rule: the August "Admin — Create Competition" (`5566:8033`) and "Competition Created (Success)" (`5569:7813`); the shipped create flow goes straight to the Draft manage page.
+- Baseline: top-level 2,346 to 2,347, hash of the first 2,027 ids unchanged (1857274486).
+- Not checked: no built app, browser or test run; no admin screenshots were compared side by side.
