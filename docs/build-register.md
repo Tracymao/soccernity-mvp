@@ -6675,3 +6675,8 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - One source: `apps/web/src/styles/authForm.css`. Pages: Login, Forgot, Reset, Age Gate, Guardian Details, Register, Create Profile (with the username review card and flagged fields), Inactive Account, Continue. The Settings deactivate and delete pages keep their old look.
 - Open (founder): contrast failures kept as specified and not replaced: green link text and focus rings on white 2.38:1; input and outline-button border 1.32:1. The Age Gate, Guardian Details and "Activate account" primary buttons are now navy (were green). No error tint token exists, so error banners have a surface fill.
 - Not checked: no browser, phone, Playwright, screenshots, build or full suite.
+
+## 243. Updates 2026-12-02 (Figma: sign-in and setup flows, round A; no counter change)
+
+- Decision Log #669, branch `figma/auth-round-a`. Figma and docs only. The sign-in, setup and Inactive Account frames follow the shared 48px auth form spec; new frame `7578:115694` "Auth form primitives". Report: `docs/figma-auth-round-a-report.md`.
+- Open: panel spacing not re-laid out to the code.
