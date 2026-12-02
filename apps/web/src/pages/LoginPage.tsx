@@ -3,8 +3,22 @@
 // Figma source: "Soccernity-MVP" (key weZWWqggy9j13eX8bhFgs6), page
 // "Soccernity" (0:1), frame "Login" (node 407:844).
 //
-// Styling: the form controls follow the shared auth spec in src/styles/authForm.css
-// (Decision Log #667); LoginPage.css holds the layout.
+// Design-token note (flag for human review): the Figma frame itself uses
+// raw hex colours (`#4F46E5` indigo for the primary button/links/focus
+// state, `#F3F4F6`/`#4b5563` neutrals) rather than the "Soccernity Theme"
+// Figma Variables (packages/shared/src/tokens) that figma-design-system
+// produced in Sprint D. Sprint D's own retouch log
+// (docs/sprint-d-design-tokens-report.md Section 4) does not list this
+// frame among the screens it touched, and indigo isn't a derivation of
+// either brand colour -- it would violate CLAUDE.md's "exactly two brand
+// colours" rule if carried through as-is. This build therefore keeps the
+// frame's layout, copy and structure, but maps the indigo CTA/link colour
+// onto the existing `--sn-brand-navy` / `--sn-brand-green` tokens instead
+// (navy for the primary button, matching Header's existing Login CTA;
+// green for links, matching Header's active-nav-link colour) rather than
+// hardcoding a third brand colour. A human should confirm this mapping
+// against Sprint D's intent, or send this frame back through
+// figma-design-system for a proper retouch pass.
 //
 // Layout note -- DECISION LOG #172, resolved: this and the three other
 // core auth screens (/signup, /forgot-password, /reset-password) do NOT

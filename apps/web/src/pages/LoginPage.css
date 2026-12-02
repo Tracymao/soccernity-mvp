@@ -1,8 +1,16 @@
-/* Login layout. Control styling (fields, button, links, checkbox, banner, motion) lives in
- * src/styles/authForm.css.
+/* Colour values reference CSS custom properties from src/theme/applyTheme.ts
+ * (mirroring packages/shared/src/tokens) -- do not hardcode hex here.
  *
- * Renders under AuthChrome (logo-only Top Bar, 90px), not AppShell -- Decision Log #172.
- * AuthChrome keeps AppShell's 32px content padding, hence the negative-margin full bleed. */
+ * See the comment block at the top of LoginPage.tsx: the Figma frame
+ * (407:844) uses raw indigo (#4F46E5) for its primary button/links rather
+ * than a Soccernity Theme token. Indigo is mapped to --sn-brand-navy
+ * (buttons) and --sn-brand-green (links) below instead of being carried
+ * over -- flagged there for human confirmation.
+ *
+ * This screen renders under AuthChrome (logo-only Top Bar, 90px), not
+ * AppShell -- Decision Log #172. AuthChrome keeps AppShell's 32px content
+ * padding, so the negative-margin full-bleed technique below is unchanged;
+ * only the chrome height (90px Top Bar) differs. */
 
 .sn-login {
   display: grid;
@@ -24,6 +32,20 @@
   margin: 0 auto;
 }
 
+.sn-login__title {
+  margin: 0 0 12px;
+  color: var(--sn-text-primary);
+}
+
+.sn-login__subtitle {
+  margin: 0 0 32px;
+  color: var(--sn-text-secondary);
+}
+
+.sn-login__label {
+  color: var(--sn-text-primary);
+}
+
 .sn-login__label-row {
   display: flex;
   align-items: center;
@@ -31,18 +53,99 @@
 }
 
 .sn-login__link {
-  font-family: var(--sn-font-ui);
+  font: 600 14px / 20px var(--sn-font-ui);
+  color: var(--sn-brand-green);
+  text-decoration: none;
+}
+
+.sn-login__link:hover {
+  text-decoration: underline;
+}
+
+.sn-login__input {
+  border: none;
+  background-color: var(--sn-green-tint-12);
+  color: var(--sn-text-primary);
+}
+
+.sn-login__input::placeholder {
+  color: var(--sn-text-secondary);
+}
+
+/* Green ring as before, with a navy outline outside it: green alone is under 3:1 on white. */
+.sn-login__input:focus-visible {
+  box-shadow: 0 0 0 2px var(--sn-brand-green);
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+.sn-login__input:disabled {
+  opacity: 0.6;
+}
+
+.sn-login__remember {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  font: 600 14px / 20px var(--sn-font-ui);
+  color: var(--sn-text-primary);
+}
+
+.sn-login__remember input {
+  width: 25px;
+  height: 25px;
+  accent-color: var(--sn-brand-green);
+}
+
+.sn-login__error {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 6px;
+  background-color: var(--sn-green-tint-12);
+  color: var(--sn-text-primary);
+  font-family: "Inter", sans-serif;
   font-size: 14px;
 }
 
+.sn-login__submit {
+  border: none;
+  background-color: var(--sn-brand-navy);
+  color: white;
+  cursor: pointer;
+  box-shadow: var(--sn-elevation-1);
+}
+
+.sn-login__submit:hover:not(:disabled) {
+  background-color: var(--sn-brand-green);
+  color: var(--sn-text-on-green);
+}
+
+.sn-login__submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .sn-login__footer {
-  margin: 32px 0 0;
+  margin: 35px 0 0;
   text-align: center;
+  font-family: "Inter", sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--sn-text-secondary);
+}
+
+.sn-login__footer a {
+  color: var(--sn-brand-green);
+  text-decoration: none;
+}
+
+.sn-login__footer a:hover {
+  text-decoration: underline;
 }
 
 .sn-login__hero {
   display: none;
-  border-radius: 0 0 0 var(--sn-radius-xl);
+  border-radius: 0 0 0 24px;
   overflow: hidden;
 }
 
@@ -69,11 +172,12 @@
   }
 
   .sn-login__panel {
-    justify-content: flex-start;
-    padding: 32px var(--auth-side-padding-mobile);
+    max-width: calc(var(--auth-panel-width) + 2 * var(--auth-side-padding-mobile));
+    padding: 48px var(--auth-side-padding-mobile);
   }
 
-  .sn-login .sn-login__title {
+  .sn-login__title {
     font-size: var(--auth-title-size-mobile);
+    line-height: var(--auth-title-line-mobile);
   }
 }
