@@ -37,6 +37,7 @@ export type RegistrationEmailTemplate =
   | 'guardian-security-notice'
   | 'guardian-safety-notice'
   | 'guardian-feature-request'
+  | 'guardian-roster-request'
   | 'two-factor-recovery-link'
   | 'two-factor-recovery-guardian-link'
   | 'two-factor-recovery-minor-notice'
@@ -396,6 +397,23 @@ export class RegistrationEmailService {
       subject: `Can ${minorDisplayName}'s clip appear on the Soccernity homepage?`,
       template: 'guardian-feature-request',
       data: { minorDisplayName, link },
+    });
+  }
+
+  // CH-H35: a guardian is asked whether their child may be listed as a player on a grassroots team. The link is the
+  // only way to answer; with no usable link nothing is sent. [COPY PENDING LEGAL REVIEW]
+  async sendGuardianRosterRequestEmail(
+    to: string,
+    token: string,
+    data: { minorDisplayName: string; teamName: string; teamCity: string; organiserName: string },
+  ): Promise<void> {
+    const link = this.linkFor('guardian-roster-request', '/guardian-consent/team', token);
+    if (!link) return;
+    await this.dispatch({
+      to,
+      subject: `Can ${data.minorDisplayName} join a team on Soccernity?`,
+      template: 'guardian-roster-request',
+      data: { ...data, link },
     });
   }
 
@@ -1158,6 +1176,15 @@ ${data.link}
         `You are receiving this because you are the guardian on this account. If you have questions, you can contact support through the Contact Us page on Soccernity` +
         (data.contactLink ? `: ${data.contactLink}` : '.')
       );
+    case 'guardian-roster-request':
+      // [COPY PENDING LEGAL REVIEW]
+      return (
+        `Hi,\n\n` +
+        `${data.minorDisplayName} has asked to join ${data.teamName} (${data.teamCity}), a grassroots team on Soccernity run by ${data.organiserName}. The organiser has said yes, and now it is up to you.\n\n` +
+        `If you approve, the team's player list will show their username, profile picture and playing position if they add one. Anyone signed in to Soccernity can see that list. It never shows their age, real name, email address or your details.\n\n` +
+        `Answer here: ${data.link}\n\n` +
+        `The link works for 72 hours. Nothing changes unless you approve. If you did not expect this, choose "I didn't expect this" on the page, or ignore this email.`
+      );
     case 'guardian-feature-request':
       return (
         `Hi,
@@ -1492,6 +1519,16 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         (data.contactLink
           ? `<a href="${escapeHtml(data.contactLink)}">Contact Us page</a> on Soccernity.</p>`
           : `Contact Us page on Soccernity.</p>`)
+      );
+    case 'guardian-roster-request':
+      // [COPY PENDING LEGAL REVIEW]
+      return (
+        `<p>Hi,</p>` +
+        `<p>${escapeHtml(data.minorDisplayName)} has asked to join <strong>${escapeHtml(data.teamName)}</strong> (${escapeHtml(data.teamCity)}), a grassroots team on Soccernity run by ${escapeHtml(data.organiserName)}. The organiser has said yes, and now it is up to you.</p>` +
+        `<p>If you approve, the team's player list will show their username, profile picture and playing position if they add one. Anyone signed in to Soccernity can see that list. It never shows their age, real name, email address or your details.</p>` +
+        renderEmailButton('Review the request', data.link) +
+        `<p>If the button does not work, copy this into your browser: ${escapeHtml(data.link)}</p>` +
+        `<p>The link works for 72 hours. Nothing changes unless you approve. If you did not expect this, choose "I didn't expect this" on the page, or ignore this email.</p>`
       );
     case 'guardian-feature-request':
       return (

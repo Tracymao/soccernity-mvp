@@ -15,6 +15,7 @@ import { ContestController } from './modules/contest/contest.controller';
 import { FeedController } from './modules/feed/feed.controller';
 import { GrassrootsFixturesController } from './modules/grassroots/grassroots-fixtures.controller';
 import { GrassrootsTeamsController } from './modules/grassroots/grassroots-teams.controller';
+import { GuardianRosterController, MyTeamsController, RosterController } from './modules/grassroots/roster.controller';
 import { ContactController } from './modules/contact/contact.controller';
 import { ConversationsController } from './modules/messaging/conversations.controller';
 import { PublicReportsController } from './modules/moderation/public-reports.controller';
@@ -82,6 +83,8 @@ const OPEN_ROUTES: Record<string, string> = {
   'POST /posts/:id/view': 'anonymous aggregate view tally; OptionalJwtAuthGuard by design',
   'POST /posts/:id/view-heartbeat':
     'looking at a post is not a social write (B-093): a restricted or unverified account may keep reading and simply earns nothing',
+  'POST /public/grassroots/membership-approval':
+    'unauthenticated by design (CH-H35): a guardian has no account; the single-use link token emailed to them is the credential',
   'DELETE /teams/:id': 'admin-only (AdminJwtAuthGuard), a different auth domain',
   // backend/b276-two-factor-recovery (B-276; Decision Log #455): USER two-factor recovery for someone who lost the
   // device AND the backup codes. Nobody here is signed in (the person cannot sign in; a guardian has no account), so
@@ -198,6 +201,16 @@ const EXPECTED: Record<string, Flags> = {
   'POST /fixtures': 'CE',
   'POST /fixtures/:id/result': 'CE',
   'PATCH /fixtures/:id/status': 'CE',
+  // CH-H35 rosters: creating forms CE, removing forms C (the join / leave precedent).
+  'POST /teams/:id/join-requests': 'CE',
+  'POST /teams/:id/join-requests/guardian-link': 'CE',
+  'POST /teams/:id/invitations': 'CE',
+  'POST /teams/:id/invitations/:invitationId/accept': 'CE',
+  'POST /teams/:id/invitations/:invitationId/decline': 'C',
+  'POST /teams/:id/members/:userId/approve': 'CE',
+  'POST /teams/:id/members/:userId/decline': 'C',
+  'PATCH /teams/:id/members/me': 'CE',
+  'DELETE /teams/:id/members/:userId': 'C',
 };
 
 // Every non-admin, non-auth controller that has write routes. Admin
@@ -221,6 +234,9 @@ const CONTROLLERS = [
   CompetitionPlayerController,
   GrassrootsTeamsController,
   GrassrootsFixturesController,
+  RosterController,
+  MyTeamsController,
+  GuardianRosterController,
   ReportsController,
   PublicReportsController,
   ContactController,

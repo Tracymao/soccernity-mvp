@@ -21,10 +21,10 @@
 // nor a free-text opponentName (Decision Log #260 / #261) — that fallback
 // string is owned here, the API never returns it.
 //
-// Deliberately NOT here (nothing invented beyond GrassrootsTeam's four
-// fields): no squad / player list, no league table, no season, no
-// follow / join action (that's ClubPage, not GrassrootsTeam), no
-// club-style feed. No organiser CTA — the token payload is { sub, role }
+// CH-H35 added the "Players" section (grassroots/TeamRoster.tsx): the
+// roster, join / leave, and the organiser's controls.
+// Deliberately NOT here: no lineups, squad numbers, stats, league table,
+// season, club-style feed. No organiser CTA — the token payload is { sub, role }
 // only, so the client can't tell if the viewer owns the team, and
 // Section 4.5 encodes no permission model (Decision Log #253 §6.7). The
 // schedule / manage flows are reached from the register/schedule
@@ -58,6 +58,7 @@ import {
 import { getStoredAccessToken, decodeAccessToken } from "../lib/session";
 import { fetchIsTeamOrganiser } from "./grassroots/organiser";
 import "./grassroots/GrassrootsPage.css";
+import TeamRoster from "./grassroots/TeamRoster";
 import LoadingState from "../components/loading/LoadingState";
 
 type LoadState = "loading" | "loaded" | "error" | "not-found" | "no-session";
@@ -304,6 +305,20 @@ export default function GrassrootsTeamPage() {
             Schedule a fixture
           </Link>
         </div>
+      )}
+
+      <hr className="grassroots-team__divider" />
+
+      {token && (
+        <TeamRoster
+          key={team.id}
+          token={token}
+          teamId={team.id}
+          teamName={team.name}
+          myId={myId ?? null}
+          isOrganiser={isOrganiser}
+          hasOrganiser={Boolean(team.createdById)}
+        />
       )}
 
       <hr className="grassroots-team__divider" />

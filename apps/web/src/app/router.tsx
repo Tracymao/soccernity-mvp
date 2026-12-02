@@ -86,6 +86,7 @@ import ProfilePage from "../pages/ProfilePage";
 import NotificationCentrePage from "../pages/NotificationCentrePage";
 import FeatureOnHomePage from "../pages/talents/FeatureOnHomePage";
 import GuardianFeaturePage from "../pages/talents/GuardianFeaturePage";
+import GuardianTeamPage from "../pages/grassroots/GuardianTeamPage";
 import PrivacySettingsPage from "../pages/PrivacySettingsPage";
 import DirectMessagesSettingsPage from "../pages/settings/DirectMessagesSettingsPage";
 import YourPostsSettingsPage from "../pages/settings/YourPostsSettingsPage";
@@ -161,6 +162,8 @@ const pageRoutes: RouteObject[] = [
       { path: "guardian-consent/confirm", element: <GuardianConsentConfirmPage /> },
       // Talents (Decision Log #649): a guardian's answer about one clip.
       { path: "guardian-consent/feature", element: <GuardianFeaturePage /> },
+      // CH-H35: a guardian's answer about one grassroots team membership.
+      { path: "guardian-consent/team", element: <GuardianTeamPage /> },
       // User two-factor recovery (B-278; backend B-276, Decision Log #455, #456): the pages the lost-device
       // recovery emails link to. Nobody is signed in here (the person cannot sign in; a guardian has no
       // account), so they sit under the logo-only Top Bar like the guardian pages. `?token=` selects the
