@@ -53,6 +53,7 @@ function buildPrismaMock(opts: { held?: boolean } = {}) {
     competitionEntry: { deleteMany: jest.fn() },
     banterRoomMember: { deleteMany: jest.fn() },
     communityGroupMember: { deleteMany: jest.fn() },
+    grassrootsTeamMember: { deleteMany: jest.fn() },
     grassrootsTeam: { updateMany: jest.fn() },
     // B-139: anonymizeUser deletes the user's RevokedUsername records whose hold is already over.
     revokedUsername: { deleteMany: jest.fn() },
@@ -87,6 +88,7 @@ describe('AccountDeletionSweepService', () => {
 
       expect(prisma.banterRoomMember.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
       expect(prisma.communityGroupMember.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+      expect(prisma.grassrootsTeamMember.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
       const sql = (prisma.$executeRaw as unknown as jest.Mock).mock.calls.map((c) => (c[0] as string[]).join('?'));
       expect(sql.some((q) => q.includes('UPDATE "BanterRoom"'))).toBe(true);
       expect(sql.some((q) => q.includes('UPDATE "CommunityGroup"'))).toBe(true);
@@ -495,6 +497,7 @@ describe('AccountDeletionSweepService', () => {
       expect(prisma.conversationHide.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
       expect(prisma.banterRoomMember.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
       expect(prisma.communityGroupMember.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+      expect(prisma.grassrootsTeamMember.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
       const sql = (prisma.$executeRaw as unknown as jest.Mock).mock.calls.map((c) => (c[0] as string[]).join('?'));
       for (const needle of ['UPDATE "Post"', 'UPDATE "BanterRoom"', 'UPDATE "CommunityGroup"', 'UPDATE "ClubPage"', 'DELETE FROM "_ClubMembership"']) {
         expect(sql.some((q) => q.includes(needle))).toBe(true);

@@ -120,6 +120,14 @@ export const CONTEST_EVENT_NOTIFICATION_TYPES = [
 ] as const;
 export type ContestOutcome = 'winners' | 'no_winner';
 
+const ROSTER_NOTIFICATION_TYPES = [
+  'roster_invited',
+  'roster_request_received',
+  'roster_request_approved',
+  'roster_request_declined',
+  'roster_removed',
+];
+
 // match_kickoff — payloadRefId is MatchData.externalRef (sprint-4/match-kickoff-alerts, Decision Log
 // #336 item 2). Structured fields only, copy stays a frontend concern. Nullable: the match row can be
 // absent if it was never refreshed again after the subscription (a subscription itself is a plain
@@ -139,6 +147,8 @@ export type NotificationData =
   // competition_opens | competition_results | competition_placed (R117): payloadRefId is the Competition id.
   // `message` is PLACEHOLDER wording (competition-notification.copy.ts) until the founder writes it.
   | { competition: { id: string; name: string }; message: string; link: string }
+  // roster_* (CH-H35): payloadRefId is the GrassrootsTeam id. The team only; no person, age or guardian detail.
+  | { team: { id: string; name: string } }
   | { postId: string }
   | { post: NotificationPost }
   | { conversationId: string; otherParticipant: NotificationOtherParticipant | null }
@@ -329,6 +339,12 @@ export class NotificationsService {
     const matchRefIds = refIdsFor(['match_kickoff']);
     const mediaRefIds = refIdsFor([...POST_MEDIA_NOTIFICATION_TYPES]);
     const competitionRefIds = refIdsFor(COMPETITION_NOTIFICATION_TYPES);
+    // CH-H35: same shape as the competition lookup below, one query and only when a page needs it.
+    const teamRefIds = refIdsFor(ROSTER_NOTIFICATION_TYPES);
+    const teams = teamRefIds.length
+      ? await this.prisma.grassrootsTeam.findMany({ where: { id: { in: teamRefIds } }, select: { id: true, name: true } })
+      : [];
+    const teamById = new Map(teams.map((t) => [t.id, t]));
     // Outside the batch below only to keep that readable: still one query, and only when a page needs it.
     const competitions = competitionRefIds.length
       ? await this.prisma.competition.findMany({ where: { id: { in: competitionRefIds } }, select: { id: true, name: true } })
@@ -477,6 +493,7 @@ export class NotificationsService {
         cyclesWithStandings,
         mediaById,
         competitionById,
+        teamById,
       }),
     }));
   }
@@ -503,6 +520,7 @@ export class NotificationsService {
       cyclesWithStandings: Set<string>;
       mediaById: Map<string, { id: string; kind: string }>;
       competitionById: Map<string, { id: string; name: string }>;
+      teamById: Map<string, { id: string; name: string }>;
       matchByRef: Map<
         string,
         {
@@ -585,6 +603,14 @@ export class NotificationsService {
         const competition = lookups.competitionById.get(row.payloadRefId);
         if (!competition) return null;
         return { competition, message: competitionMessage(row.type, competition.name), link: competitionLink(competition.id) };
+      }
+      case 'roster_invited':
+      case 'roster_request_received':
+      case 'roster_request_approved':
+      case 'roster_request_declined':
+      case 'roster_removed': {
+        const team = lookups.teamById.get(row.payloadRefId);
+        return team ? { team } : null;
       }
       case 'age_milestone':
         return { milestone: row.payloadRefId };

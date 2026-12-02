@@ -202,6 +202,13 @@ export default function ProfilePage() {
               Following <span>(view)</span>
             </button>
           </div>
+
+          {profile.guardianContact && (
+            <p className="profile-header__meta">
+              {profile.guardianContact.label}:{" "}
+              <a href={`mailto:${profile.guardianContact.email}`}>{profile.guardianContact.email}</a>
+            </p>
+          )}
         </div>
       </div>
 

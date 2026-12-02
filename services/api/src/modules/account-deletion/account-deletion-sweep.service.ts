@@ -307,6 +307,8 @@ export class AccountDeletionSweepService {
       WHERE "id" IN (SELECT "communityGroupId" FROM "CommunityGroupMember" WHERE "userId" = ${userId})
     `;
     await tx.communityGroupMember.deleteMany({ where: { userId } });
+    // CH-H35: grassroots roster rows (memberships, invitations, requests and any guardian link hash).
+    await tx.grassrootsTeamMember.deleteMany({ where: { userId } });
     await tx.$executeRaw`
       UPDATE "ClubPage" SET "memberCount" = GREATEST("memberCount" - 1, 0)
       WHERE "id" IN (SELECT "A" FROM "_ClubMembership" WHERE "B" = ${userId})

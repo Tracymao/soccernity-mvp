@@ -21,6 +21,7 @@ vi.mock("../api/grassroots", async () => {
 // (gated on team.createdById === myId) still see the toolbar/Manage
 // links; the flag's own effect gets a dedicated test.
 vi.mock("../api/users", () => ({ getUser: vi.fn() }));
+vi.mock("./grassroots/TeamRoster", () => ({ default: () => null }));
 
 import { getTeamById, getTeamFixtures } from "../api/grassroots";
 import { getUser } from "../api/users";
