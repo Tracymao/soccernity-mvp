@@ -19,7 +19,7 @@ const OPEN_SUBJECT_REPORT = {
 function buildPrismaMock(opts: { held?: boolean } = {}) {
   const prisma = {
     // findUnique: anonymizeUser reads the avatar storage key before clearing it (B-035).
-    user: { findMany: jest.fn(), findUnique: jest.fn().mockResolvedValue({ avatarKey: null }), update: jest.fn().mockResolvedValue({}) },
+    user: { findMany: jest.fn(), findUnique: jest.fn().mockResolvedValue({ avatarKey: null }), update: jest.fn().mockResolvedValue({}), updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     guardian: { findUnique: jest.fn(), delete: jest.fn() },
     consentAuditRecord: { create: jest.fn(), deleteMany: jest.fn() },
     like: { deleteMany: jest.fn() },
@@ -232,7 +232,7 @@ describe('AccountDeletionSweepService', () => {
       const storage = { upload: jest.fn(), delete: jest.fn().mockRejectedValue(new Error('503')) };
       const service = new AccountDeletionSweepService(prisma, storage);
 
-      await expect(service.anonymizeUser('user-1', false)).resolves.toBeUndefined();
+      await expect(service.anonymizeUser('user-1', false)).resolves.toBe(true);
       expect(prisma.user.update).toHaveBeenCalled();
     });
 
@@ -263,7 +263,7 @@ describe('AccountDeletionSweepService', () => {
         delete: jest.fn().mockRejectedValueOnce(new Error('503')).mockResolvedValue(undefined),
       };
 
-      await expect(new AccountDeletionSweepService(prisma, storage).anonymizeUser('user-1', false)).resolves.toBeUndefined();
+      await expect(new AccountDeletionSweepService(prisma, storage).anonymizeUser('user-1', false)).resolves.toBe(true);
       expect(storage.delete).toHaveBeenCalledWith('covers/user-1/def.png');
     });
 
@@ -360,7 +360,7 @@ describe('AccountDeletionSweepService', () => {
       const prisma = buildPrismaMock();
       (prisma.postMedia.findMany as jest.Mock).mockResolvedValue(rows);
       const storage = { upload: jest.fn(), delete: jest.fn().mockRejectedValue(new Error('503')) };
-      await expect(new AccountDeletionSweepService(prisma, storage).anonymizeUser('user-1', false)).resolves.toBeUndefined();
+      await expect(new AccountDeletionSweepService(prisma, storage).anonymizeUser('user-1', false)).resolves.toBe(true);
       expect(prisma.user.update).toHaveBeenCalled();
     });
   });
@@ -404,7 +404,7 @@ describe('AccountDeletionSweepService', () => {
       const prisma = buildPrismaMock();
       withExports(prisma);
       const storage = { upload: jest.fn(), delete: jest.fn().mockRejectedValue(new Error('503')) };
-      await expect(new AccountDeletionSweepService(prisma, storage).anonymizeUser('user-1', false)).resolves.toBeUndefined();
+      await expect(new AccountDeletionSweepService(prisma, storage).anonymizeUser('user-1', false)).resolves.toBe(true);
     });
 
     it('with no requests nothing is deleted from storage', async () => {
@@ -533,7 +533,7 @@ describe('AccountDeletionSweepService', () => {
       (prisma.user.findUnique as jest.Mock).mockResolvedValue({ avatarKey: 'avatars/u1.png', coverKey: 'covers/u1.png' });
       const storage = { upload: jest.fn(), delete: jest.fn().mockRejectedValueOnce(new Error('503')).mockResolvedValue(undefined) };
 
-      await expect(new AccountDeletionSweepService(prisma, storage).minimiseHeldUser('user-1')).resolves.toBeUndefined();
+      await expect(new AccountDeletionSweepService(prisma, storage).minimiseHeldUser('user-1')).resolves.toBe(true);
 
       expect(storage.delete).toHaveBeenCalledWith('avatars/u1.png');
       expect(storage.delete).toHaveBeenCalledWith('covers/u1.png');

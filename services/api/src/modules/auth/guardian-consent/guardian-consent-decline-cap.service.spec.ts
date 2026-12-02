@@ -97,6 +97,8 @@ function buildHarness(overrides: { guardian?: Partial<GuardianRow>; user?: Parti
         case 'consentToken':
           if (cond !== guardian.consentToken) return false;
           break;
+        case 'reinstatementToken':
+          return false; // CH-H34: no reinstatement link in this harness
         case 'withdrawalToken':
           if (guardian.withdrawalToken === null || cond !== guardian.withdrawalToken) return false;
           break;
@@ -275,7 +277,7 @@ describe('decline 3 (the cap): login blocked at once, pending deletion with the 
     expect(user.accountStatus).toBe('pending_deletion');
     expect(emailService.sendConsentDeclinedEmail).toHaveBeenCalledTimes(1);
     // The grace passed to the email is the existing 30 days.
-    expect(emailService.sendConsentDeclinedEmail).toHaveBeenCalledWith('minor@example.com', 'Minor Person', 30);
+    expect(emailService.sendConsentDeclinedEmail).toHaveBeenCalledWith('minor@example.com', 'Minor Person', 30, false);
   });
 
   it('three declines in ONE day (decline, resend, decline, resend, decline) close the account', async () => {

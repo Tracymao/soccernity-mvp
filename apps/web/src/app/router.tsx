@@ -74,6 +74,7 @@ import GuardianConsentPage from "../pages/GuardianConsentPage";
 import ChangeGuardianEmailPage from "../pages/guardian-consent/ChangeGuardianEmailPage";
 import GuardianConsentConfirmPage from "../pages/GuardianConsentConfirmPage";
 import GuardianWithdrawalPage from "../pages/guardian-consent/GuardianWithdrawalPage";
+import GuardianReinstatementPage from "../pages/guardian-consent/GuardianReinstatementPage";
 import RecoveryConfirmPage from "../pages/twoFactor/recovery/RecoveryConfirmPage";
 import RecoveryCancelPage from "../pages/twoFactor/recovery/RecoveryCancelPage";
 import RecoveryGuardianPage from "../pages/twoFactor/recovery/RecoveryGuardianPage";
@@ -156,6 +157,8 @@ const pageRoutes: RouteObject[] = [
       // (6654:2 and the five that follow). `?token=` is the withdrawal email's link and pre-fills the
       // code; the consent email links here without a token. See GuardianWithdrawalPage.tsx.
       { path: "guardian-consent/withdraw", element: <GuardianWithdrawalPage /> },
+      // CH-H34: a guardian reinstates a closed account within the 30 days (request form and emailed link).
+      { path: "guardian-consent/reinstate", element: <GuardianReinstatementPage /> },
       // The guardian's own confirm page (F5; W9 B-176): the same reasoning as the withdrawal page above
       // (a guardian has no account and needs no site nav), and the Figma frame 5108:6629 is a bare
       // centred card with the logo. The page's full-bleed CSS cancels AuthChrome's 32px padding.

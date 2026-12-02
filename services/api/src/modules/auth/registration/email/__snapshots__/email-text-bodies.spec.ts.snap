@@ -20,6 +20,16 @@ exports[`plain-text email bodies account-reinstated is unchanged 1`] = `
 The suspension on your Soccernity account has been lifted. You can sign in again."
 `;
 
+exports[`plain-text email bodies account-reinstated-by-guardian is unchanged 1`] = `
+"Hi Sam Obi,
+
+Your guardian has given consent again and your Soccernity account has been reinstated. It will no longer be deleted.
+
+Points you earned before the account was closed are not restored. You start earning again from now.
+
+Please log in again: https://app.soccernity.com/login"
+`;
+
 exports[`plain-text email bodies account-suspended is unchanged 1`] = `
 "Hi,
 
@@ -119,7 +129,10 @@ Your guardian declined the approval request for your Soccernity account again, a
 
 Your account has been closed and is scheduled to be permanently deleted in 30 days.
 
-If you think this was a mistake, speak to your guardian before then."
+If you think this was a mistake, speak to your guardian before then.
+
+Your guardian can reinstate the account within 30 days of it being closed. They can ask for a link here: https://app.soccernity.com/guardian-consent/reinstate
+They will need the email address of your account."
 `;
 
 exports[`plain-text email bodies guardian-consent-expired is unchanged 1`] = `
@@ -129,7 +142,10 @@ Your Soccernity account was not approved in time, so it cannot be activated.
 
 Your account has been closed and is scheduled to be permanently deleted in 30 days.
 
-If you still want an account, talk to your guardian and sign up again."
+If you still want an account, talk to your guardian and sign up again.
+
+Your guardian can reinstate the account within 30 days of it being closed. They can ask for a link here: https://app.soccernity.com/guardian-consent/reinstate
+They will need the email address of your account."
 `;
 
 exports[`plain-text email bodies guardian-consent-reminder is unchanged 1`] = `
@@ -163,7 +179,10 @@ Your guardian has withdrawn their consent for your Soccernity account, so it has
 
 It is scheduled to be permanently deleted in 30 days.
 
-If you think this was a mistake, speak to your guardian before then."
+If you think this was a mistake, speak to your guardian before then.
+
+Your guardian can reinstate the account within 30 days of it being closed. They can ask for a link here: https://app.soccernity.com/guardian-consent/reinstate
+They will need the email address of your account."
 `;
 
 exports[`plain-text email bodies guardian-email-replaced is unchanged 1`] = `
@@ -198,6 +217,28 @@ If you have any questions about this change, or about the account generally, you
 Thanks for being part of Sam Obi's Soccernity journey so far.
 
 The Soccernity team"
+`;
+
+exports[`plain-text email bodies guardian-reinstatement-confirmed is unchanged 1`] = `
+"You gave consent again, and Sam Obi's Soccernity account has been reinstated. They need to log in again.
+
+Points the account had earned before it was closed are not restored.
+
+You can withdraw your consent at any time here: https://app.soccernity.com/guardian-consent/withdraw
+
+If you did not do this, contact support@soccernity.com."
+`;
+
+exports[`plain-text email bodies guardian-reinstatement-link is unchanged 1`] = `
+"Sam Obi's Soccernity account was closed because guardian consent was declined, withdrawn or not given in time. It has not been deleted yet.
+
+To give consent again and reinstate the account, open this link:
+
+https://app.soccernity.com/guardian-consent/reinstate?token=sample
+
+The link can be used once and expires. An account that is not reinstated within 30 days of being closed is deleted.
+
+If you did not expect this, you can ignore this email. Nothing changes unless consent is given again."
 `;
 
 exports[`plain-text email bodies guardian-roster-request is unchanged 1`] = `
