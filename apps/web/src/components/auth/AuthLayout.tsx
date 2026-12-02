@@ -17,6 +17,7 @@
 // to give it).
 import type { ReactNode } from "react";
 import authIllustration from "../../assets/illustrations/auth-goalkeeper.svg";
+import "../../styles/authForm.css";
 import "./Auth.css";
 
 interface AuthLayoutProps {

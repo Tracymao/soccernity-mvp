@@ -3,6 +3,7 @@
 // for brand consistency, sized to match the Figma "Button" node (e.g.
 // 409:1276) instead.
 import type { ButtonHTMLAttributes } from "react";
+import "../../styles/authForm.css";
 import "./Auth.css";
 
 interface AuthButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

@@ -10,6 +10,7 @@ import { getUser } from "../api/users";
 import { routeForNextStep } from "../lib/onboarding";
 import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
 import LoadingState from "../components/loading/LoadingState";
+import "../styles/authForm.css";
 
 type State = { kind: "loading" } | { kind: "go"; to: string } | { kind: "error" };
 
@@ -36,7 +37,7 @@ export default function ContinuePage() {
   if (state.kind === "go") return <Navigate to={state.to} replace />;
   if (state.kind === "error") {
     return (
-      <p role="alert" style={{ padding: "32px" }}>
+      <p className="auth-error-banner" role="alert">
         Couldn&rsquo;t work out where to send you next. Please try again shortly.
       </p>
     );

@@ -44,6 +44,7 @@ import {
 import { storeSession } from "../lib/session";
 import { routeForNextStep } from "../lib/onboarding";
 import TwoFactorCodePrompt from "./twoFactor/TwoFactorCodePrompt";
+import "../styles/authForm.css";
 import "./account/accountActions.css";
 
 const REDIRECT_DELAY_MS = 2500; // see settings/DeactivateAccountPage.tsx
