@@ -20,6 +20,7 @@ function buildPrismaMock() {
       findUniqueOrThrow: jest.fn(),
       findMany: jest.fn().mockResolvedValue([]),
     },
+    grassrootsTeamMember: { deleteMany: jest.fn() },
     fixture: {
       create: jest.fn(),
       findUnique: jest.fn(),

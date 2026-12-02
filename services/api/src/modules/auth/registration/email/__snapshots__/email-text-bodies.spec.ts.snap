@@ -200,6 +200,18 @@ Thanks for being part of Sam Obi's Soccernity journey so far.
 The Soccernity team"
 `;
 
+exports[`plain-text email bodies guardian-roster-request is unchanged 1`] = `
+"Hi,
+
+@sample_player has asked to join Sample Rovers (Sample City), a grassroots team on Soccernity run by @sample_organiser. The organiser has said yes, and now it is up to you.
+
+If you approve, the team's player list will show their username, profile picture and playing position if they add one. Anyone signed in to Soccernity can see that list. It never shows their age, real name, email address or your details.
+
+Answer here: https://app.soccernity.com/guardian-consent/team?token=sample
+
+The link works for 72 hours. Nothing changes unless you approve. If you did not expect this, choose "I didn't expect this" on the page, or ignore this email."
+`;
+
 exports[`plain-text email bodies guardian-safety-notice is unchanged 1`] = `
 "Two-factor was turned off on this account.
 

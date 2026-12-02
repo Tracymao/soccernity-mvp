@@ -24,6 +24,7 @@ import { Link } from "react-router";
 import { listTeams, leagueTypeLabel, GrassrootsApiError, type GrassrootsTeam } from "../api/grassroots";
 import { getStoredAccessToken } from "../lib/session";
 import "./grassroots/GrassrootsPage.css";
+import MyTeamsSection from "./grassroots/MyTeamsSection";
 import LoadingState from "../components/loading/LoadingState";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
@@ -138,6 +139,8 @@ export default function GrassrootsPage() {
           team to see its fixtures and results.
         </p>
       </header>
+
+      {token && <MyTeamsSection token={token} />}
 
       <div className="grassroots-search">
         <span className="grassroots-search__icon" aria-hidden="true">
