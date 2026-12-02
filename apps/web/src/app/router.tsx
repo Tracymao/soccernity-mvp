@@ -74,6 +74,7 @@ import GuardianConsentPage from "../pages/GuardianConsentPage";
 import ChangeGuardianEmailPage from "../pages/guardian-consent/ChangeGuardianEmailPage";
 import GuardianConsentConfirmPage from "../pages/GuardianConsentConfirmPage";
 import GuardianWithdrawalPage from "../pages/guardian-consent/GuardianWithdrawalPage";
+import GuardianReinstatementPage from "../pages/guardian-consent/GuardianReinstatementPage";
 import RecoveryConfirmPage from "../pages/twoFactor/recovery/RecoveryConfirmPage";
 import RecoveryCancelPage from "../pages/twoFactor/recovery/RecoveryCancelPage";
 import RecoveryGuardianPage from "../pages/twoFactor/recovery/RecoveryGuardianPage";
@@ -86,6 +87,7 @@ import ProfilePage from "../pages/ProfilePage";
 import NotificationCentrePage from "../pages/NotificationCentrePage";
 import FeatureOnHomePage from "../pages/talents/FeatureOnHomePage";
 import GuardianFeaturePage from "../pages/talents/GuardianFeaturePage";
+import GuardianTeamPage from "../pages/grassroots/GuardianTeamPage";
 import PrivacySettingsPage from "../pages/PrivacySettingsPage";
 import DirectMessagesSettingsPage from "../pages/settings/DirectMessagesSettingsPage";
 import YourPostsSettingsPage from "../pages/settings/YourPostsSettingsPage";
@@ -155,12 +157,16 @@ const pageRoutes: RouteObject[] = [
       // (6654:2 and the five that follow). `?token=` is the withdrawal email's link and pre-fills the
       // code; the consent email links here without a token. See GuardianWithdrawalPage.tsx.
       { path: "guardian-consent/withdraw", element: <GuardianWithdrawalPage /> },
+      // CH-H34: a guardian reinstates a closed account within the 30 days (request form and emailed link).
+      { path: "guardian-consent/reinstate", element: <GuardianReinstatementPage /> },
       // The guardian's own confirm page (F5; W9 B-176): the same reasoning as the withdrawal page above
       // (a guardian has no account and needs no site nav), and the Figma frame 5108:6629 is a bare
       // centred card with the logo. The page's full-bleed CSS cancels AuthChrome's 32px padding.
       { path: "guardian-consent/confirm", element: <GuardianConsentConfirmPage /> },
       // Talents (Decision Log #649): a guardian's answer about one clip.
       { path: "guardian-consent/feature", element: <GuardianFeaturePage /> },
+      // CH-H35: a guardian's answer about one grassroots team membership.
+      { path: "guardian-consent/team", element: <GuardianTeamPage /> },
       // User two-factor recovery (B-278; backend B-276, Decision Log #455, #456): the pages the lost-device
       // recovery emails link to. Nobody is signed in here (the person cannot sign in; a guardian has no
       // account), so they sit under the logo-only Top Bar like the guardian pages. `?token=` selects the
@@ -295,8 +301,8 @@ const pageRoutes: RouteObject[] = [
       // Grassroots Record-Keeping (Build Plan Section 4.5). No site footer
       // — not in the Figma frames. Grassroots GET endpoints are
       // JwtAuthGuard-only, not public (Decision Log #269); see
-      // GrassrootsPage.tsx. Nav entry point: the mobile drawer only for
-      // now (Decision Log #266) — no desktop icon-navbar glyph yet.
+      // GrassrootsPage.tsx. Nav entry points: the mobile drawer
+      // (Decision Log #266) and the desktop icon navbar (Decision Log #272).
       //
       //   /grassroots                      browse teams (GET /teams?city=)
       //   /grassroots/:teamId              a team's public page + fixtures

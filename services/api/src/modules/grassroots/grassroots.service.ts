@@ -229,6 +229,9 @@ export class GrassrootsService {
         if (claimed.count === 0) {
           throw new ConflictException('A team with this name already exists in this city');
         }
+        // CH-H35: a new organiser starts with an empty roster. Players (and any guardian) agreed to be on the
+        // PREVIOUS organiser's team, so nothing carries over.
+        await tx.grassrootsTeamMember.deleteMany({ where: { teamId: dormant.id } });
         team = { ...dormant, createdById: userId };
         reclaimed = true;
       } else {
@@ -320,6 +323,8 @@ export class GrassrootsService {
           'This team has fixtures on record and cannot be deleted; register it to take it over instead',
         );
       }
+      // CH-H35: roster rows go first (RESTRICT foreign key). A failed guard below rolls this back with it.
+      await tx.grassrootsTeamMember.deleteMany({ where: { teamId } });
       // Guarded on createdById: null so a reclaim landing between the read
       // and the delete cannot delete a now-live team.
       const deleted = await tx.grassrootsTeam.deleteMany({ where: { id: teamId, createdById: null } });

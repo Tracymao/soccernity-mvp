@@ -28,6 +28,9 @@ export type RegistrationEmailTemplate =
   | 'guardian-consent-withdrawal-request'
   | 'guardian-approved-minor'
   | 'guardian-consent-declined'
+  | 'guardian-reinstatement-link'
+  | 'guardian-reinstatement-confirmed'
+  | 'account-reinstated-by-guardian'
   | 'guardian-consent-withdrawn'
   | 'guardian-consent-reminder'
   | 'guardian-consent-decline-lapse-reminder'
@@ -37,6 +40,7 @@ export type RegistrationEmailTemplate =
   | 'guardian-security-notice'
   | 'guardian-safety-notice'
   | 'guardian-feature-request'
+  | 'guardian-roster-request'
   | 'two-factor-recovery-link'
   | 'two-factor-recovery-guardian-link'
   | 'two-factor-recovery-minor-notice'
@@ -90,6 +94,8 @@ const RECOVERY_TEMPLATES: ReadonlySet<RegistrationEmailTemplate> = new Set<Regis
   // reason line are not written to a log, live or not.
   'account-suspended',
   'account-reinstated',
+  // CH-H34: a single-use link that reopens a child's account must not reach a log.
+  'guardian-reinstatement-link',
 ]);
 
 // Decision Log #17 (Build Plan Section 9): Postmark is the chosen
@@ -245,24 +251,67 @@ export class RegistrationEmailService {
   // account). The wording says the account is closed after the limit was
   // reached, without exposing a running count. Functional wording only.
   // Cleared by the founder's review of 2026-11-22 (R108), no counsel review needed.
-  async sendConsentDeclinedEmail(to: string, minorDisplayName: string, graceDays: number): Promise<void> {
+  async sendConsentDeclinedEmail(to: string, minorDisplayName: string, graceDays: number, reinstatable = false): Promise<void> {
     await this.dispatch({
       to,
       subject: 'Your Soccernity account has been closed',
       template: 'guardian-consent-declined',
-      data: { minorDisplayName, graceDays: String(graceDays) },
+      data: { minorDisplayName, graceDays: String(graceDays), ...this.reinstateData(reinstatable) },
     });
   }
 
   // To the MINOR — their guardian withdrew consent that had previously
   // been given. Distinct copy from a plain decline: the account really
   // did work before, and saying "was not approved" would be false.
-  async sendConsentWithdrawnEmail(to: string, minorDisplayName: string, graceDays: number): Promise<void> {
+  async sendConsentWithdrawnEmail(to: string, minorDisplayName: string, graceDays: number, reinstatable = false): Promise<void> {
     await this.dispatch({
       to,
       subject: 'Guardian consent for your Soccernity account has been withdrawn',
       template: 'guardian-consent-withdrawn',
-      data: { minorDisplayName, graceDays: String(graceDays) },
+      data: { minorDisplayName, graceDays: String(graceDays), ...this.reinstateData(reinstatable) },
+    });
+  }
+
+  // CH-H34. [COPY PENDING LEGAL REVIEW] covers the three emails below and the "your guardian can reinstate"
+  // paragraph added to the declined / withdrawn / expired emails (docs/pending-copy-manifest.md).
+  private reinstateData(reinstatable: boolean): Record<string, string> {
+    const reinstateLink = reinstatable
+      ? buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/guardian-consent/reinstate', {})
+      : null;
+    return reinstateLink ? { reinstateLink } : {};
+  }
+
+  // To the GUARDIAN: the single-use reinstatement link.
+  async sendGuardianReinstatementLinkEmail(to: string, token: string, minorDisplayName: string): Promise<void> {
+    const link = this.linkFor('guardian-reinstatement-link', '/guardian-consent/reinstate', token);
+    if (!link) return;
+    await this.dispatch({
+      to,
+      subject: `Reinstate ${minorDisplayName}'s Soccernity account`,
+      template: 'guardian-reinstatement-link',
+      data: { link, minorDisplayName },
+    });
+  }
+
+  // To the GUARDIAN, after reinstating. Sent even without a usable base URL (the link line is then left out).
+  async sendGuardianReinstatementConfirmedEmail(to: string, minorDisplayName: string): Promise<void> {
+    const link = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/guardian-consent/withdraw', {});
+    await this.dispatch({
+      to,
+      subject: `${minorDisplayName}'s Soccernity account has been reinstated`,
+      template: 'guardian-reinstatement-confirmed',
+      data: { minorDisplayName, ...(link ? { withdrawalPageLink: link } : {}) },
+    });
+  }
+
+  // To the MINOR, at the minor's own address.
+  async sendAccountReinstatedByGuardianMinorEmail(to: string, minorDisplayName: string): Promise<void> {
+    const link = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/login', {});
+    await this.dispatch({
+      to,
+      subject: 'Your guardian has reinstated your Soccernity account',
+      template: 'account-reinstated-by-guardian',
+      data: { minorDisplayName, ...(link ? { link } : {}) },
     });
   }
 
@@ -325,12 +374,12 @@ export class RegistrationEmailService {
   // deletion sweep uses; "closed and scheduled for deletion" matches the second-lapse path through
   // refuseConsentAndScheduleDeletion). It is untagged and is not on
   // the counsel list.
-  async sendConsentExpiredEmail(to: string, minorDisplayName: string, graceDays: number): Promise<void> {
+  async sendConsentExpiredEmail(to: string, minorDisplayName: string, graceDays: number, reinstatable = false): Promise<void> {
     await this.dispatch({
       to,
       subject: 'Your Soccernity account was not approved in time',
       template: 'guardian-consent-expired',
-      data: { minorDisplayName, graceDays: String(graceDays) },
+      data: { minorDisplayName, graceDays: String(graceDays), ...this.reinstateData(reinstatable) },
     });
   }
 
@@ -396,6 +445,23 @@ export class RegistrationEmailService {
       subject: `Can ${minorDisplayName}'s clip appear on the Soccernity homepage?`,
       template: 'guardian-feature-request',
       data: { minorDisplayName, link },
+    });
+  }
+
+  // CH-H35: a guardian is asked whether their child may be listed as a player on a grassroots team. The link is the
+  // only way to answer; with no usable link nothing is sent. [COPY PENDING LEGAL REVIEW]
+  async sendGuardianRosterRequestEmail(
+    to: string,
+    token: string,
+    data: { minorDisplayName: string; teamName: string; teamCity: string; organiserName: string },
+  ): Promise<void> {
+    const link = this.linkFor('guardian-roster-request', '/guardian-consent/team', token);
+    if (!link) return;
+    await this.dispatch({
+      to,
+      subject: `Can ${data.minorDisplayName} join a team on Soccernity?`,
+      template: 'guardian-roster-request',
+      data: { ...data, link },
     });
   }
 
@@ -1066,7 +1132,10 @@ ${data.link}
         `Your account has been closed and is scheduled to be permanently deleted in ${data.graceDays} days.
 
 ` +
-        `If you think this was a mistake, speak to your guardian before then.`
+        `If you think this was a mistake, speak to your guardian before then.` +
+        (data.reinstateLink
+          ? `\n\nYour guardian can reinstate the account within ${data.graceDays} days of it being closed. They can ask for a link here: ${data.reinstateLink}\nThey will need the email address of your account.`
+          : '')
       );
     case 'guardian-consent-withdrawn':
       return (
@@ -1079,7 +1148,31 @@ ${data.link}
         `It is scheduled to be permanently deleted in ${data.graceDays} days.
 
 ` +
-        `If you think this was a mistake, speak to your guardian before then.`
+        `If you think this was a mistake, speak to your guardian before then.` +
+        (data.reinstateLink
+          ? `\n\nYour guardian can reinstate the account within ${data.graceDays} days of it being closed. They can ask for a link here: ${data.reinstateLink}\nThey will need the email address of your account.`
+          : '')
+      );
+    case 'guardian-reinstatement-link':
+      return (
+        `${data.minorDisplayName}'s Soccernity account was closed because guardian consent was declined, withdrawn or not given in time. It has not been deleted yet.\n\n` +
+        `To give consent again and reinstate the account, open this link:\n\n${data.link}\n\n` +
+        `The link can be used once and expires. An account that is not reinstated within 30 days of being closed is deleted.\n\n` +
+        `If you did not expect this, you can ignore this email. Nothing changes unless consent is given again.`
+      );
+    case 'guardian-reinstatement-confirmed':
+      return (
+        `You gave consent again, and ${data.minorDisplayName}'s Soccernity account has been reinstated. They need to log in again.\n\n` +
+        `Points the account had earned before it was closed are not restored.` +
+        (data.withdrawalPageLink ? `\n\nYou can withdraw your consent at any time here: ${data.withdrawalPageLink}` : '') +
+        `\n\nIf you did not do this, contact support@soccernity.com.`
+      );
+    case 'account-reinstated-by-guardian':
+      return (
+        `Hi ${data.minorDisplayName},\n\n` +
+        `Your guardian has given consent again and your Soccernity account has been reinstated. It will no longer be deleted.\n\n` +
+        `Points you earned before the account was closed are not restored. You start earning again from now.` +
+        (data.link ? `\n\nPlease log in again: ${data.link}` : '\n\nPlease log in again.')
       );
     case 'guardian-consent-reminder':
       return (
@@ -1118,7 +1211,10 @@ ${data.link}
         `Your account has been closed and is scheduled to be permanently deleted in ${data.graceDays} days.
 
 ` +
-        `If you still want an account, talk to your guardian and sign up again.`
+        `If you still want an account, talk to your guardian and sign up again.` +
+        (data.reinstateLink
+          ? `\n\nYour guardian can reinstate the account within ${data.graceDays} days of it being closed. They can ask for a link here: ${data.reinstateLink}\nThey will need the email address of your account.`
+          : '')
       );
     case 'guardian-minor-turned-18':
       return (
@@ -1157,6 +1253,15 @@ ${data.link}
         `When: ${data.when}\n\n` +
         `You are receiving this because you are the guardian on this account. If you have questions, you can contact support through the Contact Us page on Soccernity` +
         (data.contactLink ? `: ${data.contactLink}` : '.')
+      );
+    case 'guardian-roster-request':
+      // [COPY PENDING LEGAL REVIEW]
+      return (
+        `Hi,\n\n` +
+        `${data.minorDisplayName} has asked to join ${data.teamName} (${data.teamCity}), a grassroots team on Soccernity run by ${data.organiserName}. The organiser has said yes, and now it is up to you.\n\n` +
+        `If you approve, the team's player list will show their username, profile picture and playing position if they add one. Anyone signed in to Soccernity can see that list. It never shows their age, real name, email address or your details.\n\n` +
+        `Answer here: ${data.link}\n\n` +
+        `The link works for 72 hours. Nothing changes unless you approve. If you did not expect this, choose "I didn't expect this" on the page, or ignore this email.`
       );
     case 'guardian-feature-request':
       return (
@@ -1433,14 +1538,44 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         `<p>Hi ${escapeHtml(data.minorDisplayName)},</p>` +
         `<p>Your guardian declined the approval request for your Soccernity account again, and the limit on declined requests has now been reached, so your account cannot be activated.</p>` +
         `<p>Your account has been closed and is scheduled to be permanently deleted in <strong>${escapeHtml(data.graceDays)} days</strong>.</p>` +
-        `<p>If you think this was a mistake, speak to your guardian before then.</p>`
+        `<p>If you think this was a mistake, speak to your guardian before then.</p>` +
+        (data.reinstateLink
+          ? `<p>Your guardian can reinstate the account within ${escapeHtml(data.graceDays)} days of it being closed. They can ask for a link here: ${escapeHtml(data.reinstateLink)}</p>` +
+            `<p>They will need the email address of your account.</p>`
+          : '')
       );
     case 'guardian-consent-withdrawn':
       return (
         `<p>Hi ${escapeHtml(data.minorDisplayName)},</p>` +
         `<p>Your guardian has withdrawn their consent for your Soccernity account, so it has been closed.</p>` +
         `<p>It is scheduled to be permanently deleted in <strong>${escapeHtml(data.graceDays)} days</strong>.</p>` +
-        `<p>If you think this was a mistake, speak to your guardian before then.</p>`
+        `<p>If you think this was a mistake, speak to your guardian before then.</p>` +
+        (data.reinstateLink
+          ? `<p>Your guardian can reinstate the account within ${escapeHtml(data.graceDays)} days of it being closed. They can ask for a link here: ${escapeHtml(data.reinstateLink)}</p>` +
+            `<p>They will need the email address of your account.</p>`
+          : '')
+      );
+    case 'guardian-reinstatement-link':
+      return (
+        `<p>${escapeHtml(data.minorDisplayName)}'s Soccernity account was closed because guardian consent was declined, withdrawn or not given in time. It has not been deleted yet.</p>` +
+        renderEmailButton('Give consent again', data.link) +
+        `<p>If the button does not work, copy this link into your browser: ${escapeHtml(data.link)}</p>` +
+        `<p>The link can be used once and expires. An account that is not reinstated within 30 days of being closed is deleted.</p>` +
+        `<p>If you did not expect this, you can ignore this email. Nothing changes unless consent is given again.</p>`
+      );
+    case 'guardian-reinstatement-confirmed':
+      return (
+        `<p>You gave consent again, and ${escapeHtml(data.minorDisplayName)}'s Soccernity account has been reinstated. They need to log in again.</p>` +
+        `<p>Points the account had earned before it was closed are not restored.</p>` +
+        (data.withdrawalPageLink ? `<p>You can withdraw your consent at any time here: ${escapeHtml(data.withdrawalPageLink)}</p>` : '') +
+        `<p>If you did not do this, contact support@soccernity.com.</p>`
+      );
+    case 'account-reinstated-by-guardian':
+      return (
+        `<p>Hi ${escapeHtml(data.minorDisplayName)},</p>` +
+        `<p>Your guardian has given consent again and your Soccernity account has been reinstated. It will no longer be deleted.</p>` +
+        `<p>Points you earned before the account was closed are not restored. You start earning again from now.</p>` +
+        (data.link ? renderEmailButton('Log in', data.link) : '<p>Please log in again.</p>')
       );
     case 'guardian-consent-reminder':
       return (
@@ -1461,7 +1596,11 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         `<p>Hi ${escapeHtml(data.minorDisplayName)},</p>` +
         `<p>Your Soccernity account was not approved in time, so it cannot be activated.</p>` +
         `<p>Your account has been closed and is scheduled to be permanently deleted in <strong>${escapeHtml(data.graceDays)} days</strong>.</p>` +
-        `<p>If you still want an account, talk to your guardian and sign up again.</p>`
+        `<p>If you still want an account, talk to your guardian and sign up again.</p>` +
+        (data.reinstateLink
+          ? `<p>Your guardian can reinstate the account within ${escapeHtml(data.graceDays)} days of it being closed. They can ask for a link here: ${escapeHtml(data.reinstateLink)}</p>` +
+            `<p>They will need the email address of your account.</p>`
+          : '')
       );
     case 'guardian-minor-turned-18':
       return (
@@ -1492,6 +1631,16 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         (data.contactLink
           ? `<a href="${escapeHtml(data.contactLink)}">Contact Us page</a> on Soccernity.</p>`
           : `Contact Us page on Soccernity.</p>`)
+      );
+    case 'guardian-roster-request':
+      // [COPY PENDING LEGAL REVIEW]
+      return (
+        `<p>Hi,</p>` +
+        `<p>${escapeHtml(data.minorDisplayName)} has asked to join <strong>${escapeHtml(data.teamName)}</strong> (${escapeHtml(data.teamCity)}), a grassroots team on Soccernity run by ${escapeHtml(data.organiserName)}. The organiser has said yes, and now it is up to you.</p>` +
+        `<p>If you approve, the team's player list will show their username, profile picture and playing position if they add one. Anyone signed in to Soccernity can see that list. It never shows their age, real name, email address or your details.</p>` +
+        renderEmailButton('Review the request', data.link) +
+        `<p>If the button does not work, copy this into your browser: ${escapeHtml(data.link)}</p>` +
+        `<p>The link works for 72 hours. Nothing changes unless you approve. If you did not expect this, choose "I didn't expect this" on the page, or ignore this email.</p>`
       );
     case 'guardian-feature-request':
       return (

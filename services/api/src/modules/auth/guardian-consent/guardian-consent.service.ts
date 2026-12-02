@@ -13,6 +13,13 @@ import { EXPLICIT_DECLINE_SOURCE, MAX_EXPLICIT_DECLINES, isReopenableDecline } f
 import { INCORRECT_DETAILS_OPEN_MESSAGE } from './incorrect-details.constants';
 import { revokeEngagementPointsForAccount } from '../../points/engagement-points.util';
 import { computeConsentTokenExpiresAt, computeWithdrawalTokenExpiresAt } from './consent-token.constants';
+import { DobEncryptionService } from '../../../crypto/dob-encryption.service';
+import { isGuardianNoticeWithheld } from '../../guardian-security-notice/guardian-notice-withhold.util';
+import {
+  REINSTATEMENT_UNAVAILABLE_MESSAGE,
+  isReinstatable,
+  isStillUnder18,
+} from './reinstatement.util';
 
 // sprint-1/guardian-consent-decline-withdraw-expiry -- the three distinct
 // ways consent can end up refused. All three land the SAME
@@ -120,6 +127,9 @@ export class GuardianConsentService {
     // backend/b069-transactional-emails (B-069): the welcome email, sent when this approval is what makes a
     // minor's account fully active. @Optional(): absent = nothing is sent.
     @Optional() private readonly accountEmails?: AccountEmailService,
+    // CH-H34: for the date-of-birth half of the "still under 18" check. @Optional() only so older unit specs need
+    // no change; absent = reinstatement is refused. In the app CryptoModule is global.
+    @Optional() private readonly dobEncryption?: DobEncryptionService,
   ) {}
 
   async confirmConsent(consentToken: string, deviceType: ConsentDeviceType = 'unknown'): Promise<void> {
@@ -131,7 +141,10 @@ export class GuardianConsentService {
     // and an expired one all land here, and this response doesn't
     // distinguish any of them.
     if (!guardian) {
-      throw new BadRequestException('Invalid or expired consent token');
+      // CH-H34: the same endpoint carries a reinstatement link's token. An unknown token still gets the same
+      // generic rejection from there.
+      await this.confirmReinstatement(consentToken, deviceType);
+      return;
     }
 
     // DPIA finding R5: checked *before* the already-confirmed check
@@ -163,40 +176,23 @@ export class GuardianConsentService {
     // proven possession of the real consent token, so there is nothing
     // left to enumerate, and telling them plainly what happened is more
     // useful than pretending the link is broken. A guardian who has
-    // genuinely changed their mind cannot un-decline here by design --
-    // the account is already in pending_deletion, and reversing that is a
-    // separate decision this PR does not build (see the Decision Log
-    // candidate in guardian-consent's README).
+    // genuinely changed their mind cannot un-decline with THIS link: CH-H34's
+    // reinstatement route sends a fresh one to the guardian's address.
     if (guardian.consentStatus === 'declined') {
+      const user = await this.prisma.user.findUnique({
+        where: { id: guardian.minorUserId },
+        select: { accountStatus: true, pendingDeletionAt: true, isMinor: true },
+      });
       throw new BadRequestException(
         "Consent for this account was declined or withdrawn, so this link can't be used to approve it. " +
-          'If you think this is a mistake, contact support.',
+          (isReinstatable(guardian, user ?? null)
+            ? 'You can reinstate the account within 30 days of it being closed: ask for a new link on the ' +
+              'reinstatement page at /guardian-consent/reinstate. [COPY PENDING LEGAL REVIEW]'
+            : 'If you think this is a mistake, contact support.'),
       );
     }
 
-    // B-029 (Decision Log #372): an OPEN "report incorrect details" flag
-    // holds approval. The guardian has said the facts on the request are
-    // wrong, so a confirmation now would be consent to the wrong thing.
-    // DECLINE and WITHDRAW are deliberately not gated (#372: "decline remains
-    // available"), and the caller holds the real token so a plain message is
-    // fine. Support clears the flag (POST /admin/users/:id/incorrect-details-report/resolve).
-    if (guardian.incorrectDetailsReportedAt) {
-      throw new BadRequestException(INCORRECT_DETAILS_OPEN_MESSAGE);
-    }
-
-    // sprint-1/coppa-card-verification -- for a guardian whose row was
-    // flagged cardVerificationRequired at registration (under 13 AND
-    // US/undeclared), the emailed link alone is NOT enough: the small
-    // refunded card charge must also have completed. The card step is an
-    // ADDITION to the link, not a replacement (defense in depth), so this
-    // gate sits after every token/expiry/status check and only ever adds a
-    // refusal. Rows with cardVerificationRequired=false (everyone else, and
-    // every legacy row) skip it and behave exactly as before.
-    if (guardian.cardVerificationRequired && !guardian.cardVerifiedAt) {
-      throw new BadRequestException(
-        'Card verification must be completed before consent can be confirmed for this account.',
-      );
-    }
+    this.assertConsentGates(guardian);
 
     // updateMany + a consentStatus guard in the where clause (rather than
     // a plain update()) closes the read-then-write race between the
@@ -221,18 +217,7 @@ export class GuardianConsentService {
       // a report landing between the check above and this write must still
       // hold the approval.
       where: { consentToken, consentStatus: 'pending', incorrectDetailsReportedAt: null },
-      data: {
-        consentStatus: 'confirmed',
-        consentTimestamp: confirmedAt,
-        // sprint-1/coppa-card-verification -- which consent path this
-        // guardian went through, stamped with the SAME instant as
-        // consentTimestamp (the audit trail's whole point).
-        consentVerificationMethod: verificationMethodFor(guardian.cardVerificationRequired),
-        consentVerificationAt: confirmedAt,
-        // Decision Log #348 -- same write as the timestamp, no new path.
-        consentScreenVersion: CONSENT_SCREEN_VERSION,
-        consentDeviceType: deviceType,
-      },
+      data: this.consentRecordData(guardian.cardVerificationRequired, deviceType, confirmedAt),
     });
 
     // Zero rows matched. Usually a concurrent request already finished the
@@ -263,6 +248,166 @@ export class GuardianConsentService {
     }
   }
 
+  // The checks every approval must pass, first consent and reinstatement alike (CH-H34: one copy, so they
+  // cannot drift).
+  private assertConsentGates(guardian: {
+    incorrectDetailsReportedAt: Date | null;
+    cardVerificationRequired: boolean;
+    cardVerifiedAt: Date | null;
+  }): void {
+    // B-029 (Decision Log #372): an OPEN "report incorrect details" flag
+    // holds approval. The guardian has said the facts on the request are
+    // wrong, so a confirmation now would be consent to the wrong thing.
+    // DECLINE and WITHDRAW are deliberately not gated (#372: "decline remains
+    // available"), and the caller holds the real token so a plain message is
+    // fine. Support clears the flag (POST /admin/users/:id/incorrect-details-report/resolve).
+    if (guardian.incorrectDetailsReportedAt) {
+      throw new BadRequestException(INCORRECT_DETAILS_OPEN_MESSAGE);
+    }
+
+    // sprint-1/coppa-card-verification -- for a guardian whose row was
+    // flagged cardVerificationRequired at registration (under 13 AND
+    // US/undeclared), the emailed link alone is NOT enough: the small
+    // refunded card charge must also have completed. The card step is an
+    // ADDITION to the link, not a replacement (defense in depth), so this
+    // gate sits after every token/expiry/status check and only ever adds a
+    // refusal. Rows with cardVerificationRequired=false (everyone else, and
+    // every legacy row) skip it and behave exactly as before.
+    if (guardian.cardVerificationRequired && !guardian.cardVerifiedAt) {
+      throw new BadRequestException(
+        'Card verification must be completed before consent can be confirmed for this account.',
+      );
+    }
+  }
+
+  // The consent record an approval writes, first consent and reinstatement alike.
+  private consentRecordData(cardRequired: boolean, deviceType: ConsentDeviceType, at: Date) {
+    return {
+      consentStatus: 'confirmed',
+      consentTimestamp: at,
+      // sprint-1/coppa-card-verification -- which consent path this guardian went through, stamped with the SAME
+      // instant as consentTimestamp (the audit trail's whole point).
+      consentVerificationMethod: verificationMethodFor(cardRequired),
+      consentVerificationAt: at,
+      // Decision Log #348 -- same write as the timestamp.
+      consentScreenVersion: CONSENT_SCREEN_VERSION,
+      consentDeviceType: deviceType,
+    };
+  }
+
+  // CH-H34: consent given again through a reinstatement link, within the 30-day deletion window.
+  private async confirmReinstatement(token: string, deviceType: ConsentDeviceType): Promise<void> {
+    const guardian = token
+      ? await this.prisma.guardian.findUnique({ where: { reinstatementToken: token } })
+      : null;
+    const now = new Date();
+    if (
+      !guardian ||
+      guardian.reinstatementToken !== token ||
+      !guardian.reinstatementTokenExpiresAt ||
+      guardian.reinstatementTokenExpiresAt.getTime() < now.getTime()
+    ) {
+      throw new BadRequestException('Invalid or expired consent token');
+    }
+
+    const minor = await this.prisma.user.findUnique({
+      where: { id: guardian.minorUserId },
+      select: {
+        id: true,
+        email: true,
+        displayName: true,
+        accountStatus: true,
+        pendingDeletionAt: true,
+        isMinor: true,
+        dateOfBirth: true,
+      },
+    });
+    const dob = this.dobEncryption;
+    if (
+      !minor ||
+      !dob ||
+      !isReinstatable(guardian, minor, now) ||
+      !isStillUnder18(minor.dateOfBirth, (v) => dob.decrypt(v), now) ||
+      (await isGuardianNoticeWithheld(this.prisma, minor.id))
+    ) {
+      throw new BadRequestException(REINSTATEMENT_UNAVAILABLE_MESSAGE);
+    }
+
+    this.assertConsentGates(guardian);
+
+    // Both rows or neither. The User write comes first and re-states every condition in its WHERE, so if the
+    // deletion sweep (which takes the same row lock first) or anything else got there, nothing matches and the
+    // reinstatement fails closed. Sessions revoked at refusal stay revoked; revoked points stay revoked.
+    await this.prisma.$transaction(async (tx) => {
+      const account = await tx.user.updateMany({
+        where: {
+          id: minor.id,
+          accountStatus: 'pending_deletion',
+          isMinor: true,
+          AND: [
+            { pendingDeletionAt: guardian.refusalDeletionAt },
+            { pendingDeletionAt: { gt: new Date(now.getTime() - GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000) } },
+          ],
+        },
+        data: { accountStatus: 'active', pendingDeletionAt: null },
+      });
+      if (account.count !== 1) {
+        throw new BadRequestException(REINSTATEMENT_UNAVAILABLE_MESSAGE);
+      }
+      const consent = await tx.guardian.updateMany({
+        where: {
+          id: guardian.id,
+          consentStatus: 'declined',
+          reinstatementToken: token,
+          incorrectDetailsReportedAt: null,
+        },
+        data: {
+          ...this.consentRecordData(guardian.cardVerificationRequired, deviceType, now),
+          // As B-110's reopen: the cause no longer applies; consentDeclinedAt and declineCount stay as history.
+          consentDeclineSource: null,
+          refusalDeletionAt: null,
+          reinstatementToken: null,
+          reinstatementTokenExpiresAt: null,
+          reinstatedAt: now,
+        },
+      });
+      if (consent.count !== 1) {
+        throw new BadRequestException(REINSTATEMENT_UNAVAILABLE_MESSAGE);
+      }
+    });
+
+    this.logger.log(
+      `Guardian consent reinstated: guardian=${guardian.id} minor=${minor.id} at=${now.toISOString()} ` +
+        `source=reinstatement previous=${guardian.consentDeclineSource}`,
+    );
+
+    // Neither email can undo or fail a reinstatement that has committed.
+    for (const send of [
+      () => this.emailService.sendGuardianReinstatementConfirmedEmail(guardian.email, minor.displayName),
+      () => this.emailService.sendAccountReinstatedByGuardianMinorEmail(minor.email, minor.displayName),
+    ]) {
+      try {
+        await send();
+      } catch (err) {
+        this.logger.error(`Could not send a reinstatement email for minor ${minor.id}: ${(err as Error).message}`);
+      }
+    }
+  }
+
+  // A reinstatement token presented to decline or report: the live row it belongs to, or null.
+  private async findLiveReinstatement(token: string) {
+    const guardian = token
+      ? await this.prisma.guardian.findUnique({ where: { reinstatementToken: token } })
+      : null;
+    return guardian &&
+      guardian.reinstatementToken === token &&
+      guardian.consentStatus === 'declined' &&
+      guardian.reinstatementTokenExpiresAt &&
+      guardian.reinstatementTokenExpiresAt.getTime() >= Date.now()
+      ? guardian
+      : null;
+  }
+
   // B-028. Looks the minor up fresh (the Guardian row carries no email for
   // them) and sends nothing for an account that has since gone: only an
   // 'active' account is told "continue registration".
@@ -288,6 +433,14 @@ export class GuardianConsentService {
   async reportIncorrectDetails(consentToken: string): Promise<void> {
     const guardian = await this.prisma.guardian.findUnique({ where: { consentToken } });
 
+    if (!guardian && (await this.findLiveReinstatement(consentToken))) {
+      // CH-H34: the same hold applies to a reinstatement.
+      await this.prisma.guardian.updateMany({
+        where: { reinstatementToken: consentToken, consentStatus: 'declined', incorrectDetailsReportedAt: null },
+        data: { incorrectDetailsReportedAt: new Date() },
+      });
+      return;
+    }
     if (!guardian || guardian.consentTokenExpiresAt.getTime() < Date.now()) {
       throw new BadRequestException('Invalid or expired consent token');
     }
@@ -638,6 +791,15 @@ export class GuardianConsentService {
     // reasons -- an unknown token and a rotated one are indistinguishable
     // from the caller's side and this response keeps them that way.
     if (!guardian) {
+      // CH-H34: "I do not consent" on a reinstatement link spends the link and changes nothing else. No decline
+      // is counted and the deletion date does not move.
+      if (await this.findLiveReinstatement(consentToken)) {
+        await this.prisma.guardian.updateMany({
+          where: { reinstatementToken: consentToken },
+          data: { reinstatementToken: null, reinstatementTokenExpiresAt: null },
+        });
+        return;
+      }
       throw new BadRequestException('Invalid or expired consent token');
     }
 
@@ -859,6 +1021,10 @@ export class GuardianConsentService {
         ...(params.reason === 'declined' ? { declineCount: { increment: 1 } } : {}),
         withdrawalToken: null,
         withdrawalTokenExpiresAt: null,
+        // CH-H34: a new refusal voids any earlier reinstatement state.
+        refusalDeletionAt: null,
+        reinstatementToken: null,
+        reinstatementTokenExpiresAt: null,
       },
     });
 
@@ -897,6 +1063,7 @@ export class GuardianConsentService {
     // pushing their existing, earlier 30-day deadline further out; a
     // guardian refusing consent must never have the side effect of
     // EXTENDING how long the platform holds a minor's data.
+    let reinstatable = false;
     if (minor.accountStatus !== 'pending_deletion') {
       // The one shared primitive that flips accountStatus to
       // "pending_deletion", stamps pendingDeletionAt and revokes every
@@ -905,10 +1072,29 @@ export class GuardianConsentService {
       // delete, cascade and ConsentAuditRecord retention (Decision Log
       // #42/#44) then apply byte-for-byte identically, with no new
       // account state invented for this flow.
-      await this.authService.startPendingDeletion(minor.id);
+      const startedAt = await this.authService.startPendingDeletion(minor.id);
+      // CH-H34: only an account that was 'active' is reinstatable. A suspended or deactivated one is not:
+      // reinstatement ends in 'active' and must never undo either.
+      if (minor.accountStatus === 'active' && startedAt) {
+        reinstatable = await this.markRefusalDeletion(params.guardianId, startedAt);
+      }
     }
 
-    await this.notifyMinorOfRefusal(minor.email, minor.displayName, params.reason);
+    await this.notifyMinorOfRefusal(minor.email, minor.displayName, params.reason, reinstatable);
+  }
+
+  // Best effort: without the marker the account simply cannot be reinstated (fails closed).
+  private async markRefusalDeletion(guardianId: string, startedAt: Date): Promise<boolean> {
+    try {
+      const marked = await this.prisma.guardian.updateMany({
+        where: { id: guardianId, consentStatus: 'declined' },
+        data: { refusalDeletionAt: startedAt },
+      });
+      return marked.count === 1;
+    } catch (err) {
+      this.logger.error(`Could not record the refusal deletion time for guardian ${guardianId}: ${String(err)}`);
+      return false;
+    }
   }
 
   // Notification failures must never fail the refusal itself -- the
@@ -921,17 +1107,18 @@ export class GuardianConsentService {
     email: string,
     displayName: string,
     reason: ConsentRefusalReason,
+    reinstatable: boolean,
   ): Promise<void> {
     try {
       if (reason === 'withdrawn') {
-        await this.emailService.sendConsentWithdrawnEmail(email, displayName, GRACE_PERIOD_DAYS);
+        await this.emailService.sendConsentWithdrawnEmail(email, displayName, GRACE_PERIOD_DAYS, reinstatable);
         return;
       }
       if (reason === 'expired') {
-        await this.emailService.sendConsentExpiredEmail(email, displayName, GRACE_PERIOD_DAYS);
+        await this.emailService.sendConsentExpiredEmail(email, displayName, GRACE_PERIOD_DAYS, reinstatable);
         return;
       }
-      await this.emailService.sendConsentDeclinedEmail(email, displayName, GRACE_PERIOD_DAYS);
+      await this.emailService.sendConsentDeclinedEmail(email, displayName, GRACE_PERIOD_DAYS, reinstatable);
     } catch (err) {
       this.logger.error(
         'Failed to notify minor of guardian-consent refusal (reason=' +

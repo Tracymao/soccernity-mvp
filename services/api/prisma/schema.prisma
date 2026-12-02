@@ -380,6 +380,7 @@ model User {
   messageHides       MessageHide[]
   conversationHides  ConversationHide[]
   createdTeams       GrassrootsTeam[]
+  grassrootsMemberships GrassrootsTeamMember[]
   resultsEntered     Result[]
   leaderboardEntry   LeaderboardEntry[]
 
@@ -533,6 +534,17 @@ model Guardian {
   // 20260919160000_guardian_consent_status_check_and_decline_source), which
   // Prisma cannot model -- a String, not a Prisma enum, on purpose.
   consentDeclineSource String?
+
+  // CH-H34 (guardian reinstatement within the 30-day deletion window).
+  //   refusalDeletionAt  the User.pendingDeletionAt that a consent REFUSAL itself set, for an account that was
+  //                      'active' at that moment. Reinstatement requires an exact match with the User row, so an
+  //                      account put on the deletion path by anything else is never reinstated. NULL otherwise.
+  //   reinstatementToken / ...ExpiresAt  the single-use link emailed to the guardian. One live per guardian.
+  //   reinstatedAt       audit: when consent was last given again through that link (history, never cleared).
+  refusalDeletionAt           DateTime?
+  reinstatementToken          String?   @unique
+  reinstatementTokenExpiresAt DateTime?
+  reinstatedAt                DateTime?
 
   // B-102 / B-110 (Decision Log #389, #395 B2, #402, #403): how many times a
   // guardian has EXPLICITLY declined this minor's request. INTERNAL -- no API
@@ -874,6 +886,36 @@ model GrassrootsTeam {
   verified     Boolean   @default(false)
   fixturesHome Fixture[] @relation("teamA")
   fixturesAway Fixture[] @relation("teamB")
+  members      GrassrootsTeamMember[]
+}
+
+// CH-H35 grassroots rosters (founder decision 2026-12-02) -- a genuine addition beyond Section 3. Members are
+// Soccernity accounts only; the organiser is NOT a member row (it is GrassrootsTeam.createdById).
+//   status    invited | requested | awaiting_guardian | active (grassroots/roster.constants.ts, no Postgres enum)
+//   position  goalkeeper | defender | midfielder | forward | null, set by the member only
+// An under-18 request goes requested -> awaiting_guardian (organiser says yes) -> active (guardian says yes).
+//   guardianTokenHash       sha256(secret | guardian email | organiser id). A replaced guardian or a new organiser
+//                           voids the link. Cleared as soon as it is used.
+//   guardianTokenExpiresAt  72 hours. Past it an awaiting_guardian row has lapsed: every read ignores it.
+//   guardianApprovedAt      when the guardian said yes. A member who is a minor and has none is never shown.
+// Both relations are RESTRICT: rows are removed explicitly (anonymisation, team deletion, team reclaim).
+model GrassrootsTeamMember {
+  id                     String         @id @default(uuid())
+  teamId                 String
+  team                   GrassrootsTeam @relation(fields: [teamId], references: [id])
+  userId                 String
+  user                   User           @relation(fields: [userId], references: [id])
+  status                 String
+  position               String?
+  createdAt              DateTime       @default(now())
+  joinedAt               DateTime?
+  guardianTokenHash      String?        @unique
+  guardianTokenExpiresAt DateTime?
+  guardianApprovedAt     DateTime?
+
+  @@unique([teamId, userId])
+  @@index([teamId, status])
+  @@index([userId, status])
 }
 
 model Fixture {
@@ -1504,7 +1546,7 @@ model Notification {
   // (contest.service.ts, one per ContestRoundWinner row, not the monthly
   // ContestStanding crown). `reply` / `system` (this comment's previous
   // wording) were never actually implemented anywhere -- dropped.
-  type         String // follow | like | comment | message | fixture_scheduled | result_logged | contest_win | profile_image_rejected (B-214, payloadRefId = 'avatar' | 'cover'; the reason is NOT copied, it lives on User) | age_milestone (age-reclassification sweep, user turned 16; payloadRefId = milestone key) | match_kickoff (sports kickoff watch, payloadRefId = MatchData.externalRef) | contest_week_opens | contest_votes_closing | contest_week_result (payloadRefId = "<cycleId>:<week>") | contest_finalist | contest_reveal | contest_final_result | contest_upload_reminder (payloadRefId = "<cycleId>") | competition_opens | competition_results | competition_placed (R117, payloadRefId = Competition id, dedupeKey "<type>|<competitionId>|-|<userId>") -- backend/w3c-contest-notifications, Decision Log #404 item 16 | username_review_decided (backend/b139-username-review, Decision Log #467; payloadRefId = 'reinstated' | 'declined'; the admin's reason is NOT copied)
+  type         String // follow | like | comment | message | fixture_scheduled | result_logged | contest_win | profile_image_rejected (B-214, payloadRefId = 'avatar' | 'cover'; the reason is NOT copied, it lives on User) | age_milestone (age-reclassification sweep, user turned 16; payloadRefId = milestone key) | match_kickoff (sports kickoff watch, payloadRefId = MatchData.externalRef) | contest_week_opens | contest_votes_closing | contest_week_result (payloadRefId = "<cycleId>:<week>") | contest_finalist | contest_reveal | contest_final_result | contest_upload_reminder (payloadRefId = "<cycleId>") | competition_opens | competition_results | competition_placed (R117, payloadRefId = Competition id, dedupeKey "<type>|<competitionId>|-|<userId>") -- backend/w3c-contest-notifications, Decision Log #404 item 16 | roster_invited | roster_request_received | roster_request_approved | roster_request_declined | roster_removed (CH-H35, payloadRefId = GrassrootsTeam id, actorId = who did it) | username_review_decided (backend/b139-username-review, Decision Log #467; payloadRefId = 'reinstated' | 'declined'; the admin's reason is NOT copied)
   payloadRefId String?
   read         Boolean  @default(false)
   createdAt    DateTime @default(now())

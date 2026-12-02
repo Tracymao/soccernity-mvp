@@ -1,9 +1,5 @@
 /* Create Profile additions on top of the shared signup form (SignupSplitScreen.css).
  * Figma 1498:2303. Colours come from the flow's own --signup-* variables. */
-.create-profile {
-  gap: 28px;
-}
-
 .create-profile__required {
   color: var(--sn-semantic-alert);
   margin-left: 2px;
@@ -16,9 +12,13 @@
 
 .signup-form__group > .signup-form__input.create-profile__textarea {
   height: 194px;
-  padding: 20px 24px;
+  padding: 12px var(--auth-input-padding-x);
   resize: vertical;
-  font-family: "Inter", sans-serif;
+}
+
+/* The shared control is a 1px border; the flagged outline matches it here. */
+.create-profile .profile-flagged {
+  border-width: 1px !important;
 }
 
 .create-profile .profile-image__label {

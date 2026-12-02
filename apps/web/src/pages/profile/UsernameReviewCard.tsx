@@ -30,6 +30,7 @@ import {
   type UsernameReviewState,
 } from "../../api/usernameReview";
 import * as copy from "./usernameReviewCopy";
+import "../../styles/authForm.css";
 import "./UsernameReviewCard.css";
 
 type View = "card" | "form" | "sent";

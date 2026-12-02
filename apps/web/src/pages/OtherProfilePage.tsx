@@ -10,10 +10,9 @@
 // today), a minor's guardian contact, and the viewer's own `isFollowing` and
 // `viewerHasBlocked`. The preferred club is never returned (owner only).
 //
-// Not built here, on purpose: follower / following counts and the Posts / Media
-// tabs. No endpoint returns another user's counts or posts (GET /posts/feed is
-// scoped to the caller's own and followed users' posts), so there is nothing
-// true to show; the page says so instead of faking either.
+// Posts and Media tabs (CH-H33, profile/ProfilePostsTab.tsx): GET /users/:id/posts and /media. No Saved
+// tab (saved posts are private to their owner). Neither tab is drawn on a private card or for someone
+// the viewer blocked. Follower / following counts are not built: no endpoint returns another user's.
 //
 // PRIVATE PROFILE (build register B-060, founder decision 2026-11-08; backend PR #689; Figma PV1 7015:58577
 // mobile, PV5 7015:58750 desktop). When the owner turned "Public profile" off and the viewer is neither the
@@ -58,6 +57,7 @@ import BlockUserDialog from "../components/block/BlockUserDialog";
 import ReportAction from "./community/ReportAction";
 import NotFoundPage from "./NotFoundPage";
 import PinnedEntry from "./community/PinnedEntry";
+import ProfilePostsTab from "./profile/ProfilePostsTab";
 import { initialsFor } from "./profile/profileFields";
 import "./profile/ProfilePage.css";
 import "./profile/OtherProfilePage.css";
@@ -80,6 +80,7 @@ export default function OtherProfilePage() {
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [following, setFollowing] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const [tab, setTab] = useState<"posts" | "media">("posts");
   const [menuOpen, setMenuOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -458,10 +459,29 @@ export default function OtherProfilePage() {
         <PinnedEntry accessToken={token} userId={userId} currentUserId={myId} />
       )}
 
-      <div className="profile-empty-state">
-        {/* No endpoint returns another user's posts or counts -- see the header comment. */}
-        Posts and follower counts for this profile aren&rsquo;t available yet.
-      </div>
+      {!blocked && myId && (
+        <div>
+          <div className="profile-tabs">
+            {(["posts", "media"] as const).map((name) => (
+              <button
+                key={name}
+                type="button"
+                className={tab === name ? "profile-tab profile-tab--active" : "profile-tab"}
+                onClick={() => setTab(name)}
+              >
+                {name === "posts" ? "Posts" : "Media"}
+              </button>
+            ))}
+          </div>
+          <ProfilePostsTab
+            key={`${targetId}:${tab}`}
+            kind={tab}
+            accessToken={accessToken}
+            userId={targetId}
+            currentUserId={myId}
+          />
+        </div>
+      )}
 
       {blockOpen && token && (
         <BlockUserDialog

@@ -517,7 +517,19 @@ export async function withdrawGuardianConsent(withdrawalToken: string): Promise<
   return postWithdrawalJson("/auth/guardian-consent/withdraw", { withdrawalToken });
 }
 
-async function postWithdrawalJson(path: string, body: Record<string, string>): Promise<{ message: string }> {
+// CH-H34: guardian reinstatement. Consent itself goes through confirmGuardianConsent() above, with the token
+// from the reinstatement link.
+export type ReinstatementLinkState = "ready" | "expired" | "window_closed";
+
+export function requestGuardianReinstatement(email: string): Promise<{ message: string }> {
+  return postWithdrawalJson("/auth/guardian-consent/reinstate/request", { email });
+}
+
+export function checkGuardianReinstatement(reinstatementToken: string): Promise<{ state: ReinstatementLinkState }> {
+  return postWithdrawalJson("/auth/guardian-consent/reinstate/check", { reinstatementToken });
+}
+
+async function postWithdrawalJson<T = { message: string }>(path: string, body: Record<string, string>): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
@@ -533,7 +545,7 @@ async function postWithdrawalJson(path: string, body: Record<string, string>): P
   if (!response.ok) {
     throw new AuthApiError(`Couldn't complete that request (${response.status}).`, { status: response.status });
   }
-  return (await response.json()) as { message: string };
+  return (await response.json()) as T;
 }
 
 // --- Email verification (F7, Build Plan Section 4.1) ----------------------

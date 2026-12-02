@@ -10,6 +10,7 @@
 // padding, so SignupSplitScreen.css's `margin: -32px` full-bleed
 // technique is unchanged.
 import type { ReactNode, CSSProperties } from "react";
+import "../../styles/authForm.css";
 import "./SignupSplitScreen.css";
 
 interface SignupSplitScreenProps {
@@ -37,7 +38,9 @@ export default function SignupSplitScreen({
       className={`signup-split signup-split--${variant}${navyRight ? " signup-split--navy-right" : ""}`}
       style={themeVars}
     >
-      <div className="signup-split__left">{children}</div>
+      <div className="signup-split__left">
+        <div className="signup-split__panel">{children}</div>
+      </div>
       <div className={`signup-split__right${navyRight ? " signup-split__right--navy" : ""}`}>{rightPanel}</div>
     </div>
   );

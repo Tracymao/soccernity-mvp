@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { DobEncryptionService } from '../../../crypto/dob-encryption.service';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { isReinstatable, isStillUnder18 } from './reinstatement.util';
 
 // B-021 (Decision Log #372): what the guardian is shown, on the consent page,
 // before they decide. Built from the consent token alone -- the guardian has
@@ -61,7 +62,7 @@ export class GuardianConsentSummaryService {
     const token = consentToken?.trim();
     if (!token || token.length > MAX_TOKEN_LENGTH) throw reject();
 
-    const guardian = await this.prisma.guardian.findUnique({
+    let guardian = await this.prisma.guardian.findUnique({
       where: { consentToken: token },
       select: {
         name: true,
@@ -75,16 +76,53 @@ export class GuardianConsentSummaryService {
       },
     });
 
+    // CH-H34: a reinstatement link shows the same summary before consent is given again.
+    let reinstating = false;
+    if (!guardian) {
+      const found = await this.prisma.guardian.findUnique({
+        where: { reinstatementToken: token },
+        select: {
+          name: true,
+          relationship: true,
+          consentStatus: true,
+          consentDeclineSource: true,
+          refusalDeletionAt: true,
+          reinstatementTokenExpiresAt: true,
+          incorrectDetailsReportedAt: true,
+          minorUser: {
+            select: {
+              displayName: true,
+              dateOfBirth: true,
+              isMinor: true,
+              accountStatus: true,
+              pendingDeletionAt: true,
+              createdAt: true,
+            },
+          },
+        },
+      });
+      if (
+        !found?.reinstatementTokenExpiresAt ||
+        found.reinstatementTokenExpiresAt.getTime() < Date.now() ||
+        !isReinstatable(found, found.minorUser) ||
+        !isStillUnder18(found.minorUser.dateOfBirth, (v) => this.dobEncryption.decrypt(v))
+      ) {
+        throw reject();
+      }
+      reinstating = true;
+      guardian = { ...found, consentTokenExpiresAt: found.reinstatementTokenExpiresAt };
+    }
+
     // Only a LIVE request gets a summary: still pending (so a confirmed or
     // declined/withdrawn request -- "used" -- is refused), unexpired, and for a
     // minor whose account is still active and still a minor. Everything else is
     // the same rejection.
     if (
       !guardian ||
-      guardian.consentStatus !== 'pending' ||
+      (!reinstating &&
+        (guardian.consentStatus !== 'pending' || guardian.minorUser.accountStatus !== 'active')) ||
       guardian.consentTokenExpiresAt.getTime() < Date.now() ||
       !guardian.minorUser.isMinor ||
-      guardian.minorUser.accountStatus !== 'active' ||
       guardian.minorUser.dateOfBirth === null
     ) {
       throw reject();

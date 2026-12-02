@@ -6,6 +6,7 @@
 // primitive for the auth flow; a future pass should promote it to
 // packages/shared if F2/F3 land their own near-duplicates.
 import type { InputHTMLAttributes } from "react";
+import "../../styles/authForm.css";
 import "./Auth.css";
 
 interface AuthFieldProps extends InputHTMLAttributes<HTMLInputElement> {

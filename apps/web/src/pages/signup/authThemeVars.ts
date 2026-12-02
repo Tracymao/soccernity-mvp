@@ -10,11 +10,8 @@
 //
 // Why component-local variables instead of the global `--sn-*` ones from
 // src/theme/applyTheme.ts: this flow predates that mechanism and scopes its own
-// set, which also keeps the Register step's older Figma frame (407:1051, raw
-// indigo fills outside the two-colour palette, CLAUDE.md non-negotiable #3)
-// mapped onto brand navy rather than invented hex. The grey input fill that
-// frame used is gone: fields are white with the token border, as drawn on the
-// Age Gate frame (QA D-14).
+// set. Control styling (white fields with the token border) lives in
+// src/styles/authForm.css.
 import type { CSSProperties } from "react";
 import { colors } from "@soccernity/shared";
 

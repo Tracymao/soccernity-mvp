@@ -106,6 +106,14 @@ function formatTimestamp(iso: string): string {
   return new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
+const ROSTER_ROWS: Record<string, string> = {
+  roster_invited: " invited you to join the team",
+  roster_request_received: " has a new request to join",
+  roster_request_approved: ": a request to join was approved",
+  roster_request_declined: ": a request to join was not approved",
+  roster_removed: ": you are no longer on the player list",
+};
+
 function linkFor(n: Notification): string | null {
   if (!n.data) return null;
   if (n.type === "message" && "conversationId" in n.data) return `/messages/${n.data.conversationId}`;
@@ -113,6 +121,8 @@ function linkFor(n: Notification): string | null {
     return `/grassroots/fixtures/${n.data.fixture.id}`;
   }
   if (n.type === "contest_win") return "/contest";
+  // CH-H35: every roster row opens the team page, where the answer / leave controls are.
+  if (n.type.startsWith("roster_") && "team" in n.data) return `/grassroots/${encodeURIComponent(n.data.team.id)}`;
   if (isCompetitionEventType(n.type) && "competition" in n.data) {
     return `/competitions/${encodeURIComponent(n.data.competition.id)}`;
   }
@@ -235,6 +245,14 @@ function bodyFor(n: Notification): { subject: string; rest: string } {
         ? { subject: "Your username review was approved.", rest: ` ${USERNAME_REVIEW_APPROVED_REST}` }
         : { subject: "Your username review was decided.", rest: ` ${USERNAME_REVIEW_DECLINED_REST}` };
     }
+    case "roster_invited":
+    case "roster_request_received":
+    case "roster_request_approved":
+    case "roster_request_declined":
+    case "roster_removed": {
+      const subject = data && "team" in data ? data.team.name : "A team";
+      return { subject, rest: ROSTER_ROWS[n.type] };
+    }
     case "age_milestone":
       // Plain, non-alarming, no age threshold in the copy (PR #277's
       // under-16 UI tone). Any milestone key gets the same message: the
@@ -260,6 +278,11 @@ const KNOWN_TYPES = new Set([
   "profile_image_rejected",
   "post_media_rejected",
   "username_review_decided",
+  "roster_invited",
+  "roster_request_received",
+  "roster_request_approved",
+  "roster_request_declined",
+  "roster_removed",
 ]);
 
 // "Passing checks are silent" (CH-H13): an approved-media notification is never shown, even if a stale
@@ -279,6 +302,7 @@ function RowAvatar({ notification }: { notification: Notification }) {
     type === "fixture_scheduled" ||
     type === "result_logged" ||
     type === "contest_win" ||
+    type.startsWith("roster_") ||
     isContestEventType(type) ||
     isCompetitionEventType(type) ||
     type === "age_milestone" ||
@@ -303,7 +327,7 @@ function RowAvatar({ notification }: { notification: Notification }) {
       </span>
     );
   }
-  if (type === "fixture_scheduled") {
+  if (type === "fixture_scheduled" || type.startsWith("roster_")) {
     return (
       <span className={className}>
         <img src={navGrassroots} alt="" width={20} height={20} />

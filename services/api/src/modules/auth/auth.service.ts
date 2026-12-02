@@ -373,12 +373,16 @@ export class AuthService implements OnModuleInit {
   // the guardian-consent path reuses it rather than writing its own
   // user.update -- that invariant would otherwise have been broken by
   // this PR. Callers are responsible for their own authorization gate.
-  async startPendingDeletion(userId: string): Promise<void> {
+  // Returns the pendingDeletionAt it wrote (CH-H34: a consent refusal records it, so that only the deletion a
+  // refusal started can be reinstated).
+  async startPendingDeletion(userId: string): Promise<Date> {
+    const pendingDeletionAt = new Date();
     await this.prisma.user.update({
       where: { id: userId },
-      data: { accountStatus: 'pending_deletion', pendingDeletionAt: new Date() },
+      data: { accountStatus: 'pending_deletion', pendingDeletionAt },
     });
     await this.tokenService.revokeAllSessionsForUser(userId);
+    return pendingDeletionAt;
   }
 
   // POST /auth/reactivate-account. Unauthenticated (a deactivated

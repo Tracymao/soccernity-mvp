@@ -31,10 +31,22 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
       subject: 'Your guardian approved your Soccernity account',
       data: { ...minor, link: link('/login') },
     },
-    'guardian-consent-declined': { subject: 'Your Soccernity account has been closed', data: { ...minor, graceDays: '30' } },
+    'guardian-consent-declined': { subject: 'Your Soccernity account has been closed', data: { ...minor, graceDays: '30', reinstateLink: link('/guardian-consent/reinstate') } },
+    'guardian-reinstatement-link': {
+      subject: "Reinstate Sam Obi's Soccernity account",
+      data: { ...minor, link: link('/guardian-consent/reinstate?token=sample') },
+    },
+    'guardian-reinstatement-confirmed': {
+      subject: "Sam Obi's Soccernity account has been reinstated",
+      data: { ...minor, withdrawalPageLink: link('/guardian-consent/withdraw') },
+    },
+    'account-reinstated-by-guardian': {
+      subject: 'Your guardian has reinstated your Soccernity account',
+      data: { ...minor, link: link('/login') },
+    },
     'guardian-consent-withdrawn': {
       subject: 'Guardian consent for your Soccernity account has been withdrawn',
-      data: { ...minor, graceDays: '30' },
+      data: { ...minor, graceDays: '30', reinstateLink: link('/guardian-consent/reinstate') },
     },
     'guardian-consent-reminder': {
       subject: 'Your Soccernity account is still waiting for guardian approval',
@@ -46,7 +58,7 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
     },
     'guardian-consent-expired': {
       subject: 'Your Soccernity account was not approved in time',
-      data: { ...minor, graceDays: '30' },
+      data: { ...minor, graceDays: '30', reinstateLink: link('/guardian-consent/reinstate') },
     },
     'guardian-minor-turned-18': {
       subject: "An update on Sam Obi's Soccernity account",
@@ -60,6 +72,16 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
     'guardian-safety-notice': {
       subject: 'A safety action on the account you look after',
       data: { ...notice, contactLink: link('/contact') },
+    },
+    'guardian-roster-request': {
+      subject: 'Can @sample_player join a team on Soccernity?',
+      data: {
+        minorDisplayName: '@sample_player',
+        teamName: 'Sample Rovers',
+        teamCity: 'Sample City',
+        organiserName: '@sample_organiser',
+        link: link('/guardian-consent/team?token=sample'),
+      },
     },
     'guardian-feature-request': {
       subject: "Can Ade's clip appear on the Soccernity homepage?",

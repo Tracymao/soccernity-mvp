@@ -7,6 +7,7 @@ import { StorageModule } from '../../storage/storage.module';
 import { FeedController } from './feed.controller';
 import { FeedService } from './feed.service';
 import { SavedPostsController } from './saved-posts.controller';
+import { UserPostsController } from './user-posts.controller';
 
 // Sprint 2 — Section 4.3 (Feed Service). Slice one (PR #53, merged) was
 // POST /posts + GET /posts/feed only. This module now also covers the
@@ -28,7 +29,7 @@ import { SavedPostsController } from './saved-posts.controller';
   // PostMediaModule exports PostMediaConfig (the per-post file limit); StorageModule lets a deleted post's
   // uploaded files be removed from the object store (backend/w14-post-media-pipeline).
   imports: [PrismaModule, AuthFoundationModule, PointsModule, PostMediaModule, StorageModule],
-  controllers: [FeedController, SavedPostsController],
+  controllers: [FeedController, SavedPostsController, UserPostsController],
   providers: [FeedService],
   exports: [FeedService],
 })
