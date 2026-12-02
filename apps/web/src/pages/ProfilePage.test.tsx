@@ -38,6 +38,13 @@ vi.mock("./community/PinnedEntry", () => ({
   ),
 }));
 
+// The tabs' own states are covered by profile/ProfilePostsTab.test.tsx; here only the wiring.
+vi.mock("./profile/ProfilePostsTab", () => ({
+  default: (props: { kind: string; userId: string }) => (
+    <div data-testid="profile-posts-stub">{`${props.kind}:${props.userId}`}</div>
+  ),
+}));
+
 // The tab's own states are covered by profile/SavedPostsTab.test.tsx; here only the wiring.
 vi.mock("./profile/SavedPostsTab", () => ({
   default: (props: { userId: string }) => <div data-testid="saved-tab-stub">{props.userId}</div>,
@@ -165,10 +172,23 @@ describe("ProfilePage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Saved" }));
     expect((await screen.findByTestId("saved-tab-stub")).textContent).toBe("user-1");
-    // The placeholder of the other tabs is replaced, and leaving the tab removes the list again.
-    expect(screen.queryByText(/posts for this profile aren.t available yet/i)).toBeNull();
+    // Leaving the tab removes the saved list again.
     fireEvent.click(screen.getByRole("button", { name: "Media" }));
     expect(screen.queryByTestId("saved-tab-stub")).toBeNull();
+  });
+
+  it("lists the owner's own posts on the Posts tab and media on the Media tab, with no placeholder", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getUser).mockResolvedValueOnce(BASE_PROFILE);
+
+    renderProfilePage();
+
+    expect((await screen.findByTestId("profile-posts-stub")).textContent).toBe("posts:user-1");
+    expect(screen.queryByText(/available yet/i)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Media" }));
+    expect(screen.getByTestId("profile-posts-stub").textContent).toBe("media:user-1");
+    fireEvent.click(screen.getByRole("button", { name: "Saved" }));
+    expect(screen.queryByTestId("profile-posts-stub")).toBeNull();
   });
 
   it("/profile?edit=1 opens the edit form straight away (the image-decision notification row lands here)", async () => {
@@ -203,6 +223,31 @@ describe("ProfilePage", () => {
 
     const link = await screen.findByRole("link", { name: /guardian consent status/i });
     expect(link.getAttribute("href")).toBe("/guardian-consent");
+  });
+
+  it("shows the guardian contact line, with a mail link, on a minor's own profile", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getUser).mockResolvedValueOnce({
+      ...BASE_PROFILE,
+      isMinor: true,
+      guardianContact: { label: "Guardian contact", email: "guardian@example.com" },
+    });
+
+    renderProfilePage();
+
+    const link = await screen.findByRole("link", { name: "guardian@example.com" });
+    expect(link.getAttribute("href")).toBe("mailto:guardian@example.com");
+    expect(link.closest("p")?.textContent).toBe("Guardian contact: guardian@example.com");
+  });
+
+  it("shows no guardian contact line on an adult's own profile", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getUser).mockResolvedValueOnce({ ...BASE_PROFILE, guardianContact: null });
+
+    renderProfilePage();
+
+    await screen.findByText("Adeniyi Christiana");
+    expect(screen.queryByText(/guardian contact/i)).toBeNull();
   });
 
   it("loads followers via GET /users/:id/followers when the Followers stat is clicked, and supports Load more", async () => {

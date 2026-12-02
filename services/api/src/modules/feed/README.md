@@ -25,6 +25,8 @@ GET    /posts/:id/comments           — slice two
 POST   /posts/:id/save               — slice two
 DELETE /posts/:id/save               — slice two
 GET    /users/:id/saved-posts        — slice two
+GET    /users/:id/posts              — CH-H33: one person's posts (feed page shape)
+GET    /users/:id/media              — CH-H33: the same, posts with an approved image or video
 ```
 
 All nine endpoints in Section 4.3 now exist. Beyond Section 4.3's

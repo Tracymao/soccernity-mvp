@@ -417,7 +417,11 @@ Agent legend: DS = figma-design-system, SB = figma-screen-builder, BE = backend-
 | B-364 | R120: Competition end-to-end QA pass (part of B-100 and B-052) | 0 | No frame counted here | No browser or full-suite check of the feature | Not built. ASSUMED split (the R115 brief does not define this PR). | #661 | B-361, B-362, B-363 | none | QA | W8 | N |
 | B-365 | R120: Competition API follow-ups from the R116 to R119 reports (part of B-100 and B-052) | 0 | No frame counted here | The list lacks brief, entry limit and top three and has no section for competitions awaiting results; no own-posts list; entry list lacks file kinds, view links and the sensitive flag; a Prediction entry with no pick can place; one post can be in both the Contest and a Competition; entry files can be deleted; the pick lock can read an old kickoff | Built (branch `dev/r120-competition-api-followups`, services/api only, no migration): additive list fields and a `closed` section, `GET /competitions/my-posts`, entry-list media fields, zero-pick rule and preview reasons, both-way Contest/Competition refusal, entry-file block, pick-lock refresh with a quota floor, cancelled-competition notice marked read. Minors' clubs and the `region` parameter were already on main (#664). Report: docs/r120-report.md; full suites not run. Label note: R120 was also used by the leaderboard sync (Section 233). | #661, #662, #664 | B-359, B-363 | none | BE -> QA | W8 | N |
 | B-366 | R121: Web changes that depend on the R120 API follow-ups (part of B-052) | 0 | No frame counted here | The web fills list cards with extra calls, finds own posts by paging the feed, cannot show a player's own entry while its file is checked, and does not blur sensitive entries | Built (branch `dev/r121-competition-web-followups`, apps/web only): the list reads brief, entry limit and top three from the list and opens with one request; fourth section "Waiting for results"; the enter picker reads `GET /competitions/my-posts` with the API's check and already-in-a-competition states; vote tiles use `mediaKinds` and `viewUrl` ("still being checked" for a player's own file) and the feed's tap-to-view blur; competition notification subtitle and Download my data lines (DRAFT COPY). Region on the Leaderboard Competition tab was already on main (#1029). Open: the two new codes `contest_post_in_competition` and `media_in_competition_entry` are still not mapped to their own wording (not in the R121 brief); e2e spec not written (Playwright cannot run here). Report: docs/r121-report.md; full suites not run. | #661 | B-365 | none | FE | W8 | N |
+| B-367 | CH-H32: Guardian contact on a minor's own profile; a way to reach team registration (Decision Log #668) | 0 | No frame counted here | The own profile did not show the guardian contact line, and nothing linked to `/grassroots/register` | Built (branch `ch-h32-own-guardian-contact-grassroots-entry`, apps/web only; see Section 242). Figma frames not updated |
 | B-369 | CH-H34: a guardian can reinstate a minor's account within the 30-day deletion window (Decision Log #671) | 0 | No frames for the two new pages; Figma follow-up needed | A refused minor's account could not be brought back before deletion | Built (branch `ch-h34-guardian-reinstatement`, API, web, one additive migration; Section 245). Wording is [COPY PENDING LEGAL REVIEW] | #671 | none | none | Dev | W9 | Y |
+| B-370 | CH-H35: Grassroots team rosters, players on a team (Decision Log #672) | 0 | No Figma frame exists | A team had no players | Built (branch `ch-h35-grassroots-rosters`; API, schema, migration, web; see Section 246). Not checked in a browser or against a real database; new wording pending legal review |
+| B-371 | CH-H35 follow-up: Figma frames for the roster screens and the guardian team-approval page (Decision Log #672) | 0 | None exists | The roster UI and the guardian page were built with no design | Not built |
+| B-372 | CH-H33: profile Posts and Media tabs, own and other people's (founder, staging, 2026-12-02) | 0 | No frame counted here | Both tabs showed "not available yet"; no endpoint returned a person's own posts or media | Built (branch `ch-h33-profile-posts-media-tabs`, Decision Log #673): `GET /users/:id/posts` and `/media` on the feed's own visibility rules; web tabs on both profile pages. Open: the Media tab shows post cards, not a grid; not run against a real database or in a browser | #673 | none | none | BE+FE | W8 | N |
 
 ## 3. Waves
 
@@ -6677,6 +6681,15 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Open (founder): contrast failures kept as specified and not replaced: green link text and focus rings on white 2.38:1; input and outline-button border 1.32:1. The Age Gate, Guardian Details and "Activate account" primary buttons are now navy (were green). No error tint token exists, so error banners have a surface fill.
 - Not checked: no browser, phone, Playwright, screenshots, build or full suite.
 
+## 242. Updates 2026-12-02 (CH-H32: guardian contact on a minor's own profile; register-a-team link, code; no counter change)
+
+- Decision Log #668 (B-367), branch `ch-h32-own-guardian-contact-grassroots-entry`. apps/web only: no API, schema or migration change.
+- Own profile: a current minor now sees the same "Guardian contact:" line others see (founder, staging, 2026-12-02). The API already sent `guardianContact`; the web type and `ProfilePage.tsx` lacked it.
+- Grassroots: "Register your team" link to `/grassroots/register` in the browse header and inside both empty states, for every signed-in visitor. The logged-out view is unchanged. No players or rosters.
+- The desktop icon navbar already has a Grassroots entry (Decision Log #272); the stale comment in `app/router.tsx` is corrected.
+- Open: the Figma Own Profile and Grassroots browse frames do not yet show these two additions.
+- Not checked: no browser, phone, build, e2e or full suite.
+
 ## 243. Updates 2026-12-02 (Figma: sign-in and setup flows, round A; no counter change)
 
 - Decision Log #669, branch `figma/auth-round-a`. Figma and docs only. The sign-in, setup and Inactive Account frames follow the shared 48px auth form spec; new frame `7578:115694` "Auth form primitives". Report: `docs/figma-auth-round-a-report.md`.
@@ -6694,3 +6707,29 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Schema (beyond Build Plan Section 3): `Guardian.refusalDeletionAt`, `reinstatementToken`, `reinstatementTokenExpiresAt`, `reinstatedAt`; the migration backfills `refusalDeletionAt` only where the deletion clock started within a minute of the refusal.
 - Numbering: #670, B-368 and Section 244 are used by the open PR #1043; #668 / B-367 by #1041.
 - Open: Figma frames for `/guardian-consent/reinstate`; counsel review of the wording; the admin API returns `reinstatedAt` but the admin app does not show it. Not checked: no browser, build, full suite, e2e or run of the migration against a database.
+
+## 246. Updates 2026-12-02 (CH-H35: grassroots team rosters; no counter change)
+
+- Decision Log #672 (B-370, B-371), branch `ch-h35-grassroots-rosters`. Founder decision 2026-12-02: build rosters now. Defaults below are adopted and veto-able. Detail: `services/api/src/modules/grassroots/README.md`, "Rosters".
+- 672.1 Members are Soccernity accounts only.
+- 672.2 `GrassrootsTeamMember`, unique per (team, user); status invited, requested, awaiting_guardian, active; optional position set by the member only; the organiser is not a row.
+- 672.3 Adults: invited by username or ask to join; the other side accepts or declines.
+- 672.4 Under 18: never invited; may only ask; organiser approval leads to a single-use 72 hour guardian email link; only the guardian's approval makes them active. No confirmed guardian, or notices withheld, means they cannot join.
+- 672.5 Others see public name, username, avatar and position only.
+- 672.6 Blocks hide both ways and refuse invitations, requests and approvals; they delete no membership.
+- 672.7 Limits: 50 active per team, 10 teams per user, 20 waiting invitations per team, 20 waiting requests per user, 20 invites per organiser per hour.
+- 672.8 Organiser invites, approves, declines, removes; a member leaves or withdraws; position is the member's own.
+- 672.9 Active roster visible to signed-in users only; pending rows to the organiser and the person.
+- 672.10 In-app notices only (five roster types); the guardian link is the only email.
+- 672.11 Inactive accounts disappear; anonymisation deletes rows; an anonymised organiser leaves the team dormant with rows kept and hidden until reclaim (which deletes them); admin deletion removes them first.
+- 672.12 Out of scope: lineups, squad numbers, stats, ratings, transfers, free-text players, captains.
+- 672.13 Judgement calls: expired, used and unknown links share one answer and one page state; lapsed requests are cleared lazily; the 10-team cap counts active memberships; writes do not use ProfileCompleteGuard.
+- Open (founder): under-16s can join with guardian approval; a minor who organises a team can invite adults and manage its roster; the organiser can infer under-18 from "awaiting_confirmation"; roster rows are not in "Download my data".
+- Open: no Figma frames for the roster screens or the guardian page (B-371). New wording is in `docs/pending-copy-manifest.md`.
+- Not checked: no browser, build, e2e, full suite, app boot or migration against a real database.
+
+## 247. Updates 2026-12-02 (Profile Posts and Media tabs, CH-H33; no counter change)
+
+- Decision Log #673, branch `ch-h33-profile-posts-media-tabs`, row B-372. API and web; no schema change.
+- Decided: `GET /users/:id/posts` and `/users/:id/media` (signed in, no consent guard, feed cursor and page size, feed post shape). Same rules as the feed: block, moderator removal, unapproved or held media (author only), hidden final entry. A private profile lists nothing to a non-follower, Banter Room and contest posts included. Missing, non-active, restricted-pending minor and "they blocked you" give the public profile's 404. Media means at least one approved image or video upload, for the author too.
+- Left to veto: the community-feed placement hold (`communityFeedFrom`, unpublished Commentary competition entries) applies to the Community feed only, as before, so it does not apply to these lists.

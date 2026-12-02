@@ -87,6 +87,7 @@ import ProfilePage from "../pages/ProfilePage";
 import NotificationCentrePage from "../pages/NotificationCentrePage";
 import FeatureOnHomePage from "../pages/talents/FeatureOnHomePage";
 import GuardianFeaturePage from "../pages/talents/GuardianFeaturePage";
+import GuardianTeamPage from "../pages/grassroots/GuardianTeamPage";
 import PrivacySettingsPage from "../pages/PrivacySettingsPage";
 import DirectMessagesSettingsPage from "../pages/settings/DirectMessagesSettingsPage";
 import YourPostsSettingsPage from "../pages/settings/YourPostsSettingsPage";
@@ -164,6 +165,8 @@ const pageRoutes: RouteObject[] = [
       { path: "guardian-consent/confirm", element: <GuardianConsentConfirmPage /> },
       // Talents (Decision Log #649): a guardian's answer about one clip.
       { path: "guardian-consent/feature", element: <GuardianFeaturePage /> },
+      // CH-H35: a guardian's answer about one grassroots team membership.
+      { path: "guardian-consent/team", element: <GuardianTeamPage /> },
       // User two-factor recovery (B-278; backend B-276, Decision Log #455, #456): the pages the lost-device
       // recovery emails link to. Nobody is signed in here (the person cannot sign in; a guardian has no
       // account), so they sit under the logo-only Top Bar like the guardian pages. `?token=` selects the
@@ -298,8 +301,8 @@ const pageRoutes: RouteObject[] = [
       // Grassroots Record-Keeping (Build Plan Section 4.5). No site footer
       // — not in the Figma frames. Grassroots GET endpoints are
       // JwtAuthGuard-only, not public (Decision Log #269); see
-      // GrassrootsPage.tsx. Nav entry point: the mobile drawer only for
-      // now (Decision Log #266) — no desktop icon-navbar glyph yet.
+      // GrassrootsPage.tsx. Nav entry points: the mobile drawer
+      // (Decision Log #266) and the desktop icon navbar (Decision Log #272).
       //
       //   /grassroots                      browse teams (GET /teams?city=)
       //   /grassroots/:teamId              a team's public page + fixtures
