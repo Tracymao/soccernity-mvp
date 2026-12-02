@@ -26,6 +26,13 @@ vi.mock("../api/moderation", async () => {
   const actual = await vi.importActual<typeof import("../api/moderation")>("../api/moderation");
   return { ...actual, createReport: vi.fn() };
 });
+// The tabs' own states are covered by profile/ProfilePostsTab.test.tsx; here only the wiring.
+vi.mock("./profile/ProfilePostsTab", () => ({
+  default: (props: { kind: string; userId: string }) => (
+    <div data-testid="profile-posts-stub">{`${props.kind}:${props.userId}`}</div>
+  ),
+}));
+
 vi.mock("./community/PinnedEntry", () => ({
   default: (props: { userId: string }) => <div data-testid="pinned-entry-stub">{props.userId}</div>,
 }));
@@ -112,7 +119,9 @@ describe("a private profile, seen by a non-follower (PV1 / PV5)", () => {
     expect(screen.queryByText("Nigeria")).toBeNull();
     expect(screen.queryByText(/guardian contact/i)).toBeNull();
     expect(screen.queryByTestId("pinned-entry-stub")).toBeNull();
-    expect(screen.queryByText(/follower counts/i)).toBeNull();
+    // The tabs are not mounted, so the posts API is never called.
+    expect(screen.queryByTestId("profile-posts-stub")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Posts" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Saved" })).toBeNull();
   });
 

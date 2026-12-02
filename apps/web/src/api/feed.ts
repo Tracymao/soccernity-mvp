@@ -253,6 +253,31 @@ export async function getSavedPosts(accessToken: string, userId: string, cursor?
   return (await response.json()) as SavedPostPage;
 }
 
+// GET /users/:id/posts and /media -- one person's posts, newest first, for the profile tabs. Same page
+// and post shape as the feed. A private profile answers a non-follower with an empty page.
+async function getProfileList(
+  list: "posts" | "media",
+  accessToken: string,
+  userId: string,
+  cursor?: string,
+): Promise<FeedPage> {
+  const url = new URL(`${API_BASE_URL}/users/${encodeURIComponent(userId)}/${list}`);
+  if (cursor) url.searchParams.set("cursor", cursor);
+  const response = await authedFetch(url.pathname + url.search, accessToken);
+  if (!response.ok) {
+    throw new FeedApiError(`Couldn't load ${list} (${response.status}).`, { status: response.status });
+  }
+  return (await response.json()) as FeedPage;
+}
+
+export function getUserPosts(accessToken: string, userId: string, cursor?: string): Promise<FeedPage> {
+  return getProfileList("posts", accessToken, userId, cursor);
+}
+
+export function getUserMedia(accessToken: string, userId: string, cursor?: string): Promise<FeedPage> {
+  return getProfileList("media", accessToken, userId, cursor);
+}
+
 // POST /posts -- JwtAuthGuard + GuardianConsentGuard. A 403 here means the
 // caller is a restricted-pending minor.
 export async function createPost(accessToken: string, payload: CreatePostRequest): Promise<CreatedPost> {

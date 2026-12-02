@@ -420,6 +420,7 @@ Agent legend: DS = figma-design-system, SB = figma-screen-builder, BE = backend-
 | B-367 | CH-H32: Guardian contact on a minor's own profile; a way to reach team registration (Decision Log #668) | 0 | No frame counted here | The own profile did not show the guardian contact line, and nothing linked to `/grassroots/register` | Built (branch `ch-h32-own-guardian-contact-grassroots-entry`, apps/web only; see Section 242). Figma frames not updated |
 | B-370 | CH-H35: Grassroots team rosters, players on a team (Decision Log #672) | 0 | No Figma frame exists | A team had no players | Built (branch `ch-h35-grassroots-rosters`; API, schema, migration, web; see Section 246). Not checked in a browser or against a real database; new wording pending legal review |
 | B-371 | CH-H35 follow-up: Figma frames for the roster screens and the guardian team-approval page (Decision Log #672) | 0 | None exists | The roster UI and the guardian page were built with no design | Not built |
+| B-372 | CH-H33: profile Posts and Media tabs, own and other people's (founder, staging, 2026-12-02) | 0 | No frame counted here | Both tabs showed "not available yet"; no endpoint returned a person's own posts or media | Built (branch `ch-h33-profile-posts-media-tabs`, Decision Log #673): `GET /users/:id/posts` and `/media` on the feed's own visibility rules; web tabs on both profile pages. Open: the Media tab shows post cards, not a grid; not run against a real database or in a browser | #673 | none | none | BE+FE | W8 | N |
 
 ## 3. Waves
 
@@ -6712,3 +6713,9 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Open (founder): under-16s can join with guardian approval; a minor who organises a team can invite adults and manage its roster; the organiser can infer under-18 from "awaiting_confirmation"; roster rows are not in "Download my data".
 - Open: no Figma frames for the roster screens or the guardian page (B-371). New wording is in `docs/pending-copy-manifest.md`.
 - Not checked: no browser, build, e2e, full suite, app boot or migration against a real database.
+
+## 247. Updates 2026-12-02 (Profile Posts and Media tabs, CH-H33; no counter change)
+
+- Decision Log #673, branch `ch-h33-profile-posts-media-tabs`, row B-372. API and web; no schema change.
+- Decided: `GET /users/:id/posts` and `/users/:id/media` (signed in, no consent guard, feed cursor and page size, feed post shape). Same rules as the feed: block, moderator removal, unapproved or held media (author only), hidden final entry. A private profile lists nothing to a non-follower, Banter Room and contest posts included. Missing, non-active, restricted-pending minor and "they blocked you" give the public profile's 404. Media means at least one approved image or video upload, for the author too.
+- Left to veto: the community-feed placement hold (`communityFeedFrom`, unpublished Commentary competition entries) applies to the Community feed only, as before, so it does not apply to these lists.

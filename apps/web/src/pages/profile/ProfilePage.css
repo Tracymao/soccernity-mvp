@@ -297,3 +297,11 @@
   flex-direction: column;
   gap: 12px;
 }
+
+/* CH-H33: 44px touch targets for the post lists' retry and "Load more" on phones. */
+@media (max-width: 768px) {
+  .profile-post-tab .profile-load-more,
+  .profile-post-tab__error .profile-load-more {
+    min-height: 44px;
+  }
+}

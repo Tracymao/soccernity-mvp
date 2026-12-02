@@ -17,11 +17,8 @@
 // Followers/Following as genuinely paginated lists (GET
 // /users/:id/followers, GET /users/:id/following -- both real, merged
 // Section 4.2 endpoints), matching Section 5.5's lazy-load discipline
-// rather than an unbounded fetch. The Posts/Media tabs are shown (Figma
-// includes them) but render an honest "not available yet" state --
-// Section 4 has no `GET /users/:id/posts` endpoint (`GET /posts/feed` is
-// scoped to the caller's own posts + follows, not filterable by an
-// arbitrary :id), so there's no real data to show there.
+// rather than an unbounded fetch. The Posts and Media tabs list the person's own posts
+// (GET /users/:id/posts and /media, CH-H33; profile/ProfilePostsTab.tsx).
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { getUser, getFollowers, getFollowing, UsersApiError, type UserProfile, type FollowUserSummary } from "../api/users";
@@ -31,6 +28,7 @@ import { getStoredAccessToken, decodeAccessToken } from "../lib/session";
 import EditProfileModal from "./profile/EditProfileModal";
 import PinnedEntry from "./community/PinnedEntry";
 import SavedPostsTab from "./profile/SavedPostsTab";
+import ProfilePostsTab from "./profile/ProfilePostsTab";
 import PrivateProfileNote from "./profile/PrivateProfileNote";
 import "./profile/ProfilePage.css";
 import LoadingState from "../components/loading/LoadingState";
@@ -304,14 +302,15 @@ export default function ProfilePage() {
         {tab === "posts" && token && decoded && (
           <PinnedEntry accessToken={token} userId={decoded.sub} currentUserId={decoded.sub} />
         )}
-        {tab === "saved" && token && decoded ? (
-          <SavedPostsTab accessToken={token} userId={decoded.sub} />
-        ) : (
-          <div className="profile-empty-state">
-            {/* Section 4 has no GET /users/:id/posts -- see this file's
-                header comment. */}
-            Posts for this profile aren&rsquo;t available yet.
-          </div>
+        {tab === "saved" && token && decoded && <SavedPostsTab accessToken={token} userId={decoded.sub} />}
+        {tab !== "saved" && token && decoded && (
+          <ProfilePostsTab
+            key={tab}
+            kind={tab}
+            accessToken={token}
+            userId={decoded.sub}
+            currentUserId={decoded.sub}
+          />
         )}
       </div>
 

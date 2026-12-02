@@ -20,6 +20,13 @@ vi.mock("../api/messaging", async () => {
   const actual = await vi.importActual<typeof import("../api/messaging")>("../api/messaging");
   return { ...actual, startConversation: vi.fn() };
 });
+// The tabs' own states are covered by profile/ProfilePostsTab.test.tsx; here only the wiring.
+vi.mock("./profile/ProfilePostsTab", () => ({
+  default: (props: { kind: string; userId: string }) => (
+    <div data-testid="profile-posts-stub">{`${props.kind}:${props.userId}`}</div>
+  ),
+}));
+
 // The pinned contest entry is covered by community/PinnedEntry.test.tsx; here only the wiring.
 vi.mock("./community/PinnedEntry", () => ({
   default: (props: { userId: string; currentUserId: string }) => (
@@ -89,6 +96,24 @@ describe("OtherProfilePage", () => {
     await screen.findByRole("heading", { name: "tobi_9" });
     expect(screen.queryByRole("button", { name: "Saved" })).toBeNull();
     expect(screen.queryByText(/^Saved$/)).toBeNull();
+  });
+
+  it("offers Posts and Media tabs, no Saved tab and no placeholder", async () => {
+    vi.mocked(getPublicProfile).mockResolvedValue(profile());
+    renderAt();
+    expect((await screen.findByTestId("profile-posts-stub")).textContent).toBe("posts:u2");
+    fireEvent.click(screen.getByRole("button", { name: "Media" }));
+    expect(screen.getByTestId("profile-posts-stub").textContent).toBe("media:u2");
+    expect(screen.queryByRole("button", { name: "Saved" })).toBeNull();
+    expect(screen.queryByText(/available yet/i)).toBeNull();
+  });
+
+  it("draws no post tabs for someone the viewer blocked", async () => {
+    vi.mocked(getPublicProfile).mockResolvedValue(profile({ viewerHasBlocked: true }));
+    renderAt();
+    await screen.findByRole("button", { name: "Unblock tobi_9" });
+    expect(screen.queryByTestId("profile-posts-stub")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Posts" })).toBeNull();
   });
 
   it("shows the person's pinned contest entry (the server decides whether this viewer may see it)", async () => {
