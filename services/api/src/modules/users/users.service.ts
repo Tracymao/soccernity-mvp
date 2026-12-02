@@ -32,6 +32,7 @@ import { PUBLIC_NAME_SELECT, resolvePublicName, toPublicUser } from './public-na
 import { isPublicProfileKey } from './profile-image.util';
 import {
   effectiveProfilePublic,
+  publicProfileUnavailable,
   PROFILE_VISIBILITY_NOT_AVAILABLE_CODE,
 } from './profile-visibility.util';
 import { ProfileImageViewService } from './profile-image-view.service';
@@ -479,10 +480,7 @@ export class UsersService {
             select: { id: true },
           }),
     ]);
-    if (!user || user.accountStatus !== 'active') {
-      throw new NotFoundException('User not found');
-    }
-    if (user.isMinor && user.guardian?.consentStatus !== 'confirmed') {
+    if (!user || publicProfileUnavailable(user)) {
       throw new NotFoundException('User not found');
     }
     const relation = relationFromRows(blockRows, viewerId, userId);

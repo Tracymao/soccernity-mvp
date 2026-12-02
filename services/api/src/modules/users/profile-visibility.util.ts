@@ -60,4 +60,15 @@ export function effectiveProfilePublic(stored: boolean | null | undefined, isMin
   return isMinor ? true : stored !== false;
 }
 
+// "There is no public profile here": the plain 404 for a missing user, a non-active account, or a
+// restricted-pending minor. Shared by GET /users/:id/public-profile and the profile post lists, so
+// neither can reveal an account the other hides. (A block is checked separately by each caller.)
+export function publicProfileUnavailable(user: {
+  accountStatus: string;
+  isMinor: boolean;
+  guardian: { consentStatus: string } | null;
+}): boolean {
+  return user.accountStatus !== 'active' || (user.isMinor && user.guardian?.consentStatus !== 'confirmed');
+}
+
 export const PROFILE_VISIBILITY_NOT_AVAILABLE_CODE = 'profile_visibility_not_available';

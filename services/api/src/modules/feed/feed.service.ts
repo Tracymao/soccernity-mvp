@@ -11,8 +11,12 @@ import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../../storage/storage.service';
-import { hasBlockBetween, notBlockedWith } from '../block/block.util';
-import { postProfileVisibleTo } from '../users/profile-visibility.util';
+import { blockedPairWhere, hasBlockBetween, notBlockedWith, relationFromRows } from '../block/block.util';
+import {
+  postProfileVisibleTo,
+  profileVisibleTo,
+  publicProfileUnavailable,
+} from '../users/profile-visibility.util';
 import { COMPETITION_POST_RELEASED } from '../competition/competition-visibility.filters';
 import { POST_NOT_REMOVED } from '../moderation/content-removal.util';
 import { shouldCreateNotification } from '../notifications/notification-policy.util';
@@ -629,6 +633,66 @@ export class FeedService {
       : scopeFilter;
 
     return this.paginatePostsWithViewerState(where, limit, userId);
+  }
+
+  // GET /users/:id/posts and GET /users/:id/media (CH-H33): one person's posts, newest first, in the
+  // same page shape as GET /posts/feed. Every post-level rule (block, removed, held media, hidden final
+  // entry, private profile) is the shared pipeline's; only the scope is added here.
+  //
+  // `author: profileVisibleTo` is ANDed in ON TOP of visibleToViewer on purpose: that one lets Banter
+  // Room posts and contest/competition entries through for a private author (they are public where they
+  // were posted), but a private PROFILE lists nothing to a non-follower.
+  //
+  // getFeed's community-feed placement rule (inCommunityFeed) is not applied: like the single post, club,
+  // room and saved lists, this is not the Community feed.
+  async getUserPosts(
+    profileId: string,
+    viewerId: string,
+    query: FeedQueryDto,
+    options: { mediaOnly?: boolean } = {},
+  ): Promise<FeedPage> {
+    await this.assertProfileReadable(profileId, viewerId);
+    const limit = Math.min(query.limit ?? FEED_DEFAULT_PAGE_SIZE, FEED_MAX_PAGE_SIZE);
+
+    const scope: Prisma.PostWhereInput[] = [
+      { authorId: profileId },
+      ACTIVE_AUTHOR_POST_FILTER,
+      { author: { is: profileVisibleTo(viewerId) } },
+    ];
+    if (options.mediaOnly) {
+      // At least one APPROVED image or video, for the author too (a file still under review does not
+      // put a post on the Media tab).
+      scope.push({
+        media: { some: { status: 'approved', hiddenPendingReview: false, kind: { in: ['image', 'video'] } } },
+      });
+    }
+    if (query.cursor) scope.push(this.buildCursorFilter(query.cursor));
+
+    return this.paginatePostsWithViewerState({ AND: scope }, limit, viewerId);
+  }
+
+  // The same plain 404 GET /users/:id/public-profile gives. A viewer who did the blocking is not
+  // refused (they can still open the profile); the pipeline's block filter gives them an empty page.
+  private async assertProfileReadable(profileId: string, viewerId: string): Promise<void> {
+    const [user, blockRows] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: profileId },
+        select: { accountStatus: true, isMinor: true, guardian: { select: { consentStatus: true } } },
+      }),
+      profileId === viewerId
+        ? Promise.resolve([] as Array<{ blockerId: string; blockedId: string }>)
+        : this.prisma.block.findMany({
+            where: blockedPairWhere(viewerId, profileId),
+            select: { blockerId: true, blockedId: true },
+          }),
+    ]);
+    if (
+      !user ||
+      publicProfileUnavailable(user) ||
+      relationFromRows(blockRows, viewerId, profileId) === 'other_blocked_viewer'
+    ) {
+      throw new NotFoundException('User not found');
+    }
   }
 
   // Shared "fetch limit+1 posts newest-first, trim the lookahead row,
