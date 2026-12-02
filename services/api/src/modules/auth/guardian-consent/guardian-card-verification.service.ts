@@ -4,6 +4,7 @@ import { Guardian } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { CardVerificationGateway } from '../../../payments/card-verification.gateway';
 import { INCORRECT_DETAILS_OPEN_MESSAGE } from './incorrect-details.constants';
+import { isReinstatable } from './reinstatement.util';
 
 // sprint-1/coppa-card-verification.
 //
@@ -49,8 +50,12 @@ export class GuardianCardVerificationService {
 
   // Same generic rejection confirmConsent uses: unknown / rotated / expired
   // tokens are indistinguishable to the caller.
-  private async loadPendingGuardian(consentToken: string): Promise<Guardian> {
+  private async loadPendingGuardian(consentToken: string): Promise<Guardian & { reinstating?: boolean }> {
     const guardian = await this.prisma.guardian.findUnique({ where: { consentToken } });
+    if (!guardian) {
+      const reinstatement = await this.loadReinstatingGuardian(consentToken);
+      if (reinstatement) return reinstatement;
+    }
     if (!guardian || guardian.consentTokenExpiresAt.getTime() < Date.now()) {
       throw new BadRequestException('Invalid or expired consent token');
     }
@@ -58,6 +63,25 @@ export class GuardianCardVerificationService {
       throw new BadRequestException('This consent request is no longer awaiting verification.');
     }
     return guardian;
+  }
+
+  // CH-H34: the same card step for a live reinstatement link.
+  private async loadReinstatingGuardian(token: string): Promise<(Guardian & { reinstating: boolean }) | null> {
+    const found = token
+      ? await this.prisma.guardian.findUnique({
+          where: { reinstatementToken: token },
+          include: { minorUser: { select: { accountStatus: true, pendingDeletionAt: true, isMinor: true } } },
+        })
+      : null;
+    if (
+      !found?.reinstatementTokenExpiresAt ||
+      found.reinstatementToken !== token ||
+      found.reinstatementTokenExpiresAt.getTime() < Date.now() ||
+      !isReinstatable(found, found.minorUser)
+    ) {
+      return null;
+    }
+    return { ...found, reinstating: true };
   }
 
   async getRequirements(consentToken: string): Promise<CardVerificationRequirements> {
@@ -90,7 +114,11 @@ export class GuardianCardVerificationService {
       amountCents: this.amountCents(),
       currency: VERIFICATION_CURRENCY,
       receiptEmail: guardian.email,
-      idempotencyKey: `guardian-verification:${guardian.id}:${guardian.consentTokenExpiresAt.getTime()}`,
+      // CH-H34: a reinstatement is a new verification. Keyed on its own token, or Stripe would hand back the
+      // first consent's already-succeeded intent.
+      idempotencyKey: guardian.reinstating
+        ? `guardian-verification:${guardian.id}:reinstate:${guardian.reinstatementToken}`
+        : `guardian-verification:${guardian.id}:${guardian.consentTokenExpiresAt.getTime()}`,
       guardianId: guardian.id,
     });
     if (guardian.stripePaymentIntentId !== intent.id) {

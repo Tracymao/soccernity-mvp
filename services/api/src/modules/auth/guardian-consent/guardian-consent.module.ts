@@ -14,6 +14,8 @@ import { GuardianStaleDeclineSweepService } from './guardian-stale-decline-sweep
 import { GuardianConsentSummaryController } from './guardian-consent-summary.controller';
 import { GuardianConsentSummaryService } from './guardian-consent-summary.service';
 import { GuardianConsentService } from './guardian-consent.service';
+import { GuardianReinstatementController } from './guardian-reinstatement.controller';
+import { GuardianReinstatementService } from './guardian-reinstatement.service';
 import { GuardianEmailChangeLimiter } from './guardian-email-change.limiter';
 import { RedisModule } from '../../../redis/redis.module';
 
@@ -81,10 +83,12 @@ import { RedisModule } from '../../../redis/redis.module';
 //    with an explicit `now`, for tests.
 @Module({
   imports: [PrismaModule, ConfigModule, AuthFoundationModule, AuthModule, PaymentsModule, RedisModule, AccountEmailsModule],
-  controllers: [GuardianConsentController, GuardianConsentSummaryController],
+  controllers: [GuardianConsentController, GuardianConsentSummaryController, GuardianReinstatementController],
   providers: [
     GuardianConsentService,
     GuardianConsentSummaryService,
+    // CH-H34: reinstatement link request and check.
+    GuardianReinstatementService,
     GuardianEmailChangeLimiter,
     GuardianConsentExpirySweepService,
     // B-126: acts on declined-at-1-or-2 rows the minor never reopened.

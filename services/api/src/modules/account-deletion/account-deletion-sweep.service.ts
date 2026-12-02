@@ -190,13 +190,11 @@ export class AccountDeletionSweepService {
         // An admin hold (legal / bad faith) holds the account IN FULL: nothing is cleared. A report hold
         // minimises it instead of leaving it untouched.
         if (hold.kind === 'report') {
-          await this.minimiseHeldUser(user.id);
-          minimisedUserIds.push(user.id);
+          if (await this.minimiseHeldUser(user.id, cutoff)) minimisedUserIds.push(user.id);
         }
         continue;
       }
-      await this.anonymizeUser(user.id, user.isMinor, now);
-      anonymizedUserIds.push(user.id);
+      if (await this.anonymizeUser(user.id, user.isMinor, now, cutoff)) anonymizedUserIds.push(user.id);
     }
 
     return { anonymizedUserIds, heldUserIds, minimisedUserIds };
@@ -314,6 +312,17 @@ export class AccountDeletionSweepService {
     await tx.$executeRaw`DELETE FROM "_ClubMembership" WHERE "B" = ${userId}`;
   }
 
+  // CH-H34: a guardian may reinstate a refused account right up to the deadline, after this sweep has already
+  // listed it. A no-op write on the User row, filtered on "still due", locks the row for the rest of the
+  // transaction, so reinstatement and anonymisation cannot both happen.
+  private async claimDueAccount(tx: Prisma.TransactionClient, userId: string, dueBefore: Date): Promise<boolean> {
+    const claimed = await tx.user.updateMany({
+      where: { id: userId, accountStatus: 'pending_deletion', pendingDeletionAt: { lte: dueBefore } },
+      data: { accountStatus: 'pending_deletion' },
+    });
+    return claimed.count === 1;
+  }
+
   // B-044 (Decision Log #376): what a REPORT-held account gets at the end of its grace period instead of
   // being left untouched. One transaction, idempotent (re-running rewrites the same values and finds the
   // behavioural rows already gone). Clears NON-EVIDENCE data; keeps what the report may need.
@@ -326,10 +335,15 @@ export class AccountDeletionSweepService {
   //     PostMedia, GrassrootsTeam ownership, points and leaderboard rows, and every audit row.
   // accountStatus stays 'pending_deletion'. Public so the sweep and tests reach it; the scheduled sweep is
   // its only caller.
-  async minimiseHeldUser(userId: string): Promise<void> {
+  async minimiseHeldUser(userId: string, dueBefore?: Date): Promise<boolean> {
     const stored: { avatarKey: string | null; coverKey: string | null } = { avatarKey: null, coverKey: null };
     let dataExportKeys: string[] = [];
+    let skipped = false;
     await this.prisma.$transaction(async (tx) => {
+      if (dueBefore && !(await this.claimDueAccount(tx, userId, dueBefore))) {
+        skipped = true;
+        return;
+      }
       const before = await tx.user.findUnique({ where: { id: userId }, select: { avatarKey: true, coverKey: true } });
       await this.keysToRemove(tx, userId, before, stored, new Date());
 
@@ -371,6 +385,7 @@ export class AccountDeletionSweepService {
 
     await this.removeProfileImageObjects(userId, stored, 'Minimisation');
     await deleteStoredObjects(this.storage, this.logger, dataExportKeys, `Minimisation of ${userId}: data export`);
+    return !skipped;
   }
 
   // backend/b060-data-export (B-060; Decision Log #472 (g)): the person's 'Download my data' requests and their
@@ -435,11 +450,18 @@ export class AccountDeletionSweepService {
   // admin-triggered immediate delete; that caller owns its own
   // authorization/confirmation gate. Idempotent: re-running on an
   // already-anonymized row rewrites the same values.
-  async anonymizeUser(userId: string, isMinor: boolean, now: Date = new Date()): Promise<void> {
+  // `dueBefore` is passed by the scheduled sweep only: the account must STILL be due when the transaction runs.
+  // Returns false (nothing touched) if it is not.
+  async anonymizeUser(userId: string, isMinor: boolean, now: Date = new Date(), dueBefore?: Date): Promise<boolean> {
     const stored: { avatarKey: string | null; coverKey: string | null } = { avatarKey: null, coverKey: null };
     let postMediaKeys: string[] = [];
     let dataExportKeys: string[] = [];
+    let skipped = false;
     await this.prisma.$transaction(async (tx) => {
+      if (dueBefore && !(await this.claimDueAccount(tx, userId, dueBefore))) {
+        skipped = true;
+        return;
+      }
       // B-035: remember where the avatar object lives, so it can be removed from
       // storage once the row no longer points at it.
       // B-196: the cover photo object is removed the same way.
@@ -592,6 +614,7 @@ export class AccountDeletionSweepService {
     await deleteStoredObjects(this.storage, this.logger, postMediaKeys, `Anonymization of ${userId}: post media`);
     await this.removeProfileImageObjects(userId, stored, 'Anonymization');
     await deleteStoredObjects(this.storage, this.logger, dataExportKeys, `Anonymization of ${userId}: data export`);
+    return !skipped;
   }
 
   // (b) — purges ConsentAuditRecord rows past their OWN 6-month mark,

@@ -80,6 +80,12 @@ import {
 } from "../api/auth";
 import CardVerificationPanel, { type CardGate } from "./guardian-consent/CardVerificationPanel";
 import { consentThemeVars } from "./guardian-consent/consentThemeVars";
+import {
+  ReinstatedState,
+  ReinstateHint,
+  ReinstatementNotGivenState,
+  ReinstatementNotice,
+} from "./guardian-consent/reinstatementParts";
 import "./guardian-consent/GuardianConsent.css";
 
 const GENERIC_ERROR_MESSAGE =
@@ -192,7 +198,9 @@ function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] || "the account holder";
 }
 
-export default function GuardianConsentConfirmPage() {
+// CH-H34: `reinstatement` is set by /guardian-consent/reinstate. The consent screen, its checks and its calls are
+// the same ones; only the outcome screens differ, and the decline-cap sentence (not true there) is left out.
+export default function GuardianConsentConfirmPage({ reinstatement = false }: { reinstatement?: boolean }) {
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
 
@@ -286,6 +294,8 @@ export default function GuardianConsentConfirmPage() {
               This link is missing its approval token. Please use the exact link from the email you received.
             </p>
           </div>
+        ) : status === "confirmed" && reinstatement ? (
+          <ReinstatedState />
         ) : status === "confirmed" ? (
           <>
             <div className="consent-icon-circle consent-icon-circle--approved consent-icon-circle--large" aria-hidden="true">
@@ -348,6 +358,8 @@ export default function GuardianConsentConfirmPage() {
               </Link>
             </div>
           </>
+        ) : status === "declined" && reinstatement ? (
+          <ReinstatementNotGivenState />
         ) : status === "declined" ? (
           <div className="consent-card">
             <h1 className="consent-page__heading">Your decision has been recorded</h1>
@@ -355,6 +367,7 @@ export default function GuardianConsentConfirmPage() {
               <span>You have declined permission for this account, so it stays switched off.</span>{" "}
               {GUARDIAN_CAP_SENTENCE} You can close this page.
             </p>
+            <ReinstateHint after="decline" />
           </div>
         ) : (
           <div className="consent-card consent-card--main">
@@ -368,6 +381,8 @@ export default function GuardianConsentConfirmPage() {
                 Please read this before you decide. It explains what the account can do and what we collect.
               </p>
             </div>
+
+            {reinstatement && <ReinstatementNotice />}
 
             {summary && (
               <div className="consent-card consent-card--tint" data-testid="request-summary">
@@ -549,7 +564,7 @@ export default function GuardianConsentConfirmPage() {
                     </span>{" "}
                   </>
                 )}
-                <span>{GUARDIAN_CAP_SENTENCE}</span>{" "}
+                {!reinstatement && <span>{GUARDIAN_CAP_SENTENCE}</span>}{" "}
                 <span>
                   You can withdraw consent at any time on the{" "}
                   <Link to="/guardian-consent/withdraw">guardian withdrawal page</Link>.

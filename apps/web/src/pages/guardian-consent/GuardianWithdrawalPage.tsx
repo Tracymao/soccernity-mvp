@@ -33,6 +33,7 @@
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { Link, useSearchParams } from "react-router";
 import { AuthApiError, requestGuardianWithdrawal, withdrawGuardianConsent } from "../../api/auth";
+import { ReinstateHint } from "./reinstatementParts";
 import checkIcon from "../../assets/icons/withdrawal-check.svg";
 import "./GuardianWithdrawalPage.css";
 
@@ -253,6 +254,7 @@ export default function GuardianWithdrawalPage() {
               <p className="gw__card-text">The details they entered are deleted after 30 days.</p>
               <p className="gw__card-text">We have emailed the account holder to tell them.</p>
             </div>
+            <ReinstateHint after="withdrawal" />
             <div className="gw__actions">
               <Link to="/" className="gw__button gw__button--outline">
                 Done

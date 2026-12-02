@@ -177,7 +177,8 @@ describe('GuardianConsentService — decline', () => {
       'minor@example.com',
       'Minor Person',
       30,
-    );
+    false,
+  );
   });
 
   it('never sets consentTimestamp on a decline (it means "consent was given at")', async () => {

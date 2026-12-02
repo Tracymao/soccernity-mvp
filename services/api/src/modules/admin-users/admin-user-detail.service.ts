@@ -47,6 +47,7 @@ const USER_SUMMARY_SELECT = {
       relationship: true,
       consentStatus: true,
       consentDeclineSource: true,
+      reinstatedAt: true,
       consentTimestamp: true,
       consentTokenExpiresAt: true,
       incorrectDetailsReportedAt: true,
@@ -92,6 +93,8 @@ export interface AdminUserSummary {
     relationship: string;
     consentStatus: string;
     consentDeclineSource: string | null;
+    // CH-H34: when consent was last given again through a reinstatement link.
+    reinstatedAt: Date | null;
     consentTimestamp: Date | null;
     consentTokenExpiresAt: Date;
     incorrectDetailsReportedAt: Date | null;

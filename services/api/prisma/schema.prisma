@@ -534,6 +534,17 @@ model Guardian {
   // Prisma cannot model -- a String, not a Prisma enum, on purpose.
   consentDeclineSource String?
 
+  // CH-H34 (guardian reinstatement within the 30-day deletion window).
+  //   refusalDeletionAt  the User.pendingDeletionAt that a consent REFUSAL itself set, for an account that was
+  //                      'active' at that moment. Reinstatement requires an exact match with the User row, so an
+  //                      account put on the deletion path by anything else is never reinstated. NULL otherwise.
+  //   reinstatementToken / ...ExpiresAt  the single-use link emailed to the guardian. One live per guardian.
+  //   reinstatedAt       audit: when consent was last given again through that link (history, never cleared).
+  refusalDeletionAt           DateTime?
+  reinstatementToken          String?   @unique
+  reinstatementTokenExpiresAt DateTime?
+  reinstatedAt                DateTime?
+
   // B-102 / B-110 (Decision Log #389, #395 B2, #402, #403): how many times a
   // guardian has EXPLICITLY declined this minor's request. INTERNAL -- no API
   // exposes it (the decline page shows a static sentence, never "N of 3").
