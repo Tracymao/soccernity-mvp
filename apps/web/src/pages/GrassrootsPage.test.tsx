@@ -86,6 +86,47 @@ describe("GrassrootsPage", () => {
     expect(await screen.findByText("No teams registered yet")).not.toBeNull();
   });
 
+  function expectRegisterLinks(count: number) {
+    const links = screen.getAllByRole("link", { name: "Register your team" });
+    expect(links).toHaveLength(count);
+    for (const link of links) expect(link.getAttribute("href")).toBe("/grassroots/register");
+  }
+
+  it("offers 'Register your team' in the header while loading, with teams, and on a load error", async () => {
+    seedSession("test-token");
+    vi.mocked(listTeams).mockResolvedValueOnce({ items: [SURULERE], nextCursor: null });
+    renderPage();
+    expectRegisterLinks(1);
+    await screen.findByText("Surulere United");
+    expectRegisterLinks(1);
+
+    cleanup();
+    vi.mocked(listTeams).mockRejectedValueOnce(new GrassrootsApiError("Couldn't load teams (500)."));
+    renderPage();
+    await screen.findByRole("alert");
+    expectRegisterLinks(1);
+  });
+
+  it("repeats the register link inside the 'no teams registered yet' state", async () => {
+    seedSession("test-token");
+    vi.mocked(listTeams).mockResolvedValueOnce({ items: [], nextCursor: null });
+    renderPage();
+    await screen.findByText("No teams registered yet");
+    expectRegisterLinks(2);
+  });
+
+  it("repeats the register link inside the 'no teams in this city' state", async () => {
+    seedSession("test-token");
+    vi.mocked(listTeams)
+      .mockResolvedValueOnce({ items: [SURULERE], nextCursor: null })
+      .mockResolvedValueOnce({ items: [], nextCursor: null });
+    renderPage();
+    await screen.findByText("Surulere United");
+    fireEvent.change(screen.getByLabelText(/search teams by city/i), { target: { value: "Ibadan" } });
+    await screen.findByText("No teams in Ibadan yet");
+    expectRegisterLinks(2);
+  });
+
   it("re-queries the server (debounced) when a city is typed, and shows the city-specific empty state", async () => {
     seedSession("test-token");
     vi.mocked(listTeams)

@@ -866,6 +866,10 @@
 /* --- narrow screens ----------------------------------------- */
 
 @media (max-width: 560px) {
+  .grassroots-btn--inline {
+    min-height: 44px;
+  }
+
   .grassroots-team__identity {
     gap: 14px;
   }

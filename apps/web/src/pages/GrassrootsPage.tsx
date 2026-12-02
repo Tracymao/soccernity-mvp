@@ -38,6 +38,14 @@ function metaLine(team: GrassrootsTeam): string {
   return `${team.city}  •  ${leagueTypeLabel(team.leagueType)}`;
 }
 
+function RegisterTeamLink() {
+  return (
+    <Link to="/grassroots/register" className="grassroots-btn grassroots-btn--primary grassroots-btn--inline">
+      Register your team
+    </Link>
+  );
+}
+
 function TeamBadge({ verified }: { verified: boolean }) {
   return verified ? (
     <span className="grassroots-badge grassroots-badge--verified">
@@ -137,6 +145,9 @@ export default function GrassrootsPage() {
           Browse grassroots teams registered on Soccernity. Search by city to find teams near you, then open a
           team to see its fixtures and results.
         </p>
+        <div>
+          <RegisterTeamLink />
+        </div>
       </header>
 
       <div className="grassroots-search">
@@ -182,6 +193,7 @@ export default function GrassrootsPage() {
               </p>
             </>
           )}
+          <RegisterTeamLink />
         </div>
       )}
 

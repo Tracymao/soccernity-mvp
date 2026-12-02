@@ -295,8 +295,8 @@ const pageRoutes: RouteObject[] = [
       // Grassroots Record-Keeping (Build Plan Section 4.5). No site footer
       // — not in the Figma frames. Grassroots GET endpoints are
       // JwtAuthGuard-only, not public (Decision Log #269); see
-      // GrassrootsPage.tsx. Nav entry point: the mobile drawer only for
-      // now (Decision Log #266) — no desktop icon-navbar glyph yet.
+      // GrassrootsPage.tsx. Nav entry points: the mobile drawer
+      // (Decision Log #266) and the desktop icon navbar (Decision Log #272).
       //
       //   /grassroots                      browse teams (GET /teams?city=)
       //   /grassroots/:teamId              a team's public page + fixtures

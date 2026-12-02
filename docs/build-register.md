@@ -6675,3 +6675,12 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - One source: `apps/web/src/styles/authForm.css`. Pages: Login, Forgot, Reset, Age Gate, Guardian Details, Register, Create Profile (with the username review card and flagged fields), Inactive Account, Continue. The Settings deactivate and delete pages keep their old look.
 - Open (founder): contrast failures kept as specified and not replaced: green link text and focus rings on white 2.38:1; input and outline-button border 1.32:1. The Age Gate, Guardian Details and "Activate account" primary buttons are now navy (were green). No error tint token exists, so error banners have a surface fill.
 - Not checked: no browser, phone, Playwright, screenshots, build or full suite.
+
+## 242. Updates 2026-12-02 (CH-H32: guardian contact on a minor's own profile; register-a-team link, code; no counter change)
+
+- Decision Log #668 (B-367), branch `ch-h32-own-guardian-contact-grassroots-entry`. apps/web only: no API, schema or migration change.
+- Own profile: a current minor now sees the same "Guardian contact:" line others see (founder, staging, 2026-12-02). The API already sent `guardianContact`; the web type and `ProfilePage.tsx` lacked it.
+- Grassroots: "Register your team" link to `/grassroots/register` in the browse header and inside both empty states, for every signed-in visitor. The logged-out view is unchanged. No players or rosters.
+- The desktop icon navbar already has a Grassroots entry (Decision Log #272); the stale comment in `app/router.tsx` is corrected.
+- Open: the Figma Own Profile and Grassroots browse frames do not yet show these two additions.
+- Not checked: no browser, phone, build, e2e or full suite.
