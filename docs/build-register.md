@@ -6660,3 +6660,10 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Baseline: top-level 2,347, hash of the first 2,027 ids 1857274486, both unchanged.
 - Open: a hidden "ARCHIVED Filter TIME PERIOD" layer remains inside the 15 mobile Competition frames (not deleted, by rule).
 - Not checked: no built app, browser or test run; pixel geometry not measured.
+
+## 240. Updates 2026-12-02 (Figma: Competition web fixes, R122d; no counter change)
+
+- Branch `figma/competition-sync-fixes`. Figma and docs only. 20 frames added for ten missing states in `Competition (web)`; padlock, mute speaker and sensitive-media eye redrawn from the code paths; video progress strip and length chip added. Navbar unchanged (avatar variant is the file convention). Report: `docs/r122d-report.md`.
+- Baseline: top-level 2,347, hash of the first 2,027 ids 1857274486, both unchanged.
+- Open: two 11 px values in `SensitiveMedia.css` are off the type scale (code decision); mobile cover width and the mobile Confirm button differ from the CSS.
+- Not checked: no built app, browser or test run.
