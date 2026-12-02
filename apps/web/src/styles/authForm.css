@@ -1,0 +1,424 @@
+/* The one source for the sign-in and setup form controls (auth round A, Decision Log #667).
+ *
+ * Read by the three auth style systems: LoginPage.css, components/auth/Auth.css and
+ * pages/signup/SignupSplitScreen.css (plus the Inactive Account interstitial, the username
+ * review card and the Continue page). Control looks live HERE; those files keep layout only.
+ * Colour comes from the --sn-* tokens (or a mix of them), never a hex value.
+ *
+ * Shared rules are one class strong. A local override must be more specific, because the
+ * order the stylesheets load in is not guaranteed.
+ *
+ * Settings pages also use .acct-* classes, so those selectors are scoped to .acct-interstitial.
+ */
+:root {
+  --auth-input-height: 48px;
+  --auth-button-height: 48px;
+  --auth-input-padding-x: 16px;
+  --auth-radius: var(--sn-radius-md);
+  --auth-panel-width: 440px;
+  --auth-side-padding: 24px;
+  --auth-side-padding-mobile: 16px;
+  --auth-title-size: var(--sn-text-headline-size);
+  --auth-title-size-mobile: 26px;
+  --auth-field-gap: 20px;
+  --auth-label-gap: 8px;
+  --auth-target-size: 44px;
+  --auth-checkbox-size: 20px;
+  /* No --sn-text-on-navy in apps/web yet; the surface token is white in the light theme. */
+  --auth-on-navy: var(--sn-text-on-navy, var(--sn-background-surface));
+  --auth-border: 1px solid var(--sn-icon-inactive);
+  --auth-border-hover: color-mix(in srgb, var(--sn-brand-navy) 30%, transparent);
+  --auth-error-colour: var(--sn-semantic-alert);
+  --auth-navy-hover: color-mix(in srgb, var(--sn-brand-navy) 88%, black);
+  --auth-focus-ring: 0 0 0 3px var(--sn-green-tint-12);
+  --auth-focus-outline: 2px solid var(--sn-brand-green);
+  --auth-button-shadow: var(--sn-elevation-1);
+  --auth-motion: 150ms;
+  --auth-enter-motion: 240ms;
+}
+
+/* --- headings --- */
+.sn-auth__title,
+.sn-login__title,
+.signup-split__heading,
+.acct-interstitial .acct-heading {
+  margin: 0 0 12px;
+  font: 600 var(--auth-title-size) / 1.25 var(--sn-font-display);
+  color: var(--sn-text-primary);
+}
+
+.sn-auth__subtitle,
+.sn-login__subtitle,
+.signup-split__subheading,
+.acct-interstitial .acct-lead {
+  margin: 0 0 32px;
+  font: 400 16px / 24px var(--sn-font-ui);
+  color: var(--sn-text-secondary);
+}
+
+/* --- form rhythm --- */
+.sn-auth-form,
+.sn-login__form,
+.signup-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--auth-field-gap);
+}
+
+.sn-auth-field,
+.sn-login__group,
+.signup-form__group,
+.acct-interstitial .acct-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--auth-label-gap);
+}
+
+.sn-auth-field__label,
+.sn-login__label,
+.signup-form__label,
+.username-review__label,
+.acct-interstitial .acct-label {
+  margin: 0;
+  font: 600 14px / 20px var(--sn-font-ui);
+  color: var(--sn-text-primary);
+}
+
+/* --- inputs --- */
+.sn-auth-field__input,
+.sn-login__input,
+.signup-form__input,
+.signup-form__select,
+.username-review__textarea,
+.acct-interstitial .acct-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--auth-input-height);
+  padding: 0 var(--auth-input-padding-x);
+  border: var(--auth-border);
+  border-radius: var(--auth-radius);
+  background-color: var(--sn-background-surface);
+  color: var(--sn-text-primary);
+  font: 400 16px var(--sn-font-ui);
+  transition:
+    border-color var(--auth-motion),
+    background-color var(--auth-motion),
+    box-shadow var(--auth-motion);
+}
+
+.sn-auth-field__input::placeholder,
+.sn-login__input::placeholder,
+.signup-form__input::placeholder,
+.username-review__textarea::placeholder,
+.acct-interstitial .acct-input::placeholder {
+  color: var(--sn-text-secondary);
+}
+
+.sn-auth-field__input:hover:not(:disabled),
+.sn-login__input:hover:not(:disabled),
+.signup-form__input:hover:not(:disabled),
+.signup-form__select:hover:not(:disabled),
+.username-review__textarea:hover:not(:disabled),
+.acct-interstitial .acct-input:hover:not(:disabled) {
+  border-color: var(--auth-border-hover);
+}
+
+/* The outline is transparent, not removed: forced-colours mode still draws it. */
+.sn-auth-field__input:focus-visible,
+.sn-login__input:focus-visible,
+.signup-form__input:focus-visible,
+.signup-form__select:focus-visible,
+.username-review__textarea:focus-visible,
+.acct-interstitial .acct-input:focus-visible {
+  outline: 2px solid transparent;
+  border-color: var(--sn-brand-green);
+  box-shadow: var(--auth-focus-ring);
+}
+
+.sn-auth-field__input[aria-invalid="true"],
+.sn-login__input[aria-invalid="true"],
+.signup-form__input[aria-invalid="true"],
+.acct-interstitial .acct-input[aria-invalid="true"] {
+  border-color: var(--auth-error-colour);
+}
+
+.sn-auth-field__input:disabled,
+.sn-login__input:disabled,
+.signup-form__input:disabled,
+.signup-form__select:disabled,
+.username-review__textarea:disabled,
+.acct-interstitial .acct-input:disabled {
+  opacity: 0.6;
+}
+
+.signup-form__input[readonly] {
+  cursor: default;
+}
+
+/* Error text under a field. The alert colour is an accent only, never text (Decision Log #408). */
+.sn-auth-field__error {
+  margin: 0;
+  padding-left: 8px;
+  border-left: 3px solid var(--auth-error-colour);
+  font: 600 14px / 20px var(--sn-font-ui);
+  color: var(--sn-text-primary);
+}
+
+/* --- error banner. There is no error tint token, so the fill is the surface. --- */
+.sn-login__error,
+.sn-auth-status--error,
+.signup-form-error,
+.auth-error-banner,
+.acct-interstitial .acct-error {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--auth-error-colour);
+  border-radius: var(--auth-radius);
+  background-color: var(--sn-background-surface);
+  color: var(--sn-text-primary);
+  font: 400 14px / 20px var(--sn-font-ui);
+  text-align: left;
+}
+
+/* --- buttons --- */
+.sn-auth-button,
+.sn-login__submit,
+.signup-button,
+.username-review__button,
+.create-profile .profile-image__button,
+.acct-interstitial .acct-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--auth-button-height);
+  padding: 0 24px;
+  border: 1px solid transparent;
+  border-radius: var(--auth-radius);
+  font: 600 16px var(--sn-font-ui);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--auth-motion),
+    border-color var(--auth-motion),
+    box-shadow var(--auth-motion);
+}
+
+.sn-auth-button,
+.sn-login__submit,
+.signup-button {
+  width: 100%;
+}
+
+/* primary */
+.sn-auth-button,
+.sn-login__submit,
+.signup-button,
+.username-review__button--primary,
+.create-profile .profile-image__button--primary,
+.acct-interstitial .acct-btn--primary,
+.acct-interstitial .acct-btn--go {
+  border-color: transparent;
+  background-color: var(--sn-brand-navy);
+  color: var(--auth-on-navy);
+  box-shadow: var(--auth-button-shadow);
+}
+
+.sn-auth-button:hover:not(:disabled),
+.sn-login__submit:hover:not(:disabled),
+.signup-button:hover:not(:disabled),
+.username-review__button--primary:hover:not(:disabled),
+.create-profile .profile-image__button--primary:hover:not(:disabled),
+.acct-interstitial .acct-btn--primary:hover:not(:disabled),
+.acct-interstitial .acct-btn--go:hover:not(:disabled) {
+  background-color: var(--auth-navy-hover);
+}
+
+/* secondary (outline) */
+.username-review__button--outline,
+.create-profile .profile-image__button:not(.profile-image__button--primary),
+.acct-interstitial .acct-btn--ghost {
+  border-color: var(--sn-icon-inactive);
+  background-color: transparent;
+  color: var(--sn-text-primary);
+}
+
+/* quiet (text) */
+.username-review__button--quiet {
+  background-color: transparent;
+  color: var(--sn-text-primary);
+}
+
+.username-review__button--outline:hover:not(:disabled),
+.username-review__button--quiet:hover:not(:disabled),
+.create-profile .profile-image__button:not(.profile-image__button--primary):hover:not(:disabled),
+.acct-interstitial .acct-btn--ghost:hover:not(:disabled) {
+  background-color: var(--sn-green-tint-12);
+}
+
+.sn-auth-button:active:not(:disabled),
+.sn-login__submit:active:not(:disabled),
+.signup-button:active:not(:disabled),
+.username-review__button:active:not(:disabled),
+.create-profile .profile-image__button:active:not(:disabled),
+.acct-interstitial .acct-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.sn-auth-button:focus-visible,
+.sn-login__submit:focus-visible,
+.signup-button:focus-visible,
+.username-review__button:focus-visible,
+.create-profile .profile-image__button:focus-visible,
+.acct-interstitial .acct-btn:focus-visible {
+  outline: var(--auth-focus-outline);
+  outline-offset: 2px;
+}
+
+.sn-auth-button:disabled,
+.sn-login__submit:disabled,
+.signup-button:disabled,
+.username-review__button:disabled,
+.create-profile .profile-image__button:disabled,
+.acct-interstitial .acct-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* --- links --- */
+.sn-login__link,
+.sn-login__footer a,
+.sn-auth-footer a,
+.sn-auth-status a,
+.signup-split__footer a,
+.signup-split__back,
+.signup-form__accent-text {
+  color: var(--sn-brand-green);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sn-login__link:hover,
+.sn-login__footer a:hover,
+.sn-auth-footer a:hover,
+.sn-auth-status a:hover,
+.signup-split__footer a:hover,
+.signup-split__back:hover,
+.signup-form__accent-text:hover,
+.sn-login__link:focus-visible,
+.sn-login__footer a:focus-visible,
+.sn-auth-footer a:focus-visible,
+.sn-auth-status a:focus-visible,
+.signup-split__footer a:focus-visible,
+.signup-split__back:focus-visible,
+.signup-form__accent-text:focus-visible {
+  text-decoration: underline;
+}
+
+.sn-login__link:focus-visible,
+.sn-login__footer a:focus-visible,
+.sn-auth-footer a:focus-visible,
+.sn-auth-status a:focus-visible,
+.signup-split__footer a:focus-visible,
+.signup-split__back:focus-visible,
+.signup-form__accent-text:focus-visible,
+.sn-login__remember input:focus-visible {
+  outline: var(--auth-focus-outline);
+  outline-offset: 2px;
+}
+
+.sn-login__footer,
+.sn-auth-footer,
+.signup-split__footer {
+  font: 600 16px / 24px var(--sn-font-ui);
+  color: var(--sn-text-secondary);
+}
+
+/* --- checkbox --- */
+.sn-login__remember {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--auth-target-size);
+  font: 600 14px / 20px var(--sn-font-ui);
+  color: var(--sn-text-primary);
+  cursor: pointer;
+}
+
+.sn-login__remember input {
+  width: var(--auth-checkbox-size);
+  height: var(--auth-checkbox-size);
+  margin: 0;
+  accent-color: var(--sn-brand-green);
+}
+
+/* --- panel entrance --- */
+.sn-auth__panel-inner,
+.sn-login__panel,
+.signup-split__panel,
+.acct-interstitial__inner {
+  animation: auth-panel-enter var(--auth-enter-motion) var(--sn-ease-out) backwards;
+}
+
+@keyframes auth-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* --- mobile tap targets. Inline padding grows the hit area without moving the text. --- */
+@media (max-width: 899px) {
+  .sn-login__footer a,
+  .sn-auth-footer a,
+  .sn-auth-status a,
+  .signup-split__footer a,
+  .signup-form__accent-text {
+    padding-block: 13px;
+  }
+
+  .sn-login__link,
+  .signup-split__back {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--auth-target-size);
+  }
+
+  /* Keeps the label row's height as it was. */
+  .sn-login__link {
+    margin-block: -12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sn-auth__panel-inner,
+  .sn-login__panel,
+  .signup-split__panel,
+  .acct-interstitial__inner {
+    animation: none;
+  }
+
+  .sn-auth-field__input,
+  .sn-login__input,
+  .signup-form__input,
+  .signup-form__select,
+  .username-review__textarea,
+  .acct-interstitial .acct-input,
+  .sn-auth-button,
+  .sn-login__submit,
+  .signup-button,
+  .username-review__button,
+  .create-profile .profile-image__button,
+  .acct-interstitial .acct-btn {
+    transition: none;
+  }
+
+  .sn-auth-button:active:not(:disabled),
+  .sn-login__submit:active:not(:disabled),
+  .signup-button:active:not(:disabled),
+  .username-review__button:active:not(:disabled),
+  .create-profile .profile-image__button:active:not(:disabled),
+  .acct-interstitial .acct-btn:active:not(:disabled) {
+    transform: none;
+  }
+}

@@ -55,7 +55,7 @@
 
 .acct-interstitial__inner {
   width: 100%;
-  max-width: 460px;
+  max-width: var(--auth-panel-width);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -69,10 +69,6 @@
   font: 700 26px/1.3 "Montserrat", "Inter", sans-serif;
   color: var(--sn-text-primary);
   margin: 0;
-}
-
-.acct-interstitial .acct-heading {
-  font-size: 30px;
 }
 
 .acct-lead {
@@ -106,10 +102,6 @@
   flex-direction: column;
   gap: 6px;
   width: 100%;
-}
-
-.acct-interstitial .acct-field {
-  align-items: center;
 }
 
 .acct-label {
@@ -169,7 +161,7 @@
    established Settings-mobile decision, Decision Log #220). */
 .acct-btn--primary {
   background: var(--sn-brand-navy);
-  color: #fff; /* no --sn-text-on-navy token -- disclosed exception, same as PrivacySettingsPage.css */
+  color: var(--sn-text-on-navy, var(--sn-background-surface));
 }
 
 /* green -- the "go" / reactivate action (non-destructive). */
@@ -207,13 +199,37 @@
   margin: 0;
 }
 
+/* The Inactive Account interstitial takes its control styling from
+ * src/styles/authForm.css; the Settings flows keep the rules above. */
+.acct-interstitial .acct-field .acct-actions {
+  margin-top: 12px;
+}
+
+.acct-interstitial .acct-interstitial__inner > .acct-heading,
+.acct-interstitial .acct-interstitial__inner > .acct-lead {
+  margin: 0;
+}
+
 @media (max-width: 560px) {
+  .acct-interstitial {
+    padding: 32px var(--auth-side-padding-mobile);
+  }
+
+  .acct-interstitial .acct-actions {
+    flex-direction: column;
+  }
+
+  .acct-interstitial .acct-btn {
+    flex: none;
+    width: 100%;
+  }
+
   .acct-heading {
     font-size: 22px;
   }
 
-  .acct-interstitial .acct-heading {
-    font-size: 24px;
+  div.acct-interstitial .acct-heading {
+    font-size: var(--auth-title-size-mobile);
   }
 
   .acct-actions {

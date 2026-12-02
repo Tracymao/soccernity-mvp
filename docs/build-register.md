@@ -6667,3 +6667,11 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Baseline: top-level 2,347, hash of the first 2,027 ids 1857274486, both unchanged.
 - Open: two 11 px values in `SensitiveMedia.css` are off the type scale (code decision); mobile cover width and the mobile Confirm button differ from the CSS.
 - Not checked: no built app, browser or test run.
+
+## 241. Updates 2026-12-02 (Sign-in and setup flows, round A: auth form primitives, code; no counter change)
+
+- Decision Log #667, branch `sprint-6/auth-round-a`. apps/web styling only: no schema, API, route, copy, validation or behaviour change. Report: `docs/web-auth-round-a-report.md`.
+- Founder decisions 2026-12-02: 48px inputs (desktop and mobile); one input style (white, 1px token border); the navy button darkens on hover (never green), with a focus ring and a press state; rounds A to D stay in order, and round A takes every page that shares `LoginPage.css`, `Auth.css` and `SignupSplitScreen.css`. Round B is the guardian-consent pages only. The 11px "[COPY PENDING LEGAL REVIEW]" tags go to 12px in Figma (Figma session; wording unchanged).
+- One source: `apps/web/src/styles/authForm.css`. Pages: Login, Forgot, Reset, Age Gate, Guardian Details, Register, Create Profile (with the username review card and flagged fields), Inactive Account, Continue. The Settings deactivate and delete pages keep their old look.
+- Open (founder): contrast failures kept as specified and not replaced: green link text and focus rings on white 2.38:1; input and outline-button border 1.32:1. The Age Gate, Guardian Details and "Activate account" primary buttons are now navy (were green). No error tint token exists, so error banners have a surface fill.
+- Not checked: no browser, phone, Playwright, screenshots, build or full suite.
