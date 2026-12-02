@@ -205,6 +205,31 @@ describe("ProfilePage", () => {
     expect(link.getAttribute("href")).toBe("/guardian-consent");
   });
 
+  it("shows the guardian contact line, with a mail link, on a minor's own profile", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getUser).mockResolvedValueOnce({
+      ...BASE_PROFILE,
+      isMinor: true,
+      guardianContact: { label: "Guardian contact", email: "guardian@example.com" },
+    });
+
+    renderProfilePage();
+
+    const link = await screen.findByRole("link", { name: "guardian@example.com" });
+    expect(link.getAttribute("href")).toBe("mailto:guardian@example.com");
+    expect(link.closest("p")?.textContent).toBe("Guardian contact: guardian@example.com");
+  });
+
+  it("shows no guardian contact line on an adult's own profile", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getUser).mockResolvedValueOnce({ ...BASE_PROFILE, guardianContact: null });
+
+    renderProfilePage();
+
+    await screen.findByText("Adeniyi Christiana");
+    expect(screen.queryByText(/guardian contact/i)).toBeNull();
+  });
+
   it("loads followers via GET /users/:id/followers when the Followers stat is clicked, and supports Load more", async () => {
     seedSession(fakeAccessToken("user-1"));
     vi.mocked(getUser).mockResolvedValueOnce(BASE_PROFILE);

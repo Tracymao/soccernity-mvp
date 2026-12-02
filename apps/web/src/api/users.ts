@@ -20,6 +20,9 @@ export interface UserProfile {
   username: string | null;
   // What OTHER users see for this account: username, else displayName.
   publicName: string;
+  // The guardian's email, the line of contact for a current minor under 18; null otherwise. The API
+  // always sends it; optional here so unrelated profile fixtures need not carry it.
+  guardianContact?: { label: "Guardian contact"; email: string } | null;
   dateOfBirth: string;
   isMinor: boolean;
   role: "fan" | "player" | "admin" | string;
