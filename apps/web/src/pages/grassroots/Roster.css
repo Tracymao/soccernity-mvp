@@ -1,0 +1,178 @@
+/* CH-H35 grassroots rosters: the Players section, "My teams and invitations" and the guardian's membership page.
+ * No Figma frame exists yet (follow-up). Mobile first; tokens only; the section head and title come from
+ * GrassrootsPage.css. */
+
+.roster-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.roster-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 0;
+  border-top: 1px solid var(--sn-icon-inactive);
+}
+
+.roster-row:first-child {
+  border-top: none;
+}
+
+.roster-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.roster-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.roster-person__avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 16px "Inter", sans-serif;
+  color: var(--sn-brand-navy);
+  background: var(--sn-green-tint-12);
+}
+
+.roster-person__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.roster-person__name {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font: 600 15px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.roster-person__note {
+  font: 400 13px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+}
+
+.roster-panel,
+.roster-invite {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.roster-panel__text {
+  margin: 0;
+  font: 400 14px/1.5 "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+}
+
+.roster-panel__text--error {
+  color: var(--sn-text-primary);
+  font-weight: 600;
+}
+
+.roster-subtitle {
+  margin: 12px 0 0;
+  font: 700 16px/1.3 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.roster-invite__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.roster-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.roster-field__label {
+  font: 600 13px/1.3 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.roster-field__control {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 8px;
+  background: var(--sn-background-surface);
+  font: 400 16px "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.roster-button {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 8px;
+  background: var(--sn-background-surface);
+  font: 600 14px "Inter", sans-serif;
+  color: var(--sn-text-primary);
+  cursor: pointer;
+  transition: opacity var(--sn-duration-slow) var(--sn-ease-standard);
+}
+
+.roster-button--primary {
+  border-color: var(--sn-brand-green);
+  background: var(--sn-brand-green);
+  color: var(--sn-text-on-green);
+}
+
+.roster-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roster-button {
+    transition: none;
+  }
+}
+
+/* The guardian consent page styles read --consent-* variables; give them here from the app tokens. */
+.roster-guardian {
+  --consent-bg: var(--sn-background-page);
+  --consent-surface: var(--sn-background-surface);
+  --consent-text-primary: var(--sn-text-primary);
+  --consent-text-secondary: var(--sn-text-secondary);
+  --consent-brand-green: var(--sn-brand-green);
+  --consent-brand-navy: var(--sn-brand-navy);
+  --consent-text-on-green: var(--sn-text-on-green);
+  --consent-green-tint: var(--sn-green-tint-12);
+  --consent-green-tint-28: var(--sn-green-tint-12);
+  --consent-icon-inactive: var(--sn-icon-inactive);
+}
+
+.roster-guardian .consent-button {
+  min-height: 44px;
+}

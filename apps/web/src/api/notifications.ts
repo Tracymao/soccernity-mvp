@@ -94,6 +94,8 @@ export function isContestEventType(type: string): type is ContestEventType {
 
 export type NotificationData =
   | { actor: NotificationActor }
+  // CH-H35 roster rows (roster_*): the team they are about.
+  | { team: { id: string; name: string } }
   // R117. The server also sends `message` and `link`; this app words the row and builds the link itself.
   | { competition: { id: string; name: string } }
   | { match: NotificationMatch }

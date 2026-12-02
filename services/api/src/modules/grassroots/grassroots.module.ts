@@ -5,12 +5,20 @@ import { AuthFoundationModule } from '../auth/auth-foundation.module';
 import { GrassrootsFixturesController } from './grassroots-fixtures.controller';
 import { GrassrootsTeamsController } from './grassroots-teams.controller';
 import { GrassrootsService } from './grassroots.service';
+import { ConfigModule } from '@nestjs/config';
+import { RedisModule } from '../../redis/redis.module';
+import { RegistrationEmailService } from '../auth/registration/email/registration-email.service';
+import { AuthRateLimitModule } from '../auth/rate-limit/rate-limit.module';
+import { RosterInviteLimiter } from './roster-invite.limiter';
+import { GuardianRosterController, MyTeamsController, RosterController } from './roster.controller';
+import { RosterService } from './roster.service';
 
 // Sprint 5 — Section 4.5 (Grassroots Records Service). All 7 Section 4.5
 // endpoints plus PATCH /fixtures/:id/status (Decision Log #254). Imports
 // AuthFoundationModule so JwtAuthGuard and GuardianConsentGuard resolve
 // via DI — same pattern FeedModule / ClubsModule / UsersModule use.
 //
+// CH-H35 added rosters (roster.*.ts, GrassrootsTeamMember). The note below is about the original routes only.
 // Zero schema.prisma diff: the GrassrootsTeam / Fixture / Result models
 // (Section 3) already carry everything this module needs. The permission
 // model is enforced by joining through teamA/teamB.createdById; the status
@@ -21,8 +29,14 @@ import { GrassrootsService } from './grassroots.service';
 @Module({
   // AdminAuthFoundationModule supplies AdminJwtAuthGuard/AdminRolesGuard for
   // the admin-only DELETE /teams/:id (Decision Log #343).
-  imports: [PrismaModule, AuthFoundationModule, AdminAuthFoundationModule],
-  controllers: [GrassrootsTeamsController, GrassrootsFixturesController],
-  providers: [GrassrootsService],
+  imports: [PrismaModule, ConfigModule, RedisModule, AuthRateLimitModule, AuthFoundationModule, AdminAuthFoundationModule],
+  controllers: [
+    GrassrootsTeamsController,
+    GrassrootsFixturesController,
+    RosterController,
+    MyTeamsController,
+    GuardianRosterController,
+  ],
+  providers: [GrassrootsService, RosterService, RosterInviteLimiter, RegistrationEmailService],
 })
 export class GrassrootsModule {}

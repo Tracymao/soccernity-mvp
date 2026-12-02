@@ -56,7 +56,21 @@ export async function notificationBlockHiddenFilter(
     // `NOT (type IN (...) AND actorId IN (...))` is NULL, not true, for a row whose actorId
     // is NULL -- which would silently hide every pre-column like/comment row. Requiring a
     // non-null actor makes the clause plainly false for those rows, so they stay visible.
-    { type: { in: ['like', 'comment'] }, actorId: { not: null, in: otherIds } },
+    {
+      // CH-H35 roster notices carry actorId too (payloadRefId is the team).
+      type: {
+        in: [
+          'like',
+          'comment',
+          'roster_invited',
+          'roster_request_received',
+          'roster_request_approved',
+          'roster_request_declined',
+          'roster_removed',
+        ],
+      },
+      actorId: { not: null, in: otherIds },
+    },
   ];
   if (conversations.length > 0) {
     hidden.push({ type: 'message', payloadRefId: { in: conversations.map((c) => c.id) } });

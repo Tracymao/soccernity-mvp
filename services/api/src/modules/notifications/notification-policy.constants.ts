@@ -2,7 +2,15 @@
 
 // The only notification types a preference can ever suppress: the ones that have an ACTOR (a person who did
 // something). Messages, fixtures, results, Contest, moderation, age and every other type are never affected.
-export const SUPPRESSIBLE_NOTIFICATION_TYPES = ['like', 'comment', 'follow'] as const;
+// CH-H35 adds the two UNSOLICITED roster types (an invitation, a request to join). The outcome types
+// (roster_request_approved / _declined, roster_removed) are about the person's own place and are always delivered.
+export const SUPPRESSIBLE_NOTIFICATION_TYPES = [
+  'like',
+  'comment',
+  'follow',
+  'roster_invited',
+  'roster_request_received',
+] as const;
 export type SuppressibleNotificationType = (typeof SUPPRESSIBLE_NOTIFICATION_TYPES)[number];
 
 export function isSuppressibleNotificationType(type: string): type is SuppressibleNotificationType {

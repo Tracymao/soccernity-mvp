@@ -9,6 +9,7 @@ import { MemoryRouter } from "react-router";
 import GrassrootsPage from "./GrassrootsPage";
 import { GrassrootsApiError, type GrassrootsTeam } from "../api/grassroots";
 
+vi.mock("./grassroots/MyTeamsSection", () => ({ default: () => null }));
 vi.mock("../api/grassroots", async () => {
   const actual = await vi.importActual<typeof import("../api/grassroots")>("../api/grassroots");
   return { ...actual, listTeams: vi.fn() };

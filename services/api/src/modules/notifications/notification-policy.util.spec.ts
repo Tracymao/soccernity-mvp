@@ -67,8 +67,8 @@ const run = (w: World, type = 'like') =>
   shouldCreateNotification(build(w) as unknown as NotificationPolicyDb, RECIPIENT, ACTOR, type, NOW);
 
 describe('shouldCreateNotification', () => {
-  it('only like, comment and follow are suppressible', () => {
-    expect([...SUPPRESSIBLE_NOTIFICATION_TYPES]).toEqual(['like', 'comment', 'follow']);
+  it('only like, comment, follow and the two unsolicited roster notices are suppressible', () => {
+    expect([...SUPPRESSIBLE_NOTIFICATION_TYPES]).toEqual(['like', 'comment', 'follow', 'roster_invited', 'roster_request_received']);
   });
 
   it('uses 30 days for both windows, as separate constants', () => {

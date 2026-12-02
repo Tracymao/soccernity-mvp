@@ -472,3 +472,75 @@ is **not** covered — see the Decision Log entry's forward requirement.
   `leagueType` school/academy is a candidate, not decided); `actionTaken`
   `content_removed` on these reports is recorded, not enforced, like every
   other target type; the word list is English-only and not tuned.
+
+---
+
+## Rosters (CH-H35)
+
+Players on a team. Code: `roster.service.ts`, `roster.controller.ts`, `roster.constants.ts`. Table: `GrassrootsTeamMember`, one row per (team, user). The organiser (`createdById`) is not a member row. No Figma frames exist for the roster screens or the guardian page.
+
+### Endpoints
+
+| Method & path | Guards | Purpose |
+|---|---|---|
+| `GET /teams/:id/members` | Jwt | Active roster and count. Keyset page on `{username, id}`. |
+| `GET /teams/:id/members/me` | Jwt | The caller's own row, and whether a guardian would be asked. |
+| `GET /teams/:id/members/pending` | Jwt, organiser | Invitations and requests. |
+| `GET /users/me/teams` | Jwt | Teams run and played for, invitations, requests. |
+| `POST /teams/:id/join-requests` | Jwt, GuardianConsent, EmailVerified | Ask to join. |
+| `POST /teams/:id/join-requests/guardian-link` | same, 5 per 15 min | Email the guardian again; replaces the old link. |
+| `POST /teams/:id/invitations` | same, organiser, 20 per hour | Invite an adult by username. |
+| `POST /teams/:id/invitations/:invitationId/accept` | same | Accept. |
+| `POST /teams/:id/invitations/:invitationId/decline` | Jwt, GuardianConsent | Decline. |
+| `POST /teams/:id/members/:userId/approve` | Jwt, GuardianConsent, EmailVerified, organiser | Approve a request. |
+| `POST /teams/:id/members/:userId/decline` | Jwt, GuardianConsent, organiser | Decline a request. |
+| `PATCH /teams/:id/members/me` | Jwt, GuardianConsent, EmailVerified | Set own position. |
+| `DELETE /teams/:id/members/:userId` | Jwt, GuardianConsent | Organiser removes; a person leaves or withdraws. |
+| `GET` / `POST /public/grassroots/membership-approval` | none (single-use token), 20 per min | Guardian views, then approves or cancels. |
+
+`ProfileCompleteGuard` is not used, the same as the other "join" writes.
+
+### Permission matrix
+
+| Action | Organiser | The person | Guardian link | Anyone else signed in |
+|---|---|---|---|---|
+| See active roster | yes | yes | no | yes |
+| See a pending row | yes | own only | that one request | no |
+| Invite, approve, decline a request | yes | no | no | no |
+| Ask to join, accept or decline an invitation | no | yes | no | no |
+| Leave / remove | any member | own row | cancel a pending request | no |
+| Set position | no | own, active only | no | no |
+
+Signed-out visitors see no roster.
+
+### Status machine
+
+- Adult: `invited` -> `active` (accept), or `requested` -> `active` (organiser approves).
+- Under 18: `requested` -> `awaiting_guardian` (organiser approves) -> `active` (guardian approves).
+- Decline, withdraw, cancel, leave and remove delete the row.
+- An `awaiting_guardian` row past its 72 hours has lapsed: reads ignore it and the next roster write deletes it (no scheduled job).
+
+Status changes are guarded `updateMany` / `deleteMany` inside a transaction holding a team lock then a user lock; caps are counted inside it.
+
+### Under-18 flow
+
+- Age source: the stored `User.isMinor`. A minor is never invited and cannot accept an invitation.
+- Asking, approving, resending and answering all require a guardian with an address and `consentStatus = confirmed`, and no guardian-notice withhold (B-280). Otherwise it is refused.
+- Link: `{membershipId}.{secret}`; only a hash of secret, guardian address and organiser id is stored. One live link per membership, 72 hours, cleared on use. A changed guardian or organiser kills it.
+- Expired, used, replaced and unknown links all get the same 404 and page state.
+- Opening the link changes nothing; only a button press does.
+- A minor without `guardianApprovedAt`, or whose guardian consent is no longer confirmed, is never shown.
+- The organiser sees public name, username and avatar only. The pending status reads `awaiting_confirmation`; from that an organiser can still infer the person is under 18.
+
+### Decisions
+
+- Members are accounts only. Position is optional (`goalkeeper`, `defender`, `midfielder`, `forward`), set by the member only.
+- Limits: 50 active per team, 10 teams per user (active), 20 waiting invitations per team, 20 waiting requests per user, 20 invite attempts per organiser per hour.
+- Unknown, inactive, under-18, blocked and self invites share one message.
+- Blocks hide each side from the other and refuse invitations, requests and approvals. A new block deletes nothing.
+- Only `active` accounts are shown. Anonymisation deletes the person's rows in the same transaction. An anonymised organiser leaves the team dormant: rows are kept, the roster is hidden, and reclaiming the team deletes them. Admin deletion of a dormant team deletes them first.
+- Notifications are in-app only: `roster_invited`, `roster_request_received` (these two follow mute preferences), `roster_request_approved`, `roster_request_declined`, `roster_removed`. The guardian link is the only email.
+
+### Out of scope
+
+Lineups, squad numbers, per-player stats, ratings, transfers, free-text players, captains. Roster rows are not yet in "Download my data".

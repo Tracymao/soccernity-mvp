@@ -61,6 +61,16 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
       subject: 'A safety action on the account you look after',
       data: { ...notice, contactLink: link('/contact') },
     },
+    'guardian-roster-request': {
+      subject: 'Can @sample_player join a team on Soccernity?',
+      data: {
+        minorDisplayName: '@sample_player',
+        teamName: 'Sample Rovers',
+        teamCity: 'Sample City',
+        organiserName: '@sample_organiser',
+        link: link('/guardian-consent/team?token=sample'),
+      },
+    },
     'guardian-feature-request': {
       subject: "Can Ade's clip appear on the Soccernity homepage?",
       data: { minorDisplayName: 'Ade', link: link('/guardian-consent/feature?token=sample') },
