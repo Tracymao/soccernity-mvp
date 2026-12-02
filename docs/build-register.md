@@ -6638,3 +6638,10 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - A. `GET /contest/current`: weekly winners, monthly standings, finalists and the final ranking leave out anyone whose `accountStatus` is not `active` (deactivated, pending deletion, and anonymised accounts, which are `deleted`). A display filter only: status, banner, task, phase, points, votes and ranks are untouched, and ranks are not renumbered. The round entry tiles (`GET /contest/rounds/:id/entries`) already hid deactivated and pending accounts and still listed `deleted` ones; they now list active accounts only. The final-week carousel already required an active, verified account.
 - B. Mobile club sheet: page pinned with `position: fixed` (scroll position restored, counted so repeated opens never stick), list `overscroll-behavior: contain`, sheet sized to `window.visualViewport` through CSS variables (80dvh fallback), and one history entry so the Android Back button closes it. No `viewport-fit=cover` (code comment says why).
 - Not checked: a real iPhone or Android phone (scroll lock, keyboard, Back), a built app, a database, the e2e and Playwright specs, full suites. Report: `docs/r120-leaderboard-sync-report.md` section 3 (correction line).
+
+## 237. Updates 2026-12-01 (Figma: Competition web frames, R122a; no counter change)
+
+- Branch `figma/competition-sync`. Figma and docs only. 58 frames drawn in a new section `Competition (web)` (`7550:108053`): Competitions list, detail (non-Results states), rules modal, Predict, Enter, Vote, notification rows, desktop and mobile. Report: `docs/r122a-report.md`. Phases R122b (admin) and R122c (verify the existing Leaderboard and Results frames) follow as their own branches.
+- Baseline: top-level 2,345 to 2,346, hash of the first 2,027 ids unchanged (1857274486).
+- Open: local Button, Chip and Medal components were drawn because the library ones do not match the shipped CSS; strong-weight Web text styles do not exist (276 text layers unlinked, all on the type scale).
+- Not checked: no built app, browser or test run. Only three frames were compared against a committed screenshot.
