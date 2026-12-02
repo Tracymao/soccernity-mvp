@@ -6652,3 +6652,11 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Archived by the archive rule: the August "Admin — Create Competition" (`5566:8033`) and "Competition Created (Success)" (`5569:7813`); the shipped create flow goes straight to the Draft manage page.
 - Baseline: top-level 2,346 to 2,347, hash of the first 2,027 ids unchanged (1857274486).
 - Not checked: no built app, browser or test run; no admin screenshots were compared side by side.
+
+## 239. Updates 2026-12-02 (Figma: Competition verification against the shipped code, R122c; no counter change)
+
+- Branch `figma/competition-verify`. Figma and docs only. Verified the 30 Leaderboard Competition frames and the 14 Competition detail Results frames against current `main`. Report: `docs/r122c-report.md`.
+- Changed: all 14 Results frames now show the whole page (brief, How it works, Matches, Your entries); the desktop club-search-open input shows "Search clubs" with the focus outline; one note and one section label updated. No frame archived.
+- Baseline: top-level 2,347, hash of the first 2,027 ids 1857274486, both unchanged.
+- Open: a hidden "ARCHIVED Filter TIME PERIOD" layer remains inside the 15 mobile Competition frames (not deleted, by rule).
+- Not checked: no built app, browser or test run; pixel geometry not measured.
