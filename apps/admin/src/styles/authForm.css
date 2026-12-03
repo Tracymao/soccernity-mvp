@@ -1,0 +1,24 @@
+/* Shared values for the admin sign-in screens and the two-factor screens (Decision Log #694):
+ * pages/AdminLoginPage.css and pages/two-factor/twoFactor.css both import this and must not repeat
+ * a value set here. Colours are --sn-* tokens only; the field borders are navy mixed with white
+ * (the same two mixes apps/web/src/styles/authForm.css uses), so no new hue and no new hex. */
+:root {
+  --admin-auth-control-height: 44px;
+  --admin-auth-radius: var(--sn-radius-md);
+  --admin-auth-card-radius: var(--sn-radius-lg);
+  --admin-auth-border: color-mix(in srgb, var(--sn-brand-navy) 60%, white);
+  --admin-auth-border-hover: color-mix(in srgb, var(--sn-brand-navy) 80%, white);
+  /* Disabled primary: navy mixed with white keeps white text at 4.5:1 or better (measured in
+     pages/two-factor/twoFactorStyles.test.ts); opacity alone would not. */
+  --admin-auth-disabled-fill: color-mix(in srgb, var(--sn-brand-navy) 75%, white);
+  --admin-auth-motion: 150ms;
+  --admin-auth-enter-motion: 240ms;
+  --admin-auth-stagger: 40ms;
+}
+
+@keyframes admin-auth-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

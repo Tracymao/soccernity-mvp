@@ -1,6 +1,12 @@
 /* Admin two-factor screens (B-271; Figma 6896:32445 to 6902:33820). Light mode only; every colour is a
  * --sn-* token. Error callouts use the alert colour for the accent bar only, never for text or button
- * fills (Decision Log #408 item 4); text stays navy. Sign-in screens reuse AdminLoginPage.css's card. */
+ * fills (Decision Log #408 item 4); text stays navy. Sign-in screens reuse AdminLoginPage.css's card.
+ *
+ * Premium pass, round C (Decision Log #694): the sign-in screens (the rules outside .tf-profile-card and
+ * .tf-dialog) take the sign-in values, 44px controls and the navy 60% field border from
+ * styles/authForm.css; the in-session card and dialogs keep the Roles values (40px buttons, 44px fields
+ * on the green tint, radius 8) so the Settings and Edit role pages stay consistent. No text under 12px. */
+@import "../../styles/authForm.css";
 
 .tf-sr-only {
   position: absolute;
@@ -24,41 +30,69 @@
 
 .tf-step {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 20px;
   color: var(--sn-text-secondary);
 }
 
 .tf-text {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 21px;
   color: var(--sn-text-secondary);
 }
 
 /* ---- buttons ---- */
 
 .tf-btn {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 42px;
+  height: var(--admin-auth-control-height);
   padding: 0 20px;
-  border-radius: 4px;
+  border-radius: var(--admin-auth-radius);
   border: 1px solid transparent;
   font: inherit;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+  transition:
+    background-color var(--admin-auth-motion),
+    border-color var(--admin-auth-motion),
+    box-shadow var(--admin-auth-motion),
+    transform var(--admin-auth-motion);
 }
 
+.tf-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--sn-elevation-2);
+}
+
+.tf-btn:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+.tf-btn:focus-visible,
+.tf-link:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* Disabled reads as disabled without fading the label below 4.5:1; and nothing is clickable. */
 .tf-btn:disabled {
-  opacity: 0.55;
-  cursor: default;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .tf-btn--primary {
   background-color: var(--sn-brand-navy);
   color: var(--sn-text-on-navy);
+}
+
+.tf-btn--primary:disabled {
+  background-color: var(--admin-auth-disabled-fill);
 }
 
 .tf-btn--outline {
@@ -67,21 +101,58 @@
   color: var(--sn-text-primary);
 }
 
+.tf-btn--outline:hover:not(:disabled) {
+  background-color: var(--sn-green-tint-12);
+}
+
+.tf-btn--outline:disabled {
+  border-color: var(--admin-auth-border);
+  color: var(--sn-text-secondary);
+}
+
+/* Links: navy 600 text with a 2px green underline; 3px and a tint on hover. They are buttons in the
+   markup (they change the step on screen), drawn as links. */
 .tf-link {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
   align-self: flex-start;
+  min-height: 40px;
+  margin: 0 -2px;
+  padding: 0 2px;
   background: none;
   border: none;
-  padding: 4px 0;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--sn-brand-navy);
+  text-align: left;
+  text-decoration-line: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
   cursor: pointer;
+  transition: text-decoration-thickness var(--admin-auth-motion);
+}
+
+.tf-link:hover:not(:disabled) {
+  text-decoration-thickness: 3px;
+}
+
+.tf-link:hover:not(:disabled)::before {
+  content: "";
+  position: absolute;
+  inset: 8px 0;
+  z-index: -1;
+  border-radius: 4px;
+  background-color: var(--sn-green-tint-12);
 }
 
 .tf-link:disabled {
-  opacity: 0.55;
-  cursor: default;
+  color: var(--sn-text-secondary);
+  text-decoration-color: var(--sn-icon-inactive);
+  cursor: not-allowed;
 }
 
 .tf-actions {
@@ -100,27 +171,42 @@
 .tf-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 13px;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 600;
   color: var(--sn-text-primary);
 }
 
 .tf-field input {
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 4px;
+  box-sizing: border-box;
+  height: var(--admin-auth-control-height);
+  padding: 0 16px;
+  border: 1px solid var(--admin-auth-border);
+  border-radius: var(--admin-auth-radius);
   font: inherit;
   font-size: 14px;
   font-weight: 400;
   color: var(--sn-text-primary);
   background-color: var(--sn-background-surface);
+  transition:
+    border-color var(--admin-auth-motion),
+    box-shadow var(--admin-auth-motion);
+}
+
+.tf-field input:hover:not(:disabled) {
+  border-color: var(--admin-auth-border-hover);
 }
 
 .tf-field input:focus {
+  border-color: var(--sn-brand-navy);
   outline: 2px solid var(--sn-brand-navy);
-  outline-offset: 1px;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--sn-green-tint-28);
+}
+
+.tf-field input:disabled {
+  opacity: 0.6;
 }
 
 .tf-form {
@@ -133,7 +219,8 @@
 
 .tf-code {
   position: relative;
-  align-self: flex-start;
+  /* Full width, so the cells (flex: 0 1 44px) get their size from the card, not from their digits. */
+  align-self: stretch;
 }
 
 .tf-code__cells {
@@ -141,24 +228,37 @@
   gap: 8px;
 }
 
+/* The cells may shrink a little, so six of them and their gaps fit a 360px window. */
 .tf-code__cell {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
+  flex: 0 1 44px;
+  min-width: 0;
+  box-sizing: border-box;
   height: 52px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
+  border: 1px solid var(--admin-auth-border);
+  border-radius: var(--admin-auth-radius);
   background-color: var(--sn-background-surface);
   font-size: 22px;
   font-weight: 600;
   color: var(--sn-text-primary);
+  transition:
+    border-color var(--admin-auth-motion),
+    box-shadow var(--admin-auth-motion);
 }
 
+/* The active cell takes the field focus ring. */
 .tf-code__cell--active {
   border-color: var(--sn-brand-navy);
   outline: 2px solid var(--sn-brand-navy);
-  outline-offset: -1px;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--sn-green-tint-28);
+}
+
+/* Wrong code: a 2px navy border on every cell, with the message above (not a colour change alone). */
+.tf-code--invalid .tf-code__cell:not(.tf-code__cell--active) {
+  border: 2px solid var(--sn-brand-navy);
 }
 
 .tf-code__cell--disabled {
@@ -182,11 +282,12 @@
   align-items: center;
   justify-content: center;
   align-self: flex-start;
+  box-sizing: border-box;
   width: 216px;
   height: 216px;
   padding: 8px;
-  border: 1px dashed var(--sn-icon-inactive);
-  border-radius: 12px;
+  border: 1px dashed var(--admin-auth-border);
+  border-radius: var(--sn-radius-lg);
   background-color: var(--sn-background-surface);
 }
 
@@ -196,17 +297,23 @@
 }
 
 .tf-key {
-  padding: 12px 14px;
-  border-radius: 8px;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--admin-auth-border);
+  border-radius: var(--admin-auth-radius);
   background-color: var(--sn-green-tint-12);
 }
 
 .tf-key code {
   font-size: 16px;
+  line-height: 24px;
   font-weight: 600;
   letter-spacing: 0.08em;
   color: var(--sn-text-primary);
+  overflow-wrap: anywhere;
   word-break: break-all;
+  user-select: all;
 }
 
 .tf-codes {
@@ -216,30 +323,43 @@
   margin: 0;
   padding: 14px 16px;
   list-style: none;
-  border-radius: 8px;
+  border-radius: var(--admin-auth-radius);
   background-color: var(--sn-green-tint-12);
 }
 
 .tf-codes__item {
-  font-size: 15px;
-  font-weight: 600;
+  font: 600 15px / 22px ui-monospace, "SFMono-Regular", Menlo, monospace;
   letter-spacing: 0.06em;
   color: var(--sn-text-primary);
-  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  /* One click selects the whole code. */
+  user-select: all;
 }
 
+/* The whole row is the tap target: 44px high, the box and its label together. */
 .tf-check {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 21px;
   color: var(--sn-text-primary);
+  cursor: pointer;
 }
 
 .tf-check input {
-  width: 16px;
-  height: 16px;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
   accent-color: var(--sn-brand-navy);
+  cursor: pointer;
+}
+
+.tf-check input:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 /* ---- banners ---- */
@@ -247,9 +367,9 @@
 .tf-banner {
   display: flex;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
+  border-radius: var(--admin-auth-radius);
   background-color: var(--sn-background-surface);
 }
 
@@ -271,15 +391,16 @@
 
 .tf-banner__title {
   margin: 0 0 2px;
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 21px;
   font-weight: 600;
   color: var(--sn-text-primary);
 }
 
 .tf-banner__body {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 21px;
   color: var(--sn-text-primary);
 }
 
@@ -289,7 +410,8 @@
   border-left: 3px solid var(--sn-semantic-alert);
   border-radius: 4px;
   background-color: var(--sn-green-tint-12);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 21px;
   font-weight: 600;
   color: var(--sn-text-primary);
 }
@@ -327,8 +449,8 @@
 .tf-pill {
   display: inline-flex;
   align-items: center;
-  height: 24px;
-  padding: 0 10px;
+  height: 28px;
+  padding: 0 12px;
   border-radius: var(--sn-radius-full);
   background-color: var(--sn-green-tint-12);
   font-size: 12px;
@@ -430,6 +552,7 @@
 
 :is(.tf-profile-card, .tf-dialog) .tf-banner,
 .tf-banner.tf-banner--session {
+  padding: 12px 14px;
   border: none;
   border-radius: var(--sn-radius-sm);
   background-color: var(--sn-green-tint-12);
@@ -442,7 +565,7 @@
 
 :is(.tf-profile-card, .tf-dialog) :is(.tf-banner__title, .tf-banner__body),
 .tf-banner--session :is(.tf-banner__title, .tf-banner__body) {
-  line-height: 20px;
+  line-height: 21px;
 }
 
 .tf-dialog .tf-field input {
@@ -452,6 +575,11 @@
   background-color: var(--sn-green-tint-12);
 }
 
+/* The Roles dialogs draw no hover border on their tinted fields. */
+.tf-dialog .tf-field input:hover:not(:disabled):not(:focus) {
+  border-color: transparent;
+}
+
 .tf-dialog .tf-field input[aria-invalid="true"] {
   border-color: var(--sn-semantic-alert);
 }
@@ -459,15 +587,11 @@
 .tf-dialog .tf-error {
   padding: 12px 14px;
   border-radius: var(--sn-radius-sm);
-  line-height: 20px;
+  line-height: 21px;
 }
 
 .tf-dialog .tf-codes {
   border-radius: var(--sn-radius-md);
-}
-
-.tf-dialog .tf-codes__item {
-  font-size: 14px;
 }
 
 .tf-dialog .tf-check input {
@@ -499,5 +623,20 @@
 @media (forced-colors: active) {
   .tf-dialog .tf-check input {
     appearance: auto;
+  }
+}
+
+/* Round C (Decision Log #694): every transition above is a 150ms hover/focus ease and is off
+   for anyone who asks for reduced motion. The sign-in entrance is switched off in
+   AdminLoginPage.css. */
+@media (prefers-reduced-motion: reduce) {
+  .tf-btn,
+  .tf-link,
+  .tf-field input,
+  .tf-code__cell {
+    transition: none !important;
+  }
+  .tf-btn:hover:not(:disabled) {
+    transform: none;
   }
 }

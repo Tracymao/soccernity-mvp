@@ -32,6 +32,13 @@
   --auth-enter-motion: 240ms;
   --auth-pane-motion: 320ms;
   --auth-stagger: 40ms;
+  /* Stacked full-width buttons on a phone (two-factor pages; the guardian pages use the same 52). */
+  --auth-stacked-height: 52px;
+  /* Six-digit code boxes (two-factor pages): desktop, then phone. */
+  --auth-code-box-width: 52px;
+  --auth-code-box-height: 60px;
+  --auth-code-box-width-mobile: 44px;
+  --auth-code-box-height-mobile: 54px;
   /* 3:1 or better on white, the navy-5% fill and the green-tint fill. */
   --auth-border: color-mix(in srgb, var(--sn-brand-navy) 60%, white);
   --auth-border-hover: color-mix(in srgb, var(--sn-brand-navy) 80%, white);

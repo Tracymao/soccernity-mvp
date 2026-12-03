@@ -6931,3 +6931,11 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - `npm run build:release` run locally after the change: both builds passed and `check:pending-copy` printed OK, so nothing from the legal-copy documents is left either.
 - Forward pointers added to B-369, B-370, B-380, Section 245 and Section 246.
 - Open: the Build Plan docx has no #693 row.
+
+## 271. Updates 2026-12-03 (Round C: the two-factor family gets the premium pass; no counter change)
+
+- Decision Log #694, branch `claude/two-factor-premium-round-c-0gcvfa`. Visual and layout only: no schema, API, route, copy or colour change. No new hex, no new token value in `packages/shared`; every colour is an existing `--sn-*` token or a navy/white `color-mix` of it.
+- Web: `pages/twoFactor/twoFactor.css` rewritten on the `authForm.css` variables (five new variables for stacked button height and code-box sizes); the three emailed-link recovery pages now sit on the shared `.guardian` sheets (the brief assumed they already did; they did not); `TwoFactorAuthPage` keys each step so the entrance plays on a step change. `authForm.test.ts` and `authContrast.test.ts` extended.
+- Admin: first premium pass for `AdminLoginPage.css` and `two-factor/twoFactor.css`, plus a new `styles/authForm.css` for the shared admin values. `CodeInput` takes an optional `invalid` prop that only drives the wrong-code border and `aria-invalid`. New `twoFactorStyles.test.ts`.
+- Screenshots: `docs/screens/two-factor-round-c/` (mocked APIs, reduced motion on). Report: `docs/web-two-factor-round-c-report.md` (values, matches, contrast numbers, Not checked, Noted but left out).
+- Open: the Build Plan docx has no #694 row. Founder to confirm the Download-button and 40px in-session-button calls listed in the report.

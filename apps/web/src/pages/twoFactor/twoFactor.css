@@ -1,15 +1,19 @@
 /* User two-factor screens (B-087 / B-111): the Settings flow
  * (pages/settings/TwoFactorAuthPage.tsx) and the sign-in code prompt
- * (TwoFactorCodePrompt.tsx, shared by LoginPage and InactiveAccountPage).
+ * (TwoFactorCodePrompt.tsx, shared by LoginPage and InactiveAccountPage), plus the
+ * lost-device request (TwoFactorRecoveryRequest.tsx).
  *
  * Figma, "Soccernity-MVP" (weZWWqggy9j13eX8bhFgs6): authenticator-app set 6655:2 .. 6655:173,
  * pass H states 6711:26922 / 6711:27117 / 6711:27333 / 6711:27530 / 6711:27590 / 6711:27617.
  *
- * Colours reference the app-wide --sn-* properties (src/theme/applyTheme.ts), light theme only;
- * no hex here except the disclosed white-on-navy (no --sn-text-on-navy token, same exception as
- * account/accountActions.css). */
+ * Premium pass, round C (Decision Log #694). Sizes, field borders, focus, links and motion come
+ * from the :root variables of styles/authForm.css, the same ones the core auth and guardian pages
+ * use; a value those do not hold is added there, not written here. Colours are --sn-* tokens only
+ * (the field and code-box borders are navy mixed with white, --auth-border). Titles are Montserrat
+ * 600 on the display font; everything else is Inter. Light theme only. */
+@import "../../styles/authForm.css";
 
-/* --- the "Copy Tag" chip every frame carries --------------------- */
+/* --- the "Copy Tag" chip every frame carries (not rendered in the app; left as it was) --- */
 
 .tf-copy-tag {
   align-self: flex-start;
@@ -34,48 +38,56 @@
 
 .tf-step {
   margin: 0;
-  font: 500 13px "Montserrat", "Inter", sans-serif;
+  font: 500 14px / 20px var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .tf-subheading {
   margin: 0;
-  font: 600 18px/24px "Montserrat", "Inter", sans-serif;
+  font: 600 20px / 28px var(--sn-font-display);
+  letter-spacing: -0.01em;
   color: var(--sn-text-primary);
 }
 
 .tf-lead {
   margin: 0;
-  font: 400 14px/21px "Montserrat", "Inter", sans-serif;
+  font: 400 14px / 21px var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .tf-meta {
   margin: 0;
-  font: 400 13px/1.5 "Montserrat", "Inter", sans-serif;
+  font: 400 14px / 21px var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .tf-note {
   margin: 0;
-  font: 500 14px/1.5 "Montserrat", "Inter", sans-serif;
+  font: 500 14px / 21px var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .tf-error {
   margin: 0;
-  font: 500 14px/1.5 "Montserrat", "Inter", sans-serif;
+  font: 500 14px / 21px var(--sn-font-ui);
   color: var(--sn-brand-navy);
 }
 
-.tf-callout {
-  margin: 0;
-  width: 100%;
+/* Banner and callout: green-tint fill, 3px navy bar on the left. semantic/alert is not used here;
+   the information is in the words, not the colour. */
+.tf-callout,
+.tf-banner {
   box-sizing: border-box;
+  width: 100%;
+  margin: 0;
   padding: 16px;
-  border-radius: 8px;
+  border-left: 3px solid var(--sn-brand-navy);
+  border-radius: var(--auth-radius);
   background: var(--sn-green-tint-12);
-  font: 400 14px/21px "Montserrat", "Inter", sans-serif;
+}
+
+.tf-callout {
+  font: 400 14px / 21px var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -98,16 +110,18 @@
 
 .tf-row__title {
   margin: 0;
-  font: 600 16px/1.3 "Montserrat", "Inter", sans-serif;
+  font: 600 16px / 24px var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .tf-row__desc {
   margin: 0;
-  font: 400 14px/1.5 "Montserrat", "Inter", sans-serif;
+  font: 400 14px / 21px var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
+/* The switch is drawn 44 x 24; the ::after widens its hit area to 44 x 44. It shows the state only:
+   the actions are the buttons under it. */
 .tf-toggle {
   flex-shrink: 0;
   position: relative;
@@ -115,6 +129,18 @@
   height: 24px;
   border-radius: 999px;
   background: var(--sn-icon-inactive);
+  transition: background-color var(--auth-motion);
+}
+
+.tf-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -10px 0;
+}
+
+.tf-toggle:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .tf-toggle__knob {
@@ -125,6 +151,7 @@
   height: 20px;
   border-radius: 50%;
   background: var(--sn-brand-navy);
+  transition: left var(--auth-motion);
 }
 
 .tf-toggle--on {
@@ -145,7 +172,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--sn-icon-inactive);
+  border: 1px solid var(--auth-border);
   border-radius: 12px;
   /* A QR code needs a plain light ground to be scannable. */
   background: var(--sn-background-surface);
@@ -156,42 +183,63 @@
   padding: 14px 16px;
   box-sizing: border-box;
   max-width: 100%;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
   background: var(--sn-green-tint-12);
-  font: 600 18px/1.4 ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font: 600 18px / 26px ui-monospace, "SFMono-Regular", Menlo, monospace;
   letter-spacing: 0.08em;
   color: var(--sn-text-primary);
   overflow-wrap: anywhere;
+  user-select: all;
 }
 
 /* --- six boxed digits (Figma 6655:73) ----------------------------- */
 
 .tf-code {
   display: flex;
+  max-width: 100%;
   gap: 10px;
 }
 
+/* The boxes may shrink a little, so six of them and their gaps fit a 320px window. */
 .tf-code__digit {
-  width: 52px;
-  height: 60px;
+  flex: 0 1 auto;
+  min-width: 0;
+  width: var(--auth-code-box-width);
+  height: var(--auth-code-box-height);
   box-sizing: border-box;
   padding: 0;
   text-align: center;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
   background: var(--sn-background-surface);
-  font: 600 24px "Montserrat", "Inter", sans-serif;
+  font: 600 24px var(--sn-font-ui);
   color: var(--sn-text-primary);
+  transition:
+    border-color var(--auth-motion),
+    box-shadow var(--auth-motion);
 }
 
-.tf-code__digit:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
-  outline-offset: 1px;
+.tf-code__digit:hover:not(:disabled) {
+  border-color: var(--auth-border-hover);
 }
 
-.tf-code__digit--invalid {
+/* The same ring as a field: navy carries the contrast, the green halo is the accent. */
+.tf-code__digit:focus {
   border-color: var(--sn-brand-navy);
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--sn-green-tint-28);
+}
+
+.tf-code__digit:disabled {
+  opacity: 0.6;
+}
+
+/* Wrong code: a 2px navy border, not a colour change alone (the message says what happened). */
+.tf-code__digit--invalid,
+.tf-code__digit--invalid:hover:not(:disabled) {
+  border: 2px solid var(--sn-brand-navy);
 }
 
 /* --- ten backup codes (Figma 6711:27117) --------------------------- */
@@ -210,23 +258,27 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
+  box-sizing: border-box;
   padding: 10px 14px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
   background: var(--sn-background-surface);
 }
 
 .tf-codes__n {
   flex-shrink: 0;
   width: 18px;
-  font: 500 12px "Montserrat", "Inter", sans-serif;
+  font: 500 12px var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .tf-codes__code {
-  font: 600 15px ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font: 600 16px ui-monospace, "SFMono-Regular", Menlo, monospace;
   letter-spacing: 0.06em;
   color: var(--sn-text-primary);
+  /* One click selects the whole code. */
+  user-select: all;
 }
 
 /* --- fields, buttons, links ------------------------------------------ */
@@ -234,30 +286,53 @@
 .tf-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--auth-label-gap);
   width: 100%;
 }
 
 .tf-label {
-  font: 500 13px "Montserrat", "Inter", sans-serif;
-  color: var(--sn-text-secondary);
+  font: 600 14px / 20px var(--sn-font-ui);
+  color: var(--sn-text-primary);
 }
 
 .tf-input {
   width: 100%;
   box-sizing: border-box;
-  height: 44px;
-  padding: 10px 14px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
+  height: var(--auth-control-height);
+  padding: 0 var(--auth-control-padding-x);
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
   background: var(--sn-background-surface);
-  font: 500 14px "Montserrat", "Inter", sans-serif;
+  font: 400 16px var(--sn-font-ui);
   color: var(--sn-text-primary);
+  transition:
+    border-color var(--auth-motion),
+    box-shadow var(--auth-motion),
+    opacity var(--auth-motion);
 }
 
-.tf-input:focus-visible {
+.tf-input::placeholder {
+  color: var(--sn-text-secondary);
+  opacity: 1;
+}
+
+.tf-input:hover:not(:disabled) {
+  border-color: var(--auth-border-hover);
+}
+
+.tf-input:focus {
+  border-color: var(--sn-brand-navy);
   outline: 2px solid var(--sn-brand-navy);
-  outline-offset: 1px;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--sn-green-tint-28);
+}
+
+.tf-input[aria-invalid="true"] {
+  border: 2px solid var(--sn-brand-navy);
+}
+
+.tf-input:disabled {
+  opacity: 0.6;
 }
 
 .tf-actions {
@@ -267,11 +342,33 @@
 }
 
 .tf-btn {
-  padding: 10px 22px;
-  border-radius: 6px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--auth-control-height);
+  padding: 8px 24px;
+  border-radius: var(--auth-radius);
   border: 1.5px solid var(--sn-brand-navy);
-  font: 500 16px "Montserrat", "Inter", sans-serif;
+  font: 600 16px / 20px var(--sn-font-ui);
+  text-align: center;
   cursor: pointer;
+  transition:
+    color var(--auth-motion),
+    background-color var(--auth-motion),
+    box-shadow var(--auth-motion),
+    opacity var(--auth-motion),
+    transform var(--auth-motion);
+}
+
+.tf-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--sn-elevation-2);
+}
+
+.tf-btn:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: none;
 }
 
 .tf-btn:disabled {
@@ -281,7 +378,7 @@
 
 .tf-btn--primary {
   background: var(--sn-brand-navy);
-  color: #fff; /* no --sn-text-on-navy token -- disclosed exception, as in account/accountActions.css */
+  color: var(--sn-text-on-navy);
 }
 
 .tf-btn--ghost {
@@ -289,21 +386,52 @@
   color: var(--sn-text-primary);
 }
 
+.tf-btn--ghost:hover:not(:disabled) {
+  background: var(--sn-green-tint-12);
+}
+
+/* Links: navy 600 text with a 2px green underline; 3px and a tint on hover (authForm.css).
+   Some are real buttons in the markup, so they are drawn as links here. */
 .tf-link {
-  padding: 0;
+  position: relative;
+  /* Keeps the hover tint (::before, behind the text) inside the link. */
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--auth-target-size);
+  /* The 44px target is taller than the text; the negative block margin keeps the links close. */
+  margin: -8px -2px;
+  padding: 0 2px;
   border: 0;
   background: none;
   cursor: pointer;
-  font: 500 14px "Montserrat", "Inter", sans-serif;
-  color: var(--sn-text-primary);
-  text-decoration: underline;
+  font: 600 14px / 20px var(--sn-font-ui);
+  color: var(--sn-brand-navy);
+  text-align: left;
+  text-decoration-line: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  transition: text-decoration-thickness var(--auth-motion);
+}
+
+.tf-link:hover:not(:disabled) {
+  text-decoration-thickness: 3px;
+}
+
+.tf-link:hover:not(:disabled)::before {
+  content: "";
+  position: absolute;
+  inset: 10px 0;
+  z-index: -1;
+  border-radius: 4px;
+  background-color: var(--sn-green-tint-12);
 }
 
 /* Figma draws "Can't scan? >" in brand green. Green text on the light ground measures 2.19:1
-   (fails AA, Decision Log #96), so it is navy and underlined like the other links. */
+   (fails AA, Decision Log #96), so it is navy with the green underline like every other link. */
 .tf-link--green {
   font-weight: 600;
-  font-size: 13px;
 }
 
 .tf-link:disabled {
@@ -319,25 +447,15 @@
 
 /* --- lost-device recovery (B-278): banner, form and link-styled button ------------- */
 
-.tf-banner {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 14px 16px;
-  border-radius: 8px;
-  background: var(--sn-green-tint-12);
-  /* semantic/alert is not a web token (Decision Log #149); the 3px accent bar is navy. */
-  border-left: 3px solid var(--sn-brand-navy);
-}
-
 .tf-banner__title {
   margin: 0 0 4px;
-  font: 600 14px/1.4 "Montserrat", "Inter", sans-serif;
+  font: 600 14px / 21px var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .tf-banner__text {
   margin: 0;
-  font: 400 14px/1.5 "Montserrat", "Inter", sans-serif;
+  font: 400 14px / 21px var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -346,11 +464,10 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 20px;
+  gap: var(--auth-field-gap);
 }
 
 .tf-btn--link {
-  display: inline-block;
   text-decoration: none;
 }
 
@@ -364,7 +481,8 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 56px 24px;
+  box-sizing: border-box;
+  padding: 56px var(--auth-side-padding);
   background: var(--sn-background-page);
 }
 
@@ -374,34 +492,101 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 20px;
+  gap: var(--auth-field-gap);
 }
 
 .tf-heading {
   margin: 0;
-  font: 700 24px/1.3 "Montserrat", "Inter", sans-serif;
+  font: 600 var(--auth-title-size) / var(--auth-title-line) var(--sn-font-display);
+  letter-spacing: -0.01em;
   color: var(--sn-text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* The heading takes focus when the recovery step changes (so it is announced); no ring on it. */
+.tf-heading:focus {
+  outline: none;
+}
+
+/* --- entrance: a step fades and rises 8px over 240ms, its children 40ms apart (five steps at most).
+   "backwards" leaves no transform behind. Only elements that are new on screen animate, so
+   typing in the code boxes never does. --- */
+
+:is(.tf-prompt__inner:not(:has(> .tf-recovery-form)), .tf-recovery-form, .tf-block) > * {
+  animation: auth-panel-enter var(--auth-enter-motion) var(--sn-ease-out) backwards;
+}
+
+.tf-prompt__inner:has(> .tf-recovery-form) > .tf-recovery-form {
+  animation: none;
+}
+
+:is(.tf-prompt__inner, .tf-recovery-form, .tf-block) > :nth-child(2) {
+  animation-delay: var(--auth-stagger);
+}
+
+:is(.tf-prompt__inner, .tf-recovery-form, .tf-block) > :nth-child(3) {
+  animation-delay: calc(2 * var(--auth-stagger));
+}
+
+:is(.tf-prompt__inner, .tf-recovery-form, .tf-block) > :nth-child(4) {
+  animation-delay: calc(3 * var(--auth-stagger));
+}
+
+:is(.tf-prompt__inner, .tf-recovery-form, .tf-block) > :nth-child(n + 5) {
+  animation-delay: calc(4 * var(--auth-stagger));
 }
 
 @media (max-width: 560px) {
+  .tf-prompt {
+    padding: 32px var(--auth-side-padding-mobile) 48px;
+  }
+
+  .tf-heading {
+    font-size: var(--auth-title-size-mobile);
+    line-height: var(--auth-title-line-mobile);
+  }
+
   .tf-code {
     gap: 6px;
   }
 
   .tf-code__digit {
-    width: 44px;
-    height: 54px;
+    width: var(--auth-code-box-width-mobile);
+    height: var(--auth-code-box-height-mobile);
   }
 
-  .tf-codes {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
+  /* Stacked, full width, 52px. */
   .tf-actions {
+    flex-direction: column;
+    flex-wrap: nowrap;
     width: 100%;
   }
 
-  .tf-btn {
-    flex: 1 1 auto;
+  .tf-actions > .tf-btn {
+    width: 100%;
+    min-height: var(--auth-stacked-height);
+  }
+
+  .tf-key {
+    font-size: 16px;
+    line-height: 24px;
+    letter-spacing: 0.06em;
+  }
+}
+
+@media (max-width: 480px) {
+  .tf-codes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Everything is drawn in its end state, with no animation and no transition. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.tf-prompt, .tf-block),
+  :is(.tf-prompt, .tf-block) *,
+  :is(.tf-prompt, .tf-block) *::before,
+  :is(.tf-prompt, .tf-block) *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

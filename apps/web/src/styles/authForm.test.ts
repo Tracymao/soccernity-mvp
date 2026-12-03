@@ -22,6 +22,7 @@ const sheets = [
   "pages/guardian-consent/GuardianConsent.css",
   "pages/guardian-consent/GuardianWithdrawalPage.css",
   "pages/guardian-consent/ChangeGuardianEmailPage.css",
+  "pages/twoFactor/twoFactor.css",
   "pages/twoFactor/recovery/recoveryPages.css",
 ];
 
@@ -84,6 +85,51 @@ describe("core auth stylesheets", () => {
 
   it.each(guardianSheets)("%s takes its colours from tokens only", (file) => {
     expect(strip(read(file))).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|:\s*white\b/i);
+  });
+
+  // Two-factor pages (Decision Log #694): shared sizes by variable, tokens only, nothing under 12px.
+  describe("two-factor stylesheet", () => {
+    const file = "pages/twoFactor/twoFactor.css";
+    const css = () => strip(read(file));
+
+    it("imports the shared sheet and takes its colours from tokens only", () => {
+      expect(css()).toContain('@import "../../styles/authForm.css"');
+      expect(css()).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|:\s*white\b/i);
+    });
+
+    it("takes control size, radius and border from the shared variables", () => {
+      expect(css()).toContain("height: var(--auth-control-height)");
+      expect(css()).toContain("border-radius: var(--auth-radius)");
+      expect(css()).toContain("border: 1px solid var(--auth-border)");
+      expect(css()).toContain("var(--auth-border-hover)");
+      expect(css()).not.toMatch(/height:\s*44px;\s*\n\s*padding:\s*10px/);
+    });
+
+    it("sets no font size under 12px and uses no Montserrat outside the heading fonts", () => {
+      const sizes = [...css().matchAll(/font:\s*(?:\d+\s+)?(\d+)px/g)].map((m) => Number(m[1]));
+      expect(sizes.length).toBeGreaterThan(0);
+      // .tf-copy-tag (11px) is the legal-review chip; it is not rendered in the app.
+      const rendered = css().replace(/\.tf-copy-tag\s*\{[^}]*\}/, "");
+      for (const match of rendered.matchAll(/font:\s*(?:\d+\s+)?(\d+)px/g)) {
+        expect(Number(match[1])).toBeGreaterThanOrEqual(12);
+      }
+      expect(rendered).not.toMatch(/"Montserrat"/);
+    });
+
+    it("keeps the base rules outside every media query and the media queries flat", () => {
+      for (const selector of [".tf-btn", ".tf-input", ".tf-code__digit", ".tf-link", ".tf-prompt"]) {
+        const rules = rulesFor(file, selector);
+        expect(rules.some((rule) => !rule.nested)).toBe(true);
+      }
+      postcss.parse(read(file)).walkAtRules("media", (media) => {
+        expect(media.parent?.type).toBe("root");
+        expect(media.params).toMatch(/^\((max-width: \d+px|prefers-reduced-motion: reduce)\)$/);
+      });
+    });
+
+    it("turns the entrance and the transitions off under reduced motion", () => {
+      expect(css()).toMatch(/prefers-reduced-motion: reduce[\s\S]*animation: none !important[\s\S]*transition: none !important/);
+    });
   });
 
   // .sn-login has one real override below 900px, so only the base rule is pinned.

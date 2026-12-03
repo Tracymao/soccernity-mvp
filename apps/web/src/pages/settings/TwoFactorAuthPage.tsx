@@ -29,7 +29,7 @@
 //
 // NOT BUILT, on purpose: the "Recovery: choose method / email and password / check your email"
 // frames. The backend has no email-recovery route and its details are undecided.
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { QRCodeSVG } from "qrcode.react";
 import { AuthApiError } from "../../api/auth";
@@ -574,7 +574,8 @@ export default function TwoFactorAuthPage() {
         <h2 className="settings-page__title">Two-factor authentication</h2>
         <p className="settings-page__lead">Choose a second way to confirm it&rsquo;s you when you log in.</p>
       </div>
-      {body}
+      {/* Keyed by step, so each step is new on screen and its entrance plays (twoFactor.css). */}
+      <Fragment key={view.kind}>{body}</Fragment>
     </div>
   );
 }
