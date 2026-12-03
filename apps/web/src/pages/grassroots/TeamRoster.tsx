@@ -372,7 +372,7 @@ export default function TeamRoster({ token, teamId, teamName, myId, isOrganiser,
                         aria-label={`${row.status === "invited" ? "Cancel invitation to" : "Decline"} ${row.publicName}`}
                         onClick={() =>
                           row.status === "invited"
-                            ? act(() => removeMember(token, teamId, row.userId))
+                            ? act(() => removeMember(token, teamId, row.userId), "Invitation cancelled.")
                             : act(() => declineRequest(token, teamId, row.userId), "Request declined.")
                         }
                       >
