@@ -81,25 +81,17 @@
 }
 
 .signup-split__heading {
-  margin: 0 0 12px;
   color: var(--signup-text-primary);
 }
 
 .signup-split__subheading {
   color: var(--signup-text-secondary);
-  margin: 0 0 32px;
   max-width: 440px;
 }
 
 .signup-split__footer {
   margin-top: 32px;
   font: 600 16px "Inter", sans-serif;
-}
-
-.signup-split__footer a,
-.signup-split__back {
-  color: var(--signup-brand-navy);
-  text-decoration: underline;
 }
 
 .signup-split__back {
@@ -126,7 +118,7 @@
   z-index: 1;
   max-width: 420px;
   padding: 0 64px;
-  color: #ffffff;
+  color: var(--sn-text-on-navy);
 }
 
 .signup-split__right-copy h2 {
@@ -136,7 +128,7 @@
 
 .signup-split__right-copy p {
   font: 400 17px/1.7 "Inter", sans-serif;
-  color: rgba(255, 255, 255, 0.7);
+  color: color-mix(in srgb, var(--sn-text-on-navy) 70%, transparent);
   margin: 0;
 }
 
@@ -162,7 +154,6 @@
   flex: 1;
   min-width: 0;
   background-color: var(--signup-surface);
-  border: 1px solid var(--signup-icon-inactive, transparent);
   color: var(--signup-text-primary);
 }
 
@@ -176,20 +167,9 @@
   width: 100%;
 }
 
-.signup-form__input:focus,
-.signup-form__select:focus {
-  outline: 2px solid var(--signup-brand-navy);
-  outline-offset: 1px;
-}
-
-
 /* Read-only value (Register's date of birth, set at the Age Gate). */
 .signup-form__input[readonly] {
   cursor: default;
-}
-
-.signup-form__input::placeholder {
-  color: var(--signup-text-secondary);
 }
 
 .signup-form__select {
@@ -241,8 +221,7 @@
 
 .signup-split--light .signup-button {
   background-color: var(--signup-brand-navy);
-  color: #fff;
-  box-shadow: var(--sn-elevation-1);
+  color: var(--sn-text-on-navy);
 }
 
 /* Age Gate / Guardian Details (Figma 5108:6626, 5108:6627): light panel on the
@@ -250,19 +229,18 @@
 .signup-split--navy-right .signup-button {
   background-color: var(--signup-brand-green);
   color: var(--signup-text-on-green);
-  box-shadow: none;
 }
 
 .signup-split--navy-right .signup-button.signup-button--navy {
   background-color: var(--signup-brand-navy);
-  color: #fff;
+  color: var(--sn-text-on-navy);
 }
 
 /* Navy primary button on the dark (Age Gate family) shell -- the "Back to
    sign up" button of the below-minimum-age screen (Figma 5464:7113). */
 .signup-button--navy {
   background-color: var(--signup-brand-navy);
-  color: #fff;
+  color: var(--sn-text-on-navy);
   border: 1px solid var(--signup-icon-inactive, transparent);
 }
 
@@ -275,15 +253,6 @@
   font: 400 14px/1.7 "Inter", sans-serif;
   color: var(--signup-text-secondary);
   margin: 0;
-}
-
-.signup-form__accent-text {
-  color: var(--signup-brand-navy);
-  font-weight: 600;
-}
-
-.signup-split--dark .signup-form__accent-text {
-  color: var(--signup-brand-green);
 }
 
 .signup-success {

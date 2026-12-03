@@ -8,12 +8,14 @@ import "./Auth.css";
 
 interface AuthButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
+  /** Label while loading. Without one the button keeps its own label beside the spinner. */
+  loadingLabel?: string;
 }
 
-export default function AuthButton({ loading, disabled, children, ...rest }: AuthButtonProps) {
+export default function AuthButton({ loading, loadingLabel, disabled, children, ...rest }: AuthButtonProps) {
   return (
-    <button className="sn-auth-button" disabled={disabled || loading} {...rest}>
-      {loading ? "Please wait…" : children}
+    <button className="sn-auth-button" disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
+      {loading && loadingLabel ? loadingLabel : children}
     </button>
   );
 }

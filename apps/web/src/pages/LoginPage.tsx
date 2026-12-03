@@ -195,12 +195,17 @@ export default function LoginPage() {
           </div>
 
           <label className="sn-login__remember">
-            <input
-              type="checkbox"
-              checked={staySignedIn}
-              onChange={(event) => setStaySignedIn(event.target.checked)}
-              disabled={submitting}
-            />
+            <span className="sn-login__check">
+              <input
+                type="checkbox"
+                checked={staySignedIn}
+                onChange={(event) => setStaySignedIn(event.target.checked)}
+                disabled={submitting}
+              />
+              <svg className="sn-login__check-tick" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M3 8.5l3.2 3L13 4.5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
             Stay signed in.
           </label>
 
@@ -210,7 +215,7 @@ export default function LoginPage() {
             </p>
           )}
 
-          <button type="submit" className="sn-login__submit" disabled={submitting}>
+          <button type="submit" className="sn-login__submit" disabled={submitting} aria-busy={submitting || undefined}>
             {submitting ? "Logging in…" : "Log in"}
           </button>
         </form>
