@@ -6698,6 +6698,7 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 
 - Decision Log #669, branch `figma/auth-round-a`. Figma and docs only. The sign-in, setup and Inactive Account frames follow the shared 48px auth form spec; new frame `7578:115694` "Auth form primitives". Report: `docs/figma-auth-round-a-report.md`.
 - Open: panel spacing not re-laid out to the code.
+- **Superseded 2026-12-03 for the core auth frames by Decision Log #678 (Section 252).**
 
 ## 245. Updates 2026-12-02 (CH-H34: guardian reinstatement within the 30-day window; no counter change)
 
@@ -6759,5 +6760,12 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Founder decision 2026-12-02: undo round A's colour changes, keep the previous combination, polish without changing colours. The separate missing-brace hotfix is not used; the restore removes the broken file.
 - Colours match `720b926` except 8 declarations: elevation-1 button shadow, a navy outline added to the green field focus, and signup error text now navy with an alert bar.
 - `apps/web/src/styles/authForm.css` now holds sizes, type, focus, touch targets and motion only. `authForm.test.ts` guards brace balance and media-query nesting.
-- Open (founder): green link text on white is 2.38:1 and the signup field border 1.32:1, both kept with the old colours. The Figma core auth frames still show round A (#669).
+- Open (founder): green link text on white is 2.38:1 and the signup field border 1.32:1, both kept with the old colours. The Figma core auth frames still show round A (#669). (Closed by #678, Section 252.)
 - Checked in headless Chrome at 1280 and 390 with a mocked API (`docs/screens/auth-core/`). Not checked: Firefox, Safari, a real phone, a real API, build, e2e, full suite.
+
+## 252. Updates 2026-12-03 (Figma: core auth frames restored to the previous colour combination; no counter change)
+
+- Decision Log #678, branch `figma/auth-core-restore`. Figma and docs only. Report: `docs/figma-auth-core-restore-report.md`.
+- The core auth frames follow the code of #676 (Section 250). This closes its "Figma frames still show round A" item and supersedes #669 (Section 243) for these frames.
+- Signup desktop columns are top-aligned as the code is, not vertically centred as the brief said.
+- Not matched: copy differences (Forgot Password and others), off-white frame backgrounds, the Forgot and Reset inset card, the Create Profile cover photo row, the Login mobile "Forgot Password?" position.
