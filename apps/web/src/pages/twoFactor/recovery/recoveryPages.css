@@ -1,0 +1,218 @@
+/* The two-factor recovery pages (/two-factor-recovery/*). These are the rules
+ * GuardianWithdrawalPage.css held before Decision Log #688, unchanged, so these
+ * pages look as they did until their own round. :where() adds no specificity. */
+
+.gw:where(.gw--recovery) {
+  display: flex;
+  justify-content: center;
+  padding: 58px 0 64px; /* 90px bar + 58px = the frame's 150px column top */
+}
+
+:where(.gw--recovery) .gw__column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 26px;
+  width: 100%;
+  max-width: 560px;
+}
+
+:where(.gw--recovery) .gw__icon {
+  flex: none;
+  width: 88px;
+  height: 88px;
+}
+
+:where(.gw--recovery) .gw__icon--alert {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background-color: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
+  font: 600 44px "Inter", sans-serif;
+}
+
+:where(.gw--recovery) .gw__header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+:where(.gw--recovery) .gw__heading {
+  margin: 0;
+  font: 600 34px/42px "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+:where(.gw--recovery) .gw__heading:focus {
+  outline: none;
+}
+
+:where(.gw--recovery) .gw__lead {
+  margin: 0;
+  font: 400 16px/24px "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+}
+
+:where(.gw--recovery) .gw__form {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  width: 100%;
+}
+
+:where(.gw--recovery) .gw__field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+:where(.gw--recovery) .gw__label {
+  font: 600 16px "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+:where(.gw--recovery) .gw__input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 20px 24px;
+  background-color: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 8px;
+  font: 400 16px "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+:where(.gw--recovery) .gw__input::placeholder {
+  color: var(--sn-text-secondary);
+}
+
+:where(.gw--recovery) .gw__input:focus-visible,
+:where(.gw--recovery) .gw__button:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+:where(.gw--recovery) .gw__hint {
+  margin: 0;
+  font: 400 13px/18px "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+}
+
+:where(.gw--recovery) .gw__panel {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 18px 20px;
+  background-color: var(--sn-green-tint-12);
+  border-radius: 8px;
+}
+
+:where(.gw--recovery) .gw__panel-text {
+  margin: 0;
+  font: 400 14px/21px "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+:where(.gw--recovery) .gw__card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 24px 28px;
+  background-color: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 12px;
+}
+
+:where(.gw--recovery) .gw__card-title {
+  margin: 0;
+  font: 600 18px "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+:where(.gw--recovery) .gw__card-text {
+  margin: 0;
+  font: 400 16px/24px "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+}
+
+/* semantic/alert as an accent bar only, never a text colour (Decision Log #408 item 4). */
+:where(.gw--recovery) .gw__alert {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--sn-semantic-alert);
+  font: 600 14px/21px "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+:where(.gw--recovery) .gw__actions {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+}
+
+:where(.gw--recovery) .gw__button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px 25px;
+  border-radius: 6px;
+  font: 600 16px "Inter", sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+:where(.gw--recovery) .gw__button--primary {
+  flex: 0 0 316px;
+  border: 0;
+  background-color: var(--sn-brand-green);
+  color: var(--sn-text-on-green);
+}
+
+:where(.gw--recovery) .gw__button--outline {
+  flex: 0 0 200px;
+  border: 1.5px solid var(--sn-brand-navy);
+  background-color: transparent;
+  color: var(--sn-text-primary);
+}
+
+/* Success has one outline button that takes the primary's width (frame 6654:116). */
+:where(.gw--recovery) .gw__actions > .gw__button--outline:only-child {
+  flex-basis: 316px;
+}
+
+:where(.gw--recovery) .gw__button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .gw:where(.gw--recovery) {
+    padding: 24px 0 48px;
+  }
+
+  :where(.gw--recovery) .gw__column {
+    gap: 22px;
+  }
+
+  :where(.gw--recovery) .gw__heading {
+    font-size: 26px;
+    line-height: 32px;
+  }
+
+  :where(.gw--recovery) .gw__actions {
+    flex-direction: column;
+  }
+
+  :where(.gw--recovery) .gw__button--primary,
+  :where(.gw--recovery) .gw__button--outline,
+  :where(.gw--recovery) .gw__actions > .gw__button--outline:only-child {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+}

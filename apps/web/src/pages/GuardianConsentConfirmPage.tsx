@@ -87,6 +87,7 @@ import {
   ReinstatementNotice,
 } from "./guardian-consent/reinstatementParts";
 import "./guardian-consent/GuardianConsent.css";
+import "./guardian-consent/guardianShared.css";
 
 const GENERIC_ERROR_MESSAGE =
   "This link is invalid or has expired. Ask the account holder to resend the approval request from their account.";
@@ -286,7 +287,7 @@ export default function GuardianConsentConfirmPage({ reinstatement = false }: { 
   }
 
   return (
-    <div className="consent-page" style={consentThemeVars} data-testid="guardian-consent-confirm-page">
+    <div className="consent-page guardian" style={consentThemeVars} data-testid="guardian-consent-confirm-page">
       <div className="consent-page__column">
         {!token ? (
           <div className="consent-card">
@@ -301,7 +302,7 @@ export default function GuardianConsentConfirmPage({ reinstatement = false }: { 
             <div className="consent-icon-circle consent-icon-circle--approved consent-icon-circle--large" aria-hidden="true">
               ✓
             </div>
-            <div>
+            <div className="consent-page__header">
               <h1 className="consent-page__heading">Thank you, {name} can continue</h1>
               <p className="consent-page__subheading" role="status">
                 Recorded on {recordedOn}. {nameCap} can now continue registration, with under-18 protections in
@@ -371,7 +372,7 @@ export default function GuardianConsentConfirmPage({ reinstatement = false }: { 
           </div>
         ) : (
           <div className="consent-card consent-card--main">
-            <div>
+            <div className="consent-page__header">
               <p className="consent-eyebrow">GUARDIAN CONSENT REQUEST</p>
               <h1 className="consent-page__heading">
                 Do you give permission for {first ?? THIS_ACCOUNT} to use Soccernity?
@@ -537,6 +538,7 @@ export default function GuardianConsentConfirmPage({ reinstatement = false }: { 
                   type="submit"
                   className="consent-button consent-button--primary"
                   disabled={!agreed || status === "submitting" || cardGate === "needed" || onHold}
+                  aria-busy={status === "submitting" || undefined}
                 >
                   {status === "submitting" ? "Submitting…" : "I consent"}
                 </button>

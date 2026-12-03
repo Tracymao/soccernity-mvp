@@ -6878,3 +6878,10 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Also fixed: the dropped "checked automatically" note and a pending-copy tag on the Create Profile base frames, and 16px side padding on the age and guardian mobile frames.
 - Create Profile mobile then matched to the app (16px padding, spacing, Bio height).
 - Open: the Build Plan docx has no #687 row.
+
+## 265. Updates 2026-12-03 (Guardian-consent pages, round B; no counter change)
+
+- Decision Log #688, branch `sprint-6/guardian-round-b`. `apps/web` only: no behaviour, route, state, copy, schema, API or colour change. Report: `docs/web-guardian-round-b-report.md`.
+- The guardian-consent pages (status, confirm, withdrawal, reinstatement, change email, clip and team approval) take the core auth premium values from one shared stylesheet.
+- Two-factor recovery pages keep their old look; their rules moved to their own stylesheet. `/two-factor-recovery/guardian` compared identical.
+- Open: Figma frames; the Build Plan docx has no #688 row; real browsers, device, screen reader, a real API, build, e2e and the full suite not checked.

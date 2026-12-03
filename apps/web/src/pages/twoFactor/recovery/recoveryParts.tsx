@@ -16,7 +16,7 @@ import {
   type RecoveryLinkSummary,
 } from "../../../api/twoFactorRecovery";
 import checkIcon from "../../../assets/icons/withdrawal-check.svg";
-import "../../guardian-consent/GuardianWithdrawalPage.css";
+import "./recoveryPages.css";
 import "../twoFactor.css";
 
 /** A date and time in the browser's own time zone, with the zone shown (the undecided format, a default). */
@@ -35,7 +35,7 @@ export function formatWhen(iso: string): string {
 
 export function Shell({ state, children }: { state: string; children: ReactNode }) {
   return (
-    <div className="gw" data-testid="two-factor-recovery-page" data-state={state}>
+    <div className="gw gw--recovery" data-testid="two-factor-recovery-page" data-state={state}>
       <div className="gw__column">
         {children}
       </div>

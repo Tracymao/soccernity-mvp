@@ -18,7 +18,15 @@ const sheets = [
   "pages/profile/CreateProfilePage.css",
   "pages/profile/UsernameReviewCard.css",
   "pages/account/accountActions.css",
+  "pages/guardian-consent/guardianShared.css",
+  "pages/guardian-consent/GuardianConsent.css",
+  "pages/guardian-consent/GuardianWithdrawalPage.css",
+  "pages/guardian-consent/ChangeGuardianEmailPage.css",
+  "pages/twoFactor/recovery/recoveryPages.css",
 ];
+
+// Guardian-consent stylesheets (Decision Log #688).
+const guardianSheets = sheets.filter((file) => file.startsWith("pages/guardian-consent/"));
 
 /** Every rule for exactly `selector`, with whether it sits inside an at-rule. */
 function rulesFor(file: string, selector: string) {
@@ -49,6 +57,33 @@ describe("core auth stylesheets", () => {
     const rules = rulesFor(file, selector);
     expect(rules.length).toBeGreaterThan(0);
     expect(rules.filter((rule) => rule.nested)).toEqual([]);
+  });
+
+  it.each([
+    ["pages/guardian-consent/guardianShared.css", ".guardian :is(.consent-button, .gw__button, .cge__btn)"],
+    ["pages/guardian-consent/GuardianConsent.css", ".consent-page__column"],
+    ["pages/guardian-consent/GuardianWithdrawalPage.css", ".gw__column"],
+    ["pages/guardian-consent/ChangeGuardianEmailPage.css", ".cge__column"],
+  ])("%s keeps %s outside every media query", (file, selector) => {
+    const nested: boolean[] = [];
+    postcss.parse(read(file)).walkRules((rule: Rule) => {
+      if (rule.selector === selector) nested.push(rule.parent?.type !== "root");
+    });
+    expect(nested.length).toBeGreaterThan(0);
+    expect(nested.filter(Boolean)).toEqual([]);
+  });
+
+  // A block swallowed by a media query shows up as a long or nested at-rule.
+  it.each(guardianSheets)("%s keeps its media queries short and flat", (file) => {
+    postcss.parse(read(file)).walkAtRules("media", (media) => {
+      expect(media.parent?.type).toBe("root");
+      expect(media.params).toMatch(/^\((max-width: \d+px|prefers-reduced-motion: reduce)\)$/);
+      expect(media.nodes?.length ?? 0).toBeLessThanOrEqual(6);
+    });
+  });
+
+  it.each(guardianSheets)("%s takes its colours from tokens only", (file) => {
+    expect(strip(read(file))).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|:\s*white\b/i);
   });
 
   // .sn-login has one real override below 900px, so only the base rule is pinned.

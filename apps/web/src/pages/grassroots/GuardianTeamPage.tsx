@@ -10,6 +10,7 @@ import {
   type GuardianRosterView,
 } from "../../api/grassrootsRoster";
 import "../guardian-consent/GuardianConsent.css";
+import "../guardian-consent/guardianShared.css";
 import "./Roster.css";
 
 type State = "loading" | "ask" | "approved" | "declined" | "dead" | "error";
@@ -52,7 +53,7 @@ export default function GuardianTeamPage() {
   }
 
   return (
-    <div className="consent-page roster-guardian">
+    <div className="consent-page guardian roster-guardian">
       <div className="consent-page__column">
         {state === "loading" && (
           <p className="consent-page__subheading" role="status">
@@ -61,13 +62,15 @@ export default function GuardianTeamPage() {
         )}
         {state === "ask" && view && (
           <>
-            <h1 className="consent-page__heading">
-              Can {view.childName} join {view.teamName}? [COPY PENDING LEGAL REVIEW]
-            </h1>
-            <p className="consent-page__subheading">
-              {view.childName} has asked to play for {view.teamName} ({view.teamCity}), a grassroots team run by{" "}
-              {view.organiserName}. The organiser has said yes. [COPY PENDING LEGAL REVIEW]
-            </p>
+            <div className="consent-page__header">
+              <h1 className="consent-page__heading">
+                Can {view.childName} join {view.teamName}? [COPY PENDING LEGAL REVIEW]
+              </h1>
+              <p className="consent-page__subheading">
+                {view.childName} has asked to play for {view.teamName} ({view.teamCity}), a grassroots team run by{" "}
+                {view.organiserName}. The organiser has said yes. [COPY PENDING LEGAL REVIEW]
+              </p>
+            </div>
             <div className="consent-card">
               <h2 className="consent-card__title">What the player list shows</h2>
               <p className="consent-page__subheading">
@@ -100,29 +103,29 @@ export default function GuardianTeamPage() {
           </>
         )}
         {state === "approved" && (
-          <>
+          <div className="consent-page__header">
             <h1 className="consent-page__heading">Thank you. You approved this</h1>
             <p className="consent-page__subheading" role="status">
               They are now on the team&rsquo;s player list. [COPY PENDING LEGAL REVIEW]
             </p>
-          </>
+          </div>
         )}
         {state === "declined" && (
-          <>
+          <div className="consent-page__header">
             <h1 className="consent-page__heading">The request has been cancelled</h1>
             <p className="consent-page__subheading" role="status">
               They have not been added to the team. Nothing else changes on the account. [COPY PENDING LEGAL REVIEW]
             </p>
-          </>
+          </div>
         )}
         {state === "dead" && (
-          <>
+          <div className="consent-page__header">
             <h1 className="consent-page__heading">This link no longer works</h1>
             <p className="consent-page__subheading" role="status">
               It has expired or has already been used. If a request is still open, your child can send you a new email
               from the team page. [COPY PENDING LEGAL REVIEW]
             </p>
-          </>
+          </div>
         )}
         {state === "error" && (
           <p className="consent-status-message consent-status-message--error" role="alert">
