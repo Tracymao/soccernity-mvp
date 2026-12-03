@@ -1,5 +1,5 @@
 /* The two-factor recovery pages (/two-factor-recovery/*). These are the rules
- * GuardianWithdrawalPage.css held before Decision Log #688, unchanged, so these
+ * GuardianWithdrawalPage.css held before Decision Log #689, unchanged, so these
  * pages look as they did until their own round. :where() adds no specificity. */
 
 .gw:where(.gw--recovery) {

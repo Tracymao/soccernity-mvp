@@ -1,6 +1,6 @@
 # Guardian-consent pages, round B (web)
 
-Decision Log #688, build register Section 265, branch `sprint-6/guardian-round-b`. Founder direction of 2026-12-03: the premium standard of the core auth round, existing colours kept. `apps/web` only: no behaviour, route, state, copy, schema or API change.
+Decision Log #689, build register Section 266, branch `sprint-6/guardian-round-b`. Founder direction of 2026-12-03: the premium standard of the core auth round, existing colours kept. `apps/web` only: no behaviour, route, state, copy, schema or API change.
 
 ## Pages
 
@@ -47,6 +47,8 @@ Found in the captures and fixed: the two buttons on the clip approval page grew 
 
 `apps/web` typecheck and lint; 243 tests in 12 touched-area files; the API's `consent-screen-version` spec (7 tests), because it hashes the confirm page's wording, which is unchanged.
 
+After merging `main` (CH-H39, #1066): typecheck, lint and the same test files again, 246 tests. The captures were not retaken; CH-H39 changes only an error fallback on these pages.
+
 ## Not checked
 
 - Full web suite, API suite, build, e2e, a real API, staging.
@@ -59,4 +61,4 @@ Found in the captures and fixed: the two buttons on the clip approval page grew 
 ## Open
 
 - Figma frames still show the old look.
-- The Build Plan docx has no #688 row.
+- The Build Plan docx has no #689 row.

@@ -22,6 +22,7 @@ import { Link } from "react-router";
 import { joinCommunityGroup, leaveCommunityGroup, CommunityGroupsApiError } from "../../api/community-groups";
 import { isAwaitingConsent } from "./errors";
 import { WriteRefusalNotice, specificWriteRefusal, type WriteRefusal } from "../community/writeRefusal";
+import "../../styles/consentStatusLink.css";
 
 interface GroupJoinButtonProps {
   accessToken: string;
@@ -84,7 +85,7 @@ export default function GroupJoinButton({ accessToken, groupId, joined, onToggle
       {awaitingConsent && (
         <p className="groups-join__error" role="alert">
           Your account is awaiting guardian consent, so you can&rsquo;t {joined ? "leave" : "join"} a group yet.{" "}
-          <Link to="/guardian-consent">Check your consent status</Link>.
+          <Link to="/guardian-consent" className="consent-status-link">Check your consent status</Link>.
         </p>
       )}
       {refusal && <WriteRefusalNotice refusal={refusal} verb={joined ? "leave groups" : "join groups"} className="groups-join__error" />}

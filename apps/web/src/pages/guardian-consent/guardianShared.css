@@ -1,4 +1,4 @@
-/* Shared look of the guardian-consent pages (Decision Log #688): entrance, titles,
+/* Shared look of the guardian-consent pages (Decision Log #689): entrance, titles,
  * cards, fields, buttons, links, focus and status panels, defined once.
  * Sizes, field borders and motion come from the :root variables of authForm.css;
  * colours come from tokens only (authForm.test.ts holds that).

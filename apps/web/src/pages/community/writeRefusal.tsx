@@ -6,6 +6,7 @@
 // under_16_restricted, contest_* and others). Reading the code -- never the message text -- keeps an
 // unverified ADULT from being told their account is "restricted pending guardian consent".
 import { Link } from "react-router";
+import "../../styles/consentStatusLink.css";
 import { UNDER_16_MESSAGE, UNDER_16_RESTRICTED_CODE } from "../../lib/under16";
 
 export const GUARDIAN_CONSENT_PENDING_CODE = "guardian_consent_pending";
@@ -54,7 +55,7 @@ export function WriteRefusalNotice({ refusal, verb, className }: WriteRefusalNot
     return (
       <p className={className} role="alert">
         Your account is restricted pending guardian consent, so you can&rsquo;t {verb} yet.{" "}
-        <Link to="/guardian-consent">Check your consent status</Link>.
+        <Link to="/guardian-consent" className="consent-status-link">Check your consent status</Link>.
       </p>
     );
   }

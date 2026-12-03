@@ -36,6 +36,7 @@ import { getStoredAccessToken } from "../lib/session";
 import { isAwaitingConsent, sensitiveContentFlags } from "./grassroots/errors";
 import SensitiveContentWarning from "./grassroots/SensitiveContentWarning";
 import "./grassroots/GrassrootsPage.css";
+import "../styles/consentStatusLink.css";
 
 const TYPE_OPTIONS: { value: GrassrootsLeagueType; label: string }[] = [
   { value: "informal", label: "Informal" },
@@ -219,7 +220,7 @@ export default function GrassrootsRegisterTeamPage() {
       {awaitingConsent && (
         <p className="grassroots-form__error" role="alert">
           Your account is awaiting guardian consent, so you can&rsquo;t register a team yet.{" "}
-          <Link to="/guardian-consent">Check your consent status</Link>.
+          <Link to="/guardian-consent" className="consent-status-link">Check your consent status</Link>.
         </p>
       )}
       {error && (

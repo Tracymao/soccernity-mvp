@@ -25,7 +25,7 @@ const sheets = [
   "pages/twoFactor/recovery/recoveryPages.css",
 ];
 
-// Guardian-consent stylesheets (Decision Log #688).
+// Guardian-consent stylesheets (Decision Log #689).
 const guardianSheets = sheets.filter((file) => file.startsWith("pages/guardian-consent/"));
 
 /** Every rule for exactly `selector`, with whether it sits inside an at-rule. */
