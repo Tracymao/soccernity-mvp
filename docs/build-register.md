@@ -6837,3 +6837,9 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - New Figma variable `color/border/field` (navy 60% mixed with white).
 - Section 258 is left for PR #1056 or #1057, which both claimed 257 when this was written.
 - Open: Username Review layout, Login and Register mobile spacing, no frame for the Continue error or for Create Profile with images chosen.
+
+## 260. Updates 2026-12-03 (R125 Figma: admin Talents frames match the shipped code; no counter change)
+
+- Branch `figma/talents-code-parity`. Figma and docs only. Report: `docs/r125-report.md`. Closes the four open items of Section 258.
+- 11 Talents frames fixed, 8 state frames added. "Talents" row added to the shared Admin Shell (360 instances) with a new `Active=Talents` variant.
+- Open, found and not changed: see "Code observations" in the report (callout says Remove where the button is Pull clip; whether destructive confirmations should be red; pill capitalisation; search helper line not drawn in Figma).
