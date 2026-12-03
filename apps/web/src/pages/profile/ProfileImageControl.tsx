@@ -296,7 +296,7 @@ export default function ProfileImageControl({ kind, accessToken, userId, image, 
             <>
               <button
                 type="button"
-                className="profile-image__button profile-image__button--primary"
+                className="profile-image__button profile-image__button--primary profile-image__button--choose"
                 onClick={choose}
                 disabled={uploadsOff}
               >
@@ -385,7 +385,7 @@ function ReplaceRemove({
       <button type="button" className="profile-image__button" onClick={onReplace} disabled={replaceDisabled}>
         {copy.replaceLabel}
       </button>
-      <button type="button" className="profile-image__button" onClick={onRemove}>
+      <button type="button" className="profile-image__button profile-image__button--remove" onClick={onRemove}>
         {copy.removeLabel}
       </button>
     </div>

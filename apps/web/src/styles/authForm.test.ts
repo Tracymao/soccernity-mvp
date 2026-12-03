@@ -56,13 +56,17 @@ describe("core auth stylesheets", () => {
     expect(rulesFor("pages/LoginPage.css", ".sn-login").some((rule) => !rule.nested)).toBe(true);
   });
 
-  it("the shared sheet holds the sizes and adds no colour of its own", () => {
+  it("the shared sheet holds the sizes and takes its colours from tokens only", () => {
     const shared = strip(read("styles/authForm.css"));
     expect(shared).toContain("--auth-control-height: 48px");
     expect(shared).toContain("--auth-panel-width: 440px");
     expect(shared).toContain("--auth-motion: 150ms");
     expect(shared).toContain("prefers-reduced-motion: reduce");
     expect(shared).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
-    expect(shared).not.toMatch(/\b(color|background|background-color|border-color)\s*:/);
+  });
+
+  it.each(sheets)("%s writes no literal white for text on navy", (file) => {
+    // "white" stays only as the mixing partner inside color-mix().
+    expect(strip(read(file))).not.toMatch(/#fff\b|#ffffff\b|:\s*white\b/i);
   });
 });

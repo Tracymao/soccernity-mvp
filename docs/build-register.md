@@ -6798,6 +6798,18 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Open: the organiser's "Cancel invitation" still gives no message (not in the brief).
 - Figma frames for these messages and the badge padding: done 2026-12-03 (CH-F8, Section 257).
 
+## 255. Updates 2026-12-03 (Core auth premium round: borders 3:1, links navy with green underline, Forgot wording, Create Profile controls; no counter change)
+
+- Decision Log #680, branch `sprint-6/auth-premium-round`, row B-377. `apps/web`, one token (`textOnNavy`) in `packages/shared` and its entry in the `apps/admin` theme map; no schema, API, route or behaviour change. Report: `docs/web-auth-premium-report.md`.
+- Closes the three contrast and visibility gaps left open by #676 (Section 250): field borders now 3:1 or better, links navy with a green underline, Login fields have a visible border. Also the Forgot Password wording and the Create Profile picture and cover controls.
+- `authContrast.test.ts` fails if a light token, the border mix or the navy-5% fill drops below its minimum.
+- Veto-able: Link Sent keeps its old heading and subtitle; the add-image icon stands in for an upload icon; "Remove picture" and "Remove cover photo" keep their wording as the Remove link; busy labels kept.
+- Open: Figma core auth frames follow the pages as they were before this round (#681, Section 256), so they need the new wording and styles; Firefox, Safari, a real phone, a real API, build, e2e and the full suite not checked.
+
+| ID | Item | Pts | Notes |
+|---|---|---|---|
+| B-377 | Core auth premium round: borders 3:1, links navy with green underline, Forgot wording, Create Profile controls (Decision Log #680) | 0 | Web only. Figma follow-up open. |
+
 ## 256. Updates 2026-12-03 (Figma: core auth frames in line with the shipped pages; no counter change)
 
 - Decision Log #681, branch `figma/auth-core-sync`. Figma and docs only. Report: `docs/figma-auth-core-sync-report.md`.
@@ -6811,3 +6823,17 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - 30 frames added (nine confirmation states and six error states, desktop and mobile). Verified badge padding on 52 roster frames set to 5px/8px with 0.6px letter spacing, and the Browse Teams state note corrected (backups kept as "before CH-F8"). Admin baseline 1857274486 and Sports Hub baseline a33a8789 unchanged.
 - `DEAD_GUARDIAN_LINK_MESSAGE` is shown by no page, so it was not drawn.
 - Open: the Schedule Fixture frames draw an opponent checkbox where the page has a segmented control; Back, Change and Cancel are under 44px in code and accepted.
+
+## 258. Updates 2026-12-03 (R124 Figma: Talents week back link; no counter change)
+
+- Branch `figma/talents-week-backlink`. Figma and docs only. Report: `docs/r124-report.md`. Closes the Figma follow-up of R123.
+- "← Talents" added to 7 admin week frames (content shifted 36px). 3 dialog frames and the list frame untouched.
+- Open, found and not changed: the Talents frames have no search bar or "Talents" sidebar item, draw the header buttons beside the title, and draw skeletons where the code shows "Loading…".
+
+## 259. Updates 2026-12-03 (Figma: core auth frames follow the premium round; no counter change)
+
+- Decision Log #683, branch `figma/auth-premium-round`. Figma and docs only. Report: `docs/figma-auth-premium-report.md`.
+- Closes the Figma follow-up of #680 (Section 255, B-377): field borders, links, checkbox, card, Forgot and Reset wording, Create Profile controls, and the states on "Auth form primitives".
+- New Figma variable `color/border/field` (navy 60% mixed with white).
+- Section 258 is left for PR #1056 or #1057, which both claimed 257 when this was written.
+- Open: Username Review layout, Login and Register mobile spacing, no frame for the Continue error or for Create Profile with images chosen.

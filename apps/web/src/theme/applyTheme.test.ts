@@ -8,3 +8,10 @@ describe("semantic/alert token", () => {
     expect(document.documentElement.style.getPropertyValue("--sn-semantic-alert").toUpperCase()).toBe("#FA0606");
   });
 });
+
+describe("text-on-navy token", () => {
+  it("is applied as --sn-text-on-navy (white)", () => {
+    applyTheme("light");
+    expect(document.documentElement.style.getPropertyValue("--sn-text-on-navy").toUpperCase()).toBe("#FFFFFF");
+  });
+});

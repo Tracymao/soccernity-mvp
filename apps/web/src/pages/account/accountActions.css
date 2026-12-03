@@ -165,7 +165,7 @@
    established Settings-mobile decision, Decision Log #220). */
 .acct-btn--primary {
   background: var(--sn-brand-navy);
-  color: #fff; /* no --sn-text-on-navy token -- disclosed exception, same as PrivacySettingsPage.css */
+  color: var(--sn-text-on-navy);
 }
 
 /* green -- the "go" / reactivate action (non-destructive). */

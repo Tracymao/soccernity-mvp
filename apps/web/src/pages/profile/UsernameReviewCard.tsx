@@ -191,7 +191,7 @@ export default function UsernameReviewCard({ accessToken, onReinstated }: Props)
             </p>
           )}
           <div className="username-review__actions">
-            <button type="submit" className="username-review__button username-review__button--primary" disabled={submitting}>
+            <button type="submit" className="username-review__button username-review__button--primary" disabled={submitting} aria-busy={submitting || undefined}>
               {submitting ? copy.SENDING_BUTTON : copy.SEND_BUTTON}
             </button>
             <button

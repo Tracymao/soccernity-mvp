@@ -350,7 +350,7 @@ export default function CreateProfilePage() {
           </p>
         )}
 
-        <button type="submit" className="signup-button" disabled={submitting}>
+        <button type="submit" className="signup-button" disabled={submitting} aria-busy={submitting || undefined}>
           {submitting ? "Saving…" : "Continue"}
         </button>
       </form>
