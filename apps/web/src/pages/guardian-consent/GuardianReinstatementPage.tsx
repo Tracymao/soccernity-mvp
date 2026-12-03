@@ -73,7 +73,7 @@ function ReinstatementLink({ token }: { token: string }) {
       <Shell title="This account can’t be reinstated">
         <p className="consent-status-message" role="status">
           This account can&rsquo;t be reinstated. An account that is not reinstated within 30 days of being closed
-          is deleted. [COPY PENDING LEGAL REVIEW]
+          is deleted.
         </p>
       </Shell>
     );
@@ -82,7 +82,7 @@ function ReinstatementLink({ token }: { token: string }) {
     <Shell title="This link can’t be used">
       <p className="consent-status-message" role="status">
         This link may already have been used or replaced, or it may have expired. If 30 days have passed since the
-        account was closed, it has been deleted and can&rsquo;t be reinstated. [COPY PENDING LEGAL REVIEW]
+        account was closed, it has been deleted and can&rsquo;t be reinstated.
       </p>
       <Link to="/guardian-consent/reinstate">Request a new link</Link>
     </Shell>
@@ -119,7 +119,7 @@ function RequestLink() {
       <Shell title="Check the guardian’s inbox">
         <p className="consent-status-message" role="status">
           If that account can be reinstated, a link has been sent to the guardian. Nothing changes until consent is
-          given again from that link. [COPY PENDING LEGAL REVIEW]
+          given again from that link.
         </p>
       </Shell>
     );
@@ -130,7 +130,7 @@ function RequestLink() {
       <p className="consent-page__subheading">
         If you declined or withdrew consent, or the approval request ran out of time, you can give consent again
         within 30 days of the account being closed. Enter the email address of the Soccernity account and we will
-        send a link to the guardian email on that account. [COPY PENDING LEGAL REVIEW]
+        send a link to the guardian email on that account.
       </p>
       <form className="consent-form" onSubmit={submit} noValidate>
         <div className="gw__field">
