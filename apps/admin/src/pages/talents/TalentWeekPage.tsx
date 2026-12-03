@@ -2,7 +2,7 @@
 // 7501:102568 to 7501:103400 and dialogs 7501:103519 to 7501:103780. The server
 // enforces every rule; its message is shown as it is.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { AdminApiError } from "../../api/adminClient";
 import { useAdminAuth } from "../../auth/AdminAuthContext";
@@ -258,6 +258,9 @@ export default function TalentWeekPage() {
       <>
         <AdminPageHeader title="Week" />
         <div className="ac-page">
+          <div className="ac-back">
+            <Link to="/talents">← Talents</Link>
+          </div>
           <div className="tl-callout" role="alert">
             <p>{LOAD_ERROR}</p>
             <button type="button" className="ac-btn ac-btn--outline ac-btn--sm" onClick={() => void load()}>
@@ -273,6 +276,9 @@ export default function TalentWeekPage() {
       <>
         <AdminPageHeader title="Week" />
         <div className="ac-page">
+          <div className="ac-back">
+            <Link to="/talents">← Talents</Link>
+          </div>
           <p className="ac-loading">Loading…</p>
         </div>
       </>
@@ -300,6 +306,9 @@ export default function TalentWeekPage() {
     <>
       <AdminPageHeader title={weekLabel(week)} />
       <div className="ac-page">
+        <div className="ac-back">
+          <Link to="/talents">← Talents</Link>
+        </div>
         <div className="tl-meta">
           <select
             aria-label="Source"

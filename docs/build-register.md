@@ -6778,3 +6778,9 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - The core auth frames follow the code of #676 (Section 250). This closes its "Figma frames still show round A" item and supersedes #669 (Section 243) for these frames.
 - Signup desktop columns are top-aligned as the code is, not vertically centred as the brief said.
 - Not matched: copy differences (Forgot Password and others), off-white frame backgrounds, the Forgot and Reset inset card, the Create Profile cover photo row, the Login mobile "Forgot Password?" position.
+
+## 253. Updates 2026-12-03 (R123: Admin Talents week page back link; no counter change)
+
+- Branch `dev/r123-talents-backlink`, apps/admin only. Report: `docs/r123-report.md`.
+- `/talents/:weekStart` now shows "← Talents" in its loading, load-error and main renders. No CSS change.
+- Open: 10 admin Talents week-editor and dialog frames in Figma show no back link (ids in the report); Figma sync to follow.
