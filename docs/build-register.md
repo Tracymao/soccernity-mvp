@@ -425,6 +425,7 @@ Agent legend: DS = figma-design-system, SB = figma-screen-builder, BE = backend-
 | B-373 | Figma re-sync: profile Posts and Media tabs, guardian contact, grassroots browse and team rosters, guardian team-approval and reinstatement pages, roster notification rows and Match Centre 12px follow the shipped pages (CH-F6, Decision Log #674) | 0 | No frame counted here | Frames for CH-H29 to CH-H35 were missing or behind the code. | Built in Figma (CH-F6). Open: older three-column desktop profile frames; some grassroots text under 12px in frames and code (closed by CH-H36, #675, and CH-F7, #677) | #674 | page 0:1 | figma, docs | none | W0 | DS |
 | B-374 | CH-H36: no font under 12px on the Grassroots pages (Decision Log #675) | 0 | Frames raised to 12px 2026-12-03 (CH-F7, B-375) | Four rules in `GrassrootsPage.css` were 10 to 11px | Built (branch `ch-h36-grassroots-min-font`, CSS only; see Section 249). Fit checked by font metrics, not in a browser | #675 | none |
 | B-375 | Figma re-sync: Grassroots frames to a 12px minimum, and the roster messages CH-F6 did not draw (CH-F7, Decision Log #677) | 0 | No frame counted here | The older Grassroots frames held 8.5 to 11.5px text; eight roster messages had no frame. | Built in Figma (CH-F7). Open: no success message exists for approve, decline or remove; roster Verified badge padding differs from code; some older mobile text links are under 44px | #677 | page 0:1 | figma, docs | none | W0 | DS |
+| B-376 | CH-H37: confirmation messages for the team roster actions that gave none (Decision Log #679) | 0 | No frame for these messages (CH-F7 drew only those the page then had) | Accept, decline, withdraw, approve and remove only refreshed the list | Built (branch `ch-h37-roster-confirmations`, web only; see Section 254). Not checked in a browser | #679 | none |
 
 ## 3. Waves
 
@@ -6784,3 +6785,12 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Branch `dev/r123-talents-backlink`, apps/admin only. Report: `docs/r123-report.md`.
 - `/talents/:weekStart` now shows "← Talents" in its loading, load-error and main renders. No CSS change.
 - Open: 10 admin Talents week-editor and dialog frames in Figma show no back link (ids in the report); Figma sync to follow.
+
+## 254. Updates 2026-12-03 (CH-H37: roster confirmation messages; no counter change)
+
+- Decision Log #679, branch `ch-h37-roster-confirmations`, row B-376. Web only; no API change.
+- Added: "You have joined the team.", "Invitation declined.", "Your request has been withdrawn.", "Request approved.", "Request declined.", "Player removed.".
+- Approve returns `active` or `awaiting_confirmation`. The organiser is never told about a guardian, so both say "Request approved."; no new legal copy and no pending-copy row.
+- "My teams and invitations" now stays on screen with its confirmation when the action empties the list.
+- The roster Verified badge side padding (12px in Figma, 8px in code) is a Figma correction, not a code change.
+- Open: the organiser's "Cancel invitation" still gives no message (not in the brief).

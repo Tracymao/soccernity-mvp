@@ -119,6 +119,52 @@ describe("TeamRoster", () => {
     await waitFor(() => expect(api.invitePlayer).toHaveBeenCalledWith("t", "team-1", "new_one"));
   });
 
+  it.each([
+    ["invited", "Accept invitation", "You have joined the team."],
+    ["invited", "Decline invitation", "Invitation declined."],
+    ["requested", "Withdraw request", "Your request has been withdrawn."],
+    ["awaiting_guardian", "Withdraw request", "Your request has been withdrawn."],
+  ] as const)("%s member: %s is confirmed", async (status, button, done) => {
+    vi.mocked(api.getMyMembership).mockResolvedValue({
+      membership: { id: "m-1", status, position: null },
+      needsGuardian: false,
+    });
+    renderRoster();
+    fireEvent.click(await screen.findByRole("button", { name: button }));
+    expect((await screen.findByText(done)).getAttribute("role")).toBe("status");
+  });
+
+  it.each([
+    [["Approve asker"], "Request approved."],
+    [["Decline asker"], "Request declined."],
+    [["Remove sample_player", "Yes, remove sample_player"], "Player removed."],
+  ])("organiser: %s is confirmed", async (buttons, done) => {
+    vi.mocked(api.getPending).mockResolvedValue({
+      items: [{ ...PLAYER, userId: "u-3", publicName: "asker", membershipId: "m-3", status: "requested" }],
+    });
+    // The server's under-18 answer to approve: the organiser's message must not mention a guardian.
+    vi.mocked(api.approveRequest).mockResolvedValue({ status: "awaiting_confirmation" });
+    renderRoster(true);
+    for (const name of buttons) fireEvent.click(await screen.findByRole("button", { name }));
+    expect((await screen.findByText(done)).getAttribute("role")).toBe("status");
+  });
+
+  it("replaces a confirmation with the error from the next action", async () => {
+    vi.mocked(api.getPending).mockResolvedValue({
+      items: [{ ...PLAYER, userId: "u-3", publicName: "asker", membershipId: "m-3", status: "requested" }],
+    });
+    vi.mocked(api.declineRequest).mockRejectedValue(new GrassrootsApiError("That did not work."));
+    renderRoster(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Approve asker" }));
+    await screen.findByText("Request approved.");
+    const decline = screen.getByRole("button", { name: "Decline asker" }) as HTMLButtonElement;
+    await waitFor(() => expect(decline.disabled).toBe(false));
+    fireEvent.click(decline);
+    expect(await screen.findByText("That did not work.")).toBeTruthy();
+    expect(screen.queryByText("Request approved.")).toBeNull();
+    expect(screen.queryByText("Request declined.")).toBeNull();
+  });
+
   it("offers a retry when the players cannot be read", async () => {
     vi.mocked(api.getRoster).mockRejectedValue(new GrassrootsApiError("boom"));
     renderRoster();
@@ -150,6 +196,50 @@ describe("MyTeamsSection", () => {
     );
     fireEvent.click(await screen.findByRole("button", { name: "Accept invitation from Sample Rovers" }));
     await waitFor(() => expect(api.acceptInvitation).toHaveBeenCalledWith("t", "team-1", "m-1"));
+  });
+
+  it.each([
+    ["Accept invitation from Sample Rovers", "You have joined the team."],
+    ["Decline invitation from Sample Rovers", "Invitation declined."],
+  ])("%s is confirmed, even when the list is then empty", async (button, done) => {
+    const empty = { running: [], playing: [], invitations: [], requests: [] };
+    vi.mocked(api.getMyTeams)
+      .mockResolvedValueOnce({
+        ...empty,
+        invitations: [{ membershipId: "m-1", status: "invited", position: null, team }],
+      })
+      .mockResolvedValue(empty);
+    render(
+      <MemoryRouter>
+        <MyTeamsSection token="t" />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: button }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: button })).toBeNull());
+    expect(screen.getByRole("status").textContent).toBe(done);
+  });
+
+  it("replaces a confirmation with the error from the next action", async () => {
+    const invitations = ["m-1", "m-2"].map((membershipId, index) => ({
+      membershipId,
+      status: "invited" as const,
+      position: null,
+      team: { ...team, id: `team-${index + 1}`, name: `Sample Team ${index + 1}` },
+    }));
+    vi.mocked(api.getMyTeams).mockResolvedValue({ running: [], playing: [], requests: [], invitations });
+    vi.mocked(api.declineInvitation).mockRejectedValue(new GrassrootsApiError("That did not work."));
+    render(
+      <MemoryRouter>
+        <MyTeamsSection token="t" />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Accept invitation from Sample Team 1" }));
+    await screen.findByText("You have joined the team.");
+    const decline = screen.getByRole("button", { name: "Decline invitation from Sample Team 2" }) as HTMLButtonElement;
+    await waitFor(() => expect(decline.disabled).toBe(false));
+    fireEvent.click(decline);
+    expect(await screen.findByText("That did not work.")).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });
 
