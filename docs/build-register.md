@@ -6904,3 +6904,11 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Four frames added (guardian network failure and a long opponent name, desktop and mobile). 113 frames changed and backed up as "before CH-F10": roster background to white, UK date and time, and the CH-H39 mobile tap targets, card padding and name wrapping. Admin baseline 1857274486 and Sports Hub baseline a33a8789 unchanged.
 - Section 266 and Decision Log #689 belong to PR #1067, merged first.
 - Open: the guardian frames, the two new ones included, still show the look from before PR #1067; UK date format not screenshot-checked; the "Log in" hit area is 43px wide as shipped; older Register Team and fixture-management mobile frames do not follow CH-H39; the Build Plan docx has no #690 row.
+
+## 268. Updates 2026-12-03 (Figma: guardian consent frames follow round B, part 1; no counter change)
+
+- Decision Log #691, branch `figma-guardian-round-b-1`. Figma and docs only. Report: `docs/figma-guardian-round-b-1-report.md`.
+- 44 consent and withdrawal frames restyled in place to the #689 pages, copy brought to the code, and a "Guardian family" section added to the primitives frame `7578:115694`. Standing hash 1857274486, top-level count 2815 and Queue content unchanged.
+- Closes the "Figma frames" open item of Section 266 for these frames only. Reinstatement, clip and team approval frames were not in this part.
+- Section 267 and Decision Log #690 belong to PR #1068, merged first.
+- Open: the two guardian network failure frames of Section 267 (`7626:154688`, `7626:154716`) still show the old look; buttons are drawn with `elevation/card` at rest while the code shows it on hover only; frame 12 has no page in the code; signed-in frames keep the simple header; counts for top-level nodes 0 to 599 could not be compared; the Build Plan docx has no #691 row.
