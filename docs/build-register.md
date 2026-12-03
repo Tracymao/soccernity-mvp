@@ -6939,3 +6939,11 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Admin: first premium pass for `AdminLoginPage.css` and `two-factor/twoFactor.css`, plus a new `styles/authForm.css` for the shared admin values. `CodeInput` takes an optional `invalid` prop that only drives the wrong-code border and `aria-invalid`. New `twoFactorStyles.test.ts`.
 - Screenshots: `docs/screens/two-factor-round-c/` (mocked APIs, reduced motion on). Report: `docs/web-two-factor-round-c-report.md` (values, matches, contrast numbers, Not checked, Noted but left out).
 - Open: the Build Plan docx has no #694 row. Founder to confirm the Download-button and 40px in-session-button calls listed in the report.
+
+## 272. Updates 2026-12-03 (Round C follow-up: Download codes on the admin backup-code panel; no counter change)
+
+- Decision Log #695, branch `claude/two-factor-premium-round-c-0gcvfa` (restarted from `main` after PR #1077 merged). Founder request: add the Download button the Round C brief named for admin backup codes (the shipped admin screens had Copy only; see the Section 271 open item).
+- Admin only: `BackupCodesPanel.tsx` gets a "Download codes" button beside "Copy codes" (sign-in enrolment and the Settings regenerate dialog both use the panel). It saves `soccernity-admin-backup-codes.txt` with the same text Copy writes, via a Blob URL revoked immediately (`downloadText.ts`); nothing is stored, sent or logged. Two new strings in `twoFactorCopy.ts`. Side-by-side layout in `twoFactor.css` (`.tf-codes-actions`, existing tokens only).
+- No schema, API, route or colour change. The web backup-code panel is unchanged. Closes the Download-button part of the Section 271 open item; the 40px in-session button question stays open.
+- Test: one new case in `twoFactorSignIn.test.tsx` (file name, text, type, revoke, session not released). Screenshots for the backup-code states re-shot.
+- Open: the Build Plan docx has no #694 or #695 row.
