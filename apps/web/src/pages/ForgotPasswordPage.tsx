@@ -55,9 +55,12 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthLayout>
-      <h1 className="sn-auth__title">Forgot Password</h1>
+      {/* The link-sent state keeps its own heading and line; only the form state was reworded (#680). */}
+      <h1 className="sn-auth__title">{status === "submitted" ? "Forgot Password" : "Forgot your password?"}</h1>
       <p className="sn-auth__subtitle">
-        Enter the email you registered with. We will send you instructions to recover your password.
+        {status === "submitted"
+          ? "Enter the email you registered with. We will send you instructions to recover your password."
+          : "Enter the email address for your account and we'll send you a link to reset your password."}
       </p>
 
       {status === "submitted" ? (
@@ -83,14 +86,14 @@ export default function ForgotPasswordPage() {
             onChange={(event) => setEmail(event.target.value)}
           />
 
-          <AuthButton type="submit" loading={status === "submitting"}>
-            Verify!
+          <AuthButton type="submit" loading={status === "submitting"} loadingLabel="Sending…">
+            Send reset link
           </AuthButton>
         </form>
       )}
 
       <p className="sn-auth-footer">
-        Return to <Link to="/login">Login!</Link>
+        <Link to="/login">Back to log in</Link>
       </p>
     </AuthLayout>
   );

@@ -25,6 +25,8 @@ export const colors = {
     textPrimary: "#282E65",
     textSecondary: "rgba(40, 46, 101, 0.70)",
     textOnGreen: "#282E65",
+    // color/text/on-navy: text on a navy fill or panel.
+    textOnNavy: "#FFFFFF",
     greenTint12: "rgba(123, 185, 41, 0.12)",
     greenTint28: "rgba(123, 185, 41, 0.28)",
     iconInactive: "rgba(40, 46, 101, 0.15)",
@@ -46,6 +48,8 @@ export const colors = {
     textPrimary: "#FFFFFF",
     textSecondary: "rgba(255, 255, 255, 0.60)",
     textOnGreen: "#282E65",
+    // color/text/on-navy: text on a navy fill or panel.
+    textOnNavy: "#FFFFFF",
     greenTint12: "rgba(123, 185, 41, 0.20)",
     greenTint28: "rgba(123, 185, 41, 0.35)",
     iconInactive: "rgba(255, 255, 255, 0.15)",

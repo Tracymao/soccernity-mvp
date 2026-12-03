@@ -202,7 +202,7 @@ export default function RegisterStep({ dob, country, isMinor, guardianDetails }:
           read and acknowledge the <a className="signup-form__accent-text" href="/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
         </p>
 
-        <button type="submit" className="signup-button" disabled={submitting}>
+        <button type="submit" className="signup-button" disabled={submitting} aria-busy={submitting || undefined}>
           {submitting ? "Creating account…" : "Create account"}
         </button>
       </form>

@@ -115,13 +115,13 @@ export default function ResetPasswordPage() {
           />
 
           <AuthButton type="submit" loading={status === "submitting"}>
-            Reset
+            Reset password
           </AuthButton>
         </form>
       )}
 
       <p className="sn-auth-footer">
-        Return to <Link to="/login">Login!</Link>
+        <Link to="/login">Back to log in</Link>
       </p>
     </AuthLayout>
   );

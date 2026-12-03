@@ -171,6 +171,7 @@ export default function InactiveAccountPage() {
                 className="acct-btn acct-btn--go"
                 onClick={handleActivate}
                 disabled={busy}
+                aria-busy={busy || undefined}
               >
                 {busy ? "Activating…" : "Activate account"}
               </button>
@@ -228,7 +229,7 @@ export default function InactiveAccountPage() {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="acct-btn acct-btn--primary" disabled={busy}>
+                <button type="submit" className="acct-btn acct-btn--primary" disabled={busy} aria-busy={busy || undefined}>
                   {busy ? "Processing…" : "Delete account"}
                 </button>
               </div>

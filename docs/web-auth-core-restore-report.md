@@ -44,6 +44,8 @@ The restored files still hold the literal values they had before (`white`, `#fff
 
 ## Contrast kept with the old colours
 
+**Fixed on 2026-12-03** (Decision Log #680): see `docs/web-auth-premium-report.md`. The figures below are as they stood at #676.
+
 - Green link text on white (Login, Forgot, Reset): 2.38:1, needs 4.5:1.
 - Signup field border: 1.32:1, needs 3:1.
 - Login and Forgot fields have no visible border at rest, only a pale fill.

@@ -31,16 +31,13 @@
   align-items: stretch;
   min-height: 640px;
   background-color: var(--sn-background-surface);
-  border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0px 12px 58px 0px rgba(101, 101, 101, 0.06);
 }
 
 .sn-auth__panel {
   flex: 1 1 480px;
   display: flex;
   align-items: center;
-  padding: 48px var(--auth-side-padding);
 }
 
 .sn-auth__panel-inner {
@@ -69,12 +66,10 @@
 
 .sn-auth__title {
   color: var(--sn-text-primary);
-  margin: 0 0 16px;
 }
 
 .sn-auth__subtitle {
   color: var(--sn-text-secondary);
-  margin: 0 0 32px;
 }
 
 .sn-auth-field__label {
@@ -85,32 +80,8 @@
   /* Derived from brand navy at low alpha -- see file header note; the
    * Figma frame's literal #f3f4f6 is not on-brand. */
   background-color: rgba(40, 46, 101, 0.05);
-  border: 1px solid transparent;
   color: var(--sn-text-primary);
   width: 100%;
-}
-
-/* Green border as before, with a navy outline outside it: green alone is under 3:1 on white. */
-.sn-auth-field__input:focus {
-  border-color: var(--sn-brand-green);
-  outline: 2px solid var(--sn-brand-navy);
-  outline-offset: 2px;
-}
-
-.sn-auth-field__input[aria-invalid="true"] {
-  /* No error/denial colour exists in the Soccernity Theme token set --
-   * the same gap figma-screen-builder flagged rather than filled for the
-   * age-gate rejection state (Sprint D Design Notes, item #6). Inventing
-   * one here would repeat exactly the off-brand-colour mistake this file
-   * already fixed for the button/link/input hexes above. Using brand navy
-   * at full weight (vs. its low-alpha use elsewhere) to differentiate the
-   * invalid state without a new hue; error text below carries the actual
-   * information rather than relying on colour alone (also the more
-   * accessible pattern per WCAG 1.4.1, independent of the brand-colour
-   * constraint). A real error/denial token is a figma-design-system
-   * decision, not one to make unilaterally in a screen PR. */
-  border-color: var(--sn-brand-navy);
-  border-width: 2px;
 }
 
 .sn-auth-field__error {
@@ -125,9 +96,8 @@
   width: 100%;
   border: none;
   background-color: var(--sn-brand-navy);
-  color: white;
+  color: var(--sn-text-on-navy);
   cursor: pointer;
-  box-shadow: var(--sn-elevation-1);
 }
 
 .sn-auth-button:disabled {
@@ -142,15 +112,6 @@
   font-size: 16px;
   color: var(--sn-text-secondary);
   text-align: center;
-}
-
-.sn-auth-footer a {
-  color: var(--sn-brand-green);
-  text-decoration: none;
-}
-
-.sn-auth-footer a:hover {
-  text-decoration: underline;
 }
 
 .sn-auth-status {
@@ -178,10 +139,6 @@
 }
 
 @media (max-width: 859px) {
-  .sn-auth__panel {
-    padding: 32px var(--auth-side-padding-mobile);
-  }
-
   .sn-auth__title {
     font-size: var(--auth-title-size-mobile);
     line-height: var(--auth-title-line-mobile);
