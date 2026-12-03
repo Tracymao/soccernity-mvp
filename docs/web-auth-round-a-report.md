@@ -1,5 +1,7 @@
 # Sign-in and setup flows, round A: auth form primitives (code)
 
+> **Superseded 2026-12-02** (Decision Log #676, register Section 250). Round A was reversed for the core auth pages and the previous colour combination restored. See `docs/web-auth-core-restore-report.md`. The text below is kept as written.
+
 Decision Log #667, register Section 241, branch `sprint-6/auth-round-a`. Web styling only.
 
 ## One source of values

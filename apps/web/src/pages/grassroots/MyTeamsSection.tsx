@@ -27,6 +27,7 @@ function TeamLine({ team, note }: { team: MyTeam; note: string }) {
 export default function MyTeamsSection({ token }: { token: string }) {
   const [mine, setMine] = useState<MyTeams | null>(null);
   const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -41,11 +42,13 @@ export default function MyTeamsSection({ token }: { token: string }) {
     void load();
   }, [load]);
 
-  async function answer(work: () => Promise<unknown>) {
+  async function answer(work: () => Promise<unknown>, done?: string) {
     setBusy(true);
     setError(null);
+    setMessage(null);
     try {
       await work();
+      setMessage(done ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -56,13 +59,19 @@ export default function MyTeamsSection({ token }: { token: string }) {
 
   if (!mine) return null;
   const total = mine.running.length + mine.playing.length + mine.invitations.length + mine.requests.length;
-  if (total === 0) return null;
+  // Declining the only invitation empties the list; the section stays so the confirmation can be read.
+  if (total === 0 && !message) return null;
 
   return (
     <section className="grassroots-section" aria-labelledby="my-teams-title">
       <h2 className="grassroots-section__title" id="my-teams-title">
         My teams and invitations
       </h2>
+      {message && (
+        <p className="roster-panel__text" role="status">
+          {message}
+        </p>
+      )}
       {error && (
         <p className="roster-panel__text roster-panel__text--error" role="alert">
           {error}
@@ -78,7 +87,12 @@ export default function MyTeamsSection({ token }: { token: string }) {
                 className="roster-button roster-button--primary"
                 disabled={busy}
                 aria-label={`Accept invitation from ${entry.team.name}`}
-                onClick={() => answer(() => acceptInvitation(token, entry.team.id, entry.membershipId))}
+                onClick={() =>
+                  answer(
+                    () => acceptInvitation(token, entry.team.id, entry.membershipId),
+                    "You have joined the team.",
+                  )
+                }
               >
                 Accept
               </button>
@@ -87,7 +101,9 @@ export default function MyTeamsSection({ token }: { token: string }) {
                 className="roster-button"
                 disabled={busy}
                 aria-label={`Decline invitation from ${entry.team.name}`}
-                onClick={() => answer(() => declineInvitation(token, entry.team.id, entry.membershipId))}
+                onClick={() =>
+                  answer(() => declineInvitation(token, entry.team.id, entry.membershipId), "Invitation declined.")
+                }
               >
                 Decline
               </button>

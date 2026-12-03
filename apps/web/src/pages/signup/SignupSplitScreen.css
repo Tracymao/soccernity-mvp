@@ -1,6 +1,6 @@
-/* Layout for the signup split screen. Control styling lives in src/styles/authForm.css.
- * Colour values reference --sn-* tokens or the --signup-* custom properties set inline
- * from authThemeVars.ts -- do not hardcode hex here.
+/* Colour values reference the --signup-* custom properties set inline from
+ * authThemeVars.ts (itself sourced from packages/shared's design tokens) --
+ * do not hardcode hex here.
  *
  * Renders under AuthChrome (logo-only Top Bar, 90px), not AppShell --
  * Decision Log #172. AuthChrome keeps AppShell's 32px content padding, so
@@ -26,6 +26,7 @@
   box-sizing: border-box;
 }
 
+/* The column inside the left pane, centred. */
 .signup-split__panel {
   width: 100%;
   max-width: var(--auth-panel-width);
@@ -47,7 +48,7 @@
 }
 
 .signup-split--light .signup-split__right {
-  background-color: var(--sn-green-tint-12);
+  background-color: var(--signup-green-tint, rgba(123, 185, 41, 0.08));
 }
 
 /* Specificity: the navy tone wins over the light variant's tint. */
@@ -62,16 +63,41 @@
 
   .signup-split__left {
     max-width: none;
-    padding: 32px var(--auth-side-padding-mobile);
+    padding: 40px var(--auth-side-padding-mobile);
   }
 
-  .signup-split .signup-split__footer {
+  .signup-split__heading {
+    font-size: var(--auth-title-size-mobile);
+    line-height: var(--auth-title-line-mobile);
+  }
+}
+
+.signup-split__eyebrow {
+  font: 600 13px "Inter", sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--signup-text-secondary);
+  margin: 0 0 12px;
+}
+
+.signup-split__heading {
+  color: var(--signup-text-primary);
+}
+
+.signup-split__subheading {
+  color: var(--signup-text-secondary);
+  max-width: 440px;
+}
+
+.signup-split__footer {
   margin-top: 32px;
+  font: 600 16px "Inter", sans-serif;
 }
 
 .signup-split__back {
+  display: inline-block;
   margin-top: 32px;
-  font: 600 16px var(--sn-font-ui);
+  font: 600 16px "Inter", sans-serif;
   background: none;
   border: none;
   padding: 0;
@@ -92,7 +118,7 @@
   z-index: 1;
   max-width: 420px;
   padding: 0 64px;
-  color: var(--auth-on-navy);
+  color: var(--sn-text-on-navy);
 }
 
 .signup-split__right-copy h2 {
@@ -102,7 +128,7 @@
 
 .signup-split__right-copy p {
   font: 400 17px/1.7 "Inter", sans-serif;
-  color: color-mix(in srgb, var(--auth-on-navy) 70%, transparent);
+  color: color-mix(in srgb, var(--sn-text-on-navy) 70%, transparent);
   margin: 0;
 }
 
@@ -113,20 +139,22 @@
   object-fit: cover;
 }
 
-/* Form. Control styling lives in src/styles/authForm.css. */
+/* Form */
 .signup-form {
   max-width: var(--auth-panel-width);
 }
 
 .signup-form__row {
   display: flex;
-  gap: 8px;
+  gap: 10px;
 }
 
-.signup-form__row > .signup-form__input,
-.signup-form__row > .signup-form__select {
+.signup-form__input,
+.signup-form__select {
   flex: 1;
   min-width: 0;
+  background-color: var(--signup-surface);
+  color: var(--signup-text-primary);
 }
 
 /* D-14: `flex: 1` is a width rule inside a .signup-form__row, but inside a
@@ -139,6 +167,11 @@
   width: 100%;
 }
 
+/* Read-only value (Register's date of birth, set at the Age Gate). */
+.signup-form__input[readonly] {
+  cursor: default;
+}
+
 .signup-form__select {
   appearance: auto;
 }
@@ -149,8 +182,17 @@
   margin: 0;
 }
 
+/* The alert colour is a bar only; the text is the primary colour (Decision Log #408). */
+.signup-form-error {
+  font: 600 14px/20px "Inter", sans-serif;
+  color: var(--signup-text-primary);
+  padding-left: 10px;
+  border-left: 3px solid var(--sn-semantic-alert);
+  margin: 0;
+}
+
 .signup-info-panel {
-  background-color: var(--sn-green-tint-12);
+  background-color: var(--signup-green-tint, rgba(123, 185, 41, 0.2));
   border-radius: 8px;
   padding: 18px 20px;
   display: flex;
@@ -168,6 +210,43 @@
   font: 400 14px/1.6 "Inter", sans-serif;
   margin: 0;
   color: var(--signup-text-secondary);
+}
+
+.signup-button {
+  border: none;
+  background-color: var(--signup-brand-green);
+  color: var(--signup-text-on-green);
+  cursor: pointer;
+}
+
+.signup-split--light .signup-button {
+  background-color: var(--signup-brand-navy);
+  color: var(--sn-text-on-navy);
+}
+
+/* Age Gate / Guardian Details (Figma 5108:6626, 5108:6627): light panel on the
+ * left, navy safeguarding panel on the right, GREEN primary button. */
+.signup-split--navy-right .signup-button {
+  background-color: var(--signup-brand-green);
+  color: var(--signup-text-on-green);
+}
+
+.signup-split--navy-right .signup-button.signup-button--navy {
+  background-color: var(--signup-brand-navy);
+  color: var(--sn-text-on-navy);
+}
+
+/* Navy primary button on the dark (Age Gate family) shell -- the "Back to
+   sign up" button of the below-minimum-age screen (Figma 5464:7113). */
+.signup-button--navy {
+  background-color: var(--signup-brand-navy);
+  color: var(--sn-text-on-navy);
+  border: 1px solid var(--signup-icon-inactive, transparent);
+}
+
+.signup-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .signup-form__fineprint {

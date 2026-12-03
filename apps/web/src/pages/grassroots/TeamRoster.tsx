@@ -199,7 +199,7 @@ export default function TeamRoster({ token, teamId, teamName, myId, isOrganiser,
                 type="button"
                 className="roster-button"
                 disabled={busy}
-                onClick={() => act(() => removeMember(token, teamId, myId))}
+                onClick={() => act(() => removeMember(token, teamId, myId), "Your request has been withdrawn.")}
               >
                 Withdraw request
               </button>
@@ -223,7 +223,7 @@ export default function TeamRoster({ token, teamId, teamName, myId, isOrganiser,
                 type="button"
                 className="roster-button"
                 disabled={busy}
-                onClick={() => act(() => removeMember(token, teamId, myId))}
+                onClick={() => act(() => removeMember(token, teamId, myId), "Your request has been withdrawn.")}
               >
                 Withdraw request
               </button>
@@ -236,7 +236,7 @@ export default function TeamRoster({ token, teamId, teamName, myId, isOrganiser,
                 type="button"
                 className="roster-button roster-button--primary"
                 disabled={busy}
-                onClick={() => act(() => acceptInvitation(token, teamId, membership.id))}
+                onClick={() => act(() => acceptInvitation(token, teamId, membership.id), "You have joined the team.")}
               >
                 Accept invitation
               </button>
@@ -244,7 +244,7 @@ export default function TeamRoster({ token, teamId, teamName, myId, isOrganiser,
                 type="button"
                 className="roster-button"
                 disabled={busy}
-                onClick={() => act(() => declineInvitation(token, teamId, membership.id))}
+                onClick={() => act(() => declineInvitation(token, teamId, membership.id), "Invitation declined.")}
               >
                 Decline invitation
               </button>
@@ -314,7 +314,7 @@ export default function TeamRoster({ token, teamId, teamName, myId, isOrganiser,
                         type="button"
                         className="roster-button roster-button--primary"
                         disabled={busy}
-                        onClick={() => act(() => removeMember(token, teamId, player.userId))}
+                        onClick={() => act(() => removeMember(token, teamId, player.userId), "Player removed.")}
                       >
                         Yes, remove {player.publicName}
                       </button>
@@ -360,7 +360,7 @@ export default function TeamRoster({ token, teamId, teamName, myId, isOrganiser,
                           className="roster-button roster-button--primary"
                           disabled={busy}
                           aria-label={`Approve ${row.publicName}`}
-                          onClick={() => act(() => approveRequest(token, teamId, row.userId))}
+                          onClick={() => act(() => approveRequest(token, teamId, row.userId), "Request approved.")}
                         >
                           Approve
                         </button>
@@ -371,11 +371,9 @@ export default function TeamRoster({ token, teamId, teamName, myId, isOrganiser,
                         disabled={busy}
                         aria-label={`${row.status === "invited" ? "Cancel invitation to" : "Decline"} ${row.publicName}`}
                         onClick={() =>
-                          act(() =>
-                            row.status === "invited"
-                              ? removeMember(token, teamId, row.userId)
-                              : declineRequest(token, teamId, row.userId),
-                          )
+                          row.status === "invited"
+                            ? act(() => removeMember(token, teamId, row.userId))
+                            : act(() => declineRequest(token, teamId, row.userId), "Request declined.")
                         }
                       >
                         {row.status === "invited" ? "Cancel invitation" : "Decline"}

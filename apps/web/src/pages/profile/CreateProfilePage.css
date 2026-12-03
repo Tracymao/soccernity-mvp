@@ -12,15 +12,110 @@
 
 .signup-form__group > .signup-form__input.create-profile__textarea {
   height: 194px;
-  padding: 12px var(--auth-input-padding-x);
+  padding: 12px var(--auth-control-padding-x);
   resize: vertical;
-}
-
-/* The shared control is a 1px border; the flagged outline matches it here. */
-.create-profile .profile-flagged {
-  border-width: 1px !important;
 }
 
 .create-profile .profile-image__label {
   color: var(--signup-text-primary);
+}
+
+/* --- picture and cover controls (Decision Log #680). Scoped to Create Profile:
+ * the same control on Edit Profile is unchanged. --- */
+.create-profile .profile-image--avatar .profile-image__frame {
+  width: 120px;
+  height: 120px;
+}
+
+.create-profile .profile-image__frame {
+  background-color: var(--sn-green-tint-12);
+  font: 600 32px / 40px var(--sn-font-display);
+}
+
+/* The cover preview takes the full column at the profile page's cover ratio. */
+.create-profile .profile-image--cover .profile-image__row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.create-profile .profile-image--cover .profile-image__frame {
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 796 / 192;
+  border: 1px solid var(--auth-border);
+  border-radius: var(--sn-radius-lg);
+}
+
+.create-profile .profile-image__button--choose {
+  gap: 8px;
+  padding: 0 24px;
+  font: 600 16px var(--sn-font-ui);
+}
+
+.create-profile .profile-image__button--choose::before {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background-color: currentColor;
+  -webkit-mask: url("../../assets/icons/notif-image-add.svg") center / contain no-repeat;
+  mask: url("../../assets/icons/notif-image-add.svg") center / contain no-repeat;
+}
+
+.create-profile .profile-image__button--primary {
+  color: var(--sn-text-on-navy);
+}
+
+.create-profile .profile-image__actions {
+  align-items: center;
+  gap: 16px;
+}
+
+/* "Remove ..." reads as a text link beside Replace. */
+.create-profile .profile-image__button--remove {
+  min-width: var(--auth-target-size);
+  padding: 0 2px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--sn-brand-navy);
+  font: 600 16px var(--sn-font-ui);
+  text-decoration: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.create-profile .profile-image__button--remove:hover:not(:disabled) {
+  background-color: var(--sn-green-tint-12);
+  text-decoration-thickness: 3px;
+}
+
+/* rephrase.css sets 1.5px with !important; the invalid state here is 2px. */
+.create-profile .signup-form__input.profile-flagged {
+  border-width: 2px !important;
+}
+
+@media (max-width: 480px) {
+  .create-profile .profile-image__row,
+  .create-profile .profile-image--cover .profile-image__row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .create-profile .profile-image--avatar .profile-image__frame {
+    align-self: flex-start;
+    width: 96px;
+    height: 96px;
+  }
+
+  .create-profile .profile-image__side {
+    align-items: stretch;
+  }
+
+  .create-profile .profile-image__button--choose {
+    width: 100%;
+  }
 }
