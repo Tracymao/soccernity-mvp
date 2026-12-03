@@ -6813,3 +6813,11 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Closes most of the "Not matched" list of #678 (Section 252): surface backgrounds, shipped copy, the Forgot and Reset card, the Create Profile cover section, the Login mobile link, top bars on the age and inactive pages.
 - The card is drawn as the code has it (radius 12, soft 58px shadow), not as the brief said (radius 16, elevation 1).
 - Open: Username Review frames have copy changes only; the reinstated card has no matching shipped string; any later rewording of Forgot Password is a separate founder decision.
+
+## 259. Updates 2026-12-03 (Figma: core auth frames follow the premium round; no counter change)
+
+- Decision Log #683, branch `figma/auth-premium-round`. Figma and docs only. Report: `docs/figma-auth-premium-report.md`.
+- Closes the Figma follow-up of #680 (Section 255, B-377): field borders, links, checkbox, card, Forgot and Reset wording, Create Profile controls, and the states on "Auth form primitives".
+- New Figma variable `color/border/field` (navy 60% mixed with white).
+- Section 258 is left for PR #1056 or #1057, which both claimed 257 when this was written.
+- Open: Username Review layout, Login and Register mobile spacing, no frame for the Continue error or for Create Profile with images chosen.

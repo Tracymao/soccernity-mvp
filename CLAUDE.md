@@ -112,7 +112,7 @@ For day-to-day state use `docs/build-register.md` the same way (grep the last se
 - `use_figma` operates on whatever the Figma desktop app currently has open locally — a completely separate connection from key-based reads like `get_metadata`. If a read via file key returns real content but `use_figma` doesn't match, the desktop app almost certainly has the wrong file or page active, not a permissions or data problem. Confirm the correct file is open and frontmost before trusting any `use_figma` result.
 - This file has one real Figma variable collection: **`Soccernity Theme`**
   (`VariableCollectionId:5096:2`), modes **Light** (`5096:0`, default) /
-  **Dark** (`5096:1`), **17** COLOR variables (`sprint-2/drawer-shadow-and-scrim-token` added `color/overlay/scrim`; `sprint-2/elevation-overlay-effect-style` added `color/shadow/overlay-ambient` and `color/shadow/overlay-key`, Decision Log #182) — Sprint D created the original
+  **Dark** (`5096:1`), **18** COLOR variables (`figma/auth-premium-round` added `color/border/field`, Decision Log #683; `sprint-2/drawer-shadow-and-scrim-token` added `color/overlay/scrim`; `sprint-2/elevation-overlay-effect-style` added `color/shadow/overlay-ambient` and `color/shadow/overlay-key`, Decision Log #182) — Sprint D created the original
   ten, PR #96 added `color/text/on-navy` and `brand/off-white`, PR #114
   added `semantic/alert` (`VariableID:5670:8226`, `#FA0606`, Light=Dark,
   Decision Log #99), and `sprint-2/design-cleanup-tokens-renames` added
