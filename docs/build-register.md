@@ -6875,4 +6875,5 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Decision Log #687, branch `figma/auth-closeout`. Figma and docs only. Report: `docs/figma-auth-closeout-report.md`.
 - Closes the Figma follow-ups of #683 (Section 259) and #685 (Section 261): Link Sent, styled selects, Username Review layout, Login and Register mobile spacing, eyebrow spacing, Continue error and Images Chosen frames, and the two overlaps.
 - Four top-level frames added (2694 to 2698). Standing hash 1857274486 and Queue content unchanged.
-- Open: Create Profile base frames still draw the "checked automatically" note and a pending-copy tag; age and guardian mobile side padding is 24 against the app's 16; the Build Plan docx has no #687 row.
+- Also fixed: the dropped "checked automatically" note and a pending-copy tag on the Create Profile base frames, and 16px side padding on the age and guardian mobile frames.
+- Open: Create Profile mobile keeps 20px side padding against the app's 16; the Build Plan docx has no #687 row.

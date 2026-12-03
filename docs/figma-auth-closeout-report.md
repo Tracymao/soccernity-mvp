@@ -12,7 +12,8 @@ Source of truth: `apps/web` on `main` (`7972eb6`), `docs/screens/auth-premium/` 
 - **Username Review, twenty frames:** white surface root; heading left-aligned; the review card for each state; then picture, cover, name, username with hint, date of birth, country, bio, club and Continue.
 - **Flagged frames `6672:29235`, `6672:29251`:** now full pages (390x1947, 1440x1935) as in `create-profile-flagged-*`. The existing Bio and Preferred Club groups are kept.
 - **Login and Register mobile** (`1625:2303`, `1625:2333`): spacing, 16px side padding, 16px footers, left-aligned Register terms and footer. Heights 844 and 874.
-- **Age Gate, Below Minimum Age, Guardian Details** (six frames): 12 from eyebrow to title, 8 to subtitle, 32 to the form. Mobile eyebrow 40 below the top bar.
+- **Age Gate, Below Minimum Age, Guardian Details** (six frames): 12 from eyebrow to title, 8 to subtitle, 32 to the form. Mobile eyebrow 40 below the top bar; the three mobile frames now have 16px side padding (358 wide).
+- **Create Profile** (`1498:2303`, `1629:2449`): the "Pictures are checked automatically…" note is hidden and renamed ARCHIVED (off the page since CH-H13), and the pending-copy tag is removed from the date of birth hint. Mobile height 1524.
 
 ## New frames (4)
 
@@ -42,14 +43,13 @@ There was no Continue column on the page, so all four are in the two Create Prof
 
 - Standing hash 1857274486. Queue content `5794:8710` 1100x620.
 - Top-level count 2694 before and 2698 after. The brief's 2620 was the count before later passes added frames.
-- 39 touched or new frames: no visible text under 12px (logo lockup excepted), no overlapping text, no text outside its frame.
+- 40 touched or new frames: no visible text under 12px (logo lockup excepted), no overlapping text, no text outside its frame.
 - No top-level frame overlap involving the review, flagged, new, primitives or restyled frames or the B-006 note. Rectangle `1870:2741` still sits under its own "Auth Pages" label, as intended.
 - Colours are existing variables, apart from three literal navy paints and the existing illustration gradient (also used behind the taller illustration panes).
 - All twenty review frames and the two flagged frames were screenshotted and compared. Light mode only.
 
 ## Not matched
 
-- Create Profile `1498:2303` and `1629:2449` still show "Pictures are checked automatically…" (the page dropped that note in CH-H13) and the pending-copy tag on the date of birth hint. Outside this brief. The new and review frames follow the page and have neither.
-- Age Gate and Guardian Details mobile keep 24px side padding (342 wide); the app uses 16 (358).
+- Create Profile mobile `1629:2449` keeps 20px side padding (350 wide) against the app's 16, and draws "(Optional)" in one colour with its label.
 - The pending-copy chips on the age and guardian frames are left in place.
 - The pictures in Images Chosen are plain shapes standing in for the capture's sample image.
