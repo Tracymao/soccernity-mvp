@@ -127,21 +127,23 @@ export default function GuardianDetailsStep({ dob, age, initialValues, onBack, o
           <label className="signup-form__label" htmlFor="guardian-relationship">
             Their relationship to you
           </label>
-          <select
-            id="guardian-relationship"
-            className="signup-form__select"
-            value={relationship}
-            onChange={(event) => setRelationship(event.target.value as GuardianDetailsValues["relationship"])}
-          >
-            <option value="" disabled>
-              Select relationship
-            </option>
-            {GUARDIAN_RELATIONSHIP_OPTIONS.map((option) => (
-              <option key={option} value={option}>
-                {option}
+          <div className="signup-form__select-wrap">
+            <select
+              id="guardian-relationship"
+              className="signup-form__select"
+              value={relationship}
+              onChange={(event) => setRelationship(event.target.value as GuardianDetailsValues["relationship"])}
+            >
+              <option value="" disabled>
+                Select relationship
               </option>
-            ))}
-          </select>
+              {GUARDIAN_RELATIONSHIP_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         {error && (

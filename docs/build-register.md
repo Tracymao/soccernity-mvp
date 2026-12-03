@@ -6803,7 +6803,7 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Decision Log #680, branch `sprint-6/auth-premium-round`, row B-377. `apps/web`, one token (`textOnNavy`) in `packages/shared` and its entry in the `apps/admin` theme map; no schema, API, route or behaviour change. Report: `docs/web-auth-premium-report.md`.
 - Closes the three contrast and visibility gaps left open by #676 (Section 250): field borders now 3:1 or better, links navy with a green underline, Login fields have a visible border. Also the Forgot Password wording and the Create Profile picture and cover controls.
 - `authContrast.test.ts` fails if a light token, the border mix or the navy-5% fill drops below its minimum.
-- Veto-able: Link Sent keeps its old heading and subtitle; the add-image icon stands in for an upload icon; "Remove picture" and "Remove cover photo" keep their wording as the Remove link; busy labels kept.
+- Veto-able: Link Sent keeps its old heading and subtitle (superseded by Decision Log #685, Section 261); the add-image icon stands in for an upload icon; "Remove picture" and "Remove cover photo" keep their wording as the Remove link; busy labels kept.
 - Open: Figma core auth frames follow the pages as they were before this round (#681, Section 256), so they need the new wording and styles; Firefox, Safari, a real phone, a real API, build, e2e and the full suite not checked.
 
 | ID | Item | Pts | Notes |
@@ -6837,3 +6837,11 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - New Figma variable `color/border/field` (navy 60% mixed with white).
 - Section 258 is left for PR #1056 or #1057, which both claimed 257 when this was written.
 - Open: Username Review layout, Login and Register mobile spacing, no frame for the Continue error or for Create Profile with images chosen.
+
+## 261. Updates 2026-12-03 (Core auth close-out: Link Sent wording and styled selects; no counter change)
+
+- Decision Log #685, branch `sprint-6/auth-closeout`. `apps/web` only: no schema, API, route, validation or colour change. Report: `docs/web-auth-premium-report.md` ("Close-out").
+- Supersedes the veto-able item of #680 (Section 255): Link Sent now reads "Check your email" with no subtitle.
+- Country (Create Profile, Age Gate) and relationship (Guardian Details) selects are styled like the text fields with a navy chevron; still native `<select>` elements. New icon `chevron-down.svg`.
+- Section 260 and #684 are claimed by open PRs (#1060, #1061) at the time of writing.
+- Open: Figma frames; the open native list, Firefox, Safari, a real phone, a screen reader, a real API, build, e2e and the full suite not checked.

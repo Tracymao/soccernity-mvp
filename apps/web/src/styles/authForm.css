@@ -55,6 +55,11 @@
   margin: 0 0 32px;
 }
 
+/* A heading with no subtitle keeps the subtitle's gap to what follows. */
+.sn-auth__title--solo {
+  margin-bottom: 32px;
+}
+
 /* The interstitial is a flex column with a 20px gap: 8px under the title, 32px under the lead. */
 .acct-interstitial .acct-heading {
   margin: 0;
@@ -217,6 +222,53 @@
 )::placeholder {
   color: var(--sn-text-secondary);
   opacity: 1;
+}
+
+/* --- selects. The control stays a real <select>, so the open list is the browser's.
+   The chevron sits on the wrapper because a select has no pseudo-elements. --- */
+.signup-form__select-wrap {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.signup-form__select {
+  appearance: none;
+  width: 100%;
+}
+
+/* 16px edge + 20px chevron + 12px gap. Longer than the shared padding rule above. */
+.signup-form__select-wrap > .signup-form__select {
+  padding-right: 48px;
+  text-overflow: ellipsis;
+}
+
+/* Nothing chosen yet: the placeholder reads like an input placeholder. */
+.signup-form__select:has(option[value=""]:checked) {
+  color: var(--sn-text-secondary);
+}
+
+/* The open list does not inherit the placeholder colour. */
+.signup-form__select option {
+  color: var(--sn-text-primary);
+}
+
+.signup-form__select-wrap::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  width: 20px;
+  height: 20px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  background-color: var(--sn-brand-navy);
+  -webkit-mask: url("../assets/icons/chevron-down.svg") center / contain no-repeat;
+  mask: url("../assets/icons/chevron-down.svg") center / contain no-repeat;
+}
+
+.signup-form__select-wrap:has(> .signup-form__select:disabled)::after {
+  opacity: 0.6;
 }
 
 /* Alert icon in a field's message line. The icon and text are navy. */
