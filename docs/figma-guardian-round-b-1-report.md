@@ -54,6 +54,7 @@ Old centred logos on the confirm frames, the Decision Log #372 "not yet built" n
 - **Frame 12 "This approval link can't be used"** has no page in the code. Restyled only; copy unchanged.
 - **Signed-in frames** (5, 6, 9, 10, 11) keep the simple logo header; the app shows the full navigation bar.
 - No new frames for states that only the captures show (loading, load error, card verification, reinstatement, clip and team approval).
+- The two guardian network failure frames added by PR #1068 (`7626:154688`, `7626:154716`) still show the old look; they were not in this brief.
 - The error text on the Declined earlier frames comes from the API and was not checked against it.
 
 ## Checks
@@ -69,4 +70,4 @@ The per-node `findAll` counts were taken before and after in blocks of 100 top-l
 
 - Blocks from node 600 on match exactly, apart from the blocks that hold edited frames.
 - **Nodes 0 to 599 could not be compared.** Figma's count of hidden instance layers changed between runs, in blocks with no edited frame too. With hidden layers included, every re-measured block is at least as large as before, so there is no sign of a removal, but this is not proof.
-- The pass edited only the listed frames and the primitives frame. PR #1068 (another Figma pass) is open; its changed files list none of these frame ids.
+- The pass edited only the listed frames and the primitives frame. PR #1068 (CH-F10, merged first) changed roster and Schedule Fixture frames; its report lists none of these frames, and its additions were already in the 2815 counted before this pass.
