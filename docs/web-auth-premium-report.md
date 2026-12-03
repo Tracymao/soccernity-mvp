@@ -64,4 +64,4 @@ Firefox, Safari, a real phone, a real API, forced colours, the pressed state by 
 
 ## Open
 
-- The Figma core auth frames (#679 sync, PR #1054) record the old Forgot and Reset wording and do not show this round.
+- The Figma core auth frames were synced to the pages as they were before this round (#681, register Section 256, PR #1054). They record the old Forgot and Reset wording and need a follow-up pass.

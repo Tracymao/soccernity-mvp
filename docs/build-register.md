@@ -425,6 +425,7 @@ Agent legend: DS = figma-design-system, SB = figma-screen-builder, BE = backend-
 | B-373 | Figma re-sync: profile Posts and Media tabs, guardian contact, grassroots browse and team rosters, guardian team-approval and reinstatement pages, roster notification rows and Match Centre 12px follow the shipped pages (CH-F6, Decision Log #674) | 0 | No frame counted here | Frames for CH-H29 to CH-H35 were missing or behind the code. | Built in Figma (CH-F6). Open: older three-column desktop profile frames; some grassroots text under 12px in frames and code (closed by CH-H36, #675, and CH-F7, #677) | #674 | page 0:1 | figma, docs | none | W0 | DS |
 | B-374 | CH-H36: no font under 12px on the Grassroots pages (Decision Log #675) | 0 | Frames raised to 12px 2026-12-03 (CH-F7, B-375) | Four rules in `GrassrootsPage.css` were 10 to 11px | Built (branch `ch-h36-grassroots-min-font`, CSS only; see Section 249). Fit checked by font metrics, not in a browser | #675 | none |
 | B-375 | Figma re-sync: Grassroots frames to a 12px minimum, and the roster messages CH-F6 did not draw (CH-F7, Decision Log #677) | 0 | No frame counted here | The older Grassroots frames held 8.5 to 11.5px text; eight roster messages had no frame. | Built in Figma (CH-F7). Open: no success message exists for approve, decline or remove; roster Verified badge padding differs from code; some older mobile text links are under 44px | #677 | page 0:1 | figma, docs | none | W0 | DS |
+| B-376 | CH-H37: confirmation messages for the team roster actions that gave none (Decision Log #679) | 0 | No frame for these messages (CH-F7 drew only those the page then had) | Accept, decline, withdraw, approve and remove only refreshed the list | Built (branch `ch-h37-roster-confirmations`, web only; see Section 254). Not checked in a browser | #679 | none |
 
 ## 3. Waves
 
@@ -6785,14 +6786,30 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - `/talents/:weekStart` now shows "← Talents" in its loading, load-error and main renders. No CSS change.
 - Open: 10 admin Talents week-editor and dialog frames in Figma show no back link (ids in the report); Figma sync to follow.
 
+## 254. Updates 2026-12-03 (CH-H37: roster confirmation messages; no counter change)
+
+- Decision Log #679, branch `ch-h37-roster-confirmations`, row B-376. Web only; no API change.
+- Added: "You have joined the team.", "Invitation declined.", "Your request has been withdrawn.", "Request approved.", "Request declined.", "Player removed.".
+- Approve returns `active` or `awaiting_confirmation`. The organiser is never told about a guardian, so both say "Request approved."; no new legal copy and no pending-copy row.
+- "My teams and invitations" now stays on screen with its confirmation when the action empties the list.
+- The roster Verified badge side padding (12px in Figma, 8px in code) is a Figma correction, not a code change.
+- Open: the organiser's "Cancel invitation" still gives no message (not in the brief).
+
 ## 255. Updates 2026-12-03 (Core auth premium round: borders 3:1, links navy with green underline, Forgot wording, Create Profile controls; no counter change)
 
-- Decision Log #680, branch `sprint-6/auth-premium-round`, row B-377. `apps/web` and one token (`textOnNavy`) in `packages/shared`; no schema, API, route or behaviour change. Report: `docs/web-auth-premium-report.md`. Section 254, #679 and B-376 are left to the open PRs #1053 and #1054.
+- Decision Log #680, branch `sprint-6/auth-premium-round`, row B-377. `apps/web` and one token (`textOnNavy`) in `packages/shared`; no schema, API, route or behaviour change. Report: `docs/web-auth-premium-report.md`.
 - Closes the three contrast and visibility gaps left open by #676 (Section 250): field borders now 3:1 or better, links navy with a green underline, Login fields have a visible border. Also the Forgot Password wording and the Create Profile picture and cover controls.
 - `authContrast.test.ts` fails if a light token, the border mix or the navy-5% fill drops below its minimum.
 - Veto-able: Link Sent keeps its old heading and subtitle; the add-image icon stands in for an upload icon; "Remove picture" and "Remove cover photo" keep their wording as the Remove link; busy labels kept.
-- Open: Figma core auth frames do not show this round; Firefox, Safari, a real phone, a real API, build, e2e and the full suite not checked.
+- Open: Figma core auth frames follow the pages as they were before this round (#681, Section 256), so they need the new wording and styles; Firefox, Safari, a real phone, a real API, build, e2e and the full suite not checked.
 
 | ID | Item | Pts | Notes |
 |---|---|---|---|
 | B-377 | Core auth premium round: borders 3:1, links navy with green underline, Forgot wording, Create Profile controls (Decision Log #680) | 0 | Web only. Figma follow-up open. |
+
+## 256. Updates 2026-12-03 (Figma: core auth frames in line with the shipped pages; no counter change)
+
+- Decision Log #681, branch `figma/auth-core-sync`. Figma and docs only. Report: `docs/figma-auth-core-sync-report.md`.
+- Closes most of the "Not matched" list of #678 (Section 252): surface backgrounds, shipped copy, the Forgot and Reset card, the Create Profile cover section, the Login mobile link, top bars on the age and inactive pages.
+- The card is drawn as the code has it (radius 12, soft 58px shadow), not as the brief said (radius 16, elevation 1).
+- Open: Username Review frames have copy changes only; the reinstated card has no matching shipped string; any later rewording of Forgot Password is a separate founder decision.
