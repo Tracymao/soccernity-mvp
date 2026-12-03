@@ -146,6 +146,7 @@ function ChallengePrompt({
           value={value}
           onChange={setValue}
           disabled={checking || locked}
+          invalid={failure === "wrong"}
           focusKey={focusKey}
         />
       ) : (
@@ -314,6 +315,7 @@ function Enrolment({
           value={code}
           onChange={setCode}
           disabled={checking || locked}
+          invalid={failure === "wrong"}
           focusKey={focusKey}
         />
         <button

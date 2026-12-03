@@ -12,11 +12,13 @@ interface Props {
   value: string;
   onChange: (next: string) => void;
   disabled?: boolean;
+  /** The last code was wrong: the cells carry a 2px navy border (the message is shown by the caller). */
+  invalid?: boolean;
   /** Focus the field on mount and whenever this value changes (e.g. after a wrong code clears it). */
   focusKey?: number;
 }
 
-export default function CodeInput({ id, label, value, onChange, disabled, focusKey = 0 }: Props) {
+export default function CodeInput({ id, label, value, onChange, disabled, invalid, focusKey = 0 }: Props) {
   const ref = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -26,7 +28,7 @@ export default function CodeInput({ id, label, value, onChange, disabled, focusK
   const active = Math.min(value.length, CODE_LENGTH - 1);
 
   return (
-    <div className="tf-code">
+    <div className={`tf-code${invalid ? " tf-code--invalid" : ""}`}>
       <label className="tf-sr-only" htmlFor={id}>
         {label}
       </label>
@@ -52,6 +54,7 @@ export default function CodeInput({ id, label, value, onChange, disabled, focusK
         maxLength={CODE_LENGTH}
         value={value}
         disabled={disabled}
+        aria-invalid={invalid || undefined}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, CODE_LENGTH))}
       />
     </div>

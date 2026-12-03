@@ -90,3 +90,43 @@ describe("core auth contrast", () => {
     expect(contrast(green, navy)).toBeGreaterThanOrEqual(3);
   });
 });
+
+// Two-factor pages (Decision Log #694). The sheet must paint its borders with the shared mix, and the
+// text it puts on the green-tint banner must hold 4.5:1; the border mix itself is measured above.
+describe("two-factor contrast", () => {
+  const sheet = read("pages/twoFactor/twoFactor.css");
+  const rule = (selector: string) =>
+    new RegExp(`${selector.replace(/[.]/g, "\\.")}\\s*\\{([^}]*)\\}`).exec(sheet)?.[1] ?? "";
+  const share = Number(borderShare) / 100;
+  const border = over([navy[0], navy[1], navy[2], share], [255, 255, 255, 1]);
+  const tint = over(parse(light.greenTint12), white);
+
+  it.each([".tf-input", ".tf-code__digit", ".tf-qr", ".tf-codes__item", ".tf-key"])(
+    "%s draws its border with the shared mix",
+    (selector) => {
+      expect(rule(selector)).toContain("border: 1px solid var(--auth-border)");
+    },
+  );
+
+  it("the field and code-box border on white is at least 3:1", () => {
+    expect(contrast(border, white)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the setup-key border on the green-tint fill is at least 3:1", () => {
+    expect(contrast(border, tint)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the link text (navy) on the banner and callout fill is at least 4.5:1", () => {
+    expect(rule(".tf-link")).toContain("color: var(--sn-brand-navy)");
+    expect(contrast(navy, tint)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("the banner title and body text on the banner fill is at least 4.5:1", () => {
+    expect(contrast(parse(light.textPrimary), tint)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(over(parse(light.textSecondary), tint), tint)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("the 2px invalid code-box border (navy) on white is at least 3:1", () => {
+    expect(contrast(navy, white)).toBeGreaterThanOrEqual(3);
+  });
+});

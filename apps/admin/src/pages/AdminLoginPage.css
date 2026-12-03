@@ -1,3 +1,8 @@
+/* Admin Console sign-in card, reused by the two-factor sign-in screens (pages/two-factor/TwoFactorSignIn.tsx).
+ * First premium pass (Decision Log #694). Values from styles/authForm.css; colours are --sn-* tokens only.
+ * Admin has no Montserrat on these screens: Inter throughout. */
+@import "../styles/authForm.css";
+
 .admin-login {
   min-height: 100vh;
   display: flex;
@@ -9,13 +14,15 @@
 
 .admin-login__card {
   width: 100%;
-  max-width: 380px;
+  max-width: 420px;
+  box-sizing: border-box;
   background-color: var(--sn-background-surface);
-  border-radius: 8px;
-  padding: 40px 32px;
+  border-radius: var(--admin-auth-card-radius);
+  padding: 40px 36px;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 4px 16px rgba(40, 46, 101, 0.14);
+  /* Navy at 14% (the shadow token): the same soft shadow the card had as a literal. */
+  box-shadow: var(--sn-elevation-2);
 }
 
 .admin-login__brand {
@@ -26,84 +33,159 @@
 }
 
 .admin-login__logo {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   display: block;
 }
 
 .admin-login__wordmark {
-  font-weight: 600;
-  font-size: 20px;
+  font: 600 20px / 28px var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .admin-login__title {
   margin: 0;
-  font-size: 22px;
-  font-weight: 600;
+  font: 600 24px / 32px var(--sn-font-ui);
+  letter-spacing: -0.01em;
   color: var(--sn-text-primary);
 }
 
 .admin-login__subtitle {
-  margin: 6px 0 20px;
-  font-size: 14px;
+  margin: 8px 0 24px;
+  font: 400 14px / 21px var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 /* No invented error/denial hue — the same call apps/web's auth screens
  * make (Auth.css: "A real error/denial token is a figma-design-system
- * decision, not one to make unilaterally in a screen PR"). Navy text on a
- * low-alpha navy wash with a border, plus the message text itself
+ * decision, not one to make unilaterally in a screen PR"). Navy text on the
+ * green-tint wash with a navy bar, plus the message text itself
  * carrying the information (WCAG 1.4.1). */
 .admin-login__error {
   margin: 0 0 16px;
-  padding: 10px 12px;
-  border: 1px solid var(--sn-brand-navy);
-  border-radius: 4px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--sn-brand-navy);
+  border-radius: var(--admin-auth-radius);
   background-color: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
-  font-size: 13px;
-  font-weight: 600;
+  font: 600 14px / 21px var(--sn-font-ui);
+}
+
+/* The two-factor notice sits between the subtitle and the first field, 16px clear of the field. */
+.admin-login__card > .tf-banner {
+  margin-bottom: 16px;
 }
 
 .admin-login__field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 16px;
-  font-size: 13px;
+  font: 600 14px / 20px var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .admin-login__field input {
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 4px;
-  font: inherit;
-  font-size: 14px;
+  box-sizing: border-box;
+  height: var(--admin-auth-control-height);
+  padding: 0 16px;
+  border: 1px solid var(--admin-auth-border);
+  border-radius: var(--admin-auth-radius);
+  font: 400 14px var(--sn-font-ui);
   color: var(--sn-text-primary);
   background-color: var(--sn-background-surface);
+  transition:
+    border-color var(--admin-auth-motion),
+    box-shadow var(--admin-auth-motion);
 }
 
+.admin-login__field input:hover:not(:disabled) {
+  border-color: var(--admin-auth-border-hover);
+}
+
+/* Navy carries the contrast; the green halo is the accent. */
 .admin-login__field input:focus {
+  border-color: var(--sn-brand-navy);
   outline: 2px solid var(--sn-brand-navy);
-  outline-offset: 1px;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--sn-green-tint-28);
 }
 
 .admin-login__submit {
   margin-top: 8px;
-  height: 42px;
+  height: var(--admin-auth-control-height);
   border: none;
-  border-radius: 4px;
+  border-radius: var(--admin-auth-radius);
   background-color: var(--sn-brand-navy);
   color: var(--sn-text-on-navy);
-  font-size: 16px;
-  font-weight: 500;
+  font: 600 16px / 20px var(--sn-font-ui);
   cursor: pointer;
+  transition:
+    background-color var(--admin-auth-motion),
+    box-shadow var(--admin-auth-motion),
+    transform var(--admin-auth-motion);
 }
 
+.admin-login__submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--sn-elevation-2);
+}
+
+.admin-login__submit:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+.admin-login__submit:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* A lighter navy, not a faded one: the label stays white at 4.5:1 or better, and nothing is clickable. */
 .admin-login__submit:disabled {
-  opacity: 0.7;
-  cursor: default;
+  background-color: var(--admin-auth-disabled-fill);
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* --- entrance: the card rises 8px and fades over 240ms, its children 40ms apart --- */
+.admin-login__card {
+  animation: admin-auth-enter var(--admin-auth-enter-motion) var(--sn-ease-out) backwards;
+}
+
+.admin-login__card > * {
+  animation: admin-auth-enter var(--admin-auth-enter-motion) var(--sn-ease-out) var(--admin-auth-stagger) backwards;
+}
+
+.admin-login__card > :nth-child(3) {
+  animation-delay: calc(2 * var(--admin-auth-stagger));
+}
+
+.admin-login__card > :nth-child(4) {
+  animation-delay: calc(3 * var(--admin-auth-stagger));
+}
+
+.admin-login__card > :nth-child(n + 5) {
+  animation-delay: calc(4 * var(--admin-auth-stagger));
+}
+
+@media (max-width: 480px) {
+  .admin-login {
+    padding: 16px;
+  }
+
+  .admin-login__card {
+    padding: 32px 24px;
+  }
+}
+
+/* Everything is drawn in its end state, with no animation and no transition. */
+@media (prefers-reduced-motion: reduce) {
+  .admin-login,
+  .admin-login *,
+  .admin-login *::before,
+  .admin-login *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
