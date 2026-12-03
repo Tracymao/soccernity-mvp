@@ -55,13 +55,14 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthLayout>
-      {/* The link-sent state keeps its own heading and line; only the form state was reworded (#680). */}
-      <h1 className="sn-auth__title">{status === "submitted" ? "Forgot Password" : "Forgot your password?"}</h1>
-      <p className="sn-auth__subtitle">
-        {status === "submitted"
-          ? "Enter the email you registered with. We will send you instructions to recover your password."
-          : "Enter the email address for your account and we'll send you a link to reset your password."}
-      </p>
+      <h1 className={status === "submitted" ? "sn-auth__title sn-auth__title--solo" : "sn-auth__title"}>
+        {status === "submitted" ? "Check your email" : "Forgot your password?"}
+      </h1>
+      {status === "submitted" ? null : (
+        <p className="sn-auth__subtitle">
+          Enter the email address for your account and we'll send you a link to reset your password.
+        </p>
+      )}
 
       {status === "submitted" ? (
         <p className="sn-auth-status sn-auth-status--success" role="status">
