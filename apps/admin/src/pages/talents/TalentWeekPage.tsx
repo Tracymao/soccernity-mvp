@@ -86,13 +86,13 @@ function SlotRow({
       <div className="tl-slot__body">
         <p>
           <strong>@{slot.username}</strong>{" "}
-          {slot.guardianApproved && <span className="ac-pill ac-pill--strong">Guardian approved</span>}{" "}
-          {slot.slotType === "sponsored" && <span className="ac-pill ac-pill--soft">Sponsored</span>}{" "}
+          {slot.guardianApproved && <span className="ac-pill ac-pill--strong ac-pill--plain">Guardian approved</span>}{" "}
+          {slot.slotType === "sponsored" && <span className="ac-pill ac-pill--soft ac-pill--plain">Sponsored</span>}{" "}
           {slot.contestName && <span>From the {slot.contestName}</span>}
         </p>
         {!slot.qualifies && (
           <p className="tl-callout" role="alert">
-            This clip no longer qualifies and is hidden from the homepage. Remove it and add a replacement.
+            This clip no longer qualifies and is hidden from the homepage. {published ? "Pull it and add a replacement." : "Remove it and add a replacement."}
           </p>
         )}
         <label>
@@ -173,15 +173,15 @@ function Suggestion({ entry, disabled, onAdd }: { entry: ShortlistEntry; disable
       </p>
       <p className="tl-chips">
         {entry.suggested && (
-          <span className="ac-pill ac-pill--strong">{entry.suggested === "rising" ? "Rising" : "Suggested"}</span>
+          <span className="ac-pill ac-pill--strong ac-pill--plain">{entry.suggested === "rising" ? "Rising" : "Suggested"}</span>
         )}
         {entry.why.map((why) => (
-          <span className="ac-pill ac-pill--soft" key={why}>
+          <span className="ac-pill ac-pill--soft ac-pill--plain" key={why}>
             {why}
           </span>
         ))}
-        {entry.velocitySpike && <span className="ac-pill ac-pill--soft">Sudden spike: check first</span>}
-        {entry.guardianApproved && <span className="ac-pill ac-pill--strong">Guardian approved</span>}
+        {entry.velocitySpike && <span className="ac-pill ac-pill--soft ac-pill--plain">Sudden spike: check first</span>}
+        {entry.guardianApproved && <span className="ac-pill ac-pill--strong ac-pill--plain">Guardian approved</span>}
       </p>
       <label>
         Headline for @{entry.username}

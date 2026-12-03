@@ -193,6 +193,11 @@
   background-color: var(--sn-icon-inactive);
 }
 
+/* Pills that carry authored or server-written text keep its own casing. */
+.ac-pill--plain {
+  text-transform: none;
+}
+
 /* links + buttons */
 
 .ac-link {
