@@ -1,7 +1,8 @@
 /* Shared styles for GuardianConsentPage (minor's status view) and
  * GuardianConsentConfirmPage (guardian's public confirmation view).
- * Colour values reference the --consent-* custom properties set inline
- * from consentThemeVars.ts -- do not hardcode hex here.
+ * Page layout only; titles, cards, buttons, links, focus and motion are in
+ * guardianShared.css. Colour values reference the --consent-* custom properties
+ * set inline from consentThemeVars.ts -- do not hardcode hex here.
  *
  * Layout note: both source frames (5108:6629, 5108:6630, 5108:6631) draw
  * their own full-bleed top bar with an embedded Soccernity wordmark. This
@@ -30,7 +31,7 @@
 .consent-page__column {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: var(--guardian-section-gap);
   width: 100%;
   max-width: 760px;
 }
@@ -46,38 +47,14 @@
   font: 600 12px "Inter", sans-serif;
 }
 
-.consent-page__heading {
-  font: 600 34px/1.3 "Inter", sans-serif;
-  margin: 0 0 12px;
-  color: var(--consent-text-primary);
-}
-
-.consent-page__subheading {
-  font: 400 16px/1.6 "Inter", sans-serif;
-  margin: 0;
-  color: var(--consent-text-secondary);
-}
-
 .consent-card {
-  background-color: var(--consent-surface);
-  border: 1px solid var(--consent-icon-inactive);
-  border-radius: 12px;
-  padding: 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  --consent-card-gap: 16px;
+  gap: var(--consent-card-gap);
 }
 
-.consent-card--tint {
-  background-color: var(--consent-green-tint);
-  border: none;
-  padding: 24px 28px;
-}
-
-.consent-card__title {
-  font: 600 18px "Inter", sans-serif;
-  margin: 0;
-  color: var(--consent-text-primary);
+/* A card with its own page title: 8px to the line under it, whatever the card's gap. */
+.guardian .consent-card > .consent-page__heading + * {
+  margin-top: calc(var(--guardian-title-gap) - var(--consent-card-gap));
 }
 
 .consent-list {
@@ -92,7 +69,7 @@
   gap: 16px;
   padding: 16px 20px;
   border: 1px solid var(--consent-icon-inactive);
-  border-radius: 8px;
+  border-radius: var(--auth-radius);
 }
 
 .consent-list--plain .consent-row {
@@ -103,8 +80,8 @@
 
 .consent-row__icon {
   flex-shrink: 0;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -163,55 +140,18 @@
 
 .consent-button {
   flex: 1;
-  height: 64px;
-  border-radius: 6px;
-  font: 600 16px "Inter", sans-serif;
-  cursor: pointer;
-  border: none;
 }
 
-.consent-button--primary {
-  background-color: var(--consent-brand-green);
-  color: var(--consent-text-on-green);
-}
-
-.consent-button--primary:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.consent-button--secondary {
-  background-color: transparent;
-  color: var(--consent-text-primary);
-  border: 1px solid var(--consent-icon-inactive);
-}
-
-.consent-button--secondary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.consent-footnote {
-  font: 400 13px/1.6 "Inter", sans-serif;
-  color: var(--consent-text-secondary);
-  margin: 0;
-}
-
-.consent-status-message {
-  font: 400 16px/1.6 "Inter", sans-serif;
-  color: var(--consent-text-secondary);
-}
-
-.consent-status-message--error {
-  color: var(--consent-text-primary);
-  font-weight: 600;
+/* A button on its own in the column keeps its height; flex: 1 is for the action row. */
+.consent-page__column > .consent-button {
+  flex: none;
 }
 
 /* Confirm page (guardian's view) specific bits */
 .consent-eyebrow {
   font: 600 13px "Inter", sans-serif;
   color: var(--consent-text-secondary);
-  margin: 0 0 12px;
+  margin: 0 0 4px;
 }
 
 .consent-checkbox-row {
@@ -219,7 +159,7 @@
   gap: 15px;
   align-items: flex-start;
   padding: 20px 24px;
-  border-radius: 8px;
+  border-radius: var(--auth-radius);
   background-color: var(--consent-green-tint);
   border: 1.5px solid var(--consent-brand-green);
 }
@@ -234,6 +174,8 @@
 .consent-checkbox-row label {
   font: 600 15px/1.5 "Inter", sans-serif;
   color: var(--consent-text-primary);
+  min-height: 44px;
+  cursor: pointer;
 }
 
 .consent-fineprint {
@@ -290,23 +232,6 @@
   text-align: right;
 }
 
-.consent-link-button {
-  align-self: flex-start;
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: 13px;
-  color: var(--consent-text-secondary);
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.consent-link-button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
 /* Figma mobile frames (5501:8453) stack the two actions full width. */
 @media (max-width: 520px) {
   .consent-actions {
@@ -314,16 +239,16 @@
   }
 
   /* Stacked, the buttons no longer get height from the row's flex stretch. */
-  .consent-actions .consent-button {
-    min-height: 52px;
+  .guardian .consent-actions .consent-button,
+  .guardian .consent-page__column > .consent-button {
+    min-height: var(--guardian-stacked-height);
   }
 }
 
 /* W9 (B-078, B-176; Figma 5108:6629): the guardian's request-time view is one
  * centred bordered card, with plain titled sections inside it. Tokens only. */
 .consent-card--main {
-  padding: 48px 56px;
-  gap: 30px;
+  --consent-card-gap: var(--guardian-section-gap);
 }
 
 .consent-section {
@@ -332,16 +257,10 @@
   gap: 14px;
 }
 
-.consent-section__title {
-  font: 600 18px "Inter", sans-serif;
-  margin: 0;
-  color: var(--consent-text-primary);
-}
-
 .consent-form {
   display: flex;
   flex-direction: column;
-  gap: 30px;
+  gap: var(--guardian-section-gap);
 }
 
 /* The approved screens (5488:7164 / 5488:7248) draw an 88px icon and a single,
@@ -354,14 +273,9 @@
 
 .consent-actions--single .consent-button {
   flex: 0 1 316px;
-  text-decoration: none;
 }
 
 @media (max-width: 520px) {
-  .consent-card--main {
-    padding: 28px 20px;
-  }
-
   .consent-actions--single .consent-button {
     flex: 1;
   }

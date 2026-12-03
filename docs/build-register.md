@@ -6888,3 +6888,10 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - The guardian team page shows its own "Couldn't save your answer" line for an error with no message, as well as for a non-error. Otherwise it shows the error's message, as before.
 - The #688 entry is recorded here only: the Build Plan docx was not edited (brief). Follow-up: add row #688 to Section 9.
 - Open: the Figma frames need a follow-up (CH-F10); not checked in a browser or on a device.
+
+## 266. Updates 2026-12-03 (Guardian-consent pages, round B; no counter change)
+
+- Decision Log #689, branch `sprint-6/guardian-round-b`. `apps/web` only: no behaviour, route, state, copy, schema, API or colour change. Report: `docs/web-guardian-round-b-report.md`.
+- The guardian-consent pages (status, confirm, withdrawal, reinstatement, change email, clip and team approval) take the core auth premium values from one shared stylesheet.
+- Two-factor recovery pages keep their old look; their rules moved to their own stylesheet. `/two-factor-recovery/guardian` compared identical.
+- Open: Figma frames; the Build Plan docx has no #689 row; real browsers, device, screen reader, a real API, build, e2e and the full suite not checked.
