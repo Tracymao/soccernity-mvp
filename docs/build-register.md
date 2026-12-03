@@ -6795,6 +6795,18 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - The roster Verified badge side padding (12px in Figma, 8px in code) is a Figma correction, not a code change.
 - Open: the organiser's "Cancel invitation" still gives no message (not in the brief).
 
+## 255. Updates 2026-12-03 (Core auth premium round: borders 3:1, links navy with green underline, Forgot wording, Create Profile controls; no counter change)
+
+- Decision Log #680, branch `sprint-6/auth-premium-round`, row B-377. `apps/web`, one token (`textOnNavy`) in `packages/shared` and its entry in the `apps/admin` theme map; no schema, API, route or behaviour change. Report: `docs/web-auth-premium-report.md`.
+- Closes the three contrast and visibility gaps left open by #676 (Section 250): field borders now 3:1 or better, links navy with a green underline, Login fields have a visible border. Also the Forgot Password wording and the Create Profile picture and cover controls.
+- `authContrast.test.ts` fails if a light token, the border mix or the navy-5% fill drops below its minimum.
+- Veto-able: Link Sent keeps its old heading and subtitle; the add-image icon stands in for an upload icon; "Remove picture" and "Remove cover photo" keep their wording as the Remove link; busy labels kept.
+- Open: Figma core auth frames follow the pages as they were before this round (#681, Section 256), so they need the new wording and styles; Firefox, Safari, a real phone, a real API, build, e2e and the full suite not checked.
+
+| ID | Item | Pts | Notes |
+|---|---|---|---|
+| B-377 | Core auth premium round: borders 3:1, links navy with green underline, Forgot wording, Create Profile controls (Decision Log #680) | 0 | Web only. Figma follow-up open. |
+
 ## 256. Updates 2026-12-03 (Figma: core auth frames in line with the shipped pages; no counter change)
 
 - Decision Log #681, branch `figma/auth-core-sync`. Figma and docs only. Report: `docs/figma-auth-core-sync-report.md`.

@@ -25,6 +25,7 @@ const CSS_VAR_MAP: Record<keyof Palette, string> = {
   textPrimary: "--sn-text-primary",
   textSecondary: "--sn-text-secondary",
   textOnGreen: "--sn-text-on-green",
+  textOnNavy: "--sn-text-on-navy",
   greenTint12: "--sn-green-tint-12",
   greenTint28: "--sn-green-tint-28",
   iconInactive: "--sn-icon-inactive",
