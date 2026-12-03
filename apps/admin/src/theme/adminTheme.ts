@@ -12,9 +12,8 @@
 // Only "light" is wired up. Dark-mode token values exist in
 // @soccernity/shared but there is no mode-switch UI in the Admin Console
 // and none is planned for this pillar — the console is an internal
-// desktop ops tool. `--sn-text-on-navy` is defined statically as #FFFFFF
-// in global.css (it is white in both Figma modes; a future dark-mode
-// admin would move it here).
+// desktop ops tool. `--sn-text-on-navy` is now a shared token and is set
+// here; global.css still declares the same white statically.
 import { colors } from "@soccernity/shared";
 
 export type AdminThemeMode = keyof typeof colors;
@@ -29,6 +28,7 @@ const CSS_VAR_MAP: Record<keyof Palette, string> = {
   textPrimary: "--sn-text-primary",
   textSecondary: "--sn-text-secondary",
   textOnGreen: "--sn-text-on-green",
+  textOnNavy: "--sn-text-on-navy",
   greenTint12: "--sn-green-tint-12",
   greenTint28: "--sn-green-tint-28",
   iconInactive: "--sn-icon-inactive",

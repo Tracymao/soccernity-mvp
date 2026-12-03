@@ -56,7 +56,9 @@ They were taken with finite animations finished. Chrome's full-page capture othe
 
 ## Checks
 
-Lint and typecheck of `apps/web`, typecheck of `packages/shared`, and the tests for the touched areas. No full test, API, build or e2e run.
+Lint and typecheck of `apps/web`, typecheck of `packages/shared`, and the tests for the touched areas. No full test, API, build or e2e run before the PR opened.
+
+CI then failed on `apps/admin`: it maps the shared colour tokens to CSS variables itself and had no entry for `textOnNavy`. The entry is added (same white as before). After the fix: `apps/admin` lint, typecheck and tests (1103) pass, and `apps/web` and `apps/admin` build.
 
 ## Not checked
 
