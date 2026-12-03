@@ -272,8 +272,8 @@ export class RegistrationEmailService {
     });
   }
 
-  // CH-H34. [COPY PENDING LEGAL REVIEW] covers the three emails below and the "your guardian can reinstate"
-  // paragraph added to the declined / withdrawn / expired emails (docs/pending-copy-manifest.md).
+  // CH-H34. Covers the three emails below and the "your guardian can reinstate" paragraph added to the declined /
+  // withdrawn / expired emails. Wording cleared by the founder (2026-12-03).
   private reinstateData(reinstatable: boolean): Record<string, string> {
     const reinstateLink = reinstatable
       ? buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/guardian-consent/reinstate', {})
@@ -449,7 +449,7 @@ export class RegistrationEmailService {
   }
 
   // CH-H35: a guardian is asked whether their child may be listed as a player on a grassroots team. The link is the
-  // only way to answer; with no usable link nothing is sent. [COPY PENDING LEGAL REVIEW]
+  // only way to answer; with no usable link nothing is sent.
   async sendGuardianRosterRequestEmail(
     to: string,
     token: string,
@@ -1255,7 +1255,6 @@ ${data.link}
         (data.contactLink ? `: ${data.contactLink}` : '.')
       );
     case 'guardian-roster-request':
-      // [COPY PENDING LEGAL REVIEW]
       return (
         `Hi,\n\n` +
         `${data.minorDisplayName} has asked to join ${data.teamName} (${data.teamCity}), a grassroots team on Soccernity run by ${data.organiserName}. The organiser has said yes, and now it is up to you.\n\n` +
@@ -1633,7 +1632,6 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
           : `Contact Us page on Soccernity.</p>`)
       );
     case 'guardian-roster-request':
-      // [COPY PENDING LEGAL REVIEW]
       return (
         `<p>Hi,</p>` +
         `<p>${escapeHtml(data.minorDisplayName)} has asked to join <strong>${escapeHtml(data.teamName)}</strong> (${escapeHtml(data.teamCity)}), a grassroots team on Soccernity run by ${escapeHtml(data.organiserName)}. The organiser has said yes, and now it is up to you.</p>` +

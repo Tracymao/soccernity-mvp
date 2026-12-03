@@ -36,7 +36,7 @@ const POSITION_LABELS: Record<RosterPosition, string> = {
 const PENDING_LABELS: Record<PendingPerson["status"], string> = {
   invited: "Invited. Waiting for their answer.",
   requested: "Asked to join.",
-  awaiting_confirmation: "You approved this. Waiting for final confirmation. [COPY PENDING LEGAL REVIEW]",
+  awaiting_confirmation: "You approved this. Waiting for final confirmation.",
 };
 
 function Person({ person, note }: { person: RosterPerson; note?: string }) {
@@ -178,8 +178,7 @@ export default function TeamRoster({ token, teamId, teamName, myId, isOrganiser,
             <>
               {mine.needsGuardian && (
                 <p className="roster-panel__text">
-                  If the organiser says yes, we will ask your parent or guardian before you appear on the team. [COPY
-                  PENDING LEGAL REVIEW]
+                  If the organiser says yes, we will ask your parent or guardian before you appear on the team.
                 </p>
               )}
               <button
@@ -209,7 +208,7 @@ export default function TeamRoster({ token, teamId, teamName, myId, isOrganiser,
             <>
               <p className="roster-panel__text">
                 We have emailed your parent or guardian. You will appear on the team once they approve. The link works
-                for 72 hours. [COPY PENDING LEGAL REVIEW]
+                for 72 hours.
               </p>
               <button
                 type="button"
@@ -301,7 +300,7 @@ export default function TeamRoster({ token, teamId, teamName, myId, isOrganiser,
       {roster && roster.items.length > 0 && (
         <>
           <p className="roster-panel__text">
-            Anyone signed in to Soccernity can see this list. [COPY PENDING LEGAL REVIEW]
+            Anyone signed in to Soccernity can see this list.
           </p>
           <ul className="roster-list">
             {roster.items.map((player) => (
@@ -420,7 +419,7 @@ function InviteForm({ busy, onInvite }: { busy: boolean; onInvite: (username: st
     <div className="roster-invite">
       <h3 className="roster-subtitle">Invite a player</h3>
       <p className="roster-panel__text">
-        You can invite adults by username. Anyone under 18 has to ask to join themselves. [COPY PENDING LEGAL REVIEW]
+        You can invite adults by username. Anyone under 18 has to ask to join themselves.
       </p>
       <form className="roster-invite__form" onSubmit={find} noValidate>
         <label className="roster-field">

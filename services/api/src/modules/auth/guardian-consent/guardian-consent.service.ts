@@ -187,7 +187,7 @@ export class GuardianConsentService {
         "Consent for this account was declined or withdrawn, so this link can't be used to approve it. " +
           (isReinstatable(guardian, user ?? null)
             ? 'You can reinstate the account within 30 days of it being closed: ask for a new link on the ' +
-              'reinstatement page at /guardian-consent/reinstate. [COPY PENDING LEGAL REVIEW]'
+              'reinstatement page at /guardian-consent/reinstate.'
             : 'If you think this is a mistake, contact support.'),
       );
     }
