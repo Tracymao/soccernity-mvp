@@ -657,12 +657,12 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #394 | B-001, B-002, B-006, B-009, B-028, B-030, B-036, B-038, B-073, B-077, B-081, B-107 | Yes (2026-10-16). |
 | #395 | B-003, B-009, B-013, B-080, B-102, B-103, B-104, B-110, B-112, B-107 | Yes (2026-10-16); two BACKEND TO CONFIRM points. [2026-10-16, #402: the B1 point is withdrawn; one remains (B3).] |
 | #396 | B-007, B-039, B-082, B-107, B-108 | Yes (2026-10-16). |
-| #397 | B-015, B-086, B-087, B-111, B-107 | Yes (2026-10-16). |
+| #397 | B-015, B-086, B-087, B-111, B-107 | Yes (2026-10-16). [2026-12-03, #695: the superseded recovery choose-method frames (6711:27559, 6711:27646, 6711:27673 and the mobile twins) are archived in Figma; see Section 272.] |
 | #398 | B-012, B-032, B-033, B-037, B-044, B-045, B-103, B-104, B-109, B-107 | Yes (2026-10-16). |
 | #399 | B-091, B-095, B-097, B-099, B-107 | Yes (2026-10-16). |
 | #400 | B-091, B-092, B-095, B-096, B-099, B-107 | Yes (2026-10-16). |
 | #401 | B-091, B-098, B-107 | Yes (2026-10-16). |
-| #402 | B-110, B-102, B-003, B-107, B-032, B-033, B-039, B-108, B-086, B-087, B-111, B-091, B-092, B-095, B-097 | Yes (2026-10-16); founder-adopted defaults, veto-able. |
+| #402 | B-110, B-102, B-003, B-107, B-032, B-033, B-039, B-108, B-086, B-087, B-111, B-091, B-092, B-095, B-097 | Yes (2026-10-16); founder-adopted defaults, veto-able. [2026-12-03, #695: the recovery frames it covers are archived or restyled in Figma; see Section 272.] |
 | #403 | B-113, B-114, B-115, B-116, B-117, B-118, B-002, B-003, B-006, B-007, B-012, B-013, B-018, B-020, B-023, B-024, B-026, B-027, B-038, B-039, B-042, B-044, B-045, B-054, B-071, B-079, B-080, B-081, B-082, B-083, B-090, B-091, B-092, B-095, B-096, B-098, B-099, B-102, B-103, B-107, B-108, B-112 | Yes (2026-10-16). |
 | #404 | B-007, B-012, B-014, B-015, B-020, B-026, B-027, B-028, B-029, B-030, B-031, B-034, B-039, B-042, B-054, B-082, B-083, B-086, B-087, B-090, B-091, B-092, B-095, B-096, B-098, B-099, B-108, B-111, B-113, B-117, B-118, B-119, B-120, B-121, B-122, B-123 | Yes (2026-10-17); items 1-11, 13-14 and 17 are founder-adopted defaults, veto-able; item 12 is built (PR #412); items 15 and 16 are founder decisions. [2026-11-14: item 10 (a topic is a Bants room) now has its Create a topic dialog and the room description, Decision Log #510, B-317.] |
 | #405 | B-082, B-086, B-087, B-090, B-091, B-092, B-095, B-102, B-103, B-104, B-109, B-110, B-111, B-113, B-015, B-030, B-121, B-122, B-123, B-124, B-125, B-126 | Yes (2026-10-17); founder-adopted defaults, veto-able; items 4, 5 and 6 confirm behaviour already built (PR #416, PR #417). |
@@ -6939,3 +6939,15 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Admin: first premium pass for `AdminLoginPage.css` and `two-factor/twoFactor.css`, plus a new `styles/authForm.css` for the shared admin values. `CodeInput` takes an optional `invalid` prop that only drives the wrong-code border and `aria-invalid`. New `twoFactorStyles.test.ts`.
 - Screenshots: `docs/screens/two-factor-round-c/` (mocked APIs, reduced motion on). Report: `docs/web-two-factor-round-c-report.md` (values, matches, contrast numbers, Not checked, Noted but left out).
 - Open: the Build Plan docx has no #694 row. Founder to confirm the Download-button and 40px in-session-button calls listed in the report.
+
+## 272. Updates 2026-12-03 (Round C Figma: the two-factor frames follow the shipped pages; counter: top-level frames 2815 to 2830)
+
+- Decision Log #695, branch `figma/two-factor-round-c`. Figma and docs only: no code, schema, route, copy or colour change; every `[COPY PENDING LEGAL REVIEW]` tag untouched. Follows #694 (Section 271).
+- Restyled in place (ids kept): the 20 admin sign-in side frames and four admin Settings card frames (`6902:32691`, `32811`, `32956`, `33104`; the Edit role frames are untouched), the web sign-in side pairs, the adult and guardian link pages and the web Settings two-factor set. Where a frame and a #694 screenshot differed the screenshot won: admin in-session buttons stay 40 tall, the admin callouts and cell states follow the shipped pages, setup key and backup codes are monospace.
+- Archived (hidden, never deleted): the recovery choose-method, email-and-password and check-your-email frames, desktop and mobile (`6711:27559`, `6711:27646`, `6711:27673`, `6712:27553`, `6712:27640`, `6712:27667`).
+- 15 new frames, each a state the code renders and no frame drew: web code prompt checking and locked (desktop, mobile); Settings On with backup codes left, loading and load error (desktop, mobile); link-page loading and load error (desktop, mobile, one pair for adult and guardian); admin sign-in wrong password. Ids in `docs/figma-two-factor-round-c-report.md` section 4.
+- Standing check: hash 1857274486 unchanged, Queue content 1100 x 620, top-level count 2830. No text under 12px and none outside its frame in the 113 family frames; five overlaps are modals over page content.
+- Report: `docs/figma-two-factor-round-c-report.md`, with the list of screenshots actually opened (12 at 1280, none at 390) and a Not matched or not checked list.
+- Forward pointers added to #397 and #402.
+- Open: most web link, request and Settings step frames and every mobile frame were not compared against a screenshot; the Settings regenerate password step has no frame; the Build Plan docx has no #695 row.
+
