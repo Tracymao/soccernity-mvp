@@ -427,6 +427,7 @@ Agent legend: DS = figma-design-system, SB = figma-screen-builder, BE = backend-
 | B-375 | Figma re-sync: Grassroots frames to a 12px minimum, and the roster messages CH-F6 did not draw (CH-F7, Decision Log #677) | 0 | No frame counted here | The older Grassroots frames held 8.5 to 11.5px text; eight roster messages had no frame. | Built in Figma (CH-F7). Open: no success message exists for approve, decline or remove; roster Verified badge padding differs from code; some older mobile text links are under 44px (messages and badge padding closed by CH-F8, B-378) | #677 | page 0:1 | figma, docs | none | W0 | DS |
 | B-376 | CH-H37: confirmation messages for the team roster actions that gave none (Decision Log #679) | 0 | Drawn 2026-12-03 (CH-F8, B-378) | Accept, decline, withdraw, approve and remove only refreshed the list | Built (branch `ch-h37-roster-confirmations`, web only; see Section 254). Not checked in a browser | #679 | none |
 | B-378 | Figma re-sync: team roster confirmations, the remaining roster refusals and the Verified badge padding (CH-F8, Decision Log #682) | 0 | No frame counted here | The CH-H37 messages and six error lines had no frame; roster badge padding differed from code. | Built in Figma (CH-F8). Open: the Schedule Fixture frames draw a checkbox the page no longer has; older mobile text links under 44px are accepted as shipped | #682 | page 0:1 | figma, docs | none | W0 | DS |
+| B-379 | CH-H38: confirmation message when an organiser cancels an invitation (Decision Log #684) | 0 | No frame yet; one confirmation state ("Invitation cancelled.") for the next Figma pass | "Cancel invitation" removed the row with no message | Built (branch `ch-h38-cancel-invitation-message`, web only; see Section 263). Not checked in a browser | #684 | none |
 
 ## 3. Waves
 
@@ -6795,7 +6796,7 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Approve returns `active` or `awaiting_confirmation`. The organiser is never told about a guardian, so both say "Request approved."; no new legal copy and no pending-copy row.
 - "My teams and invitations" now stays on screen with its confirmation when the action empties the list.
 - The roster Verified badge side padding (12px in Figma, 8px in code) is a Figma correction, not a code change.
-- Open: the organiser's "Cancel invitation" still gives no message (not in the brief).
+- Open: the organiser's "Cancel invitation" still gives no message (not in the brief). Closed by Decision Log #684 (Section 263).
 - Figma frames for these messages and the badge padding: done 2026-12-03 (CH-F8, Section 257).
 
 ## 255. Updates 2026-12-03 (Core auth premium round: borders 3:1, links navy with green underline, Forgot wording, Create Profile controls; no counter change)
@@ -6843,3 +6844,11 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Branch `figma/talents-code-parity`. Figma and docs only. Report: `docs/r125-report.md`. Closes the four open items of Section 258.
 - 11 Talents frames fixed, 8 state frames added. "Talents" row added to the shared Admin Shell (360 instances) with a new `Active=Talents` variant.
 - Open, found and not changed: see "Code observations" in the report (callout says Remove where the button is Pull clip; whether destructive confirmations should be red; pill capitalisation; search helper line not drawn in Figma).
+
+## 263. Updates 2026-12-03 (CH-H38: confirmation when an organiser cancels an invitation; no counter change)
+
+- Decision Log #684, branch `ch-h38-cancel-invitation-message`, row B-379. Web only; no API change.
+- Decided: cancelling an invitation on the team roster says "Invitation cancelled." Closes the open item of #679 (Section 254). Decline, the button and its labels are unchanged; no new legal copy and no pending-copy row.
+- The #684 entry is recorded here only: the Build Plan docx was not edited (brief). Follow-up: add row #684 to Section 9 and a forward pointer on #679.
+- Section 260 went to PR #1061; open PRs #1063 and #1062 claim 261 and 262.
+- Open: the Figma roster frames need one more confirmation frame ("Invitation cancelled."), desktop and mobile, in the next Figma pass.
