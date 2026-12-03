@@ -6794,3 +6794,10 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - "My teams and invitations" now stays on screen with its confirmation when the action empties the list.
 - The roster Verified badge side padding (12px in Figma, 8px in code) is a Figma correction, not a code change.
 - Open: the organiser's "Cancel invitation" still gives no message (not in the brief).
+
+## 256. Updates 2026-12-03 (Figma: core auth frames in line with the shipped pages; no counter change)
+
+- Decision Log #681, branch `figma/auth-core-sync`. Figma and docs only. Report: `docs/figma-auth-core-sync-report.md`.
+- Closes most of the "Not matched" list of #678 (Section 252): surface backgrounds, shipped copy, the Forgot and Reset card, the Create Profile cover section, the Login mobile link, top bars on the age and inactive pages.
+- The card is drawn as the code has it (radius 12, soft 58px shadow), not as the brief said (radius 16, elevation 1).
+- Open: Username Review frames have copy changes only; the reinstated card has no matching shipped string; any later rewording of Forgot Password is a separate founder decision.
