@@ -1,6 +1,6 @@
 # Figma: core auth frames brought in line with the shipped pages
 
-Decision Log #679, register Section 253, branch `figma/auth-core-sync`. Figma and docs only. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. No code changes.
+Decision Log #681, register Section 256, branch `figma/auth-core-sync`. Figma and docs only. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. No code changes.
 
 Source of truth: `apps/web` on `main` (`2184263`) and `docs/screens/auth-core/`. This follows `docs/figma-auth-core-restore-report.md`, "Not matched". Existing frames were restyled in place.
 
