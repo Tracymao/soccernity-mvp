@@ -18,6 +18,7 @@ import navCategories from "../assets/icons/nav-categories.svg";
 import navContest from "../assets/icons/nav-contest.svg";
 import navCompetitions from "../assets/icons/nav-contest.svg";
 import navMedia from "../assets/icons/nav-media.svg";
+import navTalents from "../assets/icons/nav-talents.svg";
 import navActivity from "../assets/icons/nav-activity.svg";
 import navSettings from "../assets/icons/nav-settings.svg";
 
@@ -56,7 +57,7 @@ export const ADMIN_NAV_PRIMARY: AdminNavItem[] = [
   { key: "categories", label: "Categories", path: "/categories", icon: navCategories },
   { key: "contest", label: "Contest", path: "/contest", icon: navContest },
   // Talents weekly slate (Decision Log #649).
-  { key: "talents", label: "Talents", path: "/talents", icon: navMedia },
+  { key: "talents", label: "Talents", path: "/talents", icon: navTalents },
   { key: COMPETITIONS_KEY, label: "Competitions", path: "/competitions", icon: navCompetitions },
   { key: "media", label: "Media", path: "/media", icon: navMedia },
   // Audit log / My activity (Decision Log #464): in the nav for EVERY role. One label because the shell has no role
