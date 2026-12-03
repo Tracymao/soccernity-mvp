@@ -6869,3 +6869,10 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - The #684 entry is recorded here only: the Build Plan docx was not edited (brief). Follow-up: add row #684 to Section 9 and a forward pointer on #679.
 - Section 260 went to PR #1061; open PRs #1063 and #1062 claim 261 and 262.
 - Open: the Figma roster frames need one more confirmation frame ("Invitation cancelled."), desktop and mobile, in the next Figma pass.
+
+## 264. Updates 2026-12-03 (Figma: core auth close-out; no counter change)
+
+- Decision Log #687, branch `figma/auth-closeout`. Figma and docs only. Report: `docs/figma-auth-closeout-report.md`.
+- Closes the Figma follow-ups of #683 (Section 259) and #685 (Section 261): Link Sent, styled selects, Username Review layout, Login and Register mobile spacing, eyebrow spacing, Continue error and Images Chosen frames, and the two overlaps.
+- Four top-level frames added (2694 to 2698). Standing hash 1857274486 and Queue content unchanged.
+- Open: Create Profile base frames still draw the "checked automatically" note and a pending-copy tag; age and guardian mobile side padding is 24 against the app's 16; the Build Plan docx has no #687 row.
