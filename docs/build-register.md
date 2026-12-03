@@ -6678,6 +6678,7 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 
 ## 241. Updates 2026-12-02 (Sign-in and setup flows, round A: auth form primitives, code; no counter change)
 
+- **Superseded 2026-12-02 for the core auth pages by Decision Log #676 (Section 250).**
 - Decision Log #667, branch `sprint-6/auth-round-a`. apps/web styling only: no schema, API, route, copy, validation or behaviour change. Report: `docs/web-auth-round-a-report.md`.
 - Founder decisions 2026-12-02: 48px inputs (desktop and mobile); one input style (white, 1px token border); the navy button darkens on hover (never green), with a focus ring and a press state; rounds A to D stay in order, and round A takes every page that shares `LoginPage.css`, `Auth.css` and `SignupSplitScreen.css`. Round B is the guardian-consent pages only. The 11px "[COPY PENDING LEGAL REVIEW]" tags go to 12px in Figma (Figma session; wording unchanged).
 - One source: `apps/web/src/styles/authForm.css`. Pages: Login, Forgot, Reset, Age Gate, Guardian Details, Register, Create Profile (with the username review card and flagged fields), Inactive Account, Continue. The Settings deactivate and delete pages keep their old look.
@@ -6742,7 +6743,7 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Decision Log #674, branch `figma-profile-guardian-grassroots`, row B-373. Report: `docs/figma-profile-guardian-grassroots-report.md`.
 - 128 frames added and 21 corrected (backups kept as "before CH-F6"). Admin baseline 1857274486 and Sports Hub baseline a33a8789 unchanged.
 - Closes B-371 and the Figma notes on B-367, B-369, B-370 and B-372.
-- Found, not fixed: `apps/web/src/pages/signup/SignupSplitScreen.css` lacks the closing brace of its 960px media query, so later stylesheets (consent and notification pages) are unstyled on desktop.
+- Found, not fixed: `apps/web/src/pages/signup/SignupSplitScreen.css` lacks the closing brace of its 960px media query, so later stylesheets (consent and notification pages) are unstyled on desktop. (Removed by the #676 restore, Section 250.)
 - Open: older three-column desktop profile frames; the register size line and wave totals do not count B-359 to B-372; the Build Plan Decision Log has no rows for #665 to #673.
 
 ## 249. Updates 2026-12-02 (CH-H36: Grassroots minimum font 12px; no counter change)
@@ -6751,3 +6752,12 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - `.grassroots-badge` 10px to 12px; `.grassroots-fixture__venue`, `.grassroots-pill` and `.grassroots-form__eyebrow` 11px to 12px. Weight, family, line-height, letter-spacing and uppercase unchanged.
 - So the 12px badge stays on one line at 390px: badge side padding 11px to 8px; at 560px and under, team card side padding 20px to 12px and row gap 16px to 12px.
 - Closes the 10 to 11px items listed in the CH-F6 report. The Figma frames still show the older sizes (CH-F7 corrects them).
+
+## 250. Updates 2026-12-02 (Round A reversed for core auth; previous colour combination kept; polish values; no counter change)
+
+- Decision Log #676, branch `sprint-6/auth-core-restore-polish`. `apps/web` only: no schema, API, route, copy, validation or behaviour change. Report: `docs/web-auth-core-restore-report.md`. Supersedes #667 (Section 241) for the core auth pages.
+- Founder decision 2026-12-02: undo round A's colour changes, keep the previous combination, polish without changing colours. The separate missing-brace hotfix is not used; the restore removes the broken file.
+- Colours match `720b926` except 8 declarations: elevation-1 button shadow, a navy outline added to the green field focus, and signup error text now navy with an alert bar.
+- `apps/web/src/styles/authForm.css` now holds sizes, type, focus, touch targets and motion only. `authForm.test.ts` guards brace balance and media-query nesting.
+- Open (founder): green link text on white is 2.38:1 and the signup field border 1.32:1, both kept with the old colours. The Figma core auth frames still show round A (#669).
+- Checked in headless Chrome at 1280 and 390 with a mocked API (`docs/screens/auth-core/`). Not checked: Firefox, Safari, a real phone, a real API, build, e2e, full suite.

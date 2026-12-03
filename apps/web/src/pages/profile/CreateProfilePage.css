@@ -12,13 +12,8 @@
 
 .signup-form__group > .signup-form__input.create-profile__textarea {
   height: 194px;
-  padding: 12px var(--auth-input-padding-x);
+  padding: 12px var(--auth-control-padding-x);
   resize: vertical;
-}
-
-/* The shared control is a 1px border; the flagged outline matches it here. */
-.create-profile .profile-flagged {
-  border-width: 1px !important;
 }
 
 .create-profile .profile-image__label {

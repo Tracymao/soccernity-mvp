@@ -37,7 +37,7 @@ export default function ContinuePage() {
   if (state.kind === "go") return <Navigate to={state.to} replace />;
   if (state.kind === "error") {
     return (
-      <p className="auth-error-banner" role="alert">
+      <p className="auth-continue-error" role="alert">
         Couldn&rsquo;t work out where to send you next. Please try again shortly.
       </p>
     );
