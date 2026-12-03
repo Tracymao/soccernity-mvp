@@ -6784,3 +6784,15 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Branch `dev/r123-talents-backlink`, apps/admin only. Report: `docs/r123-report.md`.
 - `/talents/:weekStart` now shows "← Talents" in its loading, load-error and main renders. No CSS change.
 - Open: 10 admin Talents week-editor and dialog frames in Figma show no back link (ids in the report); Figma sync to follow.
+
+## 255. Updates 2026-12-03 (Core auth premium round: borders 3:1, links navy with green underline, Forgot wording, Create Profile controls; no counter change)
+
+- Decision Log #680, branch `sprint-6/auth-premium-round`, row B-377. `apps/web` and one token (`textOnNavy`) in `packages/shared`; no schema, API, route or behaviour change. Report: `docs/web-auth-premium-report.md`. Section 254, #679 and B-376 are left to the open PRs #1053 and #1054.
+- Closes the three contrast and visibility gaps left open by #676 (Section 250): field borders now 3:1 or better, links navy with a green underline, Login fields have a visible border. Also the Forgot Password wording and the Create Profile picture and cover controls.
+- `authContrast.test.ts` fails if a light token, the border mix or the navy-5% fill drops below its minimum.
+- Veto-able: Link Sent keeps its old heading and subtitle; the add-image icon stands in for an upload icon; "Remove picture" and "Remove cover photo" keep their wording as the Remove link; busy labels kept.
+- Open: Figma core auth frames do not show this round; Firefox, Safari, a real phone, a real API, build, e2e and the full suite not checked.
+
+| ID | Item | Pts | Notes |
+|---|---|---|---|
+| B-377 | Core auth premium round: borders 3:1, links navy with green underline, Forgot wording, Create Profile controls (Decision Log #680) | 0 | Web only. Figma follow-up open. |
