@@ -165,6 +165,23 @@ describe("TeamRoster", () => {
     expect(screen.queryByText("Request declined.")).toBeNull();
   });
 
+  it("confirms a cancelled invitation, and replaces that with the next error", async () => {
+    vi.mocked(api.getPending).mockResolvedValue({
+      items: [{ ...PLAYER, userId: "u-3", publicName: "invitee", membershipId: "m-3", status: "invited" }],
+    });
+    renderRoster(true);
+    const cancel = (await screen.findByRole("button", { name: "Cancel invitation to invitee" })) as HTMLButtonElement;
+    fireEvent.click(cancel);
+    expect((await screen.findByText("Invitation cancelled.")).getAttribute("role")).toBe("status");
+    expect(api.removeMember).toHaveBeenCalledWith("t", "team-1", "u-3");
+
+    vi.mocked(api.removeMember).mockRejectedValue(new GrassrootsApiError("That did not work."));
+    await waitFor(() => expect(cancel.disabled).toBe(false));
+    fireEvent.click(cancel);
+    expect(await screen.findByText("That did not work.")).toBeTruthy();
+    expect(screen.queryByText("Invitation cancelled.")).toBeNull();
+  });
+
   it("offers a retry when the players cannot be read", async () => {
     vi.mocked(api.getRoster).mockRejectedValue(new GrassrootsApiError("boom"));
     renderRoster();

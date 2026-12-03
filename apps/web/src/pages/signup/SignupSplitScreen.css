@@ -161,8 +161,7 @@
  * column group (.signup-form__group) it resolves the basis to 0 and the
  * field collapsed to ~20px with no visible border. Fields sitting directly in
  * a group keep their set height and fill the width. */
-.signup-form__group > .signup-form__input,
-.signup-form__group > .signup-form__select {
+.signup-form__group > .signup-form__input {
   flex: none;
   width: 100%;
 }
@@ -170,10 +169,6 @@
 /* Read-only value (Register's date of birth, set at the Age Gate). */
 .signup-form__input[readonly] {
   cursor: default;
-}
-
-.signup-form__select {
-  appearance: auto;
 }
 
 .signup-form__hint {

@@ -67,3 +67,41 @@ Firefox, Safari, a real phone, a real API, forced colours, the pressed state by 
 ## Open
 
 - The Figma core auth frames were synced to the pages as they were before this round (#681, register Section 256, PR #1054). They record the old Forgot and Reset wording and need a follow-up pass.
+
+## Close-out (Decision Log #685, 2026-12-03)
+
+Branch `sprint-6/auth-closeout`. `apps/web` only.
+
+### Changed
+
+- **Link Sent:** heading "Check your email", no subtitle. The banner text and the footer link are unchanged. The heading keeps the subtitle's 32px gap to the banner (`.sn-auth__title--solo`).
+- **Selects** (Create Profile country, Age Gate country, Guardian Details relationship): `appearance: none` inside `.signup-form__select-wrap`, with a 20px navy chevron 16px from the right and 48px right padding. Height, radius, border, hover, focus, invalid and disabled states are the text fields' own rules. The placeholder uses the secondary text colour. The control is still a native `<select>` and its open list is the browser's.
+- **New icon** `assets/icons/chevron-down.svg`: the path of `contact/contact-chevron-down.svg`, which could not be used as a mask because its stroke is at 15% opacity.
+
+Guardian Details has no country field (country is asked once, at the Age Gate), so its select is the relationship one. The long-name capture is therefore on Create Profile. The longest name in that list is "South Georgia & South Sandwich Islands"; "United Kingdom of Great Britain and Northern Ireland" is not in it.
+
+### Measured (headless Chrome, computed styles, white field)
+
+| Item | Contrast |
+|---|---|
+| Chevron (`#282E65`) | 12.58:1 |
+| Placeholder (navy at 70%) | 5.05:1 |
+| Chosen value | 12.58:1 |
+
+Same results at 1280 and 390. Height 48px, radius 8px, right padding 48px, no horizontal overflow, no page errors. Disabled: field and chevron at opacity 0.6. The longer example name, injected into an option at 390, is cut with an ellipsis before the chevron.
+
+### Screenshots
+
+`docs/screens/auth-closeout/`, 1280 and 390, API mocked, local Vite server.
+
+### Checks
+
+`apps/web` lint and typecheck; tests for Forgot Password (new file), Create Profile, signup steps and `styles/` (86 passed). No full test, API, build or e2e run before the PR opened.
+
+### Not checked
+
+The open native list, Firefox, Safari, a real phone, a screen reader, keyboard use by hand, a real API, forced colours. The invalid state was not captured: none of the three selects sets `aria-invalid` today.
+
+### Open
+
+The Figma core auth frames still show the old Link Sent heading and subtitle and the old select control.

@@ -211,21 +211,23 @@ export default function AgeGateStep({ initialValues, initialCountry = "", onCont
           <label className="signup-form__label" htmlFor="age-gate-country">
             Country you live in
           </label>
-          <select
-            id="age-gate-country"
-            className="signup-form__select"
-            value={country}
-            onChange={(event) => setCountry(event.target.value)}
-          >
-            <option value="" disabled>
-              Select country
-            </option>
-            {COUNTRY_OPTIONS.map((option) => (
-              <option key={option.code} value={option.code}>
-                {option.label}
+          <div className="signup-form__select-wrap">
+            <select
+              id="age-gate-country"
+              className="signup-form__select"
+              value={country}
+              onChange={(event) => setCountry(event.target.value)}
+            >
+              <option value="" disabled>
+                Select country
               </option>
-            ))}
-          </select>
+              {COUNTRY_OPTIONS.map((option) => (
+                <option key={option.code} value={option.code}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
           <p className="signup-form__hint">
             Some countries ask for an extra check when a guardian approves an account for a younger child.
           </p>

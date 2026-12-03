@@ -281,23 +281,25 @@ export default function CreateProfilePage() {
           <label className="signup-form__label" htmlFor="create-profile-country">
             Country <span className="create-profile__optional">(Optional)</span>
           </label>
-          <select
-            id="create-profile-country"
-            className="signup-form__select"
-            value={country}
-            onChange={(event) => {
-              touch("country");
-              setCountry(event.target.value);
-            }}
-            disabled={submitting}
-          >
-            <option value="">Select country</option>
-            {profileCountryOptions().map((option) => (
-              <option key={option.code} value={option.code}>
-                {option.name}
-              </option>
-            ))}
-          </select>
+          <div className="signup-form__select-wrap">
+            <select
+              id="create-profile-country"
+              className="signup-form__select"
+              value={country}
+              onChange={(event) => {
+                touch("country");
+                setCountry(event.target.value);
+              }}
+              disabled={submitting}
+            >
+              <option value="">Select country</option>
+              {profileCountryOptions().map((option) => (
+                <option key={option.code} value={option.code}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <div className="signup-form__group">
