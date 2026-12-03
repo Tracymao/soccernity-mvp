@@ -6891,9 +6891,16 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - The #688 entry is recorded here only: the Build Plan docx was not edited (brief). Follow-up: add row #688 to Section 9.
 - Open: the Figma follow-up is done for the roster and Schedule Fixture frames (CH-F10, Section 267); not checked in a browser or on a device.
 
+## 266. Updates 2026-12-03 (Guardian-consent pages, round B; no counter change)
+
+- Decision Log #689, branch `sprint-6/guardian-round-b`. `apps/web` only: no behaviour, route, state, copy, schema, API or colour change. Report: `docs/web-guardian-round-b-report.md`.
+- The guardian-consent pages (status, confirm, withdrawal, reinstatement, change email, clip and team approval) take the core auth premium values from one shared stylesheet.
+- Two-factor recovery pages keep their old look; their rules moved to their own stylesheet. `/two-factor-recovery/guardian` compared identical.
+- Open: Figma frames; the Build Plan docx has no #689 row; real browsers, device, screen reader, a real API, build, e2e and the full suite not checked.
+
 ## 267. Updates 2026-12-03 (CH-F10: follow-ups from the guardian and Schedule Fixture frames; Figma and docs only)
 
 - Decision Log #690, branch `figma-f9-followups`, row B-382. Report: `docs/figma-f9-followups-report.md`.
 - Four frames added (guardian network failure and a long opponent name, desktop and mobile). 113 frames changed and backed up as "before CH-F10": roster background to white, UK date and time, and the CH-H39 mobile tap targets, card padding and name wrapping. Admin baseline 1857274486 and Sports Hub baseline a33a8789 unchanged.
-- Section 266 and Decision Log #689 are left for open PR #1067.
-- Open: UK date format not screenshot-checked; the "Log in" hit area is 43px wide as shipped; older Register Team and fixture-management mobile frames do not follow CH-H39; the Build Plan docx has no #690 row.
+- Section 266 and Decision Log #689 belong to PR #1067, merged first.
+- Open: the guardian frames, the two new ones included, still show the look from before PR #1067; UK date format not screenshot-checked; the "Log in" hit area is 43px wide as shipped; older Register Team and fixture-management mobile frames do not follow CH-H39; the Build Plan docx has no #690 row.

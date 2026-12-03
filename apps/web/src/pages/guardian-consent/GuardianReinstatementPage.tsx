@@ -17,7 +17,7 @@ import LoadingState from "../../components/loading/LoadingState";
 import GuardianConsentConfirmPage from "../GuardianConsentConfirmPage";
 import { consentThemeVars } from "./consentThemeVars";
 import "./GuardianConsent.css";
-import "./GuardianWithdrawalPage.css";
+import "./guardianShared.css";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -153,7 +153,7 @@ function RequestLink() {
           </p>
         )}
         <div className="consent-actions consent-actions--single">
-          <button type="submit" className="consent-button consent-button--primary" disabled={busy}>
+          <button type="submit" className="consent-button consent-button--primary" disabled={busy} aria-busy={busy || undefined}>
             {busy ? "Sending…" : "Send reinstatement link"}
           </button>
         </div>
@@ -164,7 +164,7 @@ function RequestLink() {
 
 function Shell({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="consent-page" style={consentThemeVars} data-testid="guardian-reinstatement">
+    <div className="consent-page guardian" style={consentThemeVars} data-testid="guardian-reinstatement">
       <div className="consent-page__column">
         <div className="consent-card consent-card--main">
           <h1 className="consent-page__heading">{title}</h1>

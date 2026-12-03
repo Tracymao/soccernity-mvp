@@ -40,6 +40,7 @@ Layers added: 70 empty, unfilled frames named `Tap area 44px — …` (absolute 
 
 ## What could not be matched or is worth knowing
 
+- **Guardian frames show the look from before PR #1067** (guardian pages, round B), which merged after this work. This includes the two new network failure frames. The wording on the team approval page did not change; its spacing and styles did.
 - **UK date and time are not screenshot-checked.** The test Chrome showed US format even when asked for en-GB, so `dd/mm/yyyy` and 24 hour are drawn as briefed. Calendar and clock icons remain approximations; the pickers are not drawn.
 - Long name on mobile: the page shows "Ikorodu / Waterside..."; Figma cuts by letter and shows "Ikorodu / Waterside Com…".
 - **"Log in" has a 43×47 hit area** as shipped, 1px under 44px wide.
@@ -75,4 +76,4 @@ The roster frames' existing tagged lines (for example "Anyone signed in to Socce
 
 ## Records
 
-Open PR #1067 claims Decision Log #689 and Section 266, so this uses #690, B-382 and Section 267. The register size line and wave totals are raised by one for B-382. The Build Plan docx was not edited, so #690 has a row only in the register's Section 7.
+PR #1067 (merged first) holds Decision Log #689 and Section 266, so this uses #690, B-382 and Section 267. The register size line and wave totals are raised by one for B-382. The Build Plan docx was not edited, so #690 has a row only in the register's Section 7.

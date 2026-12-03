@@ -172,7 +172,3 @@
   --consent-green-tint-28: var(--sn-green-tint-12);
   --consent-icon-inactive: var(--sn-icon-inactive);
 }
-
-.roster-guardian .consent-button {
-  min-height: 44px;
-}

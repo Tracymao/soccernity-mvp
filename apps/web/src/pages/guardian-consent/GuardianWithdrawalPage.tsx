@@ -36,6 +36,7 @@ import { AuthApiError, requestGuardianWithdrawal, withdrawGuardianConsent } from
 import { ReinstateHint } from "./reinstatementParts";
 import checkIcon from "../../assets/icons/withdrawal-check.svg";
 import "./GuardianWithdrawalPage.css";
+import "./guardianShared.css";
 
 type Step = "request" | "sent" | "confirm" | "success" | "invalid" | "throttled";
 
@@ -138,7 +139,7 @@ export default function GuardianWithdrawalPage() {
   }
 
   return (
-    <div className="gw" data-testid="guardian-withdrawal" data-step={step}>
+    <div className="gw guardian" data-testid="guardian-withdrawal" data-step={step}>
       <div className="gw__column">
         {step === "request" && (
           <>
@@ -168,7 +169,7 @@ export default function GuardianWithdrawalPage() {
               </div>
               {error && <Alert>{error}</Alert>}
               <div className="gw__actions">
-                <button type="submit" className="gw__button gw__button--primary" disabled={busy}>
+                <button type="submit" className="gw__button gw__button--primary" disabled={busy} aria-busy={busy || undefined}>
                   {busy ? "Sending…" : "Send withdrawal link"}
                 </button>
               </div>
@@ -232,7 +233,7 @@ export default function GuardianWithdrawalPage() {
               </div>
               {error && <Alert>{error}</Alert>}
               <div className="gw__actions">
-                <button type="submit" className="gw__button gw__button--primary" disabled={busy}>
+                <button type="submit" className="gw__button gw__button--primary" disabled={busy} aria-busy={busy || undefined}>
                   {busy ? "Withdrawing…" : "Withdraw consent"}
                 </button>
                 <Link to="/" className="gw__button gw__button--outline">

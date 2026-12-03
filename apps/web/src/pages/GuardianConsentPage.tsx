@@ -57,6 +57,7 @@ import { getUser } from "../api/users";
 import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
 import { consentThemeVars } from "./guardian-consent/consentThemeVars";
 import "./guardian-consent/GuardianConsent.css";
+import "./guardian-consent/guardianShared.css";
 import LoadingState from "../components/loading/LoadingState";
 
 type LoadState = "loading" | "loaded" | "not-a-minor" | "error" | "no-session";
@@ -263,7 +264,7 @@ export default function GuardianConsentPage() {
 
   if (loadState === "no-session") {
     return (
-      <div className="consent-page" style={consentThemeVars}>
+      <div className="consent-page guardian" style={consentThemeVars}>
         <div className="consent-page__column">
           <div className="consent-card">
             <p className="consent-status-message" role="status">
@@ -282,7 +283,7 @@ export default function GuardianConsentPage() {
 
   if (loadState === "loading") {
     return (
-      <div className="consent-page" style={consentThemeVars}>
+      <div className="consent-page guardian" style={consentThemeVars}>
         <div className="consent-page__column">
           <LoadingState variant="page" className="consent-status-message" label="Loading your account status…" />
         </div>
@@ -292,7 +293,7 @@ export default function GuardianConsentPage() {
 
   if (loadState === "not-a-minor") {
     return (
-      <div className="consent-page" style={consentThemeVars}>
+      <div className="consent-page guardian" style={consentThemeVars}>
         <div className="consent-page__column">
           <div className="consent-card">
             <p className="consent-status-message" role="status">
@@ -316,7 +317,7 @@ export default function GuardianConsentPage() {
 
   if (loadState === "error" || !status) {
     return (
-      <div className="consent-page" style={consentThemeVars}>
+      <div className="consent-page guardian" style={consentThemeVars}>
         <div className="consent-page__column">
           <p className="consent-status-message consent-status-message--error" role="alert">
             Couldn&rsquo;t load your guardian consent status. Please try again shortly.
@@ -328,12 +329,12 @@ export default function GuardianConsentPage() {
 
   if (status.consentStatus === "confirmed") {
     return (
-      <div className="consent-page" style={consentThemeVars} data-testid="guardian-consent-confirmed">
+      <div className="consent-page guardian" style={consentThemeVars} data-testid="guardian-consent-confirmed">
         <div className="consent-page__column">
           <div className="consent-icon-circle consent-icon-circle--approved" aria-hidden="true">
             ✓
           </div>
-          <div>
+          <div className="consent-page__header">
             <h1 className="consent-page__heading">
               {minorFirstName ? `Your account is approved, ${minorFirstName}` : "Your account is approved"}
             </h1>
@@ -407,12 +408,12 @@ export default function GuardianConsentPage() {
 
   if (status.consentStatus === "declined") {
     return (
-      <div className="consent-page" style={consentThemeVars} data-testid="guardian-consent-declined">
+      <div className="consent-page guardian" style={consentThemeVars} data-testid="guardian-consent-declined">
         <div className="consent-page__column">
           <div className="consent-icon-circle" aria-hidden="true">
             ✓
           </div>
-          <div>
+          <div className="consent-page__header">
             <h1 className="consent-page__heading">
               {status.guardianFirstName ?? "Your guardian"} hasn&rsquo;t approved your account
             </h1>
@@ -470,6 +471,7 @@ export default function GuardianConsentPage() {
               className="consent-button consent-button--primary"
               onClick={handleResend}
               disabled={!status.canResend || resendState === "sending"}
+              aria-busy={resendState === "sending" || undefined}
             >
               {resendState === "sending" ? "Sending…" : "Resend approval request"}
             </button>
@@ -500,12 +502,12 @@ export default function GuardianConsentPage() {
   // decline 1 or 2 reopens the request, so the re-read status is pending here.
   if (resendState === "sent") {
     return (
-      <div className="consent-page" style={consentThemeVars} data-testid="guardian-consent-resent">
+      <div className="consent-page guardian" style={consentThemeVars} data-testid="guardian-consent-resent">
         <div className="consent-page__column">
           <div className="consent-icon-circle consent-icon-circle--approved consent-icon-circle--large" aria-hidden="true">
             ✓
           </div>
-          <div>
+          <div className="consent-page__header">
             <h1 className="consent-page__heading">New request sent</h1>
             <p className="consent-page__subheading" role="status">
               We&rsquo;ve emailed a fresh approval request to {status.guardianEmail}.
@@ -551,10 +553,10 @@ export default function GuardianConsentPage() {
 
   // consentStatus === "pending"
   return (
-    <div className="consent-page" style={consentThemeVars} data-testid="guardian-consent-pending">
+    <div className="consent-page guardian" style={consentThemeVars} data-testid="guardian-consent-pending">
       <div className="consent-page__column">
         <span className="consent-pill">WAITING FOR GUARDIAN APPROVAL</span>
-        <div>
+        <div className="consent-page__header">
           <h1 className="consent-page__heading">Your account is waiting for approval</h1>
           <p className="consent-page__subheading">
             We emailed {status.guardianEmail}. Until they approve, the things below are switched off to keep you
@@ -640,6 +642,7 @@ export default function GuardianConsentPage() {
             className="consent-button consent-button--primary"
             onClick={handleResend}
             disabled={!status.canResend || resendState === "sending"}
+            aria-busy={resendState === "sending" || undefined}
           >
             {resendState === "sending" ? "Sending…" : "Resend approval request"}
           </button>

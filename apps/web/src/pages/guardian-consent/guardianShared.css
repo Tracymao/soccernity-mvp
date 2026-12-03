@@ -1,0 +1,316 @@
+/* Shared look of the guardian-consent pages (Decision Log #689): entrance, titles,
+ * cards, fields, buttons, links, focus and status panels, defined once.
+ * Sizes, field borders and motion come from the :root variables of authForm.css;
+ * colours come from tokens only (authForm.test.ts holds that).
+ * Everything is scoped to .guardian, the class on each page root, so the
+ * two-factor recovery pages (which also use gw__ names) are not touched.
+ * GuardianConsent.css, GuardianWithdrawalPage.css and ChangeGuardianEmailPage.css
+ * hold page layout only and must not repeat a value set here. */
+@import "../../styles/authForm.css";
+
+:root {
+  --guardian-section-gap: 24px;
+  --guardian-title-gap: 8px;
+  --guardian-card-radius: var(--sn-radius-lg);
+  --guardian-card-radius-main: var(--sn-radius-xl);
+  --guardian-card-padding: 24px;
+  --guardian-stacked-height: 52px;
+}
+
+/* --- page header: 8px title to lead, 32px lead to what follows --- */
+.guardian :is(.consent-page__header, .gw__header, .cge__header) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--guardian-title-gap);
+  width: 100%;
+  /* On top of the column's own gap. */
+  margin-bottom: var(--guardian-title-gap);
+}
+
+.guardian :is(.consent-page__heading, .gw__heading, .cge__heading) {
+  margin: 0;
+  font: 600 var(--auth-title-size) / var(--auth-title-line) var(--sn-font-display);
+  letter-spacing: -0.01em;
+  color: var(--sn-text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* The withdrawal page moves focus to its heading so it is announced; no ring on it. */
+.guardian .gw__heading:focus {
+  outline: none;
+}
+
+.guardian :is(.consent-page__subheading, .consent-status-message, .gw__lead, .cge__lead, .cge__status, .gw__card-text) {
+  margin: 0;
+  font: 400 16px / 24px var(--sn-font-ui);
+  color: var(--sn-text-secondary);
+}
+
+.guardian :is(.consent-status-message--error, .cge__status--error) {
+  font-weight: 600;
+  color: var(--sn-text-primary);
+}
+
+/* --- cards and status panels --- */
+.guardian :is(.consent-card, .gw__card, .cge__card, .gw__panel, .cge__notice) {
+  box-sizing: border-box;
+  padding: var(--guardian-card-padding);
+  border-radius: var(--guardian-card-radius);
+}
+
+.guardian :is(.consent-card, .gw__card, .cge__card) {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  box-shadow: var(--sn-elevation-1);
+}
+
+.guardian .consent-card--main {
+  border-radius: var(--guardian-card-radius-main);
+}
+
+.guardian :is(.consent-card--tint, .gw__panel, .cge__notice) {
+  background-color: var(--sn-green-tint-12);
+  border: 0;
+  box-shadow: none;
+}
+
+.guardian :is(.consent-card__title, .consent-section__title, .gw__card-title, .cge__card-title) {
+  margin: 0;
+  font: 600 18px / 24px var(--sn-font-ui);
+  color: var(--sn-text-primary);
+}
+
+.guardian .consent-footnote {
+  margin: 0;
+  font: 400 13px / 20px var(--sn-font-ui);
+  color: var(--sn-text-secondary);
+}
+
+/* --- fields --- */
+.guardian :is(.gw__field, .cge__field) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--auth-label-gap);
+}
+
+.guardian :is(.gw__label, .cge__label) {
+  font: 600 14px / 20px var(--sn-font-ui);
+  color: var(--sn-text-primary);
+}
+
+.guardian :is(.gw__hint, .cge__hint) {
+  margin: 0;
+  font: 400 13px / 18px var(--sn-font-ui);
+  color: var(--sn-text-secondary);
+}
+
+.guardian :is(.gw__input, .cge__input) {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--auth-control-height);
+  padding: 0 var(--auth-control-padding-x);
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
+  background-color: var(--sn-background-surface);
+  font: 400 16px var(--sn-font-ui);
+  color: var(--sn-text-primary);
+}
+
+.guardian :is(.gw__input, .cge__input):where(:hover:not(:disabled)) {
+  border-color: var(--auth-border-hover);
+}
+
+/* Navy carries the contrast; the green halo is the accent. */
+.guardian :is(.gw__input, .cge__input):where(:focus) {
+  border-color: var(--sn-brand-navy);
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--sn-green-tint-28);
+}
+
+.guardian :is(.gw__input, .cge__input):where(:disabled) {
+  opacity: 0.6;
+}
+
+.guardian :is(.gw__input, .cge__input)::placeholder {
+  color: var(--sn-text-secondary);
+  opacity: 1;
+}
+
+/* --- buttons --- */
+.guardian :is(.consent-button, .gw__button, .cge__btn) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--auth-control-height);
+  padding: 8px var(--auth-control-padding-x);
+  border: 1.5px solid transparent;
+  border-radius: var(--auth-radius);
+  font: 600 16px / 20px var(--sn-font-ui);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.guardian :is(.consent-button--primary, .gw__button--primary, .cge__btn--primary) {
+  background-color: var(--sn-brand-green);
+  color: var(--sn-text-on-green);
+}
+
+.guardian :is(.consent-button--secondary, .gw__button--outline, .cge__btn--outline) {
+  border-color: var(--sn-brand-navy);
+  background-color: transparent;
+  color: var(--sn-text-primary);
+}
+
+.guardian :is(.consent-button, .gw__button, .cge__btn):hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--sn-elevation-1);
+}
+
+.guardian :is(.consent-button--primary, .gw__button--primary, .cge__btn--primary):hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--sn-brand-navy) 8%, var(--sn-brand-green));
+}
+
+.guardian :is(.consent-button--secondary, .gw__button--outline, .cge__btn--outline):hover:not(:disabled) {
+  background-color: var(--sn-green-tint-12);
+}
+
+.guardian :is(.consent-button, .gw__button, .cge__btn):active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+.guardian :is(.consent-button, .gw__button, .cge__btn):disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Loading: the auth spinner beside the busy label (keyframes in authForm.css). */
+.guardian :is(.consent-button, .gw__button, .cge__btn)[aria-busy="true"] {
+  cursor: progress;
+}
+
+.guardian :is(.consent-button, .gw__button, .cge__btn)[aria-busy="true"]::before {
+  content: "";
+  box-sizing: border-box;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: auth-spin 0.8s linear infinite;
+}
+
+/* --- links and the link button: navy text, 2px green underline --- */
+.guardian a:not(.consent-button, .gw__button, .cge__btn),
+.guardian .consent-link-button {
+  border-radius: 4px;
+  color: var(--sn-brand-navy);
+  font-weight: 600;
+  text-decoration-line: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.guardian a:not(.consent-button, .gw__button, .cge__btn):hover,
+.guardian .consent-link-button:hover:not(:disabled) {
+  text-decoration-thickness: 3px;
+  background-color: var(--sn-green-tint-12);
+}
+
+/* Links that stand alone get a 44px target; links inside a sentence stay inline. */
+.guardian .consent-link-button,
+.guardian .consent-card > a:not(.consent-button) {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--auth-target-size);
+}
+
+.guardian .consent-link-button {
+  margin-inline: -2px;
+  padding: 0 2px;
+  border: 0;
+  background-color: transparent;
+  font-family: var(--sn-font-ui);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.guardian .consent-link-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* --- focus ring on buttons, links and the checkbox --- */
+.guardian :is(a, button, input[type="checkbox"]):focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* --- transitions --- */
+.guardian :is(a, button, .gw__input, .cge__input) {
+  transition:
+    color var(--auth-motion),
+    background-color var(--auth-motion),
+    border-color var(--auth-motion),
+    box-shadow var(--auth-motion),
+    opacity var(--auth-motion),
+    transform var(--auth-motion),
+    text-decoration-thickness var(--auth-motion);
+}
+
+/* --- entrance: sections rise 8px, 40ms apart, five steps at most. The page
+   loader keeps its own delayed fade. --- */
+.guardian :is(.consent-page__column, .gw__column, .cge__column, .consent-card--main, .cge__form) > :not(.sn-loading) {
+  animation: auth-panel-enter var(--auth-enter-motion) var(--sn-ease-out) backwards;
+}
+
+.guardian :is(.consent-page__column, .gw__column, .cge__column, .consent-card--main, .cge__form) > :nth-child(2) {
+  animation-delay: var(--auth-stagger);
+}
+
+.guardian :is(.consent-page__column, .gw__column, .cge__column, .consent-card--main, .cge__form) > :nth-child(3) {
+  animation-delay: calc(2 * var(--auth-stagger));
+}
+
+.guardian :is(.consent-page__column, .gw__column, .cge__column, .consent-card--main, .cge__form) > :nth-child(4) {
+  animation-delay: calc(3 * var(--auth-stagger));
+}
+
+.guardian :is(.consent-page__column, .gw__column, .cge__column, .consent-card--main, .cge__form) > :nth-child(5) {
+  animation-delay: calc(4 * var(--auth-stagger));
+}
+
+.guardian :is(.consent-page__column, .gw__column, .cge__column, .consent-card--main, .cge__form) > :nth-child(n + 6) {
+  animation-delay: calc(5 * var(--auth-stagger));
+}
+
+@media (max-width: 520px) {
+  :root {
+    --guardian-card-padding: 20px;
+  }
+
+  .guardian :is(.consent-page__heading, .gw__heading, .cge__heading) {
+    font-size: var(--auth-title-size-mobile);
+    line-height: var(--auth-title-line-mobile);
+  }
+}
+
+/* Everything is drawn in its end state, with no animation and no transition. */
+@media (prefers-reduced-motion: reduce) {
+  .guardian,
+  .guardian *,
+  .guardian *::before,
+  .guardian *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
