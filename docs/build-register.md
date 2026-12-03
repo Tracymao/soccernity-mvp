@@ -6778,3 +6778,10 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - The core auth frames follow the code of #676 (Section 250). This closes its "Figma frames still show round A" item and supersedes #669 (Section 243) for these frames.
 - Signup desktop columns are top-aligned as the code is, not vertically centred as the brief said.
 - Not matched: copy differences (Forgot Password and others), off-white frame backgrounds, the Forgot and Reset inset card, the Create Profile cover photo row, the Login mobile "Forgot Password?" position.
+
+## 253. Updates 2026-12-03 (Figma: core auth frames in line with the shipped pages; no counter change)
+
+- Decision Log #679, branch `figma/auth-core-sync`. Figma and docs only. Report: `docs/figma-auth-core-sync-report.md`.
+- Closes most of the "Not matched" list of #678 (Section 252): surface backgrounds, shipped copy, the Forgot and Reset card, the Create Profile cover section, the Login mobile link, top bars on the age and inactive pages.
+- The card is drawn as the code has it (radius 12, soft 58px shadow), not as the brief said (radius 16, elevation 1).
+- Open: Username Review frames have copy changes only; the reinstated card has no matching shipped string; any later rewording of Forgot Password is a separate founder decision.
