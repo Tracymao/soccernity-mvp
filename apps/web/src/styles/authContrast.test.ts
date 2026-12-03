@@ -96,7 +96,7 @@ describe("core auth contrast", () => {
 describe("two-factor contrast", () => {
   const sheet = read("pages/twoFactor/twoFactor.css");
   const rule = (selector: string) =>
-    new RegExp(`${selector.replace(/[.]/g, "\\.")}\\s*\\{([^}]*)\\}`).exec(sheet)?.[1] ?? "";
+    new RegExp(`${selector.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}\\s*\\{([^}]*)\\}`).exec(sheet)?.[1] ?? "";
   const share = Number(borderShare) / 100;
   const border = over([navy[0], navy[1], navy[2], share], [255, 255, 255, 1]);
   const tint = over(parse(light.greenTint12), white);
