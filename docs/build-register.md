@@ -6801,3 +6801,9 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Closes most of the "Not matched" list of #678 (Section 252): surface backgrounds, shipped copy, the Forgot and Reset card, the Create Profile cover section, the Login mobile link, top bars on the age and inactive pages.
 - The card is drawn as the code has it (radius 12, soft 58px shadow), not as the brief said (radius 16, elevation 1).
 - Open: Username Review frames have copy changes only; the reinstated card has no matching shipped string; any later rewording of Forgot Password is a separate founder decision.
+
+## 257. Updates 2026-12-03 (R124 Figma: Talents week back link; no counter change)
+
+- Branch `figma/talents-week-backlink`. Figma and docs only. Report: `docs/r124-report.md`. Closes the Figma follow-up of R123.
+- "← Talents" added to 7 admin week frames (content shifted 36px). 3 dialog frames and the list frame untouched.
+- Open, found and not changed: the Talents frames have no search bar or "Talents" sidebar item, draw the header buttons beside the title, and draw skeletons where the code shows "Loading…".
