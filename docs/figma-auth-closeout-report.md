@@ -13,7 +13,7 @@ Source of truth: `apps/web` on `main` (`7972eb6`), `docs/screens/auth-premium/` 
 - **Flagged frames `6672:29235`, `6672:29251`:** now full pages (390x1947, 1440x1935) as in `create-profile-flagged-*`. The existing Bio and Preferred Club groups are kept.
 - **Login and Register mobile** (`1625:2303`, `1625:2333`): spacing, 16px side padding, 16px footers, left-aligned Register terms and footer. Heights 844 and 874.
 - **Age Gate, Below Minimum Age, Guardian Details** (six frames): 12 from eyebrow to title, 8 to subtitle, 32 to the form. Mobile eyebrow 40 below the top bar; the three mobile frames now have 16px side padding (358 wide).
-- **Create Profile** (`1498:2303`, `1629:2449`): the "Pictures are checked automatically…" note is hidden and renamed ARCHIVED (off the page since CH-H13), and the pending-copy tag is removed from the date of birth hint. Mobile height 1524.
+- **Create Profile** (`1498:2303`, `1629:2449`): the "Pictures are checked automatically…" note is hidden and renamed ARCHIVED (off the page since CH-H13), and the pending-copy tag is removed from the date of birth hint. Mobile now has 16px side padding (358 wide), the app's title and picture spacing and a 194 high Bio box; height 1547. "(Optional)" on Country, Bio and Preferred Club is secondary colour on both. The title and subtitle, and the picture label and control, are each wrapped in a new frame; the existing ids are unchanged.
 
 ## New frames (4)
 
@@ -50,6 +50,5 @@ There was no Continue column on the page, so all four are in the two Create Prof
 
 ## Not matched
 
-- Create Profile mobile `1629:2449` keeps 20px side padding (350 wide) against the app's 16, and draws "(Optional)" in one colour with its label.
 - The pending-copy chips on the age and guardian frames are left in place.
 - The pictures in Images Chosen are plain shapes standing in for the capture's sample image.
