@@ -6912,3 +6912,10 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Closes the "Figma frames" open item of Section 266 for these frames only. Reinstatement, clip and team approval frames were not in this part.
 - Section 267 and Decision Log #690 belong to PR #1068, merged first.
 - Open: the two guardian network failure frames of Section 267 (`7626:154688`, `7626:154716`) still show the old look; buttons are drawn with `elevation/card` at rest while the code shows it on hover only; frame 12 has no page in the code; signed-in frames keep the simple header; counts for top-level nodes 0 to 599 could not be compared; the Build Plan docx has no #691 row.
+
+## 269. Updates 2026-12-03 (Figma: guardian frames follow round B, part 2; no counter change)
+
+- Decision Log #692, branch `figma-guardian-round-b-2`. Figma and docs only. Report: `docs/figma-guardian-round-b-2-report.md`.
+- 44 frames restyled in place to the #689 pages: change guardian email (2), reinstatement (20), team approval (18, network failure pair included) and Feature on Home (4). Top-level count 2815, top-level ids and Queue content unchanged.
+- Closes two open items: the network failure frames of Sections 267 and 268 (`7626:154688`, `7626:154716`), and the reinstatement, clip and team approval frames left out of Section 268.
+- Open: buttons are drawn with `elevation/card` at rest while the code shows it on hover only; the change email frames keep the simple header; no frames for the other change email states or for the clip already-approved and link-error states; the Build Plan docx has no #692 row.
