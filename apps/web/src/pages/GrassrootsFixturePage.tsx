@@ -49,6 +49,7 @@ import { getStoredAccessToken, decodeAccessToken } from "../lib/session";
 import { isAwaitingConsent } from "./grassroots/errors";
 import { fetchIsTeamOrganiser } from "./grassroots/organiser";
 import "./grassroots/GrassrootsPage.css";
+import "../styles/consentStatusLink.css";
 import LoadingState from "../components/loading/LoadingState";
 
 type LoadState = "loading" | "loaded" | "error" | "not-found" | "no-session";
@@ -277,7 +278,7 @@ export default function GrassrootsFixturePage() {
   const consentNotice = awaitingConsent && (
     <p className="grassroots-form__error" role="alert">
       Your account is awaiting guardian consent, so you can&rsquo;t update this fixture yet.{" "}
-      <Link to="/guardian-consent">Check your consent status</Link>.
+      <Link to="/guardian-consent" className="consent-status-link">Check your consent status</Link>.
     </p>
   );
   const errorNotice = error && (

@@ -429,6 +429,7 @@ Agent legend: DS = figma-design-system, SB = figma-screen-builder, BE = backend-
 | B-378 | Figma re-sync: team roster confirmations, the remaining roster refusals and the Verified badge padding (CH-F8, Decision Log #682) | 0 | No frame counted here | The CH-H37 messages and six error lines had no frame; roster badge padding differed from code. | Built in Figma (CH-F8). Open: the Schedule Fixture frames draw a checkbox the page no longer has; older mobile text links under 44px are accepted as shipped (Schedule Fixture frames redrawn by CH-F9, B-380) | #682 | page 0:1 | figma, docs | none | W0 | DS |
 | B-379 | CH-H38: confirmation message when an organiser cancels an invitation (Decision Log #684) | 0 | No frame yet; one confirmation state ("Invitation cancelled.") for the next Figma pass | "Cancel invitation" removed the row with no message | Built (branch `ch-h38-cancel-invitation-message`, web only; see Section 263). Not checked in a browser | #684 | none |
 | B-380 | Figma re-sync: guardian team-approval errors, the roster reload failure and the Schedule Fixture frames (CH-F9, Decision Log #686) | 0 | No frame counted here | The Schedule Fixture frames drew a checkbox the page does not have; two guardian error lines and the reload failure had no frame. | Built in Figma (CH-F9). Open: the shipped guardian page and roster print the [COPY PENDING LEGAL REVIEW] tag on screen | #686 | page 0:1 | figma, docs | none | W0 | DS |
+| B-381 | CH-H39: 44px mobile tap targets on the Grassroots text links and consent links, team names wrap on Schedule Fixture, guardian error fallback (Decision Log #688) | 0 | Frames need a follow-up (CH-F10) | Links 17px high on mobile; the chosen opponent's name was cut off; "Registered team" was tight in its segment. | Built (branch `ch-h39-tap-targets-and-wrapping`, web only; see Section 265). Not checked in a browser | #688 | none |
 
 ## 3. Waves
 
@@ -6878,3 +6879,12 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Also fixed: the dropped "checked automatically" note and a pending-copy tag on the Create Profile base frames, and 16px side padding on the age and guardian mobile frames.
 - Create Profile mobile then matched to the app (16px padding, spacing, Bio height).
 - Open: the Build Plan docx has no #687 row.
+
+## 265. Updates 2026-12-03 (CH-H39: mobile tap targets, opponent name wrapping and a guardian error fallback; no counter change)
+
+- Decision Log #688, branch `ch-h39-tap-targets-and-wrapping`, row B-381. Web only; no API, copy or colour change.
+- Decided: at 560px and under, the Grassroots text links and buttons (Cancel, Change, Back) take a 44px hit area without moving; the "Check your consent status" links and the links in Grassroots status messages take it as padding inside their sentence.
+- Team names in the Schedule Fixture and Register Team chips and the opponent search results wrap to two lines, then clamp. At 560px and under the Grassroots form card side padding is 28px to 16px (top and bottom 24px) and the segmented control is tighter.
+- The guardian team page shows its own "Couldn't save your answer" line for an error with no message, as well as for a non-error. Otherwise it shows the error's message, as before.
+- The #688 entry is recorded here only: the Build Plan docx was not edited (brief). Follow-up: add row #688 to Section 9.
+- Open: the Figma frames need a follow-up (CH-F10); not checked in a browser or on a device.
