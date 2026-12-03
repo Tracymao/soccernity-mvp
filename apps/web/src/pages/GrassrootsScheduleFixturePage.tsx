@@ -50,6 +50,7 @@ import { isAwaitingConsent, sensitiveContentFlags } from "./grassroots/errors";
 import SensitiveContentWarning from "./grassroots/SensitiveContentWarning";
 import { fetchIsTeamOrganiser } from "./grassroots/organiser";
 import "./grassroots/GrassrootsPage.css";
+import "../styles/consentStatusLink.css";
 import LoadingState from "../components/loading/LoadingState";
 
 type LoadState = "loading" | "loaded" | "error" | "not-found" | "no-session" | "not-organiser";
@@ -455,7 +456,7 @@ export default function GrassrootsScheduleFixturePage() {
       {awaitingConsent && (
         <p className="grassroots-form__error" role="alert">
           Your account is awaiting guardian consent, so you can&rsquo;t schedule a fixture yet.{" "}
-          <Link to="/guardian-consent">Check your consent status</Link>.
+          <Link to="/guardian-consent" className="consent-status-link">Check your consent status</Link>.
         </p>
       )}
       {error && (

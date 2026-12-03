@@ -45,7 +45,7 @@ export default function GuardianTeamPage() {
       setState((await decideGuardianRosterRequest(token, decision)).status);
     } catch (err) {
       if (err instanceof GrassrootsApiError && err.status === 404) setState("dead");
-      else setError(err instanceof Error ? err.message : "Couldn't save your answer. Please try again.");
+      else setError((err instanceof Error && err.message) || "Couldn't save your answer. Please try again.");
     } finally {
       setBusy(false);
     }

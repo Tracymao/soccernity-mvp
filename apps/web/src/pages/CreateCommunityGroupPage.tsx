@@ -40,6 +40,7 @@ import { isAwaitingConsent } from "./community-groups/errors";
 import { WriteRefusalNotice, specificWriteRefusal, type WriteRefusal } from "./community/writeRefusal";
 
 import "./community-groups/CommunityGroupsPage.css";
+import "../styles/consentStatusLink.css";
 
 const DIMENSION_OPTIONS: GroupDimension[] = ["city", "positionPlayed", "careerTrack"];
 
@@ -183,7 +184,7 @@ export default function CreateCommunityGroupPage() {
         {awaitingConsent && (
           <p className="groups-form__error" role="alert">
             Your account is awaiting guardian consent, so you can&rsquo;t create a group yet.{" "}
-            <Link to="/guardian-consent">Check your consent status</Link>.
+            <Link to="/guardian-consent" className="consent-status-link">Check your consent status</Link>.
           </p>
         )}
         {refusal && <WriteRefusalNotice refusal={refusal} verb="create a group" className="groups-form__error" />}
