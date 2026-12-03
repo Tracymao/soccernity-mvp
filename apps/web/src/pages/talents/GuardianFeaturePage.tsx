@@ -7,6 +7,7 @@ import { decideGuardianFeature, getGuardianFeature, type GuardianFeatureView } f
 import VideoPlayer from "../../components/VideoPlayer/VideoPlayer";
 import { consentThemeVars } from "../guardian-consent/consentThemeVars";
 import "../guardian-consent/GuardianConsent.css";
+import "../guardian-consent/guardianShared.css";
 
 export default function GuardianFeaturePage() {
   const [params] = useSearchParams();
@@ -42,15 +43,17 @@ export default function GuardianFeaturePage() {
   const canApprove = !!view && !view.expired && !view.withdrawnByAuthor && status === "pending";
 
   return (
-    <div className="consent-page" style={consentThemeVars}>
+    <div className="consent-page guardian" style={consentThemeVars}>
       <div className="consent-page__column">
         {view && !answer && (
           <>
-            <h1 className="consent-page__heading">Allow {view.name}&rsquo;s clip on the homepage?</h1>
-            <p className="consent-page__subheading">
-              {view.name} would like this video to be eligible for the Talents section of the Soccernity homepage. Anyone
-              can see that page, including people who are not signed in.
-            </p>
+            <div className="consent-page__header">
+              <h1 className="consent-page__heading">Allow {view.name}&rsquo;s clip on the homepage?</h1>
+              <p className="consent-page__subheading">
+                {view.name} would like this video to be eligible for the Talents section of the Soccernity homepage. Anyone
+                can see that page, including people who are not signed in.
+              </p>
+            </div>
             <p className="consent-page__subheading">
               It would show the video, a headline written by our editors and {view.name}&rsquo;s username. It never shows
               age, club, location or real name.
@@ -59,9 +62,9 @@ export default function GuardianFeaturePage() {
               Our editors check every clip before it appears. You can withdraw approval at any time.
             </p>
             {view.mediaUrl && <VideoPlayer src={view.mediaUrl} videoLabel={`Video from ${view.name}`} />}
-            {view.status === "approved" && <p role="status">You allowed this clip.</p>}
-            {view.status === "declined" && <p role="status">You did not allow this clip.</p>}
-            {(view.expired || view.withdrawnByAuthor) && <p role="status">This request can no longer be approved.</p>}
+            {view.status === "approved" && <p className="consent-page__subheading" role="status">You allowed this clip.</p>}
+            {view.status === "declined" && <p className="consent-page__subheading" role="status">You did not allow this clip.</p>}
+            {(view.expired || view.withdrawnByAuthor) && <p className="consent-page__subheading" role="status">This request can no longer be approved.</p>}
             {canApprove && (
               <button
                 type="button"
@@ -85,20 +88,20 @@ export default function GuardianFeaturePage() {
           </>
         )}
         {answer === "approved" && (
-          <>
+          <div className="consent-page__header">
             <h1 className="consent-page__heading">Thank you. This clip can be featured</h1>
             <p className="consent-page__subheading" role="status">
               You can withdraw approval at any time using the link in our email.
             </p>
-          </>
+          </div>
         )}
         {answer === "declined" && (
-          <>
+          <div className="consent-page__header">
             <h1 className="consent-page__heading">This clip will not be featured</h1>
             <p className="consent-page__subheading" role="status">
               Nothing else changes on the account.
             </p>
-          </>
+          </div>
         )}
         {error && (
           <p className="consent-status-message consent-status-message--error" role="alert">

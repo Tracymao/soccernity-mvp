@@ -67,7 +67,7 @@ function PaymentForm({ token, onVerified }: { token: string; onVerified: () => v
         </p>
       )}
       <div className="consent-actions">
-        <button type="submit" className="consent-button consent-button--primary" disabled={!stripe || busy}>
+        <button type="submit" className="consent-button consent-button--primary" disabled={!stripe || busy} aria-busy={busy || undefined}>
           {busy ? "Verifying…" : "Verify with this card"}
         </button>
       </div>
@@ -130,9 +130,9 @@ export default function CardVerificationPanel({ token, onGateChange }: Props) {
   }
 
   return (
-    <div className="consent-card" style={{ gap: "16px" }} data-testid="card-verification-panel">
-      <h3>One more step: verify with a card</h3>
-      <p>
+    <div className="consent-card" data-testid="card-verification-panel">
+      <h3 className="consent-card__title">One more step: verify with a card</h3>
+      <p className="consent-page__subheading">
         Because of the age of the account holder, we ask a parent or guardian to verify with a payment card before
         approval. We make a small charge of $0.50 and refund it straight away. We keep nothing. Stripe will
         email you a receipt for it. Your card details go directly to Stripe; Soccernity never sees or stores them.
@@ -149,6 +149,7 @@ export default function CardVerificationPanel({ token, onGateChange }: Props) {
             className="consent-button consent-button--primary"
             onClick={start}
             disabled={starting}
+            aria-busy={starting || undefined}
           >
             {starting ? "Starting…" : "Verify with a card"}
           </button>

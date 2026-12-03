@@ -293,4 +293,16 @@ describe("GuardianTeamPage", () => {
     renderPage();
     expect(await screen.findByRole("heading", { name: "This link no longer works" })).toBeTruthy();
   });
+
+  it.each([
+    ["the thrown error's message", new Error("Couldn't reach the Soccernity server."), "Couldn't reach the Soccernity server."],
+    ["the fallback for a non-Error", "nope", "Couldn't save your answer. Please try again."],
+    ["the fallback for an Error with no message", new Error(""), "Couldn't save your answer. Please try again."],
+  ])("shows %s when the answer cannot be saved", async (_label, rejection, shown) => {
+    vi.mocked(api.getGuardianRosterRequest).mockResolvedValue(VIEW);
+    vi.mocked(api.decideGuardianRosterRequest).mockRejectedValue(rejection);
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(shown);
+  });
 });

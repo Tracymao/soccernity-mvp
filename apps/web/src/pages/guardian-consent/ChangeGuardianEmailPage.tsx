@@ -38,6 +38,8 @@ import {
 import { getStoredAccessToken } from "../../lib/session";
 import { GUARDIAN_RELATIONSHIP_OPTIONS, type GuardianRelationship } from "../signup/types";
 import "./ChangeGuardianEmailPage.css";
+import "./guardianShared.css";
+import "./guardianShared.css";
 import LoadingState from "../../components/loading/LoadingState";
 
 type LoadState = "loading" | "loaded" | "not-a-minor" | "error" | "no-session";
@@ -108,7 +110,7 @@ export default function ChangeGuardianEmailPage() {
 
   if (loadState === "no-session") {
     return (
-      <div className="cge" role="status">
+      <div className="cge guardian" role="status">
         <p className="cge__status">
           Log in to change your guardian&rsquo;s email. <Link to="/login">Log in</Link>
         </p>
@@ -117,14 +119,14 @@ export default function ChangeGuardianEmailPage() {
   }
   if (loadState === "loading") {
     return (
-      <div className="cge" role="status">
+      <div className="cge guardian" role="status">
         <LoadingState variant="page" className="cge__status" label="Loading your account status…" />
       </div>
     );
   }
   if (loadState === "not-a-minor") {
     return (
-      <div className="cge" role="status">
+      <div className="cge guardian" role="status">
         <p className="cge__status">
           This only applies to accounts registered as under 18. <Link to="/profile">Go to my profile</Link>
         </p>
@@ -133,7 +135,7 @@ export default function ChangeGuardianEmailPage() {
   }
   if (loadState === "error" || !status) {
     return (
-      <div className="cge" role="alert">
+      <div className="cge guardian" role="alert">
         <p className="cge__status cge__status--error">
           Couldn&rsquo;t load your guardian consent status. Please try again shortly.
         </p>
@@ -146,7 +148,7 @@ export default function ChangeGuardianEmailPage() {
   // server still refuses a confirmed row and a row at the third decline.
   if (status.consentStatus !== "pending" && status.consentStatus !== "declined") {
     return (
-      <div className="cge" role="status" data-testid="change-guardian-email-unavailable">
+      <div className="cge guardian" role="status" data-testid="change-guardian-email-unavailable">
         <p className="cge__status">
           {status.consentStatus === "confirmed"
             ? "Your guardian has already approved your account, so their email can no longer be changed here."
@@ -158,7 +160,7 @@ export default function ChangeGuardianEmailPage() {
   }
 
   return (
-    <div className="cge" data-testid="change-guardian-email">
+    <div className="cge guardian" data-testid="change-guardian-email">
       <div className="cge__column">
         <div className="cge__header">
           <h1 className="cge__heading">Change your guardian&rsquo;s email</h1>
@@ -244,7 +246,7 @@ export default function ChangeGuardianEmailPage() {
           )}
 
           <div className="cge__actions">
-            <button type="submit" className="cge__btn cge__btn--primary" disabled={busy}>
+            <button type="submit" className="cge__btn cge__btn--primary" disabled={busy} aria-busy={busy || undefined}>
               {busy ? "Sending…" : "Send new request"}
             </button>
             <Link to="/guardian-consent" className="cge__btn cge__btn--outline">
