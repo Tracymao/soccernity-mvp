@@ -32,6 +32,15 @@ import "./talents.css";
 const LOAD_ERROR = "Couldn't load this right now. Please try again.";
 const messageOf = (err: unknown) => (err instanceof AdminApiError ? err.message : "Something went wrong. Please try again.");
 
+// The sentence after the fixed opener names only what this viewer can do on this week:
+// an editor adds a replacement from the Shortlist (not shown once the week has ended),
+// and a moderator has no Shortlist, so on a published week they can only pull the clip.
+function qualifiesCallout({ published, canEdit, ended }: { published: boolean; canEdit: boolean; ended: boolean }): string {
+  const lead = "This clip no longer qualifies and is hidden from the homepage.";
+  if (!published) return canEdit ? `${lead} Remove it and add a replacement.` : lead;
+  return canEdit && !ended ? `${lead} Pull it and add a replacement.` : `${lead} Pull it.`;
+}
+
 type Dialog = { kind: "publish" } | { kind: "discard" } | { kind: "end" } | { kind: "pull"; slot: TalentSlot } | null;
 
 function Modal({ title, children }: { title: string; children: ReactNode }) {
@@ -92,7 +101,7 @@ function SlotRow({
         </p>
         {!slot.qualifies && (
           <p className="tl-callout" role="alert">
-            This clip no longer qualifies and is hidden from the homepage. {published ? "Pull it and add a replacement." : "Remove it and add a replacement."}
+            {qualifiesCallout({ published, canEdit, ended: readOnly })}
           </p>
         )}
         <label>

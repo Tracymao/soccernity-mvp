@@ -72,7 +72,7 @@ describe.each(["editor", "moderator"])("TalentWeekPage back link (%s)", (role) =
   });
 });
 
-// R128: the callout names the action the slot actually offers.
+// R128, R130: the callout names only what this viewer can do on this week.
 describe("TalentWeekPage no-longer-qualifies callout", () => {
   const slot: api.TalentSlot = {
     id: "s1",
@@ -87,31 +87,57 @@ describe("TalentWeekPage no-longer-qualifies callout", () => {
     guardianApproved: true,
     contestName: null,
   };
+  const LEAD = "This clip no longer qualifies and is hidden from the homepage.";
+  const asRole = (role: string) => vi.mocked(useAdminAuth).mockReturnValue({ admin: { role } } as ReturnType<typeof useAdminAuth>);
+  const liveWeek = { ...week, status: "live" as const, published: true, items: [slot] };
 
-  beforeEach(() => {
-    vi.mocked(useAdminAuth).mockReturnValue({ admin: { role: "editor" } } as ReturnType<typeof useAdminAuth>);
-  });
+  beforeEach(() => asRole("editor"));
 
-  it("says Remove on a draft week, which offers Remove", async () => {
+  it("case 1: editor on a draft week is told to Remove and add a replacement", async () => {
     vi.mocked(api.getTalentWeek).mockResolvedValue({ ...week, items: [slot] });
     renderPage();
     const callout = await screen.findByRole("alert");
-    expect(callout.textContent).toBe(
-      "This clip no longer qualifies and is hidden from the homepage. Remove it and add a replacement.",
-    );
+    expect(callout.textContent).toBe(`${LEAD} Remove it and add a replacement.`);
     expect(screen.getByRole("button", { name: "Remove" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Pull clip" })).toBeNull();
   });
 
-  it("says Pull on a published week, which offers Pull clip", async () => {
-    vi.mocked(api.getTalentWeek).mockResolvedValue({ ...week, status: "live", published: true, items: [slot] });
+  it("case 2: moderator on a draft week gets no action sentence, and Remove is locked", async () => {
+    asRole("moderator");
+    vi.mocked(api.getTalentWeek).mockResolvedValue({ ...week, items: [slot] });
     renderPage();
     const callout = await screen.findByRole("alert");
-    expect(callout.textContent).toBe(
-      "This clip no longer qualifies and is hidden from the homepage. Pull it and add a replacement.",
-    );
+    expect(callout.textContent).toBe(LEAD);
+    expect((screen.getByRole("button", { name: "Remove" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Pull clip" })).toBeNull();
+  });
+
+  it("case 3: editor on a live week is told to Pull and add a replacement", async () => {
+    vi.mocked(api.getTalentWeek).mockResolvedValue(liveWeek);
+    renderPage();
+    const callout = await screen.findByRole("alert");
+    expect(callout.textContent).toBe(`${LEAD} Pull it and add a replacement.`);
     expect(screen.getByRole("button", { name: "Pull clip" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+  });
+
+  it("case 4a: editor on an ended week is told only to Pull it, with no Shortlist", async () => {
+    vi.mocked(api.getTalentWeek).mockResolvedValue({ ...liveWeek, status: "ended" });
+    renderPage();
+    const callout = await screen.findByRole("alert");
+    expect(callout.textContent).toBe(`${LEAD} Pull it.`);
+    expect(screen.getByRole("button", { name: "Pull clip" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Shortlist" })).toBeNull();
+  });
+
+  it("case 4b: moderator on a live week is told only to Pull it, with no Shortlist", async () => {
+    asRole("moderator");
+    vi.mocked(api.getTalentWeek).mockResolvedValue(liveWeek);
+    renderPage();
+    const callout = await screen.findByRole("alert");
+    expect(callout.textContent).toBe(`${LEAD} Pull it.`);
+    expect(screen.getByRole("button", { name: "Pull clip" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Shortlist" })).toBeNull();
   });
 });
 
