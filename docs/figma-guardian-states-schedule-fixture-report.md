@@ -1,6 +1,6 @@
 # CH-F9: guardian page states, roster load failure and Schedule Fixture frames (2026-12-03)
 
-Branch `figma-guardian-states-schedule-fixture` from `2d4fa46`. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, Light mode. Decision Log #685, register B-380, Section 262. Figma and docs only, no application code.
+Branch `figma-guardian-states-schedule-fixture` from `2d4fa46`. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, Light mode. Decision Log #686, register B-380, Section 262. Figma and docs only, no application code.
 
 Source: `GuardianTeamPage.tsx`, `TeamRoster.tsx`, `GrassrootsScheduleFixturePage.tsx`, `SensitiveContentWarning.tsx`, their CSS, `roster.constants.ts` and `grassroots.service.ts`. `apps/web` was built once and screenshotted with Playwright and local Chrome at 1440px and 390px with the API mocked; browser and server were stopped afterwards.
 
@@ -115,4 +115,4 @@ All handles and team names are invented sample data.
 
 ## Records
 
-Open PR #1060 claims Decision Log #684, B-379 and Section 260; open PR #1061 also claims Section 260, so one will take 261. This uses #685, B-380 and Section 262. The Build Plan docx was not edited, so #685 has a row only in the register's Section 7. The register size line and wave totals are raised by one for B-380.
+PR #1061 (Section 260) and PR #1060 (Decision Log #684, B-379, Section 263) merged first. Open PR #1063 claims Decision Log #685 and Section 261. This uses #686, B-380 and Section 262. The Build Plan docx was not edited, so #686 has a row only in the register's Section 7. The register size line and wave totals are raised by one for B-380.
