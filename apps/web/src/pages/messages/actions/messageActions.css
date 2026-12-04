@@ -2,7 +2,17 @@
  * Palette from the brand tokens only. Where a frame uses a colour with no
  * token (grey bubbles) the nearest token is used: the existing bubble colours
  * for bubbles. Block User is semantic/alert, as the corrected frames draw it. Errors use the app's accent-bar callout (semantic alert as a
- * bar only, text in navy), as on the other screens. */
+ * bar only, text in navy), as on the other screens.
+ *
+ * Premium pass (sprint-6/web-social-messages, Decision Log #707): geometry, type, borders, focus,
+ * hover and motion only. Shared control values (--social-*) come from styles/socialControls.css,
+ * imported ahead of this sheet by ActionUi.tsx. Destructive actions keep the colour they had
+ * (navy buttons; Block User in the alert colour). messagesPremium.test.ts reads this file. */
+
+:root {
+  /* Stacked full-width buttons in a dialog or sheet on a phone. */
+  --msg-stacked-height: 52px;
+}
 
 /* --- the host that wraps one bubble ------------------------------------ */
 
@@ -25,15 +35,17 @@
   align-self: auto;
 }
 
+/* The "..." button beside a bubble: 40 visible, 44 hit area (the pseudo-element). */
 .msg-more {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: var(--social-control-compact);
+  height: var(--social-control-compact);
   padding: 0;
   border: 1px solid var(--sn-icon-inactive);
   border-radius: 50%;
@@ -41,7 +53,20 @@
   color: var(--sn-brand-navy);
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.12s ease;
+  transition:
+    opacity var(--social-fast) ease,
+    border-color var(--social-fast) ease;
+}
+
+/* The button has a 1px border; the pseudo-element is positioned from the padding box. */
+.msg-more::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--social-control-compact) - var(--social-hit)) / 2 - 1px);
+}
+
+.msg-more:hover {
+  border-color: var(--social-border-hover);
 }
 
 .msg-host--mine > .msg-more {
@@ -85,14 +110,14 @@
   color: var(--sn-text-secondary);
 }
 
-/* "Seen 08:09 AM" under your latest message (Figma V1 to V4): 11px Medium, secondary
- * text colour, right-aligned under the bubble, 4px below it. On the mobile page the thread
+/* "Seen 08:09 AM" under your latest message (Figma V1 to V4): 12px Medium, secondary
+ * text colour (4.5:1), right-aligned under the bubble, 4px below it. On the mobile page the thread
  * is a flex column with a 10px gap and in the pop-up the message wrap has an 8px gap, so
  * the negative top margin brings it to the frame's 4px. */
 .msg-seen {
   align-self: flex-end;
   margin: -6px 0 0;
-  font: 500 11px/1.4 "Montserrat", "Inter", sans-serif;
+  font: 500 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   text-align: right;
   white-space: nowrap;
@@ -104,6 +129,7 @@
 
 /* --- menus --------------------------------------------------------------- */
 
+/* The hover menu on desktop and the same popover opened by a long-press on a phone. */
 .msg-menu {
   position: fixed;
   z-index: 60;
@@ -114,40 +140,41 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   background: var(--sn-background-surface);
-  box-shadow:
-    0 2px 6px var(--sn-shadow-ambient),
-    0 8px 24px var(--sn-shadow-elevated);
+  box-shadow: var(--sn-elevation-2);
+  animation: msg-pop-in var(--social-fast) ease-out;
 }
 
 .msg-menu__item {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 10px 12px;
+  min-height: var(--social-hit);
+  padding: 8px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   background: transparent;
   color: var(--sn-brand-navy);
   text-align: left;
   cursor: pointer;
+  transition: background-color var(--social-fast) ease;
 }
 
 .msg-menu__item:hover:not(:disabled),
 .msg-menu__item:focus-visible {
   background: var(--sn-green-tint-12);
-  outline: none;
 }
 
 .msg-menu__item:disabled {
   cursor: not-allowed;
-  opacity: 0.6;
+  opacity: 0.75;
 }
 
 /* Block User: text and icon in semantic/alert, as frames BL1 and BL3 draw it (Figma pass W8-3). #FA0606 on white
- * is about 4.1:1, a little under AA for small text; that is the frame's own colour, kept as drawn. */
+ * is 4.12:1 (computed), a little under AA for small text; that is the frame's own colour, kept as drawn. */
 .msg-menu__item--alert {
   color: var(--sn-semantic-alert);
 }
@@ -163,11 +190,11 @@
 }
 
 .msg-menu__label {
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
 }
 
 .msg-menu__hint {
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -182,6 +209,7 @@
   justify-content: center;
   padding: 16px;
   background-color: var(--sn-overlay-scrim);
+  animation: msg-fade-in var(--social-fast) ease-out;
 }
 
 .msg-modal {
@@ -194,29 +222,27 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  border-radius: 12px;
+  border-radius: var(--sn-radius-xl);
   background: var(--sn-background-surface);
-  box-shadow:
-    0 2px 6px var(--sn-shadow-ambient),
-    0 8px 24px var(--sn-shadow-elevated),
-    0 24px 56px var(--sn-shadow-key);
+  box-shadow: var(--sn-elevation-2);
+  animation: msg-pop-in var(--social-enter) ease-out;
 }
 
 .msg-modal__title {
   margin: 0;
-  font: 600 20px "Inter", sans-serif;
+  font: 600 var(--sn-text-title-sm-size) / var(--sn-text-title-sm-line) var(--sn-font-display);
   color: var(--sn-brand-navy);
 }
 
 .msg-modal__body {
   margin: 0;
-  font: 400 14px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .msg-modal__note {
   margin: 0;
-  font: 500 13px/1.5 "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -225,67 +251,96 @@
   margin: 0;
   padding: 8px 12px;
   border-left: 3px solid var(--sn-semantic-alert);
-  border-radius: 4px;
+  border-radius: var(--sn-radius-sm);
   background: var(--sn-green-tint-12);
-  font: 500 13px/1.45 "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
 }
 
+/* The delete choice rows behave like cards: the border lifts to the hover mix. */
 .msg-choice {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 2px;
   width: 100%;
+  min-height: var(--social-hit);
   padding: 12px 14px;
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   background: var(--sn-background-surface);
   color: var(--sn-brand-navy);
   text-align: left;
   cursor: pointer;
+  transition:
+    border-color var(--social-fast) ease,
+    background-color var(--social-fast) ease;
 }
 
 .msg-choice:hover,
 .msg-choice:focus-visible {
   background: var(--sn-green-tint-12);
-  outline: none;
+}
+
+.msg-choice:hover {
+  border-color: var(--social-border-hover);
+  box-shadow: var(--sn-elevation-1);
 }
 
 .msg-choice__label {
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
 }
 
 .msg-choice__hint {
-  font: 400 12px/1.4 "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
+/* Dialog and sheet buttons are 48 tall controls (52 stacked on a phone); the pill is now the 8px control. */
 .msg-btn {
-  height: 46px;
+  box-sizing: border-box;
+  height: var(--social-control-height);
   padding: 0 20px;
-  border-radius: 999px;
-  font: 600 14px "Inter", sans-serif;
+  border-radius: var(--sn-radius-md);
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   cursor: pointer;
+  transition:
+    border-color var(--social-fast) ease,
+    transform var(--social-fast) ease;
 }
 
 .msg-btn--primary {
   border: 1px solid var(--sn-brand-navy);
   background: var(--sn-brand-navy);
-  color: #fff; /* no web token for text on navy; same exception as accountActions.css */
+  color: var(--sn-text-on-navy);
 }
 
 .msg-btn--secondary {
-  border: 1px solid var(--sn-icon-inactive);
+  border: 1px solid var(--social-border);
   background: var(--sn-background-surface);
   color: var(--sn-brand-navy);
 }
 
+.msg-btn--secondary:hover:not(:disabled) {
+  border-color: var(--social-border-hover);
+}
+
+.msg-btn--primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--sn-elevation-1);
+}
+
+.msg-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
 .msg-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.75;
   cursor: not-allowed;
 }
 
-/* On a phone the choice is a sheet from the bottom of the screen (B2, B3). */
+/* On a phone the choice is a sheet from the bottom of the screen (B2, B3), and the buttons stack at 52. */
 @media (max-width: 600px) {
   .msg-scrim:has(.msg-modal--sheet) {
     align-items: flex-end;
@@ -293,8 +348,11 @@
   }
   .msg-modal--sheet {
     max-width: 100%;
-    border-radius: 16px 16px 0 0;
+    border-radius: var(--sn-radius-xl) var(--sn-radius-xl) 0 0;
     padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+  .msg-modal .msg-btn {
+    height: var(--msg-stacked-height);
   }
 }
 
@@ -306,7 +364,7 @@
   gap: 8px;
   padding: 10px 12px;
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   background: var(--sn-background-surface);
 }
 
@@ -318,47 +376,86 @@
 }
 
 .msg-edit__title {
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
 }
 
+/* Cancel: 40 tall, 44 hit area. */
 .msg-edit__cancel {
-  padding: 4px 6px;
+  position: relative;
+  box-sizing: border-box;
+  height: var(--social-control-compact);
+  padding: 0 12px;
   border: 0;
+  border-radius: var(--sn-radius-md);
   background: none;
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
   cursor: pointer;
+  transition: background-color var(--social-fast) ease;
+}
+
+.msg-edit__cancel::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--social-control-compact) - var(--social-hit)) / 2);
+}
+
+.msg-edit__cancel:hover:not(:disabled) {
+  background: var(--sn-green-tint-12);
 }
 
 .msg-edit__cancel:disabled {
-  opacity: 0.5;
+  opacity: 0.75;
   cursor: not-allowed;
 }
 
 .msg-edit__row {
   display: flex;
+  align-items: center;
   gap: 8px;
 }
 
 .msg-edit__input {
+  box-sizing: border-box;
   flex: 1;
   min-width: 0;
-  height: 42px;
-  padding: 0 14px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
+  height: var(--social-control-height);
+  padding: 0 16px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   background: var(--sn-background-surface);
   color: var(--sn-text-primary);
-  font: 400 14px "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
+  transition: border-color var(--social-fast) ease;
+}
+
+.msg-edit__input:hover:not(:disabled) {
+  border-color: var(--social-border-hover);
 }
 
 .msg-edit__input:disabled {
-  opacity: 0.6;
+  opacity: 0.75;
 }
 
 .msg-edit__save {
-  height: 42px;
+  height: var(--social-control-compact);
+}
+
+/* Stacked on a phone: the field above a full-width 52 Save. Cancel stays beside the title (DOM order
+ * is unchanged) at 40 with a 44 hit area. */
+@media (max-width: 600px) {
+  .msg-edit__row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  /* In the column the field keeps its 48px height; flex: 1 would collapse it to its text. */
+  .msg-edit__input {
+    flex: none;
+  }
+  .msg-edit .msg-edit__save {
+    height: var(--msg-stacked-height);
+  }
 }
 
 /* --- toast ---------------------------------------------------------------- */
@@ -371,8 +468,83 @@
   transform: translateX(-50%);
   margin: 0;
   padding: 10px 18px;
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-brand-navy);
-  color: #fff;
-  font: 500 13px "Inter", sans-serif;
+  color: var(--sn-text-on-navy);
+  font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
+  animation: msg-toast-in var(--social-fast) ease-out;
+}
+
+/* --- focus: every interactive element ----------------------------------- */
+
+.msg-more:focus-visible,
+.msg-menu__item:focus-visible,
+.msg-choice:focus-visible,
+.msg-btn:focus-visible,
+.msg-edit__cancel:focus-visible,
+.msg-edit__input:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* --- motion: menus, scrim, dialogs and toast fade in with a 4px rise ------------ */
+
+@keyframes msg-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes msg-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes msg-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* Reduced motion: nothing animates or moves. Every rule above with a transition or an
+ * animation is listed here. */
+@media (prefers-reduced-motion: reduce) {
+  .msg-more,
+  .msg-menu__item,
+  .msg-choice,
+  .msg-btn,
+  .msg-edit__cancel,
+  .msg-edit__input {
+    transition: none;
+  }
+
+  .msg-btn--primary:hover:not(:disabled),
+  .msg-btn:active:not(:disabled) {
+    transform: none;
+  }
+
+  .msg-menu,
+  .msg-scrim,
+  .msg-modal {
+    animation: none;
+  }
+
+  /* The toast is centred with a transform, so only the animation goes. */
+  .msg-toast {
+    animation: none;
+  }
 }

@@ -38,6 +38,7 @@ import type { ConversationActions as ConversationActionsApi } from "./useConvers
 import type { MessageActions } from "./useMessageActions";
 import { seenLabel } from "../../community/messages/time";
 import { canEditNow, WORDING } from "./messageActionRules";
+import "../../../styles/socialControls.css";
 import "./messageActions.css";
 
 export const MAX_MESSAGE_LENGTH = 3000;

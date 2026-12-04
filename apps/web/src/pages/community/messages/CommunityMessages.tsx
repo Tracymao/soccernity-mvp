@@ -32,6 +32,7 @@ import { isUnder16Restricted, UNDER_16_MESSAGE } from "../../../lib/under16";
 import { useIsMobile } from "../../../layout/useIsMobile";
 import ChatWindow from "./ChatWindow";
 import MessagesSidebar, { type ListState } from "./MessagesSidebar";
+import "../../../styles/socialControls.css";
 import "./CommunityMessages.css";
 
 const MAX_OPEN_CHATS = 2;

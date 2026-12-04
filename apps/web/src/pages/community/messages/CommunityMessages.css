@@ -6,14 +6,20 @@
  * unreadable): the solid navy search bar and Inbox chip with navy text, the
  * amber unread preview (#DBA111), the blue chip border (#041BF2), the grey
  * hover and the grey message bubbles (#D9D9D9). They are drawn from the
- * brand tokens instead -- see MessagesSidebar.tsx. */
+ * brand tokens instead -- see MessagesSidebar.tsx.
+ *
+ * Premium pass (sprint-6/web-social-messages, Decision Log #707): one shape language with the
+ * Messages page. Controls are 8px, the panel and chat windows 16, rows 12, chips pills. Shared
+ * control values (--social-*) come from styles/socialControls.css, imported ahead of this sheet by
+ * CommunityMessages.tsx. Fills, button colours and text colours are the ones the tray had before.
+ * messagesPremium.test.ts reads this file. */
 
 /* --- sidebar panel --------------------------------------------------- */
 
 .msg-panel {
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-xl);
   padding: 24px 12px 12px;
   display: flex;
   flex-direction: column;
@@ -31,19 +37,47 @@
   padding: 0 9px;
 }
 
+/* The panel has a max-height, so its flex children would shrink below their set heights (the search to 34,
+ * the chip to 27). Only the list scrolls and shrinks. */
+.msg-panel > :not(.msg-panel__list) {
+  flex-shrink: 0;
+}
+
 .msg-panel__title {
-  font: 700 16px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
+/* The compose button: 40 visible, 44 hit area (the pseudo-element). */
 .msg-panel__compose {
+  position: relative;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: var(--social-control-compact);
+  height: var(--social-control-compact);
+  border-radius: var(--sn-radius-md);
+  transition: background-color var(--social-fast) ease;
+}
+
+.msg-panel__compose::after,
+.chat-window__control::after,
+.msg-panel__empty-cta::after,
+.chat-window__send::after,
+.chat-window__retry::after,
+.chat-window__older::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--social-control-compact) - var(--social-hit)) / 2);
+}
+
+/* The Load more button has a 1px border; the pseudo-element is positioned from the padding box. */
+.msg-panel__more::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--social-control-compact) - var(--social-hit)) / 2 - 1px);
 }
 
 .msg-panel__compose:hover,
@@ -51,41 +85,45 @@
   background: var(--sn-green-tint-12);
 }
 
+/* The search is a compact (40) 8px field with the control border; it was a 27px pill. */
 .msg-panel__search {
+  box-sizing: border-box;
   margin: 0 9px;
-  height: 38px;
-  border: 0;
-  border-radius: 27px;
+  height: var(--social-control-compact);
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   background: var(--sn-green-tint-12);
-  padding: 0 19px;
-  font: 500 12px "Inter", sans-serif;
+  padding: 0 16px;
+  font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
+  transition: border-color var(--social-fast) ease;
+}
+
+.msg-panel__search:hover {
+  border-color: var(--social-border-hover);
 }
 
 .msg-panel__search::placeholder {
   color: var(--sn-text-secondary);
 }
 
-.msg-panel__search:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
-  outline-offset: 1px;
-}
-
+/* The chip stays a pill, 32 tall. It is the only list there is, so it is not a control. */
 .msg-panel__chip {
+  box-sizing: border-box;
   align-self: flex-start;
   margin: 0 9px;
-  height: 27px;
-  padding: 0 25px;
-  border-radius: 33px;
+  height: 32px;
+  padding: 0 20px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-green-tint-12);
-  font: 500 12px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   display: inline-flex;
   align-items: center;
 }
 
 .msg-panel__status {
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
   padding: 8px 9px;
@@ -100,6 +138,7 @@
   background: none;
   border: 0;
   padding: 0;
+  border-radius: var(--sn-radius-sm);
   font: inherit;
   color: var(--sn-brand-navy);
   text-decoration: underline;
@@ -116,31 +155,48 @@
 }
 
 .msg-panel__empty-title {
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
 .msg-panel__empty-body {
-  font: 400 12px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
 
 .msg-panel__empty-cta {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  height: var(--social-control-compact);
   margin-top: 6px;
-  font: 600 13px "Inter", sans-serif;
+  padding: 0 16px;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-on-green);
   background: var(--sn-brand-green);
-  border-radius: 999px;
-  padding: 8px 16px;
+  border-radius: var(--sn-radius-md);
   text-decoration: none;
+  transition: transform var(--social-fast) ease;
 }
 
+.msg-panel__empty-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--sn-elevation-1);
+}
+
+.msg-panel__empty-cta:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+/* The 4px of padding keeps the 2px focus ring of a row inside the scrolling list. */
 .msg-panel__list {
   list-style: none;
-  margin: 0;
-  padding: 0;
+  margin: -4px;
+  padding: 4px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -149,35 +205,54 @@
 }
 
 .msg-panel__more {
+  position: relative;
+  box-sizing: border-box;
   align-self: center;
+  height: var(--social-control-compact);
   background: none;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 999px;
-  padding: 6px 16px;
-  font: 500 12px "Inter", sans-serif;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+  padding: 0 16px;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   cursor: pointer;
+  transition:
+    border-color var(--social-fast) ease,
+    transform var(--social-fast) ease;
+}
+
+.msg-panel__more:hover:not(:disabled) {
+  border-color: var(--social-border-hover);
+}
+
+.msg-panel__more:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .msg-panel__more:disabled {
-  opacity: 0.6;
-  cursor: default;
+  opacity: 0.75;
+  cursor: not-allowed;
 }
 
 /* --- conversation rows ----------------------------------------------- */
 
+/* A clickable row: radius 12, the border lifts to the hover mix and the row takes elevation 1. */
 .msg-row {
+  box-sizing: border-box;
   width: 100%;
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 8px 9px;
   background: none;
-  border: 0;
-  border-radius: 10px;
+  border: 1px solid transparent;
+  border-radius: var(--sn-radius-lg);
   text-align: left;
   cursor: pointer;
   position: relative;
+  transition:
+    border-color var(--social-fast) ease,
+    background-color var(--social-fast) ease;
 }
 
 .msg-row:hover,
@@ -186,9 +261,9 @@
   background: var(--sn-green-tint-12);
 }
 
-.msg-row:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
-  outline-offset: -2px;
+.msg-row:hover {
+  border-color: var(--social-border-hover);
+  box-shadow: var(--sn-elevation-1);
 }
 
 .msg-row__avatar,
@@ -197,11 +272,11 @@
   height: 48px;
   border-radius: 50%;
   background: var(--sn-brand-navy);
-  color: var(--sn-text-on-navy, #fff);
+  color: var(--sn-text-on-navy);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
   flex-shrink: 0;
 }
 
@@ -214,7 +289,7 @@
 }
 
 .msg-row__name {
-  font: 500 14px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -225,7 +300,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font: 500 12px "Inter", sans-serif;
+  font: 500 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
   min-width: 0;
 }
@@ -245,6 +320,7 @@
   flex-shrink: 0;
 }
 
+/* Unread is never colour alone: a bold name and preview, and the dot's alt text ("N unread"). */
 .msg-row--unread .msg-row__name,
 .msg-row--unread .msg-row__preview {
   font-weight: 700;
@@ -273,31 +349,35 @@
   pointer-events: none;
 }
 
+/* The windows float, so they take elevation 2. A window fades in with a 4px rise when it opens;
+ * it does not animate when it is minimised or expanded (the same element stays). */
 .chat-window {
   pointer-events: auto;
   background: var(--sn-background-surface);
-  border-radius: 8px;
-  box-shadow:
-    0 2px 6px var(--sn-shadow-ambient),
-    0 8px 24px var(--sn-shadow-elevated);
+  border-radius: var(--sn-radius-xl);
+  box-shadow: var(--sn-elevation-2);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   height: min(538px, calc(100vh - 140px));
+  animation: chat-window-in var(--social-fast) ease-out;
 }
 
+/* The minimised bar is a 12px-radius, 64 tall row; it lets its focus ring show outside. */
 .chat-window--minimised {
   height: auto;
+  overflow: visible;
+  border-radius: var(--sn-radius-lg);
 }
 
 .chat-window__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   margin: 18px 11px 0;
-  padding: 10px 14px 10px 9px;
-  border-radius: 8px;
+  padding: 10px 8px 10px 9px;
+  border-radius: var(--sn-radius-md);
   background: var(--sn-green-tint-12);
   border-bottom: 0;
   flex-shrink: 0;
@@ -306,12 +386,12 @@
 .chat-window__who {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
 }
 
 .chat-window__name {
-  font: 500 14px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -322,18 +402,23 @@
   display: flex;
   gap: 8px;
   align-items: center;
+  flex-shrink: 0;
 }
 
+/* Header controls (options, minimise, close): 40 visible, 44 hit area. */
 .chat-window__control {
+  position: relative;
+  box-sizing: border-box;
   background: none;
   border: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
+  width: var(--social-control-compact);
+  height: var(--social-control-compact);
+  border-radius: var(--sn-radius-md);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: background-color var(--social-fast) ease;
 }
 
 .chat-window__control:hover,
@@ -354,7 +439,7 @@
 }
 
 .chat-window__status {
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
   text-align: center;
@@ -366,19 +451,35 @@
 
 .chat-window__retry,
 .chat-window__older {
+  position: relative;
+  box-sizing: border-box;
+  height: var(--social-control-compact);
   background: none;
   border: 0;
-  padding: 0;
-  font: 500 12px "Inter", sans-serif;
+  border-radius: var(--sn-radius-md);
+  padding: 0 12px;
+  font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
   text-decoration: underline;
   cursor: pointer;
   align-self: center;
 }
 
+/* Inside a sentence ("... shortly. Try again") the retry link stays inline. */
+.chat-window__status .chat-window__retry {
+  display: inline;
+  height: auto;
+  padding: 0;
+  border-radius: var(--sn-radius-sm);
+}
+
+.chat-window__status .chat-window__retry::after {
+  content: none;
+}
+
 .chat-window__older:disabled {
-  opacity: 0.6;
-  cursor: default;
+  opacity: 0.75;
+  cursor: not-allowed;
 }
 
 .chat-message-wrap {
@@ -388,7 +489,7 @@
 }
 
 .chat-message-time {
-  font: 500 12px "Montserrat", "Inter", sans-serif;
+  font: 500 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
   text-align: center;
   margin: 8px 0 4px;
@@ -408,7 +509,7 @@
 .chat-avatar--small {
   width: 33px;
   height: 33px;
-  font-size: 12px;
+  font-size: var(--sn-text-caption-size);
 }
 
 .chat-avatar--blank {
@@ -418,11 +519,11 @@
 .chat-message__bubble {
   margin: 0;
   max-width: 75%;
-  padding: 8px 14px;
-  border-radius: 15px;
+  padding: 10px 14px;
+  border-radius: var(--sn-radius-xl);
   background: var(--sn-icon-inactive);
   color: var(--sn-text-primary);
-  font: 500 12px/1.5 "Montserrat", "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -432,9 +533,21 @@
   color: var(--sn-text-on-green);
 }
 
+/* A message you just sent fades and rises 8px over 150ms; one arriving from the other person fades in
+ * with no movement; an edited or deleted message fades its new state in. Nothing already in the window
+ * animates. */
+.chat-message__bubble--enter-own {
+  animation: chat-bubble-rise var(--social-fast) ease-out;
+}
+
+.chat-message__bubble--enter-live,
+.chat-message__bubble--swap {
+  animation: chat-bubble-fade var(--social-fast) ease-out;
+}
+
 .chat-window__send-error {
   margin: 8px 20px 0;
-  font: 500 12px/1.5 "Inter", sans-serif;
+  font: 500 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
 }
 
@@ -446,72 +559,89 @@
   flex-shrink: 0;
 }
 
+/* The message field and Send are 40 tall 8px controls (they were 38px pills); the fill is the green tint it had. */
 .chat-window__input {
+  box-sizing: border-box;
   flex: 1;
   min-width: 0;
-  height: 40px;
-  border: 0;
-  border-radius: 38px;
+  height: var(--social-control-compact);
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   background: var(--sn-green-tint-12);
   padding: 0 16px;
-  font: 500 12px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
+  transition: border-color var(--social-fast) ease;
+}
+
+.chat-window__input:hover:not(:disabled) {
+  border-color: var(--social-border-hover);
 }
 
 .chat-window__input::placeholder {
   color: var(--sn-text-secondary);
 }
 
-.chat-window__input:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
-  outline-offset: 1px;
-}
-
 .chat-window__send {
-  height: 40px;
+  position: relative;
+  box-sizing: border-box;
+  height: var(--social-control-compact);
   padding: 0 18px;
   border: 0;
-  border-radius: 38px;
+  border-radius: var(--sn-radius-md);
   background: var(--sn-brand-navy);
-  color: #fff;
-  font: 600 12px "Inter", sans-serif;
+  color: var(--sn-text-on-navy);
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   cursor: pointer;
+  transition: transform var(--social-fast) ease;
+}
+
+.chat-window__send:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--sn-elevation-1);
+}
+
+.chat-window__send:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
 }
 
 .chat-window__send:disabled,
 .chat-window__input:disabled {
-  opacity: 0.5;
-  cursor: default;
+  opacity: 0.75;
+  cursor: not-allowed;
 }
 
-/* Minimised bar (frame 1456:8930): avatar, name, chevron. */
+/* Minimised bar (frame 1456:8930): avatar, name, chevron. 64 tall. */
 .chat-minimised {
+  box-sizing: border-box;
   width: 100%;
-  height: 65px;
+  height: 64px;
   display: flex;
   align-items: center;
   gap: 15px;
   padding: 0 22px;
   background: none;
   border: 0;
+  border-radius: inherit;
   cursor: pointer;
   text-align: left;
+  transition: background-color var(--social-fast) ease;
 }
 
-.chat-minimised:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
-  outline-offset: -2px;
+.chat-minimised:hover {
+  background: var(--sn-green-tint-12);
 }
 
 .chat-minimised .chat-avatar {
   width: 33px;
   height: 33px;
-  font-size: 12px;
+  font-size: var(--sn-text-caption-size);
 }
 
 .chat-minimised__name {
   flex: 1;
-  font: 500 14px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -521,11 +651,15 @@
   align-self: auto;
 }
 
+/* The 40px "..." button sits in the free quarter of the row; keep it inside the window. */
+.chat-message .msg-host > .msg-more {
+  margin-inline: 2px;
+}
+
 .chat-message__edited {
   display: block;
   margin-top: 2px;
-  font: 500 10px "Montserrat", "Inter", sans-serif;
-  opacity: 0.75;
+  font: 500 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
 }
 
 .chat-message__bubble--deleted,
@@ -533,4 +667,86 @@
   background: transparent;
   border: 1px dashed var(--sn-icon-inactive);
   color: var(--sn-text-secondary);
+}
+
+/* --- focus: every interactive element ---------------------------------- */
+
+.msg-panel__compose:focus-visible,
+.msg-panel__search:focus-visible,
+.msg-panel__empty-cta:focus-visible,
+.msg-panel__link-button:focus-visible,
+.msg-panel__more:focus-visible,
+.msg-row:focus-visible,
+.chat-window__control:focus-visible,
+.chat-window__retry:focus-visible,
+.chat-window__older:focus-visible,
+.chat-window__input:focus-visible,
+.chat-window__send:focus-visible,
+.chat-minimised:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* --- motion ----------------------------------------------------------------- */
+
+@keyframes chat-window-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes chat-bubble-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes chat-bubble-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Reduced motion: nothing animates or moves. Every rule above with a transition or an
+ * animation is listed here. */
+@media (prefers-reduced-motion: reduce) {
+  .msg-panel__compose,
+  .msg-panel__search,
+  .msg-panel__empty-cta,
+  .msg-panel__more,
+  .msg-row,
+  .chat-window__control,
+  .chat-window__input,
+  .chat-window__send,
+  .chat-minimised {
+    transition: none;
+  }
+
+  .msg-panel__empty-cta:hover,
+  .msg-panel__empty-cta:active,
+  .msg-panel__more:active:not(:disabled),
+  .chat-window__send:hover:not(:disabled),
+  .chat-window__send:active:not(:disabled) {
+    transform: none;
+  }
+
+  .chat-window,
+  .chat-message__bubble--enter-own,
+  .chat-message__bubble--enter-live,
+  .chat-message__bubble--swap {
+    animation: none;
+  }
 }
