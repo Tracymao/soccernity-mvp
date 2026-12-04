@@ -6978,3 +6978,15 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Standing check: hash 1857274486 unchanged, Queue content 1100 x 620, top-level count 2868 (was 2830). Scripted text audit over the 72 touched and new frames: no text under 12px, none outside its frame, no overlaps.
 - Report: `docs/figma-web-round-d-report.md`, with the screenshots actually opened and a Not matched or not checked list. No earlier Decision Log entry is resolved or superseded, so no forward pointer.
 - Open: most mobile frames, team-approval and reinstatement frames, and the Guardian approval pending Verify frames were not compared against a screenshot; no 320 frames; the confirm-link malformed page and the Change Guardian Email approved/closed/load-error/sending states have no frame; the Build Plan docx has no #698 row.
+
+## 276. Updates 2026-12-04 (Round D close-out, Figma half: frame 12, copy sync, Club Picker tiles and logo, consent checkbox; items 4 and 6 not done)
+
+- Decision Log #699, branch `claude/exciting-galileo-px9ha7` (the brief named `figma/round-d-closeout`). Figma and docs only. Follows Section 275. Prompt 1 (code half) was not on `main` and not in an open PR when this was finished, so the frames follow `main` plus the brief's wording, not Prompt 1's screenshots. May share #699 and Section 276 with Prompt 1; the second to merge renumbers.
+- Frame 12 (`5533:7264`, mobile `5533:7306`) restyled into the "approval link can't be used" card, "Ade" written as "the account holder", icon circle and Done button archived (not deleted). Not compared with a code screenshot; the three "What to do next" rows were kept.
+- Copy sync on Verify Email, the prompt frames and Club Picker against the code strings: the differences are listed in the report, including "I've verified, continue", the straight-apostrophe "Can't see it?", the Resend link losing its tag, and the Verify invalid-link subtitle. The rate-limited line keeps its tag. The mobile Verify twins `5531:7356` and `5531:7412` have two of the same differences and were not changed (outside the list).
+- Club Picker: grey placeholder tiles with no letter on all 64 cards in 16 frames; the real logo lockup and a 90px bar on the 10 mobile frames (letters and the green dot archived).
+- Consent checkbox 24px, navy-60% border, green fill and tick on the four ticked states (`7701:147368`, `147502`, `147636`, `147770`), unticked elsewhere (10 frames). Radius, border width and tick colour are not from Prompt 1.
+- Not done: signup shell rings and headline (needs Prompt 1's screenshots); Change Guardian Email approved, closed, load error and sending (no screenshots). No new top-level frames.
+- Standing check: hash 1857274486 unchanged, Queue 1100 x 620, top-level count 2868 to 2896 (+28 `Email — ...` frames from another session, none created here). Scripted text audit over 46 frames: no text under 12px, none outside its frame, no overlaps.
+- Report: `docs/figma-round-d-closeout-report.md`. No earlier Decision Log entry is resolved or superseded, so no forward pointer.
+- Open: re-run items 1, 4, 5, 6 once Prompt 1 merges; the Build Plan docx has no #699 row.
