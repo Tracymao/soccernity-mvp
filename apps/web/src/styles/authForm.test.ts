@@ -9,6 +9,11 @@ import postcss, { type Rule } from "postcss";
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file: string) => readFileSync(path.join(SRC, file), "utf8");
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+const walkFiles = (dir: string): string[] =>
+  readdirSync(path.join(SRC, dir), { withFileTypes: true }).flatMap((entry) => {
+    const rel = path.posix.join(dir, entry.name);
+    return entry.isDirectory() ? walkFiles(rel) : [rel];
+  });
 
 const sheets = [
   "styles/authForm.css",
@@ -205,6 +210,55 @@ describe("core auth stylesheets", () => {
   it("the signup mobile title rule has two classes, so a later copy of the shared sheet cannot win the tie", () => {
     const css = strip(read("pages/signup/SignupSplitScreen.css"));
     expect(css).toMatch(/@media \(max-width: 960px\)[\s\S]*\.signup-split \.signup-split__heading \{[^}]*var\(--auth-title-size-mobile\)/);
+  });
+
+  // Round D close-out (Decision Log #699).
+  it("SignupSplitScreen.css writes no literal colour (the --signup-* variables fall back to a mix of the brand token)", () => {
+    const css = strip(read("pages/signup/SignupSplitScreen.css"));
+    expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|:\s*white\b/i);
+    expect(css).toContain("color-mix(in srgb, var(--sn-brand-green) 8%, transparent)");
+    expect(css).toContain("color-mix(in srgb, var(--sn-brand-green) 20%, transparent)");
+  });
+
+  it("the signup right-panel title is Montserrat 600 at 30/38, from the display token", () => {
+    const css = strip(read("pages/signup/SignupSplitScreen.css"));
+    expect(css).toMatch(/\.signup-split__right-copy h2 \{[^}]*font: 600 30px\/38px var\(--sn-font-display\)/);
+  });
+
+  it("the decorative rings are centred on the bottom-right corner and capped in size, so they cannot reach the copy", () => {
+    const css = strip(read("pages/signup/SignupSplitScreen.css"));
+    const rule = /\.signup-split__rings \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toContain("width: min(70%, 480px)");
+    expect(rule).toMatch(/right: 0;/);
+    expect(rule).toMatch(/bottom: 0;/);
+    expect(rule).toContain("transform: translate(50%, 50%)");
+    expect(rule).not.toMatch(/left:|top:/);
+  });
+
+  it("the guardian approval checkbox is the shared 24px checkbox, still a real input with the same id and label", () => {
+    const shared = strip(read("styles/authForm.css"));
+    expect(shared).toMatch(/\.auth-check input \{[^}]*appearance: none[^}]*width: 24px[^}]*height: 24px[^}]*border: 1px solid var\(--auth-border\)[^}]*border-radius: var\(--sn-radius-sm\)/);
+    expect(shared).toMatch(/\.auth-check input:checked \{[^}]*background-color: var\(--sn-brand-green\)/);
+    expect(shared).toContain(".auth-check input:focus-visible");
+    const page = read("pages/GuardianConsentConfirmPage.tsx");
+    expect(page).toMatch(/<span className="auth-check">\s*<input\s+type="checkbox"\s+id="consent-confirm-checkbox"/);
+    expect(page).toContain('htmlFor="consent-confirm-checkbox"');
+    // The page sheet sets only the box's place in the row, never its size (that is the shared sheet's job).
+    expect(strip(read("pages/guardian-consent/GuardianConsent.css"))).not.toMatch(/\.consent-checkbox-row input/);
+    expect(strip(read("pages/guardian-consent/GuardianConsent.css"))).toMatch(/\.consent-checkbox-row label \{[^}]*min-height: 44px/);
+  });
+
+  it("no guardian page other than the approval page draws a native checkbox", () => {
+    for (const file of walkFiles("pages/guardian-consent").filter((f) => /\.tsx$/.test(f) && !/\.test\.tsx$/.test(f))) {
+      expect(read(file), file).not.toContain('type="checkbox"');
+    }
+  });
+
+  it("the club picker search input ends a long placeholder with an ellipsis and gives the text more room at 360px and below", () => {
+    const css = strip(read("pages/signup/ClubPickerStep.css"));
+    expect(css).toMatch(/\.club-picker__search \{[^}]*text-overflow: ellipsis/);
+    expect(css).toMatch(/\.club-picker__search::placeholder \{[^}]*text-overflow: ellipsis/);
+    expect(css).toMatch(/@media \(max-width: 360px\) \{\s*\.club-picker__search-bar \{[^}]*gap: 8px;[^}]*padding: 0 12px;/);
   });
 
   // .sn-login has one real override below 900px, so only the base rule is pinned.

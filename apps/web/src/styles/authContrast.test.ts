@@ -210,3 +210,25 @@ describe("verify email and club picker contrast", () => {
     expect(contrast(secondary(white), white)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+// Round D close-out (Decision Log #699). Computed from the real token values and the real border mix, like the blocks above;
+// nothing is measured on screen. The guardian approval checkbox sits on the green-tint consent row.
+describe("guardian approval checkbox contrast", () => {
+  const share = Number(borderShare) / 100;
+  const border = over([navy[0], navy[1], navy[2], share], [255, 255, 255, 1]);
+  const row = over(parse(light.greenTint12), white);
+
+  it("its box border is at least 3:1 on the green-tint row and on white (WCAG 1.4.11)", () => {
+    expect(contrast(border, row)).toBeGreaterThanOrEqual(3);
+    expect(contrast(border, white)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the navy tick on the green fill is at least 3:1, and the navy focus ring on the row is at least 3:1", () => {
+    expect(contrast(navy, green)).toBeGreaterThanOrEqual(3);
+    expect(contrast(navy, row)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the label (navy on the green-tint row) is at least 4.5:1", () => {
+    expect(contrast(navy, row)).toBeGreaterThanOrEqual(4.5);
+  });
+});

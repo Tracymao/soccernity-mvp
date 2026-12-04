@@ -37,8 +37,9 @@
   overflow-wrap: anywhere;
 }
 
-/* The withdrawal page moves focus to its heading so it is announced; no ring on it. */
-.guardian .gw__heading:focus {
+/* The withdrawal page and the "approval link can't be used" page move focus to their heading so it
+ * is announced; no ring on it. */
+.guardian :is(.gw__heading, .consent-page__heading[tabindex="-1"]):focus {
   outline: none;
 }
 

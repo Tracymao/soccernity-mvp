@@ -283,6 +283,16 @@ async function guardianConsentRejection(response: Response): Promise<AuthApiErro
   return new AuthApiError(INVALID_LINK_MESSAGE, { status: response.status });
 }
 
+// The one case where a guardian link is known to be dead: the server answered 400 (it refuses a
+// token that is unknown, expired, used, replaced, declined or withdrawn with a 400). A network failure
+// (no status), a 429 (too many attempts) and any 5xx say nothing about the link, which may still be fine,
+// so they are NOT unusable. `sentence` is the server's own wording when it sent one (the declined and
+// withdrawn cases); it is null for the generic rejection, whose text the page replaces with its own.
+export function guardianLinkUnusable(error: unknown): { sentence: string | null } | null {
+  if (!(error instanceof AuthApiError) || error.status !== 400) return null;
+  return { sentence: error.message === INVALID_LINK_MESSAGE ? null : error.message };
+}
+
 async function postGuardianConsentToken(path: string, consentToken: string): Promise<{ message: string }> {
   let response: Response;
   try {

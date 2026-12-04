@@ -1,6 +1,6 @@
 # Emails premium layout: report
 
-Branch `sprint-6/emails-premium` (the session's own branch was `claude/laughing-bell-m6yrtj`; the brief's name was used). Decision Log #699, build register Section 276. Dev half only (code); the Figma half is a separate brief. PR opened, not merged.
+Branch `sprint-6/emails-premium` (the session's own branch was `claude/laughing-bell-m6yrtj`; the brief's name was used). Decision Log #700, build register Section 277. Dev half only (code); the Figma half is a separate brief. PR opened, not merged.
 
 **Scope: layout only. No copy, route, recipient, subject, preheader, link, send-point or Postmark change.** Plain-text bodies are untouched (`email-text-bodies.spec.ts` and its snapshot pass unchanged: 43 snapshots).
 
@@ -151,5 +151,5 @@ The brief's look-for list, answered:
 - An empty `<p></p>` (for example `staff-account-created` with an empty `roleSentence`) leaves an extra 20px gap. Real data always fills it today; a fix means skipping empty paragraphs in a template, which is outside "layout only".
 - `break-all` can leave one character alone on a URL's last line (deviation 2).
 - A screen reader may announce "Soccernity" twice (logo `alt` plus wordmark). The brief fixes the `alt`.
-- Decision Log #699 and register Section 276 were taken as "next after #698 / Section 275". The Figma half of this brief runs in parallel and may claim the same numbers; whichever merges second needs to renumber.
-- The Build Plan docx has no #699 row (same as #697 and #698).
+- Decision Log #700 and register Section 277: first taken as #699 / 276, renumbered when merging `main`, which had taken #699 / 276 for the Round D close-out. The Figma half of this brief may still claim a number; whichever merges second needs to renumber.
+- The Build Plan docx has no #700 row (same as #697 to #699).
