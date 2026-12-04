@@ -6,6 +6,7 @@ import { useSearchParams } from "react-router";
 import { decideGuardianFeature, getGuardianFeature, type GuardianFeatureView } from "../../api/talents";
 import VideoPlayer from "../../components/VideoPlayer/VideoPlayer";
 import { consentThemeVars } from "../guardian-consent/consentThemeVars";
+import "../../styles/authForm.css";
 import "../guardian-consent/GuardianConsent.css";
 import "../guardian-consent/guardianShared.css";
 

@@ -35,6 +35,7 @@ import { Link, useSearchParams } from "react-router";
 import { AuthApiError, requestGuardianWithdrawal, withdrawGuardianConsent } from "../../api/auth";
 import { ReinstateHint } from "./reinstatementParts";
 import checkIcon from "../../assets/icons/withdrawal-check.svg";
+import "../../styles/authForm.css";
 import "./GuardianWithdrawalPage.css";
 import "./guardianShared.css";
 

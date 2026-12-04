@@ -37,8 +37,8 @@ import {
 } from "../../api/auth";
 import { getStoredAccessToken } from "../../lib/session";
 import { GUARDIAN_RELATIONSHIP_OPTIONS, type GuardianRelationship } from "../signup/types";
+import "../../styles/authForm.css";
 import "./ChangeGuardianEmailPage.css";
-import "./guardianShared.css";
 import "./guardianShared.css";
 import LoadingState from "../../components/loading/LoadingState";
 
