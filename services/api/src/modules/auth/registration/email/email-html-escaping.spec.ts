@@ -39,8 +39,11 @@ function expectInert(html: string, benign: string): void {
   expect(html).not.toContain('<img src=x');
   // Quoted attribute values are removed first: an escaped value cannot close its quotes, so what is inside is inert.
   for (const tag of tags(html)) expect(tag.replace(/"[^"]*"/g, '""')).not.toContain('onerror');
-  // Same number of "<" as with harmless values: every one belongs to the layout or the template.
-  expect(html.split('<').length).toBe(benign.split('<').length);
+  // Same number of "<" as with harmless values: every one belongs to the layout or the template. The <wbr> break
+  // points in a displayed URL depend on how many / ? & = - _ the URL has, so they are left out of this count and
+  // checked on their own below.
+  const withoutBreaks = (h: string): string => h.replace(/<wbr>/g, '');
+  expect(withoutBreaks(html).split('<').length).toBe(withoutBreaks(benign).split('<').length);
 }
 
 describe('email HTML escaping', () => {
@@ -86,17 +89,80 @@ describe('email HTML escaping', () => {
     const fallback = renderEmailFallback(HOSTILE, HOSTILE_URL);
     expectInert(fallback, renderEmailFallback('x', `${BASE}/x`));
     expect(decode(fallback)).toContain(`${HOSTILE}<br><span`);
-    expect(decode(fallback)).toContain(`${HOSTILE_URL}</span>`);
+    expect(decode(fallback).replace(/<wbr>/g, '')).toContain(`${HOSTILE_URL}</span>`);
     const list = renderEmailList([HOSTILE, HOSTILE]);
     expectInert(list, renderEmailList(['x', 'x']));
     expect(decode(list).split(`>${HOSTILE}</li>`)).toHaveLength(3);
   });
 
+  // The displayed URL is split into pieces joined by <wbr>; each piece is escaped on its own.
+  describe('renderEmailFallback break points', () => {
+    const urlOf = (html: string): string => html.split(';">')[html.split(';">').length - 1].split('</span>')[0];
+    const strip = (html: string): string => html.replace(/<[^>]*>/g, '');
+
+    it('escapes every piece: a URL with & < " and \' renders no raw character', () => {
+      const url = `${BASE}/a-b_c/d?x=1&y=<script>"q"'z'&w=2`;
+      const shown = urlOf(renderEmailFallback('x', url));
+      // Only the <wbr> tags are markup; what is left has no raw < > " ' and no bare &.
+      const text = shown.replace(/<wbr>/g, '');
+      expect(text).not.toMatch(/[<>"']/);
+      expect(text).not.toMatch(/&(?!amp;|lt;|gt;|quot;|#39;)/);
+      expect(shown.match(/<[^>]*>/g)?.every((tag) => tag === '<wbr>')).toBe(true);
+      expect(decode(text)).toBe(url);
+    });
+
+    it('breaks after each of / ? & = - and _, and nowhere else', () => {
+      const url = `${BASE}/forgot-password/reset_token?a=1&b=2`;
+      const pieces = urlOf(renderEmailFallback('x', url)).split('<wbr>');
+      expect(pieces.length).toBeGreaterThan(8);
+      for (const piece of pieces.slice(0, -1)) expect(piece).toMatch(/(\/|\?|&amp;|=|-|_)$/);
+      expect(pieces.slice(0, -1).every((piece) => !/[/?=_-].+/.test(decode(piece)))).toBe(true);
+    });
+
+    it('the visible text with tags stripped is the plain URL (a short link and a 330-character one)', () => {
+      const long = `${BASE}/guardian-consent/confirm?token=${'a1B2c3D4'.repeat(40)}&utm_source=email`;
+      for (const url of [`${BASE}/x`, `${BASE}/forgot-password?token=abc-def_ghi`, long]) {
+        expect(decode(strip(urlOf(renderEmailFallback('lead', url))))).toBe(url);
+      }
+      expect(long.length).toBeGreaterThan(330);
+    });
+
+    it('keeps the span rule for long tokens and drops break-all', () => {
+      const html = renderEmailFallback('lead', `${BASE}/x`);
+      expect(html).toContain('overflow-wrap:anywhere;word-break:break-word;');
+      expect(html).not.toContain('break-all');
+    });
+  });
+
+  // The four emails that end with a link box: with no link in the data, no box (and no lead-in) is rendered.
+  describe.each([
+    ['guardian-consent-declined', 'reinstateLink', 'They can ask for a link here:'],
+    ['guardian-consent-withdrawn', 'reinstateLink', 'They can ask for a link here:'],
+    ['guardian-consent-expired', 'reinstateLink', 'They can ask for a link here:'],
+    ['guardian-reinstatement-confirmed', 'withdrawalPageLink', 'You can withdraw your consent at any time here:'],
+  ] as [RegistrationEmailTemplate, string, string][])('%s link box', (template, key, leadIn) => {
+    it('renders the box with its own exact lead-in when the link is there', () => {
+      const html = render(template, samples[template].data);
+      expect(html).toContain(`${leadIn}<br><span`);
+      expect(html).toContain(`bgcolor="#EFF7E5"`);
+      expect(html.match(/<wbr>/g)?.length).toBeGreaterThan(3);
+    });
+
+    it('renders no box and no lead-in when the link is missing', () => {
+      const html = render(template, { ...samples[template].data, [key]: '' });
+      expect(html).not.toContain(leadIn);
+      expect(html).not.toContain('<wbr>');
+      expect(html).not.toContain('bgcolor="#EFF7E5"');
+    });
+  });
+
   it('every call of the fallback helper in the HTML builder passes a plain value (the helper escapes)', () => {
     const source = readFileSync(join(__dirname, 'registration-email.service.ts'), 'utf8');
     const calls = source.match(/renderEmailFallback\([^)]*\)/g) ?? [];
-    expect(calls.length).toBe(13);
-    for (const call of calls) expect(call).toMatch(/^renderEmailFallback\('[^'$`]*', data\.link\)$/);
+    expect(calls.length).toBe(17);
+    for (const call of calls) {
+      expect(call).toMatch(/^renderEmailFallback\('[^'$`]*', data\.(link|reinstateLink|withdrawalPageLink)\)$/);
+    }
     expect(source).not.toMatch(/renderEmailList\([^)]*escapeHtml/);
   });
 
@@ -105,6 +171,8 @@ describe('email HTML escaping', () => {
       decode(
         render(template, data)
           .split('</h1>')[1]
+          // <wbr> is a break opportunity, not a space: it adds nothing to the visible text.
+          .replace(/<wbr>/g, '')
           .replace(/<[^>]*>/g, ' ')
           .replace(/&nbsp;/g, ' '),
       )
