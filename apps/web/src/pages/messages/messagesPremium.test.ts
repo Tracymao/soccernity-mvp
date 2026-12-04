@@ -509,6 +509,45 @@ describe("contrast of the real token values (computed)", () => {
   });
 });
 
+describe("tray row stagger and chat window close", () => {
+  const tray = flatten("pages/community/messages/CommunityMessages.css");
+  const sheet = read("pages/community/messages/CommunityMessages.css");
+
+  it("staggers the first 8 tray rows by 40ms steps, rising 8px over the entrance duration", () => {
+    expect(decl(tray, ".msg-panel__list--enter > li:nth-child(-n + 8)", "animation")).toBe(
+      "msg-row-enter var(--social-enter) ease-out backwards",
+    );
+    for (let n = 2; n <= 8; n += 1) {
+      expect(decl(tray, `.msg-panel__list--enter > li:nth-child(${n})`, "animation-delay")).toBe(
+        `calc(${n - 1} * var(--social-stagger))`,
+      );
+    }
+    expect(decl(tray, ".msg-panel__list--enter > li:nth-child(9)", "animation-delay")).toBeUndefined();
+    expect(sheet).toMatch(/@keyframes msg-row-enter\s*\{\s*from\s*\{\s*opacity:\s*0;\s*transform:\s*translateY\(8px\);/);
+  });
+
+  it("fades a closing window out with the 4px drop over the fast duration, and ignores presses on it", () => {
+    expect(decl(tray, ".chat-window--closing", "animation")).toBe("chat-window-out var(--social-fast) ease-in forwards");
+    expect(decl(tray, ".chat-window--closing", "pointer-events")).toBe("none");
+    expect(sheet).toMatch(/@keyframes chat-window-out\s*\{\s*from\s*\{\s*opacity:\s*1;\s*transform:\s*none;\s*\}\s*to\s*\{\s*opacity:\s*0;\s*transform:\s*translateY\(4px\);/);
+    // It must win over the open animation on the same element, so it comes after it.
+    expect(sheet.indexOf(".chat-window--closing {")).toBeGreaterThan(sheet.indexOf(".chat-window {"));
+  });
+
+  it("keeps the window mounted for at least the fast duration (150ms) and not much longer", () => {
+    const fast = Number(/--social-fast:\s*(\d+)ms/.exec(read("styles/socialControls.css"))?.[1]);
+    const closeMs = Number(/const CLOSE_MS = (\d+);/.exec(read("pages/community/messages/CommunityMessages.tsx"))?.[1]);
+    expect(fast).toBe(150);
+    expect(closeMs).toBeGreaterThanOrEqual(fast);
+    expect(closeMs).toBeLessThanOrEqual(fast + 50);
+  });
+
+  it("keeps the entrance class alive for the whole stagger (240ms plus 7 x 40ms)", () => {
+    const ms = Number(/const ENTRANCE_MS = (\d+);/.exec(read("pages/community/messages/MessagesSidebar.tsx"))?.[1]);
+    expect(ms).toBeGreaterThanOrEqual(240 + 7 * 40);
+  });
+});
+
 describe("useMessageMotion", () => {
   const ME = "me";
   const text = (id: string, from: string, contentText = id, editedAt: string | null = null): ThreadMessage => ({

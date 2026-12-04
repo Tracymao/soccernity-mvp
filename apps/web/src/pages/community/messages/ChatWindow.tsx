@@ -72,6 +72,8 @@ export interface ChatWindowProps {
   currentUserId: string;
   conversation: Conversation;
   minimised: boolean;
+  // The close button was pressed and the window is fading out before it is removed (presentation only).
+  closing?: boolean;
   onMinimise: () => void;
   onExpand: () => void;
   onClose: () => void;
@@ -89,6 +91,7 @@ export default function ChatWindow({
   currentUserId,
   conversation,
   minimised,
+  closing = false,
   onMinimise,
   onExpand,
   onClose,
@@ -239,7 +242,10 @@ export default function ChatWindow({
 
   if (minimised) {
     return (
-      <section className="chat-window chat-window--minimised" aria-label={`Chat with ${name} (minimised)`}>
+      <section
+        className={closing ? "chat-window chat-window--minimised chat-window--closing" : "chat-window chat-window--minimised"}
+        aria-label={`Chat with ${name} (minimised)`}
+      >
         <button type="button" className="chat-minimised" onClick={onExpand} aria-label={`Open chat with ${name}`}>
           <span className="chat-avatar chat-avatar--small" aria-hidden="true">
             {initials}
@@ -255,7 +261,7 @@ export default function ChatWindow({
   const seenId = seenLabelMessageId(messages, currentUserId);
 
   return (
-    <section className="chat-window" aria-label={`Chat with ${name}`}>
+    <section className={closing ? "chat-window chat-window--closing" : "chat-window"} aria-label={`Chat with ${name}`}>
       <header className="chat-window__header">
         <div className="chat-window__who">
           <span className="chat-avatar" aria-hidden="true">

@@ -204,6 +204,20 @@
   min-height: 0;
 }
 
+/* The first 8 rows fade and rise 8px over 240ms, 40ms apart, the first time the list loads
+ * (the class is dropped again once it has played, so searching or loading more never replays it). */
+.msg-panel__list--enter > li:nth-child(-n + 8) {
+  animation: msg-row-enter var(--social-enter) ease-out backwards;
+}
+
+.msg-panel__list--enter > li:nth-child(2) { animation-delay: calc(1 * var(--social-stagger)); }
+.msg-panel__list--enter > li:nth-child(3) { animation-delay: calc(2 * var(--social-stagger)); }
+.msg-panel__list--enter > li:nth-child(4) { animation-delay: calc(3 * var(--social-stagger)); }
+.msg-panel__list--enter > li:nth-child(5) { animation-delay: calc(4 * var(--social-stagger)); }
+.msg-panel__list--enter > li:nth-child(6) { animation-delay: calc(5 * var(--social-stagger)); }
+.msg-panel__list--enter > li:nth-child(7) { animation-delay: calc(6 * var(--social-stagger)); }
+.msg-panel__list--enter > li:nth-child(8) { animation-delay: calc(7 * var(--social-stagger)); }
+
 .msg-panel__more {
   position: relative;
   box-sizing: border-box;
@@ -361,6 +375,13 @@
   overflow: hidden;
   height: min(538px, calc(100vh - 140px));
   animation: chat-window-in var(--social-fast) ease-out;
+}
+
+/* Closing: the window fades out with the same 4px drop over --social-fast, then CommunityMessages
+ * removes it (CLOSE_MS there matches --social-fast). It cannot be used while it leaves. */
+.chat-window--closing {
+  pointer-events: none;
+  animation: chat-window-out var(--social-fast) ease-in forwards;
 }
 
 /* The minimised bar is a 12px-radius, 64 tall row; it lets its focus ring show outside. */
@@ -700,6 +721,28 @@
   }
 }
 
+@keyframes chat-window-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes msg-row-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @keyframes chat-bubble-rise {
   from {
     opacity: 0;
@@ -744,6 +787,8 @@
   }
 
   .chat-window,
+  .chat-window--closing,
+  .msg-panel__list--enter > li:nth-child(-n + 8),
   .chat-message__bubble--enter-own,
   .chat-message__bubble--enter-live,
   .chat-message__bubble--swap {

@@ -20,7 +20,7 @@
 // The safeguarding rules are the server's and are not re-derived here: a
 // refused list (under-16) or send (guardian consent, a block, a minor
 // recipient) shows the server's message as it came.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   listConversations,
   MessagingApiError,
@@ -36,6 +36,14 @@ import "../../../styles/socialControls.css";
 import "./CommunityMessages.css";
 
 const MAX_OPEN_CHATS = 2;
+
+// How long a closing chat window stays mounted so its fade-out can play. Matches --social-fast (150ms)
+// in styles/socialControls.css, plus a frame. With reduced motion the window is removed at once.
+const CLOSE_MS = 160;
+
+function prefersReducedMotion(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 interface OpenChat {
   conversation: Conversation;
@@ -62,6 +70,25 @@ function DesktopMessages({ accessToken, currentUserId }: CommunityMessagesProps)
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [openChats, setOpenChats] = useState<OpenChat[]>([]);
+  // Chats whose close button was pressed and whose fade-out is playing; they leave openChats when it ends.
+  const [closing, setClosing] = useState<ReadonlySet<string>>(() => new Set());
+  const closeTimers = useRef(new Map<string, number>());
+
+  useEffect(() => {
+    const timers = closeTimers.current;
+    return () => {
+      for (const timer of timers.values()) window.clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
+
+  // Opening a chat while another is still fading out drops that one at once, so it neither takes a
+  // slot nor waits (a reopen of the same chat keeps it).
+  function dropClosing() {
+    for (const timer of closeTimers.current.values()) window.clearTimeout(timer);
+    closeTimers.current.clear();
+    setClosing(new Set());
+  }
 
   const load = useCallback(async () => {
     setState("loading");
@@ -97,8 +124,12 @@ function DesktopMessages({ accessToken, currentUserId }: CommunityMessagesProps)
   }
 
   function openChat(conversation: Conversation) {
+    const leaving = [...closing];
+    if (leaving.length > 0) dropClosing();
     setOpenChats((prev) => {
-      const rest = prev.filter((c) => c.conversation.id !== conversation.id).map((c) => ({ ...c, minimised: true }));
+      const rest = prev
+        .filter((c) => c.conversation.id !== conversation.id && !leaving.includes(c.conversation.id))
+        .map((c) => ({ ...c, minimised: true }));
       const opened: OpenChat = {
         conversation: prev.find((c) => c.conversation.id === conversation.id)?.conversation ?? conversation,
         minimised: false,
@@ -119,7 +150,24 @@ function DesktopMessages({ accessToken, currentUserId }: CommunityMessagesProps)
   }
 
   function closeChat(id: string) {
-    setOpenChats((prev) => prev.filter((c) => c.conversation.id !== id));
+    if (closeTimers.current.has(id)) return; // already fading out
+    if (prefersReducedMotion()) {
+      setOpenChats((prev) => prev.filter((c) => c.conversation.id !== id));
+      return;
+    }
+    setClosing((prev) => new Set(prev).add(id));
+    closeTimers.current.set(
+      id,
+      window.setTimeout(() => {
+        closeTimers.current.delete(id);
+        setClosing((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+        setOpenChats((prev) => prev.filter((c) => c.conversation.id !== id));
+      }, CLOSE_MS),
+    );
   }
 
   const markRead = useCallback((id: string) => {
@@ -165,7 +213,7 @@ function DesktopMessages({ accessToken, currentUserId }: CommunityMessagesProps)
         loadMoreError={loadMoreError}
         onLoadMore={loadMore}
         onRetry={load}
-        openIds={openChats.map((c) => c.conversation.id)}
+        openIds={openChats.filter((c) => !closing.has(c.conversation.id)).map((c) => c.conversation.id)}
         onOpen={openChat}
       />
 
@@ -181,6 +229,7 @@ function DesktopMessages({ accessToken, currentUserId }: CommunityMessagesProps)
               currentUserId={currentUserId}
               conversation={chat.conversation}
               minimised={chat.minimised}
+              closing={closing.has(chat.conversation.id)}
               onMinimise={() => setMinimised(chat.conversation.id, true)}
               onExpand={() => setMinimised(chat.conversation.id, false)}
               onClose={() => closeChat(chat.conversation.id)}
