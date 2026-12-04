@@ -39,11 +39,31 @@ import PostCard from "./community/PostCard";
 import FinalWeekCarousel from "./community/FinalWeekCarousel";
 import PostComposer from "./community/PostComposer";
 import CommunityMessages from "./community/messages/CommunityMessages";
+import "../styles/socialControls.css";
 import "./community/CommunityPage.css";
 import { COMPETITION_PLAY_COPY } from "./competitions/competitionCopy";
 import { SkeletonList } from "../components/loading/Skeleton";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
+
+// Entrance motion (look and feel only, Decision Log #703). The first posts of the feed animate in on the
+// first load of the feed in this browser tab and never again: not on "Load more", not when the feed is
+// fetched again, not when you come back to the page, not on a browser refresh (the flag lives in
+// sessionStorage). A post you publish enters at the top. Both are cleared after a moment so a card that
+// is mounted again later does not replay.
+const INTRO_KEY = "sn-community-feed-intro";
+const INTRO_COUNT = 6;
+const ENTER_CLEAR_MS = 1500;
+
+function claimFeedIntro(): boolean {
+  try {
+    if (window.sessionStorage.getItem(INTRO_KEY)) return false;
+    window.sessionStorage.setItem(INTRO_KEY, "1");
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 // Hardcoded sample content for the side rails -- no endpoint backs any of
 // it (see this file's header comment). Kept close to Figma frame
@@ -75,6 +95,14 @@ export default function CommunityPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [contest, setContest] = useState<CurrentContestResponse | null>(null);
+  // post id -> how it enters. Only ever holds the first-load posts and the posts you just published.
+  const [entering, setEntering] = useState<Record<string, { kind: "first" | "own"; index: number }>>({});
+
+  useEffect(() => {
+    if (Object.keys(entering).length === 0) return undefined;
+    const timer = window.setTimeout(() => setEntering({}), ENTER_CLEAR_MS);
+    return () => window.clearTimeout(timer);
+  }, [entering]);
 
   // GET /contest/current -- drives the composer's mode-tab row (Decision Log #148/#188).
   // Non-critical: a failure just means no Contest tab, so it's swallowed like the
@@ -99,6 +127,13 @@ export default function CommunityPage() {
       setPosts(page.items);
       setCursor(page.nextCursor);
       setLoadState("loaded");
+      if (page.items.length > 0 && claimFeedIntro()) {
+        const first: Record<string, { kind: "first" | "own"; index: number }> = {};
+        page.items.slice(0, INTRO_COUNT).forEach((p, index) => {
+          first[p.id] = { kind: "first", index };
+        });
+        setEntering(first);
+      }
     } catch {
       setLoadState("error");
     }
@@ -185,6 +220,7 @@ export default function CommunityPage() {
                 { ...post, isLiked: false, isSaved: false, author: { ...post.author, isFollowing: false } },
                 ...prev,
               ]);
+              setEntering((prev) => ({ ...prev, [post.id]: { kind: "own", index: 0 } }));
             }}
             onContestSubmitted={loadContest}
           />
@@ -213,11 +249,18 @@ export default function CommunityPage() {
           token &&
           decoded &&
           posts.map((post) => (
-            <PostCard key={post.id} post={post} accessToken={token} currentUserId={decoded.sub} />
+            <PostCard
+              key={post.id}
+              post={post}
+              accessToken={token}
+              currentUserId={decoded.sub}
+              enter={entering[post.id]?.kind}
+              enterIndex={entering[post.id]?.index}
+            />
           ))}
 
         {cursor && loadState === "loaded" && (
-          <button type="button" className="comments__more" onClick={loadMore} disabled={loadingMore}>
+          <button type="button" className="comments__more comments__more--posts" onClick={loadMore} disabled={loadingMore}>
             {loadingMore ? "Loading…" : "Load more posts"}
           </button>
         )}
