@@ -6968,3 +6968,13 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - Tests: `authForm.test.ts`, `authContrast.test.ts` extended; `w9CompareStyles.test.ts` pins updated where the brief replaces them. Screenshots `docs/screens/web-round-d/`; report `docs/web-round-d-report.md`.
 - Open: the Build Plan docx has no #697 row. `/login`, `/forgot-password` titles measure 32/40 at 390 in the dev server for the same late-copy reason (report section 5); production order not checked. The brief's "resend cooldown" state does not exist in code. The Figma frames for Verify Email and Club Picker need the Figma round D prompt.
 
+
+## 275. Updates 2026-12-04 (Round D Figma: Verify Email, Club Picker, guardian frames follow the shipped pages; counter: top-level frames 2830 to 2868)
+
+- Decision Log #698, branch `claude/zealous-feynman-dwog09` (the brief named `figma/web-round-d`; the harness assigned this branch). Figma and docs only. Follows Section 274 (code half, PR #1081).
+- Restyled in place, ids kept: Verify Email desktop and mobile (including the prompt page), Club Picker desktop and mobile, and the signed-in navigation bar swapped in on the minor's own guardian frames and Change Guardian Email (18 header swaps in all; every replaced header is hidden in an `ARCHIVED` frame inside its own frame, nothing deleted).
+- 38 new top-level frames, each following a named Round D screenshot: Verify prompt sending and resend error; Club Picker search focused, load error, verify needed, joining, confirmation; guardian confirm card verification, verified, link expired, link declined; guardian clip pages (ask, allowed, already approved, link not valid, expired); minor status page loading and load error; Change Guardian Email relationship-not-chosen error. Desktop and mobile pairs.
+- Frame 12 (`5533:7264`) left untouched: no matching page (Dev report D.3). PR #1068 frames `7626:154688` and `7626:154716` untouched. Signup shell checked, differences listed in the report, none fixed.
+- Standing check: hash 1857274486 unchanged, Queue content 1100 x 620, top-level count 2868 (was 2830). Scripted text audit over the 72 touched and new frames: no text under 12px, none outside its frame, no overlaps.
+- Report: `docs/figma-web-round-d-report.md`, with the screenshots actually opened and a Not matched or not checked list. No earlier Decision Log entry is resolved or superseded, so no forward pointer.
+- Open: most mobile frames, team-approval and reinstatement frames, and the Guardian approval pending Verify frames were not compared against a screenshot; no 320 frames; the confirm-link malformed page and the Change Guardian Email approved/closed/load-error/sending states have no frame; the Build Plan docx has no #698 row.
