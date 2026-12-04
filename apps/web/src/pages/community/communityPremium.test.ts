@@ -280,3 +280,16 @@ describe("entrance motion stays on the Community feed", () => {
     expect(source).toContain("page.items.slice(0, INTRO_COUNT)");
   });
 });
+
+describe("community/ReportAction.css checkbox", () => {
+  it("tints the native checkbox with the brand green, not the browser's blue (Decision Log #704)", () => {
+    let accent: string | undefined;
+    postcss.parse(read("community/ReportAction.css")).walkRules((rule) => {
+      if (rule.selector.trim() !== '.report-action input[type="checkbox"]') return;
+      rule.walkDecls("accent-color", (decl) => {
+        accent = decl.value;
+      });
+    });
+    expect(accent).toBe("var(--sn-brand-green)");
+  });
+});

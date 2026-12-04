@@ -1,6 +1,6 @@
 # Figma: Community and Post states that were code only (Decision Log #704)
 
-Figma file "Soccernity-MVP" (`weZWWqggy9j13eX8bhFgs6`), page `0:1`. Branch `claude/youthful-brown-n2goq1` (the Figma half of PR 1095's code pass, Decision Log #703). Figma and docs only: no code change in this step.
+Figma file "Soccernity-MVP" (`weZWWqggy9j13eX8bhFgs6`), page `0:1`. Branch `claude/youthful-brown-n2goq1` (the Figma half of PR 1095's code pass, Decision Log #703). Figma and docs, plus one CSS declaration added afterwards (the checkbox `accent-color`, see "Approximated").
 
 ## What was drawn
 
@@ -46,7 +46,7 @@ Not measured against the code: the like/save/follow frame, both own-post popover
 
 - **Photos are placeholders.** The code's pictures are generated gradients. The Figma frames use a flat `brand/green-tint-28` (post media) or `brand/green-tint` (thumbnails) block labelled "Photo stand-in" where the picture goes. Replace with a real photo when one is chosen.
 - **Plain media failed** shows the alt text only ("Picture attached to this post"). In the browser a broken-image glyph sits in front of it; that glyph is the browser's, not ours, so it is not drawn.
-- **The Allow comments checkbox is drawn in `brand/green` with a white tick.** The code does not style it, so Chromium draws its native blue one (visible in `post-own-menu-settings-after-1280.png`). That blue is not in the palette. This is a code gap, not a Figma decision: a one-line `accent-color: var(--sn-brand-green)` on `.report-action input[type="checkbox"]` would close it, left for a decision because it is a code change outside this step (see "Found").
+- **The Allow comments checkbox is drawn in `brand/green` with a white tick.** The code does not style it, so Chromium draws its native blue one (visible in `post-own-menu-settings-after-1280.png`). That blue is not in the palette. **Resolved in the same PR after review:** `accent-color: var(--sn-brand-green)` was added to `.report-action input[type="checkbox"]` in `ReportAction.css` (one declaration, plus one test in `communityPremium.test.ts`), so the code now matches the Figma frame. Not re-screenshotted in the browser, so the green tick is read from the CSS, not seen.
 - Comment input and textarea placeholders use `color/text/secondary` at 55%, the nearest token mix to the browser's placeholder grey (`#7e81a3`).
 - Comment actions (Report, Unhide, Hide) are drawn as text at 28px spacing with a 32px row; the code's 12px side padding on each button (the hit area) is not drawn as a box.
 - Emoji (`💬 🔖 📷 🎥`) render in Figma through the system emoji font, as in the code.
@@ -68,8 +68,8 @@ Taken on page `0:1` before and after, by node count and an id hash, not by `get_
 
 ## Found
 
-1. The native blue checkbox in the Comment settings popover (above). Recommend `accent-color` on that checkbox in `ReportAction.css`.
-2. Nothing in the code needed to change for these frames.
+1. The native blue checkbox in the Comment settings popover (above); fixed with `accent-color` in `ReportAction.css`.
+2. Nothing else in the code needed to change for these frames.
 
 ## Figma gotchas learned here (also added to `figma-notes.md`)
 
