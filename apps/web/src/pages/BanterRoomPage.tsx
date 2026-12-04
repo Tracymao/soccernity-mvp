@@ -72,6 +72,7 @@ import RoomTopicsEditor from "./banter/RoomTopicsEditor";
 import PostCard from "./community/PostCard";
 import { MediaAttachButtons, MediaUploadStatus } from "./community/MediaAttach";
 import { useMediaUploads } from "./community/useMediaUploads";
+import "../styles/socialControls.css";
 import "./banter/BanterPage.css";
 import "./banter/BanterRoomPage.css";
 import "./banter/BanterRoomControls.css";

@@ -2,7 +2,11 @@
  * BanterRoomPage.tsx's own header comment for the frame ids). Layout deliberately
  * mirrors clubs/ClubsPage.css's ".clubs-fan" section (identity block,
  * divider, one section) since it's the same "header + one real content
- * section below" shape. Light theme --sn-* tokens only, no new colour. */
+ * section below" shape. Light theme --sn-* tokens only, no new colour.
+ *
+ * Premium pass (Decision Log #705): geometry, type, borders, focus, hover and motion only. Values come from
+ * styles/socialControls.css, which BanterRoomPage.tsx imports before this sheet. The post list uses the
+ * Community PostCard; nothing in this sheet restyles the card itself except the entrance modifier below. */
 
 .banter-room-page {
   max-width: 760px;
@@ -12,10 +16,31 @@
   gap: 24px;
 }
 
+/* Back link: navy 600 with the 2px green underline; the hit area is 44px without taller layout. */
 .banter-room-page__back {
-  font: 600 15px "Inter", sans-serif;
-  color: var(--sn-text-primary);
-  text-decoration: none;
+  position: relative;
+  align-self: flex-start;
+  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
+  color: var(--sn-brand-navy);
+  text-decoration-line: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.banter-room-page__back::after {
+  content: "";
+  position: absolute;
+  inset: -12px -8px;
+}
+
+.banter-room-page__back:hover {
+  text-decoration-thickness: 3px;
+}
+
+.banter-room-page__back:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .banter-room-page__identity {
@@ -28,13 +53,13 @@
   flex-shrink: 0;
   width: 72px;
   height: 72px;
-  border-radius: 16px;
+  border-radius: var(--sn-radius-xl);
   display: flex;
   align-items: center;
   justify-content: center;
   background: var(--sn-green-tint-12);
   color: var(--sn-brand-navy);
-  font: 600 26px "Inter", sans-serif;
+  font: 600 var(--sn-text-title-size) / 1 var(--sn-font-ui);
 }
 
 .banter-room-page__text {
@@ -44,24 +69,21 @@
   gap: 4px;
 }
 
-.banter-room-page__name {
-  font: 600 26px/1.25 "Inter", sans-serif;
-  color: var(--sn-text-primary);
-  margin: 0;
-}
-
-/* B-117 / Figma M1, M10: status dot before the title, "Inactive" pill,
- * read-only topic chips. Tokens only. */
+/* B-117 / Figma M1, M10: status dot before the title, "Inactive" pill, read-only topic chips. */
 .banter-room-page__name {
   display: flex;
   align-items: center;
   gap: 10px;
+  font: 600 var(--sn-text-title-size) / var(--sn-text-title-line) var(--sn-font-display);
+  letter-spacing: -0.01em;
+  color: var(--sn-text-primary);
+  margin: 0;
 }
 
 /* Room description: under the title, wrapping, secondary text (Figma pass Y). */
 .banter-room-page__description {
   margin: 0;
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / 1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -70,31 +92,36 @@
 .banter-room-page__inactive-pill {
   align-self: flex-start;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-icon-inactive);
-  color: var(--sn-text-secondary);
-  font: 500 12px/1.4 "Inter", sans-serif;
+  /* Primary, not secondary: secondary on this grey computes to 4.35:1, under the 4.5:1 text minimum. */
+  color: var(--sn-text-primary);
+  font: 500 var(--sn-text-caption-size) / 1.4 var(--sn-font-ui);
 }
 
+/* Topic chips: 32 tall, pill. The row gap is 12 so the 44px hit areas of the remove buttons do not overlap. */
 .banter-room-page__topics {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px 8px;
 }
 
 .banter-room-page__topic {
-  padding: 6px 10px;
-  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
-  font: 500 12px/1.2 "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) / 1.2 var(--sn-font-ui);
 }
 
 .banter-room-page__meta {
-  font: 400 14px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / 1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -114,7 +141,7 @@
 }
 
 .banter-room-page__section-title {
-  font: 600 18px/1.3 "Inter", sans-serif;
+  font: 600 var(--sn-text-lead-size) / var(--sn-text-lead-line) var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
@@ -130,22 +157,32 @@
 .banter-room-composer {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   padding: 16px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-xl);
 }
 
 .banter-room-composer__input {
   resize: vertical;
-  min-height: 64px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
-  padding: 10px 12px;
-  font: 400 15px/1.5 "Inter", sans-serif;
+  min-height: var(--social-control-height);
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+  padding: 12px 16px;
+  font: 400 var(--sn-text-nav-size) / 1.5 var(--sn-font-ui);
   color: var(--sn-text-primary);
   background: var(--sn-background-surface);
+  transition: border-color var(--social-fast) ease-out;
+}
+
+.banter-room-composer__input:hover {
+  border-color: var(--social-border-hover);
+}
+
+.banter-room-composer__input:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .banter-room-composer__row {
@@ -156,14 +193,38 @@
 }
 
 .banter-room-composer__submit {
-  height: 38px;
-  padding: 0 20px;
+  position: relative;
+  height: var(--social-control-compact);
+  padding: 0 24px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-md);
   background: var(--sn-brand-green);
   color: var(--sn-text-on-green);
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / 1 var(--sn-font-ui);
   cursor: pointer;
+  transition:
+    transform var(--social-fast) ease-out,
+    opacity var(--social-fast) ease-out;
+}
+
+/* 44px hit area on a 40px button. */
+.banter-room-composer__submit::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+
+.banter-room-composer__submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.banter-room-composer__submit:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.banter-room-composer__submit:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .banter-room-composer__submit:disabled {
@@ -171,10 +232,51 @@
   cursor: not-allowed;
 }
 
+/* Error under the field: 14px text with the bar the other Bants inline errors carry. */
 .banter-room-composer__error {
-  font: 400 13px/1.4 "Inter", sans-serif;
-  color: var(--sn-brand-navy);
   margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--sn-semantic-alert);
+  border-radius: 4px;
+  background: var(--sn-green-tint-12);
+  font: 500 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  color: var(--sn-brand-navy);
+}
+
+/* --- motion ------------------------------------------------------------------ */
+
+/* The first 6 posts of a room fade and rise 8px over 240ms, 40ms apart, when the feed first mounts. A post
+ * you publish mounts at the top (position 1) and enters the same way. Posts appended by "Load more" sit
+ * below position 6 on a full page and simply appear. Scoped to this page's own list wrapper. */
+.banter-room-page__feed > :nth-child(-n + 6) {
+  animation: banter-room-rise var(--social-enter) ease-out both;
+}
+
+.banter-room-page__feed > :nth-child(2) {
+  animation-delay: calc(1 * var(--social-stagger));
+}
+
+.banter-room-page__feed > :nth-child(3) {
+  animation-delay: calc(2 * var(--social-stagger));
+}
+
+.banter-room-page__feed > :nth-child(4) {
+  animation-delay: calc(3 * var(--social-stagger));
+}
+
+.banter-room-page__feed > :nth-child(5) {
+  animation-delay: calc(4 * var(--social-stagger));
+}
+
+.banter-room-page__feed > :nth-child(6) {
+  animation-delay: calc(5 * var(--social-stagger));
+}
+
+@keyframes banter-room-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 @media (max-width: 700px) {
@@ -183,11 +285,31 @@
   }
 
   .banter-room-page__name {
-    font-size: 21px;
+    font-size: var(--sn-text-title-sm-size);
+    line-height: var(--sn-text-title-sm-line);
   }
 
   .banter-room-composer__row {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .banter-room-composer__submit {
+    width: 100%;
+  }
+}
+
+/* Everything is drawn in its end state, with no animation, no transition and no hover movement. */
+@media (prefers-reduced-motion: reduce) {
+  .banter-room-page__feed > :nth-child(-n + 6),
+  .banter-room-composer__input,
+  .banter-room-composer__submit {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .banter-room-composer__submit:hover:not(:disabled),
+  .banter-room-composer__submit:active:not(:disabled) {
+    transform: none;
   }
 }
