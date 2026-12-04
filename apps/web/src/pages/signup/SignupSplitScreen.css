@@ -48,7 +48,7 @@
 }
 
 .signup-split--light .signup-split__right {
-  background-color: var(--signup-green-tint, rgba(123, 185, 41, 0.08));
+  background-color: var(--signup-green-tint, color-mix(in srgb, var(--sn-brand-green) 8%, transparent));
 }
 
 /* Specificity: the navy tone wins over the light variant's tint. */
@@ -108,12 +108,18 @@
 }
 
 /* Right-panel safeguarding copy (Age Gate / Guardian Details) */
+/* The rings are centred on the pane's bottom-right corner, so they bleed off the bottom and right edges
+ * only. Their size is capped (the largest ring's radius is 0.499 of the width) so that no ring line reaches
+ * the copy, which sits in the middle of the pane, at any pane width from 481px (961px viewport) to
+ * 1200px (1920px). Round D close-out, Decision Log #699: measured line by line in a real browser. */
 .signup-split__rings {
   position: absolute;
-  width: 155%;
+  width: min(70%, 480px);
   aspect-ratio: 1;
-  right: -25%;
-  bottom: -30%;
+  right: 0;
+  bottom: 0;
+  transform: translate(50%, 50%);
+  pointer-events: none;
 }
 
 .signup-split__right-copy {
@@ -125,7 +131,7 @@
 }
 
 .signup-split__right-copy h2 {
-  font: 600 30px/1.4 "Inter", sans-serif;
+  font: 600 30px/38px var(--sn-font-display);
   margin: 0 0 16px;
 }
 
@@ -190,7 +196,7 @@
 }
 
 .signup-info-panel {
-  background-color: var(--signup-green-tint, rgba(123, 185, 41, 0.2));
+  background-color: var(--signup-green-tint, color-mix(in srgb, var(--sn-brand-green) 20%, transparent));
   border-radius: 8px;
   padding: 18px 20px;
   display: flex;

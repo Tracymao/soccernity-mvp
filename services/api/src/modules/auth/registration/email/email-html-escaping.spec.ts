@@ -4,6 +4,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { emailSamples } from '../../../../scripts/email-preview-samples';
 import { renderPasswordResetHtml } from '../../password-reset/email/password-reset-email.service';
+import { renderEmailFallback, renderEmailList } from './email-layout';
 import { escapeHtml } from './escape-html';
 import { RegistrationEmailTemplate, renderEmailHtml } from './registration-email.service';
 
@@ -78,6 +79,25 @@ describe('email HTML escaping', () => {
     expectInert(html, benign);
     expect(hrefs(html)).toEqual([escapeHtml(HOSTILE_URL)]);
     expectInert(renderPasswordResetHtml(HOSTILE, HOSTILE, BASE), benign);
+  });
+
+  // The two layout helpers take raw values and escape them themselves.
+  it('renderEmailFallback and renderEmailList: hostile text stays text', () => {
+    const fallback = renderEmailFallback(HOSTILE, HOSTILE_URL);
+    expectInert(fallback, renderEmailFallback('x', `${BASE}/x`));
+    expect(decode(fallback)).toContain(`${HOSTILE}<br><span`);
+    expect(decode(fallback)).toContain(`${HOSTILE_URL}</span>`);
+    const list = renderEmailList([HOSTILE, HOSTILE]);
+    expectInert(list, renderEmailList(['x', 'x']));
+    expect(decode(list).split(`>${HOSTILE}</li>`)).toHaveLength(3);
+  });
+
+  it('every call of the fallback helper in the HTML builder passes a plain value (the helper escapes)', () => {
+    const source = readFileSync(join(__dirname, 'registration-email.service.ts'), 'utf8');
+    const calls = source.match(/renderEmailFallback\([^)]*\)/g) ?? [];
+    expect(calls.length).toBe(13);
+    for (const call of calls) expect(call).toMatch(/^renderEmailFallback\('[^'$`]*', data\.link\)$/);
+    expect(source).not.toMatch(/renderEmailList\([^)]*escapeHtml/);
   });
 
   it('keeps the visible wording for a normal name and link', () => {

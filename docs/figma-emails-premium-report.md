@@ -1,8 +1,8 @@
 # Figma: emails premium layout (centred body)
 
-Decision Log #700, register Section 277. Branch: the harness branch `claude/festive-ptolemy-ehg5nb` (the brief named `figma/emails-premium`). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Figma and docs only: no application code, schema, route, copy source, legal text or brand colour was changed. PR opened, not merged.
+Decision Log #702, register Section 279. Branch: the harness branch `claude/festive-ptolemy-ehg5nb` (the brief named `figma/emails-premium`). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Figma and docs only: no application code, schema, route, copy source, legal text or brand colour was changed. PR opened, not merged.
 
-This is the Figma half. The code half is the Dev branch `sprint-6/emails-premium` (Decision Log #699, register Section 276, `docs/emails-premium-report.md`). Its PR may not have merged when you read this; if it merged second or first, whichever is second renumbers (see section 8).
+This is the Figma half. The code half is the Dev branch `sprint-6/emails-premium` (Decision Log #700, register Section 277, `docs/emails-premium-report.md`), now merged to `main`; this entry was renumbered from #700 / Section 277 to #702 / Section 279 after it and the Round D close-out (#701 / Section 278) landed (see section 8).
 
 ## 0. What was matched to what (read this first)
 
@@ -210,7 +210,7 @@ Not drawn: the missing Contact Us link combined with each of the other suspensio
 |---|---|---|
 | djb2-xor hash of the first 2027 ids (without `7230:71662`) | 1857274486 | 1857274486 |
 | Queue content `5794:8710` | 1100 x 620 | 1100 x 620 |
-| Top-level count | 2868 | 2936 after the first pass (34 frames + 34 labels, nothing else added or removed; the archived `5439:7053` was renamed and hidden, not removed). At the start of follow-up 2 the page held 2948 (I did not find what added the 12 nodes since my last recorded 2936; the hash of the first 2027 ids was unchanged, so none are among them). Follow-up 2 added 44 frames + 44 labels (38, then 6 more): **3036** |
+| Top-level count | 2868 | 2936 after the first pass (34 frames + 34 labels, nothing else added or removed; the archived `5439:7053` was renamed and hidden, not removed). At the start of follow-up 2 the page held 2948 (the 12 nodes above my last recorded 2936 are the 12 Change Guardian Email frames drawn by the Round D close-out, register Section 278; the hash of the first 2027 ids was unchanged, so none are among them). Follow-up 2 added 44 frames + 44 labels (38, then 6 more): **3036** |
 | Text under 12px, text outside its frame, overlapping text (scripted over the 50 touched or new frames, visible layers) | n/a | 0, 0, 0 (and 0, 0, 0 over the 44 follow-up 2 frames, with no hidden text in them) |
 | Overlap between new frames and labels | n/a | 0 (also 0 for the 44 follow-up 2 frames and labels against every top-level node) |
 
@@ -233,9 +233,9 @@ Notes on the check: a first scripted pass found 6.27px text in all 50 headers. I
 - **Mobile.** No two-button email exists in the code. The "longest email" is `username-revoked` (by rendered height); I drew the next longest button email as well.
 - **Fonts.** Inter stands in for the system font stack, as the brief says. The wordmark uses Montserrat Bold. Real line breaks in a mail client will differ by a word here and there.
 - **Logo.** The header uses the existing vector, not the PNG the email serves.
-- **The Build Plan docx** (Section 9) was not edited; its Decision Log has no #700 row. The Decision Log entry is recorded in `docs/build-register.md` Section 277 and `docs/project-status-log.md`, the same way #698 was.
+- **The Build Plan docx** (Section 9) was not edited; its Decision Log has no #702 row. The Decision Log entry is recorded in `docs/build-register.md` Section 279 and `docs/project-status-log.md`, the same way #698 was.
 - **Screenshot tooling:** the figma.com image URLs are blocked by the sandbox proxy, so I read the screenshots as inline base64 instead. No effect on the result.
 
 ## 8. Decision Log and register numbers
 
-Decision Log #700, build register Section 277. The Dev branch `sprint-6/emails-premium` took #699 and Section 276. If that branch has not merged, the two PRs both append to the end of `docs/build-register.md` and `docs/project-status-log.md` and will conflict on the last lines; keep both entries. If the numbers are claimed by anything else first, renumber this one. No earlier Decision Log entry is resolved or superseded, so no forward pointer is added.
+Decision Log #702, build register Section 279. First written as #700 / Section 277; `sprint-6/emails-premium` (the Dev half) merged to `main` as #700 / Section 277 and the Round D close-out took #701 / Section 278, so this entry was renumbered (merge of `main` into this branch, both sets of entries kept). No earlier Decision Log entry is resolved or superseded, so no forward pointer is added.
