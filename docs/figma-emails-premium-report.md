@@ -1,0 +1,172 @@
+# Figma: emails premium layout (centred body)
+
+Decision Log #700, register Section 277. Branch: the harness branch `claude/festive-ptolemy-ehg5nb` (the brief named `figma/emails-premium`). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Figma and docs only: no application code, schema, route, copy source, legal text or brand colour was changed. PR opened, not merged.
+
+This is the Figma half. The code half is the Dev branch `sprint-6/emails-premium` (Decision Log #699, register Section 276, `docs/emails-premium-report.md`). Its PR may not have merged when you read this; if it merged second or first, whichever is second renumbers (see section 8).
+
+## 0. What was matched to what (read this first)
+
+- **The approved sample was not available.** `email-sample.zip` is not in the repository or the sandbox, so I never saw the sample HTML. Every look value came from the brief, then was re-checked against the Dev branch (below). Where the brief and the sample disagree, the sample wins, and I could not tell. Someone needs to put the sample next to the frames.
+- **Dev screenshots were not on `main` when I started or finished** (`main` is still `8f189f9`). The Dev work exists on the branch `origin/sprint-6/emails-premium` (commit `e61e5c1`, screenshots in `docs/screens/emails-premium/`). I built from the brief and the code first, then at the end read `email-layout.ts` from that branch and found my first build differed in six places. I fixed all fifty frames to the Dev values (section 3). So: built from the brief, re-checked against the Dev branch at the end, not against `main`.
+- **Screenshots I actually opened** (Dev, from the branch) and the Figma frame I compared each with:
+
+| Dev screenshot | Figma frame | Result |
+|---|---|---|
+| `welcome-desktop.png` | Welcome `7008:56942` | Same positions, sizes and spacing to within 1 to 2px. Differences: the Dev sample says "Hi Ada,", the frame keeps "Hi [First name],"; the Dev logo is a PNG, the Figma logo is the existing vector. |
+| `verify-email-desktop.png` | `Email — verify-email` `7710:147831` | Same. Card ends 1px lower in Figma. Different sample URL (host and token). |
+| `username-revoked-mobile.png` | `Email — username-revoked — Mobile` `7711:147211` | Same line breaks after I set the bullet column to 10 + 10px. Sample name and date differ ("Ada", "3 December 2026" in Dev; "Ade", "3 January 2027" here). |
+| `guardian-consent-desktop.png` | Guardian consent `5108:6628` | Same structure and wrapping. My sample URL is longer than the Dev one, so it wraps at the `?`. Sample name differs ("Sam Obi" in Dev, "Ade" here). My frame also carries the copy-tag annotation below the card; Dev does not. |
+
+I did **not** open the other 82 of the 86 Dev screenshots. Every other frame was checked against the code text and against the layout values, not against its screenshot.
+
+## 1. Frames restyled in place (ids kept), 17
+
+Each old layer set is hidden inside a frame named `ARCHIVED — pre-premium layers (2026-12-04)`, moved to `y = old height + 400` inside its own frame, `visible = false`. Nothing was deleted. The new content is one `Card` (auto-layout) plus, where needed, a `Footer` text or an `Annotation — copy tag (not part of the email)` text below it. The label frames above them and the "Verify email title head" frame `5435:8132` were not touched.
+
+| Frame id | Template | Archive layer id (layers moved) | Height now |
+|---|---|---|---|
+| `7008:56942` | welcome | `7710:147445` (7) | 639 |
+| `7008:56965` | staff-account-created (editor) | `7710:147468` (5) | 815 |
+| `7008:56988` | staff-account-created (moderator) | `7710:147493` (5) | 879 |
+| `7008:57011` | staff-account-created (super admin) | `7710:147518` (5) | 853 |
+| `7008:57034` | password-changed | `7710:147543` (3) | 575 |
+| `7008:57056` | password-reset-completed | `7710:147562` (5) | 895 |
+| `7008:57079` | account-deletion-requested | `7710:147588` (3) | 823 |
+| `7008:57101` | email-change-verify | `7710:147611` (5) | 607 |
+| `7008:57124` | email-change-notice | `7710:147633` (3) | 457 |
+| `7046:63413` | account-suspended (generic reason) | `7710:147650` (3) | 561 |
+| `7046:63427` | account-suspended (named category) | `7710:147670` (3) | 561 |
+| `7046:63441` | account-reinstated | `7710:147690` (3) | 443 |
+| `5108:6628` | guardian-consent | `7710:147708` (10) | 757 |
+| `5501:8584` | guardian-approved-minor | `7710:147733` (8) | 699 (see section 6) |
+| `5501:8607` | guardian-consent-declined | `7710:147758` (8) | 719 |
+| `7502:102880` | guardian-feature-request | `7710:147779` (5) | 744 |
+| `5372:7272` | password reset link (`renderPasswordResetHtml`) | `7710:147803` (8) | 429 |
+
+The old logo vector of the Welcome frame (`7008:56951`, now inside its archive) is the source I cloned for every new header.
+
+## 2. Copy compared with the code, differences fixed
+
+I read every text in all 17 frames and compared it with the template output in `registration-email.service.ts` and `password-reset-email.service.ts`. Code wins. Placeholder convention: the 17 restyled frames keep the placeholders they already had (`[First name]`, `[email address]`, `[link]`); the 33 new frames use sample data.
+
+**Identical to the code, nothing to fix (12 frames):** welcome; staff editor, moderator, super admin; password changed; password reset completed; account deletion requested; email change verify; email change notice; suspension generic and named category; reinstatement. Observation, not changed: the code builds "A ${roleLabel} account", so the editor email reads "A editor account has been created for you" in both code and Figma.
+
+**Frames whose text was wrong against the code, now rewritten (5):**
+
+1. `5108:6628` guardian-consent
+   - Title "Approve Ade's Soccernity account" became "Consent requested for Ade's Soccernity account".
+   - "Dear [Guardian first name], Ade Bello (age 14) has asked to join Soccernity and has given your name and email address as their parent or guardian. ..." (4 paragraphs) became "**Ade** has registered for a Soccernity account and listed you as their guardian." and "To review and respond to the request (no account needed):".
+   - Button "Review and give consent" became "Review the request".
+   - "Or paste this into your browser: soccernity.com/guardian-consent/confirm?token=..." became "If the button does not work, copy this link into your browser:" plus the URL.
+   - "This link expires in 3 days." and "If it expires, Ade can send you a new request from their account ..." removed (not in the code).
+   - "If you give consent and later change your mind, you can withdraw it from the guardian withdrawal page." became "If you approve and later change your mind, you can withdraw your consent at any time." (link on "withdraw your consent"), then "If you did not expect this email, you can safely ignore it."
+   - Removed, not in the code: "Having trouble viewing this email? Open it in your browser." and the footer "You received this because ... Manage email preferences · Unsubscribe · Privacy Policy".
+2. `5501:8584` guardian-approved-minor
+   - Title "Your account is approved" became "Your guardian approved your Soccernity account". "Hi [First name]," became "Hi Ade," (the code greets with the minor's display name).
+   - "Good news — your parent or guardian approved your Soccernity account. Continue registration to finish setting up your profile." became "Your guardian has approved your Soccernity account." and "There are still a few steps to finish setting up."
+   - "Some protections stay on because you're under 18. You can see exactly what's on and off any time in Settings." removed (not in the code).
+   - Button "Continue registration" became "Log in to continue registration". Fallback box and "If you did not create a Soccernity account, you can ignore this email." added.
+   - Removed, not in the code: "Trouble viewing this email? View it in your browser." and "This is an automated message about your Soccernity account."
+3. `5501:8607` guardian-consent-declined
+   - Title "Your account wasn't approved" became "Your Soccernity account has been closed". This is the final-decline email (the code sends nothing for declines 1 and 2, Decision Log #389 / #395 B2), so the old "this time ... send a new approval request" wording matched no email.
+   - Body rewritten to the five code paragraphs, including the reinstate paragraph and "They will need the email address of your account." (the `reinstatable` variant). The button "Open my account" is removed (the code has no button). "Trouble viewing ..." and "automated message ..." lines removed.
+4. `7502:102880` guardian-feature-request
+   - This was an "email block". It is now the whole email: "Hi," added; "Ade would like this video to be eligible for the "Talents" section ..." became "Ade would like one of their videos to be eligible for the Talents section ..." (code has no quotes); "... and Ade's username." became "... and their username."; fallback box and the sentence "You can use the same link later to withdraw your approval." added.
+5. `5372:7272` password reset link
+   - Title "Reset your password" became "Reset your Soccernity password". The body ("Hi [First name], We received a request to reset the password for your Soccernity account. Choose a new password using the button below. This link expires in 60 minutes. ... Thanks, The Soccernity Team") became the three code lines: "We received a request to reset your Soccernity password.", the button, "If you did not request this, you can safely ignore this email." The "60 minutes" claim is not in the code and is gone. "Trouble viewing ..." and "automated security message ..." removed.
+
+Link styling (navy 600, underline) was applied to "Contact Us page" in the two suspension frames and "withdraw your consent" in the consent frame. That is the look, not a wording change.
+
+## 3. The look as built (and what I corrected against the Dev code)
+
+Frame 680 wide (390 mobile), page background `#F4F9EE`. Card 600 wide (366 on mobile, 12 margin), white, 1px `#E9EAF0` border, radius 16 (12 mobile), 4px green bar. Header: logo mark 28 x 29 plus "Soccernity" (Montserrat Bold 18, navy), 36 above and 24 below. Title Inter Bold 30/38 (24/32 mobile), letter spacing -0.3, 20 below. Body Inter 16/26 centred `#575C87`, paragraphs 20 apart, 48 side padding (24 mobile), 44 below the last block. Button 280 x 52 (full width on mobile), navy, radius 8, white Inter Bold 16, 28 above and below. Fallback box `#EFF7E5`, radius 8, padding 14 x 18, Inter 13/20, lead-in on one line, URL on the next in navy 600. List box tint, radius 12, padding 20 x 24, items Inter 15/24 left-aligned, text indented 20, 10 apart. Footer (welcome only): below the card, centred, 13/20, 20 below the card. No dashed divider, no bottom logo. Frame margin: 32 above the card, 40 below (12 on mobile).
+
+My first build used 40px side padding, the URL inline after the lead-in, no title letter spacing, 40 above the card, 24 above the footer, a 358px mobile card with 16 margin, and 40 below the last block. After reading the Dev `email-layout.ts` I changed all 50 frames to the values above. The blend percentages (green 8% and 12%, navy 10% and 78%, on white) are from the Dev header comment.
+
+Colour handling: navy and green are bound to the existing variables `brand/navy` (`VariableID:5096:4`) and `brand/green` (`VariableID:5096:3`). The four blends are local paint styles named for what they are: `Email/page background (green-tint blend)` `#F4F9EE`, `Email/card border (navy-tint blend)` `#E9EAF0`, `Email/tint box (green-tint blend)` `#EFF7E5`, `Email/body text (navy-tint blend)` `#575C87`. The styles are applied to the frame background, card border and tint boxes. The body text uses the same hex as a plain fill, not the style. No new hue.
+
+Fallback box rule: a box is drawn only where the code calls the fallback with "If the button/link does not work, copy ... into your browser:". That is 13 frames, the same 13 the Dev report names. Paragraphs like "They can ask for a link here: URL" stay plain paragraphs with the URL in navy 600.
+
+## 4. New frames: 28 desktop (680) and 5 mobile (390)
+
+Placed in a free band to the right of the existing email band: x 7800 to 13280, rows at y 268100, 269069, 270124 and 271077 (pitch 800 across); mobile row at y 272262 (pitch 500). Every frame is named `Email — <template>`; mobile ones end `— Mobile`. Above each is a text label (a clone of the existing label text style, named `Label — Email — <template>`). Text follows `renderHtmlBody` in `registration-email.service.ts`, resolved with sample data (Ade, guardian Funke, guardian email `funke.bello@example.com`, team Marshes Rovers in London, organiser Sam Okafor, host `https://soccernity.com`, dates 4 / 5 December 2026, review deadline 3 January 2027).
+
+The brief said eight two-factor-recovery templates; the code has **seven** (`link`, `guardian-link`, `minor-notice`, `waiting`, `completed`, `approved`, `declined`). The count of new frames is still 28: 41 templates plus the password reset is 42; 14 are covered by the restyled frames; 28 are new.
+
+| Frame id | Label id | Template | Height |
+|---|---|---|---|
+| `7710:147831` | `7710:147853` | verify-email | 517 |
+| `7710:147854` | `7710:147878` | guardian-consent-withdrawal-request | 699 |
+| `7710:147879` | `7710:147902` | guardian-reinstatement-link | 705 |
+| `7710:147903` | `7710:147922` | guardian-reinstatement-confirmed | 549 |
+| `7710:147923` | `7710:147944` | account-reinstated-by-guardian | 565 |
+| `7710:147945` | `7710:147966` | guardian-consent-withdrawn (reinstate variant) | 705 |
+| `7710:147967` | `7710:147986` | guardian-consent-reminder | 549 |
+| `7710:147987` | `7710:148006` | guardian-consent-decline-lapse-reminder | 601 |
+| `7710:148007` | `7710:148028` | guardian-consent-expired (reinstate variant) | 693 |
+| `7710:148029` | `7710:148050` | guardian-minor-turned-18 | 719 |
+| `7710:148051` | `7710:148069` | guardian-email-replaced | 503 |
+| `7710:148070` | `7710:148088` | guardian-security-notice (two-factor on) | 503 |
+| `7710:148089` | `7710:148107` | guardian-safety-notice (warning recorded) | 477 |
+| `7710:148108` | `7710:148132` | guardian-roster-request | 829 |
+| `7710:148133` | `7710:148154` | two-factor-recovery-link | 689 |
+| `7710:148155` | `7710:148176` | two-factor-recovery-guardian-link | 663 |
+| `7710:148177` | `7710:148196` | two-factor-recovery-minor-notice | 549 |
+| `7710:148197` | `7710:148218` | two-factor-recovery-waiting | 637 |
+| `7710:148219` | `7710:148237` | two-factor-recovery-completed | 529 |
+| `7710:148238` | `7710:148256` | two-factor-recovery-approved | 529 |
+| `7710:148257` | `7710:148275` | two-factor-recovery-declined | 451 |
+| `7710:148276` | `7710:148294` | public-report-acknowledgement | 439 |
+| `7710:148295` | `7710:148315` | report-actioned (content removed) | 569 |
+| `7710:148316` | `7710:148335` | appeal-decision (overturned branch) | 485 |
+| `7710:148336` | `7710:148366` | username-revoked | 921 |
+| `7710:148367` | `7710:148388` | login-lockout-notice | 649 |
+| `7710:148389` | `7710:148407` | contact-enquiry-notification | 425 |
+| `7710:148408` | `7710:148425` | email-change-unavailable | 457 |
+
+Mobile frames (390), chosen by structure:
+
+| Frame id | Label id | Template | Structure shown | Height |
+|---|---|---|---|---|
+| `7711:147188` | `7711:147210` | verify-email | button + fallback box | 561 |
+| `7711:147211` | `7711:147241` | username-revoked | list box (also the longest email by height, 921 desktop) | 1113 |
+| `7711:147242` | `7711:147265` | welcome | footer | 657 |
+| `7711:147266` | `7711:147285` | account-suspended | no button, inline link | 541 |
+| `7711:147286` | `7711:147311` | staff-account-created (moderator) | longest button email (879 desktop; the longest overall, username-revoked, is already in the list) | 923 |
+
+**No existing email message frame has a mobile version.** I searched all 711 top-level frames 390 wide for the email wording; none match. So the "six reference emails that have one today" is zero; nothing was skipped, there was nothing to mirror. No template has two buttons, so I drew the no-button case.
+
+## 5. Standing check
+
+| Item | Before | After |
+|---|---|---|
+| djb2-xor hash of the first 2027 ids (without `7230:71662`) | 1857274486 | 1857274486 |
+| Queue content `5794:8710` | 1100 x 620 | 1100 x 620 |
+| Top-level count | 2868 | 2934 (33 frames + 33 labels, nothing else added or removed) |
+| Text under 12px, text outside its frame, overlapping text (scripted over the 50 touched or new frames, visible layers) | n/a | 0, 0, 0 |
+| Overlap between new frames and labels | n/a | 0 |
+
+Notes on the check: a first scripted pass found 6.27px text in all 50 headers. It is a hidden group (`Layer_3`, `visible = false`) inside the original logo artwork that my clones inherited; it never renders. I removed that group from my 50 clones only. The original logo (`7008:56951`) is untouched. The restyled frames still touch two nodes that already overlapped their old versions: the oversized text `1870:2744` and the archived admin frame `7045:63053`; I did not move either.
+
+## 6. Things I touched beyond the lists, or adjusted
+
+- `5501:8584`: after the Dev-value pass it was 711 tall, which put its bottom 12px under the note `6628:22217` (top at y -30012). I set the frame to 699 (a 28px bottom margin instead of 40). The note was not moved.
+- The `[COPY PENDING LEGAL REVIEW]` chip: it was part of the body text on five frames (`7046:63413`, `7046:63427`, `7046:63441`, `5108:6628`, `5501:8584`). I moved it out of the email card to a 12px annotation line below it, named `Annotation — copy tag (not part of the email)`, text unchanged. I added no tag anywhere else. See section 7 for why this is probably stale.
+
+## 7. Not matched or not checked
+
+- **The approved sample** was never seen (section 0). All look values are the brief's, confirmed only against the Dev code, not the sample.
+- **Only 4 of 86 Dev screenshots were opened** (section 0). The other 46 Figma frames (27 new desktop, 15 restyled, 4 mobile) were not compared against their screenshot. Dev shows "Hi Ada," and `app.soccernity.com`; I used "Ade" and `soccernity.com`.
+- **Placeholder convention is mixed.** The 17 restyled frames keep `[First name]` / `[link]` placeholders; the 33 new ones use sample data. I did not unify them.
+- **Copy tags are probably stale.** The code comments (`registration-email.service.ts` lines 566 and 579) say the suspension and reinstatement sentences "were once tagged. Cleared by the founder's review of 2026-11-22 (R108)", and no rendered string carries the tag (`registration-email.service.spec.ts` asserts it is absent from several bodies). I kept the five existing tags as the brief said ("leave every tag where the code carries it") and left the decision to remove them with the founder. Per the brief, none was added.
+- **Duplicate verify-email.** An older frame `5439:7053` ("Success email - verify email") is outside the lists and was not touched. The brief's list says verify-email is likely missing, so I drew `7710:147831`. The file now has two verify-email frames; one should be archived by a human decision.
+- **appeal-decision** has two bodies (overturned and upheld). One frame per template, so only the overturned body is drawn. The upheld body ("The original decision on this report has been upheld, so no change has been made.") has no frame. The other branch cases (`report-actioned` with the other three outcomes, the 12 safety and security notice kinds, suspension reasons beyond the one named example) are also not drawn.
+- **Mobile.** No two-button email exists in the code. The "longest email" is `username-revoked` (by rendered height); I drew the next longest button email as well.
+- **Fonts.** Inter stands in for the system font stack, as the brief says. The wordmark uses Montserrat Bold. Real line breaks in a mail client will differ by a word here and there.
+- **Logo.** The header uses the existing vector, not the PNG the email serves.
+- **The Build Plan docx** (Section 9) was not edited; its Decision Log has no #700 row. The Decision Log entry is recorded in `docs/build-register.md` Section 277 and `docs/project-status-log.md`, the same way #698 was.
+- **Screenshot tooling:** the figma.com image URLs are blocked by the sandbox proxy, so I read the screenshots as inline base64 instead. No effect on the result.
+
+## 8. Decision Log and register numbers
+
+Decision Log #700, build register Section 277. The Dev branch `sprint-6/emails-premium` took #699 and Section 276. If that branch has not merged, the two PRs both append to the end of `docs/build-register.md` and `docs/project-status-log.md` and will conflict on the last lines; keep both entries. If the numbers are claimed by anything else first, renumber this one. No earlier Decision Log entry is resolved or superseded, so no forward pointer is added.
