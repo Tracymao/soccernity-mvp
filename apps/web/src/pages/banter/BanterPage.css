@@ -3,7 +3,7 @@
  * matching CommunityPage.css's own left/center/right shape. Light theme
  * --sn-* tokens only.
  *
- * Premium pass (Decision Log #705): geometry, type, borders, focus, hover and motion only. Fills, button
+ * Premium pass (Decision Log #706): geometry, type, borders, focus, hover and motion only. Fills, button
  * colours and text colours are the ones the page already had. Control sizes come from
  * styles/socialControls.css, which the component imports BEFORE this sheet (never @import it here). */
 

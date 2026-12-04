@@ -4,7 +4,7 @@
  * divider, one section) since it's the same "header + one real content
  * section below" shape. Light theme --sn-* tokens only, no new colour.
  *
- * Premium pass (Decision Log #705): geometry, type, borders, focus, hover and motion only. Values come from
+ * Premium pass (Decision Log #706): geometry, type, borders, focus, hover and motion only. Values come from
  * styles/socialControls.css, which BanterRoomPage.tsx imports before this sheet. The post list uses the
  * Community PostCard; nothing in this sheet restyles the card itself except the entrance modifier below. */
 

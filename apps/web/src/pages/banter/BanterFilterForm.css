@@ -1,7 +1,7 @@
 /* Bants filter form (Decision Log #358). Light theme --sn-* tokens only,
  * matching BanterPage.css. Used by the desktop modal and the mobile panel.
  *
- * Premium pass (Decision Log #705): 48 controls, 32 chips, 48 buttons (stacked 52 on a phone, as the auth
+ * Premium pass (Decision Log #706): 48 controls, 32 chips, 48 buttons (stacked 52 on a phone, as the auth
  * pages do), dialog radius 16 with elevation 2. Values come from styles/socialControls.css, imported by
  * the page components ahead of this sheet. */
 

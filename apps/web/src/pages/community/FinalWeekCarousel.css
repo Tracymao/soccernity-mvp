@@ -1,15 +1,19 @@
 /* The Community-feed "Final week" carousel. Figma: component sets 6697:26234 / 6697:27448 and the
  * hover / single-page / last-page frames of pass O (6836:29561, 6836:29600, 6836:29637). Colours are
- * the app-wide --sn-* tokens; nothing here is hardcoded. */
+ * the app-wide --sn-* tokens; nothing here is hardcoded.
+ *
+ * Premium pass (Decision Log #703): 16px panel, 40px arrows and 44px dots with a 44px hit area, a navy
+ * focus ring on the arrows, dots and tiles, hover and press on the tiles. Nothing auto-advances. Control
+ * variables come from src/styles/socialControls.css, imported by FinalWeekCarousel.tsx ahead of this sheet. */
 
 .fwc {
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 16px;
-  padding: 18px 20px;
+  border-radius: var(--sn-radius-xl);
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .fwc__head {
@@ -20,50 +24,69 @@
 
 .fwc__title {
   margin: 0;
-  font: 600 20px "Inter", sans-serif;
+  font: 600 var(--sn-text-title-sm-size) / var(--sn-text-title-sm-line) var(--sn-font-display);
   color: var(--sn-text-primary);
 }
 
 .fwc__arrows {
   display: flex;
-  gap: 8px;
+  gap: 12px;
 }
 
+/* 40px visible, 44px hit area. */
 .fwc__arrow {
-  width: 24px;
-  height: 24px;
+  position: relative;
+  width: 40px;
+  height: 40px;
   border: 0;
   border-radius: 50%;
   background: var(--sn-green-tint-12);
   color: var(--sn-brand-navy);
-  font: 700 16px/1 "Inter", sans-serif;
+  font: 700 var(--sn-text-title-sm-size) / 1 var(--sn-font-ui);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
+  transition:
+    box-shadow var(--social-fast) var(--sn-ease-standard),
+    transform var(--social-fast) var(--sn-ease-standard);
+}
+
+.fwc__arrow::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+
+.fwc__arrow:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--social-border);
+}
+
+.fwc__arrow:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .fwc__arrow:disabled {
   opacity: 0.4;
-  cursor: default;
+  cursor: not-allowed;
 }
 
 .fwc__lead {
   margin: 0;
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .fwc__note {
   margin: 0;
-  font: 400 13px/1.4 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .fwc__tiles {
   list-style: none;
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -76,7 +99,8 @@
   gap: 8px;
   text-decoration: none;
   color: var(--sn-text-primary);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
+  transition: transform var(--social-fast) var(--sn-ease-standard);
 }
 
 .fwc__thumb {
@@ -87,8 +111,11 @@
   aspect-ratio: 16 / 10;
   background: var(--sn-green-tint-12);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   overflow: hidden;
+  transition:
+    border-color var(--social-fast) var(--sn-ease-standard),
+    box-shadow var(--social-fast) var(--sn-ease-standard);
 }
 
 .fwc__video {
@@ -100,8 +127,7 @@
   pointer-events: none;
 }
 
-/* The play disc is always drawn on the tile; hover, keyboard focus and press add the 2px navy
- * outline and the underlined name (frames 6836:29561 / 6838:29460). */
+/* The play disc is always drawn on the tile. */
 .fwc__play {
   position: relative;
   width: 36px;
@@ -120,12 +146,16 @@
   border-bottom: 7px solid transparent;
 }
 
-.fwc__tile-link:hover .fwc__thumb,
-.fwc__tile-link:focus-visible .fwc__thumb,
-.fwc__tile-link:active .fwc__thumb {
-  border-color: var(--sn-brand-navy);
-  outline: 2px solid var(--sn-brand-navy);
-  outline-offset: -1px;
+/* Hover lifts the thumbnail border to the hover mix and adds the card shadow; keyboard focus is the
+ * navy ring around the whole tile; press moves it down 1px. The underlined name stays as the
+ * non-colour cue (frames 6836:29561 / 6838:29460). */
+.fwc__tile-link:hover .fwc__thumb {
+  border-color: var(--social-border-hover);
+  box-shadow: var(--sn-elevation-1);
+}
+
+.fwc__tile-link:active {
+  transform: translateY(1px);
 }
 
 .fwc__tile-link:hover .fwc__name,
@@ -133,12 +163,8 @@
   text-decoration: underline;
 }
 
-.fwc__tile-link:focus-visible {
-  outline: none;
-}
-
 .fwc__name {
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -150,27 +176,61 @@
 }
 
 .fwc__count {
-  font: 400 13px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .fwc__dots {
   display: flex;
-  gap: 6px;
 }
 
+/* The indicator stays an 8px dot (::after); the button around it is the 44px target. */
 .fwc__dot {
-  width: 8px;
-  height: 8px;
+  position: relative;
+  width: var(--social-hit);
+  height: var(--social-hit);
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--sn-icon-inactive);
+  background: none;
   cursor: pointer;
 }
 
-.fwc__dot--active {
+/* Not the current page: a hollow ring in the control border (3:1). The current page: a solid navy dot. The
+ * fill differs, so the state is not colour alone (it is also aria-current). */
+.fwc__dot::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border: 1.5px solid var(--social-border);
+  border-radius: 50%;
+  background: transparent;
+  transition:
+    background-color var(--social-fast) var(--sn-ease-standard),
+    border-color var(--social-fast) var(--sn-ease-standard);
+}
+
+.fwc__dot:hover::after {
+  border-color: var(--social-border-hover);
+  background: var(--sn-green-tint-12);
+}
+
+.fwc__dot--active::after,
+.fwc__dot--active:hover::after {
+  border-color: var(--sn-brand-navy);
   background: var(--sn-brand-navy);
+}
+
+.fwc__arrow:focus-visible,
+.fwc__dot:focus-visible,
+.fwc__tile-link:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 /* Mobile (Figma 6697:27448): the three tiles stack, thumbnail left, name right. */
@@ -181,10 +241,23 @@
   .fwc__tile-link {
     flex-direction: row;
     align-items: center;
-    gap: 14px;
+    gap: 16px;
   }
   .fwc__thumb {
     width: 112px;
     flex-shrink: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fwc__arrow,
+  .fwc__tile-link,
+  .fwc__thumb,
+  .fwc__dot::after {
+    transition: none;
+  }
+  .fwc__arrow:active:not(:disabled),
+  .fwc__tile-link:active {
+    transform: none;
   }
 }

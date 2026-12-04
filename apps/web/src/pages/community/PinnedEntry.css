@@ -1,4 +1,6 @@
-/* The pinned contest entry on a profile. Figma 6707:26727 / 6707:26938 / 6709:26922 / 6709:27056. */
+/* The pinned contest entry on a profile. Figma 6707:26727 / 6707:26938 / 6709:26922 / 6709:27056.
+ * The entry itself is the ordinary post card (CommunityPage.css), so it takes the card's radius, padding
+ * and controls from that sheet. Only the "Pinned" label lives here. */
 .pinned-entry {
   display: flex;
   flex-direction: column;
@@ -8,7 +10,7 @@
 
 .pinned-entry__label {
   margin: 0;
-  font: 600 12px "Inter", sans-serif;
+  font: 600 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   letter-spacing: 0.04em;
   text-transform: uppercase;

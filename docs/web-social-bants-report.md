@@ -1,6 +1,6 @@
 # Bants premium pass (Dev half), report
 
-Decision Log #705, build-register Section 282. Branch `claude/ecstatic-babbage-t71s96` (the brief named `sprint-6/web-social-bants`; the session harness requires this branch, so the work is here). Web CSS only. Date 2026-12-04.
+Decision Log #706, build-register Section 283. Branch `claude/ecstatic-babbage-t71s96` (the brief named `sprint-6/web-social-bants`; the session harness requires this branch, so the work is here). Web CSS only. Date 2026-12-04.
 
 **Scope.** The rooms page `/banter`, the filter dialog (desktop) and panel (phone), Create topic, Add topics, the room page `/banter/:roomId` with its creator controls (kebab menu, deactivate and reactivate, topic editor), the composer and the emoji picker. Geometry, type, borders, focus, hover and motion only.
 
@@ -10,7 +10,7 @@ Decision Log #705, build-register Section 282. Branch `claude/ecstatic-babbage-t
 
 | File | Change |
 |---|---|
-| `apps/web/src/styles/socialControls.css` (new) | The shared control variables, exactly as the brief gave them: `--social-control-height` 48, `--social-control-compact` 40, `--social-hit` 44, `--social-border` (navy 60% on white), `--social-border-hover` (navy 80% on white), `--social-fast` 150ms, `--social-enter` 240ms, `--social-stagger` 40ms; the three durations are 0 under `prefers-reduced-motion`. `main` did not have this file, so it was created here. Imported from TSX ahead of each page sheet, never `@import`ed. |
+| `apps/web/src/styles/socialControls.css` (new) | The shared control variables, exactly as the brief gave them: `--social-control-height` 48, `--social-control-compact` 40, `--social-hit` 44, `--social-border` (navy 60% on white), `--social-border-hover` (navy 80% on white), `--social-fast` 150ms, `--social-enter` 240ms, `--social-stagger` 40ms; the three durations are 0 under `prefers-reduced-motion`. `main` did not have this file when I started, so I created it here. Pair 1 has since added a byte-identical copy to `main`, so the merge had no conflict on it. Imported from TSX ahead of each page sheet, never `@import`ed. |
 | `pages/banter/BanterPage.css`, `BanterFilterForm.css`, `CreateTopicDialog.css`, `BanterRoomControls.css`, `BanterRoomPage.css`, `EmojiPicker.css` | Rewritten to tokens only. |
 | `pages/BanterPage.tsx` | One class, once: `banter-room-list--enter` on the room list for the first successful load only (module flag `roomListEntrancePlayed`, state `animateList`, ref `firstLoadDoneRef`). No other logic. |
 | `pages/BanterRoomPage.tsx`, `banter/BanterFilterForm.tsx`, `BanterModal.tsx`, `CreateTopicDialog.tsx`, `EmojiPicker.tsx` | One import line each (`socialControls.css`, before the sheet). |
@@ -141,7 +141,7 @@ These exist in code and have no Figma frame I could find. Screenshot names are t
 - **No retry button.** Load errors show the existing text only; I did not add a retry control because that is a behaviour change.
 - **The page order at 900 and under** puts the profile and Trending cards above the room list because that is the existing column order. I did not reorder it (order must not change). It makes the list start a long way down on a phone; that is a design question for a later round.
 - **Hero radius 12.** It was 12 already; I kept it (the hero is a card, cards are 12).
-- **Decision Log numbering.** The brief says #705 and Section 282; the numbers were free when I checked (`grep -n '^## [0-9]' docs/build-register.md | tail -2`). The Build Plan docx has no #705 row; I did not edit the docx.
+- **Decision Log numbering.** The brief says #705 and Section 282. Those were free when I started, but the pair 1 Figma half took both on `main` before this PR merged, so this pass is **#706 and Section 283** (the register, the status log, the code comments and this report were renumbered in the merge of `main`).
 - **Branch name.** See the top of this report.
 
 ## Checks run
@@ -156,6 +156,8 @@ Light checks only, as the brief asked: no full test suites, no API tests, no bui
 - Horizontal overflow, measured in the harness: none on any of the 49 states at 1280, 820 and 390, and none on the main states at 1024, 900, 768 and 320. At 320 the filter date inputs were clipped inside their own fields (not page overflow); that was fixed with the wrap, and I confirmed the stacked layout in one 320px screenshot.
 
 ## Screenshots
+
+**Timing note.** Both the BEFORE and the AFTER shots were taken before pair 1's Community changes (Decision Log #703 to #705: the Community post card, composer and Post page) merged into `main`. The post cards in the room feed (`room-*` shots, `bants-post-comments`) therefore show the pre-pair-1 card. After the merge those cards will look different; I did not re-take the shots.
 
 `docs/screens/web-social-bants/`, 294 files (49 states x 3 widths x before and after). Taken in a throwaway headless Chrome with a mocked API (`page.route`), reduced motion on, full-page capture, a JWT with `sub: "user-me"`. The harness and the BEFORE worktree were not committed and were removed; Chrome and Vite were stopped. Full-page capture puts the fixed overlay (dialogs, sheets) over the first viewport only; the part of the page below the first viewport in those shots is the page without the scrim.
 
@@ -194,6 +196,6 @@ Light checks only, as the brief asked: no full test suites, no API tests, no bui
 - The Bants post page `/posts/:id` has the same card and a comment composer with a "Reply" button that looks like the pre-premium style; screenshot only, as the brief said.
 - At 820 and under, the room row is tall (Join full width on its own line, then Report). That is the existing mobile layout; I only restyled it.
 - The profile and Trending cards render above the room list on a phone (existing column order, see above).
-- The Build Plan docx has no #705 row, and the Decision Log in the docx was not edited; this repo's entry is in `docs/build-register.md` Section 282.
+- The Build Plan docx has no #706 row, and the Decision Log in the docx was not edited; this repo's entry is in `docs/build-register.md` Section 283.
 - No earlier Decision Log entry is resolved or superseded, so no forward pointer was added.
 - A true sliding tab underline, and a distinct "joined" tick in the room list (see "Decisions").

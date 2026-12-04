@@ -38,6 +38,7 @@ import MediaElement from "./MediaElement";
 import SensitiveMedia from "./SensitiveMedia";
 import ReportAction from "./ReportAction";
 import QuietProgress from "./QuietProgress";
+import "../../styles/socialControls.css";
 import "./MediaUpload.css";
 
 const POLL_MS = 5000;

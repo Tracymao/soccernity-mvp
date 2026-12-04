@@ -1,6 +1,6 @@
 /* "Create a topic" dialog (Figma pass Y). Reuses the shared .banter-modal look; tokens only.
  *
- * Premium pass (Decision Log #705): fields 48 (the description keeps a 96px minimum), icon buttons 40 with a
+ * Premium pass (Decision Log #706): fields 48 (the description keeps a 96px minimum), icon buttons 40 with a
  * 44px hit area, the Post button 48 (52 and full width on a phone). The dialog shell, its fields and its
  * errors are the shared .banter-modal rules in BanterRoomControls.css. */
 

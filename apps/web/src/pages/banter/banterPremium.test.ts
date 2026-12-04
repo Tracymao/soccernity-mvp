@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import postcss, { type AtRule, type Declaration, type Rule } from "postcss";
 import { colors } from "@soccernity/shared";
 
-// Bants premium pass (Decision Log #705). jsdom lays nothing out, so this reads the stylesheets as text and
+// Bants premium pass (Decision Log #706). jsdom lays nothing out, so this reads the stylesheets as text and
 // pins what the pass promises: tokens only, the radius scale, the type scale, a reduced-motion block for
 // every transition and animation, a focus ring on every interactive class, and the load order of the
 // shared control sheet. The real sizes were measured in a browser (docs/web-social-bants-report.md).
@@ -259,7 +259,7 @@ describe("load order: the shared control sheet comes before the page sheet", () 
   });
 });
 
-// Contrast, computed from the real token values (Decision Log #705 report).
+// Contrast, computed from the real token values (Decision Log #706 report).
 type Rgba = [number, number, number, number];
 function parse(value: string): Rgba {
   const hex = /^#([0-9a-f]{6})$/i.exec(value);

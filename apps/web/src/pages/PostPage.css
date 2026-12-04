@@ -1,4 +1,7 @@
-/* One post on its own page (Figma 6836:29397 / 6836:29312). */
+/* One post on its own page (Figma 6836:29397 / 6836:29312).
+ * Premium pass (Decision Log #703): the back control and the removed-post link have a 44px hit area and
+ * the navy focus ring. Control variables come from src/styles/socialControls.css, imported by PostPage.tsx
+ * ahead of this sheet. */
 .post-page {
   display: flex;
   flex-direction: column;
@@ -14,18 +17,41 @@
 }
 
 .post-page__back {
+  box-sizing: border-box;
+  min-width: var(--social-hit);
+  min-height: var(--social-hit);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
   background: none;
-  padding: 4px 8px;
-  font: 600 20px "Inter", sans-serif;
+  padding: 0 8px;
+  border-radius: var(--sn-radius-md);
+  font: 600 var(--sn-text-title-sm-size) / var(--sn-text-title-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   cursor: pointer;
+  transition:
+    background-color var(--social-fast) var(--sn-ease-standard),
+    transform var(--social-fast) var(--sn-ease-standard);
+}
+
+.post-page__back:hover {
+  background: var(--sn-green-tint-12);
+}
+
+.post-page__back:active {
+  transform: translateY(1px);
 }
 
 .post-page__title {
   margin: 0;
-  font: 600 18px "Inter", sans-serif;
+  font: 600 var(--sn-text-lead-size) / var(--sn-text-lead-line) var(--sn-font-display);
   color: var(--sn-text-primary);
+}
+
+/* The post arrives with the same 150ms fade as the rest of the Community states. */
+.post-page > .post {
+  animation: post-page-fade var(--social-fast) var(--sn-ease-out) both;
 }
 
 /* B-289: the notice the post's author sees on a post Soccernity removed (Figma M5, D4). */
@@ -37,7 +63,39 @@
 
 .post-page__removed-link {
   align-self: flex-start;
-  font: 500 14px "Montserrat", "Inter", sans-serif;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--social-hit);
+  border-radius: var(--sn-radius-sm);
+  font: 500 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.post-page__back:focus-visible,
+.post-page__removed-link:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+@keyframes post-page-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .post-page > .post {
+    animation: none;
+  }
+  .post-page__back {
+    transition: none;
+  }
+  .post-page__back:active {
+    transform: none;
+  }
 }

@@ -34,7 +34,7 @@
 // weekly flow above does not apply (POST /contest/entries is refused outside the weekly windows).
 // FinalWeekPanel renders instead: a finalist uploads a final entry (POST /contest/final-entry, which
 // creates the hidden post itself), a non-finalist sees the "finalists only" closed state.
-import { useEffect, useRef, useState, type ElementType, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ElementType, type FormEvent } from "react";
 import { Link } from "react-router";
 import { createPost, FeedApiError, type CreatedPost } from "../../api/feed";
 import { submitContestEntry, ContestApiError, type CurrentContestResponse } from "../../api/contest";
@@ -100,6 +100,24 @@ export default function PostComposer({
 
   // If the contest closes (or wasn't open to begin with), never sit in contest mode.
   const effectiveMode: Mode = contestOpen ? mode : "post";
+
+  // The active tab's underline is one bar that slides to the chosen tab (CommunityPage.css .composer__tabs::after).
+  // Measure the tab here and hand its position to the CSS; transform only, so nothing reflows.
+  const tabsRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const bar = tabsRef.current;
+    if (!bar) return undefined;
+    const place = () => {
+      const active = bar.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      if (!active) return;
+      bar.style.setProperty("--tab-x", `${active.offsetLeft}px`);
+      bar.style.setProperty("--tab-w", String(active.offsetWidth));
+    };
+    place();
+    window.addEventListener("resize", place);
+    void document.fonts?.ready.then(place);
+    return () => window.removeEventListener("resize", place);
+  }, [effectiveMode, contestOpen]);
 
   const uploads = useMediaUploads({ accessToken, only: effectiveMode === "contest" ? "video" : undefined });
 
@@ -182,7 +200,7 @@ export default function PostComposer({
   return (
     <Root className="composer" {...rootProps}>
       {contestOpen && (
-        <div className="composer__tabs" role="tablist" aria-label="Post type">
+        <div className="composer__tabs" role="tablist" aria-label="Post type" ref={tabsRef}>
           <button
             type="button"
             role="tab"

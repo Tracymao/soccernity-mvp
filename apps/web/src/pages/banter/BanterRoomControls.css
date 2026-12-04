@@ -5,7 +5,7 @@
  * semantic/alert used as an accent bar and a field border, never as text or a
  * button fill (Decision Log #408 item 4).
  *
- * Premium pass (Decision Log #705): 40px icon button with a 44px hit area, menu radius 12 and elevation 2,
+ * Premium pass (Decision Log #706): 40px icon button with a 44px hit area, menu radius 12 and elevation 2,
  * 44px menu items, dialogs radius 16 with elevation 2, 48px fields and buttons (52 stacked on a phone),
  * 32px topic chips, 14px error text, one focus ring. Values come from styles/socialControls.css, which the
  * components import before this sheet. */

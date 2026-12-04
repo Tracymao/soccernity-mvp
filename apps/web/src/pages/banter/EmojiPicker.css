@@ -1,7 +1,7 @@
 /* Emoji picker (Figma pass Y 7061:63618 / 7060:63607): white surface card, 1px inactive border,
  * "Emoji" label, 6-column grid. Tokens only.
  *
- * Premium pass (Decision Log #705): radius 12 and elevation 2, cells 40 with a 44px hit area (the cells sit
+ * Premium pass (Decision Log #706): radius 12 and elevation 2, cells 40 with a 44px hit area (the cells sit
  * on a 44px pitch, so the hit areas touch and never overlap), a focus ring on each cell, a 150ms fade and
  * 4px rise on entry. */
 
