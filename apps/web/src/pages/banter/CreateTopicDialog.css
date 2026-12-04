@@ -1,9 +1,13 @@
-/* "Create a topic" dialog (Figma pass Y). Reuses the shared .banter-modal look; tokens only. */
+/* "Create a topic" dialog (Figma pass Y). Reuses the shared .banter-modal look; tokens only.
+ *
+ * Premium pass (Decision Log #706): fields 48 (the description keeps a 96px minimum), icon buttons 40 with a
+ * 44px hit area, the Post button 48 (52 and full width on a phone). The dialog shell, its fields and its
+ * errors are the shared .banter-modal rules in BanterRoomControls.css. */
 
 .create-topic {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
 .create-topic__header {
@@ -14,16 +18,26 @@
 }
 
 .create-topic__close {
+  position: relative;
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  width: var(--social-control-compact);
+  height: var(--social-control-compact);
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   background: transparent;
-  font: 400 16px/1 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-lg-size) / 1 var(--sn-font-ui);
   color: var(--sn-text-primary);
   cursor: pointer;
+  transition: background-color var(--social-fast) ease-out;
+}
+
+/* 44px hit area on a 40px button. */
+.create-topic__close::after,
+.create-topic__emoji::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
 }
 
 .create-topic__close:hover {
@@ -56,25 +70,25 @@
   justify-content: center;
   border-radius: 50%;
   background: var(--sn-green-tint-12);
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / 1 var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .create-topic__field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .create-topic__select {
   appearance: auto;
 }
 
-.create-topic__description {
+.banter-modal__input.create-topic__description {
   height: auto;
   min-height: 96px;
-  padding: 10px 14px;
-  line-height: 1.45;
+  padding: 12px 16px;
+  line-height: var(--sn-text-body-line);
   resize: vertical;
 }
 
@@ -85,15 +99,17 @@
 }
 
 .create-topic__emoji {
-  width: 32px;
-  height: 32px;
+  position: relative;
+  width: var(--social-control-compact);
+  height: var(--social-control-compact);
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   background: transparent;
-  font: 400 20px/1 "Inter", sans-serif;
+  font: 400 var(--sn-text-title-sm-size) / 1 var(--sn-font-ui);
   color: var(--sn-brand-navy);
   cursor: pointer;
+  transition: background-color var(--social-fast) ease-out;
 }
 
 .create-topic__emoji:hover,
@@ -102,7 +118,7 @@
 }
 
 .create-topic__counter {
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -114,5 +130,14 @@
 @media (max-width: 820px) {
   .create-topic__actions .banter-modal__primary {
     width: 100%;
+    min-height: 52px;
+  }
+}
+
+/* Everything is drawn in its end state, with no transition. */
+@media (prefers-reduced-motion: reduce) {
+  .create-topic__close,
+  .create-topic__emoji {
+    transition: none !important;
   }
 }

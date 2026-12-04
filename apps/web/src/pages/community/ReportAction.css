@@ -1,51 +1,96 @@
 /* ReportAction.tsx — the trigger and the small target menu (drawn as G6-1 desktop 7116:69268 and G6-2 mobile 7116:69318; built
  * matching the surrounding post/comment chrome's tokens); the report dialog itself is at the end of this file. The
- * .report-action__target/__textarea/__buttons/__submit/__cancel/__error rules are still used by OwnPostMenu.tsx. */
+ * .report-action__target/__textarea/__buttons/__submit/__cancel/__error rules are still used by OwnPostMenu.tsx.
+ *
+ * Premium pass (Decision Log #703) covers everything above the dialog block: a 32px trigger with a 44px hit area, a
+ * 12px popover on elevation 2 that enters with a 150ms fade and 4px rise, 44px menu items, 40px buttons, 3:1 field
+ * borders, the navy focus ring. The Report dialog block at the end is the Report form and belongs to a later round:
+ * it is untouched. Control variables come from src/styles/socialControls.css, imported by ReportAction.tsx and
+ * OwnPostMenu.tsx ahead of this sheet. */
 
+/* A text button, 32px visible, 44px hit area. Used by Report, Post options, Hide and Unhide. */
 .report-action__trigger {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
   background: none;
   border: none;
   cursor: pointer;
-  font: 500 12px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
-  padding: 4px 6px;
-  border-radius: 6px;
+  padding: 0 12px;
+  border-radius: var(--sn-radius-md);
+  transition:
+    background-color var(--social-fast) var(--sn-ease-standard),
+    color var(--social-fast) var(--sn-ease-standard),
+    transform var(--social-fast) var(--sn-ease-standard);
+}
+
+.report-action__submit::before,
+.report-action__cancel::before,
+.report-action__trigger::before {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+
+.report-action__submit::before {
+  inset: -2px 0;
+}
+
+/* The cancel button has a 1px border; insets run from the padding box. */
+.report-action__cancel::before {
+  inset: -3px 0;
 }
 
 .report-action__trigger:hover {
   color: var(--sn-brand-navy);
+  background: var(--sn-green-tint-12);
+}
+
+.report-action__trigger:active {
+  transform: translateY(1px);
 }
 
 .report-action__done {
-  font: 500 12px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .report-action {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding: 8px 0;
 }
 
+/* The popover: radius 12, elevation 2, 150ms fade plus 4px rise. */
 .report-action__menu {
-  padding: 4px;
+  padding: 8px;
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
+  border-radius: var(--sn-radius-lg);
   background: var(--sn-background-surface);
+  box-shadow: var(--sn-elevation-2);
+  animation: report-menu-in var(--social-fast) var(--sn-ease-out) both;
 }
 
 .report-action__menu-item {
-  display: block;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
   width: 100%;
+  min-height: var(--social-hit);
   text-align: left;
   background: none;
   border: none;
   cursor: pointer;
-  font: 500 12px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
-  padding: 6px 8px;
-  border-radius: 6px;
+  padding: 0 12px;
+  border-radius: var(--sn-radius-md);
+  transition: background-color var(--social-fast) var(--sn-ease-standard);
 }
 
 .report-action__menu-item:hover {
@@ -58,55 +103,175 @@
 
 .report-action__target {
   margin: 0;
-  font: 600 12px "Inter", sans-serif;
+  font: 600 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
+/* The own-post settings and the Feature on Home switch sit in this popover: rows are 44px, the select is 40. */
+.report-action label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--social-hit);
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
+  color: var(--sn-text-primary);
+}
+
+.report-action input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  /* The native tick is the browser's blue otherwise, a colour outside the palette. */
+  accent-color: var(--sn-brand-green);
+}
+
+.report-action select {
+  box-sizing: border-box;
+  min-height: var(--social-control-compact);
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+  padding: 0 12px;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  color: var(--sn-text-primary);
+  background: var(--sn-background-page);
+}
+
+.report-action select:hover:not(:disabled) {
+  border-color: var(--social-border-hover);
+}
+
 .report-action__textarea {
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
-  padding: 8px 10px;
-  font: 400 13px "Inter", sans-serif;
+  box-sizing: border-box;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+  padding: 12px 16px;
+  font: 400 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   background: var(--sn-background-page);
   resize: vertical;
-  min-height: 56px;
+  min-height: 96px;
+  transition: border-color var(--social-fast) var(--sn-ease-standard);
+}
+
+.report-action__textarea:hover,
+.report-action__textarea:focus {
+  border-color: var(--social-border-hover);
 }
 
 .report-action__buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .report-action__submit {
+  position: relative;
   background: var(--sn-brand-navy);
-  color: #fff;
+  color: var(--sn-text-on-navy);
   border: none;
-  border-radius: 8px;
-  padding: 6px 14px;
-  font: 600 12px "Inter", sans-serif;
+  border-radius: var(--sn-radius-md);
+  box-sizing: border-box;
+  min-height: var(--social-control-compact);
+  padding: 0 16px;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   cursor: pointer;
+  transition:
+    transform var(--social-fast) var(--sn-ease-standard),
+    box-shadow var(--social-fast) var(--sn-ease-standard);
+}
+
+.report-action__submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--sn-elevation-1);
+}
+
+.report-action__submit:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
 }
 
 .report-action__submit:disabled {
-  opacity: 0.5;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-secondary);
   cursor: not-allowed;
 }
 
 .report-action__cancel {
+  position: relative;
   background: none;
-  border: 1px solid var(--sn-icon-inactive);
+  border: 1px solid var(--social-border);
   color: var(--sn-text-secondary);
-  border-radius: 8px;
-  padding: 6px 14px;
-  font: 600 12px "Inter", sans-serif;
+  border-radius: var(--sn-radius-md);
+  box-sizing: border-box;
+  min-height: var(--social-control-compact);
+  padding: 0 16px;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   cursor: pointer;
+  transition:
+    background-color var(--social-fast) var(--sn-ease-standard),
+    border-color var(--social-fast) var(--sn-ease-standard),
+    transform var(--social-fast) var(--sn-ease-standard);
+}
+
+.report-action__cancel:hover:not(:disabled) {
+  background: var(--sn-green-tint-12);
+  border-color: var(--social-border-hover);
+}
+
+.report-action__cancel:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.report-action__cancel:disabled {
+  cursor: not-allowed;
 }
 
 .report-action__error {
-  font: 400 12px/1.4 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
   margin: 0;
+}
+
+.report-action__trigger:focus-visible,
+.report-action__menu-item:focus-visible,
+.report-action__textarea:focus-visible,
+.report-action__submit:focus-visible,
+.report-action__cancel:focus-visible,
+.report-action select:focus-visible,
+.report-action input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+@keyframes report-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-action__menu {
+    animation: none;
+  }
+  .report-action__trigger,
+  .report-action__menu-item,
+  .report-action__textarea,
+  .report-action__submit,
+  .report-action__cancel {
+    transition: none;
+  }
+  .report-action__trigger:active,
+  .report-action__submit:hover:not(:disabled),
+  .report-action__submit:active:not(:disabled),
+  .report-action__cancel:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 /* --- Report dialog (B-284, Decision Log #465) ----------------------------------------------------------

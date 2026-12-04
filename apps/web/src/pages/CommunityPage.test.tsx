@@ -368,6 +368,98 @@ describe("CommunityPage", () => {
 });
 
 // R119b: "Write a new post" from a competition's enter screen.
+// Entrance motion (Decision Log #703). jsdom runs no animation, so these read the classes that drive it.
+describe("CommunityPage, entrance motion", () => {
+  const manyPosts = (n: number, prefix = "p") =>
+    Array.from({ length: n }, (_, i) => post({ id: `${prefix}-${i}`, contentText: `Post number ${prefix}-${i}` }));
+  const card = (text: string) => screen.getByText(text).closest("article") as HTMLElement;
+
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  it("animates the first 6 posts on the first load only, staggered by position", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getFeed).mockResolvedValueOnce({ items: manyPosts(8), nextCursor: null });
+    vi.mocked(getUser).mockResolvedValueOnce({ publicName: "Ada Player" } as never);
+
+    renderPage();
+    await screen.findByText("Post number p-0");
+
+    for (let i = 0; i < 6; i++) {
+      expect(card(`Post number p-${i}`).className).toContain("post--enter-first");
+      expect(card(`Post number p-${i}`).style.getPropertyValue("--enter-index")).toBe(String(i));
+    }
+    expect(card("Post number p-6").className).not.toContain("post--enter");
+    expect(card("Post number p-7").className).not.toContain("post--enter");
+  });
+
+  it("does not replay on a second visit to the feed in the same tab", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getFeed).mockResolvedValue({ items: manyPosts(2), nextCursor: null });
+    vi.mocked(getUser).mockResolvedValue({ publicName: "Ada Player" } as never);
+
+    renderPage();
+    await screen.findByText("Post number p-0");
+    expect(card("Post number p-0").className).toContain("post--enter-first");
+    cleanup();
+
+    renderPage();
+    await screen.findByText("Post number p-0");
+    expect(card("Post number p-0").className).not.toContain("post--enter");
+  });
+
+  it("does not animate the posts that Load more adds", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getFeed)
+      .mockResolvedValueOnce({ items: manyPosts(2), nextCursor: "c2" })
+      .mockResolvedValueOnce({ items: manyPosts(2, "more"), nextCursor: null });
+    vi.mocked(getUser).mockResolvedValueOnce({ publicName: "Ada Player" } as never);
+
+    renderPage();
+    await screen.findByText("Post number p-0");
+    fireEvent.click(screen.getByRole("button", { name: "Load more posts" }));
+
+    expect(await screen.findByText("Post number more-0")).not.toBeNull();
+    expect(card("Post number more-0").className).not.toContain("post--enter");
+    expect(card("Post number more-1").className).not.toContain("post--enter");
+  });
+
+  it("enters a post you publish at the top, and only that post", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    window.sessionStorage.setItem("sn-community-feed-intro", "1");
+    vi.mocked(getFeed).mockResolvedValueOnce({ items: manyPosts(1), nextCursor: null });
+    vi.mocked(getUser).mockResolvedValueOnce({ publicName: "Ada Player" } as never);
+    vi.mocked(createPost).mockResolvedValueOnce(
+      post({ id: "new-post", authorId: "user-1", author: { id: "user-1", publicName: "Ada Player", isFollowing: false }, contentText: "Just posted this" }),
+    );
+
+    renderPage();
+    await screen.findByText("Post number p-0");
+    fireEvent.change(screen.getByLabelText("What's happening?"), { target: { value: "Just posted this" } });
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+
+    expect(await screen.findByText("Just posted this")).not.toBeNull();
+    expect(card("Just posted this").className).toContain("post--enter-own");
+    expect(card("Post number p-0").className).not.toContain("post--enter");
+  });
+
+  it("pops the like icon after your own like, and not on load", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getFeed).mockResolvedValueOnce({ items: [post({ likeCount: 3 })], nextCursor: null });
+    vi.mocked(getUser).mockResolvedValueOnce({ publicName: "Ada Player" } as never);
+    vi.mocked(likePost).mockResolvedValueOnce({ postId: "post-1", liked: true, likeCount: 4 });
+
+    renderPage();
+    const likeBtn = await screen.findByRole("button", { name: /3 likes/i });
+    expect(likeBtn.querySelector(".post__action-icon--pop")).toBeNull();
+    fireEvent.click(likeBtn);
+
+    const liked = await screen.findByRole("button", { name: /4 likes/i });
+    await waitFor(() => expect(liked.querySelector(".post__action-icon--pop")).not.toBeNull());
+  });
+});
+
 describe("CommunityPage, writing a post for a competition", () => {
   const where = () => screen.queryByTestId("where")?.textContent;
   function Where() {

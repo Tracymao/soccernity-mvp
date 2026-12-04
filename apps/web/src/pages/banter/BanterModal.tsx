@@ -10,6 +10,7 @@
 // closes (unless busy). The popover has no scrim and closes on a click outside.
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import "../../styles/socialControls.css";
 import "./BanterRoomControls.css";
 
 export type BanterModalVariant = "dialog" | "sheet" | "popover";

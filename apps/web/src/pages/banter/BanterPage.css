@@ -1,7 +1,11 @@
 /* Banter ("Bants"). Figma source: 2256:6802 / 2448:2179,
  * "Soccernity-MVP" (weZWWqggy9j13eX8bhFgs6). Three-column layout
  * matching CommunityPage.css's own left/center/right shape. Light theme
- * --sn-* tokens only. */
+ * --sn-* tokens only.
+ *
+ * Premium pass (Decision Log #706): geometry, type, borders, focus, hover and motion only. Fills, button
+ * colours and text colours are the ones the page already had. Control sizes come from
+ * styles/socialControls.css, which the component imports BEFORE this sheet (never @import it here). */
 
 .banter {
   display: grid;
@@ -13,7 +17,7 @@
 }
 
 .banter-status {
-  font: 400 15px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size) / 1.6 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   padding: 48px 0;
   text-align: center;
@@ -21,11 +25,30 @@
   grid-column: 1 / -1;
 }
 
+.banter-status a {
+  color: var(--sn-brand-navy);
+  font-weight: 600;
+  text-decoration-line: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
 .banter-status--inline {
-  padding: 10px 14px;
+  padding: 12px 16px;
   text-align: left;
   background: var(--sn-green-tint-12);
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
+  font-size: var(--sn-text-body-size);
+  line-height: var(--sn-text-body-line);
+}
+
+/* An inline error keeps the bar the other Bants inline errors carry (BanterRoomControls.css). */
+.banter-status--inline[role="alert"] {
+  border-left: 3px solid var(--sn-semantic-alert);
+  border-radius: 4px var(--sn-radius-md) var(--sn-radius-md) 4px;
+  color: var(--sn-brand-navy);
+  font-weight: 500;
 }
 
 .banter__left,
@@ -45,18 +68,18 @@
 .banter-card {
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   padding: 20px;
 }
 
 .banter-card__title {
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0 0 4px;
 }
 
 .banter-card__note {
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0 0 12px;
 }
@@ -76,18 +99,18 @@
   border-radius: 50%;
   background: var(--sn-green-tint-12);
   color: var(--sn-brand-navy);
-  font: 600 22px "Inter", sans-serif;
+  font: 600 var(--sn-text-title-sm-size) / 1 var(--sn-font-ui);
   margin-bottom: 10px;
 }
 
 .banter-profile__name {
-  font: 600 16px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
 .banter-profile__handle {
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 2px 0 14px;
 }
@@ -95,26 +118,43 @@
 .banter-profile__stats {
   display: flex;
   justify-content: space-between;
-  font: 400 11px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin-bottom: 14px;
 }
 
 .banter-profile__stats strong {
   display: block;
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
+/* Links on this page: navy text, 2px green underline (the green is not what makes the text readable). */
 .banter-profile__link {
+  position: relative;
   display: inline-block;
-  font: 600 12px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
-  text-decoration: none;
+  text-decoration-line: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.banter-profile__link:hover,
+.banter-status a:hover {
+  text-decoration-thickness: 3px;
+}
+
+/* 44px hit area without taller layout. */
+.banter-profile__link::after {
+  content: "";
+  position: absolute;
+  inset: -12px -8px;
 }
 
 .banter-profile__note {
-  font: 400 11px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 10px 0 0;
 }
@@ -126,7 +166,7 @@
 .banter-fixture {
   padding: 8px 0;
   border-top: 1px solid var(--sn-icon-inactive);
-  font: 400 14px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -144,7 +184,7 @@
 }
 
 .banter-fixture__time {
-  font: 600 12px "Inter", sans-serif;
+  font: 600 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -164,20 +204,21 @@
   justify-content: center;
   background: var(--sn-green-tint-12);
   color: var(--sn-brand-navy);
-  font: 600 12px "Inter", sans-serif;
+  font: 600 var(--sn-text-caption-size) / 1 var(--sn-font-ui);
 }
 
 .banter-suggest__text {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .banter-suggest__name {
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
 }
 
 .banter-suggest__handle {
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -185,30 +226,32 @@
 
 .banter-hero {
   background: var(--sn-brand-navy);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   padding: 28px;
-  color: #fff; /* on-navy: no --sn-text-on-navy token exists, same disclosed exception as HomePage.css */
+  color: var(--sn-text-on-navy);
 }
 
 .banter-hero__title {
-  font: 600 28px "Inter", sans-serif;
+  font: 600 var(--sn-text-headline-size) / var(--sn-text-headline-line) var(--sn-font-display);
+  letter-spacing: -0.01em;
   margin: 0 0 8px;
 }
 
 .banter-hero__lede {
-  font: 400 15px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size) / 1.5 var(--sn-font-ui);
   margin: 0 0 16px;
   opacity: 0.9;
 }
 
 .banter-hero__cta {
-  height: 41px;
+  position: relative;
+  height: var(--social-control-height);
   padding: 0 24px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-md);
   background: var(--sn-brand-green);
   color: var(--sn-text-on-green);
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size) / 1 var(--sn-font-ui);
   cursor: pointer;
 }
 
@@ -216,11 +259,23 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 52px;
-  padding: 0 18px;
+  height: var(--social-control-height);
+  box-sizing: border-box;
+  padding: 0 4px 0 16px;
   background: var(--sn-background-surface);
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+}
+
+.banter-search:hover {
+  border-color: var(--social-border-hover);
+}
+
+/* The input has no outline of its own, so the bar carries the ring. */
+.banter-search:focus-within {
+  border-color: var(--sn-brand-navy);
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .banter-search__icon {
@@ -231,10 +286,11 @@
 .banter-search__input {
   flex: 1;
   min-width: 0;
+  height: 100%;
   border: none;
   background: transparent;
   outline: none;
-  font: 400 15px "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -243,10 +299,12 @@
 }
 
 .banter-search-result {
-  font: 400 13px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
+
+/* --- category tab strip: 40 tall, 44 hit, 2px green underline on the active tab --- */
 
 .banter-categories {
   display: flex;
@@ -255,20 +313,52 @@
 }
 
 .banter-category {
+  position: relative;
+  height: var(--social-control-compact);
   border: none;
+  border-radius: var(--sn-radius-sm) var(--sn-radius-sm) 0 0;
   background: transparent;
-  padding: 10px 4px;
-  font: 600 14px "Inter", sans-serif;
+  padding: 0 12px;
+  font: 500 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   cursor: pointer;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
+}
+
+/* The underline sits on the strip's own rule and grows in from the middle (transform only). */
+.banter-category::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--sn-brand-green);
+  transform: scaleX(0);
+  transition: transform var(--social-fast) ease-out;
+}
+
+/* 44px hit area. */
+.banter-category::after {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
+}
+
+.banter-category:hover {
+  background: var(--sn-green-tint-12);
+  color: var(--sn-text-primary);
 }
 
 .banter-category--active {
   color: var(--sn-brand-navy);
-  border-bottom-color: var(--sn-brand-green);
+  font-weight: 600;
 }
+
+.banter-category--active::before {
+  transform: scaleX(1);
+}
+
+/* --- room rows ---------------------------------------------------------- */
 
 .banter-room-list {
   list-style: none;
@@ -280,6 +370,7 @@
 }
 
 .banter-room {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -287,7 +378,30 @@
   padding: 14px 18px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
+  transition: border-color var(--social-fast) ease-out;
+}
+
+/* Elevation 1 fades in as its own layer, so only opacity animates. */
+.banter-room::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: var(--sn-elevation-1);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--social-fast) ease-out;
+}
+
+.banter-room:hover,
+.banter-room:focus-within {
+  border-color: var(--social-border-hover);
+}
+
+.banter-room:hover::after,
+.banter-room:focus-within::after {
+  opacity: 1;
 }
 
 .banter-room__link {
@@ -298,19 +412,20 @@
   flex: 1;
   color: inherit;
   text-decoration: none;
+  border-radius: var(--sn-radius-md);
 }
 
 .banter-room__avatar {
   flex-shrink: 0;
   width: 40px;
   height: 40px;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
   background: var(--sn-green-tint-12);
   color: var(--sn-brand-navy);
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / 1 var(--sn-font-ui);
 }
 
 .banter-room__text {
@@ -323,28 +438,35 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
-/* Decision Log #357 — Figma Status Dot, 8px circle. */
+/* Decision Log #357: Figma Status Dot, 8px circle. Active is a solid green dot; inactive is a ring (same
+ * 8px), so the two differ in shape and not only in colour. The dot also carries role="img" and the
+ * accessible name "Active room" / "Inactive room" (BanterStatusDot.tsx). */
 .banter-status-dot {
   flex-shrink: 0;
+  box-sizing: border-box;
   width: 8px;
   height: 8px;
   border-radius: 50%;
 }
 
+/* The fill is the brand green (2.38:1 on white, under the 3:1 an icon that carries meaning needs), so a
+ * hairline in the control-border colour carries the edge. */
 .banter-status-dot--active {
   background: var(--sn-brand-green);
+  box-shadow: inset 0 0 0 1px var(--social-border);
 }
 
 .banter-status-dot--inactive {
-  background: var(--sn-icon-inactive);
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--social-border);
 }
 
 .banter-room__meta {
-  font: 400 13px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -353,7 +475,7 @@
   padding: 24px;
   text-align: center;
   color: var(--sn-text-secondary);
-  font: 400 14px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
 }
 
 /* --- join / leave, mirrors clubs/ClubsPage.css's .clubs-join exactly --- */
@@ -367,21 +489,48 @@
 }
 
 .banter-join__button {
+  position: relative;
   min-width: 96px;
-  height: 40px;
+  height: var(--social-control-compact);
   padding: 0 18px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-md);
   background: var(--sn-brand-green);
   color: var(--sn-text-on-green);
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / 1 var(--sn-font-ui);
   cursor: pointer;
+  transition:
+    transform var(--social-fast) ease-out,
+    border-color var(--social-fast) ease-out,
+    background-color var(--social-fast) ease-out,
+    opacity var(--social-fast) ease-out;
+}
+
+/* 44px hit area on a 40px button. The inset is measured from the padding box, so with the 1px border it is
+ * -3px, not -2px, to reach 44. */
+.banter-join__button::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+}
+
+.banter-join__button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.banter-join__button:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .banter-join__button--leave {
   background: var(--sn-background-surface);
-  border-color: var(--sn-icon-inactive);
+  border-color: var(--social-border);
   color: var(--sn-text-primary);
+}
+
+.banter-join__button--leave:hover:not(:disabled),
+.banter-join__button--add:hover:not(:disabled) {
+  border-color: var(--social-border-hover);
 }
 
 /* B-117 bookmark variant (room page only): Figma M1 "Add to My Bants"
@@ -397,7 +546,7 @@
 
 .banter-join__button--add {
   background: var(--sn-background-surface);
-  border-color: var(--sn-icon-inactive);
+  border-color: var(--social-border);
 }
 
 .banter-join__button--saved {
@@ -405,7 +554,7 @@
 }
 
 .banter-join__glyph {
-  font-size: 16px;
+  font-size: var(--sn-text-body-lg-size);
   line-height: 1;
 }
 
@@ -415,24 +564,222 @@
 }
 
 .banter-join__error {
-  font: 400 12px/1.4 "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / 1.4 var(--sn-font-ui);
   color: var(--sn-brand-navy);
   margin: 0;
 }
 
 .banter-load-more {
-  height: 46px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 6px;
+  position: relative;
+  height: var(--social-control-height);
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   background: transparent;
   color: var(--sn-text-primary);
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / 1 var(--sn-font-ui);
   cursor: pointer;
+  transition:
+    border-color var(--social-fast) ease-out,
+    transform var(--social-fast) ease-out,
+    opacity var(--social-fast) ease-out;
+}
+
+.banter-load-more:hover:not(:disabled) {
+  border-color: var(--social-border-hover);
+}
+
+.banter-load-more:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .banter-load-more:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.banter-hero__cta {
+  transition:
+    transform var(--social-fast) ease-out,
+    opacity var(--social-fast) ease-out;
+}
+
+.banter-hero__cta:hover {
+  transform: translateY(-1px);
+}
+
+.banter-hero__cta:active {
+  transform: translateY(1px);
+}
+
+/* --- filters entry point + active-filter chips (Decision Log #358) ------ */
+
+.banter-search__filters {
+  position: relative;
+  flex-shrink: 0;
+  height: var(--social-control-compact);
+  padding: 0 14px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+  background: transparent;
+  color: var(--sn-text-primary);
+  font: 600 var(--sn-text-body-sm-size) / 1 var(--sn-font-ui);
+  cursor: pointer;
+  transition: border-color var(--social-fast) ease-out;
+}
+
+.banter-search__filters::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+}
+
+.banter-search__filters:hover {
+  border-color: var(--social-border-hover);
+}
+
+.banter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 8px;
+}
+
+.banter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 4px 0 12px;
+  border-radius: var(--sn-radius-full);
+  background: var(--sn-green-tint-12);
+  color: var(--sn-text-primary);
+  font: 600 var(--sn-text-body-sm-size) / 1 var(--sn-font-ui);
+}
+
+.banter-chip button {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sn-text-primary);
+  font: 500 var(--sn-text-body-lg-size) / 1 var(--sn-font-ui);
+  cursor: pointer;
+  transition: background-color var(--social-fast) ease-out;
+}
+
+/* 44px hit area on a 24px button. */
+.banter-chip button::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+
+.banter-chip button:hover {
+  background: var(--sn-icon-inactive);
+}
+
+/* "Clear all": a link-style button, navy 600 with the 2px green underline. */
+.banter-chips__clear {
+  position: relative;
+  height: 32px;
+  border: none;
+  background: none;
+  padding: 0 4px;
+  color: var(--sn-brand-navy);
+  font: 600 var(--sn-text-body-sm-size) / 1 var(--sn-font-ui);
+  text-decoration-line: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.banter-chips__clear::after {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+
+.banter-chips__clear:hover {
+  text-decoration-thickness: 3px;
+}
+
+/* --- focus: one ring for everything clickable on the page -------------- */
+
+.banter-profile__link:focus-visible,
+.banter-status a:focus-visible,
+.banter-hero__cta:focus-visible,
+.banter-search__filters:focus-visible,
+.banter-category:focus-visible,
+.banter-room__link:focus-visible,
+.banter-join__button:focus-visible,
+.banter-load-more:focus-visible,
+.banter-chip button:focus-visible,
+.banter-chips__clear:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* The hero is navy, so its button's ring is the on-navy white. */
+.banter-hero__cta:focus-visible {
+  outline-color: var(--sn-text-on-navy);
+}
+
+/* --- motion ------------------------------------------------------------ */
+
+/* The list fades in over 150ms when it replaces the loading state (filter, search, tab change). */
+.banter-room-list {
+  animation: banter-fade var(--social-fast) ease-out;
+}
+
+/* First load of the page only (BanterPage.tsx adds the modifier once): the first 8 rows fade and rise
+ * 8px over 240ms, 40ms apart. Later loads (a filter, a search, a tab, Load more) never get the class. */
+.banter-room-list--enter > .banter-room:nth-child(-n + 8) {
+  animation: banter-rise var(--social-enter) ease-out both;
+}
+
+.banter-room-list--enter > .banter-room:nth-child(2) {
+  animation-delay: calc(1 * var(--social-stagger));
+}
+
+.banter-room-list--enter > .banter-room:nth-child(3) {
+  animation-delay: calc(2 * var(--social-stagger));
+}
+
+.banter-room-list--enter > .banter-room:nth-child(4) {
+  animation-delay: calc(3 * var(--social-stagger));
+}
+
+.banter-room-list--enter > .banter-room:nth-child(5) {
+  animation-delay: calc(4 * var(--social-stagger));
+}
+
+.banter-room-list--enter > .banter-room:nth-child(6) {
+  animation-delay: calc(5 * var(--social-stagger));
+}
+
+.banter-room-list--enter > .banter-room:nth-child(7) {
+  animation-delay: calc(6 * var(--social-stagger));
+}
+
+.banter-room-list--enter > .banter-room:nth-child(8) {
+  animation-delay: calc(7 * var(--social-stagger));
+}
+
+@keyframes banter-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes banter-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 @media (max-width: 900px) {
@@ -453,57 +800,47 @@
     width: 100%;
     min-width: 0;
   }
+
+  .banter-hero__cta {
+    width: 100%;
+  }
 }
 
-/* Filters entry point + active-filter chips (Decision Log #358). */
-.banter-search__filters {
-  flex-shrink: 0;
-  height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--sn-text-primary);
-  font: 600 13px "Inter", sans-serif;
-  cursor: pointer;
+@media (max-width: 700px) {
+  .banter-hero {
+    padding: 24px 20px;
+  }
+
+  .banter-hero__title {
+    font-size: var(--sn-text-title-size);
+    line-height: var(--sn-text-title-line);
+  }
 }
 
-.banter-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
+/* Everything is drawn in its end state, with no animation, no transition and no hover movement. The room
+ * page reuses the join, load-more and status rules from this sheet, so the block names classes and not
+ * the page root. */
+@media (prefers-reduced-motion: reduce) {
+  .banter-room-list,
+  .banter-room-list--enter > .banter-room,
+  .banter-room,
+  .banter-room::after,
+  .banter-category,
+  .banter-category::before,
+  .banter-hero__cta,
+  .banter-search__filters,
+  .banter-join__button,
+  .banter-load-more,
+  .banter-chip button {
+    animation: none !important;
+    transition: none !important;
+  }
 
-.banter-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 6px 0 12px;
-  border-radius: 16px;
-  background: var(--sn-green-tint-12);
-  color: var(--sn-text-primary);
-  font: 600 13px "Inter", sans-serif;
-}
-
-.banter-chip button {
-  width: 22px;
-  height: 22px;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--sn-text-primary);
-  font: 500 16px/1 "Inter", sans-serif;
-  cursor: pointer;
-}
-
-.banter-chips__clear {
-  border: none;
-  background: none;
-  padding: 0 4px;
-  color: var(--sn-brand-navy);
-  font: 600 13px "Inter", sans-serif;
-  text-decoration: underline;
-  cursor: pointer;
+  .banter-join__button:hover:not(:disabled),
+  .banter-join__button:active:not(:disabled),
+  .banter-load-more:active:not(:disabled),
+  .banter-hero__cta:hover,
+  .banter-hero__cta:active {
+    transform: none;
+  }
 }
