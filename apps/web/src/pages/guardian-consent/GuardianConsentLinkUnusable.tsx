@@ -14,9 +14,9 @@
 // no "Done" button: a guardian has no account and there is nowhere useful to send them. The name is
 // "the account holder" because a link that cannot be used gives no name.
 //
-// Wording is new guardian-facing copy that counsel has not seen, so each tagged string ends in the
-// pending-copy tag and has a row in docs/pending-copy-manifest.md (Decision Log #405, B-124).
-// Titles and the section label are functional and untagged.
+// Wording is the frame's, with the name written as "the account holder". The founder cleared it
+// without the pending-copy tag (Round D close-out, Decision Log #699), so no string here is tagged
+// and docs/pending-copy-manifest.md has no row for this file.
 import { useEffect, useRef } from "react";
 
 export default function GuardianConsentLinkUnusable({ serverSentence }: { serverSentence?: string | null }) {
@@ -40,7 +40,7 @@ export default function GuardianConsentLinkUnusable({ serverSentence }: { server
         {serverSentence ? <p className="consent-page__subheading">{serverSentence}</p> : null}
         <p className="consent-page__subheading">
           The link may already have been used, or it may have expired. The account holder&rsquo;s account status has
-          not changed. [COPY PENDING LEGAL REVIEW]
+          not changed.
         </p>
       </div>
       <div className="consent-card">
@@ -54,7 +54,7 @@ export default function GuardianConsentLinkUnusable({ serverSentence }: { server
               <span className="consent-row__title">You may already be done</span>
               <span className="consent-row__body">
                 If you have already approved or declined, the account holder has been told and no further action is
-                needed. [COPY PENDING LEGAL REVIEW]
+                needed.
               </span>
             </div>
           </div>
@@ -65,8 +65,7 @@ export default function GuardianConsentLinkUnusable({ serverSentence }: { server
             <div className="consent-row__text">
               <span className="consent-row__title">If the link expired</span>
               <span className="consent-row__body">
-                The account holder can send a fresh approval request to your email from their account. [COPY PENDING
-                LEGAL REVIEW]
+                The account holder can send a fresh approval request to your email from their account.
               </span>
             </div>
           </div>
@@ -77,8 +76,7 @@ export default function GuardianConsentLinkUnusable({ serverSentence }: { server
             <div className="consent-row__text">
               <span className="consent-row__title">Not sure what happened</span>
               <span className="consent-row__body">
-                The account holder can check their approval status any time they are signed in. [COPY PENDING LEGAL
-                REVIEW]
+                The account holder can check their approval status any time they are signed in.
               </span>
             </div>
           </div>

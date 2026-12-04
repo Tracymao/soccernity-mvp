@@ -517,11 +517,11 @@ describe("GuardianConsentConfirmPage", () => {
       expect(lines[1]).toContain("The link may already have been used");
     });
 
-    it("carries the pending-copy tag on every new sentence", async () => {
+    it("carries no pending-copy tag (cleared by the founder, Decision Log #699)", async () => {
       vi.mocked(getGuardianRequestSummary).mockRejectedValue(new AuthApiError(GENERIC, { status: 400 }));
       renderConfirmPage("?token=dead-token");
       await screen.findByTestId("guardian-consent-link-unusable");
-      expect(document.body.textContent?.match(/\[COPY PENDING LEGAL REVIEW\]/g)).toHaveLength(4);
+      expect(document.body.textContent).not.toMatch(/COPY PENDING/);
     });
 
     it.each([

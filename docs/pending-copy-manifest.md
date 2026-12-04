@@ -2,7 +2,7 @@
 
 Every user-visible string in `apps/web` and `apps/admin` that carries the tag `[COPY PENDING LEGAL REVIEW]`: wording that describes a child, a guardian, images or personal data and that counsel has not approved. Decision Log #405, build register B-124. Founder instruction 2026-10-17.
 
-**The list was empty after R108 (2026-11-22). It was empty again after CH-H40 (2026-12-03). Four rows were added on 2026-12-04 (Round D close-out, the "approval link can't be used" page, Decision Log #699): `npm run check:pending-copy` fails on a release build until they are cleared.** The tag was shown to the person using the screen, on purpose, so draft wording could not be mistaken for final wording. A string stays here only while it carries the tag.
+**The list was empty after R108 (2026-11-22). It is empty again after CH-H40 (2026-12-03).** The tag was shown to the person using the screen, on purpose, so draft wording could not be mistaken for final wording. A string stays here only while it carries the tag.
 
 ## How the guard works
 
@@ -28,10 +28,6 @@ Add the tag to the string in source and add a row here (file, the string exactly
 
 | File | String | Frame |
 |---|---|---|
-| `apps/web/src/pages/guardian-consent/GuardianConsentLinkUnusable.tsx` | The link may already have been used, or it may have expired. The account holder’s account status has not changed. [COPY PENDING LEGAL REVIEW] | Figma 5533:7264 (frame 12); the frame says "{name}", the page says "the account holder"; Decision Log #699 |
-| `apps/web/src/pages/guardian-consent/GuardianConsentLinkUnusable.tsx` | If you have already approved or declined, the account holder has been told and no further action is needed. [COPY PENDING LEGAL REVIEW] | Figma 5533:7264 (frame 12); the frame says "{name}", the page says "the account holder"; Decision Log #699 |
-| `apps/web/src/pages/guardian-consent/GuardianConsentLinkUnusable.tsx` | The account holder can send a fresh approval request to your email from their account. [COPY PENDING LEGAL REVIEW] | Figma 5533:7264 (frame 12); the frame says "{name}", the page says "the account holder"; Decision Log #699 |
-| `apps/web/src/pages/guardian-consent/GuardianConsentLinkUnusable.tsx` | The account holder can check their approval status any time they are signed in. [COPY PENDING LEGAL REVIEW] | Figma 5533:7264 (frame 12); the frame says "{name}", the page says "the account holder"; Decision Log #699 |
 
 ## OPEN: services/api email wording (Decision Log #406, build register B-124)
 

@@ -2,7 +2,7 @@
 
 Decision Log #699, register Section 276. Branch `sprint-6/round-d-closeout` (the harness assigned `claude/serene-wright-nrab0p`; work was done on the named branch). Web only. No schema, API, route or consent wording change; one new page. No new colour, no new dependency. PR opened, not merged.
 
-Nothing here is approved wording. The new page's sentences carry `[COPY PENDING LEGAL REVIEW]` (see "Decisions for you", item 1).
+The new page's wording is the Figma frame's, shipped without the pending-copy tag at the founder's instruction (it has not been seen by counsel).
 
 ## What I built
 
@@ -16,8 +16,8 @@ Nothing here is approved wording. The new page's sentences carry `[COPY PENDING 
 - Accessibility: the `h1` takes focus on load (`tabIndex={-1}` plus an effect); it is the only `h1` (measured: 1); "What to do next" is an `h2`; zero buttons, forms, links and checkboxes (measured).
 - The inline error after submit is unchanged, and still shows if a token dies between load and press (tested).
 - **Tripwire: `consent-screen-version.spec.ts` passes unchanged** (7 of 7), run after Part A and again after Part C (which edits the same file). `CONSENT_SCREEN_VERSION` is still `v8` and the recorded hash is untouched. The new component's text is in a separate file, and the only additions to `GuardianConsentConfirmPage.tsx` are an import, a state variable, a catch handler and a conditional that renders a tag with no text. Part C adds an `svg` and a `span` with no text.
-- Pending-copy convention followed: the four sentences (lead and three block bodies) end with the tag; four rows in `docs/pending-copy-manifest.md`; `pendingCopyManifest.test.ts` passes. Titles and the "What to do next" label are untagged (functional).
-- Tests added to `GuardianConsentConfirmPage.test.tsx` (new describe, 8 cases): dead link shows the page and not the form (one `h1`, no checkbox, no button, no link, no form, no consent text); focus moves to the heading; server sentence is the first body line; four tags; network failure, 429 and 500 still show the form; inline error after submit still appears and the page does not. No existing test expected the form on a dead link (the default mock there rejects with a plain `Error`, which still shows the form), so none needed updating.
+- Pending-copy: the first commit tagged the four sentences (lead and three block bodies) with `[COPY PENDING LEGAL REVIEW]` and added four manifest rows, as the convention says. The founder then asked for the tags to come off, so a follow-up commit removed the tags and the four rows. No string in the new file is tagged, the manifest is empty again, and `npm run check:pending-copy` is not blocked by this PR. The sentences have not been reviewed by counsel.
+- Tests added to `GuardianConsentConfirmPage.test.tsx` (new describe, 8 cases): dead link shows the page and not the form (one `h1`, no checkbox, no button, no link, no form, no consent text); focus moves to the heading; server sentence is the first body line; no tag; network failure, 429 and 500 still show the form; inline error after submit still appears and the page does not. No existing test expected the form on a dead link (the default mock there rejects with a plain `Error`, which still shows the form), so none needed updating.
 
 ### B. Signup shell (`SignupSplitScreen.css`)
 
@@ -45,7 +45,7 @@ Captured (API mocked in the browser): approved, closed, load-error, sending, fie
 
 All in `docs/screens/web-round-d-closeout/`, real Chromium, reduced motion on, every API call mocked with `page.route`. Files: `link-unusable-expired|used|malformed|declined-sentence-{1280,390}`, `link-network-failure-form-{1280,390}`, `age-gate-` and `guardian-details-{961,1024,1280,1440,1920}`, `age-gate-denied-961`, `register-1280`, `guardian-checkbox-{unticked,ticked,focused}-{1280,390}`, `club-search-{320,360,390}`, the two wide-font club shots, and the Change Guardian Email set (`change-email-{approved,closed,load-error,sending,field-error,form,select-focused,select-chosen,select-disabled}-{1280,390}`).
 
-I opened every one of them. About half I read at full size (the expired and declined link pages, the network-failure form, age gate 961 and 1280, guardian details 961, the checkbox focused and ticked shots, club search 320, the wide-font pair, and several Change Guardian Email shots); the rest I checked on contact sheets at 300 to 640px wide, which is enough to judge layout, the rings and the checkbox state but not small text. Two shots were retaken after I looked: the rings shots (first taken viewport-only, which hid the corner) and the two "sending" shots (a full-page capture misplaced the app's fixed progress bar).
+I opened every one of them. About half I read at full size (the expired and declined link pages, the network-failure form, age gate 961 and 1280, guardian details 961, the checkbox focused and ticked shots, club search 320, the wide-font pair, and several Change Guardian Email shots); the rest I checked on contact sheets at 300 to 640px wide, which is enough to judge layout, the rings and the checkbox state but not small text. The eight dead-link shots were retaken after the tags came off (the network-failure form shots never contained the new page). Two other sets were retaken after I looked: the rings shots (first taken viewport-only, which hid the corner) and the two "sending" shots (a full-page capture misplaced the app's fixed progress bar).
 
 The expired, used and malformed shots are visually identical on purpose: the server sends the same 400 for all three, so the page cannot tell them apart; only the token in the URL differs.
 
@@ -91,12 +91,12 @@ A wider sweep (961 to 1920 in 60px steps, plus 1920, both steps, height 800: 34 
 - Real API responses for each dead-link case (everything is mocked; the real server returns the same generic 400 for all of them, read from the service, not called).
 - The native `select` open list (headless Chromium does not draw it).
 - The Figma frame side by side at pixel level: I read its text and compared the screenshot by eye; no overlay was done.
-- Full test suites, build, e2e (not asked for). `npm run build:release` and `check:pending-copy` were not run; **they will fail** until the four tagged strings are cleared (see below).
+- Full test suites, build, e2e (not asked for). `npm run build:release` and `check:pending-copy` were not run; with the tags removed they should no longer be blocked by this PR, but I did not run them.
 - Reinstatement links: the page shows the new state if the summary rejects a reinstatement token; not exercised.
 
 ## Decisions for you
 
-1. **Release blocker by design.** The pending-copy convention puts the visible tag in the shipped text, and `npm run check:pending-copy` fails any production build that contains it. So this PR cannot ship to production until counsel or the founder clears the four sentences (remove the tag and the four manifest rows, as the manifest's "Clearing" section says). If you would rather ship it untagged, that is a one-line change per string plus deleting the rows; I did not do it because the brief said to follow the convention.
+1. **Resolved: tags removed.** The first commit followed the convention (tagged, four manifest rows), which would have failed `npm run check:pending-copy` on a release build. The founder chose to ship untagged; the follow-up commit removed the tags and rows. The sentences are the Figma frame's and have not been seen by counsel.
 2. **Wording on reinstatement links.** If a guardian opens a reinstatement link that the summary rejects, they will see "This approval link can’t be used" and "approval request" wording. Left as is; the reinstate page has its own earlier check, so this should be rare.
 
 ## Noted but left out
