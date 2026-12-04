@@ -56,6 +56,7 @@ import {
 import { getUser } from "../api/users";
 import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
 import { consentThemeVars } from "./guardian-consent/consentThemeVars";
+import "../styles/authForm.css";
 import "./guardian-consent/GuardianConsent.css";
 import "./guardian-consent/guardianShared.css";
 import LoadingState from "../components/loading/LoadingState";

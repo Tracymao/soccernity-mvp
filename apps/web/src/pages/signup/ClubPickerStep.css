@@ -24,13 +24,20 @@
  * Decision Log #172 -- but this success-view step keeps its own
  * full-bleed shell regardless.) */
 
+/* Round D (Decision Log #697): the premium pass the core auth, guardian and
+ * two-factor pages already have. Control sizes, the field border, focus ring,
+ * link style and motion come from styles/authForm.css (imported by
+ * ClubPickerStep.tsx, not here: a CSS @import would inline a second copy of that
+ * sheet later in the cascade; it lists the link in .club-picker__item-error);
+ * this file must not repeat a value set there. The
+ * column stays 760 wide for the list. Continue stays green, as shipped. */
 .club-picker-page {
   min-height: calc(100vh - var(--sn-chrome-height, 90px)); /* B-187: AppShell 90/64px, AuthChrome 90px */
   margin: -32px;
   padding: 60px 32px 64px; /* frame 5146:6635: content starts 60px below the bar */
   background-color: var(--picker-bg);
   color: var(--picker-text-primary);
-  font-family: "Inter", sans-serif;
+  font-family: var(--sn-font-ui);
   display: flex;
   justify-content: center;
 }
@@ -41,6 +48,7 @@
   gap: 28px;
   width: 100%;
   max-width: 760px;
+  min-width: 0;
 }
 
 /* Optional confirmationMessage slot (RegisterStep's "Account created" /
@@ -53,13 +61,14 @@
 }
 
 .club-picker__confirmation-heading {
-  font: 600 28px/1.3 "Inter", sans-serif;
+  font: 600 var(--auth-title-size) / var(--auth-title-line) var(--sn-font-display);
+  letter-spacing: -0.01em;
   margin: 0;
   color: var(--picker-text-primary);
 }
 
 .club-picker__confirmation-body {
-  font: 400 16px/1.6 "Inter", sans-serif;
+  font: 400 16px/24px var(--sn-font-ui);
   margin: 0;
   color: var(--picker-text-secondary);
 }
@@ -72,27 +81,44 @@
 }
 
 .club-picker__heading {
-  font: 600 34px/44px "Inter", sans-serif;
+  font: 600 var(--auth-title-size) / var(--auth-title-line) var(--sn-font-display);
+  letter-spacing: -0.01em;
   margin: 0;
   color: var(--picker-text-primary);
 }
 
 .club-picker__subheading {
-  font: 400 16px/26px "Inter", sans-serif;
-  margin: -16px 0 0; /* header block: 12px between title and body (frame), not the 28px column gap */
+  font: 400 16px/24px var(--sn-font-ui);
+  margin: -20px 0 0; /* header block: 8px between title and body, not the 28px column gap */
   color: var(--picker-text-secondary);
 }
 
+/* The search field. The border, hover and focus follow the auth fields; the ring
+ * is drawn on the bar (the input inside has none of its own). */
 .club-picker__search-bar {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 52px;
-  padding: 0 18px;
+  height: var(--auth-control-height);
+  padding: 0 var(--auth-control-padding-x);
   background-color: var(--picker-surface);
-  border: 1px solid var(--picker-icon-inactive);
-  border-radius: 8px;
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
   box-sizing: border-box;
+  transition:
+    border-color var(--auth-motion),
+    box-shadow var(--auth-motion);
+}
+
+.club-picker__search-bar:hover {
+  border-color: var(--auth-border-hover);
+}
+
+.club-picker__search-bar:focus-within {
+  border-color: var(--picker-brand-navy);
+  outline: 2px solid var(--picker-brand-navy);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--sn-green-tint-28);
 }
 
 .club-picker__search-icon {
@@ -105,19 +131,24 @@
 .club-picker__search {
   flex: 1;
   min-width: 0;
+  height: 100%;
   border: none;
   background: transparent;
   outline: none;
-  font: 400 15px "Inter", sans-serif;
+  font: 400 16px var(--sn-font-ui);
   color: var(--picker-text-primary);
+  /* The placeholder is longer than a 320px field: end it with an ellipsis, not mid-word. */
+  text-overflow: ellipsis;
 }
 
 .club-picker__search::placeholder {
   color: var(--picker-text-secondary);
+  opacity: 1;
+  text-overflow: ellipsis;
 }
 
 .club-picker__status {
-  font: 400 16px/1.6 "Inter", sans-serif;
+  font: 400 16px/24px var(--sn-font-ui);
   color: var(--picker-text-secondary);
   margin: 0;
   background-color: var(--picker-surface);
@@ -138,6 +169,7 @@
   overflow-y: auto;
 }
 
+/* The card border is decoration, so it stays on the quiet grey and darkens on hover. */
 .club-picker__item {
   display: flex;
   flex-direction: column;
@@ -147,6 +179,11 @@
   background-color: var(--picker-surface);
   border: 1px solid var(--picker-icon-inactive);
   box-sizing: border-box;
+  transition: border-color var(--auth-motion);
+}
+
+.club-picker__item:hover {
+  border-color: var(--auth-border-hover);
 }
 
 .club-picker__item-row {
@@ -159,12 +196,12 @@
   flex-shrink: 0;
   width: 48px;
   height: 48px;
-  border-radius: 8px;
+  border-radius: var(--auth-radius);
   object-fit: cover;
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 20px "Inter", sans-serif;
+  font: 600 20px var(--sn-font-ui);
   color: var(--picker-brand-navy);
   background-color: var(--picker-green-tint);
 }
@@ -182,7 +219,7 @@
 }
 
 .club-picker__name {
-  font: 600 16px/1.4 "Inter", sans-serif;
+  font: 600 16px/24px var(--sn-font-ui);
   color: var(--picker-text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -190,30 +227,66 @@
 }
 
 .club-picker__secondary {
-  font: 400 14px/21px "Inter", sans-serif;
+  font: 400 14px/21px var(--sn-font-ui);
   color: var(--picker-text-secondary);
 }
 
-/* Separate member-count line (frame: 13px / 20px). */
+/* Separate member-count line. */
 .club-picker__members {
-  font: 400 13px/20px "Inter", sans-serif;
+  font: 400 14px/21px var(--sn-font-ui);
   color: var(--picker-text-secondary);
 }
 
-/* Per-card action button -- the new, smaller 112x44 size, distinct from
- * the 316x64 primary/secondary buttons used for the page-level footer
- * action and the Verify Email screens. */
+/* Per-card action button: 40px to look at, 44px to hit (the pseudo-element). The
+ * three states are default (green), joining (outline, disabled) and joined
+ * (green tint, disabled, with a check -- the word "Joined" stays, so the state
+ * never depends on colour alone). */
 .club-picker__join-button {
+  position: relative;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   width: 112px;
-  height: 44px;
-  border: none;
-  border-radius: 6px;
+  height: 40px;
+  border: 1px solid transparent;
+  border-radius: var(--auth-radius);
   background-color: var(--picker-brand-green);
   color: var(--picker-text-on-green);
-  font: 600 15px "Inter", sans-serif;
+  font: 600 15px var(--sn-font-ui);
   cursor: pointer;
   box-sizing: border-box;
+  transition:
+    color var(--auth-motion),
+    background-color var(--auth-motion),
+    border-color var(--auth-motion),
+    box-shadow var(--auth-motion),
+    transform var(--auth-motion);
+}
+
+.club-picker__join-button::after {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
+}
+
+.club-picker__join-button:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--picker-brand-navy) 8%, var(--picker-brand-green));
+  transform: translateY(-1px);
+  box-shadow: var(--sn-elevation-1);
+}
+
+.club-picker__join-button:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+.club-picker__join-button:focus-visible,
+.club-picker__load-more:focus-visible,
+.club-picker__continue:focus-visible {
+  outline: 2px solid var(--picker-brand-navy);
+  outline-offset: 2px;
 }
 
 .club-picker__join-button--joined {
@@ -222,9 +295,19 @@
   cursor: default;
 }
 
+.club-picker__join-button--joined::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  -webkit-mask: url("../../assets/icons/change-password-check.svg") center / contain no-repeat;
+  mask: url("../../assets/icons/change-password-check.svg") center / contain no-repeat;
+}
+
 .club-picker__join-button--joining {
   background-color: transparent;
-  border: 1px solid var(--picker-icon-inactive);
+  border-color: var(--auth-border);
   color: var(--picker-text-secondary);
 }
 
@@ -232,45 +315,135 @@
   cursor: not-allowed;
 }
 
+.club-picker__join-button--joined:disabled {
+  cursor: default;
+}
+
+/* An inline message under its card: 14px, the alert colour on the 3px bar only,
+ * the text in the primary colour (as the signup form's errors). */
 .club-picker__item-error {
-  font: 400 13px/20px "Inter", sans-serif;
+  font: 400 14px/20px var(--sn-font-ui);
   color: var(--picker-text-primary);
   margin: 0;
+  padding-left: 10px;
+  border-left: 3px solid var(--sn-semantic-alert);
 }
 
 .club-picker__load-more {
-  height: 50px;
-  border: 1px solid var(--picker-icon-inactive);
-  border-radius: 6px;
+  box-sizing: border-box;
+  height: var(--auth-control-height);
+  border: 1px solid var(--auth-border);
+  border-radius: var(--auth-radius);
   background: transparent;
   color: var(--picker-text-primary);
-  font: 600 15px "Inter", sans-serif;
+  font: 600 15px var(--sn-font-ui);
   cursor: pointer;
+  transition:
+    background-color var(--auth-motion),
+    border-color var(--auth-motion),
+    color var(--auth-motion),
+    box-shadow var(--auth-motion),
+    transform var(--auth-motion);
 }
 
+.club-picker__load-more:hover:not(:disabled) {
+  border-color: var(--auth-border-hover);
+  background-color: var(--picker-green-tint);
+}
+
+/* "Loading…": the text stays readable (secondary text token), not just faded. */
 .club-picker__load-more:disabled {
-  opacity: 0.6;
+  color: var(--picker-text-secondary);
   cursor: not-allowed;
 }
 
-/* Footer action -- the 316x64 primary button size, one button with a
- * dynamic label (see ClubPickerStep.tsx's own comment on why this is
- * deliberately not two buttons). */
+/* Footer action -- one button with a dynamic label (see ClubPickerStep.tsx's own
+ * comment on why this is deliberately not two buttons). It is green, as shipped.
+ * It is never disabled in the app; if it ever is, the text stays navy-75%
+ * on a lighter green rather than only fading. */
 .club-picker__continue {
+  box-sizing: border-box;
   width: 316px;
-  height: 64px;
+  height: var(--auth-control-height);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--auth-radius);
   background-color: var(--picker-brand-green);
   color: var(--picker-text-on-green);
-  font: 600 16px "Inter", sans-serif;
+  font: 600 16px var(--sn-font-ui);
   cursor: pointer;
+  box-shadow: var(--sn-elevation-1);
+  transition:
+    background-color var(--auth-motion),
+    box-shadow var(--auth-motion),
+    transform var(--auth-motion);
 }
 
-/* Mobile family (frames 5645:8023, 5645:8082, 5646:8023, ...): 20px side
- * padding, 24px below the bar, 22px between blocks, a 26px heading, a 48px
- * search field, 10px between cards, and a stacked card -- logo + text on the
- * first row, a full-width 44px Join / Joined / Joining button below. */
+.club-picker__continue:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--picker-brand-navy) 8%, var(--picker-brand-green));
+  transform: translateY(-1px);
+  box-shadow: var(--sn-elevation-2);
+}
+
+.club-picker__continue:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+.club-picker__continue:disabled {
+  background-color: color-mix(in srgb, var(--picker-brand-green) 25%, white);
+  color: color-mix(in srgb, var(--picker-brand-navy) 75%, white);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* --- entrance: the header, then the first eight cards, fade and rise 8px, 40ms
+ * apart. Cards after the eighth (including every "Load more" append) have no
+ * animation. "backwards" leaves no transform behind. --- */
+.club-picker__confirmation,
+.club-picker__heading {
+  animation: auth-panel-enter var(--auth-enter-motion) var(--sn-ease-out) backwards;
+}
+
+.club-picker__subheading {
+  animation: auth-panel-enter var(--auth-enter-motion) var(--sn-ease-out) var(--auth-stagger) backwards;
+}
+
+.club-picker__search-bar {
+  animation: auth-panel-enter var(--auth-enter-motion) var(--sn-ease-out) calc(2 * var(--auth-stagger)) backwards;
+}
+
+.club-picker__item:nth-child(-n + 8) {
+  animation: auth-panel-enter var(--auth-enter-motion) var(--sn-ease-out) calc(var(--club-index, 0) * var(--auth-stagger)) backwards;
+}
+
+.club-picker__item:nth-child(1) { --club-index: 3; }
+.club-picker__item:nth-child(2) { --club-index: 4; }
+.club-picker__item:nth-child(3) { --club-index: 5; }
+.club-picker__item:nth-child(4) { --club-index: 6; }
+.club-picker__item:nth-child(5) { --club-index: 7; }
+.club-picker__item:nth-child(6) { --club-index: 8; }
+.club-picker__item:nth-child(7) { --club-index: 9; }
+.club-picker__item:nth-child(8) { --club-index: 10; }
+
+.club-picker__load-more,
+.club-picker__continue {
+  animation: auth-panel-enter var(--auth-enter-motion) var(--sn-ease-out) calc(3 * var(--auth-stagger)) backwards;
+}
+
+/* Everything is drawn in its end state, with no animation and no transition. */
+@media (prefers-reduced-motion: reduce) {
+  .club-picker-page,
+  .club-picker-page *,
+  .club-picker-page *::before,
+  .club-picker-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Phone: 20px side padding, 24px below the bar, 22px between blocks, a 26/32
+ * heading, and a stacked card -- logo + text on the first row, a full-width Join /
+ * Joined / Joining button below. Footer buttons are full width, Continue 52px. */
 @media (max-width: 520px) {
   .club-picker-page {
     padding: 24px 20px 40px;
@@ -281,23 +454,14 @@
     gap: 22px;
   }
 
-  .club-picker__heading {
-    font: 600 26px/normal "Inter", sans-serif;
+  .club-picker__heading,
+  .club-picker__confirmation-heading {
+    font-size: var(--auth-title-size-mobile);
+    line-height: var(--auth-title-line-mobile);
   }
 
   .club-picker__subheading {
-    font: 400 14px/normal "Inter", sans-serif;
-    margin: -14px 0 0; /* header block: 8px between title and body (frame), not the 22px column gap */
-  }
-
-  .club-picker__search-bar {
-    height: 48px;
-    padding: 0 16px;
-    gap: 10px;
-  }
-
-  .club-picker__search {
-    font-size: 14px;
+    margin: -14px 0 0; /* 8px between title and body, not the 22px column gap */
   }
 
   .club-picker__list {
@@ -325,31 +489,22 @@
     gap: 2px;
   }
 
-  .club-picker__name {
-    font: 600 15px/normal "Inter", sans-serif;
-  }
-
-  .club-picker__secondary {
-    font: 400 13px/normal "Inter", sans-serif;
-  }
-
-  .club-picker__members {
-    font: 400 12px/normal "Inter", sans-serif;
-  }
-
   .club-picker__join-button {
     flex: 1 1 100%;
     width: 100%;
   }
 
-  .club-picker__load-more {
-    height: 45px;
-    font-size: 14px;
-  }
-
   .club-picker__continue {
     width: 100%;
-    height: 50px;
-    font-size: 15px;
+    height: var(--auth-stacked-height);
+  }
+}
+
+/* At 360px and below the search bar gives the text more room: less padding and a smaller gap between the
+ * icon and the text, so the placeholder shows as much as fits. */
+@media (max-width: 360px) {
+  .club-picker__search-bar {
+    gap: 8px;
+    padding: 0 12px;
   }
 }

@@ -16,6 +16,7 @@ import {
   type RecoveryLinkSummary,
 } from "../../../api/twoFactorRecovery";
 import checkIcon from "../../../assets/icons/withdrawal-check.svg";
+import "../../../styles/authForm.css";
 import "../../guardian-consent/guardianShared.css";
 import "../../guardian-consent/GuardianWithdrawalPage.css";
 import "./recoveryPages.css";

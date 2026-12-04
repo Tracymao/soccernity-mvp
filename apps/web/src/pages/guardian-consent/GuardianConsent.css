@@ -164,17 +164,20 @@
   border: 1.5px solid var(--consent-brand-green);
 }
 
-.consent-checkbox-row input {
-  width: 22px;
-  height: 22px;
-  margin: 0;
+/* The box itself is the shared checkbox of authForm.css (.auth-check): 24px, --auth-border, green fill and
+ * tick when checked, focus ring. Only its place in the row is set here. The label is the 44px tap target. */
+.consent-checkbox-row .auth-check {
   flex-shrink: 0;
+  align-self: center;
 }
 
 .consent-checkbox-row label {
   font: 600 15px/1.5 "Inter", sans-serif;
   color: var(--consent-text-primary);
   min-height: 44px;
+  display: flex;
+  align-items: center;
+  flex: 1;
   cursor: pointer;
 }
 

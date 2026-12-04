@@ -7,7 +7,7 @@ import {
   RECOVERY_GUARDIAN_PATH,
 } from '../../../two-factor/recovery/two-factor-recovery.constants';
 import { DEFAULT_EMAIL_VERIFICATION_TTL_MS } from '../email-verification/email-verification-token.store';
-import { emailLogoUrl, renderEmailButton, renderEmailLayout } from './email-layout';
+import { emailLogoUrl, renderEmailButton, renderEmailFallback, renderEmailLayout, renderEmailList } from './email-layout';
 import { escapeHtml } from './escape-html';
 import { buildWebAppLink } from './web-app-link.util';
 
@@ -1407,7 +1407,7 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         `<p>If this was you, there is nothing more to do.</p>` +
         `<p>If it was not you, someone may have had access to your email. Reset your password again now:</p>` +
         renderEmailButton('Reset your password', data.link) +
-        `<p>If the button does not work, copy this into your browser: ${escapeHtml(data.link)}</p>` +
+        renderEmailFallback('If the button does not work, copy this into your browser:', data.link) +
         `<p>Then contact us at support@soccernity.com so we can help secure your account.</p>` +
         `<p>Thanks,<br>The Soccernity Team</p>`
       );
@@ -1466,18 +1466,18 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         `<p>Someone entered the wrong password for your Soccernity account several times, so we have temporarily paused further sign-in attempts.</p>` +
         `<p>If this was you, there is nothing to do.</p>` +
         `<p>If it was not you, <a href="${escapeHtml(data.link)}">reset your password</a>.</p>` +
-        `<p>If the link does not work, copy this into your browser: ${escapeHtml(data.link)}</p>`
+        renderEmailFallback('If the link does not work, copy this into your browser:', data.link)
       );
     case 'username-revoked':
       return (
         `<p>Hi ${escapeHtml(data.displayName)},</p>` +
         `<p>A Soccernity moderator has removed your username because it did not follow our username rules. Usernames must not be offensive, must not pretend to be another person or organisation, and must not include personal details such as a real name, phone number or email address.</p>` +
         `<p>What this means for your account:</p>` +
-        `<ul>` +
-        `<li>Until you choose a new username, other people see you as "Soccernity member" and you can't post, comment or send messages.</li>` +
-        `<li>The next time you log in you will be asked to choose a new username.</li>` +
-        `<li>You can't use the removed username again, and nobody else can take it for 30 days.</li>` +
-        `</ul>` +
+        renderEmailList([
+          `Until you choose a new username, other people see you as "Soccernity member" and you can't post, comment or send messages.`,
+          `The next time you log in you will be asked to choose a new username.`,
+          `You can't use the removed username again, and nobody else can take it for 30 days.`,
+        ]) +
         `<p>You can ask for a review of this decision. The next time you log in, the screen where you choose a new username has an "Ask for a review" button. You can ask until ${escapeHtml(data.lastDayToAsk)}.</p>` +
         `<p>If you think this was a mistake, contact support@soccernity.com.</p>`
       );
@@ -1485,7 +1485,7 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
       return (
         `<p>Someone asked to use this address for a Soccernity account. To confirm the change:</p>` +
         renderEmailButton('Confirm my new email', data.link) +
-        `<p>If the button does not work, copy this link into your browser: ${escapeHtml(data.link)}</p>` +
+        renderEmailFallback('If the button does not work, copy this link into your browser:', data.link) +
         `<p>The link works once and expires in ${escapeHtml(data.hours)} hours. If you did not ask for this, ignore this email and nothing changes.</p>`
       );
     case 'email-change-notice':
@@ -1502,7 +1502,7 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
       return (
         `<p>Verify your Soccernity email address:</p>` +
         renderEmailButton('Verify my email', data.link) +
-        `<p>If the button does not work, copy this link into your browser: ${escapeHtml(data.link)}</p>` +
+        renderEmailFallback('If the button does not work, copy this link into your browser:', data.link) +
         `<p>If you did not request this, you can safely ignore this email.</p>`
       );
     case 'guardian-consent':
@@ -1510,7 +1510,7 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         `<p><strong>${escapeHtml(data.minorDisplayName)}</strong> has registered for a Soccernity account and listed you as their guardian.</p>` +
         `<p>To review and respond to the request (no account needed):</p>` +
         renderEmailButton('Review the request', data.link) +
-        `<p>If the button does not work, copy this link into your browser: ${escapeHtml(data.link)}</p>` +
+        renderEmailFallback('If the button does not work, copy this link into your browser:', data.link) +
         `<p>If you approve and later change your mind, you can <a href="${escapeHtml(data.withdrawalPageLink)}">withdraw your consent</a> at any time.</p>` +
         `<p>If you did not expect this email, you can safely ignore it.</p>`
       );
@@ -1518,7 +1518,7 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
       return (
         `<p>You asked to withdraw your consent for <strong>${escapeHtml(data.minorDisplayName)}</strong>'s Soccernity account.</p>` +
         renderEmailButton('Confirm withdrawing consent', data.link) +
-        `<p>If the button does not work, copy this link into your browser: ${escapeHtml(data.link)}</p>` +
+        renderEmailFallback('If the button does not work, copy this link into your browser:', data.link) +
         `<p>Or enter this withdrawal code on the page: <strong>${escapeHtml(data.withdrawalToken)}</strong></p>` +
         `<p>Confirming will close the account and schedule it for deletion.</p>` +
         `<p>If you did not request this, you can ignore this email. Nothing changes unless the code above is used.</p>`
@@ -1529,7 +1529,7 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         `<p>Your guardian has approved your Soccernity account.</p>` +
         `<p>There are still a few steps to finish setting up.</p>` +
         renderEmailButton('Log in to continue registration', data.link) +
-        `<p>If the button does not work, copy this link into your browser: ${escapeHtml(data.link)}</p>` +
+        renderEmailFallback('If the button does not work, copy this link into your browser:', data.link) +
         `<p>If you did not create a Soccernity account, you can ignore this email.</p>`
       );
     case 'guardian-consent-declined':
@@ -1558,7 +1558,7 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
       return (
         `<p>${escapeHtml(data.minorDisplayName)}'s Soccernity account was closed because guardian consent was declined, withdrawn or not given in time. It has not been deleted yet.</p>` +
         renderEmailButton('Give consent again', data.link) +
-        `<p>If the button does not work, copy this link into your browser: ${escapeHtml(data.link)}</p>` +
+        renderEmailFallback('If the button does not work, copy this link into your browser:', data.link) +
         `<p>The link can be used once and expires. An account that is not reinstated within 30 days of being closed is deleted.</p>` +
         `<p>If you did not expect this, you can ignore this email. Nothing changes unless consent is given again.</p>`
       );
@@ -1637,7 +1637,7 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         `<p>${escapeHtml(data.minorDisplayName)} has asked to join <strong>${escapeHtml(data.teamName)}</strong> (${escapeHtml(data.teamCity)}), a grassroots team on Soccernity run by ${escapeHtml(data.organiserName)}. The organiser has said yes, and now it is up to you.</p>` +
         `<p>If you approve, the team's player list will show their username, profile picture and playing position if they add one. Anyone signed in to Soccernity can see that list. It never shows their age, real name, email address or your details.</p>` +
         renderEmailButton('Review the request', data.link) +
-        `<p>If the button does not work, copy this into your browser: ${escapeHtml(data.link)}</p>` +
+        renderEmailFallback('If the button does not work, copy this into your browser:', data.link) +
         `<p>The link works for 72 hours. Nothing changes unless you approve. If you did not expect this, choose "I didn't expect this" on the page, or ignore this email.</p>`
       );
     case 'guardian-feature-request':
@@ -1646,7 +1646,7 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         `<p>${escapeHtml(data.minorDisplayName)} would like one of their videos to be eligible for the Talents section of the Soccernity homepage. Anyone can see that page, including people who are not signed in.</p>` +
         `<p>It would show the video, a headline written by our editors and their username. It never shows age, club, location or real name.</p>` +
         renderEmailButton('Review the request', data.link) +
-        `<p>If the button does not work, copy this into your browser: ${escapeHtml(data.link)}</p>` +
+        renderEmailFallback('If the button does not work, copy this into your browser:', data.link) +
         `<p>The clip is not shown unless you allow it. You can use the same link later to withdraw your approval.</p>`
       );
     case 'two-factor-recovery-link':
@@ -1654,7 +1654,7 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         `<p>Hi,</p>` +
         `<p>Someone said they have lost both the device and the backup codes for two-factor on your Soccernity account, and asked us to remove it. If that was you, <a href="${escapeHtml(data.link)}">open this link to continue</a>.</p>` +
         `<p>Opening the link changes nothing yet. After you confirm, we wait 24 hours before removing two-factor, and we email you so you can stop it.</p>` +
-        `<p>If the link does not work, copy this into your browser: ${escapeHtml(data.link)}</p>` +
+        renderEmailFallback('If the link does not work, copy this into your browser:', data.link) +
         `<p>If this was not you, ignore this email and think about changing your password.</p>`
       );
     case 'two-factor-recovery-guardian-link':
@@ -1662,7 +1662,7 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         `<p><strong>${escapeHtml(data.minorDisplayName)}</strong> has asked us to remove two-factor (a second sign-in step) from their Soccernity account, because they lost their device and their backup codes.</p>` +
         `<p>As their guardian you can approve this or say you did not expect it. No account is needed: <a href="${escapeHtml(data.link)}">review the request</a>.</p>` +
         `<p>The link works for 72 hours. Nothing changes unless you approve.</p>` +
-        `<p>If the link does not work, copy this into your browser: ${escapeHtml(data.link)}</p>` +
+        renderEmailFallback('If the link does not work, copy this into your browser:', data.link) +
         `<p>If you did not expect this, you can answer "I didn't expect this" on the page, or just ignore this email.</p>`
       );
     case 'two-factor-recovery-minor-notice':
@@ -1677,7 +1677,7 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         `<p>Hi,</p>` +
         `<p>You confirmed a request to remove two-factor from your Soccernity account. It will be removed after ${escapeHtml(data.executeAtText)}.</p>` +
         `<p>If this was not you, <a href="${escapeHtml(data.link)}">stop it now</a>.</p>` +
-        `<p>If the link does not work, copy this into your browser: ${escapeHtml(data.link)}</p>` +
+        renderEmailFallback('If the link does not work, copy this into your browser:', data.link) +
         `<p>Signing in with your authenticator app or a backup code before then also stops it.</p>`
       );
     case 'two-factor-recovery-completed':

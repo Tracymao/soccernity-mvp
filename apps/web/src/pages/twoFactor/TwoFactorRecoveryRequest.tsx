@@ -29,6 +29,7 @@ import {
   requestRecovery,
   type RecoveryAudience,
 } from "../../api/twoFactorRecovery";
+import "../../styles/authForm.css";
 import "./twoFactor.css";
 
 type Stage = "form" | "sent" | "guardian" | "no_guardian";

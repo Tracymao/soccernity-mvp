@@ -51,6 +51,7 @@ import {
 } from "../../api/twoFactorCodes";
 import { getStoredAccessToken } from "../../lib/session";
 import TwoFactorCodeInput from "../twoFactor/TwoFactorCodeInput";
+import "../../styles/authForm.css";
 import "./SettingsSecurityPage.css";
 import "../twoFactor/twoFactor.css";
 import LoadingState from "../../components/loading/LoadingState";

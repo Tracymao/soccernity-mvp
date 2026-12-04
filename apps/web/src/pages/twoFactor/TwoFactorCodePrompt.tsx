@@ -29,6 +29,7 @@ import {
 } from "../../api/twoFactorCodes";
 import TwoFactorCodeInput from "./TwoFactorCodeInput";
 import TwoFactorRecoveryRequest from "./TwoFactorRecoveryRequest";
+import "../../styles/authForm.css";
 import "./twoFactor.css";
 
 interface Props {

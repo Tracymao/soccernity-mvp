@@ -55,9 +55,14 @@
 // no note and no corrected date is collected from an unauthenticated caller.
 // While a report is open the server refuses approval and card payment but
 // keeps DECLINE available, so this page shows "approval is on hold", disables
-// "I consent", and leaves "I do not consent" alone. A failed summary lookup
-// (invalid / expired token) is not shown as its own error: the page keeps its
-// existing behaviour and the real POST returns the real rejection.
+// "I consent", and leaves "I do not consent" alone. A summary lookup the server
+// REFUSES (a 400: the link is used, expired, declined, withdrawn or not a real
+// token) now shows the whole-page "This approval link can't be used" state
+// (Figma 5533:7264, GuardianConsentLinkUnusable.tsx, Decision Log #699) in place of the form. A
+// network failure, a 429 or a 5xx say nothing about the link, so those keep the
+// old behaviour: the form shows, and the real POST returns the real rejection,
+// which the inline error below still handles (a token can also expire between
+// loading the page and pressing a button).
 // W9 (B-078, B-176, B-079, B-169; docs/w9-activation-guardian-pages-report.md): the
 // request-time view is now the single centred bordered card Figma 5108:6629 draws
 // (heading personalised with the account holder's first name when the request
@@ -76,9 +81,11 @@ import {
   getGuardianRequestSummary,
   reportIncorrectGuardianDetails,
   AuthApiError,
+  guardianLinkUnusable,
   type GuardianRequestSummary,
 } from "../api/auth";
 import CardVerificationPanel, { type CardGate } from "./guardian-consent/CardVerificationPanel";
+import GuardianConsentLinkUnusable from "./guardian-consent/GuardianConsentLinkUnusable";
 import { consentThemeVars } from "./guardian-consent/consentThemeVars";
 import {
   ReinstatedState,
@@ -86,6 +93,7 @@ import {
   ReinstatementNotGivenState,
   ReinstatementNotice,
 } from "./guardian-consent/reinstatementParts";
+import "../styles/authForm.css";
 import "./guardian-consent/GuardianConsent.css";
 import "./guardian-consent/guardianShared.css";
 
@@ -212,6 +220,9 @@ export default function GuardianConsentConfirmPage({ reinstatement = false }: { 
   // the server enforces the same rule regardless.
   const [cardGate, setCardGate] = useState<CardGate>("loading");
   const [summary, setSummary] = useState<GuardianRequestSummary | null>(null);
+  // Set only when the summary lookup is refused as a dead link; `sentence` is the server's own
+  // wording when it sent one (kept as the first body line).
+  const [deadLink, setDeadLink] = useState<{ sentence: string | null } | null>(null);
   const [reportState, setReportState] = useState<ReportState>("idle");
   const [reportErrorMessage, setReportErrorMessage] = useState<string | null>(null);
   // "Recorded on {date}" on the approved screen: the confirm response carries no
@@ -225,8 +236,9 @@ export default function GuardianConsentConfirmPage({ reinstatement = false }: { 
       .then((result) => {
         if (!cancelled) setSummary(result);
       })
-      .catch(() => {
-        // Deliberately silent -- see the header comment.
+      .catch((error) => {
+        // Only a refused link replaces the form; any other failure stays silent -- see the header comment.
+        if (!cancelled) setDeadLink(guardianLinkUnusable(error));
       });
     return () => {
       cancelled = true;
@@ -370,6 +382,8 @@ export default function GuardianConsentConfirmPage({ reinstatement = false }: { 
             </p>
             <ReinstateHint after="decline" />
           </div>
+        ) : deadLink ? (
+          <GuardianConsentLinkUnusable serverSentence={deadLink.sentence} />
         ) : (
           <div className="consent-card consent-card--main">
             <div className="consent-page__header">
@@ -515,12 +529,17 @@ export default function GuardianConsentConfirmPage({ reinstatement = false }: { 
 
             <form className="consent-form" onSubmit={handleConsent}>
               <div className="consent-checkbox-row">
-                <input
-                  type="checkbox"
-                  id="consent-confirm-checkbox"
-                  checked={agreed}
-                  onChange={(event) => setAgreed(event.target.checked)}
-                />
+                <span className="auth-check">
+                  <input
+                    type="checkbox"
+                    id="consent-confirm-checkbox"
+                    checked={agreed}
+                    onChange={(event) => setAgreed(event.target.checked)}
+                  />
+                  <svg className="auth-check__tick" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M3 8.5l3.2 3L13 4.5" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
                 <label htmlFor="consent-confirm-checkbox">
                   I confirm I am this account holder&rsquo;s parent or legal guardian, and I give permission for
                   this account to be activated.{" "}

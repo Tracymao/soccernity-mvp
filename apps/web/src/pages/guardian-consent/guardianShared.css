@@ -5,8 +5,10 @@
  * Everything is scoped to .guardian, the class on each page root, so the
  * two-factor recovery pages (which also use gw__ names) are not touched.
  * GuardianConsent.css, GuardianWithdrawalPage.css and ChangeGuardianEmailPage.css
- * hold page layout only and must not repeat a value set here. */
-@import "../../styles/authForm.css";
+ * hold page layout only and must not repeat a value set here.
+ * authForm.css is imported by each page component before this sheet, not with a CSS @import:
+ * an @import inlines a second copy of authForm.css that loads after the pages' own sheets and
+ * overrides their mobile title rules (the 390px titles stayed at 32px). */
 
 :root {
   --guardian-section-gap: 24px;
@@ -35,8 +37,9 @@
   overflow-wrap: anywhere;
 }
 
-/* The withdrawal page moves focus to its heading so it is announced; no ring on it. */
-.guardian .gw__heading:focus {
+/* The withdrawal page and the "approval link can't be used" page move focus to their heading so it
+ * is announced; no ring on it. */
+.guardian :is(.gw__heading, .consent-page__heading[tabindex="-1"]):focus {
   outline: none;
 }
 
@@ -116,6 +119,13 @@
   background-color: var(--sn-background-surface);
   font: 400 16px var(--sn-font-ui);
   color: var(--sn-text-primary);
+}
+
+/* The relationship select (change guardian email): the chevron is on its wrapper
+ * (authForm.css), and the text leaves room for it: 16px edge + 20px chevron + 12px gap. */
+.guardian .cge__select-wrap > .cge__select {
+  padding-right: 48px;
+  text-overflow: ellipsis;
 }
 
 .guardian :is(.gw__input, .cge__input):where(:hover:not(:disabled)) {

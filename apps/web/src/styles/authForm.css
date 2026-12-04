@@ -233,13 +233,15 @@
 
 /* --- selects. The control stays a real <select>, so the open list is the browser's.
    The chevron sits on the wrapper because a select has no pseudo-elements. --- */
-.signup-form__select-wrap {
+.signup-form__select-wrap,
+.cge__select-wrap {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
 
-.signup-form__select {
+.signup-form__select,
+.cge__select {
   appearance: none;
   width: 100%;
 }
@@ -251,16 +253,19 @@
 }
 
 /* Nothing chosen yet: the placeholder reads like an input placeholder. */
-.signup-form__select:has(option[value=""]:checked) {
+.signup-form__select:has(option[value=""]:checked),
+.cge__select:has(option[value=""]:checked) {
   color: var(--sn-text-secondary);
 }
 
 /* The open list does not inherit the placeholder colour. */
-.signup-form__select option {
+.signup-form__select option,
+.cge__select option {
   color: var(--sn-text-primary);
 }
 
-.signup-form__select-wrap::after {
+.signup-form__select-wrap::after,
+.cge__select-wrap::after {
   content: "";
   position: absolute;
   top: 50%;
@@ -274,7 +279,8 @@
   mask: url("../assets/icons/chevron-down.svg") center / contain no-repeat;
 }
 
-.signup-form__select-wrap:has(> .signup-form__select:disabled)::after {
+.signup-form__select-wrap:has(> .signup-form__select:disabled)::after,
+.cge__select-wrap:has(> .cge__select:disabled)::after {
   opacity: 0.6;
 }
 
@@ -309,7 +315,9 @@
   .sn-auth-status a,
   .signup-split__footer a,
   button.signup-split__back,
-  .signup-form__accent-text
+  .signup-form__accent-text,
+  .verify-link-button,
+  .club-picker__item-error a
 ) {
   position: relative;
   /* Keeps the hover tint (::before, behind the text) inside the link. */
@@ -331,7 +339,9 @@
   .sn-auth-status a,
   .signup-split__footer a,
   button.signup-split__back,
-  .signup-form__accent-text
+  .signup-form__accent-text,
+  .verify-link-button,
+  .club-picker__item-error a
 ):hover {
   text-decoration-thickness: 3px;
 }
@@ -343,7 +353,9 @@
   .sn-auth-status a,
   .signup-split__footer a,
   button.signup-split__back,
-  .signup-form__accent-text
+  .signup-form__accent-text,
+  .verify-link-button,
+  .club-picker__item-error a
 ):hover::before {
   content: "";
   position: absolute;
@@ -394,17 +406,22 @@
   --auth-link-tint-inset: 10px;
 }
 
-/* --- checkbox (Login) --- */
-.sn-login__check {
+/* --- checkbox (Login, and the guardian approval page: Round D close-out, Decision Log #699) ---
+ * 24px box, --auth-border, --sn-radius-sm, green fill with a navy tick when checked. The page keeps a real
+ * <input type="checkbox"> and its label; `.auth-check` is the same control under a neutral name. */
+.sn-login__check,
+.auth-check {
   display: inline-grid;
   place-items: center;
 }
 
-.sn-login__check > * {
+.sn-login__check > *,
+.auth-check > * {
   grid-area: 1 / 1;
 }
 
-.sn-login__check input {
+.sn-login__check input,
+.auth-check input {
   appearance: none;
   box-sizing: border-box;
   width: 24px;
@@ -416,16 +433,19 @@
   cursor: pointer;
 }
 
-.sn-login__check input:checked {
+.sn-login__check input:checked,
+.auth-check input:checked {
   background-color: var(--sn-brand-green);
 }
 
-.sn-login__check input:disabled {
+.sn-login__check input:disabled,
+.auth-check input:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.sn-login__check-tick {
+.sn-login__check-tick,
+.auth-check__tick {
   width: 16px;
   height: 16px;
   color: var(--sn-brand-navy);
@@ -433,7 +453,8 @@
   visibility: hidden;
 }
 
-.sn-login__check input:checked + .sn-login__check-tick {
+.sn-login__check input:checked + .sn-login__check-tick,
+.auth-check input:checked + .auth-check__tick {
   visibility: visible;
 }
 
@@ -525,11 +546,14 @@
 .sn-login__link:focus-visible,
 .sn-login__footer a:focus-visible,
 .sn-login__remember input:focus-visible,
+.auth-check input:focus-visible,
 .sn-auth-footer a:focus-visible,
 .sn-auth-status a:focus-visible,
 .signup-split__footer a:focus-visible,
 .signup-split__back:focus-visible,
-.signup-form__accent-text:focus-visible {
+.signup-form__accent-text:focus-visible,
+.verify-link-button:focus-visible,
+.club-picker__item-error a:focus-visible {
   outline: 2px solid var(--sn-brand-navy);
   outline-offset: 2px;
 }

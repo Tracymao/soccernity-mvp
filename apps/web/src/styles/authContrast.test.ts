@@ -130,3 +130,105 @@ describe("two-factor contrast", () => {
     expect(contrast(navy, white)).toBeGreaterThanOrEqual(3);
   });
 });
+
+// Verify Email and Club Picker (Decision Log #697). Every pair below is computed from the real token values
+// (and the real mixes written in the two sheets), the same arithmetic as the blocks above; nothing is measured on screen.
+describe("verify email and club picker contrast", () => {
+  const verify = read("pages/verify-email/VerifyEmail.css");
+  const club = read("pages/signup/ClubPickerStep.css");
+  const ruleIn = (sheet: string, selector: string) =>
+    new RegExp(`${selector.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}\\s*\\{([^}]*)\\}`).exec(sheet)?.[1] ?? "";
+  const share = Number(borderShare) / 100;
+  const border = over([navy[0], navy[1], navy[2], share], [255, 255, 255, 1]);
+  const hoverShare = Number(/--auth-border-hover:\s*color-mix\(in srgb, var\(--sn-brand-navy\) (\d+)%, white\)/.exec(read("styles/authForm.css"))?.[1]) / 100;
+  const borderHover = over([navy[0], navy[1], navy[2], hoverShare], [255, 255, 255, 1]);
+  const tint = over(parse(light.greenTint12), white);
+  const tint28 = over(parse(light.greenTint28), white);
+  const secondary = (fill: Rgba) => over(parse(light.textSecondary), fill);
+  /** color-mix(in srgb, a x%, b): a plain channel mix. */
+  const mix = (a: Rgba, pct: number, b: Rgba): Rgba => [0, 1, 2].map((i) => a[i] * pct + b[i] * (1 - pct)).concat(1) as Rgba;
+
+  it.each([
+    [verify, ".verify-button--secondary"],
+    [club, ".club-picker__search-bar"],
+    [club, ".club-picker__load-more"],
+  ])("a control border is drawn with the shared mix", (sheet, selector) => {
+    expect(ruleIn(sheet, selector)).toContain("border: 1px solid var(--auth-border)");
+  });
+
+  it("the joining button border uses the shared mix too", () => {
+    expect(ruleIn(club, ".club-picker__join-button--joining")).toContain("border-color: var(--auth-border)");
+  });
+
+  it("the control border is at least 3:1 on white, and the hover border on white and on the green-tint hover fill", () => {
+    expect(contrast(border, white)).toBeGreaterThanOrEqual(3);
+    expect(contrast(borderHover, white)).toBeGreaterThanOrEqual(3);
+    expect(contrast(borderHover, tint)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the page text pairs are at least 4.5:1 (primary, secondary and the muted link text on white and on the tint card)", () => {
+    expect(contrast(navy, white)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(secondary(white), white)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(navy, tint)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(secondary(tint), tint)).toBeGreaterThanOrEqual(4.5);
+    expect(ruleIn(verify, ".verify-page .verify-link-button:disabled")).toContain("color: var(--verify-text-secondary)");
+  });
+
+  it("the step number (navy 12px) on its green-tint-28 circle is at least 4.5:1", () => {
+    expect(contrast(navy, tint28)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("navy text on the green button, and on its darkened hover mix, is at least 4.5:1", () => {
+    const hover = mix(navy, 0.08, green);
+    expect(ruleIn(verify, ".verify-button--primary:hover")).toContain("color-mix(in srgb, var(--verify-brand-navy) 8%, var(--verify-brand-green))");
+    expect(ruleIn(club, ".club-picker__continue:hover:not(:disabled)")).toContain("color-mix(in srgb, var(--picker-brand-navy) 8%, var(--picker-brand-green))");
+    expect(contrast(navy, green)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(navy, hover)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("Joined (navy on green-tint) and Joining (secondary text on white) are at least 4.5:1, so neither depends on opacity", () => {
+    expect(contrast(navy, tint)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(secondary(white), white)).toBeGreaterThanOrEqual(4.5);
+    expect(ruleIn(club, ".club-picker__join-button--joined")).not.toContain("opacity");
+    expect(ruleIn(club, ".club-picker__join-button--joining")).not.toContain("opacity");
+  });
+
+  it("the disabled Continue text (navy 75% on white) on its lighter green fill, and the disabled Load more text, are at least 4.5:1", () => {
+    const rule = ruleIn(club, ".club-picker__continue:disabled");
+    expect(rule).toContain("color-mix(in srgb, var(--picker-brand-green) 25%, white)");
+    expect(rule).toContain("color: color-mix(in srgb, var(--picker-brand-navy) 75%, white)");
+    expect(rule).not.toContain("opacity");
+    expect(contrast(mix(navy, 0.75, white), mix(green, 0.25, white))).toBeGreaterThanOrEqual(4.5);
+    expect(ruleIn(club, ".club-picker__load-more:disabled")).toContain("color: var(--picker-text-secondary)");
+    expect(contrast(secondary(white), white)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("the search placeholder is the secondary text token at full opacity, at least 4.5:1 on the field", () => {
+    const rule = ruleIn(club, ".club-picker__search::placeholder");
+    expect(rule).toContain("color: var(--picker-text-secondary)");
+    expect(rule).toContain("opacity: 1");
+    expect(contrast(secondary(white), white)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+// Round D close-out (Decision Log #699). Computed from the real token values and the real border mix, like the blocks above;
+// nothing is measured on screen. The guardian approval checkbox sits on the green-tint consent row.
+describe("guardian approval checkbox contrast", () => {
+  const share = Number(borderShare) / 100;
+  const border = over([navy[0], navy[1], navy[2], share], [255, 255, 255, 1]);
+  const row = over(parse(light.greenTint12), white);
+
+  it("its box border is at least 3:1 on the green-tint row and on white (WCAG 1.4.11)", () => {
+    expect(contrast(border, row)).toBeGreaterThanOrEqual(3);
+    expect(contrast(border, white)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the navy tick on the green fill is at least 3:1, and the navy focus ring on the row is at least 3:1", () => {
+    expect(contrast(navy, green)).toBeGreaterThanOrEqual(3);
+    expect(contrast(navy, row)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("the label (navy on the green-tint row) is at least 4.5:1", () => {
+    expect(contrast(navy, row)).toBeGreaterThanOrEqual(4.5);
+  });
+});

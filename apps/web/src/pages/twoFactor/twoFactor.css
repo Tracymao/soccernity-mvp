@@ -10,8 +10,10 @@
  * from the :root variables of styles/authForm.css, the same ones the core auth and guardian pages
  * use; a value those do not hold is added there, not written here. Colours are --sn-* tokens only
  * (the field and code-box borders are navy mixed with white, --auth-border). Titles are Montserrat
- * 600 on the display font; everything else is Inter. Light theme only. */
-@import "../../styles/authForm.css";
+ * 600 on the display font; everything else is Inter. Light theme only.
+ * authForm.css is imported by each page component before this sheet, not with a CSS @import:
+ * an @import inlines a second copy of authForm.css that loads after the pages' own sheets and
+ * overrides their mobile title rules. */
 
 /* --- the "Copy Tag" chip every frame carries (not rendered in the app; left as it was) --- */
 
