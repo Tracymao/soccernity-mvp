@@ -1,5 +1,5 @@
 // `npm run email:preview [-- <outDir>]`: renders every email template with sample data to <outDir>/<template>.html
-// (default /tmp/email-previews). Writes files only: no network, no send, no database, no .env.
+// (default /tmp/email-previews; 43 files: the 41 templates, the overturned appeal branch and the password reset). Writes files only: no network, no send, no database, no .env.
 // WEB_APP_BASE_URL, if set in the shell, is where the previews load the logo from.
 import { mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
@@ -15,8 +15,13 @@ mkdirSync(outDir, { recursive: true });
 for (const template of Object.keys(samples) as RegistrationEmailTemplate[]) {
   writeFileSync(join(outDir, `${template}.html`), renderEmailHtml({ template, ...samples[template] }, base));
 }
+// The second branch of the appeal-decision body, so every distinct body is rendered.
+writeFileSync(
+  join(outDir, 'appeal-decision-overturned.html'),
+  renderEmailHtml({ template: 'appeal-decision', subject: samples['appeal-decision'].subject, data: { decision: 'overturned' } }, base),
+);
 writeFileSync(
   join(outDir, 'password-reset.html'),
   renderPasswordResetHtml('Reset your Soccernity password', `${base}/reset-password?token=sample`, base),
 );
-console.log(`Wrote ${Object.keys(samples).length + 1} email previews to ${outDir}`);
+console.log(`Wrote ${Object.keys(samples).length + 2} email previews to ${outDir}`);

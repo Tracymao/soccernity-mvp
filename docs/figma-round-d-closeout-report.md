@@ -1,6 +1,6 @@
 # Figma: Round D close-out (Prompt 2)
 
-Decision Log #700, register Section 277. Branch: the harness branch `claude/exciting-galileo-px9ha7` (the brief named `figma/round-d-closeout`). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Figma and docs only: no code, schema, route, colour or consent wording changed. PR opened, not merged.
+Decision Log #701, register Section 278. Branch: the harness branch `claude/exciting-galileo-px9ha7` (the brief named `figma/round-d-closeout`). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Figma and docs only: no code, schema, route, colour or consent wording changed. PR opened, not merged.
 
 Prompt 1 (the Dev half) landed as #699 / Section 276 while this was in progress. The first pass of this PR was built without its screenshots; this version is the second pass, redone against `docs/screens/web-round-d-closeout/`. Frame 12 and the checkbox were corrected, items 4 and 6 were done. A third commit then brought five leftovers up to the code: the below-minimum-age frame, the Guardian Details footnote and Age Gate tag chip, the Approval On Hold checkbox, the "No clubs available yet" frames, and the navbar on the Change Guardian Email frames (section 2, "Follow-up").
 
@@ -134,8 +134,8 @@ Not opened: any `verify-prompt-*` or other `verify-*` screenshot other than `ver
 
 ## 8. Decision Log and register
 
-- Decision Log #700, register Section 277 (the first pass of this PR used #699 / Section 276; Prompt 1 merged with those numbers first, so this PR renumbered). The Build Plan docx has no #699 or #700 row.
-- Forward pointers added in the same PR: Section 276's "Open" bullet (the Figma frames for the Change Guardian Email states are now built, Section 277 / #700) and Section 275's open item (same).
+- Decision Log #701, register Section 278 (the first pass of this PR used #699 / Section 276 and the second #700 / Section 277; Prompt 1 and then the emails PR merged with those numbers first, so this PR renumbered twice). The Build Plan docx has no #699, #700 or #701 row.
+- Forward pointers added in the same PR: Section 276's "Open" bullet (the Figma frames for the Change Guardian Email states are now built, Section 278 / #701) and Section 275's open item (same).
 - No other earlier Decision Log entry is resolved or superseded.
 
 ## 9. Founder checks after the merge

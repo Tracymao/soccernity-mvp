@@ -2,7 +2,7 @@
 import type { ConfigService } from '@nestjs/config';
 import { emailSamples } from '../../../../scripts/email-preview-samples';
 import { PasswordResetEmailService, renderPasswordResetHtml } from '../../password-reset/email/password-reset-email.service';
-import { emailLogoUrl, renderEmailButton } from './email-layout';
+import { EMAIL_COLOURS, emailLogoUrl, renderEmailButton, renderEmailFallback, renderEmailLayout, renderEmailList } from './email-layout';
 import { RegistrationEmailService, RegistrationEmailTemplate, renderEmailHtml } from './registration-email.service';
 
 const mockSendEmail = jest.fn();
@@ -46,9 +46,14 @@ describe('branded email layout', () => {
     expect(html).toContain('<meta name="color-scheme" content="light">');
     expect(html).toContain(`<title>${escaped(subject)}</title>`);
     expect(html).toContain(`>${escaped(subject)}</h1>`);
-    expect(html).toContain(`<img src="${LOGO}" alt="Soccernity" width="24" height="25"`);
+    expect(html).toContain(`<img src="${LOGO}" alt="Soccernity" width="28" height="29"`);
     expect(html).toContain('>Soccernity</td>');
-    expect(html).toContain('border-top:1px dashed');
+    // The approved card: green bar, white card with a 1px border, 600px wide, page background behind it.
+    expect(html).toContain('height="4"');
+    expect(html).toContain('max-width:600px');
+    expect(html).toContain('border:1px solid #E9EAF0;border-radius:16px;overflow:hidden');
+    expect(html).toContain('background-color:#F4F9EE');
+    expect(html).not.toContain('border-top:1px dashed');
     expect(html).not.toMatch(/<script|javascript:|<link\b|@import/i);
     expect(html).not.toMatch(/unsubscribe/i);
   });
@@ -105,7 +110,9 @@ describe('branded email layout', () => {
     expect(html).toContain('See you on the pitch,<br>The Soccernity Team</p>');
     const footer = 'You are receiving this email because you have a Soccernity account.';
     expect(html.split(footer)).toHaveLength(2);
-    expect(html.indexOf(footer)).toBeGreaterThan(html.indexOf('border-top:1px dashed'));
+    // The footer sits below the card, not inside it.
+    expect(html.indexOf(footer)).toBeGreaterThan(html.indexOf('</h1>'));
+    expect(html).toMatch(/<\/table><\/td><\/tr><tr><td class="sn-pad" align="center" style="padding:20px 24px 0 24px;"><p [^>]*font-size:13px/);
   });
 
   it('is what both senders hand to the provider', async () => {
@@ -123,5 +130,106 @@ describe('branded email layout', () => {
       expect(message.HtmlBody).toContain(LOGO);
     }
     expect(mockSendEmail).toHaveBeenCalledTimes(2);
+  });
+});
+
+// WCAG 2.x relative luminance and contrast ratio, computed from the hex values the layout actually uses.
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe('premium email layout: contrast, type size and fonts', () => {
+  const { navy, body, tint, white } = EMAIL_COLOURS;
+
+  it.each([
+    ['body text on white', body, white],
+    ['body text on the tint box', body, tint],
+    ['navy on white (links, strong, title)', navy, white],
+    ['white on navy (button)', white, navy],
+    ['navy on the tint box (fallback URL)', navy, tint],
+  ])('%s is at least 4.5:1', (_name, fg, bg) => {
+    expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('uses only the approved hex values', () => {
+    const html = renderEmailHtml({ template: 'welcome', ...samples.welcome }, BASE);
+    const allowed = new Set(Object.values(EMAIL_COLOURS).map((c) => c.toUpperCase()));
+    const used = new Set((html.match(/#[0-9a-fA-F]{6}\b/g) ?? []).map((c) => c.toUpperCase()));
+    expect([...used].filter((c) => !allowed.has(c))).toEqual([]);
+    for (const old of ['#6A6E93', '#D4D5E0', '#B5B7CB']) expect(html.toUpperCase()).not.toContain(old);
+  });
+
+  it.each(cases)('%s: no visible text under 12px and no web font', (_name, _subject, html) => {
+    // The hidden preheader (display:none, 1px) and the zero-size spacer cell hold no visible text.
+    const visibleHtml = html.replace(/<div style="display:none;[^>]*>[\s\S]*?<\/div>/, '').replace(/font-size:0;/g, '');
+    const sizes = [...visibleHtml.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
+    expect(html).not.toMatch(/@font-face|@import|fonts\.googleapis|<link\b/i);
+    for (const [, family] of html.matchAll(/font-family:([^;"]*)/g)) expect(family).toMatch(/sans-serif$/);
+  });
+
+  it('has the small-screen rules and nothing else in its one <style> block', () => {
+    const html = renderEmailLayout({ title: 't', bodyHtml: '<p>x</p>' });
+    expect(html.match(/<style>/g)).toHaveLength(1);
+    const css = html.match(/<style>([\s\S]*?)<\/style>/)![1];
+    expect(css.match(/@media/g)).toEqual(['@media']);
+    expect(css).toContain('@media (max-width:520px)');
+    expect(css).toContain('font-size:24px !important;line-height:32px !important');
+    expect(css).toContain('border-radius:12px');
+  });
+});
+
+describe('premium email helpers', () => {
+  const HOSTILE = `<img src=x onerror=alert(1)>"'&`;
+
+  it('renderEmailFallback shows its own lead-in, then the URL, in the tint box', () => {
+    const url = `${BASE}/x?token=abc`;
+    for (const leadIn of [
+      'If the button does not work, copy this link into your browser:',
+      'If the button does not work, copy this into your browser:',
+    ]) {
+      const html = renderEmailFallback(leadIn, url);
+      expect(html).toContain(`bgcolor="${EMAIL_COLOURS.tint}"`);
+      expect(html).toContain('border-radius:8px;padding:14px 18px;');
+      // break-all is on the URL only, so the lead-in sentence never splits inside a word.
+      expect(html.match(/word-break:break-all/g)).toHaveLength(1);
+      expect(html).toContain(`${leadIn}<br><span style="color:#282E65;font-weight:600;word-break:break-all;">${url}</span>`);
+    }
+  });
+
+  it('renderEmailFallback escapes both arguments', () => {
+    const html = renderEmailFallback(HOSTILE, HOSTILE);
+    expect(html).not.toContain('<img');
+    expect(html.match(/&lt;img src=x onerror=alert\(1\)&gt;&quot;&#39;&amp;/g)).toHaveLength(2);
+  });
+
+  it('renderEmailList builds a left-aligned list in a tint box and escapes every item', () => {
+    const html = renderEmailList(['One', `Can't ${HOSTILE}`]);
+    expect(html).toContain(`bgcolor="${EMAIL_COLOURS.tint}"`);
+    expect(html).toContain('border-radius:12px;padding:20px 24px 10px 24px;');
+    expect(html.match(/<li style="[^"]*margin:0 0 10px 0;[^"]*font-size:15px;line-height:24px;[^"]*text-align:left;/g)).toHaveLength(2);
+    expect(html).toContain('>One</li>');
+    expect(html).toContain('Can&#39;t &lt;img src=x onerror=alert(1)&gt;&quot;&#39;&amp;</li>');
+    expect(html).not.toContain('<img');
+  });
+
+  it('the username-revoked email uses the list box, and no template uses a bare <ul>', () => {
+    const html = renderEmailHtml({ template: 'username-revoked', ...samples['username-revoked'] }, BASE);
+    expect(html.match(/<li /g)).toHaveLength(3);
+    for (const [, , other] of cases) expect(other).not.toMatch(/<(ul|li)>/);
+  });
+
+  it('the fallback box is used with each template\'s own lead-in', () => {
+    const lead = (template: RegistrationEmailTemplate): string[] =>
+      [...renderEmailHtml({ template, ...samples[template] }, BASE).matchAll(/>(If the (?:button|link) does not work, copy this[^<]*:)<br>/g)].map((m) => m[1]);
+    expect(lead('password-reset-completed')).toEqual(['If the button does not work, copy this into your browser:']);
+    expect(lead('verify-email')).toEqual(['If the button does not work, copy this link into your browser:']);
+    expect(lead('login-lockout-notice')).toEqual(['If the link does not work, copy this into your browser:']);
   });
 });
