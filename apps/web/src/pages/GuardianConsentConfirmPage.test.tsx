@@ -469,4 +469,86 @@ describe("GuardianConsentConfirmPage", () => {
       expect(getGuardianRequestSummary).not.toHaveBeenCalled();
     });
   });
+  // Round D close-out (Decision Log #699, Figma 5533:7264): a link the server refuses shows a whole page.
+  describe("approval link that can't be used", () => {
+    const GENERIC = "This link is invalid or has expired. Ask the account holder to resend the request.";
+    const DECLINED =
+      "Consent for this account was declined or withdrawn, so this link can't be used to approve it. If you think this is a mistake, contact support.";
+
+    it("shows the page, not the form, when the lookup is refused (expired, used or malformed token)", async () => {
+      vi.mocked(getGuardianRequestSummary).mockRejectedValue(new AuthApiError(GENERIC, { status: 400 }));
+      renderConfirmPage("?token=dead-token");
+
+      const page = await screen.findByTestId("guardian-consent-link-unusable");
+      const headings = screen.getAllByRole("heading", { level: 1 });
+      expect(headings).toHaveLength(1);
+      expect(headings[0].textContent).toBe("This approval link can’t be used");
+      expect(page.textContent).toContain("The account holder’s account status has not changed.");
+      expect(screen.getByText("What to do next")).not.toBeNull();
+      expect(screen.getByText("You may already be done")).not.toBeNull();
+      expect(screen.getByText("If the link expired")).not.toBeNull();
+      expect(screen.getByText("Not sure what happened")).not.toBeNull();
+      // No form, no controls, no Done button, no consent wording.
+      expect(screen.queryByRole("checkbox")).toBeNull();
+      expect(screen.queryByRole("button")).toBeNull();
+      expect(screen.queryByRole("link")).toBeNull();
+      expect(document.querySelector("form")).toBeNull();
+      expect(screen.queryByText(/Do you give permission/)).toBeNull();
+      // The generic server text is replaced by the page's own, not repeated.
+      expect(document.body.textContent).not.toContain("Ask the account holder to resend the request.");
+    });
+
+    it("moves focus to the heading on load", async () => {
+      vi.mocked(getGuardianRequestSummary).mockRejectedValue(new AuthApiError(GENERIC, { status: 400 }));
+      renderConfirmPage("?token=dead-token");
+      await screen.findByTestId("guardian-consent-link-unusable");
+      const heading = screen.getByRole("heading", { level: 1 });
+      expect(heading.textContent).toBe("This approval link can’t be used");
+      await waitFor(() => expect(document.activeElement).toBe(heading));
+    });
+
+    it("keeps the server's own sentence as the first body line (declined or withdrawn)", async () => {
+      vi.mocked(getGuardianRequestSummary).mockRejectedValue(new AuthApiError(DECLINED, { status: 400 }));
+      renderConfirmPage("?token=declined-token");
+
+      const page = await screen.findByTestId("guardian-consent-link-unusable");
+      const lines = Array.from(page.querySelectorAll("p")).map((p) => p.textContent ?? "");
+      expect(lines[0]).toBe(DECLINED);
+      expect(lines[1]).toContain("The link may already have been used");
+    });
+
+    it("carries the pending-copy tag on every new sentence", async () => {
+      vi.mocked(getGuardianRequestSummary).mockRejectedValue(new AuthApiError(GENERIC, { status: 400 }));
+      renderConfirmPage("?token=dead-token");
+      await screen.findByTestId("guardian-consent-link-unusable");
+      expect(document.body.textContent?.match(/\[COPY PENDING LEGAL REVIEW\]/g)).toHaveLength(4);
+    });
+
+    it.each([
+      ["a network failure", new AuthApiError("Couldn't reach the Soccernity server. Please try again shortly.")],
+      ["rate limiting (429)", new AuthApiError("Too many attempts. Please wait a minute and try again.", { status: 429 })],
+      ["a server error (500)", new AuthApiError(GENERIC, { status: 500 })],
+    ])("still shows the form after %s: the link may be fine", async (_label, error) => {
+      vi.mocked(getGuardianRequestSummary).mockRejectedValue(error);
+      renderConfirmPage();
+      await waitFor(() => expect(getGuardianRequestSummary).toHaveBeenCalled());
+      expect(screen.queryByTestId("guardian-consent-link-unusable")).toBeNull();
+      expect(screen.getByRole("button", { name: "I consent" })).not.toBeNull();
+      expect(screen.getByRole("button", { name: "I do not consent" })).not.toBeNull();
+    });
+
+    it("still shows the inline error after submit when the token dies between load and press", async () => {
+      vi.mocked(getGuardianRequestSummary).mockResolvedValue(SUMMARY);
+      vi.mocked(confirmGuardianConsent).mockRejectedValueOnce(new AuthApiError(GENERIC, { status: 400 }));
+      renderConfirmPage();
+      await screen.findByTestId("request-summary");
+
+      fireEvent.click(screen.getByRole("checkbox"));
+      fireEvent.click(screen.getByRole("button", { name: "I consent" }));
+
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toMatch(/invalid or has expired/i);
+      expect(screen.queryByTestId("guardian-consent-link-unusable")).toBeNull();
+    });
+  });
 });
