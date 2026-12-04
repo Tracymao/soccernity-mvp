@@ -10,15 +10,37 @@ import { join } from 'node:path';
 
 const [before, after] = process.argv.slice(2);
 const entities = { '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ', '&amp;': '&' };
-const WORDMARK = />Soccernity<\/td>/g;
+const WORDMARK = '>Soccernity</td>';
+const SPACE_AFTER = new Set(['</p>', '</td>', '</tr>', '</li>', '</h1>', '</div>', '</title>', '</table>', '</ul>']);
+
+// One left-to-right pass, no regex stripping: skips <style> blocks and comments, turns a line break or a closing
+// block tag into a space, drops every other tag, and copies text through. This only builds a string to compare;
+// its output is never rendered as HTML.
+function visibleText(html) {
+  let out = '';
+  let i = 0;
+  while (i < html.length) {
+    if (html.startsWith('<!--', i)) {
+      const end = html.indexOf('-->', i + 4);
+      i = end === -1 ? html.length : end + 3;
+    } else if (html.startsWith('<style>', i)) {
+      const end = html.indexOf('</style>', i);
+      i = end === -1 ? html.length : end + '</style>'.length;
+    } else if (html[i] === '<') {
+      const end = html.indexOf('>', i);
+      const tag = end === -1 ? html.slice(i) : html.slice(i, end + 1);
+      if (/^<br\b/.test(tag) || SPACE_AFTER.has(tag)) out += ' ';
+      i = end === -1 ? html.length : end + 1;
+    } else {
+      out += html[i++];
+    }
+  }
+  return out;
+}
+
 function visible(html) {
-  if ((html.match(WORDMARK) ?? []).length !== 1) throw new Error('expected exactly one wordmark cell');
-  return html
-    .replace(WORDMARK, '></td>')
-    .replace(/<style>[\s\S]*?<\/style>/g, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<br\s*\/?>|<\/(p|td|tr|li|h1|div|title|table|ul)>/g, ' ')
-    .replace(/<[^>]*>/g, '')
+  if (html.split(WORDMARK).length !== 2) throw new Error('expected exactly one wordmark cell');
+  return visibleText(html.replace(WORDMARK, '></td>'))
     .replace(/&(lt|gt|quot|#39|nbsp|amp);/g, (m) => entities[m])
     .replace(/\s+/g, ' ')
     .trim();
