@@ -86,6 +86,7 @@ import {
   ReinstatementNotGivenState,
   ReinstatementNotice,
 } from "./guardian-consent/reinstatementParts";
+import "../styles/authForm.css";
 import "./guardian-consent/GuardianConsent.css";
 import "./guardian-consent/guardianShared.css";
 

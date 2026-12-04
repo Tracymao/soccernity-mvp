@@ -5,8 +5,10 @@
  * Everything is scoped to .guardian, the class on each page root, so the
  * two-factor recovery pages (which also use gw__ names) are not touched.
  * GuardianConsent.css, GuardianWithdrawalPage.css and ChangeGuardianEmailPage.css
- * hold page layout only and must not repeat a value set here. */
-@import "../../styles/authForm.css";
+ * hold page layout only and must not repeat a value set here.
+ * authForm.css is imported by each page component before this sheet, not with a CSS @import:
+ * an @import inlines a second copy of authForm.css that loads after the pages' own sheets and
+ * overrides their mobile title rules (the 390px titles stayed at 32px). */
 
 :root {
   --guardian-section-gap: 24px;

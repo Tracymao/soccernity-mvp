@@ -16,6 +16,7 @@ import {
 import LoadingState from "../../components/loading/LoadingState";
 import GuardianConsentConfirmPage from "../GuardianConsentConfirmPage";
 import { consentThemeVars } from "./consentThemeVars";
+import "../../styles/authForm.css";
 import "./GuardianConsent.css";
 import "./guardianShared.css";
 

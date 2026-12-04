@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import postcss, { type Rule } from "postcss";
@@ -92,8 +92,8 @@ describe("core auth stylesheets", () => {
     const file = "pages/twoFactor/twoFactor.css";
     const css = () => strip(read(file));
 
-    it("imports the shared sheet and takes its colours from tokens only", () => {
-      expect(css()).toContain('@import "../../styles/authForm.css"');
+    it("takes its colours from tokens only and leaves the shared sheet to its components", () => {
+      expect(css()).not.toContain("@import");
       expect(css()).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|:\s*white\b/i);
     });
 
@@ -150,4 +150,38 @@ describe("core auth stylesheets", () => {
     // "white" stays only as the mixing partner inside color-mix().
     expect(strip(read(file))).not.toMatch(/#fff\b|#ffffff\b|:\s*white\b/i);
   });
+});
+
+// Load order of the shared sheet. A CSS @import of authForm.css inlines a second copy that loads
+// after each page's own sheet and wins the equal-specificity tie against its 390px title rule (the
+// titles measured 32px/40px, not 26px/32px). The sheet is imported by each component, before any
+// other stylesheet, so it is emitted once and first.
+describe("authForm.css load order", () => {
+  const walk = (dir: string): string[] =>
+    readdirSync(path.join(SRC, dir), { withFileTypes: true }).flatMap((entry) => {
+      const rel = path.posix.join(dir, entry.name);
+      return entry.isDirectory() ? walk(rel) : [rel];
+    });
+  const files = walk(".");
+
+  it("is never pulled in with a CSS @import", () => {
+    const offenders = files.filter(
+      (file) => file.endsWith(".css") && /@import[^;]*authForm\.css/.test(strip(read(file))),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it.each(["guardianShared.css", "twoFactor.css"])(
+    "is imported before %s by every component that uses it",
+    (sheet) => {
+      const users = files.filter(
+        (file) => /\.tsx$/.test(file) && !/\.test\.tsx$/.test(file) && read(file).includes(`/${sheet}"`),
+      );
+      expect(users.length).toBeGreaterThan(0);
+      for (const file of users) {
+        const imports = [...read(file).matchAll(/^import "([^"]+\.css)";$/gm)].map((m) => m[1]);
+        expect(imports[0], file).toMatch(/styles\/authForm\.css$/);
+      }
+    },
+  );
 });
