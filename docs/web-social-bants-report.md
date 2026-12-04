@@ -23,13 +23,13 @@ Heights and hit areas (measured as computed styles in the harness at 1280 / 820 
 | Element | Size | Radius | Hit area |
 |---|---|---|---|
 | Search bar `.banter-search` | 48 tall | 8 | whole bar |
-| Filters button | 40 tall | 8 | 44 (71 x 42 measured: the pseudo-element is 2px each side) |
+| Filters button | 40 tall | 8 | 44 (73 x 44 measured) |
 | Category tab | 40 tall | 6 | 44 tall |
 | Filter chips (active-filter chips on the rooms page) | 32 tall | pill | remove button 24 with a 44 x 44 hit area |
 | "Clear" link in the chip row | 32 tall | none | 67 x 44 |
 | Room row | 70 (1280), 161 (820), 181 (390) | 12 | whole row |
 | Room avatar | 40 x 40 | 8 | not interactive |
-| Join / Leave / Add to My Bants | 40 tall | 8 | 42 tall measured (see note below) |
+| Join / Leave / Add to My Bants | 40 tall | 8 | 44 tall measured (see note below) |
 | Load more | 48 tall, full width | 8 | whole button |
 | Hero | 213 / 190 / 220 tall | 12 | |
 | Hero "Create a room" | 48 tall (full width at 900 and under) | 8 | |
@@ -45,7 +45,7 @@ Heights and hit areas (measured as computed styles in the harness at 1280 / 820 
 | Room page kebab | 40 x 40 | 8 | 44 x 44 |
 | Room menu | 192 wide | 12 | items 44 tall, radius 6 |
 | Topic chips | 32 tall | pill | remove 24 with a 44 x 44 hit area |
-| "+ Add topic" chip | 32 tall, dashed | pill | 42 tall measured |
+| "+ Add topic" chip | 32 tall, dashed | pill | 44 tall measured |
 | Add topics, Deactivate dialogs | | 16 | primary and secondary buttons 48 (52 stacked at 820 and under) |
 | Room avatar (room page) | 72 x 72 | 16 | |
 | Composer | | 16 | input minimum 48, submit 40 tall with a 44 hit area |
@@ -149,6 +149,7 @@ These exist in code and have no Figma frame I could find. Screenshot names are t
 Light checks only, as the brief asked: no full test suites, no API tests, no build, no e2e.
 
 - `npx vitest run src/pages/banter/banterPremium.test.ts`: 98 passed. It parses the six sheets with postcss and asserts: no hex or rgb colour literal (tokens only), the radius allow-list, font sizes and families only from tokens, every sheet with a transition or animation has a reduced-motion block covering it (by selector), transitions only on transform / opacity / colour / border-colour / background-colour, a `:focus-visible` rule for each interactive class, `socialControls.css` imported before the page sheet in each TSX file, every `--social-*` variable used is defined, and the contrast table above.
+- Re-measure after the hit-area change (computed style of each `::after`, all three widths, the same harness as the first run): every measured control with a hit area now measures 44 tall at 1280, 820 and 390. The topic pick chips in the Add topics popover are not in the harness's measured list; they got the same `-7px -3px` change by the same arithmetic and were **not measured separately**. The pseudo-elements draw nothing, so the screenshots were not re-taken for this change.
 - `npx tsc --noEmit` in `apps/web`: clean.
 - `npx eslint` on `src/pages/banter`, `BanterPage.tsx`, `BanterRoomPage.tsx`: clean.
 - Re-run once more after the last CSS change (the reactivate-error grid fix below): all three still pass.
