@@ -125,7 +125,7 @@ BEFORE and AFTER of all five were opened as side-by-side pairs at 1280 and look 
 
 ## 7. Code only (shipped, but never drawn in Figma)
 
-Each has a screenshot to compare against the Figma frames. These need a Figma pass or a decision.
+Each has a screenshot to compare against the Figma frames. **Update (Decision Log #704, register Section 281): every state in the first ten bullets below now has a Figma frame, desktop and mobile, on page `0:1` in a new band at x=12000 (desktop) and x=12776 (mobile), y=60600 to 72900. Ids, measured heights and what was approximated are in `docs/figma-community-code-only-report.md`.** The last bullet (motion) cannot be drawn and has no frame.
 
 - 32px comment avatar (`post-comments-open`)
 - Outlined heart when not liked and solid when liked (`post-default` against `post-liked`)
