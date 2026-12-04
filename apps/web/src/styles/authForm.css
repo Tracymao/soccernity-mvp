@@ -406,17 +406,22 @@
   --auth-link-tint-inset: 10px;
 }
 
-/* --- checkbox (Login) --- */
-.sn-login__check {
+/* --- checkbox (Login, and the guardian approval page: Round D close-out, Decision Log #699) ---
+ * 24px box, --auth-border, --sn-radius-sm, green fill with a navy tick when checked. The page keeps a real
+ * <input type="checkbox"> and its label; `.auth-check` is the same control under a neutral name. */
+.sn-login__check,
+.auth-check {
   display: inline-grid;
   place-items: center;
 }
 
-.sn-login__check > * {
+.sn-login__check > *,
+.auth-check > * {
   grid-area: 1 / 1;
 }
 
-.sn-login__check input {
+.sn-login__check input,
+.auth-check input {
   appearance: none;
   box-sizing: border-box;
   width: 24px;
@@ -428,16 +433,19 @@
   cursor: pointer;
 }
 
-.sn-login__check input:checked {
+.sn-login__check input:checked,
+.auth-check input:checked {
   background-color: var(--sn-brand-green);
 }
 
-.sn-login__check input:disabled {
+.sn-login__check input:disabled,
+.auth-check input:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.sn-login__check-tick {
+.sn-login__check-tick,
+.auth-check__tick {
   width: 16px;
   height: 16px;
   color: var(--sn-brand-navy);
@@ -445,7 +453,8 @@
   visibility: hidden;
 }
 
-.sn-login__check input:checked + .sn-login__check-tick {
+.sn-login__check input:checked + .sn-login__check-tick,
+.auth-check input:checked + .auth-check__tick {
   visibility: visible;
 }
 
@@ -537,6 +546,7 @@
 .sn-login__link:focus-visible,
 .sn-login__footer a:focus-visible,
 .sn-login__remember input:focus-visible,
+.auth-check input:focus-visible,
 .sn-auth-footer a:focus-visible,
 .sn-auth-status a:focus-visible,
 .signup-split__footer a:focus-visible,

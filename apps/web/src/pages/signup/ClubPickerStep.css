@@ -137,11 +137,14 @@
   outline: none;
   font: 400 16px var(--sn-font-ui);
   color: var(--picker-text-primary);
+  /* The placeholder is longer than a 320px field: end it with an ellipsis, not mid-word. */
+  text-overflow: ellipsis;
 }
 
 .club-picker__search::placeholder {
   color: var(--picker-text-secondary);
   opacity: 1;
+  text-overflow: ellipsis;
 }
 
 .club-picker__status {
@@ -494,5 +497,14 @@
   .club-picker__continue {
     width: 100%;
     height: var(--auth-stacked-height);
+  }
+}
+
+/* At 360px and below the search bar gives the text more room: less padding and a smaller gap between the
+ * icon and the text, so the placeholder shows as much as fits. */
+@media (max-width: 360px) {
+  .club-picker__search-bar {
+    gap: 8px;
+    padding: 0 12px;
   }
 }
