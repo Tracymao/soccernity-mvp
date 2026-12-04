@@ -1,0 +1,29 @@
+// TEMPORARY screenshot harness (not committed): renders the Club Picker with the optional confirmationMessage slot.
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { MemoryRouter } from "react-router";
+import "@fontsource/inter/latin-400.css";
+import "@fontsource/inter/latin-600.css";
+import "@fontsource/inter/latin-700.css";
+import "@fontsource/montserrat/latin-600.css";
+import "@soccernity/shared/src/tokens/foundations.css";
+import "./styles/global.css";
+import { applyTheme } from "./theme/applyTheme";
+import ClubPickerStep from "./pages/signup/ClubPickerStep";
+applyTheme("light");
+ReactDOM.createRoot(document.getElementById("root")!).render(
+  <MemoryRouter>
+    <div style={{ padding: 32 }}>
+      <ClubPickerStep
+        accessToken="t"
+        onDone={() => {}}
+        confirmationMessage={
+          <>
+            <h2 className="club-picker__confirmation-heading">Account created</h2>
+            <p className="club-picker__confirmation-body">We have sent an approval request to your guardian. Until they approve, your account stays restricted.</p>
+          </>
+        }
+      />
+    </div>
+  </MemoryRouter>,
+);

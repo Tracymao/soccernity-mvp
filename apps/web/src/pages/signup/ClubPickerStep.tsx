@@ -55,6 +55,7 @@ import { joinClub, listClubs, ClubsApiError } from "../../api/clubs";
 import type { ClubSummary } from "../../api/clubs";
 import searchIcon from "../../assets/icons/club-picker-search.svg";
 import { clubPickerThemeVars } from "./clubPickerThemeVars";
+import "../../styles/authForm.css";
 import "./ClubPickerStep.css";
 import LoadingState from "../../components/loading/LoadingState";
 

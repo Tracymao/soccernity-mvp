@@ -51,6 +51,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { verifyEmail, AuthApiError } from "../api/auth";
 import { verifyThemeVars } from "./verify-email/verifyEmailThemeVars";
+import "../styles/authForm.css";
 import "./verify-email/VerifyEmail.css";
 
 const GENERIC_ERROR_MESSAGE = "This verification link is invalid or has expired.";

@@ -24,6 +24,8 @@ const sheets = [
   "pages/guardian-consent/ChangeGuardianEmailPage.css",
   "pages/twoFactor/twoFactor.css",
   "pages/twoFactor/recovery/recoveryPages.css",
+  "pages/verify-email/VerifyEmail.css",
+  "pages/signup/ClubPickerStep.css",
 ];
 
 // Guardian-consent stylesheets (Decision Log #689).
@@ -130,6 +132,79 @@ describe("core auth stylesheets", () => {
     it("turns the entrance and the transitions off under reduced motion", () => {
       expect(css()).toMatch(/prefers-reduced-motion: reduce[\s\S]*animation: none !important[\s\S]*transition: none !important/);
     });
+  });
+
+  // Verify Email and Club Picker (Decision Log #697): shared sizes by variable, tokens only (the page's own
+  // --verify-* / --picker-* theme variables count as tokens), nothing under 12px, reduced motion.
+  describe.each([
+    ["pages/verify-email/VerifyEmail.css", ["pages/VerifyEmailPage.tsx", "pages/VerifyEmailPromptPage.tsx"]],
+    ["pages/signup/ClubPickerStep.css", ["pages/signup/ClubPickerStep.tsx"]],
+  ])("round D stylesheet %s", (file, components) => {
+    const css = () => strip(read(file));
+
+    it("is fed by the shared sheet (imported by the component, not by an @import copy) and takes colours from tokens only", () => {
+      expect(css()).not.toContain("@import");
+      for (const component of components) expect(read(component)).toMatch(/import "(\.\.\/)+styles\/authForm\.css";/);
+      expect(css()).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|:\s*white\b/i);
+    });
+
+    it("takes control height, radius, border and motion from the shared variables", () => {
+      expect(css()).toContain("var(--auth-control-height)");
+      expect(css()).toContain("var(--auth-radius)");
+      expect(css()).toContain("border: 1px solid var(--auth-border)");
+      expect(css()).toContain("var(--auth-border-hover)");
+      expect(css()).toContain("var(--auth-motion)");
+      expect(css()).toContain("var(--auth-enter-motion)");
+      expect(css()).toContain("var(--auth-stagger)");
+      expect(css()).toContain("var(--auth-stacked-height)");
+      expect(css()).not.toMatch(/border-radius:\s*6px/);
+    });
+
+    it("sets no font size under 12px, takes both families from the tokens and uses Montserrat for titles only", () => {
+      const sheet = css();
+      const sizes = [...sheet.matchAll(/font:\s*(?:\d+\s+)?(\d+)px/g)].map((m) => Number(m[1]));
+      expect(sizes.length).toBeGreaterThan(0);
+      for (const size of sizes) expect(size).toBeGreaterThanOrEqual(12);
+      for (const match of sheet.matchAll(/font-size:\s*(\d+)px/g)) expect(Number(match[1])).toBeGreaterThanOrEqual(12);
+      expect(sheet).not.toMatch(/"Inter"|"Montserrat"/);
+      for (const match of sheet.matchAll(/([^{}]+)\{([^{}]*var\(--sn-font-display\)[^{}]*)\}/g)) {
+        expect(match[1]).toMatch(/heading/);
+      }
+    });
+
+    it("turns every animation and transition off under reduced motion, and keeps the media queries flat", () => {
+      expect(css()).toMatch(/prefers-reduced-motion: reduce[\s\S]*animation: none !important[\s\S]*transition: none !important/);
+      postcss.parse(read(file)).walkAtRules("media", (media) => {
+        expect(media.parent?.type).toBe("root");
+        expect(media.params).toMatch(/^\((max-width: \d+px|prefers-reduced-motion: reduce)\)$/);
+      });
+    });
+  });
+
+  it("the verify page column is the auth panel width and its buttons stack at 52px on a phone", () => {
+    const css = strip(read("pages/verify-email/VerifyEmail.css"));
+    expect(css).toMatch(/\.verify-page__column \{[^}]*max-width: var\(--auth-panel-width\)/);
+    expect(css).toMatch(/@media \(max-width: 520px\)[\s\S]*\.verify-button \{[^}]*min-height: var\(--auth-stacked-height\)/);
+  });
+
+  it("the club picker animates only its first eight cards", () => {
+    const css = strip(read("pages/signup/ClubPickerStep.css"));
+    expect(css).toContain(".club-picker__item:nth-child(-n + 8)");
+    expect(css).not.toMatch(/\.club-picker__item:nth-child\((9|1[0-9])\)/);
+  });
+
+  it("the relationship select on change guardian email shares the signup select's chevron", () => {
+    const shared = strip(read("styles/authForm.css"));
+    expect(shared).toContain(".cge__select-wrap::after");
+    expect(shared).toContain(".cge__select {");
+    const page = read("pages/guardian-consent/ChangeGuardianEmailPage.tsx");
+    expect(page).toContain('className="cge__select-wrap"');
+    expect(page).toContain('className="cge__input cge__select"');
+  });
+
+  it("the signup mobile title rule has two classes, so a later copy of the shared sheet cannot win the tie", () => {
+    const css = strip(read("pages/signup/SignupSplitScreen.css"));
+    expect(css).toMatch(/@media \(max-width: 960px\)[\s\S]*\.signup-split \.signup-split__heading \{[^}]*var\(--auth-title-size-mobile\)/);
   });
 
   // .sn-login has one real override below 900px, so only the base rule is pinned.
