@@ -1,41 +1,62 @@
-// CH-H18: the one branded HTML layout for every outgoing email, measured from the Figma email frames
-// (file weZWWqggy9j13eX8bhFgs6, e.g. Welcome 7008:56942). Email-client rules: table layout, inline styles on every
-// element, one <style> block that only holds the small-screen media queries, no script, no web fonts, no
-// background images, light colour scheme only.
+// CH-H18 / sprint-6/emails-premium: the one branded HTML layout for every outgoing email (the "premium" card
+// layout, approved by the founder on 2026-12-04). Email-client rules: table layout, inline styles on every element,
+// one <style> block that only holds the small-screen media queries, no script, no web fonts, no background images,
+// light colour scheme only.
 //
-// Colours are the two brand colours or navy blended onto white (for clients that ignore alpha):
-// #282E65 navy, #6A6E93 (body), #D4D5E0 (divider), #B5B7CB (footer).
+// Colours are the two brand colours, or a brand colour blended with white (written as hex because email clients
+// ignore alpha). No other colour is introduced:
+//   #282E65 navy (brand)        #7BB929 green (brand)
+//   #F4F9EE page background     green 8% on white
+//   #EFF7E5 tint box fill       green 12% on white
+//   #E9EAF0 card border         navy 10% on white
+//   #575C87 body text           navy 78% on white
 import { escapeHtml } from './escape-html';
 import { buildWebAppLink } from './web-app-link.util';
 
 export const EMAIL_LOGO_PATH = '/email/soccernity-logo-mark.png';
 
-const NAVY = '#282E65';
-const BODY_COLOUR = '#6A6E93';
-const DIVIDER_COLOUR = '#D4D5E0';
-const FOOTER_COLOUR = '#B5B7CB';
-const WHITE = '#FFFFFF';
-const FONT = "font-family:Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif;";
-const WORDMARK_FONT = 'font-family:Montserrat,Arial,sans-serif;';
+export const EMAIL_COLOURS = {
+  navy: '#282E65',
+  green: '#7BB929',
+  page: '#F4F9EE',
+  tint: '#EFF7E5',
+  border: '#E9EAF0',
+  body: '#575C87',
+  white: '#FFFFFF',
+} as const;
 
-const TEXT =
-  `${FONT}font-size:14px;line-height:28px;letter-spacing:0.25px;color:${BODY_COLOUR};` +
-  'text-align:center;word-break:break-word;overflow-wrap:anywhere;';
-const PARAGRAPH = `margin:0 0 28px 0;padding:0;${TEXT}`;
-const LINK = `color:${NAVY};text-decoration:underline;`;
+const { navy: NAVY, green: GREEN, page: PAGE, tint: TINT, border: BORDER, body: BODY, white: WHITE } = EMAIL_COLOURS;
+
+const FONT_STACK = "-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif";
+const FONT = `font-family:${FONT_STACK};`;
+const WORDMARK_FONT = "font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;";
+
+const WRAP = 'word-break:break-word;overflow-wrap:anywhere;';
+const PARAGRAPH =
+  `margin:0 0 20px 0;padding:0;${FONT}font-size:16px;line-height:26px;color:${BODY};text-align:center;${WRAP}`;
+const LINK = `color:${NAVY};font-weight:600;text-decoration:underline;`;
 const STRONG = `font-weight:bold;color:${NAVY};`;
-const LIST = `margin:0 0 28px 0;padding:0 0 0 20px;${TEXT}text-align:left;`;
-const LIST_ITEM = `margin:0;padding:0;${TEXT}text-align:left;`;
 const TABLE = 'role="presentation" border="0" cellpadding="0" cellspacing="0"';
+
+// Small-screen rules (and nothing else), at 520px and below.
+const MOBILE_CSS =
+  '@media (max-width:520px){' +
+  '.sn-outer{padding:12px 12px 12px 12px !important;}' +
+  '.sn-card{border-radius:12px !important;}' +
+  '.sn-pad{padding-left:24px !important;padding-right:24px !important;}' +
+  '.sn-title{font-size:24px !important;line-height:32px !important;}' +
+  '.sn-btn{width:100% !important;}' +
+  '}';
 
 export interface EmailLayoutOptions {
   // Plain text (the subject line); escaped here.
   title: string;
-  // The template's own body: bare <p>, <ul>, <li>, <strong>, <a href="..."> and renderEmailButton() output.
+  // The template's own body: bare <p>, <strong>, <a href="..."> and the output of renderEmailButton(),
+  // renderEmailFallback() and renderEmailList().
   bodyHtml: string;
   // Plain text shown by inbox previews. Defaults to the title, so no new wording is introduced.
   preheader?: string;
-  // Plain text under the divider. Only for a template that already ships a footer line.
+  // Plain text below the card. Only for a template that already ships a footer line.
   footer?: string;
   // From emailLogoUrl(). Without it the wordmark text stands alone, so there is never a broken image.
   logoUrl?: string | null;
@@ -45,43 +66,76 @@ export function emailLogoUrl(webAppBaseUrl: string | undefined | null): string |
   return buildWebAppLink(webAppBaseUrl, EMAIL_LOGO_PATH, {});
 }
 
-// A "bulletproof" button: the table cell carries the colour and size, the <a> carries the padding, and
-// mso-padding-alt gives Outlook (which ignores padding on a link) the same height. Both arguments are escaped.
+// A "bulletproof" button: the table cell carries the colour and radius, the <a> carries the padding, and
+// mso-padding-alt gives Outlook (which ignores padding on a link) the same height. Outlook shows square corners.
+// Both arguments are escaped.
 export function renderEmailButton(label: string, href: string): string {
   return (
     `<table ${TABLE} width="100%" style="width:100%;border-collapse:collapse;">` +
-    `<tr><td align="center" style="padding:0 0 16px 0;">` +
-    `<table ${TABLE} width="245" style="width:245px;border-collapse:separate;">` +
-    `<tr><td align="center" bgcolor="${NAVY}" height="48" ` +
-    `style="background-color:${NAVY};border-radius:0;mso-padding-alt:14px 8px;">` +
-    `<a href="${escapeHtml(href)}" style="display:block;padding:14px 8px;${FONT}font-size:14px;` +
+    `<tr><td align="center" style="padding:8px 0 28px 0;">` +
+    `<table ${TABLE} class="sn-btn" width="280" style="width:280px;border-collapse:separate;">` +
+    `<tr><td align="center" bgcolor="${NAVY}" ` +
+    `style="background-color:${NAVY};border-radius:8px;mso-padding-alt:16px 8px;">` +
+    `<a href="${escapeHtml(href)}" style="display:block;padding:16px 8px;${FONT}font-size:16px;` +
     `font-weight:bold;line-height:20px;color:${WHITE};text-decoration:none;">${escapeHtml(label)}</a>` +
     `</td></tr></table>` +
     `</td></tr></table>`
   );
 }
 
-// Adds the inline styles to the template's bare tags. Only exact bare forms are matched, so the button (whose <a>
-// already has a style) is left alone.
+// The "link does not work" box under a button (or in place of one). The lead-in is the template's own sentence,
+// passed as it is written, and is not normalised across templates. Both arguments are escaped.
+export function renderEmailFallback(leadIn: string, url: string): string {
+  return (
+    `<table ${TABLE} width="100%" style="width:100%;border-collapse:collapse;">` +
+    `<tr><td style="padding:0 0 20px 0;">` +
+    `<table ${TABLE} width="100%" style="width:100%;border-collapse:separate;">` +
+    `<tr><td align="center" bgcolor="${TINT}" style="background-color:${TINT};border-radius:8px;padding:14px 18px;` +
+    `${FONT}font-size:13px;line-height:20px;color:${BODY};text-align:center;overflow-wrap:break-word;">` +
+    `${escapeHtml(leadIn)}<br>` +
+    // break-all on the URL only: on the whole box it also splits the lead-in sentence in the middle of a word.
+    `<span style="color:${NAVY};font-weight:600;word-break:break-all;">${escapeHtml(url)}</span>` +
+    `</td></tr></table>` +
+    `</td></tr></table>`
+  );
+}
+
+// A bulleted list in a tint box. Items are plain text (escaped here), not markup. The box is centred like the
+// rest of the body; the list inside it is left-aligned.
+export function renderEmailList(items: readonly string[]): string {
+  const li = `margin:0 0 10px 0;padding:0;${FONT}font-size:15px;line-height:24px;color:${BODY};text-align:left;${WRAP}`;
+  return (
+    `<table ${TABLE} width="100%" style="width:100%;border-collapse:collapse;">` +
+    `<tr><td style="padding:0 0 20px 0;">` +
+    `<table ${TABLE} width="100%" style="width:100%;border-collapse:separate;">` +
+    `<tr><td align="left" bgcolor="${TINT}" style="background-color:${TINT};border-radius:12px;padding:20px 24px 10px 24px;">` +
+    `<ul style="margin:0;padding:0 0 0 20px;${FONT}font-size:15px;line-height:24px;color:${BODY};text-align:left;">` +
+    items.map((item) => `<li style="${li}">${escapeHtml(item)}</li>`).join('') +
+    `</ul>` +
+    `</td></tr></table>` +
+    `</td></tr></table>`
+  );
+}
+
+// Adds the inline styles to the template's bare tags. Only exact bare forms are matched, so the helpers' output
+// (whose tags already carry a style) is left alone.
 function styleBody(bodyHtml: string): string {
   return bodyHtml
     .replace(/<p>/g, `<p style="${PARAGRAPH}">`)
-    .replace(/<ul>/g, `<ul style="${LIST}">`)
-    .replace(/<li>/g, `<li style="${LIST_ITEM}">`)
     .replace(/<strong>/g, `<strong style="${STRONG}">`)
     .replace(/<a href="([^"]*)">/g, `<a href="$1" style="${LINK}">`);
 }
 
-function renderLogo(logoUrl: string | null | undefined): string {
+function renderHeader(logoUrl: string | null | undefined): string {
   const mark = logoUrl
-    ? `<td style="padding:0 7px 0 0;vertical-align:middle;">` +
-      `<img src="${escapeHtml(logoUrl)}" alt="Soccernity" width="24" height="25" ` +
-      `style="display:block;width:24px;height:25px;border:0;outline:none;"></td>`
+    ? `<td style="padding:0 8px 0 0;vertical-align:middle;">` +
+      `<img src="${escapeHtml(logoUrl)}" alt="Soccernity" width="28" height="29" ` +
+      `style="display:block;width:28px;height:29px;border:0;outline:none;"></td>`
     : '';
   return (
     `<table ${TABLE} align="center" style="margin:0 auto;border-collapse:collapse;"><tr>` +
     mark +
-    `<td style="vertical-align:middle;${WORDMARK_FONT}font-size:16px;font-weight:600;line-height:25px;` +
+    `<td style="vertical-align:middle;${WORDMARK_FONT}font-size:18px;font-weight:bold;line-height:29px;` +
     `color:${NAVY};">Soccernity</td>` +
     `</tr></table>`
   );
@@ -90,10 +144,10 @@ function renderLogo(logoUrl: string | null | undefined): string {
 export function renderEmailLayout({ title, bodyHtml, preheader, footer, logoUrl }: EmailLayoutOptions): string {
   const safeTitle = escapeHtml(title);
   const footerRow = footer
-    ? `<tr><td class="sn-pad" align="center" style="padding:20px 64px 40px 64px;">` +
-      `<p style="margin:0;padding:0;${FONT}font-size:12px;line-height:20px;color:${FOOTER_COLOUR};` +
-      `text-align:center;">${escapeHtml(footer)}</p></td></tr>`
-    : `<tr><td style="padding:0 0 40px 0;font-size:0;line-height:0;">&nbsp;</td></tr>`;
+    ? `<tr><td class="sn-pad" align="center" style="padding:20px 24px 0 24px;">` +
+      `<p style="margin:0;padding:0;${FONT}font-size:13px;line-height:20px;color:${BODY};text-align:center;${WRAP}">` +
+      `${escapeHtml(footer)}</p></td></tr>`
+    : '';
 
   return (
     `<!doctype html>` +
@@ -104,30 +158,31 @@ export function renderEmailLayout({ title, bodyHtml, preheader, footer, logoUrl 
     `<meta name="color-scheme" content="light">` +
     `<meta name="supported-color-schemes" content="light">` +
     `<title>${safeTitle}</title>` +
-    `<style>` +
-    `@media (max-width:679px){.sn-pad{padding-left:24px !important;padding-right:24px !important;}}` +
-    `@media (max-width:480px){.sn-title{font-size:28px !important;line-height:36px !important;}}` +
-    `</style>` +
+    `<style>${MOBILE_CSS}</style>` +
     `</head>` +
-    `<body style="margin:0;padding:0;width:100%;background-color:${WHITE};color-scheme:light;">` +
+    `<body style="margin:0;padding:0;width:100%;background-color:${PAGE};color-scheme:light;">` +
     `<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;` +
-    `line-height:1px;color:${WHITE};">${escapeHtml(preheader ?? title)}</div>` +
-    `<table ${TABLE} width="100%" bgcolor="${WHITE}" ` +
-    `style="width:100%;background-color:${WHITE};border-collapse:collapse;">` +
-    `<tr><td align="center" style="padding:0;">` +
-    // Outlook ignores max-width, so it gets a fixed 680px table of its own.
-    `<!--[if mso]><table ${TABLE} width="680" align="center"><tr><td><![endif]-->` +
-    `<table ${TABLE} width="100%" style="width:100%;max-width:680px;margin:0 auto;border-collapse:collapse;">` +
-    `<tr><td class="sn-pad" align="center" style="padding:56px 64px 24px 64px;">` +
-    `<h1 class="sn-title" style="margin:0;padding:0;${FONT}font-size:40px;line-height:72px;font-weight:bold;` +
-    `color:${NAVY};text-align:center;word-break:break-word;">${safeTitle}</h1>` +
-    `</td></tr>` +
-    `<tr><td class="sn-pad" align="center" style="padding:0 64px 8px 64px;${TEXT}">${styleBody(bodyHtml)}</td></tr>` +
-    `<tr><td class="sn-pad" align="center" style="padding:0 64px 22px 64px;">${renderLogo(logoUrl)}</td></tr>` +
-    `<tr><td class="sn-pad" style="padding:0 48px;">` +
+    `line-height:1px;color:${PAGE};">${escapeHtml(preheader ?? title)}</div>` +
+    `<table ${TABLE} width="100%" bgcolor="${PAGE}" ` +
+    `style="width:100%;background-color:${PAGE};border-collapse:collapse;">` +
+    `<tr><td class="sn-outer" align="center" style="padding:32px 16px 40px 16px;">` +
+    // Outlook ignores max-width, so it gets a fixed 600px table of its own.
+    `<!--[if mso]><table ${TABLE} width="600" align="center"><tr><td><![endif]-->` +
+    `<table ${TABLE} width="100%" style="width:100%;max-width:600px;margin:0 auto;border-collapse:separate;">` +
+    `<tr><td class="sn-card" bgcolor="${WHITE}" ` +
+    `style="background-color:${WHITE};border:1px solid ${BORDER};border-radius:16px;overflow:hidden;">` +
     `<table ${TABLE} width="100%" style="width:100%;border-collapse:collapse;">` +
-    `<tr><td style="border-top:1px dashed ${DIVIDER_COLOUR};font-size:0;line-height:0;">&nbsp;</td></tr>` +
-    `</table></td></tr>` +
+    `<tr><td bgcolor="${GREEN}" height="4" ` +
+    `style="background-color:${GREEN};height:4px;font-size:0;line-height:0;">&nbsp;</td></tr>` +
+    `<tr><td align="center" style="padding:36px 24px 24px 24px;">${renderHeader(logoUrl)}</td></tr>` +
+    `<tr><td class="sn-pad" align="center" style="padding:0 48px 20px 48px;">` +
+    `<h1 class="sn-title" style="margin:0;padding:0;${FONT}font-size:30px;line-height:38px;font-weight:bold;` +
+    `letter-spacing:-0.3px;color:${NAVY};text-align:center;${WRAP}">${safeTitle}</h1>` +
+    `</td></tr>` +
+    `<tr><td class="sn-pad" align="center" style="padding:0 48px 24px 48px;${FONT}font-size:16px;line-height:26px;` +
+    `color:${BODY};text-align:center;${WRAP}">${styleBody(bodyHtml)}</td></tr>` +
+    `</table>` +
+    `</td></tr>` +
     footerRow +
     `</table>` +
     `<!--[if mso]></td></tr></table><![endif]-->` +

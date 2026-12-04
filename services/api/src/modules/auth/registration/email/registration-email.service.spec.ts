@@ -253,7 +253,8 @@ describe('RegistrationEmailService', () => {
       const sent = mockSendEmail.mock.calls[0][0] as { To: string; Subject: string; TextBody: string; HtmlBody: string };
       expect(sent.To).toBe('user@example.com');
       expect(sent.Subject).toBe('Your Soccernity username was removed');
-      for (const body of [sent.TextBody, sent.HtmlBody]) {
+      // The list box escapes its items, so the quotes in the HTML are &quot; / &#39; (same visible text).
+      for (const body of [sent.TextBody, sent.HtmlBody.replace(/&quot;/g, '"').replace(/&#39;/g, "'")]) {
         expect(body).toContain('Soccernity member');
         expect(body).toContain("can't use the removed username again");
         expect(body).toContain('30 days');
@@ -275,7 +276,8 @@ describe('RegistrationEmailService', () => {
       await service.sendUsernameRevokedEmail('user@example.com', 'Ada Obi', new Date(Date.UTC(2026, 11, 3)));
 
       const sent = mockSendEmail.mock.calls[0][0] as { TextBody: string; HtmlBody: string };
-      for (const body of [sent.TextBody, sent.HtmlBody]) {
+      // The list box escapes its items, so the quotes in the HTML are &quot; / &#39; (same visible text).
+      for (const body of [sent.TextBody, sent.HtmlBody.replace(/&quot;/g, '"').replace(/&#39;/g, "'")]) {
         expect(body).toContain('You can ask for a review of this decision.');
         expect(body).toContain('"Ask for a review" button');
         expect(body).toContain('the screen where you choose a new username');
