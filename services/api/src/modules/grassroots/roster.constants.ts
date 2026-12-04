@@ -20,7 +20,6 @@ export const ROSTER_PAGE_SIZE = 50;
 // the route never says which, and so never discloses an age.
 export const CANNOT_INVITE_MESSAGE = 'You can’t invite this account.';
 export const CANNOT_JOIN_MESSAGE = 'You can’t join this team right now.';
-// [COPY PENDING LEGAL REVIEW]
 export const NO_GUARDIAN_ROSTER_MESSAGE =
   'We cannot ask your guardian about this at the moment, so you can’t join a team yet.';
 export const CANNOT_APPROVE_MESSAGE = 'This request can’t be approved right now.';

@@ -217,7 +217,7 @@ describe('Competition scoring, points and results (e2e)', () => {
     );
     expect(note.data).toEqual({
       competition: { id, name: 'Weekend' },
-      message: '[COPY PENDING] You placed in Weekend.',
+      message: 'You placed in Weekend.',
       link: `/competitions/${id}`,
     });
 

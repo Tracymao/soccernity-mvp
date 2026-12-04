@@ -71,3 +71,130 @@ describe.each(["editor", "moderator"])("TalentWeekPage back link (%s)", (role) =
     expect(screen.queryByRole("heading", { name: "Shortlist" }) !== null).toBe(role === "editor");
   });
 });
+
+// R128, R130: the callout names only what this viewer can do on this week.
+describe("TalentWeekPage no-longer-qualifies callout", () => {
+  const slot: api.TalentSlot = {
+    id: "s1",
+    postId: "p1",
+    position: 1,
+    headline: "Top corner",
+    slotType: "organic",
+    sponsorName: null,
+    username: "ada",
+    mediaUrl: null,
+    qualifies: false,
+    guardianApproved: true,
+    contestName: null,
+  };
+  const LEAD = "This clip no longer qualifies and is hidden from the homepage.";
+  const asRole = (role: string) => vi.mocked(useAdminAuth).mockReturnValue({ admin: { role } } as ReturnType<typeof useAdminAuth>);
+  const liveWeek = { ...week, status: "live" as const, published: true, items: [slot] };
+
+  beforeEach(() => asRole("editor"));
+
+  it("case 1: editor on a draft week is told to Remove and add a replacement", async () => {
+    vi.mocked(api.getTalentWeek).mockResolvedValue({ ...week, items: [slot] });
+    renderPage();
+    const callout = await screen.findByRole("alert");
+    expect(callout.textContent).toBe(`${LEAD} Remove it and add a replacement.`);
+    expect(screen.getByRole("button", { name: "Remove" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Pull clip" })).toBeNull();
+  });
+
+  it("case 2: moderator on a draft week gets no action sentence, and Remove is locked", async () => {
+    asRole("moderator");
+    vi.mocked(api.getTalentWeek).mockResolvedValue({ ...week, items: [slot] });
+    renderPage();
+    const callout = await screen.findByRole("alert");
+    expect(callout.textContent).toBe(LEAD);
+    expect((screen.getByRole("button", { name: "Remove" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Pull clip" })).toBeNull();
+  });
+
+  it("case 3: editor on a live week is told to Pull and add a replacement", async () => {
+    vi.mocked(api.getTalentWeek).mockResolvedValue(liveWeek);
+    renderPage();
+    const callout = await screen.findByRole("alert");
+    expect(callout.textContent).toBe(`${LEAD} Pull it and add a replacement.`);
+    expect(screen.getByRole("button", { name: "Pull clip" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+  });
+
+  it("case 4a: editor on an ended week is told only to Pull it, with no Shortlist", async () => {
+    vi.mocked(api.getTalentWeek).mockResolvedValue({ ...liveWeek, status: "ended" });
+    renderPage();
+    const callout = await screen.findByRole("alert");
+    expect(callout.textContent).toBe(`${LEAD} Pull it.`);
+    expect(screen.getByRole("button", { name: "Pull clip" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Shortlist" })).toBeNull();
+  });
+
+  it("case 4b: moderator on a live week is told only to Pull it, with no Shortlist", async () => {
+    asRole("moderator");
+    vi.mocked(api.getTalentWeek).mockResolvedValue(liveWeek);
+    renderPage();
+    const callout = await screen.findByRole("alert");
+    expect(callout.textContent).toBe(`${LEAD} Pull it.`);
+    expect(screen.getByRole("button", { name: "Pull clip" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Shortlist" })).toBeNull();
+  });
+});
+
+// R128: .ac-pill capitalises, so pills carrying authored or server-written text opt out with --plain.
+describe("TalentWeekPage pills keep their own casing", () => {
+  beforeEach(() => {
+    vi.mocked(useAdminAuth).mockReturnValue({ admin: { role: "editor" } } as ReturnType<typeof useAdminAuth>);
+  });
+
+  it("marks slot and shortlist pills plain, and leaves the status pill alone", async () => {
+    vi.mocked(api.getTalentWeek).mockResolvedValue({
+      ...week,
+      items: [
+        {
+          id: "s1",
+          postId: "p1",
+          position: 4,
+          headline: "Top corner",
+          slotType: "sponsored",
+          sponsorName: "Acme",
+          username: "ada",
+          mediaUrl: null,
+          qualifies: true,
+          guardianApproved: true,
+          contestName: null,
+        },
+      ],
+    });
+    vi.mocked(api.getShortlist).mockResolvedValue({
+      source: "community",
+      entries: [
+        {
+          postId: "p2",
+          username: "bo",
+          mediaUrl: "https://example.test/a.mp4",
+          score: 12,
+          why: ["214 views", "9 saves"],
+          suggested: "rising",
+          velocitySpike: true,
+          guardianApproved: true,
+          contestName: null,
+        },
+      ],
+    });
+    const { container } = renderPage();
+    await screen.findByText("Sudden spike: check first");
+    const pillTexts = [
+      ...Array.from(container.querySelectorAll(".ac-pill")).map((el) => el.textContent),
+    ];
+    const plain = Array.from(container.querySelectorAll(".ac-pill--plain")).map((el) => el.textContent);
+    expect(plain.filter((t) => t === "Guardian approved")).toHaveLength(2);
+    for (const text of ["Sponsored", "Rising", "214 views", "9 saves", "Sudden spike: check first"]) {
+      expect(plain).toContain(text);
+    }
+    // Only the status pill (Draft/Scheduled/Live/Ended) keeps the capitalising default.
+    const notPlain = Array.from(container.querySelectorAll(".ac-pill:not(.ac-pill--plain)")).map((el) => el.textContent);
+    expect(notPlain.length).toBe(pillTexts.length - plain.length);
+    expect(notPlain).not.toContain("Guardian approved");
+  });
+});

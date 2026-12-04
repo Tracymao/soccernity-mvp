@@ -126,7 +126,7 @@ export default function MyTeamsSection({ token }: { token: string }) {
               team={entry.team}
               note={
                 entry.status === "awaiting_guardian"
-                  ? "Waiting for your parent or guardian [COPY PENDING LEGAL REVIEW]"
+                  ? "Waiting for your parent or guardian"
                   : "Waiting for the organiser"
               }
             />

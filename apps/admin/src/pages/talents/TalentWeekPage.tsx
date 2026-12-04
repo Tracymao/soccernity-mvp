@@ -32,6 +32,15 @@ import "./talents.css";
 const LOAD_ERROR = "Couldn't load this right now. Please try again.";
 const messageOf = (err: unknown) => (err instanceof AdminApiError ? err.message : "Something went wrong. Please try again.");
 
+// The sentence after the fixed opener names only what this viewer can do on this week:
+// an editor adds a replacement from the Shortlist (not shown once the week has ended),
+// and a moderator has no Shortlist, so on a published week they can only pull the clip.
+function qualifiesCallout({ published, canEdit, ended }: { published: boolean; canEdit: boolean; ended: boolean }): string {
+  const lead = "This clip no longer qualifies and is hidden from the homepage.";
+  if (!published) return canEdit ? `${lead} Remove it and add a replacement.` : lead;
+  return canEdit && !ended ? `${lead} Pull it and add a replacement.` : `${lead} Pull it.`;
+}
+
 type Dialog = { kind: "publish" } | { kind: "discard" } | { kind: "end" } | { kind: "pull"; slot: TalentSlot } | null;
 
 function Modal({ title, children }: { title: string; children: ReactNode }) {
@@ -86,13 +95,13 @@ function SlotRow({
       <div className="tl-slot__body">
         <p>
           <strong>@{slot.username}</strong>{" "}
-          {slot.guardianApproved && <span className="ac-pill ac-pill--strong">Guardian approved</span>}{" "}
-          {slot.slotType === "sponsored" && <span className="ac-pill ac-pill--soft">Sponsored</span>}{" "}
+          {slot.guardianApproved && <span className="ac-pill ac-pill--strong ac-pill--plain">Guardian approved</span>}{" "}
+          {slot.slotType === "sponsored" && <span className="ac-pill ac-pill--soft ac-pill--plain">Sponsored</span>}{" "}
           {slot.contestName && <span>From the {slot.contestName}</span>}
         </p>
         {!slot.qualifies && (
           <p className="tl-callout" role="alert">
-            This clip no longer qualifies and is hidden from the homepage. Remove it and add a replacement.
+            {qualifiesCallout({ published, canEdit, ended: readOnly })}
           </p>
         )}
         <label>
@@ -173,15 +182,15 @@ function Suggestion({ entry, disabled, onAdd }: { entry: ShortlistEntry; disable
       </p>
       <p className="tl-chips">
         {entry.suggested && (
-          <span className="ac-pill ac-pill--strong">{entry.suggested === "rising" ? "Rising" : "Suggested"}</span>
+          <span className="ac-pill ac-pill--strong ac-pill--plain">{entry.suggested === "rising" ? "Rising" : "Suggested"}</span>
         )}
         {entry.why.map((why) => (
-          <span className="ac-pill ac-pill--soft" key={why}>
+          <span className="ac-pill ac-pill--soft ac-pill--plain" key={why}>
             {why}
           </span>
         ))}
-        {entry.velocitySpike && <span className="ac-pill ac-pill--soft">Sudden spike: check first</span>}
-        {entry.guardianApproved && <span className="ac-pill ac-pill--strong">Guardian approved</span>}
+        {entry.velocitySpike && <span className="ac-pill ac-pill--soft ac-pill--plain">Sudden spike: check first</span>}
+        {entry.guardianApproved && <span className="ac-pill ac-pill--strong ac-pill--plain">Guardian approved</span>}
       </p>
       <label>
         Headline for @{entry.username}

@@ -47,6 +47,9 @@ export const BACKUP_TITLE = "Save your backup codes";
 export const BACKUP_BODY =
   "These 10 codes are shown once. Each code can be used one time if you cannot use your authenticator app. Store them somewhere safe.";
 export const COPY_CODES = "Copy codes";
+export const DOWNLOAD_CODES = "Download codes";
+// File name for the downloaded codes (plain text, one code per line, as Copy writes them).
+export const DOWNLOAD_CODES_FILENAME = "soccernity-admin-backup-codes.txt";
 export const SAVED_CODES_LABEL = "I have saved these codes";
 export const CONTINUE_TO_CONSOLE = "Continue to the Admin Console";
 

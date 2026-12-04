@@ -69,6 +69,17 @@ describe("AdminShell", () => {
     expect(screen.queryByRole("link", { name: "Username reviews" })).toBeNull();
   });
 
+  // R128: Talents has its own star glyph (it used to borrow the Media image icon).
+  it("gives Talents its own icon, not the Media one", () => {
+    const icon = (key: string) => ADMIN_NAV_ALL.find((item) => item.key === key)?.icon;
+    expect(icon("talents")).toBeTruthy();
+    expect(icon("media")).toBeTruthy();
+    expect(icon("talents")).not.toBe(icon("media"));
+    // Vitest inlines the SVGs as data: URIs, so identify each by its glyph id.
+    expect(decodeURIComponent(icon("talents") ?? "")).toContain("carbon:star-filled");
+    expect(decodeURIComponent(icon("media") ?? "")).toContain("carbon:image");
+  });
+
   it("puts the Username reviews row directly after Moderation, as the Figma shell does", () => {
     renderShell({ fullName: "Ada Lovelace", role: "moderator" });
     const labels = screen

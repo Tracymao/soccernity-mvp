@@ -7,7 +7,7 @@ import { computeIsMinor } from '../registration/age.util';
 
 export const REINSTATEMENT_PAGE_PATH = '/guardian-consent/reinstate';
 export const REINSTATEMENT_UNAVAILABLE_MESSAGE =
-  'This account can no longer be reinstated. [COPY PENDING LEGAL REVIEW]';
+  'This account can no longer be reinstated.';
 
 export interface ReinstatementGuardian {
   consentStatus: string;

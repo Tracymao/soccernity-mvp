@@ -64,23 +64,22 @@ export default function GuardianTeamPage() {
           <>
             <div className="consent-page__header">
               <h1 className="consent-page__heading">
-                Can {view.childName} join {view.teamName}? [COPY PENDING LEGAL REVIEW]
+                Can {view.childName} join {view.teamName}?
               </h1>
               <p className="consent-page__subheading">
                 {view.childName} has asked to play for {view.teamName} ({view.teamCity}), a grassroots team run by{" "}
-                {view.organiserName}. The organiser has said yes. [COPY PENDING LEGAL REVIEW]
+                {view.organiserName}. The organiser has said yes.
               </p>
             </div>
             <div className="consent-card">
               <h2 className="consent-card__title">What the player list shows</h2>
               <p className="consent-page__subheading">
                 Their username, profile picture and playing position if they add one. Anyone signed in to Soccernity
-                can see the list. It never shows their age, real name, email address or your details. [COPY PENDING
-                LEGAL REVIEW]
+                can see the list. It never shows their age, real name, email address or your details.
               </p>
             </div>
             <p className="consent-page__subheading">
-              Nothing changes unless you approve. They can leave the team at any time. [COPY PENDING LEGAL REVIEW]
+              Nothing changes unless you approve. They can leave the team at any time.
             </p>
             <div className="consent-actions">
               <button
@@ -106,7 +105,7 @@ export default function GuardianTeamPage() {
           <div className="consent-page__header">
             <h1 className="consent-page__heading">Thank you. You approved this</h1>
             <p className="consent-page__subheading" role="status">
-              They are now on the team&rsquo;s player list. [COPY PENDING LEGAL REVIEW]
+              They are now on the team&rsquo;s player list.
             </p>
           </div>
         )}
@@ -114,7 +113,7 @@ export default function GuardianTeamPage() {
           <div className="consent-page__header">
             <h1 className="consent-page__heading">The request has been cancelled</h1>
             <p className="consent-page__subheading" role="status">
-              They have not been added to the team. Nothing else changes on the account. [COPY PENDING LEGAL REVIEW]
+              They have not been added to the team. Nothing else changes on the account.
             </p>
           </div>
         )}
@@ -123,7 +122,7 @@ export default function GuardianTeamPage() {
             <h1 className="consent-page__heading">This link no longer works</h1>
             <p className="consent-page__subheading" role="status">
               It has expired or has already been used. If a request is still open, your child can send you a new email
-              from the team page. [COPY PENDING LEGAL REVIEW]
+              from the team page.
             </p>
           </div>
         )}

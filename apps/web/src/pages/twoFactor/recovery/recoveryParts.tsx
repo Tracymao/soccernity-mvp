@@ -16,6 +16,8 @@ import {
   type RecoveryLinkSummary,
 } from "../../../api/twoFactorRecovery";
 import checkIcon from "../../../assets/icons/withdrawal-check.svg";
+import "../../guardian-consent/guardianShared.css";
+import "../../guardian-consent/GuardianWithdrawalPage.css";
 import "./recoveryPages.css";
 import "../twoFactor.css";
 
@@ -35,7 +37,7 @@ export function formatWhen(iso: string): string {
 
 export function Shell({ state, children }: { state: string; children: ReactNode }) {
   return (
-    <div className="gw gw--recovery" data-testid="two-factor-recovery-page" data-state={state}>
+    <div className="gw gw--recovery guardian" data-testid="two-factor-recovery-page" data-state={state}>
       <div className="gw__column">
         {children}
       </div>

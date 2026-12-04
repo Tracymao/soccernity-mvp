@@ -3,8 +3,9 @@
 // are never written to storage. `Continue` stays disabled until the operator confirms they have
 // saved the codes: the codes cannot be shown again.
 import { useState } from "react";
-import { BACKUP_BODY, COPY_CODES, SAVED_CODES_LABEL } from "./twoFactorCopy";
+import { BACKUP_BODY, COPY_CODES, DOWNLOAD_CODES, DOWNLOAD_CODES_FILENAME, SAVED_CODES_LABEL } from "./twoFactorCopy";
 import { copyText } from "./copyText";
+import { downloadText } from "./downloadText";
 
 // 10 characters, shown in two groups of 5 (the hyphen is display only; the server accepts it or a space).
 export function formatBackupCode(code: string): string {
@@ -23,8 +24,11 @@ export default function BackupCodesPanel({ codes, body = BACKUP_BODY, continueLa
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // Copy and Download write the same text: one code per line, in the 5-5 form shown on screen.
+  const codesText = () => codes.map(formatBackupCode).join("\n");
+
   const handleCopy = async () => {
-    const ok = await copyText(codes.map(formatBackupCode).join("\n"));
+    const ok = await copyText(codesText());
     if (ok) setCopied(true);
   };
 
@@ -38,9 +42,18 @@ export default function BackupCodesPanel({ codes, body = BACKUP_BODY, continueLa
           </li>
         ))}
       </ul>
-      <button type="button" className="tf-btn tf-btn--outline" onClick={() => void handleCopy()}>
-        {copied ? "Copied" : COPY_CODES}
-      </button>
+      <div className="tf-codes-actions">
+        <button type="button" className="tf-btn tf-btn--outline" onClick={() => void handleCopy()}>
+          {copied ? "Copied" : COPY_CODES}
+        </button>
+        <button
+          type="button"
+          className="tf-btn tf-btn--outline"
+          onClick={() => void downloadText(DOWNLOAD_CODES_FILENAME, `${codesText()}\n`)}
+        >
+          {DOWNLOAD_CODES}
+        </button>
+      </div>
       <label className="tf-check">
         <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} />
         <span>{SAVED_CODES_LABEL}</span>

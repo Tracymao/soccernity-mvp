@@ -835,7 +835,7 @@ describe('RegistrationEmailService', () => {
   });
 });
 
-// B-291 (Decision Log #485): the suspension and reinstatement emails. [COPY PENDING LEGAL REVIEW]
+// B-291 (Decision Log #485): the suspension and reinstatement emails.
 describe('suspensionReasonLine (B-291)', () => {
   it.each([
     ['harassment_or_bullying', 'harassing or bullying other people'],
