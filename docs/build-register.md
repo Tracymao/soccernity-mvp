@@ -6958,3 +6958,13 @@ Decision Log #607: the 14 record detail frames (D1 `7077:65267` to D14 `7080:682
 - No schema, API, route or colour change. The web backup-code panel is unchanged. Closes the Download-button part of the Section 271 open item; the 40px in-session button question stays open.
 - Test: one new case in `twoFactorSignIn.test.tsx` (file name, text, type, revoke, session not released). Screenshots for the backup-code states re-shot.
 - Open: the Figma admin backup-code frames (Section 272) do not draw a Download button, so they no longer match the shipped panel; a Figma follow-up is needed. The Build Plan docx has no #694 or #696 row.
+
+## 274. Updates 2026-12-04 (Round D: Verify Email and Club Picker get the premium pass; signup shell check; no counter change)
+
+- Decision Log #697, branch `claude/vigilant-planck-ruic74` (brief named `sprint-6/web-round-d`). Visual and layout only: no schema, API, route, copy or colour change. No new hex, no new token value, no new dependency.
+- Web: `VerifyEmail.css` and `ClubPickerStep.css` rewritten on the `authForm.css` variables (48/52 controls, radius 8, navy-60% control borders, shared link style, 240ms/40ms entrance, reduced motion; Verify column 440, Club Picker column 760); `authForm.css` link lists now include `.verify-link-button` and `.club-picker__item-error a`, and its select rules include the new `.cge__select`; the Change Guardian Email relationship select now has the signup form's chevron (`ChangeGuardianEmailPage.tsx` adds a wrapper div and a class). The three components import `authForm.css` directly instead of a CSS `@import` copy.
+- Part C (signup shell, check only): one bug fixed, the mobile title on Age Gate, Guardian Details and Register measured 32/40 at ≤960px instead of 26/32 (a later inlined copy of `authForm.css` won the tie); `SignupSplitScreen.css` mobile rule now has two classes. Rings, right-hand copy and pane transition checked and unchanged.
+- Part D: capture-only guardian states and the confirm-link states photographed; Frame 12 has no code page (the confirm page shows its form and an inline line after a button press; the reinstate page has a "This link can't be used" shell for reinstatement links).
+- Tests: `authForm.test.ts`, `authContrast.test.ts` extended; `w9CompareStyles.test.ts` pins updated where the brief replaces them. Screenshots `docs/screens/web-round-d/`; report `docs/web-round-d-report.md`.
+- Open: the Build Plan docx has no #697 row. `/login`, `/forgot-password` titles measure 32/40 at 390 in the dev server for the same late-copy reason (report section 5); production order not checked. The brief's "resend cooldown" state does not exist in code. The Figma frames for Verify Email and Club Picker need the Figma round D prompt.
+

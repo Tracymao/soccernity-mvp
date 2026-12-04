@@ -21,6 +21,7 @@ import { ONBOARDING_ROUTES } from "../lib/onboarding";
 import mailIcon from "../assets/icons/verify-prompt-mail.svg";
 import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
 import { verifyThemeVars } from "./verify-email/verifyEmailThemeVars";
+import "../styles/authForm.css";
 import "./verify-email/VerifyEmail.css";
 
 const SUPPORT_MAILTO_HREF = "mailto:support@soccernity.com?subject=Email%20verification%20help";

@@ -214,20 +214,22 @@ export default function ChangeGuardianEmailPage() {
               <label className="cge__label" htmlFor="cge-relationship">
                 Their relationship to you
               </label>
-              <select
-                id="cge-relationship"
-                className="cge__input"
-                value={relationship}
-                onChange={(e) => setRelationship(e.target.value as GuardianRelationship)}
-                disabled={busy}
-              >
-                <option value="">Select…</option>
-                {GUARDIAN_RELATIONSHIP_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
+              <div className="cge__select-wrap">
+                <select
+                  id="cge-relationship"
+                  className="cge__input cge__select"
+                  value={relationship}
+                  onChange={(e) => setRelationship(e.target.value as GuardianRelationship)}
+                  disabled={busy}
+                >
+                  <option value="">Select…</option>
+                  {GUARDIAN_RELATIONSHIP_OPTIONS.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 
