@@ -21,7 +21,7 @@ I did **not** open the other 82 of the 86 Dev screenshots. Every other frame was
 
 ## 1. Frames restyled in place (ids kept), 17
 
-Each old layer set is hidden inside a frame named `ARCHIVED — pre-premium layers (2026-12-04)`, moved to `y = old height + 400` inside its own frame, `visible = false`. Nothing was deleted. The new content is one `Card` (auto-layout) plus, where needed, a `Footer` text or an `Annotation — copy tag (not part of the email)` text below it. The label frames above them and the "Verify email title head" frame `5435:8132` were not touched.
+Each old layer set is hidden inside a frame named `ARCHIVED — pre-premium layers (2026-12-04)`, moved to `y = old height + 400` inside its own frame, `visible = false`. Nothing was deleted. The new content is one `Card` (auto-layout) plus, on the Welcome frame, a `Footer` text below it. (The copy-tag annotation that five frames carried was archived in the follow-up, see section 6.) The label frames above them and the "Verify email title head" frame `5435:8132` were not touched.
 
 | Frame id | Template | Archive layer id (layers moved) | Height now |
 |---|---|---|---|
@@ -34,11 +34,11 @@ Each old layer set is hidden inside a frame named `ARCHIVED — pre-premium laye
 | `7008:57079` | account-deletion-requested | `7710:147588` (3) | 823 |
 | `7008:57101` | email-change-verify | `7710:147611` (5) | 607 |
 | `7008:57124` | email-change-notice | `7710:147633` (3) | 457 |
-| `7046:63413` | account-suspended (generic reason) | `7710:147650` (3) | 561 |
-| `7046:63427` | account-suspended (named category) | `7710:147670` (3) | 561 |
-| `7046:63441` | account-reinstated | `7710:147690` (3) | 443 |
-| `5108:6628` | guardian-consent | `7710:147708` (10) | 757 |
-| `5501:8584` | guardian-approved-minor | `7710:147733` (8) | 699 (see section 6) |
+| `7046:63413` | account-suspended (generic reason) | `7710:147650` (3) | 523 |
+| `7046:63427` | account-suspended (named category) | `7710:147670` (3) | 523 |
+| `7046:63441` | account-reinstated | `7710:147690` (3) | 405 |
+| `5108:6628` | guardian-consent | `7710:147708` (10) | 719 |
+| `5501:8584` | guardian-approved-minor | `7710:147733` (8) | 673 |
 | `5501:8607` | guardian-consent-declined | `7710:147758` (8) | 719 |
 | `7502:102880` | guardian-feature-request | `7710:147779` (5) | 744 |
 | `5372:7272` | password reset link (`renderPasswordResetHtml`) | `7710:147803` (8) | 429 |
@@ -47,7 +47,7 @@ The old logo vector of the Welcome frame (`7008:56951`, now inside its archive) 
 
 ## 2. Copy compared with the code, differences fixed
 
-I read every text in all 17 frames and compared it with the template output in `registration-email.service.ts` and `password-reset-email.service.ts`. Code wins. Placeholder convention: the 17 restyled frames keep the placeholders they already had (`[First name]`, `[email address]`, `[link]`); the 33 new frames use sample data.
+I read every text in all 17 frames and compared it with the template output in `registration-email.service.ts` and `password-reset-email.service.ts`. Code wins. Placeholder convention: the 17 restyled frames keep the placeholders they already had (`[First name]`, `[email address]`, `[link]`); the 34 new frames use sample data.
 
 **Identical to the code, nothing to fix (12 frames):** welcome; staff editor, moderator, super admin; password changed; password reset completed; account deletion requested; email change verify; email change notice; suspension generic and named category; reinstatement. Observation, not changed: the code builds "A ${roleLabel} account", so the editor email reads "A editor account has been created for you" in both code and Figma.
 
@@ -87,11 +87,11 @@ Colour handling: navy and green are bound to the existing variables `brand/navy`
 
 Fallback box rule: a box is drawn only where the code calls the fallback with "If the button/link does not work, copy ... into your browser:". That is 13 frames, the same 13 the Dev report names. Paragraphs like "They can ask for a link here: URL" stay plain paragraphs with the URL in navy 600.
 
-## 4. New frames: 28 desktop (680) and 5 mobile (390)
+## 4. New frames: 29 desktop (680) and 5 mobile (390)
 
 Placed in a free band to the right of the existing email band: x 7800 to 13280, rows at y 268100, 269069, 270124 and 271077 (pitch 800 across); mobile row at y 272262 (pitch 500). Every frame is named `Email — <template>`; mobile ones end `— Mobile`. Above each is a text label (a clone of the existing label text style, named `Label — Email — <template>`). Text follows `renderHtmlBody` in `registration-email.service.ts`, resolved with sample data (Ade, guardian Funke, guardian email `funke.bello@example.com`, team Marshes Rovers in London, organiser Sam Okafor, host `https://soccernity.com`, dates 4 / 5 December 2026, review deadline 3 January 2027).
 
-The brief said eight two-factor-recovery templates; the code has **seven** (`link`, `guardian-link`, `minor-notice`, `waiting`, `completed`, `approved`, `declined`). The count of new frames is still 28: 41 templates plus the password reset is 42; 14 are covered by the restyled frames; 28 are new.
+The brief said eight two-factor-recovery templates; the code has **seven** (`link`, `guardian-link`, `minor-notice`, `waiting`, `completed`, `approved`, `declined`). The count of new templates is still 28: 41 templates plus the password reset is 42; 14 are covered by the restyled frames; 28 are new. The follow-up added the second `appeal-decision` body, so there are 29 new desktop frames.
 
 | Frame id | Label id | Template | Height |
 |---|---|---|---|
@@ -118,7 +118,8 @@ The brief said eight two-factor-recovery templates; the code has **seven** (`lin
 | `7710:148257` | `7710:148275` | two-factor-recovery-declined | 451 |
 | `7710:148276` | `7710:148294` | public-report-acknowledgement | 439 |
 | `7710:148295` | `7710:148315` | report-actioned (content removed) | 569 |
-| `7710:148316` | `7710:148335` | appeal-decision (overturned branch) | 485 |
+| `7710:148316` | `7710:148335` | appeal-decision (overturned branch; renamed from `Email — appeal-decision`) | 485 |
+| `7715:147188` | `7715:147205` | appeal-decision (upheld branch; added in the follow-up, x 13400, y 271077) | 413 |
 | `7710:148336` | `7710:148366` | username-revoked | 921 |
 | `7710:148367` | `7710:148388` | login-lockout-notice | 649 |
 | `7710:148389` | `7710:148407` | contact-enquiry-notification | 425 |
@@ -142,7 +143,7 @@ Mobile frames (390), chosen by structure:
 |---|---|---|
 | djb2-xor hash of the first 2027 ids (without `7230:71662`) | 1857274486 | 1857274486 |
 | Queue content `5794:8710` | 1100 x 620 | 1100 x 620 |
-| Top-level count | 2868 | 2934 (33 frames + 33 labels, nothing else added or removed) |
+| Top-level count | 2868 | 2936 (34 frames + 34 labels, nothing else added or removed; the archived `5439:7053` was renamed and hidden, not removed) |
 | Text under 12px, text outside its frame, overlapping text (scripted over the 50 touched or new frames, visible layers) | n/a | 0, 0, 0 |
 | Overlap between new frames and labels | n/a | 0 |
 
@@ -151,16 +152,17 @@ Notes on the check: a first scripted pass found 6.27px text in all 50 headers. I
 ## 6. Things I touched beyond the lists, or adjusted
 
 - `5501:8584`: after the Dev-value pass it was 711 tall, which put its bottom 12px under the note `6628:22217` (top at y -30012). I set the frame to 699 (a 28px bottom margin instead of 40). The note was not moved.
-- The `[COPY PENDING LEGAL REVIEW]` chip: it was part of the body text on five frames (`7046:63413`, `7046:63427`, `7046:63441`, `5108:6628`, `5501:8584`). I moved it out of the email card to a 12px annotation line below it, named `Annotation — copy tag (not part of the email)`, text unchanged. I added no tag anywhere else. See section 7 for why this is probably stale.
+- **Copy tags removed (follow-up, on the founder's instruction).** The `[COPY PENDING LEGAL REVIEW]` chip was part of the body text on five frames (`7046:63413`, `7046:63427`, `7046:63441`, `5108:6628`, `5501:8584`). First it was moved below the card as an annotation; it is now archived (the annotation text is hidden inside each frame's existing `ARCHIVED — pre-premium layers (2026-12-04)` frame, text unchanged) and the five frames were refitted to the card height plus the 40px margin. No visible text on any email frame carries the tag. The code renders it nowhere, and the code comments say it was cleared on 2026-11-22.
+- **Old verify-email frame archived (follow-up).** `5439:7053` ("Success email - verify email", outside the original lists) was renamed `ARCHIVED — Success email - verify email (superseded by Email — verify-email 7710:147831)`, hidden, and moved from y -30711 to y -29680 (y + height + 400). Not deleted; the "Verify email title head" frame `5435:8132` next to it was not touched.
+- **Frame heights after the tag removal:** 5501:8584 is 673 (the earlier 699 trim for the note below it is no longer needed; the gap to note `6628:22217` is 26px).
 
 ## 7. Not matched or not checked
 
 - **The approved sample** was never seen (section 0). All look values are the brief's, confirmed only against the Dev code, not the sample.
 - **Only 4 of 86 Dev screenshots were opened** (section 0). The other 46 Figma frames (27 new desktop, 15 restyled, 4 mobile) were not compared against their screenshot. Dev shows "Hi Ada," and `app.soccernity.com`; I used "Ade" and `soccernity.com`.
-- **Placeholder convention is mixed.** The 17 restyled frames keep `[First name]` / `[link]` placeholders; the 33 new ones use sample data. I did not unify them.
-- **Copy tags are probably stale.** The code comments (`registration-email.service.ts` lines 566 and 579) say the suspension and reinstatement sentences "were once tagged. Cleared by the founder's review of 2026-11-22 (R108)", and no rendered string carries the tag (`registration-email.service.spec.ts` asserts it is absent from several bodies). I kept the five existing tags as the brief said ("leave every tag where the code carries it") and left the decision to remove them with the founder. Per the brief, none was added.
-- **Duplicate verify-email.** An older frame `5439:7053` ("Success email - verify email") is outside the lists and was not touched. The brief's list says verify-email is likely missing, so I drew `7710:147831`. The file now has two verify-email frames; one should be archived by a human decision.
-- **appeal-decision** has two bodies (overturned and upheld). One frame per template, so only the overturned body is drawn. The upheld body ("The original decision on this report has been upheld, so no change has been made.") has no frame. The other branch cases (`report-actioned` with the other three outcomes, the 12 safety and security notice kinds, suspension reasons beyond the one named example) are also not drawn.
+- **Placeholder convention is mixed.** The 17 restyled frames keep `[First name]` / `[link]` placeholders; the 34 new ones use sample data. I did not unify them.
+- **appeal-decision** now has both bodies drawn (follow-up): overturned `7710:148316` and upheld `7715:147188`. The upheld frame was cloned from the overturned one and its text set to the code ("Hi," / "We have reviewed your appeal. The original decision on this report has been upheld, so no change has been made." / "If you have more information to add, you can reply to this email."). I viewed it in Figma; there is no Dev screenshot of the upheld body that I opened (Dev has `appeal-decision-desktop.png` for it, not opened).
+- Other branch cases are still not drawn: `report-actioned` with the other three outcomes, the 12 safety and security notice kinds, suspension reasons beyond the one named example, and the `reinstatable = false` variants of the three closed-account emails.
 - **Mobile.** No two-button email exists in the code. The "longest email" is `username-revoked` (by rendered height); I drew the next longest button email as well.
 - **Fonts.** Inter stands in for the system font stack, as the brief says. The wordmark uses Montserrat Bold. Real line breaks in a mail client will differ by a word here and there.
 - **Logo.** The header uses the existing vector, not the PNG the email serves.
