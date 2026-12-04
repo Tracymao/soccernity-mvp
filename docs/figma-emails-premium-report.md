@@ -137,11 +137,11 @@ Mobile frames (390), chosen by structure:
 
 **No existing email message frame has a mobile version.** I searched all 711 top-level frames 390 wide for the email wording; none match. So the "six reference emails that have one today" is zero; nothing was skipped, there was nothing to mirror. No template has two buttons, so I drew the no-button case.
 
-## 4b. Branch variants drawn (follow-up 2): 38 desktop frames
+## 4b. Branch variants drawn (follow-up 2): 44 desktop frames
 
-On the founder's instruction ("check everyone that is needed and build it"), every email whose rendered text differs by data or config, and that was not yet drawn, was listed from the code and drawn. Method: I read every `renderHtmlBody` case, `reportOutcomeCopy`, `SUSPENSION_REASON_LINES`, the registry in `guardian-security-notice.constants.ts`, and every `data.x ? ... : ...` branch, then cloned the closest existing frame and set the text to the code string. All 38 are cloned from frames of this round (the old archived layers of the source frames were not copied). Names are `Email — <template> (<variant>)`, each with a label 56px above.
+On the founder's instruction ("check everyone that is needed and build it"), every email whose rendered text differs by data or config, and that was not yet drawn, was listed from the code and drawn. Method: I read every `renderHtmlBody` case, `reportOutcomeCopy`, `SUSPENSION_REASON_LINES`, the registry in `guardian-security-notice.constants.ts`, and every `data.x ? ... : ...` branch, then cloned the closest existing frame and set the text to the code string. All 44 are cloned from frames of this round (the old archived layers of the source frames were not copied). Names are `Email — <template> (<variant>)`, each with a label 56px above.
 
-Placed in a second free band under the first: x 7800 to 13480 (pitch 800, 7 columns), rows at y 274056, 275056, 276056, 277056, 278056 and 279056 (label 56px above each). The area was checked empty (no top-level node between y 273700 and 280500 in x 7700 to 14500) before drawing.
+Placed in a second free band under the first: x 7800 to 13480 (pitch 800, 7 columns), rows at y 274056, 275056, 276056, 277056, 278056, 279056 and 280056 (label 56px above each). The area was checked empty (no top-level node between y 273700 and 280500 in x 7700 to 14500) before drawing.
 
 What is covered, by source in the code:
 
@@ -150,7 +150,7 @@ What is covered, by source in the code:
 - Safety notices: 13 events (`warning_issued` is the first-pass frame `7710:148089`; 12 drawn). All 13 share one subject.
 - Closed-account emails (declined, withdrawn, expired) without the reinstate paragraphs (`reinstatable = false`, which is when `WEB_APP_BASE_URL` is unset or the closure is not reinstatable): 3 drawn.
 - Suspension reasons: 7 named categories plus the generic line. `harassment_or_bullying` (`7046:63427`) and the generic line (`7046:63413`) were restyled earlier; 6 drawn. `child_safety_concern`, `other`, a missing category and any unknown category all render the generic line, so they have no frame of their own.
-- Link and config branches (each changes the visible text or the structure): staff account with two-factor not required, with no sign-in link, and with neither (moderator role); suspension and safety notice without the Contact Us link; reinstatement-confirmed without the withdrawal link; reinstated-by-guardian without the log-in link; contact-enquiry with the inbox link (the first-pass frame shows the no-link text).
+- Link and config branches (each changes the visible text or the structure): staff account with two-factor not required, with no sign-in link, and with neither (all three roles: moderator, editor, super admin); suspension and safety notice without the Contact Us link; reinstatement-confirmed without the withdrawal link; reinstated-by-guardian without the log-in link; contact-enquiry with the inbox link (the first-pass frame shows the no-link text).
 
 | Frame id | Label id | Template | Variant | Height |
 |---|---|---|---|---|
@@ -192,8 +192,17 @@ What is covered, by source in the code:
 | `7726:148758` | `7726:148775` | guardian-reinstatement-confirmed | no withdrawal link (paragraph omitted) | 477 |
 | `7726:148776` | `7726:148796` | account-reinstated-by-guardian | no log-in link ("Please log in again." instead of the button) | 523 |
 | `7726:148797` | `7726:148813` | contact-enquiry-notification | with inbox link (underlined) | 425 |
+| `7728:147959` | `7728:147997` | staff-account-created | editor, two-factor not required | 717 |
+| `7728:147998` | `7728:148036` | staff-account-created | editor, no sign-in link | 727 |
+| `7728:148037` | `7728:148075` | staff-account-created | editor, no sign-in link and two-factor not required | 629 |
+| `7728:148076` | `7728:148114` | staff-account-created | super admin, two-factor not required | 755 |
+| `7728:148115` | `7728:148153` | staff-account-created | super admin, no sign-in link | 765 |
+| `7728:148154` | `7728:148192` | staff-account-created | super admin, no sign-in link and two-factor not required | 667 |
 
-Not drawn, on purpose: the same three staff toggles for the editor and super admin roles (only the role sentence differs, and that is already shown by the restyled frames `7008:56965` and `7008:57011`); and the missing Contact Us link combined with each of the other suspension reasons (the link branch and the reason are independent, so the no-link frame uses the harassment reason and each is shown once). Text-only (`renderTextBody`) bodies are plain text and not drawn. Dates ("When:") use one sample, "4 December 2026, 10:42 UTC".
+Not drawn: the missing Contact Us link combined with each of the other suspension reasons (the link branch and the reason are independent, so the no-link frame uses the harassment reason and each is shown once). Dates ("When:") use one sample, "4 December 2026, 10:42 UTC".
+
+**Plain-text bodies (checked, not drawn).** Every email is sent with a plain-text part as well (`TextBody: renderTextBody(...)`, line 931). I rendered the text and HTML bodies of all 42 samples (41 templates, `appeal-decision` in both bodies) with the real functions and the repo's sample data and compared them paragraph by paragraph. 19 are identical after stripping tags. The other 23 differ only in how a link is carried: "open this link:" and the URL on its own line instead of a button and the "If the button does not work" box; a URL written out instead of an underlined "Contact Us page" or "reset your password"; bullets joined into one paragraph; and a different lead-in word for the link ("Sign in here:" / "Answer here:" / "Allow it, or not:" / "Please log in again:" against the button labels "Sign in to the admin console" / "Review the request" / "Log in"). I did not find a template whose plain text says something the HTML does not, or the reverse. The one text-only extra line (welcome: "You are receiving this email because you have a Soccernity account.") is the footer the HTML draws below the card. Method limits: sample data has every link present, so the missing-link branches of the text bodies were not compared; the HTML-to-text comparison is mechanical (tags stripped, whitespace folded), and I read all 23 differences by eye rather than trusting a count. Plain text has no layout, so there is nothing to draw; the harness is in the scratchpad, not committed.
+
 
 ## 5. Standing check
 
@@ -201,9 +210,9 @@ Not drawn, on purpose: the same three staff toggles for the editor and super adm
 |---|---|---|
 | djb2-xor hash of the first 2027 ids (without `7230:71662`) | 1857274486 | 1857274486 |
 | Queue content `5794:8710` | 1100 x 620 | 1100 x 620 |
-| Top-level count | 2868 | 2936 after the first pass (34 frames + 34 labels, nothing else added or removed; the archived `5439:7053` was renamed and hidden, not removed). At the start of follow-up 2 the page held 2948 (I did not find what added the 12 nodes since my last recorded 2936; the hash of the first 2027 ids was unchanged, so none are among them). Follow-up 2 added 38 frames + 38 labels: **3024** |
-| Text under 12px, text outside its frame, overlapping text (scripted over the 50 touched or new frames, visible layers) | n/a | 0, 0, 0 (and 0, 0, 0 over the 38 follow-up 2 frames, with no hidden text in them) |
-| Overlap between new frames and labels | n/a | 0 (also 0 for the 38 follow-up 2 frames and labels against every top-level node) |
+| Top-level count | 2868 | 2936 after the first pass (34 frames + 34 labels, nothing else added or removed; the archived `5439:7053` was renamed and hidden, not removed). At the start of follow-up 2 the page held 2948 (I did not find what added the 12 nodes since my last recorded 2936; the hash of the first 2027 ids was unchanged, so none are among them). Follow-up 2 added 44 frames + 44 labels (38, then 6 more): **3036** |
+| Text under 12px, text outside its frame, overlapping text (scripted over the 50 touched or new frames, visible layers) | n/a | 0, 0, 0 (and 0, 0, 0 over the 44 follow-up 2 frames, with no hidden text in them) |
+| Overlap between new frames and labels | n/a | 0 (also 0 for the 44 follow-up 2 frames and labels against every top-level node) |
 
 Notes on the check: a first scripted pass found 6.27px text in all 50 headers. It is a hidden group (`Layer_3`, `visible = false`) inside the original logo artwork that my clones inherited; it never renders. I removed that group from my 50 clones only. The original logo (`7008:56951`) is untouched. The restyled frames still touch two nodes that already overlapped their old versions: the oversized text `1870:2744` and the archived admin frame `7045:63053`; I did not move either.
 
@@ -220,7 +229,7 @@ Notes on the check: a first scripted pass found 6.27px text in all 50 headers. I
 - **Only 4 of 86 Dev screenshots were opened** (section 0). The other 46 Figma frames (27 new desktop, 15 restyled, 4 mobile) were not compared against their screenshot. Dev shows "Hi Ada," and `app.soccernity.com`; I used "Ade" and `soccernity.com`.
 - **Placeholder convention is mixed.** The 17 restyled frames keep `[First name]` / `[link]` placeholders; the 34 new ones use sample data. I did not unify them.
 - **appeal-decision** now has both bodies drawn (follow-up): overturned `7710:148316` and upheld `7715:147188`. The upheld frame was cloned from the overturned one and its text set to the code ("Hi," / "We have reviewed your appeal. The original decision on this report has been upheld, so no change has been made." / "If you have more information to add, you can reply to this email."). I viewed it in Figma; there is no Dev screenshot of the upheld body that I opened (Dev has `appeal-decision-desktop.png` for it, not opened).
-- **Branch variants:** all drawn in follow-up 2 (section 4b). What is not drawn is listed there (the editor and super admin versions of the staff toggles; plain-text bodies). The 38 follow-up 2 frames were checked by script and by 3 screenshots (declined not reinstatable, security notice, reinstated-by-guardian without a link), not against Dev screenshots.
+- **Branch variants:** all drawn in follow-up 2 (section 4b); the only combination not drawn is the missing Contact Us link on each non-harassment suspension reason. The follow-up 2 frames were checked by script and by 3 screenshots (declined not reinstatable, security notice, reinstated-by-guardian without a link), not against Dev screenshots. Plain-text bodies compared with the HTML, not drawn (section 4b).
 - **Mobile.** No two-button email exists in the code. The "longest email" is `username-revoked` (by rendered height); I drew the next longest button email as well.
 - **Fonts.** Inter stands in for the system font stack, as the brief says. The wordmark uses Montserrat Bold. Real line breaks in a mail client will differ by a word here and there.
 - **Logo.** The header uses the existing vector, not the PNG the email serves.
