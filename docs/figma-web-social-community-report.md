@@ -1,10 +1,10 @@
 # Figma: Community and Posts, restyled to the shipped pages and the premium look
 
-Branch `claude/hopeful-gauss-4ilhw4` (the brief named `figma/web-social-community`; the harness assigned this branch). Decision Log #704, build-register Section 281. Figma and docs only: no code, copy source, route, schema or colour change. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`.
+Branch `claude/hopeful-gauss-4ilhw4` (the brief named `figma/web-social-community`; the harness assigned this branch). Decision Log #705, build-register Section 282. Figma and docs only: no code, copy source, route, schema or colour change. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`.
 
 ## 0. Read this first
 
-- **The Dev screenshots were not available.** `docs/screens/web-social-community/` is not on `main` (checked with `git ls-tree origin/main` at `124e1b2`, again just before the commit). I worked from the shipped code and the brief's values and **did not open any code screenshot**, so no frame below is claimed to match a screenshot. The check is against code strings and CSS only. Re-check when the screenshots land.
+- **The Dev screenshots were not available while I worked.** `docs/screens/web-social-community/` was not on `main` at `124e1b2` (checked at the start and before the first commit). They arrived with the web social round (Sections 280 and 281, Decision Log #703 and #704) while this PR was open, and that round also changed the Community and Post code after I had read it. So the frames follow the code as it was at `124e1b2`, not the code now on `main`. After merging `main` I opened two AFTER screenshots, `post-default-after-1280.png` and `postpage-loaded-after-1280.png`, and compared them with the frames by eye only: the same structure (header with name, time, Follow and Report; text actions with a count; comment rows with a small avatar; a 48-tall comment field with a Reply button; the Trends aside on the left). I did not measure, and I did not re-screenshot `1620:20139` against it. The other 298 screenshots were not opened; no other frame is claimed to match a screenshot. A full compare against the new code is still to do.
 - No whole frame was archived, and no frame was added at the top level. Every frame was restyled in place so ids stay. The replaced layers sit in hidden `ARCHIVED — … (before the web social round)` frames inside each frame, at y + height + 400 (positions reset at the end of the pass, 127 of 153 moved).
 - A temporary library frame (`7733:147959`, the builder code kept as text in the file) was used during the pass and deleted at the end.
 
@@ -93,12 +93,13 @@ The full list of removed and added strings is longer than this (105 strings leav
 
 ## 8. Not matched or not checked
 
-- **No code screenshot was opened** (section 0). My own Figma screenshots (at 1000 px or less) were opened for: `5818:8997`, `6660:35662`, `6660:28736`, `2009:5168`, `949:73`, `6661:26929`, `5780:8581`, `6709:26922`, `6836:29397`, `7035:59629`, `7035:59818`, `7035:59686`, `6660:35737`, `6858:30747`, and the mobile feed `5818:9031`. The other touched frames were checked by the scripted audit and by structure, not by eye.
+- **Only two code screenshots were opened, by eye** (section 0); the code also changed after my pass. My own Figma screenshots (at 1000 px or less) were opened for: `5818:8997`, `6660:35662`, `6660:28736`, `2009:5168`, `949:73`, `6661:26929`, `5780:8581`, `6709:26922`, `6836:29397`, `7035:59629`, `7035:59818`, `7035:59686`, `6660:35737`, `6858:30747`, and the mobile feed `5818:9031`. The other touched frames were checked by the scripted audit and by structure, not by eye.
 - **Judgement calls to confirm:** popover width 220 (menu) and 280 (panel) where the CSS gives 220 and no surface; post body Inter 16/24; 40-tall hit areas on small triggers are not drawn; action icons are the emoji glyphs the code renders; on mobile the upload buttons stack under the row where the code keeps one row; comment rows carry a 32 avatar from the brief although the code's comment has none; Search & Trending is drawn to the brief (field 48 tall, radius 8, chips 32) over the code's structure, while its CSS (`SearchTrendingPage.css`) still has a 36-tall field, radius 10, Montserrat in the result rows and 10 px text in the side panels; the removed placeholder keeps the code's Montserrat Medium 14 and the heading 700 22 (22 is not on the type scale).
 - **Code states with no frame (not drawn):** the post page loading, error and not-found states; "Comments are turned off for this post."; "No comments yet. Be the first."; "Load more comments"; the hidden-comment note and the Unhide state; comment send error and refusal notice; the Search People and Clubs groups and "No results".
 - **Not matched on purpose:** the right rail (message sidebar, other pass); the Final Week carousel module beyond fonts; the rest of the two pinned-profile frames (profile layout is out of scope); frame heights of the desktop Create Post frames grew (about 2200 to 2500) because the cards are the code's size.
+- The right rail is empty here; the shipped page draws the Messages sidebar there (the Messages pass).
 - The audit ignores Navbar instance texts and overlay-over-page overlaps.
-- The Build Plan docx was not edited; Decision Log #704 is recorded in `docs/build-register.md` Section 281, `docs/project-status-log.md` and this report, as the earlier Figma passes did.
+- The Build Plan docx was not edited; Decision Log #705 is recorded in `docs/build-register.md` Section 282, `docs/project-status-log.md` and this report, as the earlier Figma passes did.
 
 ## Appendix: ARCHIVED containers per frame
 

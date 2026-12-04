@@ -20,6 +20,7 @@ import { useEffect, useState } from "react";
 import { getCurrentContest, getPinnedEntry, type PinnedContestEntry } from "../../api/contest";
 import { getPostById, isRemovedPost, type FeedPost } from "../../api/feed";
 import PostCard from "./PostCard";
+import "../../styles/socialControls.css";
 import "./CommunityPage.css";
 import "./PinnedEntry.css";
 
