@@ -137,15 +137,73 @@ Mobile frames (390), chosen by structure:
 
 **No existing email message frame has a mobile version.** I searched all 711 top-level frames 390 wide for the email wording; none match. So the "six reference emails that have one today" is zero; nothing was skipped, there was nothing to mirror. No template has two buttons, so I drew the no-button case.
 
+## 4b. Branch variants drawn (follow-up 2): 38 desktop frames
+
+On the founder's instruction ("check everyone that is needed and build it"), every email whose rendered text differs by data or config, and that was not yet drawn, was listed from the code and drawn. Method: I read every `renderHtmlBody` case, `reportOutcomeCopy`, `SUSPENSION_REASON_LINES`, the registry in `guardian-security-notice.constants.ts`, and every `data.x ? ... : ...` branch, then cloned the closest existing frame and set the text to the code string. All 38 are cloned from frames of this round (the old archived layers of the source frames were not copied). Names are `Email — <template> (<variant>)`, each with a label 56px above.
+
+Placed in a second free band under the first: x 7800 to 13480 (pitch 800, 7 columns), rows at y 274056, 275056, 276056, 277056, 278056 and 279056 (label 56px above each). The area was checked empty (no top-level node between y 273700 and 280500 in x 7700 to 14500) before drawing.
+
+What is covered, by source in the code:
+
+- `report-actioned`: 4 outcomes (`content_removed`, `warning_issued`, `user_suspended`, `dismissed`). `content_removed` is the frame `7710:148295` from the first pass; 3 drawn here.
+- Security notices: 7 events (`two_factor_enabled` is the first-pass frame `7710:148070`; 6 drawn). `login_locked` also has its own subject, shown as the title.
+- Safety notices: 13 events (`warning_issued` is the first-pass frame `7710:148089`; 12 drawn). All 13 share one subject.
+- Closed-account emails (declined, withdrawn, expired) without the reinstate paragraphs (`reinstatable = false`, which is when `WEB_APP_BASE_URL` is unset or the closure is not reinstatable): 3 drawn.
+- Suspension reasons: 7 named categories plus the generic line. `harassment_or_bullying` (`7046:63427`) and the generic line (`7046:63413`) were restyled earlier; 6 drawn. `child_safety_concern`, `other`, a missing category and any unknown category all render the generic line, so they have no frame of their own.
+- Link and config branches (each changes the visible text or the structure): staff account with two-factor not required, with no sign-in link, and with neither (moderator role); suspension and safety notice without the Contact Us link; reinstatement-confirmed without the withdrawal link; reinstated-by-guardian without the log-in link; contact-enquiry with the inbox link (the first-pass frame shows the no-link text).
+
+| Frame id | Label id | Template | Variant | Height |
+|---|---|---|---|---|
+| `7726:147959` | `7726:147977` | report-actioned | warning issued | 569 |
+| `7726:147978` | `7726:147996` | report-actioned | account suspended | 569 |
+| `7726:147997` | `7726:148015` | report-actioned | dismissed ("No action taken") | 569 |
+| `7726:148016` | `7726:148053` | guardian-consent-declined | not reinstatable (no reinstate paragraphs) | 575 |
+| `7726:148054` | `7726:148073` | guardian-consent-withdrawn | not reinstatable | 561 |
+| `7726:148074` | `7726:148093` | guardian-consent-expired | not reinstatable | 549 |
+| `7726:148094` | `7726:148125` | account-suspended | hate_or_abusive_language | 523 |
+| `7726:148126` | `7726:148157` | account-suspended | threats_or_violence | 523 |
+| `7726:148158` | `7726:148189` | account-suspended | sexual_or_inappropriate_content | 523 |
+| `7726:148190` | `7726:148221` | account-suspended | impersonation_or_fake_account | 523 |
+| `7726:148222` | `7726:148253` | account-suspended | spam_or_scam | 523 |
+| `7726:148254` | `7726:148285` | account-suspended | privacy_or_image_misuse | 523 |
+| `7726:148286` | `7726:148302` | guardian-security-notice | two_factor_disabled | 503 |
+| `7726:148303` | `7726:148319` | guardian-security-notice | backup_codes_regenerated | 503 |
+| `7726:148320` | `7726:148336` | guardian-security-notice | password_changed | 477 |
+| `7726:148337` | `7726:148353` | guardian-security-notice | email_changed | 477 |
+| `7726:148354` | `7726:148370` | guardian-security-notice | password_reset | 503 |
+| `7726:148371` | `7726:148387` | guardian-security-notice | login_locked (own subject "Sign-in locked on ...") | 503 |
+| `7726:148388` | `7726:148404` | guardian-safety-notice | content_removed | 477 |
+| `7726:148405` | `7726:148421` | guardian-safety-notice | account_suspended | 477 |
+| `7726:148422` | `7726:148438` | guardian-safety-notice | account_reinstated | 477 |
+| `7726:148439` | `7726:148455` | guardian-safety-notice | account_removed | 477 |
+| `7726:148456` | `7726:148472` | guardian-safety-notice | username_removed | 477 |
+| `7726:148473` | `7726:148489` | guardian-safety-notice | username_restored | 477 |
+| `7726:148490` | `7726:148506` | guardian-safety-notice | username_review_declined | 503 |
+| `7726:148507` | `7726:148523` | guardian-safety-notice | room_deactivated | 503 |
+| `7726:148524` | `7726:148540` | guardian-safety-notice | media_not_approved | 503 |
+| `7726:148541` | `7726:148557` | guardian-safety-notice | profile_image_not_approved | 503 |
+| `7726:148558` | `7726:148574` | guardian-safety-notice | appeal_upheld | 503 |
+| `7726:148575` | `7726:148591` | guardian-safety-notice | appeal_overturned | 503 |
+| `7726:148592` | `7726:148630` | staff-account-created | moderator, two-factor not required (no 2FA paragraph) | 781 |
+| `7726:148631` | `7726:148669` | staff-account-created | moderator, no sign-in link (no button) | 791 |
+| `7726:148670` | `7726:148708` | staff-account-created | moderator, no sign-in link and two-factor not required | 693 |
+| `7726:148709` | `7726:148740` | account-suspended | no Contact Us link ("... Contact Us page on Soccernity.") | 523 |
+| `7726:148741` | `7726:148757` | guardian-safety-notice | no Contact Us link (plain text, not underlined) | 477 |
+| `7726:148758` | `7726:148775` | guardian-reinstatement-confirmed | no withdrawal link (paragraph omitted) | 477 |
+| `7726:148776` | `7726:148796` | account-reinstated-by-guardian | no log-in link ("Please log in again." instead of the button) | 523 |
+| `7726:148797` | `7726:148813` | contact-enquiry-notification | with inbox link (underlined) | 425 |
+
+Not drawn, on purpose: the same three staff toggles for the editor and super admin roles (only the role sentence differs, and that is already shown by the restyled frames `7008:56965` and `7008:57011`); and the missing Contact Us link combined with each of the other suspension reasons (the link branch and the reason are independent, so the no-link frame uses the harassment reason and each is shown once). Text-only (`renderTextBody`) bodies are plain text and not drawn. Dates ("When:") use one sample, "4 December 2026, 10:42 UTC".
+
 ## 5. Standing check
 
 | Item | Before | After |
 |---|---|---|
 | djb2-xor hash of the first 2027 ids (without `7230:71662`) | 1857274486 | 1857274486 |
 | Queue content `5794:8710` | 1100 x 620 | 1100 x 620 |
-| Top-level count | 2868 | 2936 (34 frames + 34 labels, nothing else added or removed; the archived `5439:7053` was renamed and hidden, not removed) |
-| Text under 12px, text outside its frame, overlapping text (scripted over the 50 touched or new frames, visible layers) | n/a | 0, 0, 0 |
-| Overlap between new frames and labels | n/a | 0 |
+| Top-level count | 2868 | 2936 after the first pass (34 frames + 34 labels, nothing else added or removed; the archived `5439:7053` was renamed and hidden, not removed). At the start of follow-up 2 the page held 2948 (I did not find what added the 12 nodes since my last recorded 2936; the hash of the first 2027 ids was unchanged, so none are among them). Follow-up 2 added 38 frames + 38 labels: **3024** |
+| Text under 12px, text outside its frame, overlapping text (scripted over the 50 touched or new frames, visible layers) | n/a | 0, 0, 0 (and 0, 0, 0 over the 38 follow-up 2 frames, with no hidden text in them) |
+| Overlap between new frames and labels | n/a | 0 (also 0 for the 38 follow-up 2 frames and labels against every top-level node) |
 
 Notes on the check: a first scripted pass found 6.27px text in all 50 headers. It is a hidden group (`Layer_3`, `visible = false`) inside the original logo artwork that my clones inherited; it never renders. I removed that group from my 50 clones only. The original logo (`7008:56951`) is untouched. The restyled frames still touch two nodes that already overlapped their old versions: the oversized text `1870:2744` and the archived admin frame `7045:63053`; I did not move either.
 
@@ -162,7 +220,7 @@ Notes on the check: a first scripted pass found 6.27px text in all 50 headers. I
 - **Only 4 of 86 Dev screenshots were opened** (section 0). The other 46 Figma frames (27 new desktop, 15 restyled, 4 mobile) were not compared against their screenshot. Dev shows "Hi Ada," and `app.soccernity.com`; I used "Ade" and `soccernity.com`.
 - **Placeholder convention is mixed.** The 17 restyled frames keep `[First name]` / `[link]` placeholders; the 34 new ones use sample data. I did not unify them.
 - **appeal-decision** now has both bodies drawn (follow-up): overturned `7710:148316` and upheld `7715:147188`. The upheld frame was cloned from the overturned one and its text set to the code ("Hi," / "We have reviewed your appeal. The original decision on this report has been upheld, so no change has been made." / "If you have more information to add, you can reply to this email."). I viewed it in Figma; there is no Dev screenshot of the upheld body that I opened (Dev has `appeal-decision-desktop.png` for it, not opened).
-- Other branch cases are still not drawn: `report-actioned` with the other three outcomes, the 12 safety and security notice kinds, suspension reasons beyond the one named example, and the `reinstatable = false` variants of the three closed-account emails.
+- **Branch variants:** all drawn in follow-up 2 (section 4b). What is not drawn is listed there (the editor and super admin versions of the staff toggles; plain-text bodies). The 38 follow-up 2 frames were checked by script and by 3 screenshots (declined not reinstatable, security notice, reinstated-by-guardian without a link), not against Dev screenshots.
 - **Mobile.** No two-button email exists in the code. The "longest email" is `username-revoked` (by rendered height); I drew the next longest button email as well.
 - **Fonts.** Inter stands in for the system font stack, as the brief says. The wordmark uses Montserrat Bold. Real line breaks in a mail client will differ by a word here and there.
 - **Logo.** The header uses the existing vector, not the PNG the email serves.
