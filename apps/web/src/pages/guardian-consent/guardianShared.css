@@ -120,6 +120,13 @@
   color: var(--sn-text-primary);
 }
 
+/* The relationship select (change guardian email): the chevron is on its wrapper
+ * (authForm.css), and the text leaves room for it: 16px edge + 20px chevron + 12px gap. */
+.guardian .cge__select-wrap > .cge__select {
+  padding-right: 48px;
+  text-overflow: ellipsis;
+}
+
 .guardian :is(.gw__input, .cge__input):where(:hover:not(:disabled)) {
   border-color: var(--auth-border-hover);
 }
