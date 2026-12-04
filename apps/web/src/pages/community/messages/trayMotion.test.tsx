@@ -1,4 +1,4 @@
-// Decision Log #707: the tray's two presentational motions that need a mounted component to check.
+// Decision Log #711: the tray's two presentational motions that need a mounted component to check.
 //   - The first rows ease in once per page load (class msg-panel__list--enter), and the class is dropped
 //     again after it has played, so searching or coming back never replays it.
 //   - Closing a chat keeps the window mounted for its fade-out (class chat-window--closing), then removes

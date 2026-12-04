@@ -1,24 +1,47 @@
 /* Media upload: the attach row, the tray of chosen files, the author's view of their own post's files, and
-   the Report control on a picture or video. Tokens only (--sn-*); no colour of its own. FC10, B-240. */
+   the Report control on a picture or video. Tokens only (--sn-*); no colour of its own. FC10, B-240.
+   Premium pass (Decision Log #703): 40px attach buttons and 32px tile buttons with 44px hit areas, the radius
+   scale, 3:1 control borders, the navy focus ring, no text under 12px. Control variables come from
+   src/styles/socialControls.css, imported by the components ahead of this sheet. */
 
 .media-attach {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   align-items: center;
 }
 
+/* 40px visible, 44px hit area. */
 .media-attach__btn {
+  position: relative;
+  box-sizing: border-box;
+  min-height: var(--social-control-compact);
   border: none;
   background: none;
   color: var(--sn-text-primary);
-  padding: 6px 8px;
-  font: 500 13px "Inter", sans-serif;
+  padding: 0 12px;
+  font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition:
+    background-color var(--social-fast) var(--sn-ease-standard),
+    transform var(--social-fast) var(--sn-ease-standard);
+}
+
+.media-attach__btn::before {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
 }
 
 .media-attach__btn:hover:not(:disabled) {
   background: var(--sn-green-tint-12);
+}
+
+.media-attach__btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .media-attach__btn:disabled {
@@ -36,10 +59,10 @@
 
 .media-unavailable {
   margin: 0;
-  padding: 10px 14px;
-  border-radius: 10px;
+  padding: 12px 16px;
+  border-radius: var(--sn-radius-lg);
   background: var(--sn-green-tint-12);
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -63,9 +86,9 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 10px 12px;
+  padding: 12px;
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   background: var(--sn-background-surface);
 }
 
@@ -77,7 +100,7 @@
   flex: 0 0 56px;
   width: 56px;
   height: 56px;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   object-fit: cover;
   background: var(--sn-green-tint-12);
 }
@@ -87,7 +110,7 @@
   align-items: center;
   justify-content: center;
   color: var(--sn-brand-navy);
-  font-size: 20px;
+  font-size: var(--sn-text-title-sm-size);
 }
 
 .media-item__body {
@@ -97,39 +120,39 @@
 
 .media-item__name {
   margin: 0 0 4px;
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   overflow-wrap: anywhere;
 }
 
 .media-item__title {
   margin: 0 0 2px;
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .media-item__reason,
 .media-item__status {
   margin: 0 0 2px;
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .media-item__hint {
   margin: 0;
-  font: 400 12px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .media-item__error {
   margin: 0;
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
 }
 
 .media-item__bar {
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-green-tint-12);
   overflow: hidden;
   margin: 4px 0;
@@ -141,43 +164,89 @@
   background: var(--sn-brand-green);
 }
 
+/* A gap of 12 keeps the 44px hit areas of stacked 32px buttons from overlapping. */
 .media-item__actions {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 12px;
 }
 
+/* Remove, Cancel upload, Retry: 32px visible, 44px hit area. */
 .media-item__action {
-  border: 1px solid var(--sn-icon-inactive);
+  position: relative;
+  box-sizing: border-box;
+  min-height: 32px;
+  border: 1px solid var(--social-border);
   background: var(--sn-background-surface);
   color: var(--sn-text-primary);
-  border-radius: 8px;
-  padding: 6px 12px;
-  font: 500 12px "Inter", sans-serif;
+  border-radius: var(--sn-radius-md);
+  padding: 0 12px;
+  font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   cursor: pointer;
   white-space: nowrap;
+  transition:
+    background-color var(--social-fast) var(--sn-ease-standard),
+    border-color var(--social-fast) var(--sn-ease-standard),
+    transform var(--social-fast) var(--sn-ease-standard);
+}
+
+.media-item__action::before {
+  content: "";
+  position: absolute;
+  /* Insets run from the padding box, so the 1px border is allowed for. */
+  inset: -7px 0;
+}
+
+.media-item__action:hover:not(:disabled) {
+  background: var(--sn-green-tint-12);
+  border-color: var(--social-border-hover);
+}
+
+.media-item__action:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.media-item__action:disabled {
+  color: var(--sn-text-secondary);
+  border-color: var(--sn-icon-inactive);
+  cursor: not-allowed;
 }
 
 .media-item__action--primary {
   background: var(--sn-brand-navy);
   border-color: var(--sn-brand-navy);
-  color: #fff;
+  color: var(--sn-text-on-navy);
+}
+
+.media-item__action--primary:hover:not(:disabled) {
+  background: var(--sn-brand-navy);
+  border-color: var(--sn-brand-navy);
+  box-shadow: var(--sn-elevation-1);
+  transform: translateY(-1px);
+}
+
+.media-item__action--primary:disabled {
+  background: var(--sn-icon-inactive);
+  border-color: transparent;
 }
 
 .media-chip {
   display: inline-block;
-  margin-left: 6px;
+  margin-left: 8px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
-  font: 600 11px "Inter", sans-serif;
+  font: 600 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   vertical-align: middle;
+  /* The name above it breaks anywhere; the chip breaks only at spaces, or it stacks one letter per line. */
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .media-chip--bad {
   background: var(--sn-brand-navy);
-  color: #fff;
+  color: var(--sn-text-on-navy);
 }
 
 /* --- the author's own post: files still being checked, or not approved ------------------------ */
@@ -193,9 +262,9 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 10px 12px;
+  padding: 12px;
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
 }
 
 .post-media-author__row--bad {
@@ -204,7 +273,7 @@
 
 .post-media-author__note {
   margin: 0;
-  font: 400 12px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -213,77 +282,113 @@
 .media-report {
   display: inline-flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   margin-top: 4px;
 }
 
 .media-report__trigger {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 32px;
   border: none;
   background: none;
-  padding: 0;
-  font: 400 12px "Inter", sans-serif;
+  padding: 0 8px;
+  margin-left: -8px;
+  border-radius: var(--sn-radius-sm);
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   text-decoration: underline;
+  text-underline-offset: 2px;
   cursor: pointer;
+  transition: background-color var(--social-fast) var(--sn-ease-standard);
+}
+
+.media-report__trigger::before {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+
+.media-report__trigger:hover {
+  background: var(--sn-green-tint-12);
 }
 
 .media-report__panel {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px;
+  padding: 16px;
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   background: var(--sn-background-surface);
-  box-shadow: 0 4px 16px var(--sn-shadow-elevated);
+  box-shadow: var(--sn-elevation-2);
+  animation: media-panel-in var(--social-fast) var(--sn-ease-out) both;
 }
 
 .media-report__panel p {
   margin: 0;
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .media-report__buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
+/* Inside the report panel the buttons are inline buttons: 40 tall. */
+.media-report__buttons .media-item__action {
+  min-height: var(--social-control-compact);
+  padding: 0 16px;
+}
+
+.media-report__buttons .media-item__action::before {
+  inset: -3px 0;
+}
+
 .media-report__label {
-  font: 500 12px/1.4 "Inter", sans-serif;
+  font: 500 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .media-report__reason {
   width: 100%;
   min-width: 240px;
+  min-height: 96px;
   box-sizing: border-box;
-  padding: 8px 10px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   background: var(--sn-background-surface);
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   resize: vertical;
+  transition: border-color var(--social-fast) var(--sn-ease-standard);
+}
+
+.media-report__reason:hover,
+.media-report__reason:focus {
+  border-color: var(--social-border-hover);
 }
 
 .media-report__panel p.media-report__hint {
-  font: 400 12px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .media-report__panel p.media-report__counter {
   align-self: flex-end;
-  font: 400 11px/1.4 "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .media-report__panel p.media-report__limit-title {
-  font: 600 13px/1.4 "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
 }
 
 .media-report__done {
-  font: 400 12px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -296,14 +401,14 @@
 .post__media-img {
   max-width: 100%;
   max-height: 480px;
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   object-fit: contain;
 }
 
 .post__media-video {
   max-width: 100%;
   max-height: 480px;
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
 }
 
 /* On a narrow screen the contest reveal sentence takes the full width under the file row, instead of
@@ -325,6 +430,25 @@
   }
 }
 
+/* On a phone the file name and status get the whole row beside the thumbnail, and the buttons sit in a
+   row underneath, instead of the buttons taking a column and squeezing the text to a few letters. */
+@media (max-width: 600px) {
+  .media-item:not(.media-item--final) {
+    flex-wrap: wrap;
+  }
+  /* The body takes the whole row beside the 56px thumbnail and its 12px gap, so whatever follows
+     (the action buttons, or the lone Cancel button) wraps to its own row. */
+  .media-item:not(.media-item--final) .media-item__body {
+    flex: 1 1 calc(100% - 68px);
+  }
+  .media-item:not(.media-item--final) .media-item__actions {
+    flex: 0 0 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}
+
 /* --- quiet progress: the only thing shown while a file is checked (CH-H13) ----------------- */
 
 .quiet-progress {
@@ -333,7 +457,7 @@
   width: 100%;
   max-width: 220px;
   margin: 6px 0;
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-green-tint-12);
   overflow: hidden;
 }
@@ -342,7 +466,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: 40%;
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-brand-green);
   animation: quiet-progress-slide calc(var(--sn-duration-slow) * 4) var(--sn-ease-standard) infinite alternate;
 }
@@ -356,12 +480,48 @@
   }
 }
 
-/* Reduced motion: a still, full-width, soft bar. Not an animation frozen half-way. */
+@keyframes media-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* --- focus ---------------------------------------------------------------------------------- */
+
+.media-attach__btn:focus-visible,
+.media-item__action:focus-visible,
+.media-report__trigger:focus-visible,
+.media-report__reason:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* Reduced motion: a still, full-width, soft bar. Not an animation frozen half-way. No panel entrance, no
+   hover movement. */
 @media (prefers-reduced-motion: reduce) {
   .quiet-progress__fill {
     animation: none;
     width: 100%;
     background: var(--sn-brand-green);
     opacity: 0.45;
+  }
+  .media-report__panel {
+    animation: none;
+  }
+  .media-attach__btn,
+  .media-item__action,
+  .media-report__trigger,
+  .media-report__reason {
+    transition: none;
+  }
+  .media-attach__btn:active:not(:disabled),
+  .media-item__action:active:not(:disabled),
+  .media-item__action--primary:hover:not(:disabled) {
+    transform: none;
   }
 }

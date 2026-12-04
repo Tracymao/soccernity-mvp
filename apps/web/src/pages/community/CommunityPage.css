@@ -11,7 +11,18 @@
  * Feed + 4.2 Follow). The left "Trends" rail has no backing endpoint in
  * Section 4 -- it renders illustrative sample content, clearly labelled,
  * the same discipline ProfilePage.tsx applies to its unbacked tabs. The
- * right rail is the message sidebar (B-066, community/messages/). */
+ * right rail is the message sidebar (B-066, community/messages/).
+ *
+ * Premium pass (Decision Log #703): the same control standard as the sign-in,
+ * guardian and two-factor pages -- 48 fields, 40 inline buttons with a 44 hit
+ * area, the radius scale, 3:1 control borders (--social-border), a navy focus
+ * ring on everything you can tab to, hover and press, no text under 12px and
+ * calm motion. The control variables (--social-*) come from
+ * src/styles/socialControls.css, imported by the components ahead of this
+ * sheet. This sheet is shared with the Post page, the Bants room page, the
+ * Club fan page, the Profile Posts and Saved tabs: anything that should only
+ * apply to the Community feed hangs off a modifier class (.post--enter-*,
+ * .comments__more--posts) that only CommunityPage sets. */
 
 .community {
   display: grid;
@@ -50,14 +61,23 @@
 /* --- status messages (shared shape with ProfilePage) ------------- */
 
 .community-status {
-  font: 400 15px "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   padding: 48px 0;
   text-align: center;
+  /* Skeleton to content, and the empty and error states, arrive with a 150ms fade. */
+  animation: community-fade var(--social-fast) var(--sn-ease-out) both;
 }
 
 .community-status--error {
   color: var(--sn-brand-navy);
+}
+
+.community-status a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* --- side rails ------------------------------------------------- */
@@ -65,8 +85,8 @@
 .community-aside {
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 16px;
-  padding: 18px 20px;
+  border-radius: var(--sn-radius-xl);
+  padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -77,13 +97,13 @@
 }
 
 .community-aside__title {
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
 .community-aside__note {
-  font: 400 11px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   font-style: italic;
   margin: 0;
@@ -92,9 +112,18 @@
 .community-trend {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 2px;
-  padding: 8px 0;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 8px;
+  margin: 0 -8px;
   border-bottom: 1px solid var(--sn-icon-inactive);
+  transition: background-color var(--social-fast) var(--sn-ease-standard);
+}
+
+.community-trend:hover {
+  background: var(--sn-green-tint-12);
 }
 
 .community-trend:last-child {
@@ -102,19 +131,20 @@
 }
 
 .community-trend__topic {
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .community-trend__meta {
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .community-suggest {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  min-height: 40px;
   padding: 8px 0;
 }
 
@@ -127,7 +157,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   flex-shrink: 0;
 }
 
@@ -137,13 +167,13 @@
 }
 
 .community-suggest__name {
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   display: block;
 }
 
 .community-suggest__handle {
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -152,62 +182,101 @@
 .composer {
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 16px;
-  padding: 18px 20px;
+  border-radius: var(--sn-radius-xl);
+  padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
 /* Mode tabs -- shown only while a contest is accepting entries (Decision
- * Log #148). Mirrors the Figma "Mode Tabs" row on the Create Post frames. */
+ * Log #148). Mirrors the Figma "Mode Tabs" row on the Create Post frames.
+ * The active underline is one bar (::after) that slides to the chosen tab:
+ * PostComposer measures the tab and sets --tab-x (px) and --tab-w (a number,
+ * the bar is 1px wide and scaled), so it moves with transform only. */
 .composer__tabs {
+  position: relative;
   display: flex;
-  gap: 24px;
+  gap: 8px;
   border-bottom: 1px solid var(--sn-icon-inactive);
   margin: -4px 0 4px;
 }
 
+.composer__tabs::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 1px;
+  height: 2px;
+  background: var(--sn-brand-green);
+  transform-origin: 0 50%;
+  transform: translateX(var(--tab-x, 0px)) scaleX(var(--tab-w, 0));
+  transition: transform var(--social-fast) var(--sn-ease-standard);
+  pointer-events: none;
+}
+
 .composer__tab {
+  position: relative;
   border: none;
   background: none;
-  padding: 4px 0 10px;
-  font: 400 14px "Inter", sans-serif;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 0 12px;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   cursor: pointer;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
+  border-radius: var(--sn-radius-sm) var(--sn-radius-sm) 0 0;
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  transition:
+    background-color var(--social-fast) var(--sn-ease-standard),
+    color var(--social-fast) var(--sn-ease-standard);
+}
+
+/* 44px hit area around the 40px tab. */
+.composer__tab::before,
+.post__action::before,
+.post__follow::before,
+.composer__submit::before,
+.comment-form__submit::before {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
+}
+
+.composer__tab:hover {
+  background: var(--sn-green-tint-12);
 }
 
 .composer__tab--active {
   color: var(--sn-text-primary);
   font-weight: 600;
-  border-bottom-color: var(--sn-brand-green);
 }
 
 .composer__tab-badge {
   background: var(--sn-brand-navy);
-  color: #fff;
-  border-radius: 10px;
+  color: var(--sn-text-on-navy);
+  border-radius: var(--sn-radius-full);
   padding: 1px 8px;
-  font: 600 12px "Inter", sans-serif;
+  font: 600 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
 }
 
 .composer__contest-done {
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   background: var(--sn-green-tint-12);
-  border-radius: 8px;
-  padding: 12px 14px;
+  border-radius: var(--sn-radius-lg);
+  padding: 12px 16px;
   margin: 0;
 }
 
 .composer__contest-done a {
   color: var(--sn-brand-green);
   font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .composer__row {
@@ -224,7 +293,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
   flex-shrink: 0;
 }
 
@@ -237,20 +306,24 @@
 }
 
 .composer__textarea {
+  box-sizing: border-box;
   width: 100%;
-  min-height: 80px;
+  min-height: 96px;
   resize: vertical;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 10px;
-  padding: 12px 14px;
-  font: 400 15px/1.5 "Inter", sans-serif;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+  padding: 12px 16px;
+  font: 400 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   background: var(--sn-background-page);
+  transition: border-color var(--social-fast) var(--sn-ease-standard);
 }
 
-.composer__textarea:focus {
-  outline: 2px solid var(--sn-brand-green);
-  outline-offset: 1px;
+.composer__textarea:hover,
+.composer__textarea:focus,
+.comment-form__input:hover,
+.comment-form__input:focus {
+  border-color: var(--social-border-hover);
 }
 
 .composer__foot {
@@ -263,20 +336,25 @@
 
 .composer__attachments {
   display: flex;
-  gap: 6px;
+  gap: 8px;
 }
 
+/* Icon button, kept for the one-off attach control: 40 visible, 44 hit. */
 .composer__attach-btn {
+  position: relative;
   border: none;
   background: none;
   color: var(--sn-text-secondary);
-  padding: 6px;
-  font-size: 16px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: var(--sn-text-body-lg-size);
   cursor: not-allowed;
+  border-radius: var(--sn-radius-md);
 }
 
 .composer__count {
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -286,29 +364,48 @@
 }
 
 .composer__submit {
+  position: relative;
   background: var(--sn-brand-navy);
-  color: #fff;
+  color: var(--sn-text-on-navy);
   border: none;
-  border-radius: 8px;
-  padding: 10px 22px;
-  font: 600 14px "Inter", sans-serif;
+  border-radius: var(--sn-radius-md);
+  box-sizing: border-box;
+  min-height: var(--social-control-compact);
+  padding: 0 24px;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   cursor: pointer;
+  transition:
+    transform var(--social-fast) var(--sn-ease-standard),
+    box-shadow var(--social-fast) var(--sn-ease-standard);
 }
 
-.composer__submit:disabled {
-  opacity: 0.5;
+.composer__submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--sn-elevation-1);
+}
+
+.composer__submit:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+/* Disabled reads as disabled by its fill and text, not by opacity alone. */
+.composer__submit:disabled,
+.comment-form__submit:disabled {
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-secondary);
   cursor: not-allowed;
 }
 
 .composer__note {
-  font: 400 11px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   font-style: italic;
   margin: 0;
 }
 
 .composer__error {
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
   margin: 0;
 }
@@ -318,11 +415,28 @@
 .post {
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 16px;
-  padding: 18px 20px;
+  border-radius: var(--sn-radius-xl);
+  padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* Entrance, set only by the Community feed (CommunityPage): the first 6 posts on the first load of the
+ * feed fade and rise 8px with a 40ms stagger; a post you just published enters at the top. Nothing
+ * else on the page, and no other page that shows a post card, animates. */
+.post--enter-first {
+  animation: community-enter var(--social-enter) var(--sn-ease-out) both;
+  animation-delay: calc(var(--enter-index, 0) * var(--social-stagger));
+}
+
+.post--enter-own {
+  animation: community-enter var(--social-enter) var(--sn-ease-out) both;
+}
+
+/* A comment you just added enters the same way. */
+.comment--enter-own {
+  animation: community-enter var(--social-enter) var(--sn-ease-out) both;
 }
 
 .post__head {
@@ -340,7 +454,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   flex-shrink: 0;
 }
 
@@ -350,7 +464,7 @@
 }
 
 .post__author {
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   /* A long name shortens with an ellipsis instead of running under the Follow / Report buttons
      (390px, B-064). */
@@ -368,23 +482,47 @@
 }
 
 .post__time {
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
-  margin-left: 6px;
+  margin-left: 8px;
 }
 
+/* Follow pill: 32 visible, 44 hit area (the ::before above), outline in the control border. */
 .post__follow {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 32px;
   background: none;
-  border: 1px solid var(--sn-brand-navy);
+  border: 1px solid var(--social-border);
   color: var(--sn-brand-navy);
-  border-radius: 99px;
-  padding: 5px 14px;
-  font: 600 12px "Inter", sans-serif;
+  border-radius: var(--sn-radius-full);
+  padding: 0 16px;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   cursor: pointer;
+  transition:
+    background-color var(--social-fast) var(--sn-ease-standard),
+    border-color var(--social-fast) var(--sn-ease-standard),
+    transform var(--social-fast) var(--sn-ease-standard);
+}
+
+.post__follow::before {
+  inset: -7px 0;
+}
+
+.post__follow:hover:not(:disabled) {
+  background: var(--sn-green-tint-12);
+  border-color: var(--social-border-hover);
+}
+
+.post__follow:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.post__follow:disabled {
+  cursor: not-allowed;
 }
 
 .post__follow--following {
-  border-color: var(--sn-icon-inactive);
   color: var(--sn-text-secondary);
 }
 
@@ -403,11 +541,17 @@
   top: 100%;
   z-index: 1;
   width: 220px;
-  box-shadow: 0 4px 16px var(--sn-shadow-elevated);
+  box-sizing: border-box;
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
+  padding: 8px;
+  box-shadow: var(--sn-elevation-2);
+  animation: community-rise var(--social-fast) var(--sn-ease-out) both;
 }
 
 .post__body {
-  font: 400 15px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size) / 24px var(--sn-font-ui);
   color: var(--sn-text-primary);
   margin: 0;
   white-space: pre-wrap;
@@ -417,38 +561,58 @@
 .post__media {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .post__media a {
-  font: 400 13px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-brand-green);
+  text-decoration: underline;
+  text-underline-offset: 2px;
   word-break: break-all;
 }
 
 .post__context {
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .post__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   border-top: 1px solid var(--sn-icon-inactive);
-  padding-top: 10px;
+  padding-top: 12px;
 }
 
+/* Like, comment, save: 40 visible, 44 hit area (the ::before above), 6px radius. */
 .post__action {
+  position: relative;
+  box-sizing: border-box;
+  min-height: var(--social-control-compact);
   background: none;
   border: none;
   cursor: pointer;
-  font: 500 13px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
-  padding: 4px 8px;
-  border-radius: 6px;
+  padding: 0 12px;
+  border-radius: var(--sn-radius-sm);
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  transition:
+    background-color var(--social-fast) var(--sn-ease-standard),
+    color var(--social-fast) var(--sn-ease-standard),
+    transform var(--social-fast) var(--sn-ease-standard);
+}
+
+.post__action:hover:not(:disabled) {
+  background: var(--sn-green-tint-12);
+}
+
+.post__action:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .post__action--active {
@@ -456,40 +620,105 @@
   font-weight: 600;
 }
 
+.post__action-icon {
+  display: inline-block;
+  line-height: 1;
+}
+
+/* An outline heart when not liked, a solid one when liked: the state is the icon fill, not colour alone.
+ * (The comment and save glyphs are emoji and cannot be outlined; Save also changes its word to Saved.) */
+.post__action[aria-pressed="false"] .post__action-icon--like {
+  color: transparent;
+  -webkit-text-stroke: 1.25px currentColor;
+  -webkit-text-stroke-color: var(--sn-text-secondary);
+}
+
+/* 150ms scale pop on your own like or save tap. */
+.post__action-icon--pop {
+  animation: community-pop var(--social-fast) var(--sn-ease-out);
+}
+
 .post__action:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
+/* Like, comment and save fit on one row of a 390px card: 16px card padding, tighter button padding and gaps on a
+ * phone (the row still wraps rather than clip when a count has many digits). */
+@media (max-width: 560px) {
+  .post {
+    padding: 16px;
+  }
+  .post__actions {
+    gap: 2px;
+  }
+  .post__action {
+    padding: 0 6px;
+    gap: 4px;
+  }
+  /* The header gives Follow and Report less padding on a phone so the author's name keeps its room
+   * (the hit areas stay 44px: they come from ::before, not from the padding). */
+  .post__follow {
+    padding: 0 12px;
+  }
+  .post__report .report-action__trigger {
+    padding: 0 8px;
+  }
+}
+
 .post__error {
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
   margin: 0;
 }
 
 /* --- comments ---------------------------------------------- */
 
+/* The section opens with a 150ms fade and a 4px rise. */
 .comments {
   border-top: 1px solid var(--sn-icon-inactive);
-  padding-top: 12px;
+  padding-top: 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  animation: community-rise var(--social-fast) var(--sn-ease-out) both;
 }
 
 .comment {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.comment__avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--sn-green-tint-12);
+  color: var(--sn-brand-navy);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
+  flex-shrink: 0;
+}
+
+.comment__main {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
 .comment__author {
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .comment__body {
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   margin: 0;
   white-space: pre-wrap;
@@ -497,59 +726,138 @@
 }
 
 .comment__time {
-  font: 400 11px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
-  margin-left: 6px;
+  margin-left: 8px;
+}
+
+.comment__actions {
+  /* The buttons carry 12px of padding; pull the row left so their words line up with the comment text. */
+  margin-left: -12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
 }
 
 .comment-form {
   display: flex;
+  align-items: center;
   gap: 8px;
 }
 
 .comment-form__input {
+  box-sizing: border-box;
   flex: 1;
   min-width: 0;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
-  padding: 8px 12px;
-  font: 400 13px "Inter", sans-serif;
+  height: var(--social-control-height);
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+  padding: 0 16px;
+  font: 400 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   background: var(--sn-background-page);
+  transition: border-color var(--social-fast) var(--sn-ease-standard);
 }
 
 .comment-form__submit {
+  position: relative;
   background: var(--sn-brand-navy);
-  color: #fff;
+  color: var(--sn-text-on-navy);
   border: none;
-  border-radius: 8px;
-  padding: 8px 16px;
-  font: 600 13px "Inter", sans-serif;
+  border-radius: var(--sn-radius-md);
+  box-sizing: border-box;
+  min-height: var(--social-control-compact);
+  min-width: 72px;
+  padding: 0 16px;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   cursor: pointer;
+  transition:
+    transform var(--social-fast) var(--sn-ease-standard),
+    box-shadow var(--social-fast) var(--sn-ease-standard);
 }
 
-.comment-form__submit:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+.comment-form__submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--sn-elevation-1);
 }
 
+.comment-form__submit:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+/* "Load more comments": a 40px outline button. The feed's "Load more posts" is the same button at 48
+ * (.comments__more--posts, set by CommunityPage only). */
 .comments__more {
+  position: relative;
   align-self: flex-start;
+  box-sizing: border-box;
+  min-height: var(--social-control-compact);
   background: none;
-  border: none;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   color: var(--sn-brand-green);
-  font: 600 12px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   cursor: pointer;
-  padding: 4px 0;
+  padding: 0 16px;
+  transition:
+    background-color var(--social-fast) var(--sn-ease-standard),
+    border-color var(--social-fast) var(--sn-ease-standard),
+    transform var(--social-fast) var(--sn-ease-standard);
+}
+
+.comments__more::before {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
+}
+
+.comments__more--posts {
+  min-height: var(--social-control-height);
+  padding: 0 24px;
+}
+
+.comments__more--posts::before {
+  inset: 0;
+}
+
+.comments__more:hover:not(:disabled) {
+  background: var(--sn-green-tint-12);
+  border-color: var(--social-border-hover);
+}
+
+.comments__more:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.comments__more:disabled {
+  color: var(--sn-text-secondary);
+  border-color: var(--sn-icon-inactive);
+  cursor: progress;
+}
+
+@media (max-width: 560px) {
+  .comments__more--posts {
+    align-self: stretch;
+    width: 100%;
+  }
 }
 
 .post__author--link {
   color: inherit;
   text-decoration: none;
+  position: relative;
 }
 
-.post__author--link:hover,
-.post__author--link:focus-visible {
+/* 44px hit area on the author's name (22px of text). */
+.post__author--link::before {
+  content: "";
+  position: absolute;
+  inset: -11px 0;
+}
+
+.post__author--link:hover {
   text-decoration: underline;
 }
 
@@ -557,28 +865,28 @@
 /* Week 4 final panel inside the composer (Figma 6660:35662 / 6660:35699). */
 .composer__banner {
   background-color: var(--sn-green-tint-12);
-  border-radius: 12px;
-  padding: 14px 18px;
+  border-radius: var(--sn-radius-lg);
+  padding: 16px 20px;
   margin-bottom: 12px;
 }
 
 .composer__banner-title {
   margin: 0 0 4px;
-  font: 600 12px "Inter", sans-serif;
+  font: 600 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   letter-spacing: 0.04em;
   color: var(--sn-text-primary);
 }
 
 .composer__banner-body {
   margin: 0;
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .composer__link-label {
   display: block;
   margin: 12px 0 4px;
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -587,23 +895,25 @@
 .post__contest-label {
   display: inline-block;
   margin-left: 8px;
-  padding: 1px 8px;
-  border-radius: 999px;
+  padding: 2px 8px;
+  border-radius: var(--sn-radius-full);
   background-color: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
-  font: 600 11px "Inter", sans-serif;
+  font: 600 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
+  /* One line: on a phone it drops under the name as a whole pill, never as a two-line one. */
+  white-space: nowrap;
 }
 
 /* A final contest entry before the reveal: engagement is locked (PostCard engagementLocked,
  * Figma 6707:26727 / 6709:26922). */
 .post__locked {
   margin: 0;
-  padding: 10px 14px;
+  padding: 12px 16px;
   border-left: 3px solid var(--sn-brand-navy);
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   background: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
-  font: 400 13px/1.4 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
 }
 
 .post__actions--locked .post__action:disabled {
@@ -614,6 +924,106 @@
 .post__video {
   width: 100%;
   max-height: 480px;
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   background: var(--sn-green-tint-12);
+}
+
+/* --- focus: everything you can tab to gets the same navy ring --------------------------------- */
+
+.post__follow:focus-visible,
+.post__action:focus-visible,
+.post__author--link:focus-visible,
+.composer__tab:focus-visible,
+.composer__textarea:focus-visible,
+.composer__attach-btn:focus-visible,
+.composer__submit:focus-visible,
+.comment-form__input:focus-visible,
+.comment-form__submit:focus-visible,
+.comments__more:focus-visible,
+.community-status a:focus-visible,
+.composer__contest-done a:focus-visible,
+.post__media a:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* --- motion ----------------------------------------------------------------------------------- */
+
+@keyframes community-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes community-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes community-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes community-pop {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Reduced motion: no entrance, no pop, no slide, no hover movement. The states themselves (colour,
+ * border, fill) still change. */
+@media (prefers-reduced-motion: reduce) {
+  .community-status,
+  .post--enter-first,
+  .post--enter-own,
+  .comment--enter-own,
+  .comments,
+  .post__report .report-action,
+  .post__report .report-action__menu,
+  .post__action-icon--pop {
+    animation: none;
+  }
+  .community-trend,
+  .composer__tabs::after,
+  .composer__tab,
+  .composer__textarea,
+  .composer__submit,
+  .post__follow,
+  .post__action,
+  .comment-form__input,
+  .comment-form__submit,
+  .comments__more {
+    transition: none;
+  }
+  .composer__submit:hover:not(:disabled),
+  .composer__submit:active:not(:disabled),
+  .comment-form__submit:hover:not(:disabled),
+  .comment-form__submit:active:not(:disabled),
+  .post__follow:active:not(:disabled),
+  .post__action:active:not(:disabled),
+  .comments__more:active:not(:disabled) {
+    transform: none;
+  }
 }

@@ -18,6 +18,7 @@ import {
   type CommentPermission,
 } from "../../api/feed";
 import FeatureOnHomeSetting from "../../components/talents/FeatureOnHomeSetting";
+import "../../styles/socialControls.css";
 import "./ReportAction.css";
 
 interface OwnPostMenuProps {

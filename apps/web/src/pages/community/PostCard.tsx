@@ -15,7 +15,7 @@
 // with these three hardcoded to false on mount and a documented
 // session-local workaround. This is the follow-up #153 called out as
 // "the separate follow-up this unblocks".)
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link } from "react-router";
 import {
   addComment,
@@ -42,6 +42,7 @@ import { classifyWriteRefusal, WriteRefusalNotice, type WriteRefusal } from "./w
 import RemovedPlaceholder from "../../components/removed/RemovedPlaceholder";
 import { REMOVED_COMMENT_TEXT } from "../../components/removed/removedContent";
 import LoadingState from "../../components/loading/LoadingState";
+import "../../styles/socialControls.css";
 
 function initialsFor(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -79,6 +80,13 @@ interface PostCardProps {
   initialCommentsOpen?: boolean;
   /** Show video media as a player instead of a bare link (the standalone entry page). */
   playVideo?: boolean;
+  /**
+   * Entrance motion, set only by the Community feed (look and feel, no behaviour): "first" is one of the
+   * first posts on the first load of the feed (fade and rise, staggered by `enterIndex`), "own" is a post
+   * the viewer just published. Every other card, and every other page that shows a card, has none.
+   */
+  enter?: "first" | "own";
+  enterIndex?: number;
 }
 
 export default function PostCard({
@@ -90,6 +98,8 @@ export default function PostCard({
   engagementLocked = false,
   initialCommentsOpen = false,
   playVideo = false,
+  enter,
+  enterIndex = 0,
 }: PostCardProps) {
   const [deleted, setDeleted] = useState(false);
   const [commentPermission, setCommentPermission] = useState<CommentPermission>(post.commentPermission ?? "everyone");
@@ -98,6 +108,10 @@ export default function PostCard({
   const [saved, setSaved] = useState(post.isSaved);
   const [likePending, setLikePending] = useState(false);
   const [savePending, setSavePending] = useState(false);
+  // Counts the viewer's own like and save taps that succeeded; the icon remounts on each one so its 150ms
+  // scale pop replays. Zero on first render, so nothing pops on load.
+  const [likePops, setLikePops] = useState(0);
+  const [savePops, setSavePops] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const isOwnPost = post.authorId === currentUserId;
@@ -115,6 +129,9 @@ export default function PostCard({
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [commentError, setCommentError] = useState<string | null>(null);
   const [commentRefusal, setCommentRefusal] = useState<WriteRefusal | null>(null);
+  // Comments the viewer added in this session: they enter with the fade and rise; the ones that were
+  // already there do not.
+  const [ownCommentIds, setOwnCommentIds] = useState<string[]>([]);
 
   // The post author hides/unhides individual comments. A hidden comment
   // stays in their list (dimmed) and stops counting toward the total.
@@ -138,6 +155,7 @@ export default function PostCard({
       const result = liked ? await unlikePost(accessToken, post.id) : await likePost(accessToken, post.id);
       setLiked(result.liked);
       setLikeCount(result.likeCount);
+      setLikePops((n) => n + 1);
     } catch (err) {
       setActionError(err instanceof FeedApiError ? err.message : "Something went wrong.");
     } finally {
@@ -152,6 +170,7 @@ export default function PostCard({
     try {
       const result = saved ? await unsavePost(accessToken, post.id) : await savePost(accessToken, post.id);
       setSaved(result.saved);
+      setSavePops((n) => n + 1);
       onSavedChange?.(post.id, result.saved);
     } catch (err) {
       setActionError(err instanceof FeedApiError ? err.message : "Something went wrong.");
@@ -216,6 +235,7 @@ export default function PostCard({
       const created = await addComment(accessToken, post.id, body);
       // GET /posts/:id/comments is oldest-first, so a new comment appends.
       setComments((prev) => [...prev, created]);
+      setOwnCommentIds((prev) => [...prev, created.id]);
       setCommentCount((n) => n + 1);
       setCommentText("");
     } catch (err) {
@@ -250,7 +270,11 @@ export default function PostCard({
   if (deleted) return null;
 
   return (
-    <article className="post" ref={articleRef}>
+    <article
+      className={enter ? `post post--enter-${enter}` : "post"}
+      style={enter === "first" ? ({ "--enter-index": enterIndex } as CSSProperties) : undefined}
+      ref={articleRef}
+    >
       <div className="post__head">
         <div className="post__avatar" aria-hidden="true">
           {initialsFor(post.author.publicName)}
@@ -353,7 +377,13 @@ export default function PostCard({
             disabled={likePending}
             aria-pressed={liked}
           >
-            &#9829; {likeCount} {likeCount === 1 ? "like" : "likes"}
+            <span
+              key={likePops}
+              className={likePops > 0 ? "post__action-icon post__action-icon--like post__action-icon--pop" : "post__action-icon post__action-icon--like"}
+            >
+              &#9829;
+            </span>{" "}
+            {likeCount} {likeCount === 1 ? "like" : "likes"}
           </button>
           <button
             type="button"
@@ -370,7 +400,10 @@ export default function PostCard({
             disabled={savePending}
             aria-pressed={saved}
           >
-            &#128278; {saved ? "Saved" : "Save"}
+            <span key={savePops} className={savePops > 0 ? "post__action-icon post__action-icon--pop" : "post__action-icon"}>
+              &#128278;
+            </span>{" "}
+            {saved ? "Saved" : "Save"}
           </button>
         </div>
       )}
@@ -388,29 +421,42 @@ export default function PostCard({
               // B-289: a comment a moderator removed. No author, no text, nothing to hide or report.
               <RemovedPlaceholder key={c.id} text={REMOVED_COMMENT_TEXT} variant="row" className="comment--removed" />
             ) : (
-            <div key={c.id} className={c.hidden ? "comment comment--hidden" : "comment"} style={c.hidden ? { opacity: 0.6 } : undefined}>
-              <span className="comment__author">
-                {c.author.publicName}
-                <span className="comment__time">{relativeTime(c.createdAt)}</span>
-              </span>
-              <p className="comment__body">{c.contentText}</p>
-              {c.hidden && (
-                <p className="composer__note">
-                  {isOwnPost ? "Hidden. Only you and the commenter can see this." : "Hidden by the post author. Only you can see this."}
-                </p>
-              )}
-              {isOwnPost && (
-                <button type="button" className="report-action__trigger" onClick={() => toggleHidden(c)}>
-                  {c.hidden ? "Unhide" : "Hide"}
-                </button>
-              )}
-              {c.authorId !== currentUserId && (
-                <ReportAction
-                  accessToken={accessToken}
-                  targets={[{ label: "Report comment", targetType: "comment", targetId: c.id }]}
-                  triggerLabel="Report"
-                />
-              )}
+            <div
+              key={c.id}
+              className={`${c.hidden ? "comment comment--hidden" : "comment"}${ownCommentIds.includes(c.id) ? " comment--enter-own" : ""}`}
+              style={c.hidden ? { opacity: 0.6 } : undefined}
+            >
+              <div className="comment__avatar" aria-hidden="true">
+                {initialsFor(c.author.publicName)}
+              </div>
+              <div className="comment__main">
+                <span className="comment__author">
+                  {c.author.publicName}
+                  <span className="comment__time">{relativeTime(c.createdAt)}</span>
+                </span>
+                <p className="comment__body">{c.contentText}</p>
+                {c.hidden && (
+                  <p className="composer__note">
+                    {isOwnPost ? "Hidden. Only you and the commenter can see this." : "Hidden by the post author. Only you can see this."}
+                  </p>
+                )}
+                {(isOwnPost || c.authorId !== currentUserId) && (
+                  <div className="comment__actions">
+                    {isOwnPost && (
+                      <button type="button" className="report-action__trigger" onClick={() => toggleHidden(c)}>
+                        {c.hidden ? "Unhide" : "Hide"}
+                      </button>
+                    )}
+                    {c.authorId !== currentUserId && (
+                      <ReportAction
+                        accessToken={accessToken}
+                        targets={[{ label: "Report comment", targetType: "comment", targetId: c.id }]}
+                        triggerLabel="Report"
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
             ),
           )}

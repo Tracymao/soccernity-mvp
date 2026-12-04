@@ -1,6 +1,7 @@
-# Messages and the Community chat tray, premium pass (Decision Log #707, register Section 284)
+# Messages and the Community chat tray, premium pass (Decision Log #711, register Section 288)
 
 Branch: `sprint-6/web-social-messages` in the brief; the harness assigned `claude/festive-cannon-f2e0vr`, which is where this was pushed.
+Numbering: the brief said Decision Log #707 and register Section 284. Both were taken on `main` before this merged (the Bants Figma half), and #708 to #710 and Sections 285 to 287 belong to other open PRs, so this is #711 and Section 288. The Figma half of this work (PR 1090, #708) may still name #707 as its Dev half.
 Scope: **visual and layout only.** No change to routes, API calls, validation, wording, element order or copy (the `[COPY PENDING LEGAL REVIEW]` strings are untouched). No new colour, no new dependency, no new breakpoint (the existing 600px stays). Safeguarding behaviour (block and report, sensitive-media blur, the under-16 message, "removed by Soccernity", who-can-message, private profiles) is untouched: no component logic changed except the presentational motion hook and one class on the unread badge text (section 5).
 
 ## 1. What changed

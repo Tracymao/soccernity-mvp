@@ -1,4 +1,4 @@
-// Which bubbles in an open thread should animate (Decision Log #707, motion rules).
+// Which bubbles in an open thread should animate (Decision Log #711, motion rules).
 //
 // Presentational only: it reads the message list and never changes it, calls nothing and keeps nothing
 // but a snapshot of what was already shown. Both conversation surfaces (pages/messages/ConversationPage.tsx

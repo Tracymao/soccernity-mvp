@@ -3,7 +3,7 @@
  * source: "Message —" pillar frames, sprint-2/mobile-settings-community-
  * message-rebuild (PR #116) + sprint-2/decision-log-133-137-followup
  * (PR #128, Decision Log #139). Premium pass: sprint-6/web-social-messages
- * (Decision Log #707). Light theme --sn-* tokens only -- no new colour.
+ * (Decision Log #711). Light theme --sn-* tokens only -- no new colour.
  *
  * Shared control values (--social-*) come from styles/socialControls.css, which
  * every component that imports this sheet imports first (load order matters:

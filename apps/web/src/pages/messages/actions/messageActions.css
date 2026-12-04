@@ -4,7 +4,7 @@
  * for bubbles. Block User is semantic/alert, as the corrected frames draw it. Errors use the app's accent-bar callout (semantic alert as a
  * bar only, text in navy), as on the other screens.
  *
- * Premium pass (sprint-6/web-social-messages, Decision Log #707): geometry, type, borders, focus,
+ * Premium pass (sprint-6/web-social-messages, Decision Log #711): geometry, type, borders, focus,
  * hover and motion only. Shared control values (--social-*) come from styles/socialControls.css,
  * imported ahead of this sheet by ActionUi.tsx. Destructive actions keep the colour they had
  * (navy buttons; Block User in the alert colour). messagesPremium.test.ts reads this file. */

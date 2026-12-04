@@ -8,7 +8,7 @@ import { colors } from "@soccernity/shared";
 import type { ThreadMessage } from "../../api/messaging";
 import { useMessageMotion } from "./actions/useMessageMotion";
 
-// Messages and the Community chat tray, premium pass (Decision Log #707, register Section 284).
+// Messages and the Community chat tray, premium pass (Decision Log #711, register Section 284).
 // jsdom lays nothing out, so this reads the stylesheet text: tokens only, the radius scale, the type
 // scale, the control sizes, reduced motion for every transition and animation, focus rings, the load
 // order of the shared sheet, and the contrast of the real token values (computed, not eyeballed).

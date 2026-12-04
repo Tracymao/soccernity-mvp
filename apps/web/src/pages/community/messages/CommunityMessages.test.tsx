@@ -337,7 +337,7 @@ describe("chat pop-up", () => {
     const again = await screen.findByRole("region", { name: "Chat with Kingsley Chukwudi" });
 
     fireEvent.click(within(again).getByRole("button", { name: "Close chat" }));
-    // The window fades out first (Decision Log #707), then it is removed.
+    // The window fades out first (Decision Log #711), then it is removed.
     await waitFor(() => expect(screen.queryByRole("region", { name: /Chat with Kingsley Chukwudi/ })).toBeNull());
   });
 
