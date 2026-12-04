@@ -2,7 +2,7 @@
 
 Decision Log #700, register Section 277. Branch: the harness branch `claude/exciting-galileo-px9ha7` (the brief named `figma/round-d-closeout`). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Figma and docs only: no code, schema, route, colour or consent wording changed. PR opened, not merged.
 
-Prompt 1 (the Dev half) landed as #699 / Section 276 while this was in progress. The first pass of this PR was built without its screenshots; this version is the second pass, redone against `docs/screens/web-round-d-closeout/`. Frames 12 and the checkbox were corrected, items 4 and 6 were done.
+Prompt 1 (the Dev half) landed as #699 / Section 276 while this was in progress. The first pass of this PR was built without its screenshots; this version is the second pass, redone against `docs/screens/web-round-d-closeout/`. Frame 12 and the checkbox were corrected, items 4 and 6 were done. A third commit then brought five leftovers up to the code: the below-minimum-age frame, the Guardian Details footnote and Age Gate tag chip, the Approval On Hold checkbox, the "No clubs available yet" frames, and the navbar on the Change Guardian Email frames (section 2, "Follow-up").
 
 ## 0. Result by brief item
 
@@ -22,10 +22,10 @@ Prompt 1 (the Dev half) landed as #699 / Section 276 while this was in progress.
 | --- | --- | --- |
 | Hash of the first 2027 top-level ids after filtering `7230:71662` (concatenated ids, djb2 with xor, start 5381) | 1857274486 | 1857274486 |
 | Queue content `5794:8710` | 1100 x 620 | 1100 x 620 |
-| Top-level count | 2868 | **2948** |
-| Text audit | n/a | 79 frames (every frame I touched or created, plus the same-named frames the name search picked up): no text under 12px, none outside its frame, no overlapping text |
+| Top-level count | 2868 | **3024** |
+| Text audit | n/a | 83 frames (every frame I touched or created, plus the same-named frames the name search picked up): no text under 12px, none outside its frame, no overlapping text |
 
-**Where the 80 extra top-level nodes come from.** 12 are mine: the new Change Guardian Email frames in section 4. The other 68 are not: `Email — ...` frames and their labels, written by another session to the same file (28 were there at the end of the first pass, ids `7710:147831` onward; 40 more appeared before the second pass, the count read 2936 just before my first new frame). I know this from names, positions and the fact that none of my scripts created page-level nodes before section 4; I cannot prove it from inside Figma. The id hash is unchanged, so nothing among the first 2027 was added, removed or reordered. The hash function was found by trying the variants until one reproduced 1857274486 on the unchanged baseline.
+**Where the 156 extra top-level nodes come from.** 12 are mine: the new Change Guardian Email frames in section 4 (the follow-up commit added no top-level node). The other 144 are not: `Email — ...` frames and their labels, written by another session to the same file (28 were there at the end of the first pass, ids `7710:147831` onward; 40 more appeared before the second pass, the count read 2936 just before my first new frame; 76 more appeared between the second pass and the follow-up, 2948 to 3024). I know this from names, positions and the fact that none of my scripts created page-level nodes before section 4; I cannot prove it from inside Figma. The id hash is unchanged, so nothing among the first 2027 was added, removed or reordered. The hash function was found by trying the variants until one reproduced 1857274486 on the unchanged baseline.
 
 The text audit is scripted and ignores hidden layers, anything under an `ARCHIVED` ancestor and the contents of component instances (so the signed-in navbar is not audited). It does not catch text that is merely close or faint.
 
@@ -36,7 +36,7 @@ The text audit is scripted and ignores hidden layers, anything under an `ARCHIVE
 **Signup shell (item 4)** — `5108:6626` Age Gate (right pane `5110:6624`) and `5108:6627` Guardian Details (right pane `5111:6624`).
 - Old rings (1120 / 840 / 560 / 300 across the pane) are archived. New rings, same names "Arc Ring 1" to "Arc Ring 4", are centred on the pane's bottom-right corner, so they run off the bottom and right edges only: diameters 479 / 359 / 239 / 128 (the code's `DecorativeRings` radii 559 / 419 / 279 / 149 in a 1120 box, drawn at the 480px size the CSS gives a 720px pane). New ids: `7719:3` to `7719:6` (Age Gate), `7719:8` to `7719:11` (Guardian Details). Stroke is the same as before: 2px, `color/green-tint-28` bound, opacity 0.28.
 - Headline is Montserrat SemiBold 30 / 38 (it was Inter Semi Bold 34 / 44), width 292, x 214 in the pane; body Inter Regular 17 / 28.9, `color/text/on-navy` at 70%, width 292. Block centred vertically in the pane. Texts unchanged: "Built for players of every age." and "A grown-up needs to say yes first."
-- `5464:7077` (Age Gate below minimum age, not named in the brief) has the same old rings; left alone, see section 7.
+- `5464:7077` (Age Gate below minimum age, not named in the brief): done in the follow-up below.
 
 **Club Picker (item 3)**
 - Grey placeholder tile (fill bound to `color/icon/inactive`, navy 15%, which is `iconInactive` in `clubPickerThemeVars.ts`; no letter; 48px desktop, 44px mobile; radius kept at 8 / 10) on every club card in: `5146:6635`, `5146:6648`, `5146:6661`, `5146:6687`, `5645:8023`, `5645:8082`, `5645:8141`, `5646:8044`, and the 7699 frames `7699:146826`, `7699:146894`, `7699:147086`, `7699:147155`, `7699:147217`, `7699:147283`, `7699:147342`, `7699:147411`. 64 tiles (16 frames, 4 cards each). `5146:6674`, `5646:8023`, `7699:146955`, `7699:147024` have no cards. No screenshot shows a club logo image, so none was kept.
@@ -47,11 +47,21 @@ The text audit is scripted and ignores hidden layers, anything under an `ARCHIVE
 
 **Copy edits (item 2)** touched the frames in section 5; no layout changed.
 
+**Follow-up (third commit): the items the second pass had listed as not changed**
+
+- **Below-minimum-age frame `5464:7077`** (right pane `5464:7078`): same recipe as Age Gate. New rings `7726:148829` to `7726:148832` centred on the pane's bottom-right corner (479 / 359 / 239 / 128), old rings archived (`7726:148828`); headline Montserrat SemiBold 30 / 38, body 17 / 28.9 at 70%, 292 wide at x 214. Compared with `age-gate-denied-961` (the only screenshot of that state; it is at 961px, so the pane is narrower and the lines wrap differently, but the corner rings, the Montserrat headline and the body style are the same). The code's left column text matches the frame's.
+- **Guardian Details footnote** (`5111:6669` inside `5108:6627`): "[COPY PENDING LEGAL REVIEW]" removed, so it reads "We only use this email address to request and record consent." as in `guardian-details-1440`. The tag was bracket text baked into the Figma frame that the code kept "as drawn"; the code screenshot shows it without. The text style is unchanged. **This goes beyond the brief, which names only the Resend link; I did it because you asked for the frames to match the code.** Counsel has not seen the sentence either way.
+- **Age Gate tag chip** `6669:27179` (`[COPY PENDING LEGAL REVIEW]` beside the eyebrow on `5108:6626`): archived. The code comment says the founder cleared that tag (Decision Log #539) and `age-gate-1440` shows none. Archive `7726:148833`.
+- **Approval On Hold confirm frames** `6748:29330` (desktop) and `6748:29450` (mobile): the consent checkbox panels `6748:29438` and `6748:29548` now match the already-checked panels (24px box, radius `radius/sm`, 1px `color/border/field`, centred, 22.5 line height, 24px side padding). Compared with the model panels in Figma, **not** with a code screenshot (none of an On Hold state exists); unticked, as they were.
+- **"No clubs available yet" frames** `5784:8818` (desktop) and `5784:8848` (mobile). They had no letter tiles (the second pass's note was wrong about that); what was stale was the page itself. Restyled in place to the Round D Club Picker frames: Montserrat SemiBold 32 / 26 title, 16 / 24 subtitle at 70%, a 48px search box showing the placeholder "Filter loaded clubs by name" (it was empty), the empty card with "No clubs available yet." with the full stop as in `ClubPickerStep.tsx` (it had no stop), and the "Clubs are still being added for your area…" sub-line archived because the code does not have it (archive `7726:148815` desktop, `7726:148827` mobile). Mobile: the green dot logo is archived (`7726:148816`) and the real lockup (`7726:148817`) sits in a 90px bar. Frame heights are now 706 and 566. The "Note — DESIGN" annotation stays. Compared with `club-empty-catalogue-1280` and `-390`.
+- **Navbar on the Change Guardian Email frames** (the signed-in instance on `5498:7164`, `5501:8536` and the 12 new frames, overridden per instance, the component untouched, so every other frame that uses it is unchanged): padding 32 desktop / 16 mobile, shadow under the bar (0 / 12 / 58 blur, `brand/navy` at 6%; the code uses grey 101 at 6%, which I did not copy because it is not a palette colour), wordmark 20px bold desktop / 18px mobile, avatar a plain `color/green-tint-12` circle in place of the photo, desktop only: search box 240 x 31, radius 6, text "Search Soccernity", logo-search-nav gap 24, nav icon chips without drop shadows and at 70% opacity. The search box width is made by hug plus right padding because the instance would not accept a resize. Compared with `change-email-approved-1280` and `-390` and the others of section 4.
+
 ## 3. Archived layers (hidden, nothing deleted)
 
 - Club tile letters, one `ARCHIVED Club tile letters (before round D close-out)` frame inside each frame, at y = frame height + 400: `5146:6635` → `7710:147215`; `5146:6648` → `7710:147216`; `5146:6661` → `7710:147217`; `5146:6687` → `7710:147218`; `5645:8023` → `7710:147219`; `5645:8082` → `7710:147220`; `5645:8141` → `7710:147221`; `5646:8044` → `7710:147222`; `7699:146826` → `7710:147223`; `7699:146894` → `7710:147224`; `7699:147086` → `7710:147225`; `7699:147155` → `7710:147226`; `7699:147217` → `7710:147227`; `7699:147283` → `7710:147228`; `7699:147342` → `7710:147229`; `7699:147411` → `7710:147230`.
 - Green-dot logo, `ARCHIVED Logo — green dot placeholder (before round D close-out)` inside each mobile top bar: `5645:8023` → `7710:147231`; `5645:8082` → `7710:147242`; `5645:8141` → `7710:147253`; `5646:8023` → `7710:147264`; `5646:8044` → `7710:147275`; `7699:146894` → `7710:147286`; `7699:147024` → `7710:147297`; `7699:147155` → `7710:147308`; `7699:147283` → `7710:147319`; `7699:147411` → `7710:147330`.
 - Frame 12: icon circle and Done button `7710:147609` (desktop) and `7710:147610` (mobile); the first-pass tick mark `7717:147185` and `7717:147187`.
+- Follow-up: below-minimum-age rings `7726:148828` (inside `5464:7078`, holding `5464:7079` to `5464:7082`); Age Gate tag chip `7726:148833` (inside `5108:6626`); "No clubs available yet" sub-line `7726:148815` (desktop) and `7726:148827` (mobile); the mobile green-dot logo `7726:148816`.
 - Signup shell: `ARCHIVED Arc Ring 1-4 (before round D close-out, rings centred in pane)` inside each right pane, `7719:2` (Age Gate) and `7719:7` (Guardian Details), holding the old rings `5110:6626` to `5110:6629` and `5111:6625` to `5111:6628` (renamed "ARCHIVED Arc Ring N"); hidden, below the pane.
 - Not archived because they were my own work in this session: ten logo clones that came out stretched (a parent resize scaled them) and were removed and re-added; see `docs/figma-notes.md`.
 
@@ -93,7 +103,6 @@ Frame 12 had four "Ade" lines in the first pass; the page now follows the code's
 
 Differences I saw and left:
 - The "Too many requests…" line on the rate-limited prompt frames keeps its `[COPY PENDING LEGAL REVIEW]` tag. The code has no tag there either, but the brief names only the Resend link as gone.
-- Guardian Details `5108:6627`: the line under the button still ends "[COPY PENDING LEGAL REVIEW]"; the `guardian-details-1440` screenshot shows the sentence without it. Kept, because the brief names only the Resend link. The Age Gate tag chip `6669:27179` is also kept.
 - The "OPEN DECISION" and "COPY GAP INHERITED" annotation cards, and the "Only the failed card shows an error" note, are design annotations, not page copy.
 - The mobile Verify twins `5531:7356` and `5531:7412` have the same two differences as their desktop frames (subtitle and the em dash). They are outside the brief's list, so I did not touch them. One-line fix when you say so.
 - Club sample data differs from the screenshot harness ("Ijebu Ode Rovers FC" against "QA Club 01 Rovers FC"; mobile league names are shorter than desktop). Not code copy; left.
@@ -107,17 +116,18 @@ Opened from `docs/screens/web-round-d/` in the first pass: `verify-link-invalid-
 
 Figma frames I looked at after editing: every frame in sections 2 and 4 listed with a screenshot (frame 12 both sizes, Age Gate, Guardian Details, the checkbox panels, and all 12 new frames; the focused ones twice, after the first render cut the ring off and after the fix; the mobile sending button twice, after the label was centred).
 
+Opened in the follow-up: `age-gate-denied-961` (web-round-d-closeout), `club-empty-catalogue-1280` and `club-empty-catalogue-390` (web-round-d); Figma frames `5464:7077`, `5108:6626`, `5108:6627`, `5784:8818`, `5784:8848`, the two On Hold checkbox panels next to a model panel, and the Change Guardian Email frames `7721:147185` and `7721:148181` after the navbar change.
+
 Not opened: any `verify-prompt-*` or other `verify-*` screenshot other than `verify-link-invalid-1280`; `change-email-form-390`, `change-email-field-error-*`, `change-email-select-disabled-*`; the other `link-unusable-*` states.
 
 ## 7. Not matched or not checked
 
 - **Right-pane copy position.** The Figma panel is 784 / 969px tall, the code screenshot's pane is 830 / 976px, so the copy block sits a few pixels higher or lower; the x position, wrapping and sizes match. Figma rings look slightly fainter than the code's (the code draws a 2-unit stroke scaled down at 0.35 opacity; Figma keeps the file's 2px, 28% token).
 - **Left columns of Age Gate and Guardian Details** were not part of the brief and still differ from the screenshots by a few pixels in y and in sample data (the Guardian Details sample date of birth is 4 September 2011, age 14, in Figma against 2014, age 12 in the screenshot; the Age Gate hint text wraps at a different word). Not changed.
-- `5464:7077` (Age Gate below minimum age): the code uses the same `DecorativeRings` and the same `h2` style there, so the Figma frame's old rings and Inter headline are now out of date. Not in the brief, not changed; a one-pass fix with the same recipe when you say so.
-- The new Change Guardian Email frames inherit the Figma signed-in navbar from `5498:7164` and `5501:8536` (a photo avatar, shadowed icon chips, "Search" placeholder). The code screenshots show a plain light-green avatar circle and "Search Soccernity", and a soft shadow under the header. Not changed: it is a navbar-wide difference outside item 6.
+- Navbar differences left: the code header's search placeholder colour is black at 35% and the shadow grey 101 at 6%, which are not palette colours; the Figma frames keep the file's placeholder tone and a navy-6% shadow. The navbar at 1440 is laid out with the same gaps as the code, but the code screenshots are 1280 wide, so x positions differ.
 - The select focused and chosen frames were built from the existing form frame, which has an empty "Guardian’s full name" field as the `change-email-form` screenshot shows; the disabled select and field-error states were not built (no request for them, and no screenshot opened).
-- Checkbox: the tick shape and colour are my reading of the code's svg. The Approval On Hold confirm frames (`6748:29330`, `6748:29450`) were not in the list and still have the old box.
-- Mobile Club Picker top bar: the 90px height and x 40 position are read from `club-loaded-390`, not measured. No 320 frames compared. The "No clubs available yet" frames (`5784:8818`, `5784:8848`) are outside the list and still show letter tiles and, on mobile, the green dot.
+- Checkbox: the tick shape and colour are my reading of the code's svg. The Approval On Hold frames use the same box but have no code screenshot to compare with.
+- Mobile Club Picker top bar: the 90px height and x 40 position are read from `club-loaded-390`, not measured. No 320 frames compared.
 - The desktop Club Picker frames draw a header bar the 1280 screenshots do not show (the screenshots mostly crop it). Not changed.
 - The other mobile Verify frames (`5531:7264`, `5531:7284`) had no copy difference but were not compared with a 390 screenshot.
 - Nothing was run in a browser; no real device.
@@ -130,4 +140,4 @@ Not opened: any `verify-prompt-*` or other `verify-*` screenshot other than `ver
 
 ## 9. Founder checks after the merge
 
-Open the frames and say whether each looks right: frame 12 (`5533:7264`, `5533:7306`); Age Gate and Guardian Details (`5108:6626`, `5108:6627`); the 12 new frames in section 4, desktop row at x 23440 y -2900 and mobile row at x 25000 y -1208; one ticked consent frame (`7701:147368`); the mobile Club Picker frames. Decide whether to apply the same ring and headline change to `5464:7077`, and whether the Guardian Details footnote should lose its tag in Figma as it did in the code.
+Open the frames and say whether each looks right: frame 12 (`5533:7264`, `5533:7306`); Age Gate and Guardian Details (`5108:6626`, `5108:6627`); the 12 new frames in section 4, desktop row at x 23440 y -2900 and mobile row at x 25000 y -1208; one ticked consent frame (`7701:147368`); the mobile Club Picker frames. Check the follow-up frames: `5464:7077`, `5784:8818`, `5784:8848`, `6748:29330`, `6748:29450`, and the header on any Change Guardian Email frame. Say whether removing the Guardian Details footnote tag and archiving the Age Gate chip is right (it goes beyond the brief's Resend-only rule).
