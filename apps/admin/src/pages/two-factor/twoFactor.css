@@ -327,6 +327,18 @@
   background-color: var(--sn-green-tint-12);
 }
 
+/* Copy and Download sit side by side, equal width; at 360px each is still wider than 44px. */
+.tf-codes-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.tf-codes-actions .tf-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 12px;
+}
+
 .tf-codes__item {
   font: 600 15px / 22px ui-monospace, "SFMono-Regular", Menlo, monospace;
   letter-spacing: 0.06em;

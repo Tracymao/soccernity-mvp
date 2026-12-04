@@ -261,6 +261,37 @@ describe("enrolment at sign-in (login answered twoFactorEnrolmentRequired)", () 
     vi.unstubAllGlobals();
   });
 
+  it("Download codes saves the ten codes as a text file, the same text Copy writes", async () => {
+    const createObjectURL = vi.fn().mockReturnValue("blob:codes");
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL }));
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.download).toBe(copy.DOWNLOAD_CODES_FILENAME);
+      expect(this.href).toBe("blob:codes");
+    });
+    vi.mocked(confirmEnrolmentAtSignIn).mockResolvedValue({ ...SESSION, backupCodes: CODES });
+    await toCodeStep();
+    type("Authentication code", "654321");
+    fireEvent.click(screen.getByRole("button", { name: copy.CONFIRM }));
+    await screen.findByRole("heading", { name: copy.BACKUP_TITLE });
+    fireEvent.click(screen.getByRole("button", { name: copy.DOWNLOAD_CODES }));
+    expect(click).toHaveBeenCalledTimes(1);
+    const blob = createObjectURL.mock.calls[0][0] as Blob;
+    expect(blob.type).toContain("text/plain");
+    const text = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsText(blob);
+    });
+    expect(text).toBe(`${CODES.map((c) => `${c.slice(0, 5)}-${c.slice(5)}`).join("\n")}\n`);
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:codes");
+    // downloading does not release the session or tick the saved box
+    expect(onSignedIn).not.toHaveBeenCalled();
+    expect((screen.getByRole("button", { name: copy.CONTINUE_TO_CONSOLE }) as HTMLButtonElement).disabled).toBe(true);
+    click.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
   it("a wrong first code shows the API message and clears the field", async () => {
     vi.mocked(confirmEnrolmentAtSignIn).mockRejectedValue(new AdminTwoFactorError(401, INVALID_CODE_MESSAGE, "two_factor_invalid_code"));
     await toCodeStep();
