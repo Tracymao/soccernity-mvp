@@ -46,6 +46,20 @@ describe('GuardianConsentSummaryService (B-021, Decision Log #372)', () => {
     });
   });
 
+  // CH-H41: a minor-typed relationship is stored as `Other: <text>`; the guardian is shown the text, not the prefix.
+  it.each([
+    ['Other: aunt', 'Aunt'],
+    ["Other: mum's partner", "Mum's partner"],
+    ['Other', 'Other'], // a row written before CH-H41
+    ['Grandparent', 'Grandparent'],
+  ])('shows the stored relationship %j as %j', async (stored, shown) => {
+    const dob = buildTestDobEncryption();
+    const { svc } = build(liveRow(dob, { relationship: stored }));
+    const summary = await svc.getSummary('tok');
+    expect(summary.guardianRelationship).toBe(shown);
+    expect(summary.guardianRelationship).not.toContain('Other:');
+  });
+
   // B-029: lets the page show "approval is on hold" instead of a button that
   // will be refused. A boolean only -- nothing about WHAT was reported.
   it('reports an open incorrect-details flag as a boolean, and nothing more', async () => {
