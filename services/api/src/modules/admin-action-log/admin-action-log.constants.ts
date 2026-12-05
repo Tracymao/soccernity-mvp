@@ -131,7 +131,7 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   TALENTS_WEEK_ENDED: 'talents.week_ended',
   TALENTS_WEEK_DISCARDED: 'talents.week_discarded',
   TALENTS_PERMISSION_ASKED: 'talents.permission_asked',
-  // TRN-2A grassroots tournaments (Decision Log #721-#725). targetType 'tournament', targetId the tournament id. Every
+  // TRN-2A grassroots tournaments (Decision Log #731 to #735). targetType 'tournament', targetId the tournament id. Every
   // admin write on a tournament, its areas, its stages and its team entries, written in the SAME transaction as the
   // change. Notes carry ids, counts and field NAMES only: never a person, and never the decision note's text.
   TOURNAMENT_CREATED: 'tournament.created',
