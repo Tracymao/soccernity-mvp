@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useRef } from "react";
-import VideoPlayer, { formatClock } from "./VideoPlayer";
+import VideoPlayer, { formatClock, resetSessionSound } from "./VideoPlayer";
 import { useViewHeartbeat, type HeartbeatBeat } from "../../lib/useViewHeartbeat";
 
 // jsdom has no media playback: give every <video> a small working play/pause/currentTime/duration.
@@ -21,6 +21,7 @@ beforeEach(() => {
   }
   durationValue = 65;
   playRejects = false;
+  resetSessionSound();
   vi.stubGlobal("requestAnimationFrame", () => 0);
   vi.stubGlobal("cancelAnimationFrame", () => {});
   Object.defineProperty(HTMLMediaElement.prototype, "duration", {
@@ -49,6 +50,33 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+
+// A controllable IntersectionObserver: `see(ratio)` reports how much of every observed player is on screen.
+type IOCallback = (entries: IntersectionObserverEntry[]) => void;
+let observers: Array<{ cb: IOCallback; live: boolean }> = [];
+class FakeObserver {
+  private entry: { cb: IOCallback; live: boolean };
+  constructor(cb: IOCallback) {
+    this.entry = { cb, live: true };
+    observers.push(this.entry);
+  }
+  observe() {}
+  unobserve() {}
+  disconnect() {
+    this.entry.live = false;
+  }
+  takeRecords() {
+    return [];
+  }
+}
+const see = (ratio: number, index?: number) =>
+  act(() => {
+    observers.forEach((o, i) => {
+      if (o.live && (index === undefined || index === i)) {
+        o.cb([{ isIntersecting: ratio > 0, intersectionRatio: ratio } as IntersectionObserverEntry]);
+      }
+    });
+  });
 
 const video = (container: HTMLElement) => container.querySelector("video") as HTMLVideoElement;
 
@@ -239,6 +267,228 @@ describe("VideoPlayer with the view heartbeat", () => {
     const beat = send.mock.calls[0][0] as HeartbeatBeat;
     expect(beat.active).toBe(true);
     expect(beat.positionSeconds).toBe(7);
+    expect(beat.durationSeconds).toBe(65);
+  });
+});
+
+describe("VideoPlayer in a feed: autoplay in view, loop, session sound", () => {
+  beforeEach(() => {
+    observers = [];
+    vi.stubGlobal("IntersectionObserver", FakeObserver);
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "connection");
+    Reflect.deleteProperty(document, "hidden");
+  });
+  const clips = (container: HTMLElement) => Array.from(container.querySelectorAll("video"));
+
+  it("starts muted at 60% in view, keeps playing between 30% and 60%, and pauses under 30%", () => {
+    const { container } = render(<VideoPlayer feed src="/a.mp4" />);
+    const v = video(container);
+    see(0.59);
+    expect(v.paused).toBe(true);
+    see(0.6);
+    expect(v.paused).toBe(false);
+    expect(v.muted).toBe(true);
+    expect(screen.getByRole("button", { name: "Unmute video" }).getAttribute("aria-pressed")).toBe("true");
+    see(0.45);
+    expect(v.paused).toBe(false);
+    see(0.29);
+    expect(v.paused).toBe(true);
+    see(0.8);
+    expect(v.paused).toBe(false);
+  });
+
+  it("never starts a video the person opened to watch, even when it is in view", () => {
+    const { container } = render(<VideoPlayer src="/a.mp4" />);
+    see(1);
+    expect(video(container).paused).toBe(true);
+    expect(observers).toHaveLength(0);
+  });
+
+  it("does not autoplay under reduced motion: the first tap plays", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), media: query }));
+    const { container } = render(<VideoPlayer feed src="/a.mp4" />);
+    see(1);
+    expect(video(container).paused).toBe(true);
+    expect(container.querySelector(".vp")?.getAttribute("data-state")).toBe("idle");
+    fireEvent.click(screen.getByRole("button", { name: "Play video" }));
+    expect(video(container).paused).toBe(false);
+  });
+
+  it("does not autoplay when the browser asks for less data", () => {
+    Object.defineProperty(navigator, "connection", { configurable: true, value: { saveData: true } });
+    const { container } = render(<VideoPlayer feed src="/a.mp4" />);
+    see(1);
+    expect(video(container).paused).toBe(true);
+  });
+
+  it("pauses when the tab is hidden and plays again when it returns while still in view", () => {
+    let hidden = false;
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    const { container } = render(<VideoPlayer feed src="/a.mp4" />);
+    see(1);
+    expect(video(container).paused).toBe(false);
+    hidden = true;
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(video(container).paused).toBe(true);
+    hidden = false;
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(video(container).paused).toBe(false);
+  });
+
+  it("keeps a video the person paused paused until it has scrolled out of view and back", () => {
+    const { container } = render(<VideoPlayer feed src="/a.mp4" />);
+    see(1);
+    fireEvent.click(screen.getByRole("button", { name: "Pause video" }));
+    expect(video(container).paused).toBe(true);
+    see(0.7);
+    expect(video(container).paused).toBe(true);
+    see(0.1);
+    see(0.9);
+    expect(video(container).paused).toBe(false);
+  });
+
+  it("plays only one video at a time when two are in view", () => {
+    const { container } = render(
+      <>
+        <VideoPlayer feed src="/a.mp4" />
+        <VideoPlayer feed src="/b.mp4" />
+      </>,
+    );
+    const [a, b] = clips(container);
+    see(1, 0);
+    expect(a.paused).toBe(false);
+    see(1, 1);
+    expect(b.paused).toBe(false);
+    expect(a.paused).toBe(true);
+  });
+
+  it("carries the sound across players for the session, until a person mutes one", () => {
+    const { container } = render(
+      <>
+        <VideoPlayer feed src="/a.mp4" videoLabel="A" />
+        <VideoPlayer feed src="/b.mp4" videoLabel="B" />
+      </>,
+    );
+    const [a, b] = clips(container);
+    see(1, 0);
+    expect(a.muted).toBe(true);
+    fireEvent.click(screen.getAllByRole("button", { name: "Unmute video" })[0]);
+    expect(a.muted).toBe(false);
+    // The next video starts with sound; the other player's button already tells the truth.
+    see(0, 0);
+    see(1, 1);
+    expect(b.paused).toBe(false);
+    expect(b.muted).toBe(false);
+    expect(screen.getAllByRole("button", { name: "Mute video" })).toHaveLength(2);
+    // A person mutes it: the one after that is silent again.
+    fireEvent.click(screen.getAllByRole("button", { name: "Mute video" })[1]);
+    expect(b.muted).toBe(true);
+    see(0, 1);
+    see(1, 0);
+    expect(a.paused).toBe(false);
+    expect(a.muted).toBe(true);
+  });
+
+  it("starts every page load with the sound off", () => {
+    const first = render(<VideoPlayer feed src="/a.mp4" />);
+    fireEvent.click(screen.getByRole("button", { name: "Unmute video" }));
+    expect(video(first.container).muted).toBe(false);
+    first.unmount();
+    resetSessionSound(); // a new page load
+    const second = render(<VideoPlayer feed src="/b.mp4" />);
+    see(1);
+    expect(video(second.container).muted).toBe(true);
+  });
+
+  it("falls back to muted, and says so, when the browser refuses sound", async () => {
+    const { container } = render(<VideoPlayer feed src="/a.mp4" />);
+    fireEvent.click(screen.getByRole("button", { name: "Unmute video" }));
+    playRejects = true;
+    see(1);
+    await act(async () => {});
+    expect(video(container).paused).toBe(false);
+    expect(video(container).muted).toBe(true);
+    expect(screen.getByRole("button", { name: "Unmute video" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("lets a person who started a video by tapping have sound", () => {
+    const { container } = render(<VideoPlayer src="/a.mp4" />);
+    fireEvent.click(screen.getByRole("button", { name: "Play video" }));
+    expect(video(container).paused).toBe(false);
+    expect(video(container).muted).toBe(false);
+  });
+
+  it("loops in a feed, and does not loop a video the person opened", () => {
+    const { container } = render(
+      <>
+        <VideoPlayer feed src="/a.mp4" />
+        <VideoPlayer src="/b.mp4" />
+      </>,
+    );
+    const [feedClip, openedClip] = clips(container);
+    expect(feedClip.loop).toBe(true);
+    expect(openedClip.loop).toBe(false);
+  });
+
+  it("shows the replay glyph at the end of a video that does not loop, and replays on tap", () => {
+    const { container } = render(<VideoPlayer src="/a.mp4" />);
+    fireEvent.click(screen.getByRole("button", { name: "Play video" }));
+    // A real browser pauses the element when it reaches the end, then fires "ended".
+    act(() => video(container).pause());
+    fireEvent.ended(video(container));
+    expect(container.querySelector(".vp")?.getAttribute("data-state")).toBe("ended");
+    fireEvent.click(screen.getByRole("button", { name: "Replay video" }));
+    expect(video(container).paused).toBe(false);
+    expect(container.querySelector(".vp")?.getAttribute("data-state")).toBe("playing");
+  });
+
+  it("flashes a play or pause glyph on each tap, then removes it, and keeps the mute button while paused", () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<VideoPlayer src="/a.mp4" />);
+      expect(container.querySelector(".vp__flash")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Play video" }));
+      expect(container.querySelector(".vp__flash")?.getAttribute("data-kind")).toBe("play");
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+      expect(container.querySelector(".vp__flash")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Pause video" }));
+      expect(container.querySelector(".vp__flash")?.getAttribute("data-kind")).toBe("pause");
+      expect(container.querySelector(".vp")?.getAttribute("data-state")).toBe("paused");
+      expect(screen.getByRole("button", { name: "Mute video" })).toBeTruthy();
+      expect(screen.getByRole("slider", { name: "Video progress" })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("counts an autoplayed muted view: the heartbeat sees a playing <video> with its playhead", () => {
+    const send = vi.fn().mockResolvedValue({ done: false });
+    function Probe() {
+      const ref = useRef<HTMLDivElement | null>(null);
+      useViewHeartbeat(ref, { enabled: true, hasVideo: true, send });
+      return (
+        <div ref={ref}>
+          <VideoPlayer feed src="/a.mp4" />
+        </div>
+      );
+    }
+    const { container } = render(<Probe />);
+    const v = video(container);
+    fireEvent.loadedMetadata(v);
+    see(1);
+    expect(v.paused).toBe(false);
+    expect(v.muted).toBe(true);
+    expect(send).toHaveBeenCalled();
+    const beat = send.mock.calls[send.mock.calls.length - 1][0] as HeartbeatBeat;
+    expect(beat.active).toBe(true);
     expect(beat.durationSeconds).toBe(65);
   });
 });

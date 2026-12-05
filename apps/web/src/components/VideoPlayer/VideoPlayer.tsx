@@ -5,6 +5,17 @@
 // A real <video> element stays in the DOM where it always was, so the view-heartbeat engine (useViewHeartbeat,
 // which looks for a playing <video> inside the observed element) and every "video loaded" callback work as before.
 // Only one player plays at a time: starting one pauses the others.
+//
+// Two modes (CH-H44, Decision Log #689, modelled on how Instagram's player behaves; the behaviours, not its look):
+//  - `feed`: a video in a scrolling list. It starts muted (or with the session's sound) once 60% of it is on
+//    screen, pauses when under 30% is, or the tab is hidden, and loops. It never autoplays under
+//    prefers-reduced-motion or the browser's data-saver setting (the first tap plays), and a video the person
+//    paused stays paused until it has scrolled out of view.
+//  - default: a video the person opened to watch (the contest voting entry, a consent preview, a post's own page).
+//    It never starts or loops by itself; `autoPlay` is only for one a tap has just opened (it may have sound).
+// Session sound: one module-level flag, off on every page load (no storage). Only a person pressing the mute
+// button changes it; every feed video that starts afterwards follows it. Unmuted autoplay is therefore never
+// started without a prior interaction, and a browser that still refuses sound falls back to muted.
 // apps/admin keeps native controls on purpose (staff scrub through review items) and does not use this component.
 import {
   useCallback,
@@ -18,8 +29,34 @@ import {
 import "./VideoPlayer.css";
 
 const SEEK_STEP_SECONDS = 5;
+/** A feed video starts once this share of it is on screen... */
+export const AUTOPLAY_RATIO = 0.6;
+/** ...and pauses when less than this share is. In between, it keeps doing what it was doing. */
+export const PAUSE_RATIO = 0.3;
+/** How long the centre play or pause glyph stays after a tap (a 150ms fade is its last part). */
+const FEEDBACK_MS = 600;
 
 let currentlyPlaying: HTMLVideoElement | null = null;
+
+// The session's sound: off on every page load, never stored. Only a person's press of a mute button writes it.
+let soundOn = false;
+const soundListeners = new Set<(on: boolean) => void>();
+function setSessionSound(next: boolean) {
+  if (soundOn === next) return;
+  soundOn = next;
+  soundListeners.forEach((listener) => listener(next));
+}
+/** Test helper: a new page load starts with the sound off. */
+export function resetSessionSound() {
+  soundOn = false;
+}
+
+/** Feed autoplay is off for a person who asked for less motion or less data. */
+function autoplayAllowed(): boolean {
+  if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  return !connection?.saveData;
+}
 
 export function formatClock(seconds: number): string {
   const safe = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
@@ -34,6 +71,9 @@ interface Props {
   videoClassName?: string;
   /** Fill the width of the container (the contest voting entry). */
   fill?: boolean;
+  /** A video in a scrolling list: autoplays in view and loops (see the top of the file). */
+  feed?: boolean;
+  /** Start now, because a person has just opened this video with a tap. Not for lists: use `feed`. */
   autoPlay?: boolean;
   preload?: "none" | "metadata" | "auto";
   onLoadError?: () => void;
@@ -46,17 +86,25 @@ export default function VideoPlayer({
   videoLabel,
   videoClassName,
   fill,
+  feed = false,
   autoPlay,
   preload = "metadata",
   onLoadError,
   onLoadedData,
   onDuration,
 }: Props) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
+  // True while the person's own pause stands: the in-view rule must not undo it.
+  const userPaused = useRef(false);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [paused, setPaused] = useState(!autoPlay);
-  const [muted, setMuted] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const [flash, setFlash] = useState<{ kind: "play" | "pause"; n: number } | null>(null);
+  const [muted, setMuted] = useState(feed ? !soundOn : false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
 
@@ -79,37 +127,105 @@ export default function VideoPlayer({
     return () => cancelAnimationFrame(frame);
   }, [paused, sync]);
 
-  // Autoplay: sound may be blocked by the browser, so fall back to muted and let the toggle show the state.
-  useEffect(() => {
+  // Start playing. Sound may be blocked by the browser, so fall back to muted and let the toggle show the state.
+  const play = useCallback(() => {
     const v = videoRef.current;
-    if (!autoPlay || !v) return;
+    if (!v) return;
     const attempt = v.play?.();
     if (attempt && typeof attempt.catch === "function") {
       attempt.catch(() => {
+        if (v.muted) {
+          setPaused(true);
+          return;
+        }
         v.muted = true;
         setMuted(true);
         const retry = v.play?.();
         if (retry && typeof retry.catch === "function") retry.catch(() => setPaused(true));
       });
     }
-  }, [autoPlay, src]);
+  }, []);
+
+  // A video a tap has just opened starts at once (it may have sound: the tap is the person's interaction).
+  useEffect(() => {
+    if (autoPlay) play();
+  }, [autoPlay, src, play]);
+
+  // Feed videos follow the session sound, so the button is truthful for the next one that starts.
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!feed || !v) return;
+    v.muted = !soundOn;
+    setMuted(v.muted);
+    const follow = (on: boolean) => {
+      v.muted = !on;
+      setMuted(!on);
+    };
+    soundListeners.add(follow);
+    return () => {
+      soundListeners.delete(follow);
+    };
+  }, [feed]);
+
+  // Feed videos: play when 60% is in view, pause under 30% or when the tab is hidden.
+  useEffect(() => {
+    const root = rootRef.current;
+    const v = videoRef.current;
+    if (!feed || !root || !v || typeof IntersectionObserver === "undefined") return;
+    let ratio = 0;
+    const evaluate = () => {
+      if (document.hidden || ratio < PAUSE_RATIO) {
+        if (!v.paused) v.pause();
+        return;
+      }
+      if (ratio >= AUTOPLAY_RATIO && v.paused && !userPaused.current && autoplayAllowed()) {
+        v.muted = !soundOn;
+        setMuted(v.muted);
+        play();
+      }
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (!entry) return;
+        ratio = entry.isIntersecting ? entry.intersectionRatio : 0;
+        // Scrolled right away: a pause by the person no longer stands, so coming back plays it again.
+        if (ratio < PAUSE_RATIO) userPaused.current = false;
+        evaluate();
+      },
+      { threshold: [0, PAUSE_RATIO, AUTOPLAY_RATIO, 1] },
+    );
+    observer.observe(root);
+    document.addEventListener("visibilitychange", evaluate);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", evaluate);
+    };
+  }, [feed, play]);
 
   useEffect(
     () => () => {
       if (currentlyPlaying === videoRef.current) currentlyPlaying = null;
+      if (flashTimer.current) clearTimeout(flashTimer.current);
     },
     [],
   );
 
+  // A person's tap on the picture: play or pause, with a brief glyph in the middle as feedback.
   const toggle = () => {
     const v = videoRef.current;
     if (!v) return;
-    if (v.paused || v.ended) {
-      const attempt = v.play?.();
-      if (attempt && typeof attempt.catch === "function") attempt.catch(() => setPaused(true));
-    } else {
-      v.pause();
+    const playing = !(v.paused || v.ended);
+    userPaused.current = playing;
+    if (!playing && feed) {
+      v.muted = !soundOn;
+      setMuted(v.muted);
     }
+    setFlash((last) => ({ kind: playing ? "pause" : "play", n: (last?.n ?? 0) + 1 }));
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(() => setFlash(null), FEEDBACK_MS);
+    if (playing) v.pause();
+    else play();
   };
 
   const toggleMute = () => {
@@ -117,6 +233,7 @@ export default function VideoPlayer({
     if (!v) return;
     v.muted = !v.muted;
     setMuted(v.muted);
+    setSessionSound(!v.muted);
   };
 
   const seekTo = (seconds: number) => {
@@ -169,13 +286,19 @@ export default function VideoPlayer({
   const percent = duration > 0 ? Math.min(100, (time / duration) * 100) : 0;
 
   return (
-    <div className={`vp${fill ? " vp--fill" : ""}`} data-paused={paused ? "true" : "false"}>
+    <div
+      ref={rootRef}
+      className={`vp${fill ? " vp--fill" : ""}`}
+      data-paused={paused ? "true" : "false"}
+      data-state={ended ? "ended" : !started ? "idle" : paused ? "paused" : "playing"}
+    >
       <video
         ref={videoRef}
         className={`vp__video${videoClassName ? ` ${videoClassName}` : ""}`}
         src={src}
         preload={preload}
         autoPlay={autoPlay}
+        loop={feed}
         playsInline
         disablePictureInPicture
         disableRemotePlayback
@@ -197,21 +320,51 @@ export default function VideoPlayer({
           const v = videoRef.current;
           if (v && currentlyPlaying && currentlyPlaying !== v) currentlyPlaying.pause();
           currentlyPlaying = v;
+          setStarted(true);
+          setEnded(false);
           setPaused(false);
         }}
         onPause={() => {
           setPaused(true);
           sync();
         }}
-        onEnded={() => setPaused(true)}
+        onEnded={() => {
+          setEnded(true);
+          setPaused(true);
+        }}
         onVolumeChange={(event) => setMuted(event.currentTarget.muted)}
       />
-      <button type="button" className="vp__surface" onClick={toggle} aria-label={paused ? "Play video" : "Pause video"}>
+      <button
+        type="button"
+        className="vp__surface"
+        onClick={toggle}
+        aria-label={ended ? "Replay video" : paused ? "Play video" : "Pause video"}
+      >
+        {/* Resting glyph: shown before the first play and at the end. */}
         <span className="vp__play" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="28" height="28" focusable="false">
-            <path d="M8 5.5v13l11-6.5z" fill="currentColor" />
-          </svg>
+          {ended ? (
+            <svg viewBox="0 0 24 24" width="28" height="28" focusable="false">
+              <path d="M6 12a6.5 6.5 0 106.5-6.5H9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" />
+              <path d="M11 2.5L8 5.5l3 3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" width="28" height="28" focusable="false">
+              <path d="M8 5.5v13l11-6.5z" fill="currentColor" />
+            </svg>
+          )}
         </span>
+        {/* Tap feedback: the new state's glyph, held briefly and faded out (CSS; no motion under reduced-motion). */}
+        {flash && (
+          <span key={flash.n} className="vp__flash" data-kind={flash.kind} aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" focusable="false">
+              {flash.kind === "pause" ? (
+                <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />
+              ) : (
+                <path d="M8 5.5v13l11-6.5z" fill="currentColor" />
+              )}
+            </svg>
+          </span>
+        )}
       </button>
       <button
         type="button"
