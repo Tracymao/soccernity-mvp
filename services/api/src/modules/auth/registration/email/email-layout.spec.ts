@@ -46,7 +46,8 @@ describe('branded email layout', () => {
     expect(html).toContain('<meta name="color-scheme" content="light">');
     expect(html).toContain(`<title>${escaped(subject)}</title>`);
     expect(html).toContain(`>${escaped(subject)}</h1>`);
-    expect(html).toContain(`<img src="${LOGO}" alt="Soccernity" width="28" height="29"`);
+    // The wordmark text sits next to the logo, so the image is decorative and a screen reader reads the name once.
+    expect(html).toContain(`<img src="${LOGO}" alt="" width="28" height="29"`);
     expect(html).toContain('>Soccernity</td>');
     // The approved card: green bar, white card with a 1px border, 600px wide, page background behind it.
     expect(html).toContain('height="4"');
@@ -197,16 +198,21 @@ describe('premium email helpers', () => {
       const html = renderEmailFallback(leadIn, url);
       expect(html).toContain(`bgcolor="${EMAIL_COLOURS.tint}"`);
       expect(html).toContain('border-radius:8px;padding:14px 18px;');
-      // break-all is on the URL only, so the lead-in sentence never splits inside a word.
-      expect(html.match(/word-break:break-all/g)).toHaveLength(1);
-      expect(html).toContain(`${leadIn}<br><span style="color:#282E65;font-weight:600;word-break:break-all;">${url}</span>`);
+      // The wrapping rule is on the URL only, so the lead-in sentence never splits inside a word.
+      expect(html.match(/overflow-wrap:anywhere;word-break:break-word;/g)).toHaveLength(1);
+      expect(html).not.toContain('break-all');
+      expect(html).toContain(
+        `${leadIn}<br><span style="color:#282E65;font-weight:600;overflow-wrap:anywhere;word-break:break-word;">` +
+          'https:/<wbr>/<wbr>app.soccernity.com/<wbr>x?<wbr>token=<wbr>abc</span>',
+      );
     }
   });
 
   it('renderEmailFallback escapes both arguments', () => {
     const html = renderEmailFallback(HOSTILE, HOSTILE);
     expect(html).not.toContain('<img');
-    expect(html.match(/&lt;img src=x onerror=alert\(1\)&gt;&quot;&#39;&amp;/g)).toHaveLength(2);
+    // The URL is shown in pieces joined by <wbr> (this one breaks after the "="), so remove those first.
+    expect(html.replace(/<wbr>/g, '').match(/&lt;img src=x onerror=alert\(1\)&gt;&quot;&#39;&amp;/g)).toHaveLength(2);
   });
 
   it('renderEmailList builds a left-aligned list in a tint box and escapes every item', () => {

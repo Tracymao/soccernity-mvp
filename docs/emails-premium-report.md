@@ -147,7 +147,7 @@ The brief's look-for list, answered:
 
 ## 9. Noted but left out
 
-- Paragraphs that show a raw URL after "here:" (`guardian-consent-declined`, `-withdrawn`, `-expired`: "They can ask for a link here:"; `guardian-reinstatement-confirmed`: "You can withdraw your consent at any time here:") were not turned into fallback boxes. They are not "button does not work" sentences, and the brief names the box for those. They render as centred paragraphs and wrap, but are plainer than the rest.
+- (Closed by Decision Log #709 / register Section 286: these four now use the fallback box, the logo `alt` is empty and `break-all` is replaced by `<wbr>` break points. See `docs/web-social-groups-report.md`, "Email leftovers".) Paragraphs that show a raw URL after "here:" (`guardian-consent-declined`, `-withdrawn`, `-expired`: "They can ask for a link here:"; `guardian-reinstatement-confirmed`: "You can withdraw your consent at any time here:") were not turned into fallback boxes. They are not "button does not work" sentences, and the brief names the box for those. They render as centred paragraphs and wrap, but are plainer than the rest.
 - An empty `<p></p>` (for example `staff-account-created` with an empty `roleSentence`) leaves an extra 20px gap. Real data always fills it today; a fix means skipping empty paragraphs in a template, which is outside "layout only".
 - `break-all` can leave one character alone on a URL's last line (deviation 2).
 - A screen reader may announce "Soccernity" twice (logo `alt` plus wordmark). The brief fixes the `alt`.
