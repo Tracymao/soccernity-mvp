@@ -17,6 +17,7 @@ import { AuthLimit } from '../rate-limit/auth-limits/auth-limits.interceptor';
 import { RegisterDto } from './dto/register.dto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
+import { parseStoredGuardianRelationship } from './constants/guardian-relationship.util';
 import {
   RESEND_VERIFICATION_GENERIC_MESSAGE,
   ResendVerificationService,
@@ -111,7 +112,8 @@ function toRegisterResponse(result: RegisterResult) {
           id: guardian.id,
           name: guardian.name,
           email: guardian.email,
-          relationship: guardian.relationship,
+          // CH-H41: display text (`Other: aunt` -> "Aunt"), same as every other reader.
+          relationship: parseStoredGuardianRelationship(guardian.relationship),
           consentStatus: guardian.consentStatus,
         }
       : null,

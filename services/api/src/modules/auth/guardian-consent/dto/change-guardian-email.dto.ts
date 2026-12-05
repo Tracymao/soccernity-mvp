@@ -1,8 +1,13 @@
+import { Transform } from 'class-transformer';
 import { IsEmail, IsIn, IsString, MaxLength, MinLength } from 'class-validator';
 import {
   GUARDIAN_RELATIONSHIPS,
   GuardianRelationship,
 } from '../../registration/constants/guardian-relationship.constants';
+import {
+  IsRelationshipOther,
+  normaliseRelationshipOtherInput,
+} from '../../registration/dto/relationship-other.validator';
 
 // Decision Log #60 / #365: a minor changing the guardian on file while
 // consent is still pending (POST /auth/guardian-consent/change-guardian-email).
@@ -25,4 +30,9 @@ export class ChangeGuardianEmailDto {
 
   @IsIn(GUARDIAN_RELATIONSHIPS)
   relationship!: GuardianRelationship;
+
+  // CH-H41: see GuardianDetailsDto.relationshipOther.
+  @Transform(normaliseRelationshipOtherInput)
+  @IsRelationshipOther()
+  relationshipOther?: string;
 }

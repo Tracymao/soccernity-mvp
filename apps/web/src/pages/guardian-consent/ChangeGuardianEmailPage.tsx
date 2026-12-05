@@ -37,6 +37,12 @@ import {
 } from "../../api/auth";
 import { getStoredAccessToken } from "../../lib/session";
 import { GUARDIAN_RELATIONSHIP_OPTIONS, type GuardianRelationship } from "../signup/types";
+import RelationshipOtherField from "../signup/RelationshipOtherField";
+import {
+  OTHER_RELATIONSHIP,
+  relationshipOtherError,
+  relationshipRequestFields,
+} from "../signup/guardianRelationshipOther";
 import "../../styles/authForm.css";
 import "./ChangeGuardianEmailPage.css";
 import "./guardianShared.css";
@@ -56,6 +62,9 @@ export default function ChangeGuardianEmailPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [relationship, setRelationship] = useState<GuardianRelationship | "">("");
+  // CH-H41: only meaningful while relationship === "Other"; cleared otherwise.
+  const [relationshipOther, setRelationshipOther] = useState("");
+  const [otherInvalid, setOtherInvalid] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -77,6 +86,14 @@ export default function ChangeGuardianEmailPage() {
     loadStatus();
   }, [loadStatus]);
 
+  function handleRelationshipChange(next: GuardianRelationship | "") {
+    setRelationship(next);
+    if (next !== OTHER_RELATIONSHIP) {
+      setRelationshipOther("");
+      setOtherInvalid(false);
+    }
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
@@ -92,12 +109,21 @@ export default function ChangeGuardianEmailPage() {
       setError("Select their relationship to you.");
       return;
     }
+    if (relationship === OTHER_RELATIONSHIP) {
+      const otherError = relationshipOtherError(relationshipOther);
+      if (otherError) {
+        setOtherInvalid(true);
+        setError(otherError);
+        return;
+      }
+    }
+    setOtherInvalid(false);
     setBusy(true);
     try {
       await changeGuardianEmail(token as string, {
         name: name.trim(),
         email: email.trim(),
-        relationship,
+        ...relationshipRequestFields(relationship, relationshipOther),
       });
       // The status page reads the real, now-updated guardian email ("We
       // emailed …"), so landing there is the confirmation.
@@ -219,7 +245,7 @@ export default function ChangeGuardianEmailPage() {
                   id="cge-relationship"
                   className="cge__input cge__select"
                   value={relationship}
-                  onChange={(e) => setRelationship(e.target.value as GuardianRelationship)}
+                  onChange={(e) => handleRelationshipChange(e.target.value as GuardianRelationship | "")}
                   disabled={busy}
                 >
                   <option value="">Select…</option>
@@ -231,6 +257,17 @@ export default function ChangeGuardianEmailPage() {
                 </select>
               </div>
             </div>
+
+            {relationship === OTHER_RELATIONSHIP && (
+              <RelationshipOtherField
+                id="cge-relationship-other"
+                value={relationshipOther}
+                onChange={setRelationshipOther}
+                invalid={otherInvalid}
+                disabled={busy}
+                classes={{ group: "cge__field", label: "cge__label", input: "cge__input", hint: "cge__hint" }}
+              />
+            )}
           </div>
 
           <div className="cge__notice">

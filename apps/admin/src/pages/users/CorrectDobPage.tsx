@@ -48,6 +48,8 @@ import { reasonHasDate, useAsyncData } from "./usersShared";
 import "./users.css";
 import AdminSearchBar from "../../components/search/AdminSearchBar";
 
+// Same shape rule as the API (letters first, then letters, spaces, hyphens, apostrophes; 2-40).
+const RELATIONSHIP_OTHER_PATTERN = /^\p{L}[\p{L}\p{M} '’-]{1,39}$/u;
 const REASON_MIN = 10;
 const REASON_MAX = 500;
 
@@ -105,6 +107,8 @@ export default function CorrectDobPage() {
   const [guardianName, setGuardianName] = useState("");
   const [guardianEmail, setGuardianEmail] = useState("");
   const [guardianRelationship, setGuardianRelationship] = useState<GuardianRelationship | "">("");
+  // CH-H41: the shared guardian DTO now requires the typed relationship for "Other".
+  const [guardianRelationshipOther, setGuardianRelationshipOther] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<DobCorrectionResult | null>(null);
@@ -141,6 +145,11 @@ export default function CorrectDobPage() {
       setSubmitError("Enter the guardian’s name, email and relationship.");
       return;
     }
+    if (needsGuardian && guardianRelationship === "Other" && !RELATIONSHIP_OTHER_PATTERN.test(guardianRelationshipOther.trim())) {
+      setGuardianInvalid(true);
+      setSubmitError("Enter the relationship in 2 to 40 letters, spaces, hyphens or apostrophes.");
+      return;
+    }
     setGuardianInvalid(false);
     setStage("confirm");
   }
@@ -158,6 +167,7 @@ export default function CorrectDobPage() {
                 name: guardianName.trim(),
                 email: guardianEmail.trim(),
                 relationship: guardianRelationship,
+                ...(guardianRelationship === "Other" ? { relationshipOther: guardianRelationshipOther.trim() } : {}),
               },
             }
           : {}),
@@ -313,7 +323,11 @@ export default function CorrectDobPage() {
                     className="ud-input"
                     aria-invalid={guardianInvalid && !guardianRelationship ? true : undefined}
                     value={guardianRelationship}
-                    onChange={(event) => setGuardianRelationship(event.target.value as GuardianRelationship | "")}
+                    onChange={(event) => {
+                      const next = event.target.value as GuardianRelationship | "";
+                      setGuardianRelationship(next);
+                      if (next !== "Other") setGuardianRelationshipOther("");
+                    }}
                   >
                     <option value="">Select…</option>
                     {GUARDIAN_RELATIONSHIPS.map((rel) => (
@@ -323,6 +337,22 @@ export default function CorrectDobPage() {
                     ))}
                   </select>
                 </div>
+                {guardianRelationship === "Other" ? (
+                  <div className="ud-field">
+                    <label htmlFor="guardian-relationship-other">Their relationship to the user</label>
+                    <input
+                      id="guardian-relationship-other"
+                      className="ud-input"
+                      type="text"
+                      maxLength={40}
+                      autoComplete="off"
+                      required
+                      aria-invalid={guardianInvalid && !RELATIONSHIP_OTHER_PATTERN.test(guardianRelationshipOther.trim()) ? true : undefined}
+                      value={guardianRelationshipOther}
+                      onChange={(event) => setGuardianRelationshipOther(event.target.value)}
+                    />
+                  </div>
+                ) : null}
               </fieldset>
             ) : null}
 

@@ -86,6 +86,36 @@ describe("RegisterStep", () => {
     });
   });
 
+  // CH-H41
+  it("sends the typed relationship with Other, and none for another option", async () => {
+    vi.mocked(registerUser).mockResolvedValue(registered("verify_email"));
+    renderStep({
+      isMinor: true,
+      guardianDetails: { name: "Ada Okafor", email: "ada@example.com", relationship: "Other", relationshipOther: " aunt " },
+    });
+    fillAndSubmit();
+    await waitFor(() => expect(registerUser).toHaveBeenCalled());
+    expect(vi.mocked(registerUser).mock.calls[0][0].guardian).toEqual({
+      name: "Ada Okafor",
+      email: "ada@example.com",
+      relationship: "Other",
+      relationshipOther: "aunt",
+    });
+    cleanup();
+    vi.mocked(registerUser).mockClear();
+    renderStep({
+      isMinor: true,
+      guardianDetails: { name: "Ada Okafor", email: "ada@example.com", relationship: "Parent", relationshipOther: "aunt" },
+    });
+    fillAndSubmit();
+    await waitFor(() => expect(registerUser).toHaveBeenCalled());
+    expect(vi.mocked(registerUser).mock.calls[0][0].guardian).toEqual({
+      name: "Ada Okafor",
+      email: "ada@example.com",
+      relationship: "Parent",
+    });
+  });
+
   it("does not store a session when registration fails", async () => {
     vi.mocked(registerUser).mockRejectedValue(new AuthApiError("Email already in use", { status: 409 }));
     renderStep();

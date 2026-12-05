@@ -18,6 +18,7 @@ import {
   meetsMinimumSignupAge,
 } from '../auth/registration/age.util';
 import { AgeTier, ageTierFor } from '../auth/registration/age-tier.util';
+import { buildStoredGuardianRelationship } from '../auth/registration/constants/guardian-relationship.util';
 import { RegistrationEmailService } from '../auth/registration/email/registration-email.service';
 import { CorrectDobDto } from './dto/correct-dob.dto';
 import {
@@ -185,7 +186,10 @@ export class AdminUserDobCorrectionService {
               ? {
                   name: plan.newGuardian.name.trim(),
                   email: plan.newGuardian.email.trim().toLowerCase(),
-                  relationship: plan.newGuardian.relationship,
+                  relationship: buildStoredGuardianRelationship(
+                    plan.newGuardian.relationship,
+                    plan.newGuardian.relationshipOther,
+                  ),
                 }
               : {}),
             consentStatus: 'pending',
@@ -224,7 +228,7 @@ export class AdminUserDobCorrectionService {
             minorUserId: userId,
             name: plan.guardian.name.trim(),
             email: plan.guardian.email.trim().toLowerCase(),
-            relationship: plan.guardian.relationship,
+            relationship: buildStoredGuardianRelationship(plan.guardian.relationship, plan.guardian.relationshipOther),
             cardVerificationRequired: plan.cardNowRequired,
             consentToken: token,
             consentTokenExpiresAt: computeConsentTokenExpiresAt(this.config),

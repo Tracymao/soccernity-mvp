@@ -79,6 +79,18 @@ describe('AdminUserDetailService.getUserDetail', () => {
     expect(JSON.stringify(detail.usernameRevocations)).not.toContain('reason');
   });
 
+  // CH-H41: the guardian's relationship is shown as typed ("Aunt"), never with the stored `Other: ` prefix.
+  it.each([
+    ['Other: aunt', 'Aunt'],
+    ['Other', 'Other'],
+    ['Parent', 'Parent'],
+  ])('shows the guardian relationship %j as %j in both the detail and the summary', async (stored, shown) => {
+    const base = row();
+    const { service } = build({ ...base, guardian: { ...base.guardian, relationship: stored } });
+    expect((await service.getUserDetail('user-1', 'admin-1')).guardian?.relationship).toBe(shown);
+    expect((await service.getUserSummary('user-1')).guardian?.relationship).toBe(shown);
+  });
+
   it('has an empty revocation list for a user with none', async () => {
     const { service } = build(row());
     expect((await service.getUserDetail('user-1', 'admin-1')).usernameRevocations).toEqual([]);

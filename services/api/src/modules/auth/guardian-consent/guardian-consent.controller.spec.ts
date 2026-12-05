@@ -293,6 +293,29 @@ describe('GuardianConsentController (HTTP layer)', () => {
       expect(emailChangeLimiter.run).toHaveBeenCalledWith(AUTHENTICATED_MINOR.sub, expect.any(Function));
     });
 
+    // CH-H41: "Other" carries the minor's own words, stored as `Other: <text>`.
+    it('stores Other with typed text as `Other: aunt`', async () => {
+      guardianConsentService.changeGuardianEmail.mockResolvedValueOnce(undefined);
+      await request(app.getHttpServer())
+        .post('/auth/guardian-consent/change-guardian-email')
+        .send({ ...VALID_CHANGE, relationship: 'Other', relationshipOther: ' aunt ' })
+        .expect(200);
+      expect(guardianConsentService.changeGuardianEmail).toHaveBeenCalledWith(AUTHENTICATED_MINOR.sub, {
+        name: VALID_CHANGE.name,
+        email: VALID_CHANGE.email,
+        relationship: 'Other: aunt',
+      });
+    });
+
+    it('400s on Other with no text, text with another option, or a symbol, and never calls the service', async () => {
+      const post = (body: object) =>
+        request(app.getHttpServer()).post('/auth/guardian-consent/change-guardian-email').send(body);
+      await post({ ...VALID_CHANGE, relationship: 'Other' }).expect(400);
+      await post({ ...VALID_CHANGE, relationshipOther: 'aunt' }).expect(400);
+      await post({ ...VALID_CHANGE, relationship: 'Other', relationshipOther: 'aunt@example.com' }).expect(400);
+      expect(guardianConsentService.changeGuardianEmail).not.toHaveBeenCalled();
+    });
+
     it('400s on an invalid email and never calls the service', async () => {
       await request(app.getHttpServer())
         .post('/auth/guardian-consent/change-guardian-email')
