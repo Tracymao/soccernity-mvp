@@ -38,7 +38,7 @@ import {
 import { getStoredAccessToken } from "../../lib/session";
 import downloadIcon from "../../assets/icons/data-export-download.svg";
 import alertIcon from "../../assets/icons/data-export-alert.svg";
-import "./ChangePasswordPage.css";
+import "../../styles/socialControls.css";
 import "./DataExportPage.css";
 
 // Borrowed defaults (B-060 brief), veto-able.
@@ -258,7 +258,7 @@ export default function DataExportPage() {
 
   if (view === "loadError") {
     return (
-      <div className="cpw">
+      <div className="cpw data-export" key="load-error">
         <InlineError id="dex-load-error">{MESSAGES.loadFailed}</InlineError>
         <div className="dex__actions">
           <button type="button" className="cpw__btn" onClick={() => void loadLatest()}>
@@ -275,7 +275,7 @@ export default function DataExportPage() {
   if (view === "preparing" || view === "stalled") {
     const stalled = view === "stalled";
     return (
-      <div className="cpw">
+      <div className="cpw data-export" key="preparing">
         <Link to="/settings/privacy" className="cpw__back" aria-label="Back to Privacy">
           &larr;
         </Link>
@@ -288,7 +288,8 @@ export default function DataExportPage() {
             <span className="dex__progress-fill" />
           </div>
         )}
-        <p className="cpw__note" role="status">
+        <p className="cpw__note dex__status" role="status">
+          {!stalled && <span className="dex__spinner" aria-hidden="true" />}
           {stalled ? MESSAGES.stalled : "Preparing…"}
         </p>
         <div className="dex__actions">
@@ -308,7 +309,7 @@ export default function DataExportPage() {
   if (view === "ready") {
     const expiry = formatExpiry(expiresAt);
     return (
-      <div className="cpw">
+      <div className="cpw data-export" key="ready">
         <Link to="/settings/privacy" className="cpw__back" aria-label="Back">
           &larr;
         </Link>
@@ -339,7 +340,7 @@ export default function DataExportPage() {
 
   if (view === "expired") {
     return (
-      <div className="cpw">
+      <div className="cpw data-export" key="expired">
         <Link to="/settings/privacy" className="cpw__back" aria-label="Back">
           &larr;
         </Link>
@@ -362,7 +363,7 @@ export default function DataExportPage() {
 
   if (view === "tooMany") {
     return (
-      <div className="cpw">
+      <div className="cpw data-export" key="too-many">
         <Link to="/settings/privacy" className="cpw__back" aria-label="Back">
           &larr;
         </Link>
@@ -382,7 +383,7 @@ export default function DataExportPage() {
 
   if (view === "failed") {
     return (
-      <div className="cpw">
+      <div className="cpw data-export" key="failed">
         <Link to="/settings/privacy" className="cpw__back" aria-label="Back">
           &larr;
         </Link>
@@ -405,7 +406,7 @@ export default function DataExportPage() {
 
   // view === "form"
   return (
-    <form className="cpw" onSubmit={handleSubmit} noValidate>
+    <form className="cpw data-export" key="form" onSubmit={handleSubmit} noValidate>
       <Link to="/settings/privacy" className="cpw__back" aria-label="Back to Privacy">
         &larr;
       </Link>
