@@ -44,6 +44,9 @@ export interface GuardianDetailsValues {
   name: string;
   email: string;
   relationship: GuardianRelationship | "";
+  // CH-H41: the relationship in the minor's own words; set only when
+  // relationship is "Other", empty or absent otherwise.
+  relationshipOther?: string;
 }
 
 export interface RegisterValues {

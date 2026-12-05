@@ -24,6 +24,7 @@ import {
   isPlausibleDateOfBirth,
   meetsMinimumSignupAge,
 } from './age.util';
+import { buildStoredGuardianRelationship } from './constants/guardian-relationship.util';
 import { RegisterDto } from './dto/register.dto';
 import { EmailVerificationTokenStore } from './email-verification/email-verification-token.store';
 import { RegistrationEmailService } from './email/registration-email.service';
@@ -214,7 +215,8 @@ export class RegistrationService {
           minorUserId: user.id,
           name: dto.guardian.name,
           email: dto.guardian.email,
-          relationship: dto.guardian.relationship,
+          // CH-H41: `Other: <text>` when the minor typed their own relationship.
+          relationship: buildStoredGuardianRelationship(dto.guardian.relationship, dto.guardian.relationshipOther),
           // sprint-1/coppa-card-verification: decided once, frozen here. B-025:
           // keyed off the DERIVED country (null = unresolved = stronger
           // control). Guardian.declaredCountry is deprecated and no longer

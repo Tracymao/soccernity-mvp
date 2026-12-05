@@ -428,6 +428,15 @@ describe('an adult account corrected to a minor (#390)', () => {
     expect(h.emailService.sendGuardianConsentEmail).toHaveBeenCalledWith('pat@example.com', g.consentToken, 'Minor Person');
   });
 
+  // CH-H41: the guardian DTO is shared with registration, so the admin path stores `Other: <text>` too.
+  it('stores a typed "Other" relationship as `Other: <text>`', async () => {
+    const h = build({ age: 20, guardian: null });
+    await call(h, 15, {
+      guardian: { name: 'Pat', email: 'pat@example.com', relationship: 'Other', relationshipOther: 'aunt' },
+    });
+    expect((h.getGuardian() as GuardianRow).relationship).toBe('Other: aunt');
+  });
+
   it("refuses the user's own email as the guardian", async () => {
     const h = build({ age: 20, guardian: null });
     await expect(
