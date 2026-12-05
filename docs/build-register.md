@@ -904,6 +904,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #718 | B-388, B-267, B-254 | Yes (2026-12-04); stated by the founder: staging test caps (one test account and one source IP for rate-limit testing, no flood or load tests, a short window, a low volume of email to inboxes we control, Stripe test mode only, a small capped number of screened uploads, never the dev database, production or real data); pointer to #517; see Section 293 |
 | #719 | B-254, B-388, B-090 | Yes (2026-12-04); stated by the founder: CVSS severity bands, a floor of High for anything touching a child's data, the consent controls, the age gate, the restrictions on minors or the suspected-illegal-imagery path, stop-and-report for anything that looks like a real child's data or real illegal imagery, and the meaning of 'resolved'; pointer to #448; see Section 293 |
 | #720 | B-388, B-254, B-267 | Yes (2026-12-04); stated by the founder: who issues and deletes the test accounts (the founder for the vendor test; an agent creates and the founder deletes for the Security session's live check) and which accounts are needed; see Section 293 |
+| #726 | B-059, B-014, B-136 (Settings shell, Account, Deactivate and Delete account Figma frames; no new row) | Yes (2026-12-05); stated in the task brief of Figma pass S1-B: the Settings shell, Account, Deactivate and Delete account frames are restyled in place to the brief's values (rail and hub rows 56, radius 12, fields 48, page buttons 48, inline 40, notes and panels with a 3px bar, navy buttons on Deactivate and Delete) with the strings of the code on `main`; 29 state frames added; the Dev screenshots had not landed, so nothing is claimed to match a code screenshot; Figma and docs only; see Section 299 |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -7226,3 +7227,14 @@ This section records what the founder stated on 2026-12-04 and what this docs pa
 
 - Register compared positionally with `git show origin/main:docs/build-register.md` (line by line, `difflib`): old cells are a prefix of the new ones; the only other changes are the counters named in 293b, the Section 7 heading and rows, and this section. No `.docx` in the diff. The result is in the pull request description.
 - Not run: any test, build or CI check (no code changed; CI cannot be read from here). `docs/check_version_consistency.py` does not exist in the repo; the founder runs the Project copy locally.
+
+## 299. Updates 2026-12-05 (Figma pass S1-B: Settings shell, Account, Deactivate and Delete account frames; Decision Log #726; no counter change; Figma and docs only)
+
+Full record: `docs/figma-web-settings-account-report.md`. This section decides nothing beyond the task brief of the pass.
+
+- What changed in Figma (file `weZWWqggy9j13eX8bhFgs6`, page `0:1`): the Settings shell component set (`6339:16094`) and rail row set (`2906:7170`), the mobile back bar and hub, the Overview and Account frames, Account Information, the 18 email-change frames, the Change Password frames, the Club Representation frames, the Deactivate and Delete account frames (desktop and mobile) and the Edit Profile "Manage Account" frames G5-3 to G5-10 were restyled in place (ids unchanged) and their text set to the code strings. Replaced content sits in hidden `ARCHIVED —` layers; two older "Account Info (Confirm Password)" frames stay archived; nothing was deleted.
+- 29 new top-level frames for states the code renders and no frame drew: Deactivate and Delete Saving / Error / Done (desktop and mobile, 12), Change Password Saving / Could not change (4), Club Representation Changed / Saved / Save failed / No clubs / Load failed (10), Edit Profile Saving for password, deactivate and delete (3). Ids are in the report, section 3.
+- Pairs: "Edit Profile — …" frames and "Settings — …" frames draw different surfaces (dialog panel vs page), so both are kept; the report lists each.
+- Standing check: hash 1857274486 before and after; queue 1100x620; top-level count 3174 before, 3293 after (29 mine, 90 added by other sessions while the pass ran).
+- Not matched or not checked: the Dev half's screenshots (`docs/screens/web-settings-account/`) were not on `main`, so no frame is claimed to match a code screenshot; the values come from the brief and the strings from the code on `main`. Other gaps are in the report, section 8.
+- Counters: none changed (no new register row). The Build Plan docx is untouched.
