@@ -26,10 +26,15 @@ import { isRemovedPreview, listConversations, MessagingApiError, type Conversati
 import { REMOVED_MESSAGE_TEXT } from "../components/removed/removedContent";
 import { getStoredAccessToken, decodeAccessToken } from "../lib/session";
 import { UNDER_16_MESSAGE, isUnder16Restricted } from "../lib/under16";
+import "../styles/socialControls.css";
 import "./messages/MessagesPage.css";
 import LoadingState from "../components/loading/LoadingState";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
+
+// The first rows fade and rise on the first load of the inbox in this page load only: not on Load more, a
+// refresh, or coming back to the page. Presentation only (messages-list--enter in MessagesPage.css).
+let inboxEntrancePlayed = false;
 
 function initialsFor(name: string | null): string {
   if (!name) return "?";
@@ -70,6 +75,11 @@ export default function MessagesPage() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+  const [playEntrance] = useState(() => !inboxEntrancePlayed);
+
+  useEffect(() => {
+    if (loadState === "loaded") inboxEntrancePlayed = true;
+  }, [loadState]);
 
   const load = useCallback(async () => {
     if (!token) {
@@ -147,7 +157,7 @@ export default function MessagesPage() {
       )}
 
       {loadState === "loaded" && conversations.length > 0 && (
-        <ul className="messages-list">
+        <ul className={playEntrance ? "messages-list messages-list--enter" : "messages-list"}>
           {conversations.map((c) => (
             <li key={c.id}>
               <Link
@@ -167,6 +177,7 @@ export default function MessagesPage() {
                   {c.unreadCount > 0 && (
                     <span className="messages-row__badge" aria-label={`${c.unreadCount} unread`}>
                       {c.unreadCount}
+                      <span className="messages-visually-hidden"> unread</span>
                     </span>
                   )}
                 </span>

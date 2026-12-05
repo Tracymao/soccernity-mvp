@@ -10,6 +10,7 @@
 import { useRef, type ChangeEvent } from "react";
 import MediaUploadTray from "./MediaUploadTray";
 import type { useMediaUploads } from "./useMediaUploads";
+import "../../styles/socialControls.css";
 import "./MediaUpload.css";
 
 export type MediaUploads = ReturnType<typeof useMediaUploads>;

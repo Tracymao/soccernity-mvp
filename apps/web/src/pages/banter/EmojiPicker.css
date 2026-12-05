@@ -1,46 +1,59 @@
 /* Emoji picker (Figma pass Y 7061:63618 / 7060:63607): white surface card, 1px inactive border,
- * elevation/menu shadow (--sn-shadow-elevated), "Emoji" label, 3 x 6 grid of 32 px cells with an 8 px
- * radius. Tokens only. */
+ * "Emoji" label, 6-column grid. Tokens only.
+ *
+ * Premium pass (Decision Log #706): radius 12 and elevation 2, cells 40 with a 44px hit area (the cells sit
+ * on a 44px pitch, so the hit areas touch and never overlap), a focus ring on each cell, a 150ms fade and
+ * 4px rise on entry. */
 
 .emoji-picker {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  width: 250px;
+  gap: 8px;
+  width: max-content;
   max-width: 100%;
   padding: 12px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
-  box-shadow: 0 4px 16px var(--sn-shadow-elevated);
+  border-radius: var(--sn-radius-lg);
+  box-shadow: var(--sn-elevation-2);
+  animation: emoji-picker-in var(--social-fast) ease-out;
 }
 
 .emoji-picker__label {
   margin: 0;
-  font: 500 13px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .emoji-picker__grid {
   display: grid;
-  grid-template-columns: repeat(6, 32px);
+  grid-template-columns: repeat(6, 40px);
   gap: 4px;
 }
 
 .emoji-picker__cell {
-  width: 32px;
-  height: 32px;
+  position: relative;
+  width: 40px;
+  height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   background: transparent;
-  font: 400 18px/1 "Inter", sans-serif;
+  font: 400 var(--sn-text-lead-size) / 1 var(--sn-font-ui);
   color: var(--sn-text-primary);
   cursor: pointer;
+  transition: background-color var(--social-fast) ease-out;
+}
+
+/* 44px hit area on a 40px cell. */
+.emoji-picker__cell::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
 }
 
 .emoji-picker__cell:hover,
@@ -50,10 +63,26 @@
 
 .emoji-picker__cell:focus-visible {
   outline: 2px solid var(--sn-brand-navy);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
 .emoji-picker__cell[aria-disabled="true"] {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+@keyframes emoji-picker-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* Everything is drawn in its end state, with no animation and no transition. */
+@media (prefers-reduced-motion: reduce) {
+  .emoji-picker,
+  .emoji-picker__cell {
+    animation: none !important;
+    transition: none !important;
+  }
 }

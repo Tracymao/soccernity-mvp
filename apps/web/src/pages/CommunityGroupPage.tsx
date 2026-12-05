@@ -44,11 +44,17 @@ import {
 import { getStoredAccessToken, decodeAccessToken } from "../lib/session";
 import GroupJoinButton from "./community-groups/GroupJoinButton";
 import GroupMemberRow from "./community-groups/GroupMemberRow";
+import "../styles/socialControls.css";
 import "./community-groups/CommunityGroupsPage.css";
 import LoadingState from "../components/loading/LoadingState";
 
 type LoadState = "loading" | "loaded" | "error" | "not-found" | "no-session";
 type SectionState = "loading" | "loaded" | "error";
+
+// The first 8 roster rows fade and rise on the first load of the page only
+// (#709); see CommunityGroupsPage.tsx for the same three states.
+type Intro = "idle" | "play" | "done";
+let rosterIntroPlayed = false;
 
 function initialFor(name: string): string {
   return name.trim()[0]?.toUpperCase() ?? "?";
@@ -70,6 +76,11 @@ export default function CommunityGroupPage() {
   const [members, setMembers] = useState<CommunityGroupMember[]>([]);
   const [membersCursor, setMembersCursor] = useState<string | null>(null);
   const [membersLoadingMore, setMembersLoadingMore] = useState(false);
+  const [rosterIntro, setRosterIntro] = useState<Intro>(rosterIntroPlayed ? "done" : "idle");
+
+  useEffect(() => {
+    if (rosterIntro === "play") rosterIntroPlayed = true;
+  }, [rosterIntro]);
 
   const load = useCallback(async () => {
     if (!token) {
@@ -97,6 +108,7 @@ export default function CommunityGroupPage() {
       const page = await getCommunityGroupMembers(token, groupId);
       setMembers(page.items);
       setMembersCursor(page.nextCursor);
+      setRosterIntro((prev) => (prev === "idle" ? "play" : "done"));
       setMembersState("loaded");
     } catch {
       setMembersState("error");
@@ -110,6 +122,7 @@ export default function CommunityGroupPage() {
   async function loadMoreMembers() {
     if (!token || !groupId || !membersCursor || membersLoadingMore) return;
     setMembersLoadingMore(true);
+    setRosterIntro("done");
     try {
       const page = await getCommunityGroupMembers(token, groupId, membersCursor);
       setMembers((prev) => [...prev, ...page.items]);
@@ -221,7 +234,7 @@ export default function CommunityGroupPage() {
           </p>
         )}
         {membersState === "loaded" && members.length > 0 && token && (
-          <ul className="groups-roster">
+          <ul className={rosterIntro === "play" ? "groups-roster groups-roster--intro" : "groups-roster"}>
             {members.map((member) => (
               <GroupMemberRow key={member.id} member={member} accessToken={token} currentUserId={decoded?.sub} />
             ))}

@@ -1539,7 +1539,8 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         `<p>Your account has been closed and is scheduled to be permanently deleted in <strong>${escapeHtml(data.graceDays)} days</strong>.</p>` +
         `<p>If you think this was a mistake, speak to your guardian before then.</p>` +
         (data.reinstateLink
-          ? `<p>Your guardian can reinstate the account within ${escapeHtml(data.graceDays)} days of it being closed. They can ask for a link here: ${escapeHtml(data.reinstateLink)}</p>` +
+          ? `<p>Your guardian can reinstate the account within ${escapeHtml(data.graceDays)} days of it being closed.</p>` +
+            renderEmailFallback('They can ask for a link here:', data.reinstateLink) +
             `<p>They will need the email address of your account.</p>`
           : '')
       );
@@ -1550,7 +1551,8 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         `<p>It is scheduled to be permanently deleted in <strong>${escapeHtml(data.graceDays)} days</strong>.</p>` +
         `<p>If you think this was a mistake, speak to your guardian before then.</p>` +
         (data.reinstateLink
-          ? `<p>Your guardian can reinstate the account within ${escapeHtml(data.graceDays)} days of it being closed. They can ask for a link here: ${escapeHtml(data.reinstateLink)}</p>` +
+          ? `<p>Your guardian can reinstate the account within ${escapeHtml(data.graceDays)} days of it being closed.</p>` +
+            renderEmailFallback('They can ask for a link here:', data.reinstateLink) +
             `<p>They will need the email address of your account.</p>`
           : '')
       );
@@ -1566,7 +1568,9 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
       return (
         `<p>You gave consent again, and ${escapeHtml(data.minorDisplayName)}'s Soccernity account has been reinstated. They need to log in again.</p>` +
         `<p>Points the account had earned before it was closed are not restored.</p>` +
-        (data.withdrawalPageLink ? `<p>You can withdraw your consent at any time here: ${escapeHtml(data.withdrawalPageLink)}</p>` : '') +
+        (data.withdrawalPageLink
+          ? renderEmailFallback('You can withdraw your consent at any time here:', data.withdrawalPageLink)
+          : '') +
         `<p>If you did not do this, contact support@soccernity.com.</p>`
       );
     case 'account-reinstated-by-guardian':
@@ -1597,7 +1601,8 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         `<p>Your account has been closed and is scheduled to be permanently deleted in <strong>${escapeHtml(data.graceDays)} days</strong>.</p>` +
         `<p>If you still want an account, talk to your guardian and sign up again.</p>` +
         (data.reinstateLink
-          ? `<p>Your guardian can reinstate the account within ${escapeHtml(data.graceDays)} days of it being closed. They can ask for a link here: ${escapeHtml(data.reinstateLink)}</p>` +
+          ? `<p>Your guardian can reinstate the account within ${escapeHtml(data.graceDays)} days of it being closed.</p>` +
+            renderEmailFallback('They can ask for a link here:', data.reinstateLink) +
             `<p>They will need the email address of your account.</p>`
           : '')
       );
