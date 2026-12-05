@@ -2,7 +2,7 @@
 
 Components that live in the app shell (`apps/web/src/layout/AppShell.tsx`) rather than in a page. A page never copies them; a new page gets them for free.
 
-## Back to top (CH-H43, Decision Log #713, register B-385 and Section 290)
+## Back to top (CH-H43, Decision Log #714, register B-386 and Section 291)
 
 Code: `apps/web/src/components/BackToTop/` (`BackToTop.tsx`, `BackToTop.css`, `backToTopRoutes.ts`, `scrollTarget.tsx`). Mounted once in `AppShell`, after the page area (`<main id="main">`).
 

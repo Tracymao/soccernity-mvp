@@ -50,7 +50,10 @@ function fill(over: { name?: string; email?: string; relationship?: string } = {
   fireEvent.change(screen.getByLabelText(/new guardian email/i), {
     target: { value: over.email ?? "ada@example.com" },
   });
-  fireEvent.change(screen.getByLabelText(/relationship to you/i), { target: { value: over.relationship ?? "Other" } });
+  // CH-H41: once "Other" is chosen a second control carries the same label text, so the select is found by role.
+  fireEvent.change(screen.getByRole("combobox", { name: /relationship to you/i }), {
+    target: { value: over.relationship ?? "Parent" },
+  });
 }
 
 describe("ChangeGuardianEmailPage", () => {
@@ -85,7 +88,88 @@ describe("ChangeGuardianEmailPage", () => {
     expect(changeGuardianEmail).toHaveBeenCalledWith(fakeToken(), {
       name: "Auntie Ada",
       email: "ada@example.com",
-      relationship: "Other",
+      relationship: "Parent",
+    });
+  });
+
+  // CH-H41: "Other" reveals a text box for the minor's own words.
+  describe("relationship \"Other\" text box (CH-H41)", () => {
+    async function openForm() {
+      seedSession(fakeToken());
+      vi.mocked(getGuardianConsentStatus).mockResolvedValueOnce(PENDING);
+      renderPage();
+      await waitFor(() => screen.getByTestId("change-guardian-email"));
+    }
+    const box = () => screen.queryByRole("textbox", { name: /relationship to you/i }) as HTMLInputElement | null;
+    const submit = () => fireEvent.click(screen.getByRole("button", { name: /send new request/i }));
+
+    it("appears only when Other is chosen, is labelled, required, limited to 40 and has no autofill, and takes focus", async () => {
+      await openForm();
+      expect(box()).toBeNull();
+      fill({ relationship: "Other" });
+      const input = box() as HTMLInputElement;
+      expect(input).not.toBeNull();
+      expect(input.required).toBe(true);
+      expect(input.maxLength).toBe(40);
+      expect(input.getAttribute("autocomplete")).toBe("off");
+      expect(document.activeElement).toBe(input);
+      expect(screen.getByText("For example: aunt, older sister, family friend.")).not.toBeNull();
+    });
+
+    it("is removed and its value cleared when another option is chosen", async () => {
+      await openForm();
+      fill({ relationship: "Other" });
+      fireEvent.change(box() as HTMLInputElement, { target: { value: "aunt" } });
+      fill({ relationship: "Parent" });
+      expect(box()).toBeNull();
+      fill({ relationship: "Other" });
+      expect((box() as HTMLInputElement).value).toBe("");
+    });
+
+    it("sends the typed text (trimmed) with Other", async () => {
+      await openForm();
+      vi.mocked(changeGuardianEmail).mockResolvedValueOnce({ message: "ok" });
+      fill({ relationship: "Other" });
+      fireEvent.change(box() as HTMLInputElement, { target: { value: "  aunt " } });
+      submit();
+      await waitFor(() => expect(screen.getByText("STATUS PAGE")).not.toBeNull());
+      expect(changeGuardianEmail).toHaveBeenCalledWith(fakeToken(), {
+        name: "Auntie Ada",
+        email: "ada@example.com",
+        relationship: "Other",
+        relationshipOther: "aunt",
+      });
+    });
+
+    it("never sends relationshipOther for another option", async () => {
+      await openForm();
+      vi.mocked(changeGuardianEmail).mockResolvedValueOnce({ message: "ok" });
+      fill({ relationship: "Other" });
+      fireEvent.change(box() as HTMLInputElement, { target: { value: "aunt" } });
+      fill({ relationship: "Grandparent" });
+      submit();
+      await waitFor(() => expect(changeGuardianEmail).toHaveBeenCalled());
+      expect(vi.mocked(changeGuardianEmail).mock.calls[0][1]).toEqual({
+        name: "Auntie Ada",
+        email: "ada@example.com",
+        relationship: "Grandparent",
+      });
+    });
+
+    it.each([
+      ["", /enter their relationship to you/i],
+      ["a", /2 to 40 characters/i],
+      ["aunt2", /letters, spaces, hyphens and apostrophes only/i],
+      ["me@example.com", /letters, spaces, hyphens and apostrophes only/i],
+      ["see example.com", /letters, spaces, hyphens and apostrophes only/i],
+    ])("announces a plain error for %j and sends nothing", async (text, message) => {
+      await openForm();
+      fill({ relationship: "Other" });
+      fireEvent.change(box() as HTMLInputElement, { target: { value: text } });
+      submit();
+      expect((await screen.findByRole("alert")).textContent).toMatch(message);
+      expect(box()?.getAttribute("aria-invalid")).toBe("true");
+      expect(changeGuardianEmail).not.toHaveBeenCalled();
     });
   });
 

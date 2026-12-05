@@ -1419,6 +1419,27 @@ Follow-up pass, same PR (everything the first cut flagged as unbuilt):
   requires `name` and `relationship` (same rules as registration's
   `GuardianDetailsDto`) and writes both onto the row with the new email, so the
   previous guardian's details never stay attached to a different person.
+- **"Other" carries the minor's own words (CH-H41, Decision Log #712).** The
+  four relationship values (`Parent`, `Legal Guardian`, `Grandparent`, `Other`)
+  are unchanged and still validated with `@IsIn(GUARDIAN_RELATIONSHIPS)`. When
+  `relationship` is `Other`, both `GuardianDetailsDto` (registration; also used
+  by the admin date-of-birth correction) and `ChangeGuardianEmailDto` require an
+  extra `relationshipOther` string, and refuse it for any other option (400,
+  plain message). Rules, one validator (`registration/dto/
+  relationship-other.validator.ts`): trimmed, 2 to 40 characters, a letter first
+  then letters / spaces / hyphens / apostrophes only (no digits, `@`, links or
+  other symbols), and not refused by the username rules (`checkUsernameRules`:
+  profanity, reserved words, contact-detail fragments such as "gmail"), with one
+  generic message. It is stored in the existing `Guardian.relationship` column
+  as `Other: <text>` (no migration; `buildStoredGuardianRelationship` in
+  `registration/constants/guardian-relationship.util.ts`). Every reader goes
+  through `parseStoredGuardianRelationship`, which shows `Other: aunt` as "Aunt"
+  (exactly what was typed, first letter capitalised, never the prefix) and
+  leaves rows written before this change (plain `Other`) as "Other": the
+  guardian consent summary (so the consent page and the reinstatement page), the
+  admin user detail and summary, and the register response. No email prints the
+  relationship today; if one ever does, it must go through the parser and the
+  existing `escapeHtml`. The text is untrusted input printed to a third party.
 - **Per-minor cap.** `GuardianEmailChangeLimiter` (Redis,
   `guardian-email-change:<minorId>`): at most **5 successful changes per 24h**
   (fixed window from the first counted change), on top of the per-IP

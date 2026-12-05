@@ -13,6 +13,7 @@ import { ReportIncorrectDetailsDto } from './dto/report-incorrect-details.dto';
 import { RequestConsentWithdrawalDto } from './dto/request-consent-withdrawal.dto';
 import { ResendGuardianConsentDto } from './dto/resend-guardian-consent.dto';
 import { WithdrawGuardianConsentDto } from './dto/withdraw-guardian-consent.dto';
+import { buildStoredGuardianRelationship } from '../registration/constants/guardian-relationship.util';
 import { GuardianConsentService, GuardianConsentStatusResponse } from './guardian-consent.service';
 import { GuardianEmailChangeLimiter } from './guardian-email-change.limiter';
 import { GuardianWithdrawalRateLimit } from './guardian-withdrawal-throttle';
@@ -126,7 +127,8 @@ export class GuardianConsentController {
       this.guardianConsentService.changeGuardianEmail(user.sub, {
         name: dto.name,
         email: dto.email,
-        relationship: dto.relationship,
+        // CH-H41: `Other: <text>` when the minor typed their own relationship.
+        relationship: buildStoredGuardianRelationship(dto.relationship, dto.relationshipOther),
       }),
     );
     return { message: 'Guardian email updated. A new consent request has been sent to the new address.' };
