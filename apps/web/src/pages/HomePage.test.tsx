@@ -603,7 +603,7 @@ describe("HomePage: clips from this weekend", () => {
   };
   const title = { name: "Clips from this weekend" };
 
-  it("renders each clip between the fixtures and Why Soccernity, never autoplaying", async () => {
+  it("renders each clip between the fixtures and Why Soccernity, as a looping feed video that is not autoplaying on its own", async () => {
     serve({ scheduled: [match({ status: "scheduled", statusDetail: null })] });
     vi.mocked(getWeekendSlate).mockResolvedValue({ source: "community", items: [clip] });
     renderAt("/");
@@ -616,6 +616,7 @@ describe("HomePage: clips from this weekend", () => {
     expect(screen.getByText("0:48")).not.toBeNull();
     const video = screen.getByLabelText(clip.headline) as HTMLVideoElement;
     expect(video.autoplay).toBe(false);
+    expect(video.loop).toBe(true);
     expect(video.getAttribute("src")).toBe(`${clip.mediaUrl}#t=0.1`);
     expect(screen.queryByRole("link", { name: /see all talents/i })).toBeNull();
   });

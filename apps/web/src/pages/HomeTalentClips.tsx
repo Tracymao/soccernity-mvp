@@ -1,8 +1,9 @@
 // "Talents" on the logged-out Home page: the week's published slate (Decision Log
 // #649; Figma 5210:6804, 5543:7558 and "Home — Talents — Contest week"). An editor
 // picks and publishes every clip; the API decides who may still appear. No slate,
-// or a failed request, renders nothing at all. Nothing autoplays, and a video is
-// not requested until its tile is near the viewport.
+// or a failed request, renders nothing at all. A video is not requested until its
+// tile is near the viewport; once it is on screen it plays muted and loops like a short-video
+// feed, unless the visitor prefers reduced motion or data saving (then the first tap plays).
 //
 // Username only: no name, age, club or location is received or shown.
 import { useEffect, useRef, useState } from "react";
@@ -33,7 +34,7 @@ function Clip({ clip }: { clip: WeekendClip }) {
       <div ref={ref} className="home-clip__media">
         {near ? (
           // #t=0.1 makes the browser paint a first frame (no poster is stored).
-          <VideoPlayer fill src={`${clip.mediaUrl}#t=0.1`} videoLabel={clip.headline} />
+          <VideoPlayer fill feed src={`${clip.mediaUrl}#t=0.1`} videoLabel={clip.headline} />
         ) : null}
         {clip.durationSeconds ? <span className="home-clip__duration">{formatClock(clip.durationSeconds)}</span> : null}
       </div>
