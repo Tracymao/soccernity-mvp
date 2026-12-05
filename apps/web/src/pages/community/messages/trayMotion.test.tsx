@@ -3,6 +3,7 @@
 //     again after it has played, so searching or coming back never replays it.
 //   - Closing a chat keeps the window mounted for its fade-out (class chat-window--closing), then removes
 //     it; with reduced motion it is removed at once.
+//   - Delete chat (Decision Log #721) takes the same exit after the confirm and a successful delete call.
 // The CSS side (durations, keyframes, reduced-motion rules) is in pages/messages/messagesPremium.test.ts.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -18,10 +19,11 @@ vi.mock("../../../api/messaging", async () => {
     getMessages: vi.fn(),
     sendMessage: vi.fn(),
     markConversationRead: vi.fn(),
+    deleteConversation: vi.fn(),
   };
 });
 
-import { listConversations, getMessages, markConversationRead } from "../../../api/messaging";
+import { listConversations, getMessages, markConversationRead, deleteConversation, MessagingApiError } from "../../../api/messaging";
 
 const HOUR = 3_600_000;
 const ME = "user-me";
@@ -151,5 +153,62 @@ describe("closing a chat window", () => {
 
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(screen.getByRole("region", { name: "Chat with Kingsley Chukwudi" })).toBeTruthy();
+  });
+});
+
+describe("Delete chat fade (Decision Log #721)", () => {
+  async function askToDelete() {
+    fireEvent.click(await rowOf("Kingsley Chukwudi"));
+    const chat = await screen.findByRole("region", { name: "Chat with Kingsley Chukwudi" });
+    fireEvent.click(within(chat).getByRole("button", { name: "Conversation options" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Delete Chat/ }));
+    return within(screen.getByRole("dialog")).getByRole("button", { name: "Delete chat" });
+  }
+
+  it("keeps the window mounted with the closing class after a successful delete, drops the row at once, then removes the window", async () => {
+    vi.mocked(deleteConversation).mockResolvedValue(undefined);
+    renderDock();
+    fireEvent.click(await askToDelete());
+
+    // The window is still there, fading out; the conversation has already left the list.
+    const leaving = await screen.findByRole("region", { name: "Chat with Kingsley Chukwudi" });
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Kingsley Chukwudi/ })).toBeNull());
+    expect(leaving.className).toContain("chat-window--closing");
+    expect(deleteConversation).toHaveBeenCalledWith("token-1", "c1");
+
+    await waitFor(() => expect(screen.queryByRole("region", { name: /Chat with Kingsley Chukwudi/ })).toBeNull());
+    expect(screen.getByText("Emeka Hassan")).toBeTruthy();
+  });
+
+  it("removes the window at once under reduced motion", async () => {
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("prefers-reduced-motion"),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      onchange: null,
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    vi.mocked(deleteConversation).mockResolvedValue(undefined);
+    renderDock();
+    fireEvent.click(await askToDelete());
+    await waitFor(() => expect(screen.queryByRole("region", { name: /Chat with Kingsley Chukwudi/ })).toBeNull());
+  });
+
+  it("keeps the window and shows the existing error when the delete fails", async () => {
+    vi.mocked(deleteConversation).mockRejectedValue(new MessagingApiError("x"));
+    renderDock();
+    fireEvent.click(await askToDelete());
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Couldn’t delete the chat. Check your connection and try again.",
+    );
+    const chat = screen.getByRole("region", { name: "Chat with Kingsley Chukwudi" });
+    expect(chat.className).not.toContain("chat-window--closing");
+    // Long past the 160ms exit: the window is still there and the row is still in the list.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(screen.getByRole("region", { name: "Chat with Kingsley Chukwudi" })).toBeTruthy();
+    expect(list().textContent).toContain("Kingsley Chukwudi");
   });
 });

@@ -193,11 +193,14 @@ function DesktopMessages({ accessToken, currentUserId }: CommunityMessagesProps)
     setConversations((prev) => prev.map((c) => (c.id === id ? { ...c, lastMessage: preview } : c)));
   }, []);
 
-  // "Delete chat": the chat closes and the conversation leaves the list.
-  const chatDeleted = useCallback((id: string) => {
-    setOpenChats((prev) => prev.filter((c) => c.conversation.id !== id));
+  // "Delete chat" (after the confirmation and a successful delete call): the conversation leaves the list at once,
+  // as before, and the chat window fades out the same way the Close button does (150ms, opacity and the drop),
+  // then is removed. Reduced motion removes it immediately. A failed delete never gets here: the window stays and
+  // shows the existing error.
+  function chatDeleted(id: string) {
     setConversations((prev) => prev.filter((c) => c.id !== id));
-  }, []);
+    closeChat(id);
+  }
 
   return (
     <>

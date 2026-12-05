@@ -55,6 +55,16 @@ const SOCIAL_CONTROLS = `/* Shared control values for the social pages (Bants, M
 
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
+/** The params of every @media a rule sits inside (innermost first). */
+function mediaParamsOf(rule: Rule): string[] {
+  type Walk = { type: string; name?: string; params?: string; parent?: unknown } | undefined;
+  const out: string[] = [];
+  for (let node = rule.parent as Walk; node; node = node.parent as Walk) {
+    if (node.type === "atrule" && node.name === "media" && node.params !== undefined) out.push(node.params);
+  }
+  return out;
+}
+
 interface Flat {
   selectors: string[];
   decls: Declaration[];
@@ -67,8 +77,13 @@ function flatten(file: string): Flat[] {
   const out: Flat[] = [];
   postcss.parse(read(file)).walkRules((rule: Rule) => {
     if (rule.parent?.type === "atrule" && (rule.parent as AtRule).name === "keyframes") return;
-    const parent = rule.parent as AtRule | undefined;
-    const media = parent?.type === "atrule" && parent.name === "media" ? parent.params : "";
+    // Walk every ancestor: a hover rule may sit in @media (hover: hover) inside a reduced-motion or width block.
+    let reduced = false;
+    let inMedia = false;
+    for (const params of mediaParamsOf(rule)) {
+      if (params.includes("prefers-reduced-motion")) reduced = true;
+      else if (!/^\(hover:\s*hover\)$/.test(params)) inMedia = true;
+    }
     const decls: Declaration[] = [];
     rule.each((node) => {
       if (node.type === "decl") decls.push(node);
@@ -76,8 +91,8 @@ function flatten(file: string): Flat[] {
     out.push({
       selectors: rule.selectors.map((s) => s.replace(/\s+/g, " ").trim()),
       decls,
-      reduced: media.includes("prefers-reduced-motion"),
-      inMedia: media !== "",
+      reduced,
+      inMedia,
     });
   });
   return out;
@@ -490,13 +505,14 @@ describe("contrast of the real token values (computed)", () => {
     expect(contrast(parse(light.textOnGreen), green)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("white on navy is 4.5:1 or better, and still is at the 0.75 disabled opacity", () => {
+  it("white on navy is 4.5:1 or better", () => {
     expect(contrast(parse(light.textOnNavy), navy)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(over(white, white, 0.75), over(navy, white, 0.75))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("the disabled Send button (secondary text on the green tint) is 4.5:1 or better", () => {
-    expect(contrast(over(secondary, tint), tint)).toBeGreaterThanOrEqual(4.5);
+  it("disabled text is navy on the --sn-icon-inactive fill: 9.54:1 computed (secondary text on it was 4.35:1)", () => {
+    const grey = over(parse(light.iconInactive), white);
+    expect(contrast(navy, grey)).toBeGreaterThanOrEqual(9.5);
+    expect(contrast(over(secondary, grey), grey)).toBeLessThan(4.5);
   });
 
   it("control borders are 3:1 or better on white and on the green tint", () => {
@@ -609,4 +625,223 @@ describe("useMessageMotion", () => {
     act(() => rerender({ m: reloaded, on: true }));
     expect(result.current(reloaded[1]).enter).toBeNull();
   });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Decision Log #721 (register Section 294): green and red are never text, disabled is navy on grey, one retry
+// button for every load error, every :hover inside @media (hover: hover), and a live arrival that only fades.
+// ---------------------------------------------------------------------------------------------------------------
+
+/** Every rule (with its ancestors) of a sheet, so a test can ask "is this inside @media (hover: hover)". */
+function rulesOf(file: string): { rule: Rule; inHover: boolean }[] {
+  const out: { rule: Rule; inHover: boolean }[] = [];
+  postcss.parse(read(file)).walkRules((rule: Rule) => {
+    if (rule.parent?.type === "atrule" && (rule.parent as AtRule).name === "keyframes") return;
+    const inHover = mediaParamsOf(rule).some((params) => /\(hover:\s*hover\)/.test(params));
+    out.push({ rule, inHover });
+  });
+  return out;
+}
+
+describe("green and red are never text (Decision Log #721)", () => {
+  it.each(SHEETS)("%s never sets a text colour of the brand green", (file) => {
+    for (const { rule } of rulesOf(file)) {
+      rule.walkDecls((d) => {
+        if (d.prop === "color" || d.prop === "-webkit-text-fill-color") {
+          expect(d.value, `${file}: ${rule.selector}`).not.toMatch(/--sn-brand-green|--sn-text-link|#7BB929/i);
+        }
+      });
+    }
+  });
+
+  it.each(SHEETS)("%s never sets a text colour of the alert red, except on an icon", (file) => {
+    for (const { rule } of rulesOf(file)) {
+      rule.walkDecls("color", (d) => {
+        if (!/--sn-semantic-alert|#FA0606/i.test(d.value)) return;
+        // The only red `color` is the Block User row's own icon (3:1 is enough for an icon; 4.12:1 on white).
+        expect(rule.selector, `${file}: ${rule.selector}`).toMatch(/\.msg-icon\b/);
+      });
+    }
+  });
+
+  it.each(SHEETS)("%s has no hard-coded red or green hex", (file) => {
+    expect(strip(read(file))).not.toMatch(/#FA0606|#7BB929/i);
+  });
+
+  it("Block User has a navy label and a red icon; the Block confirm stays navy", () => {
+    const flat = flatten("pages/messages/actions/messageActions.css");
+    expect(decl(flat, ".msg-menu__item--alert .msg-menu__label", "color")).toBe("var(--sn-text-primary)");
+    expect(decl(flat, ".msg-menu__item--alert .msg-icon", "color")).toBe("var(--sn-semantic-alert)");
+    expect(decl(flat, ".msg-menu__item--alert", "color")).not.toBe("var(--sn-semantic-alert)");
+    // The confirm button's own text is navy on green, never red.
+    const css = strip(read("pages/messages/actions/messageActions.css"));
+    expect(css).not.toMatch(/\.msg-btn--[a-z]+\s*\{[^}]*color:\s*var\(--sn-semantic-alert\)/);
+  });
+
+  it("contrast of the red icon on white is 3:1 or better (4.12:1 computed) and red text would not be 4.5:1", () => {
+    const alert = parse(light.semanticAlert);
+    expect(contrast(alert, white)).toBeGreaterThanOrEqual(3);
+    expect(contrast(alert, white)).toBeLessThan(4.5);
+  });
+});
+
+describe("disabled controls: navy on the grey fill, not-allowed, no opacity (Decision Log #721)", () => {
+  it.each(SHEETS)("%s: no :disabled rule sets opacity or puts secondary text on the grey fill", (file) => {
+    for (const { rule } of rulesOf(file)) {
+      if (!/:disabled/.test(rule.selector) || /:hover|:active/.test(rule.selector)) continue;
+      const props: Record<string, string> = {};
+      rule.walkDecls((d) => {
+        props[d.prop] = d.value;
+      });
+      expect(props["opacity"], `${file}: ${rule.selector} sets opacity`).toBeUndefined();
+      expect(props["color"], `${file}: ${rule.selector}`).not.toBe("var(--sn-text-secondary)");
+    }
+  });
+
+  it("every disabled button is on the grey fill with navy text and a not-allowed cursor", () => {
+    const expected = [
+      [".conversation-composer__submit:disabled", "pages/messages/MessagesPage.css"],
+      [".messages-retry:disabled", "pages/messages/MessagesPage.css"],
+      [".messages-load-more:disabled", "pages/messages/MessagesPage.css"],
+      [".messages-recipient__button:disabled", "pages/messages/MessagesPage.css"],
+      [".conversation-page__older:disabled", "pages/messages/MessagesPage.css"],
+      [".msg-btn:disabled", "pages/messages/actions/messageActions.css"],
+      [".msg-menu__item:disabled", "pages/messages/actions/messageActions.css"],
+      [".msg-edit__cancel:disabled", "pages/messages/actions/messageActions.css"],
+      [".msg-panel__more:disabled", "pages/community/messages/CommunityMessages.css"],
+      [".chat-window__older:disabled", "pages/community/messages/CommunityMessages.css"],
+    ] as const;
+    for (const [selector, file] of expected) {
+      const flat = flatten(file);
+      expect(decl(flat, selector, "background"), `${selector} background`).toBe("var(--sn-icon-inactive)");
+      expect(decl(flat, selector, "color"), `${selector} color`).toBe("var(--sn-text-primary)");
+      expect(decl(flat, selector, "cursor"), `${selector} cursor`).toBe("not-allowed");
+    }
+  });
+});
+
+describe("retry buttons on the Messages pages and in the tray (Decision Log #721)", () => {
+  const flat = flatten("pages/messages/MessagesPage.css");
+  const tray = flatten("pages/community/messages/CommunityMessages.css");
+
+  it("the page button is 48 tall, radius 8, the control border, navy 600, with a focus ring", () => {
+    expect(decl(flat, ".messages-retry", "min-height")).toBe("var(--social-control-height)");
+    expect(decl(flat, ".messages-retry", "border")).toBe("1px solid var(--social-border)");
+    expect(decl(flat, ".messages-retry", "border-radius")).toBe("var(--sn-radius-md)");
+    expect(decl(flat, ".messages-retry", "color")).toBe("var(--sn-text-primary)");
+    expect(decl(flat, ".messages-retry", "font")).toMatch(/^600 /);
+    expect(read("pages/messages/MessagesPage.css")).toMatch(/\.messages-retry:focus-visible/);
+  });
+
+  it("the tray button is 40 tall with a 44px hit area from the padding box, radius 8, the control border, navy 600", () => {
+    for (const selector of [".msg-panel__link-button", ".chat-window__status .chat-window__retry"]) {
+      expect(decl(tray, selector, "height"), selector).toBe("var(--social-control-compact)");
+      expect(decl(tray, selector, "border"), selector).toBe("1px solid var(--social-border)");
+      expect(decl(tray, selector, "border-radius"), selector).toBe("var(--sn-radius-md)");
+      expect(decl(tray, selector, "color"), selector).toBe("var(--sn-text-primary)");
+      expect(decl(tray, selector, "font"), selector).toMatch(/^600 /);
+    }
+    expect(decl(tray, ".msg-panel__link-button::after", "inset")).toBe(
+      "calc((var(--social-control-compact) - var(--social-hit)) / 2 - 1px) 0",
+    );
+  });
+
+  it("the three Messages pages render the button inside the existing error text", () => {
+    expect(read("pages/MessagesPage.tsx")).toMatch(/className="messages-retry"[\s\S]*Try again/);
+    expect(read("pages/messages/ConversationPage.tsx")).toMatch(/className="messages-retry"[\s\S]*Try again/);
+    expect(read("pages/messages/NewConversationPage.tsx")).toMatch(/className="messages-retry"[\s\S]*Try again/);
+  });
+});
+
+describe("every :hover is inside @media (hover: hover) (Decision Log #721)", () => {
+  it.each(SHEETS)("%s has no unwrapped :hover", (file) => {
+    for (const { rule, inHover } of rulesOf(file)) {
+      if (!/:hover/.test(rule.selector)) continue;
+      expect(inHover, `${file}: ${rule.selector} is not inside @media (hover: hover)`).toBe(true);
+    }
+  });
+
+  it.each(SHEETS)("%s keeps :focus-visible and :active outside the hover block", (file) => {
+    for (const { rule, inHover } of rulesOf(file)) {
+      if (!inHover) continue;
+      expect(rule.selector, `${file}: ${rule.selector} sits in the hover block`).not.toMatch(/:focus-visible|:active/);
+    }
+  });
+});
+
+describe("a message arriving live only fades (Decision Log #721)", () => {
+  it("the hook marks it live, and both surfaces give that class a fade-only keyframe with no transform", () => {
+    const me = "me";
+    const first: ThreadMessage[] = [
+      { id: "a", conversationId: "c", senderId: "them", contentText: "a", sentAt: "2026-12-05T10:00:00.000Z", readAt: null, editedAt: null },
+    ];
+    const { result, rerender } = renderHook(({ m }) => useMessageMotion(m, me, true), { initialProps: { m: first } });
+    const arrived: ThreadMessage = {
+      id: "b",
+      conversationId: "c",
+      senderId: "them",
+      contentText: "b",
+      sentAt: "2026-12-05T10:00:01.000Z",
+      readAt: null,
+      editedAt: null,
+    };
+    rerender({ m: [...first, arrived] });
+    expect(result.current(arrived).enter).toBe("live");
+
+    for (const [file, cls, frames] of [
+      ["pages/messages/MessagesPage.css", ".conversation-bubble--enter-live", "messages-bubble-fade"],
+      ["pages/community/messages/CommunityMessages.css", ".chat-message__bubble--enter-live", "chat-bubble-fade"],
+    ] as const) {
+      const css = postcss.parse(read(file));
+      let animation: string | undefined;
+      css.walkRules((rule: Rule) => {
+        // Only the top-level rule: the reduced-motion block below it turns the animation off.
+        if (rule.parent?.type === "root" && rule.selectors.map((x) => x.trim()).includes(cls)) {
+          rule.walkDecls("animation", (d) => {
+            animation = d.value;
+          });
+        }
+      });
+      expect(animation, `${file} ${cls}`).toContain(frames);
+      let seen = false;
+      css.walkAtRules("keyframes", (at: AtRule) => {
+        if (at.params !== frames) return;
+        seen = true;
+        at.walkDecls((d) => {
+          expect(d.prop, `${file} @keyframes ${frames}`).not.toBe("transform");
+        });
+      });
+      expect(seen, `${file} @keyframes ${frames}`).toBe(true);
+    }
+    // Nothing here is a poll or a socket: a live arrival cannot happen yet, so this is the only check there is.
+  });
+});
+
+describe("forced colours on the Messages sheets (Decision Log #721)", () => {
+  it.each(["pages/messages/MessagesPage.css", "pages/community/messages/CommunityMessages.css"])(
+    "%s outlines its filled buttons in forced colours",
+    (file) => {
+      const css = read(file);
+      expect(css).toMatch(/@media \(forced-colors: active\) \{[\s\S]*border: 1px solid ButtonText;/);
+    },
+  );
+
+  it("the tray bubbles keep an outline in forced colours", () => {
+    expect(read("pages/community/messages/CommunityMessages.css")).toMatch(
+      /@media \(forced-colors: active\) \{[\s\S]*\.chat-message__bubble \{\s*border: 1px solid CanvasText;/,
+    );
+  });
+});
+
+describe("the tray's control icons are navy, not green (Decision Log #721)", () => {
+  it.each(["chat-minimise.svg", "chat-close.svg", "chat-expand.svg"])(
+    "%s is drawn in the brand navy (an icon on the green tint needs 3:1; green on it is 2.16:1)",
+    (file) => {
+      const svg = read(`assets/icons/${file}`);
+      expect(svg).not.toMatch(/#7BB929/i);
+      expect(svg).toMatch(/(?:stroke|fill)="#282E65"/i);
+      expect(contrast(navy, tint)).toBeGreaterThanOrEqual(3);
+      expect(contrast(green, tint)).toBeLessThan(3);
+    },
+  );
 });
