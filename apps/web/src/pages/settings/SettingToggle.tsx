@@ -1,6 +1,8 @@
-// The live "Settings Toggle" (Figma component 5694:8219): a switch, not an image. Off = rail
-// in the inactive tone with the knob left; On = green rail with the knob right. State is
-// shown by BOTH colour and knob position. Navy knob in both states.
+// The live "Settings Toggle" (Figma component 5694:8219): a switch, not an image. Off = white
+// track with the knob left; On = green track with the knob right and a check mark on the knob.
+// State is shown by colour, knob position and the check, never colour alone. Premium pass
+// (Decision Log #725): classes and CSS only, the markup and role="switch" are unchanged.
+import "../../styles/socialControls.css";
 import "./SettingToggle.css";
 
 interface Props {

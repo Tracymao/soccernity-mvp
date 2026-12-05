@@ -1,5 +1,17 @@
 /* Settings Shell (SettingsLayout.tsx). Figma: Settings Shell 6339:16094,
- * Settings Back Bar — Mobile 6348:16292. Tokens only (--sn-*), light theme. */
+ * Settings Back Bar — Mobile 6348:16292. Tokens only (--sn-*), light theme.
+ *
+ * Premium pass (Decision Log #725): the same standard as the sign-in and social pages.
+ *   rows        56px tall, 12px radius, 1px decorative border; hover lifts the border and adds
+ *               elevation 1, the chevron nudges 2px; the active rail row is navy 600 on the green
+ *               tint with a 3px green bar, so it is not colour alone
+ *   panel       16px radius, padding 24 (32 from 1024), decorative border; no card chrome on mobile
+ *   links       navy 600 with a 2px green underline (the green is a mark, never text) and a 44px hit
+ *   focus       2px navy outline, 2px offset, on everything you can tab to
+ *   motion      150ms, colour, border, shadow and transform only; all off under reduced motion
+ * Shared by every Settings page (the other Settings pages use .settings-page, .settings-link and
+ * .settings-status), so a change here reaches all of them on purpose. The control variables come
+ * from styles/socialControls.css, imported by SettingsLayout.tsx before this sheet. */
 
 .settings-shell {
   max-width: 1000px;
@@ -10,7 +22,7 @@
 }
 
 .settings-shell__title {
-  font: 700 30px/1.3 "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-headline-size) / var(--sn-text-headline-line) var(--sn-font-display);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -25,54 +37,136 @@
   flex: 0 0 300px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-right: 32px;
-  border-right: 1px solid var(--sn-icon-inactive);
+  gap: 8px;
 }
 
-.settings-rail__row {
+/* One row look for the rail, the landing and hub links, and the mobile "All settings" card. */
+.settings-rail__row,
+.settings-link,
+.settings-allcard {
+  position: relative;
+  box-sizing: border-box;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
-  border-radius: 6px;
-  font: 400 14px "Montserrat", "Inter", sans-serif;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
+  background: var(--sn-background-surface);
   color: var(--sn-text-primary);
   text-decoration: none;
+  overflow: hidden;
+  transition:
+    border-color var(--social-fast) ease-out,
+    box-shadow var(--social-fast) ease-out,
+    background-color var(--social-fast) ease-out;
 }
 
-.settings-rail__row:hover {
-  background: var(--sn-green-tint-12);
+.settings-rail__row {
+  font: 500 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
 }
 
+.settings-rail__chev,
+.settings-link__chev {
+  flex: none;
+  font: 400 var(--sn-text-lead-size) / 1 var(--sn-font-ui);
+  color: var(--sn-brand-navy);
+  transition: transform var(--social-fast) ease-out;
+}
+
+@media (hover: hover) {
+  .settings-rail__row:hover,
+  .settings-link:hover,
+  .settings-allcard:hover {
+    border-color: var(--social-border-hover);
+    box-shadow: var(--sn-elevation-1);
+  }
+
+  .settings-rail__row:hover .settings-rail__chev,
+  .settings-link:hover .settings-link__chev,
+  .settings-allcard:hover .settings-link__chev {
+    transform: translateX(2px);
+  }
+}
+
+.settings-rail__row:focus-visible,
+.settings-link:focus-visible,
+.settings-allcard:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* The active rail row: navy 600 on the green tint plus a 3px green bar on the left edge. The row's
+   own overflow: hidden rounds the bar to the row's corners. */
 .settings-rail__row--active {
-  background: var(--sn-brand-navy);
-  /* on-navy: no --sn-text-on-navy token — same disclosed exception as
-     PrivacySettingsPage.css / BanterPage.css. */
-  color: #fff;
+  background: var(--sn-green-tint-12);
+  color: var(--sn-brand-navy);
+  font-weight: 600;
 }
 
-.settings-rail__row--active:hover {
-  background: var(--sn-brand-navy);
+.settings-rail__row--active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--sn-brand-green);
 }
 
 .settings-panel {
   flex: 1;
   min-width: 0;
+  box-sizing: border-box;
+  padding: 24px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-xl);
+  background: var(--sn-background-surface);
 }
 
-/* --- mobile -------------------------------------------------------- */
+/* --- mobile (the shell switches to this at 820px, useIsMobile) ---------- */
 
 .settings-shell--mobile {
   max-width: 480px;
   gap: 16px;
 }
 
+/* No card chrome on mobile: the page is the panel. */
+.settings-shell--mobile .settings-panel {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* The bar is its own 44px hit area: 44px tall, and "‹ Settings" is wider than 44px. */
 .settings-backbar {
-  font: 400 14px "Montserrat", "Inter", sans-serif;
-  color: var(--sn-text-primary);
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px 0 0;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  color: var(--sn-brand-navy);
   text-decoration: none;
+  border-radius: var(--sn-radius-md);
+}
+
+@media (hover: hover) {
+  .settings-backbar:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--sn-brand-green);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+}
+
+.settings-backbar:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 /* --- shared page bits (landing, menu hub, account overview, placeholder) */
@@ -84,15 +178,15 @@
 }
 
 .settings-page__title {
-  font: 700 18px/1.3 "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-title-sm-size) / var(--sn-text-title-sm-line) var(--sn-font-display);
   color: var(--sn-text-secondary);
   margin: 0;
 }
 
 .settings-page__lead {
-  font: 400 14px/1.5 "Montserrat", "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
-  margin: 0;
+  margin: 4px 0 0;
 }
 
 .settings-identity {
@@ -110,19 +204,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 14px "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / 1 var(--sn-font-ui);
 }
 
 .settings-identity__name {
   margin: 0;
-  font: 600 15px "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .settings-identity__email {
   margin: 0;
-  font: 400 13px "Montserrat", "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .settings-links {
@@ -131,39 +226,33 @@
   padding: 0;
   display: flex;
   flex-direction: column;
+  gap: 8px;
 }
 
-.settings-link {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 4px;
-  color: var(--sn-text-primary);
-  text-decoration: none;
-  border-bottom: 1px solid var(--sn-icon-inactive);
+.settings-link__text {
+  min-width: 0;
 }
 
 .settings-link__label {
   display: block;
-  font: 600 15px "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
 }
 
 .settings-link__desc {
   display: block;
-  margin-top: 2px;
-  font: 400 13px/1.4 "Montserrat", "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
-.settings-link__chev {
-  color: var(--sn-brand-navy);
-}
-
+/* Disabled: navy text on the grey fill, not-allowed, no opacity. */
 .settings-link--disabled {
-  color: var(--sn-text-secondary);
-  opacity: 0.7;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
+}
+
+.settings-link--disabled .settings-link__desc {
+  color: var(--sn-text-primary);
 }
 
 .settings-link--disabled .settings-link__chev {
@@ -171,26 +260,110 @@
 }
 
 .settings-allcard {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px;
-  border-radius: 12px;
   background: var(--sn-green-tint-12);
-  color: var(--sn-text-primary);
-  text-decoration: none;
 }
 
+/* A status line, and the link inside it: navy 600, a 2px green underline, a 44px hit area. */
 .settings-status {
-  font: 400 15px/1.6 "Montserrat", "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   padding: 32px 0;
   margin: 0;
 }
 
+.settings-status a {
+  position: relative;
+  font-weight: 600;
+  color: var(--sn-brand-navy);
+  text-decoration: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.settings-status a::before {
+  content: "";
+  position: absolute;
+  inset: -12px -4px;
+}
+
+.settings-status a:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+  border-radius: var(--sn-radius-sm);
+}
+
 .settings-placeholder {
   border: 1px dashed var(--sn-brand-navy);
   background: var(--sn-green-tint-12);
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   padding: 20px;
+}
+
+/* --- from 1024 the panel takes 32px of padding ---------------------- */
+
+@media (min-width: 1024px) {
+  .settings-panel {
+    padding: 32px;
+  }
+}
+
+/* --- the desktop shell at tablet widths (821 to 1023): a narrower rail keeps the page from cramping */
+
+@media (max-width: 1023px) {
+  .settings-shell__body {
+    gap: 24px;
+  }
+
+  .settings-rail {
+    flex-basis: 240px;
+  }
+}
+
+/* --- forced colours: the active row, the bar and the link underline need system colours */
+
+@media (forced-colors: active) {
+  .settings-rail__row,
+  .settings-link,
+  .settings-allcard,
+  .settings-panel {
+    border: 1px solid CanvasText;
+  }
+
+  .settings-rail__row--active {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+
+  .settings-rail__row--active::before {
+    background: Highlight;
+  }
+
+  .settings-status a {
+    text-decoration-color: LinkText;
+  }
+
+  .settings-link--disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-rail__row,
+  .settings-link,
+  .settings-allcard,
+  .settings-rail__chev,
+  .settings-link__chev {
+    transition: none;
+  }
+
+  @media (hover: hover) {
+    .settings-rail__row:hover .settings-rail__chev,
+    .settings-link:hover .settings-link__chev,
+    .settings-allcard:hover .settings-link__chev {
+      transform: none;
+    }
+  }
 }

@@ -26,6 +26,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { AuthApiError, deleteAccount } from "../../api/auth";
 import { getStoredAccessToken, clearStoredSession } from "../../lib/session";
+import "../../styles/socialControls.css";
 import "../account/accountActions.css";
 
 const REDIRECT_DELAY_MS = 2500; // see DeactivateAccountPage.tsx
@@ -52,8 +53,10 @@ export default function DeleteAccountPage() {
     return (
       <div className="acct-flow">
         <p className="acct-success" role="status">
+          <span className="acct-success__icon" aria-hidden="true" />
           Your request has been received. You have 30 days to sign back in and cancel before your
           account is permanently deleted. Taking you to the login page…
+          <span className="acct-success__progress" aria-hidden="true" />
         </p>
       </div>
     );
@@ -61,8 +64,10 @@ export default function DeleteAccountPage() {
 
   if (!token) {
     return (
-      <div className="acct-status" role="status">
-        Log in to manage your account. <Link to="/login">Log in</Link>
+      <div className="acct-flow">
+        <div className="acct-status" role="status">
+          Log in to manage your account. <Link to="/login">Log in</Link>
+        </div>
       </div>
     );
   }
@@ -121,7 +126,12 @@ export default function DeleteAccountPage() {
           <Link to="/settings/account" className="acct-btn acct-btn--ghost">
             Cancel
           </Link>
-          <button type="submit" className="acct-btn acct-btn--primary" disabled={busy}>
+          <button
+            type="submit"
+            className="acct-btn acct-btn--primary"
+            disabled={busy}
+            aria-busy={busy || undefined}
+          >
             {busy ? "Processing…" : "Delete account"}
           </button>
         </div>
