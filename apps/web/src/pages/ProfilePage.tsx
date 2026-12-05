@@ -19,7 +19,7 @@
 // Section 4.2 endpoints), matching Section 5.5's lazy-load discipline
 // rather than an unbounded fetch. The Posts and Media tabs list the person's own posts
 // (GET /users/:id/posts and /media, CH-H33; profile/ProfilePostsTab.tsx).
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { getUser, getFollowers, getFollowing, UsersApiError, type UserProfile, type FollowUserSummary } from "../api/users";
 import { countryName } from "../lib/countries";
@@ -65,7 +65,20 @@ export default function ProfilePage() {
     }
   }
 
-  const [followPanel, setFollowPanel] = useState<FollowPanel>(null);
+  // CH-H42: the Followers/Following lists are driven by the URL (`/profile?list=followers|following`),
+  // so the stats are real links, a deep link opens the panel on load, and Back closes it.
+  const listParam = searchParams.get("list");
+  const followPanel: FollowPanel = listParam === "followers" || listParam === "following" ? listParam : null;
+  const followersLinkRef = useRef<HTMLAnchorElement>(null);
+  const followingLinkRef = useRef<HTMLAnchorElement>(null);
+  const previousPanelRef = useRef<FollowPanel>(null);
+
+  function closeFollowPanel() {
+    const next = new URLSearchParams(searchParams);
+    next.delete("list");
+    setSearchParams(next, { replace: true });
+  }
+
   const [followItems, setFollowItems] = useState<FollowUserSummary[]>([]);
   const [followCursor, setFollowCursor] = useState<string | null>(null);
   const [followLoading, setFollowLoading] = useState(false);
@@ -90,24 +103,44 @@ export default function ProfilePage() {
     loadProfile();
   }, [loadProfile]);
 
-  async function openFollowPanel(panel: "followers" | "following") {
-    if (!token || !profile) return;
-    setFollowPanel(panel);
+  const profileId = profile?.id ?? null;
+  useEffect(() => {
     setFollowItems([]);
     setFollowCursor(null);
     setFollowError(null);
-    setFollowLoading(true);
-    try {
-      const fetcher = panel === "followers" ? getFollowers : getFollowing;
-      const page = await fetcher(token, profile.id);
-      setFollowItems(page.items);
-      setFollowCursor(page.nextCursor);
-    } catch (err) {
-      setFollowError(err instanceof UsersApiError ? err.message : "Couldn't load that list.");
-    } finally {
+    if (!followPanel || !token || !profileId) {
       setFollowLoading(false);
+      return;
     }
-  }
+    let cancelled = false;
+    setFollowLoading(true);
+    const fetcher = followPanel === "followers" ? getFollowers : getFollowing;
+    fetcher(token, profileId)
+      .then((page) => {
+        if (cancelled) return;
+        setFollowItems(page.items);
+        setFollowCursor(page.nextCursor);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setFollowError(err instanceof UsersApiError ? err.message : "Couldn't load that list.");
+      })
+      .finally(() => {
+        if (!cancelled) setFollowLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [followPanel, token, profileId]);
+
+  // Focus goes back to the link that opened the panel once it closes (close button or Back).
+  useEffect(() => {
+    const previous = previousPanelRef.current;
+    previousPanelRef.current = followPanel;
+    if (previous && !followPanel) {
+      (previous === "followers" ? followersLinkRef : followingLinkRef).current?.focus();
+    }
+  }, [followPanel]);
 
   async function loadMoreFollow() {
     if (!token || !profile || !followPanel || !followCursor) return;
@@ -195,12 +228,12 @@ export default function ProfilePage() {
           </div>
 
           <div className="profile-header__stats">
-            <button type="button" className="profile-stat" onClick={() => openFollowPanel("followers")}>
-              Followers <span>(view)</span>
-            </button>
-            <button type="button" className="profile-stat" onClick={() => openFollowPanel("following")}>
-              Following <span>(view)</span>
-            </button>
+            <Link ref={followersLinkRef} to="/profile?list=followers" className="profile-stat">
+              Followers
+            </Link>
+            <Link ref={followingLinkRef} to="/profile?list=following" className="profile-stat">
+              Following
+            </Link>
           </div>
 
           {profile.guardianContact && (
@@ -216,7 +249,7 @@ export default function ProfilePage() {
         <div className="profile-section">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <h2 className="profile-section__title">{followPanel === "followers" ? "Followers" : "Following"}</h2>
-            <button type="button" className="profile-load-more" onClick={() => setFollowPanel(null)}>
+            <button type="button" className="profile-load-more" onClick={closeFollowPanel}>
               Close
             </button>
           </div>
