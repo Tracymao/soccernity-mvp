@@ -24,7 +24,68 @@
  * matching every other Settings leaf's own-CSS-file precedent.
  *
  * Colour values reference the app-wide --sn-* custom properties from
- * src/theme/applyTheme.ts. Light theme only. */
+ * src/theme/applyTheme.ts. Light theme only.
+ *
+ * Premium pass (Decision Log #729, register Section 302, branch
+ * sprint-6/web-settings-notifications): geometry, type, borders, focus, hover and
+ * motion, plus the shared disabled treatment (navy text on the --sn-icon-inactive
+ * fill, cursor not-allowed, no opacity). No wording, route, API call or row order
+ * changed. Sizes and radii come from the foundations scale; control height, hit area,
+ * control borders and durations come from styles/socialControls.css, which each page
+ * component imports ahead of this file (never @import it from here).
+ *
+ * Every control on these pages is disabled today (no backend, see each page's header),
+ * so the radio rows and value rows carry the disabled treatment and the selected
+ * language is shown by a 2px navy border, a navy ring and a dot, never by colour alone. */
+
+/* --- hub rows (Display, Language & Region): the shell's `.settings-link` list, restyled
+   from this sheet with a scoped class (SettingsLayout.css is not touched). 56px rows,
+   12px radius, a hover lift on devices that hover. --- */
+
+.settings-links.display-hub {
+  gap: 8px;
+}
+
+.display-hub .settings-link {
+  box-sizing: border-box;
+  min-height: 56px;
+  padding: 12px 16px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
+  background: var(--sn-background-surface);
+  transition:
+    border-color var(--social-fast) ease,
+    box-shadow var(--social-fast) ease,
+    transform var(--social-fast) ease;
+}
+
+.display-hub .settings-link__label {
+  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-display);
+  color: var(--sn-text-primary);
+}
+
+.display-hub .settings-link__desc {
+  margin-top: 0;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
+  color: var(--sn-text-secondary);
+}
+
+.display-hub .settings-link__chev {
+  font: 400 var(--sn-text-lead-size) / 1 var(--sn-font-ui);
+  transition: transform var(--social-fast) ease;
+}
+
+.display-hub .settings-link:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+.display-hub .settings-link:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+/* --- rows --- */
 
 .display-rows {
   list-style: none;
@@ -32,13 +93,19 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 8px;
 }
 
 .display-row {
+  box-sizing: border-box;
   display: flex;
   gap: 16px;
-  align-items: flex-start;
+  align-items: center;
+  min-height: 56px;
+  padding: 8px 16px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
+  background: var(--sn-background-surface);
 }
 
 .display-row__body {
@@ -46,41 +113,38 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
+  padding: 4px 0;
 }
 
 .display-row__title {
-  font: 600 16px/1.3 "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
-.display-row__desc {
-  font: 400 14px/1.5 "Montserrat", "Inter", sans-serif;
-  color: var(--sn-text-secondary);
-  margin: 0;
-}
-
+.display-row__desc,
 .display-row__note {
-  font: 400 13px/1.5 "Inter", sans-serif;
-  font-style: italic;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
 
-/* --- visual (non-functional) toggle — state signalled by BOTH colour and
-   knob position, never colour alone, same discipline as
-   PrivacySettingsPage.css's .privacy-toggle --- */
+/* --- visual (non-functional) toggle: state signalled by BOTH colour and knob position,
+   never colour alone. Disabled treatment: not-allowed, no opacity trick; a 1px control
+   border gives the pill its edge. --- */
 
 .display-toggle {
+  box-sizing: border-box;
   flex-shrink: 0;
   width: 44px;
   height: 24px;
-  border-radius: 999px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-full);
   background: var(--sn-icon-inactive);
   position: relative;
   align-self: center;
-  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .display-toggle--on {
@@ -89,8 +153,8 @@
 
 .display-toggle__knob {
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: 1px;
+  left: 1px;
   width: 20px;
   height: 20px;
   border-radius: 50%;
@@ -99,55 +163,79 @@
 
 .display-toggle--on .display-toggle__knob {
   left: auto;
-  right: 2px;
+  right: 1px;
 }
 
-/* --- "value + chevron" rows (Text size, Display density, Image quality)
-   — look like a link to a picker screen, but no such screen exists in
-   Figma and none of the three has a backend, so the row is disabled and
-   the chevron never navigates. --- */
+/* --- "value + chevron" rows (Text size, Display density, Image quality): look like a link
+   to a picker screen, but no such screen exists and none of the three has a backend, so
+   the row is disabled. Disabled treatment: navy text on the inactive fill, not-allowed. --- */
 
 .display-row--value {
+  border-color: transparent;
+  background: var(--sn-icon-inactive);
   cursor: not-allowed;
+}
+
+.display-row--value .display-row__desc,
+.display-row--value .display-row__note,
+.display-row--value .display-row__value {
+  color: var(--sn-text-primary);
 }
 
 .display-row__value {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   align-self: center;
-  font: 400 14px "Montserrat", "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .display-row__chev {
-  font-size: 16px;
-  line-height: 1;
+  font: 400 var(--sn-text-lead-size) / 1 var(--sn-font-ui);
 }
 
-/* --- a plain callout box for an on-screen disclosure (Language's
-   "illustrative only" note; Display's "text size lives under
-   Accessibility" wayfinding line) — a lighter-weight sibling of
-   SettingsLayout.css's .settings-placeholder. --- */
+/* --- a plain callout for an on-screen disclosure (Language's "illustrative only" note;
+   Display's "text size lives under Accessibility" wayfinding line). Navy text on the
+   green tint (4.5:1 computed, see the report). --- */
 
 .display-callout {
   border: 1px solid var(--sn-icon-inactive);
   background: var(--sn-green-tint-12);
-  border-radius: 8px;
-  padding: 14px 16px;
-  font: 400 13px/1.5 "Inter", sans-serif;
-  color: var(--sn-text-secondary);
+  border-radius: var(--sn-radius-lg);
+  padding: 12px 16px;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
+  color: var(--sn-text-primary);
   margin: 0;
 }
 
 .display-callout a,
 .display-callout .display-callout__link {
+  position: relative;
   color: var(--sn-brand-navy);
   font-weight: 600;
+  text-decoration-line: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 
-/* --- Language's illustrative, disabled single-select list --- */
+/* A 44px hit area around the inline link, made with a ::before (the text stays 20px). */
+.display-callout .display-callout__link::before {
+  content: "";
+  position: absolute;
+  inset: -14px -4px;
+}
+
+.display-callout .display-callout__link:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+  border-radius: var(--sn-radius-sm);
+}
+
+/* --- Language's illustrative, disabled single-select list: 56px radio rows, a 20px radio
+   with a ring and a dot, the selected row has a 2px navy border as well --- */
 
 .display-radio-list {
   list-style: none;
@@ -155,40 +243,57 @@
   padding: 0;
   display: flex;
   flex-direction: column;
+  gap: 8px;
 }
 
 .display-radio {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 14px 4px;
-  border: none;
-  border-bottom: 1px solid var(--sn-icon-inactive);
-  background: transparent;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
+  background: var(--sn-background-surface);
   text-align: left;
-  cursor: not-allowed;
-  font: 600 15px "Montserrat", "Inter", sans-serif;
+  cursor: pointer;
+  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
+.display-radio:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
 .display-radio:disabled {
-  opacity: 0.85;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
+  cursor: not-allowed;
 }
 
 .display-radio__ring {
+  box-sizing: border-box;
   flex-shrink: 0;
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 2px solid var(--sn-icon-inactive);
+  border: 2px solid var(--social-border-hover);
+  background: var(--sn-background-surface);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
+.display-radio--selected {
+  border-color: var(--sn-brand-navy);
+  box-shadow: inset 0 0 0 1px var(--sn-brand-navy);
+}
+
 .display-radio--selected .display-radio__ring {
-  border-color: var(--sn-brand-green);
+  border-color: var(--sn-brand-navy);
 }
 
 .display-radio__dot {
@@ -198,8 +303,114 @@
   background: var(--sn-brand-green);
 }
 
+/* --- hover (devices that hover only) --- */
+
+@media (hover: hover) {
+  .display-hub .settings-link:hover {
+    border-color: var(--social-border-hover);
+    box-shadow: var(--sn-elevation-1);
+  }
+
+  .display-hub .settings-link:hover .settings-link__chev {
+    transform: translateX(2px);
+  }
+
+  .display-callout .display-callout__link:hover {
+    text-decoration-thickness: 3px;
+  }
+}
+
 @media (max-width: 560px) {
-  .display-rows {
-    gap: 22px;
+  .display-row {
+    padding: 8px 12px;
+    gap: 12px;
+  }
+
+  .display-radio {
+    padding: 0 12px;
+  }
+}
+
+/* --- forced colours: backgrounds drop out, so every mark gets a system-colour border or fill --- */
+
+@media (forced-colors: active) {
+  .display-hub .settings-link,
+  .display-row,
+  .display-radio,
+  .display-callout {
+    border: 1px solid CanvasText;
+  }
+
+  .display-row--value,
+  .display-radio:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .display-row--value .display-row__desc,
+  .display-row--value .display-row__note,
+  .display-row--value .display-row__value {
+    color: GrayText;
+  }
+
+  .display-radio--selected {
+    border: 2px solid Highlight;
+    box-shadow: none;
+    color: CanvasText;
+  }
+
+  .display-radio__ring {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+
+  .display-radio--selected .display-radio__ring {
+    border-color: Highlight;
+  }
+
+  .display-radio__dot {
+    background: Highlight;
+  }
+
+  .display-toggle {
+    border-color: GrayText;
+    background: Canvas;
+  }
+
+  .display-toggle--on {
+    background: Highlight;
+  }
+
+  .display-toggle__knob {
+    background: GrayText;
+  }
+
+  .display-toggle--on .display-toggle__knob {
+    background: HighlightText;
+  }
+
+  .display-hub .settings-link:focus-visible,
+  .display-radio:focus-visible,
+  .display-callout .display-callout__link:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* --- reduced motion: no lift, no slide --- */
+
+@media (prefers-reduced-motion: reduce) {
+  .display-hub .settings-link,
+  .display-hub .settings-link__chev {
+    transition: none;
+  }
+
+  .display-hub .settings-link:active {
+    transform: none;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .display-hub .settings-link:hover .settings-link__chev {
+    transform: none;
   }
 }
