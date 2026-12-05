@@ -148,6 +148,20 @@ describe("PostMedia — as the author", () => {
 });
 
 describe("PostMedia — as another viewer", () => {
+  // CH-H44: only a plain feed card plays and loops in view. A post opened on its own page, sensitive media and
+  // the author's own file under review never do, so a person starts those.
+  it("makes a video a looping feed video only on a plain feed card", () => {
+    const props = { media: VIDEO_MEDIA, urls: [VIDEO], accessToken: "tok", postId: "post-9", authorId: "author-9", isOwn: false };
+    const feed = render(<PostMedia {...props} />);
+    expect(feed.container.querySelector("video")?.loop).toBe(true);
+    feed.unmount();
+    const opened = render(<PostMedia {...props} playVideo />);
+    expect(opened.container.querySelector("video")?.loop).toBe(false);
+    opened.unmount();
+    const sensitive = render(<PostMedia {...props} sensitive />);
+    expect(sensitive.container.querySelector("video")?.loop).toBe(false);
+  });
+
   it("renders the picture, offers Report, and the report goes to the media's id with a confirmation", async () => {
     vi.mocked(reportMedia).mockResolvedValue({ reported: true, alreadyReported: false });
     render(<PostMedia media={IMAGE_MEDIA} urls={[IMAGE]} accessToken="tok" postId="post-9" authorId="author-9" isOwn={false} />);
