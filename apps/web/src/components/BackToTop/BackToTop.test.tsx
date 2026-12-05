@@ -3,7 +3,7 @@
 // behave as in the app. requestAnimationFrame is queued by hand so the throttle can be observed.
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider, type RouteObject } from "react-router";
+import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes, type RouteObject } from "react-router";
 import { useRef } from "react";
 import AppShell from "../../layout/AppShell";
 import { useBackToTopScrollTarget } from "./scrollTarget";
@@ -231,6 +231,33 @@ describe("BackToTop in AppShell", () => {
     const main = document.getElementById("main")!;
     expect(screen.getAllByRole("button", { name: "Back to top" })).toHaveLength(1);
     expect(main.compareDocumentPosition(arrow()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("BackToTop in a plain MemoryRouter", () => {
+  // Other specs mount AppShell without a data router (no useMatches); it must not throw there.
+  function renderPlain(path: string) {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route path="blog" element={<Page title="Blog" />} />
+            <Route path="*" element={<Page title="Not found" />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+
+  it("renders the arrow on a content page and not on the Not Found splat", () => {
+    renderPlain("/blog");
+    scrollWindowTo(THRESHOLD_PX + 500);
+    expect(arrow()).not.toBeNull();
+
+    cleanup();
+    renderPlain("/nowhere");
+    scrollWindowTo(THRESHOLD_PX + 500);
+    expect(arrow()).toBeNull();
   });
 });
 

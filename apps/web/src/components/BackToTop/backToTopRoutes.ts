@@ -4,7 +4,7 @@
 // (it only shows after 1.5 viewports of scroll, so a short page can never show it). This list is
 // the route opt-out for pages where an arrow would be wrong even when the page is long. Add a
 // pattern here (React Router syntax, matched against the pathname) with a one-line reason.
-import { matchPath, useLocation, useMatches } from "react-router";
+import { matchPath, useLocation, useParams } from "react-router";
 
 export interface BackToTopOptOut {
   pattern: string;
@@ -71,12 +71,11 @@ export function isBackToTopOptedOut(pathname: string): boolean {
 /**
  * True when the arrow must not render for the current route: an opt-out pattern above, or Not Found.
  * Not Found renders from the router's "*" splat route, which a pattern cannot express, so it is
- * recognised by the splat param on the deepest match (no other route under AppShell is a splat).
+ * recognised by the splat param (no other route under AppShell is a splat). useParams, not
+ * useMatches: AppShell is also mounted in plain MemoryRouter tests, and useMatches needs a data router.
  */
 export function useBackToTopSuppressed(): boolean {
   const { pathname } = useLocation();
-  const matches = useMatches();
-  const deepest = matches[matches.length - 1];
-  const isNotFound = deepest?.params["*"] !== undefined;
+  const isNotFound = useParams()["*"] !== undefined;
   return isNotFound || isBackToTopOptedOut(pathname);
 }
