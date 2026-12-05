@@ -92,23 +92,26 @@
   margin-top: 4px;
 }
 
+/* CH-H42: Followers / Following are links (`/profile?list=...`). Only ProfilePage.tsx uses this class. */
 .profile-stat {
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  font-family: "Inter", sans-serif;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: var(--sn-radius-sm);
+  font: 500 14px "Inter", sans-serif;
   color: var(--sn-text-primary);
+  text-decoration: none;
+  text-underline-offset: 2px;
 }
 
-.profile-stat strong {
-  font-weight: 600;
-  margin-right: 4px;
+.profile-stat:hover,
+.profile-stat:focus-visible {
+  text-decoration: underline;
 }
 
-.profile-stat span {
-  color: var(--sn-text-secondary);
-  font-size: 14px;
+.profile-stat:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .profile-edit-button {
