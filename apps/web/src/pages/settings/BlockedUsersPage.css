@@ -1,17 +1,44 @@
-/* Settings > Privacy > Blocked users. Tokens only (--sn-*). Figma 6705:26172. */
+/* Settings > Privacy > Blocked users (BlockedUsersPage.tsx). Figma 6705:26172.
+ *
+ * Premium pass (Decision Log #727, register Section 300). Geometry, type, borders, focus, hover and
+ * motion only; every colour is a --sn-* token and the value this sheet already used. Sizes and radii
+ * come from the foundations scale; control height, hit area, control borders and durations come from
+ * styles/socialControls.css, which the component imports ahead of this sheet (never @import it). */
+
 .blocked-users {
   max-width: 520px;
 }
 
+/* The page title and lead come from the shell's .settings-page__* rules (the Account builder's file);
+   they are set here with a scoped selector: title Montserrat 600, lead Inter. */
+.blocked-users .settings-page__title {
+  font: 600 var(--sn-text-lead-size) / var(--sn-text-lead-line) var(--sn-font-display);
+}
+
+.blocked-users .settings-page__lead {
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+}
+
+/* The back link: a 44px target, navy 500 text. */
 .blocked-users__back {
+  position: relative;
   display: inline-flex;
   gap: 8px;
   align-items: center;
-  font: 500 14px "Montserrat", "Inter", sans-serif;
+  align-self: flex-start;
+  font: 500 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   text-decoration: none;
 }
 
+.blocked-users__back::before {
+  content: "";
+  position: absolute;
+  inset: -11px -8px;
+}
+
+/* The list appears with a 150ms fade when it replaces the loading spinner (rows do not animate in
+   one by one). */
 .blocked-users__list {
   list-style: none;
   margin: 0;
@@ -19,29 +46,32 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  animation: blocked-fade-in var(--social-fast) ease both;
 }
 
 .blocked-users__row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
+  gap: 12px;
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: 8px 16px;
   background-color: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
 }
 
 .blocked-users__avatar {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   background-color: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
-  font: 600 15px "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
 }
 
 .blocked-users__identity {
@@ -49,64 +79,147 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 0;
 }
 
 .blocked-users__name {
   margin: 0;
-  font: 600 15px "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   overflow-wrap: anywhere;
 }
 
+/* The second line: the blocker's own note (the endpoint returns no @handle), 13/20 secondary. */
 .blocked-users__reason {
   margin: 0;
-  font: 400 13px "Montserrat", "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   overflow-wrap: anywhere;
 }
 
+/* Unblock in a row: a 40 outline button on the control border, with a 44px hit area (::before,
+   inset by the 1px border: 2px of reach beyond the box plus the border). */
+.blocked-users__row .blocked-users__unblock {
+  position: relative;
+  height: var(--social-control-compact);
+}
+
+.blocked-users__row .blocked-users__unblock::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+}
+
+/* Every button on the page: outline by default, on the control border mix. */
 .blocked-users__unblock,
-.blocked-users__more {
+.blocked-users__more,
+.blocked-users__retry {
+  box-sizing: border-box;
   flex: none;
-  padding: 8px 16px;
-  border-radius: 6px;
-  border: 1px solid var(--sn-brand-navy);
+  padding: 0 16px;
+  border-radius: var(--sn-radius-md);
+  border: 1px solid var(--social-border);
   background-color: var(--sn-background-surface);
   color: var(--sn-text-primary);
-  font: 500 13px "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   cursor: pointer;
+  transition:
+    border-color var(--social-fast) ease,
+    box-shadow var(--social-fast) ease,
+    transform var(--social-fast) ease,
+    background-color var(--social-fast) ease;
+}
+
+/* Page buttons (Load more, Try again, the dialog's buttons) are 48 tall. */
+.blocked-users__more,
+.blocked-users__retry,
+.blocked-users__dialog-actions .blocked-users__unblock {
+  height: var(--social-control-height);
+  padding: 0 24px;
+  font-size: var(--sn-text-body-size);
+  line-height: var(--sn-text-body-line);
+}
+
+.blocked-users__more {
+  align-self: flex-start;
 }
 
 .blocked-users__unblock--primary {
+  border-color: var(--sn-brand-navy);
   background-color: var(--sn-brand-navy);
-  color: var(--sn-background-surface);
+  color: var(--sn-text-on-navy);
 }
 
-.blocked-users__unblock:disabled {
-  opacity: 0.6;
+/* Disabled: navy text on the inactive fill, not-allowed, no opacity. */
+.blocked-users__unblock:disabled,
+.blocked-users__more:disabled,
+.blocked-users__retry:disabled {
+  border-color: var(--sn-icon-inactive);
+  background-color: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
+/* The load error: an alert bar (a mark, not text) beside the existing words, then Try again. */
+.blocked-users__error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  animation: blocked-fade-in var(--social-fast) ease both;
+}
+
+.blocked-users__error .settings-status,
+.blocked-users__dialog .settings-status {
+  box-sizing: border-box;
+  padding: 0 0 0 12px;
+  border-left: 3px solid var(--sn-semantic-alert);
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  color: var(--sn-text-primary);
+}
+
+.blocked-users__dialog .settings-status {
+  font-size: var(--sn-text-body-sm-size);
+  line-height: var(--sn-text-body-sm-line);
+  animation: blocked-fade-in var(--social-fast) ease both;
+}
+
+/* The empty state: the existing words in a 12px panel, with a 48px icon on top. */
 .blocked-users__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   background-color: var(--sn-green-tint-12);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   padding: 24px;
   text-align: center;
 }
 
+.blocked-users__empty-icon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+  font: 400 40px / 1 var(--sn-font-ui);
+  color: var(--sn-brand-navy);
+}
+
 .blocked-users__empty-title {
-  margin: 0 0 8px;
-  font: 600 17px "Montserrat", "Inter", sans-serif;
+  margin: 0;
+  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .blocked-users__empty-body {
   margin: 0;
-  font: 400 14px/1.5 "Montserrat", "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
+/* The Unblock confirmation: fades in over the scrim and rises 4px, on elevation 2. */
 .blocked-users__scrim {
   position: fixed;
   inset: 0;
@@ -116,6 +229,7 @@
   justify-content: center;
   padding: 16px;
   background-color: var(--sn-overlay-scrim);
+  animation: blocked-fade-in var(--social-fast) ease both;
 }
 
 .blocked-users__dialog {
@@ -127,26 +241,189 @@
   flex-direction: column;
   gap: 12px;
   background-color: var(--sn-background-surface);
-  border-radius: 12px;
-  box-shadow:
-    0 2px 6px var(--sn-shadow-ambient),
-    0 8px 24px var(--sn-shadow-elevated),
-    0 24px 56px var(--sn-shadow-key);
+  border-radius: var(--sn-radius-xl);
+  box-shadow: var(--sn-elevation-2);
+  animation: blocked-dialog-in var(--social-enter) ease both;
 }
 
 .blocked-users__dialog-title {
   margin: 0;
-  font: 600 20px "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-title-sm-size) / var(--sn-text-title-sm-line) var(--sn-font-display);
   color: var(--sn-text-primary);
 }
 
 .blocked-users__dialog-body {
   margin: 0;
-  font: 400 14px/1.5 "Montserrat", "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .blocked-users__dialog-actions {
   display: flex;
   gap: 12px;
+}
+
+.blocked-users__dialog-actions .blocked-users__unblock {
+  flex: 1;
+}
+
+/* --- focus, hover, press ----------------------------------------- */
+
+.blocked-users__back:focus-visible,
+.blocked-users__unblock:focus-visible,
+.blocked-users__more:focus-visible,
+.blocked-users__retry:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+.blocked-users__back:focus-visible {
+  border-radius: var(--sn-radius-sm);
+}
+
+.blocked-users__unblock:active:not(:disabled),
+.blocked-users__more:active:not(:disabled),
+.blocked-users__retry:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .blocked-users__back:hover {
+    color: var(--sn-text-primary);
+    text-decoration: underline;
+    text-decoration-color: var(--sn-brand-green);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .blocked-users__unblock:hover:not(:disabled),
+  .blocked-users__more:hover:not(:disabled),
+  .blocked-users__retry:hover:not(:disabled) {
+    border-color: var(--social-border-hover);
+    box-shadow: var(--sn-elevation-1);
+  }
+
+  .blocked-users__unblock--primary:hover:not(:disabled) {
+    border-color: var(--sn-brand-navy);
+    transform: translateY(-1px);
+    box-shadow: var(--sn-elevation-2);
+  }
+}
+
+/* --- narrow screens ----------------------------------------------- */
+
+@media (max-width: 560px) {
+  .blocked-users__row {
+    gap: 12px;
+    padding: 8px 12px;
+  }
+
+  .blocked-users__more,
+  .blocked-users__retry {
+    align-self: stretch;
+  }
+}
+
+/* A 320px phone: the row's name column would shrink to about 85px beside Unblock and break names
+   mid-word, so Unblock drops under the name (aligned with it: avatar 40 + gap 12). */
+@media (max-width: 380px) {
+  .blocked-users__row {
+    flex-wrap: wrap;
+  }
+
+  .blocked-users__identity {
+    flex: 1 1 calc(100% - 52px);
+  }
+
+  .blocked-users__row .blocked-users__unblock {
+    margin: 0 0 4px 52px;
+  }
+}
+
+/* --- forced colours ------------------------------------------------
+   The avatar disc and the empty panel are fills: give them a border so they stay drawn; the alert
+   bar and the primary button's navy fill become system colours. */
+@media (forced-colors: active) {
+  .blocked-users__avatar {
+    border: 1px solid CanvasText;
+  }
+
+  .blocked-users__empty {
+    border: 1px solid CanvasText;
+  }
+
+  .blocked-users__unblock--primary {
+    border-color: ButtonText;
+    background-color: ButtonFace;
+    color: ButtonText;
+  }
+
+  .blocked-users__unblock:disabled,
+  .blocked-users__more:disabled,
+  .blocked-users__retry:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .blocked-users__error .settings-status,
+  .blocked-users__dialog .settings-status {
+    border-left-color: CanvasText;
+  }
+
+  .blocked-users__dialog {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* --- motion -------------------------------------------------------- */
+
+@keyframes blocked-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes blocked-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blocked-users__unblock,
+  .blocked-users__more,
+  .blocked-users__retry {
+    transition: none;
+  }
+
+  .blocked-users__list,
+  .blocked-users__error,
+  .blocked-users__dialog .settings-status,
+  .blocked-users__scrim,
+  .blocked-users__dialog {
+    animation: none;
+  }
+
+  .blocked-users__unblock:active:not(:disabled),
+  .blocked-users__more:active:not(:disabled),
+  .blocked-users__retry:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .blocked-users__unblock--primary:hover:not(:disabled) {
+    transform: none;
+  }
 }

@@ -29,6 +29,8 @@
 // note, not present content.
 import { Link } from "react-router";
 import { getStoredAccessToken } from "../../lib/session";
+import "../../styles/socialControls.css";
+import "./SettingsSecurityPage.css";
 
 export default function SecurityOverviewPage() {
   if (!getStoredAccessToken()) {
@@ -40,7 +42,7 @@ export default function SecurityOverviewPage() {
   }
 
   return (
-    <div className="settings-page">
+    <div className="settings-page security-overview">
       <div>
         <h2 className="settings-page__title">Security &amp; Account Settings</h2>
         <p className="settings-page__lead">
