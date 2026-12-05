@@ -16,6 +16,11 @@ import { FeedController } from './modules/feed/feed.controller';
 import { GrassrootsFixturesController } from './modules/grassroots/grassroots-fixtures.controller';
 import { GrassrootsTeamsController } from './modules/grassroots/grassroots-teams.controller';
 import { GuardianRosterController, MyTeamsController, RosterController } from './modules/grassroots/roster.controller';
+import { PublicTournamentsController } from './modules/tournaments/public-tournaments.controller';
+import {
+  MyTournamentEntriesController,
+  TeamTournamentEntriesController,
+} from './modules/tournaments/tournament-entries.controller';
 import { ContactController } from './modules/contact/contact.controller';
 import { ConversationsController } from './modules/messaging/conversations.controller';
 import { PublicReportsController } from './modules/moderation/public-reports.controller';
@@ -211,6 +216,9 @@ const EXPECTED: Record<string, Flags> = {
   'POST /teams/:id/members/:userId/decline': 'C',
   'PATCH /teams/:id/members/me': 'CE',
   'DELETE /teams/:id/members/:userId': 'C',
+  // TRN-2A tournament entries (the organiser's routes): the creating form CE, the withdrawal C (the same rule).
+  'POST /teams/:teamId/tournament-entries': 'CE',
+  'DELETE /teams/:teamId/tournament-entries/:entryId': 'C',
 };
 
 // Every non-admin, non-auth controller that has write routes. Admin
@@ -237,6 +245,10 @@ const CONTROLLERS = [
   RosterController,
   MyTeamsController,
   GuardianRosterController,
+  TeamTournamentEntriesController,
+  MyTournamentEntriesController,
+  // Public and GET-only; listed so a write route added to it later fails the inventory.
+  PublicTournamentsController,
   ReportsController,
   PublicReportsController,
   ContactController,

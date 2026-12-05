@@ -20,6 +20,7 @@ import { CreateTeamDto } from './dto/create-team.dto';
 import { ListFixturesQueryDto } from './dto/list-fixtures-query.dto';
 import { ListTeamsQueryDto } from './dto/list-teams-query.dto';
 import { LogResultDto } from './dto/log-result.dto';
+import { assertTeamNotInPlay, deleteTeamEntries, withdrawEntriesOnReclaim } from '../tournaments/tournament-team-lifecycle';
 import { UpdateFixtureStatusDto } from './dto/update-fixture-status.dto';
 import {
   SENSITIVE_CONTENT_REVIEW_MESSAGE,
@@ -232,6 +233,9 @@ export class GrassrootsService {
         // CH-H35: a new organiser starts with an empty roster. Players (and any guardian) agreed to be on the
         // PREVIOUS organiser's team, so nothing carries over.
         await tx.grassrootsTeamMember.deleteMany({ where: { teamId: dormant.id } });
+        // TRN-2A: the same goes for a tournament entry the previous organiser made, if the tournament has not
+        // started: it is withdrawn and the new organiser enters again if they want to.
+        await withdrawEntriesOnReclaim(tx, dormant.id);
         team = { ...dormant, createdById: userId };
         reclaimed = true;
       } else {
@@ -323,6 +327,10 @@ export class GrassrootsService {
           'This team has fixtures on record and cannot be deleted; register it to take it over instead',
         );
       }
+      // TRN-2A: a team that is entered in a tournament that is open or running is not deleted. Otherwise its
+      // entries go with it (RESTRICT foreign key). Both rolled back by a failed guard below.
+      await assertTeamNotInPlay(tx, teamId);
+      await deleteTeamEntries(tx, teamId);
       // CH-H35: roster rows go first (RESTRICT foreign key). A failed guard below rolls this back with it.
       await tx.grassrootsTeamMember.deleteMany({ where: { teamId } });
       // Guarded on createdById: null so a reclaim landing between the read

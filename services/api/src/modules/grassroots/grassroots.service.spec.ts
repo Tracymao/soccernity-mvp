@@ -21,6 +21,8 @@ function buildPrismaMock() {
       findMany: jest.fn().mockResolvedValue([]),
     },
     grassrootsTeamMember: { deleteMany: jest.fn() },
+    // TRN-2A: a team's tournament entries (refuse delete while in play, delete with the team, withdraw on reclaim).
+    tournamentEntry: { findFirst: jest.fn().mockResolvedValue(null), deleteMany: jest.fn(), updateMany: jest.fn() },
     fixture: {
       create: jest.fn(),
       findUnique: jest.fn(),
@@ -183,6 +185,35 @@ describe('GrassrootsService', () => {
       expect(result.message).toMatch(/no organiser/);
     });
 
+    it('TRN-2A: taking over a dormant team withdraws the previous organiser’s entries in a tournament that has not started', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.grassrootsTeam.findMany as jest.Mock).mockResolvedValue([DORMANT]);
+      (prisma.grassrootsTeam.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
+
+      await new GrassrootsService(prisma).createTeam('user-1', DTO);
+
+      expect(prisma.tournamentEntry.updateMany).toHaveBeenCalledWith({
+        where: {
+          teamId: 't-9',
+          status: { in: ['submitted', 'approved'] },
+          tournament: { is: { status: { in: ['draft', 'open'] } } },
+        },
+        data: { status: 'withdrawn' },
+      });
+      // never deleted, and a running tournament's entry is outside that filter
+      expect(prisma.tournamentEntry.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('TRN-2A: a brand-new team, and a refused takeover, touch no tournament entry', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.grassrootsTeam.create as jest.Mock).mockResolvedValue({});
+      await new GrassrootsService(prisma).createTeam('user-1', DTO);
+      (prisma.grassrootsTeam.findMany as jest.Mock).mockResolvedValue([DORMANT]);
+      (prisma.grassrootsTeam.updateMany as jest.Mock).mockResolvedValue({ count: 0 });
+      await expect(new GrassrootsService(prisma).createTeam('user-1', DTO)).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.tournamentEntry.updateMany).not.toHaveBeenCalled();
+    });
+
     it('409s if a concurrent claimant wins the dormant team first (guarded updateMany matches 0 rows)', async () => {
       const prisma = buildPrismaMock();
       (prisma.grassrootsTeam.findMany as jest.Mock).mockResolvedValue([DORMANT]);
@@ -210,6 +241,38 @@ describe('GrassrootsService', () => {
       await new GrassrootsService(prisma).deleteDormantTeam('t-1');
 
       expect(prisma.grassrootsTeam.deleteMany).toHaveBeenCalledWith({ where: { id: 't-1', createdById: null } });
+    });
+
+    it('TRN-2A: deletes the team’s tournament entries with it, before the team row (RESTRICT foreign key)', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.grassrootsTeam.findUnique as jest.Mock).mockResolvedValue(row());
+      (prisma.grassrootsTeam.deleteMany as jest.Mock).mockResolvedValue({ count: 1 });
+
+      await new GrassrootsService(prisma).deleteDormantTeam('t-1');
+
+      expect(prisma.tournamentEntry.deleteMany).toHaveBeenCalledWith({ where: { teamId: 't-1' } });
+      const entries = (prisma.tournamentEntry.deleteMany as jest.Mock).mock.invocationCallOrder[0];
+      const team = (prisma.grassrootsTeam.deleteMany as jest.Mock).mock.invocationCallOrder[0];
+      expect(entries).toBeLessThan(team);
+    });
+
+    it('TRN-2A: refuses with a plain 409 while the team has a live entry in an open or running tournament, and deletes nothing', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.grassrootsTeam.findUnique as jest.Mock).mockResolvedValue(row());
+      (prisma.tournamentEntry.findFirst as jest.Mock).mockResolvedValue({ id: 'e-1' });
+
+      await expect(new GrassrootsService(prisma).deleteDormantTeam('t-1')).rejects.toMatchObject({
+        status: 409,
+        message: expect.stringContaining('open or running'),
+      });
+      expect((prisma.tournamentEntry.findFirst as jest.Mock).mock.calls[0][0].where).toEqual({
+        teamId: 't-1',
+        status: { in: ['submitted', 'approved'] },
+        tournament: { is: { status: { in: ['open', 'running'] } } },
+      });
+      expect(prisma.tournamentEntry.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.grassrootsTeamMember.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.grassrootsTeam.deleteMany).not.toHaveBeenCalled();
     });
 
     it('404s for a non-existent team', async () => {

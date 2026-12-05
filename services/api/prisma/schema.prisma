@@ -381,6 +381,8 @@ model User {
   conversationHides  ConversationHide[]
   createdTeams       GrassrootsTeam[]
   grassrootsMemberships GrassrootsTeamMember[]
+  // TRN-2A: tournament entries this account submitted as a team organiser (TournamentEntry.submittedBy).
+  tournamentEntriesSubmitted TournamentEntry[]
   resultsEntered     Result[]
   leaderboardEntry   LeaderboardEntry[]
 
@@ -887,6 +889,8 @@ model GrassrootsTeam {
   fixturesHome Fixture[] @relation("teamA")
   fixturesAway Fixture[] @relation("teamB")
   members      GrassrootsTeamMember[]
+  // TRN-2A: the tournaments this team has entered (RESTRICT: removed explicitly with the team).
+  tournamentEntries TournamentEntry[]
 }
 
 // CH-H35 grassroots rosters (founder decision 2026-12-02) -- a genuine addition beyond Section 3. Members are
@@ -2187,6 +2191,9 @@ model AdminUser {
   // for Report.escalatedByAdmin (see Report's own comment on the
   // escalation trail fields). No application code sets this yet.
   escalatedReports      Report[]  @relation("reportEscalatedBy")
+  // TRN-2A: tournaments this admin created and entries this admin decided (both RESTRICT).
+  createdTournaments        Tournament[]
+  decidedTournamentEntries  TournamentEntry[]
 
   // childSafetyVetted / vettedAt / vettedByAdminId -- a genuine schema
   // addition beyond this model's own existing field list, flagged per
@@ -3472,4 +3479,104 @@ model CompetitionVoteEvent {
   occurredAt    DateTime
 
   @@index([competitionId, voterId, occurredAt])
+}
+
+// TRN-2A grassroots tournaments (founder decisions 2026-12-05) -- a genuine addition beyond Section 3 (Decision Log).
+// The container only: a tournament, its qualifying areas, its stages, and a team entering for one area. No player,
+// no child, no fixture and no result lives here (those are later phases).
+// EVERYTHING PLACE-SPECIFIC IS DATA an admin sets when creating the tournament: the country and region, the label
+// for a qualifying area, the areas themselves, the age limit and the stages. Nothing in code names a place, a count
+// or a format. All string columns, no Postgres enum (repo convention); the allow-lists are in
+// modules/tournaments/tournament.constants.ts.
+//   status          draft | open | running | finished | cancelled. Phase 2A moves it draft -> open -> cancelled only;
+//                   running and finished are owned by phases 4 and 5.
+//   country         an ISO 3166-1 alpha-2 code from users/profile-country.constants.ts (no second list).
+//   timezone        an IANA name. Match times in later phases are shown in it.
+//   maxAgeYears     a player must be this age or younger on startDate (phase 3 uses it). No database default.
+//   startDate       a calendar day (no time), null until it is known. Open needs it.
+//   registrationClosedAt  set / cleared by an admin; status stays 'open'.
+model Tournament {
+  id                   String            @id @default(uuid())
+  name                 String
+  country              String
+  regionName           String?
+  timezone             String
+  areaLabel            String            @default("Area")
+  maxAgeYears          Int
+  status               String            @default("draft")
+  startDate            DateTime?         @db.Date
+  registrationClosedAt DateTime?
+  createdByAdminId     String
+  createdByAdmin       AdminUser         @relation(fields: [createdByAdminId], references: [id], onDelete: Restrict)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  cancelledAt          DateTime?
+  areas                TournamentArea[]
+  stages               TournamentStage[]
+  entries              TournamentEntry[]
+
+  @@index([status, createdAt])
+  @@index([createdAt, id])
+}
+
+// A qualifying unit (a local government in one place, a county in another). The name is unique per tournament,
+// compared case-insensitively in the service. As many as the admin adds (at least one to open, at most 200).
+model TournamentArea {
+  id           String            @id @default(uuid())
+  tournamentId String
+  tournament   Tournament        @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  name         String
+  position     Int
+  createdAt    DateTime          @default(now())
+  entries      TournamentEntry[]
+
+  @@unique([tournamentId, name])
+  @@index([tournamentId, position])
+}
+
+// An admin-defined stage. scope per_area | overall; format knockout | groups_knockout | round_robin; status
+// pending | running | finished. How many teams go through, the number of groups and the rest are NOT here: phase 4
+// adds them as per-stage settings.
+model TournamentStage {
+  id           String     @id @default(uuid())
+  tournamentId String
+  tournament   Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  name         String
+  scope        String
+  format       String
+  status       String     @default("pending")
+  position     Int
+
+  @@index([tournamentId, position])
+}
+
+// A team entering a tournament for one qualifying area. A team enters a tournament once (the unique key); a
+// withdrawn entry can be submitted again, a rejected one cannot.
+//   status         submitted | approved | rejected | withdrawn
+//   submittedById  nullable, RESTRICT, exactly like GrassrootsTeam.createdById: the anonymiser sets it to null (the
+//                  entry belongs to the team and stays), so an anonymised organiser never blocks the purge.
+//   decisionNote   written by an admin, read by the organiser; never about a person.
+// Every relation is RESTRICT: entries are removed explicitly (team deletion), and an area with an entry cannot be
+// deleted.
+model TournamentEntry {
+  id               String          @id @default(uuid())
+  tournamentId     String
+  tournament       Tournament      @relation(fields: [tournamentId], references: [id], onDelete: Restrict)
+  teamId           String
+  team             GrassrootsTeam  @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  areaId           String
+  area             TournamentArea  @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  status           String
+  submittedById    String?
+  submittedBy      User?           @relation(fields: [submittedById], references: [id], onDelete: Restrict)
+  decidedByAdminId String?
+  decidedByAdmin   AdminUser?      @relation(fields: [decidedByAdminId], references: [id], onDelete: Restrict)
+  decidedAt        DateTime?
+  decisionNote     String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@unique([tournamentId, teamId])
+  @@index([tournamentId, areaId, status])
+  @@index([teamId])
 }
