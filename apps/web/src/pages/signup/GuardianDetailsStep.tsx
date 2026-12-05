@@ -24,6 +24,8 @@ import DecorativeRings from "./DecorativeRings";
 import { lightAuthThemeVars } from "./authThemeVars";
 import { formatLongDate } from "./age";
 import { GUARDIAN_RELATIONSHIP_OPTIONS } from "./types";
+import RelationshipOtherField from "./RelationshipOtherField";
+import { OTHER_RELATIONSHIP, normaliseRelationshipOther, relationshipOtherError } from "./guardianRelationshipOther";
 import type { AgeGateValues, GuardianDetailsValues } from "./types";
 import "./SignupSplitScreen.css";
 
@@ -45,7 +47,20 @@ export default function GuardianDetailsStep({ dob, age, initialValues, onBack, o
   const [name, setName] = useState(initialValues.name);
   const [email, setEmail] = useState(initialValues.email);
   const [relationship, setRelationship] = useState(initialValues.relationship);
+  // CH-H41: only meaningful while relationship === "Other"; cleared otherwise.
+  const [relationshipOther, setRelationshipOther] = useState(
+    initialValues.relationship === OTHER_RELATIONSHIP ? (initialValues.relationshipOther ?? "") : "",
+  );
+  const [otherInvalid, setOtherInvalid] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function handleRelationshipChange(next: GuardianDetailsValues["relationship"]) {
+    setRelationship(next);
+    if (next !== OTHER_RELATIONSHIP) {
+      setRelationshipOther("");
+      setOtherInvalid(false);
+    }
+  }
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -63,8 +78,23 @@ export default function GuardianDetailsStep({ dob, age, initialValues, onBack, o
       return;
     }
 
+    if (relationship === OTHER_RELATIONSHIP) {
+      const otherError = relationshipOtherError(relationshipOther);
+      if (otherError) {
+        setOtherInvalid(true);
+        setError(otherError);
+        return;
+      }
+    }
+
     setError(null);
-    onContinue({ name: name.trim(), email, relationship });
+    setOtherInvalid(false);
+    onContinue({
+      name: name.trim(),
+      email,
+      relationship,
+      relationshipOther: relationship === OTHER_RELATIONSHIP ? normaliseRelationshipOther(relationshipOther) : "",
+    });
   }
 
   return (
@@ -132,7 +162,7 @@ export default function GuardianDetailsStep({ dob, age, initialValues, onBack, o
               id="guardian-relationship"
               className="signup-form__select"
               value={relationship}
-              onChange={(event) => setRelationship(event.target.value as GuardianDetailsValues["relationship"])}
+              onChange={(event) => handleRelationshipChange(event.target.value as GuardianDetailsValues["relationship"])}
             >
               <option value="" disabled>
                 Select relationship
@@ -145,6 +175,21 @@ export default function GuardianDetailsStep({ dob, age, initialValues, onBack, o
             </select>
           </div>
         </div>
+
+        {relationship === OTHER_RELATIONSHIP && (
+          <RelationshipOtherField
+            id="guardian-relationship-other"
+            value={relationshipOther}
+            onChange={setRelationshipOther}
+            invalid={otherInvalid}
+            classes={{
+              group: "signup-form__group",
+              label: "signup-form__label",
+              input: "signup-form__input",
+              hint: "signup-form__hint",
+            }}
+          />
+        )}
 
         {error && (
           <p className="signup-form-error" role="alert">

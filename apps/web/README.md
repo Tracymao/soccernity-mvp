@@ -8,7 +8,7 @@ The Soccernity web app (React). Environment variables and the monorepo layout ar
 native controls on purpose). There are no native controls: tap or click anywhere to play and pause, a thin progress bar
 along the bottom (arrow keys seek 5 seconds), and a mute button that is always visible at the bottom right.
 
-Two modes (CH-H44, Decision Log #712; the behaviour follows Instagram's player, not its look):
+Two modes (CH-H44, Decision Log #715; the behaviour follows Instagram's player, not its look):
 
 - `feed` for a video in a scrolling list (the community feed card and the Home Talents clips). It starts muted when at
   least 60% of it is on screen, pauses below 30% or when the tab is hidden, and loops. It never autoplays under

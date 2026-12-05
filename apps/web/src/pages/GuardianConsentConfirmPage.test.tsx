@@ -112,6 +112,26 @@ describe("GuardianConsentConfirmPage", () => {
 
   // W9 (B-078, B-176): the request-time layout of Figma 5108:6629.
   describe("request-time layout (B-078 / B-176)", () => {
+    // CH-H41: the API sends a minor-typed relationship as display text ("Aunt"); it is printed as plain text.
+    it("shows a minor-typed relationship under 'You were named as', never with the stored prefix", async () => {
+      vi.mocked(getGuardianRequestSummary).mockResolvedValue({ ...SUMMARY, guardianRelationship: "Aunt" });
+      renderConfirmPage();
+      const summary = await screen.findByTestId("request-summary");
+      expect(summary.textContent).toContain("You were named asAunt");
+      expect(summary.textContent).not.toContain("Other:");
+    });
+
+    it("escapes the relationship text rather than rendering it as markup", async () => {
+      vi.mocked(getGuardianRequestSummary).mockResolvedValue({
+        ...SUMMARY,
+        guardianRelationship: "<img src=x onerror=alert(1)>",
+      });
+      renderConfirmPage();
+      const summary = await screen.findByTestId("request-summary");
+      expect(summary.querySelector("img")).toBeNull();
+      expect(summary.textContent).toContain("<img src=x onerror=alert(1)>");
+    });
+
     it("is one bordered card with personalised heading and intro when the request summary loaded", async () => {
       vi.mocked(getGuardianRequestSummary).mockResolvedValue(SUMMARY);
       renderConfirmPage();

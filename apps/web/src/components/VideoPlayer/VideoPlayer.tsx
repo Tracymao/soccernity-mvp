@@ -6,7 +6,7 @@
 // which looks for a playing <video> inside the observed element) and every "video loaded" callback work as before.
 // Only one player plays at a time: starting one pauses the others.
 //
-// Two modes (CH-H44, Decision Log #689, modelled on how Instagram's player behaves; the behaviours, not its look):
+// Two modes (CH-H44, Decision Log #715, modelled on how Instagram's player behaves; the behaviours, not its look):
 //  - `feed`: a video in a scrolling list. It starts muted (or with the session's sound) once 60% of it is on
 //    screen, pauses when under 30% is, or the tab is hidden, and loops. It never autoplays under
 //    prefers-reduced-motion or the browser's data-saver setting (the first tap plays), and a video the person

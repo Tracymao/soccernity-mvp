@@ -404,6 +404,35 @@ describe("CorrectDobPage", () => {
       expect(await screen.findByText("A guardian request was created")).not.toBeNull();
     });
 
+    // CH-H41: the guardian DTO is shared with signup, so "Other" needs the typed relationship here too.
+    it("asks for the typed relationship when Other is chosen, and sends it", async () => {
+      await openForm(adult());
+      vi.mocked(correctDateOfBirth).mockResolvedValueOnce(
+        result({ ageTierBefore: "adult", ageTierAfter: "under_16", guardianRequest: "created" }),
+      );
+      fill("2010-05-05", "Typed the wrong year at the Age Gate");
+      const block = await screen.findByTestId("guardian-fields");
+      expect(within(block).queryByLabelText("Their relationship to the user")).toBeNull();
+      fireEvent.change(within(block).getByLabelText(/full name/i), { target: { value: "Sarah Bello" } });
+      fireEvent.change(within(block).getByLabelText(/guardian.s email/i), { target: { value: "sarah@example.com" } });
+      fireEvent.change(within(block).getByLabelText("Relationship"), { target: { value: "Other" } });
+
+      fireEvent.click(screen.getByRole("button", { name: "Review correction" }));
+      expect(await screen.findByText(/2 to 40 letters/i)).not.toBeNull();
+      expect(correctDateOfBirth).not.toHaveBeenCalled();
+
+      fireEvent.change(within(block).getByLabelText("Their relationship to the user"), { target: { value: " aunt " } });
+      fireEvent.click(screen.getByRole("button", { name: "Review correction" }));
+      fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Confirm correction" }));
+      await waitFor(() =>
+        expect(correctDateOfBirth).toHaveBeenLastCalledWith("user-1", {
+          dateOfBirth: "2010-05-05",
+          reason: "Typed the wrong year at the Age Gate",
+          guardian: { name: "Sarah Bello", email: "sarah@example.com", relationship: "Other", relationshipOther: "aunt" },
+        }),
+      );
+    });
+
     it("still reveals the block if the server asks for it after confirm (fallback)", async () => {
       // The page thinks a guardian is on file (no block up front); the server disagrees.
       await openForm(onFile());

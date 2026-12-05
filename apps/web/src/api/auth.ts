@@ -125,6 +125,8 @@ export interface RegisterRequest {
     name: string;
     email: string;
     relationship: GuardianRelationship;
+    /** CH-H41: required when relationship is "Other", omitted otherwise. */
+    relationshipOther?: string;
   };
 }
 
@@ -144,7 +146,9 @@ export interface RegisterResponse {
     id: string;
     name: string;
     email: string;
-    relationship: GuardianRelationship;
+    // CH-H41: display text ("Parent", "Aunt"), not one of the four options when
+    // the minor typed their own.
+    relationship: string;
     consentStatus: string;
   } | null;
 }
@@ -450,6 +454,8 @@ export interface ChangeGuardianEmailRequest {
   name: string;
   email: string;
   relationship: GuardianRelationship;
+  /** CH-H41: required when relationship is "Other", omitted otherwise. */
+  relationshipOther?: string;
 }
 
 export async function changeGuardianEmail(
