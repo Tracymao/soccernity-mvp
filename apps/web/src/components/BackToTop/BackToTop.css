@@ -1,0 +1,67 @@
+/* CH-H43: the shell's back-to-top arrow. Tokens only; no inline styles.
+ *
+ * Stacking: above page content (sticky bits use 1), below the account menu (40), the nav drawer
+ * (50) and every dialog (100 and up), so an open modal or drawer always covers it.
+ *
+ * Placement: bottom-right. --sn-shell-bottom-offset is the hook for anything fixed along the bottom
+ * edge (a future mobile bottom nav, a sticky primary button): set it on .sn-app-shell to that
+ * element's height and the arrow sits above it. Nothing sets it today, so it is 0. */
+.sn-back-to-top {
+  --back-to-top-fade: 150ms;
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + var(--sn-shell-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sn-radius-full);
+  background-color: var(--sn-brand-navy);
+  color: var(--sn-text-on-navy);
+  box-shadow: var(--sn-elevation-2);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--back-to-top-fade) var(--sn-ease-standard),
+    visibility 0s linear var(--back-to-top-fade),
+    background-color var(--back-to-top-fade) var(--sn-ease-standard);
+}
+
+.sn-back-to-top--visible {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity var(--back-to-top-fade) var(--sn-ease-standard),
+    visibility 0s linear 0s,
+    background-color var(--back-to-top-fade) var(--sn-ease-standard);
+}
+
+.sn-back-to-top:hover {
+  background-color: var(--sn-brand-green);
+  color: var(--sn-text-on-green);
+}
+
+.sn-back-to-top:focus-visible {
+  outline: 2px solid var(--sn-brand-green);
+  outline-offset: 2px;
+}
+
+@media (min-width: 821px) {
+  .sn-back-to-top {
+    right: 24px;
+    bottom: calc(24px + var(--sn-shell-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* No fade for people who ask for less motion (the smooth scroll is switched off in BackToTop.tsx). */
+@media (prefers-reduced-motion: reduce) {
+  .sn-back-to-top,
+  .sn-back-to-top--visible {
+    transition: none;
+  }
+}
