@@ -83,6 +83,17 @@ export function renderEmailButton(label: string, href: string): string {
   );
 }
 
+// The URL as displayed text, with a break opportunity (<wbr>) after each / ? & = - and _, so a long link wraps at
+// a sensible point. Each piece is escaped on its own, so the pieces joined back together (tags removed) read as the
+// plain URL. The span also lets a very long token with none of those characters break anywhere instead of running
+// past the box. This is display only: the URL is not an href in this box.
+function breakableUrl(url: string): string {
+  return url
+    .split(/(?<=[/?&=\-_])/)
+    .map((piece) => escapeHtml(piece))
+    .join('<wbr>');
+}
+
 // The "link does not work" box under a button (or in place of one). The lead-in is the template's own sentence,
 // passed as it is written, and is not normalised across templates. Both arguments are escaped.
 export function renderEmailFallback(leadIn: string, url: string): string {
@@ -93,8 +104,8 @@ export function renderEmailFallback(leadIn: string, url: string): string {
     `<tr><td align="center" bgcolor="${TINT}" style="background-color:${TINT};border-radius:8px;padding:14px 18px;` +
     `${FONT}font-size:13px;line-height:20px;color:${BODY};text-align:center;overflow-wrap:break-word;">` +
     `${escapeHtml(leadIn)}<br>` +
-    // break-all on the URL only: on the whole box it also splits the lead-in sentence in the middle of a word.
-    `<span style="color:${NAVY};font-weight:600;word-break:break-all;">${escapeHtml(url)}</span>` +
+    // The wrapping rule is on the URL only: on the whole box it would also split the lead-in sentence mid-word.
+    `<span style="color:${NAVY};font-weight:600;overflow-wrap:anywhere;word-break:break-word;">${breakableUrl(url)}</span>` +
     `</td></tr></table>` +
     `</td></tr></table>`
   );
@@ -129,7 +140,7 @@ function styleBody(bodyHtml: string): string {
 function renderHeader(logoUrl: string | null | undefined): string {
   const mark = logoUrl
     ? `<td style="padding:0 8px 0 0;vertical-align:middle;">` +
-      `<img src="${escapeHtml(logoUrl)}" alt="Soccernity" width="28" height="29" ` +
+      `<img src="${escapeHtml(logoUrl)}" alt="" width="28" height="29" ` +
       `style="display:block;width:28px;height:29px;border:0;outline:none;"></td>`
     : '';
   return (

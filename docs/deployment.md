@@ -15,6 +15,8 @@ obtaining real connection strings, and setting real secret values. Nothing in
 this document has been performed for you — every step below is still
 outstanding.
 
+**STATUS 2026-12-04 (founder statements, not verified by the Security session):** this sentence is out of date. The founder states that the R2 buckets were created (2026-11-18), Render is configured and both environments are deployed (2026-11-23), and staging is at `staging.soccernity.com`, `admin.staging.soccernity.com` and `api.staging.soccernity.com` (2026-12-04); the full list of statements, dated 2026-11-18 to 2026-12-04, is in `docs/launch-gate-runbook.md` under the opening paragraph. The older text is kept as history.
+
 You do **not** need any DevOps background to follow this. Take it one
 numbered step at a time, in order.
 
@@ -141,6 +143,7 @@ No two may be the same.
 
 1. Sign in at https://render.com: the Render account already exists but is NOT configured, on purpose (corrected 2026-11-14 from the founder's own record); nothing is connected until the launch gate. At the gate, connect your
    GitHub account so Render can access this repository.
+   **STATUS 2026-12-04 (founder statement, 2026-11-23):** Render is configured and both environments are deployed, so 'NOT configured, on purpose' and 'nothing is connected until the launch gate' are out of date. Not verified by the Security session.
 2. From Render's dashboard, choose **New > Blueprint**.
 3. Point it at this repository. Render will detect `render.yaml` at the
    repo root and show you the six services it defines: the two API services,
@@ -223,7 +226,7 @@ No two may be the same.
      object that lives in the private bucket through the public address and
      check you are refused (not served), and that a `post-media/` and a
      `profile-media/` object are served. This has not been verified against a
-     real bucket. Moving a file between the two buckets uses R2's CopyObject
+     real bucket. [STATUS 2026-12-04: the founder states the R2 buckets were created (2026-11-18), and parts 1 to 3 of the proof passed on staging on 2026-11-21 (runbook step 6.8); not verified by the Security session.] Moving a file between the two buckets uses R2's CopyObject
      with the source in the other bucket; Cloudflare's documentation lists
      CopyObject but does not say whether it works across buckets, so the API
      falls back to copying through itself if R2 refuses (also unverified);
@@ -239,7 +242,7 @@ No two may be the same.
      whose keys go in `REKOGNITION_ACCESS_KEY_ID` and
      `REKOGNITION_SECRET_ACCESS_KEY` (region `eu-west-1`); until then no
      automatic check runs and every upload waits for a moderator (nothing is
-     ever approved automatically); (5) optionally a bucket lifecycle rule, on the
+     ever approved automatically) [STATUS 2026-12-04, founder statement: the AWS account exists with the AI-services opt-out set, a Rekognition key and a budget alert (2026-11-19), and the key is configured (2026-11-23); not verified]; (5) optionally a bucket lifecycle rule, on the
      private bucket, that expires the `quarantine/` prefix after 1 day, as a backstop to the API's
      own hourly cleanup. The size, length and moderation limits
      (`POST_MEDIA_*`, `MEDIA_CHECK_*`) already carry their defaults in
@@ -535,7 +538,7 @@ Staging and production never share an origin.
    SERVED from that environment's media host; (c) in the Cloudflare dashboard check that the private bucket has public access off
    (the screen: UNKNOWN, Cloudflare documentation). Stop and do not turn uploads on if any part fails. R2's copy of a
    file from the private bucket to the public one on approval is UNPROVEN (the API falls back to copying through itself
-   and logs a warning); the first real approval on staging is the test. The host in `S3_PUBLIC_BASE_URL` is the same one
+   and logs a warning); the first real approval on staging is the test. [STATUS 2026-12-04, founder statement: a real photo and a real video have been approved on staging; the statement does not say whether R2's own cross-bucket copy or the through-the-API fallback ran, so this stays UNPROVEN until the Security session's live check records it.] The host in `S3_PUBLIC_BASE_URL` is the same one
    in the headers (above).
 5. **Set the production API's** `WEB_APP_BASE_URL` / `ADMIN_APP_BASE_URL` only if a final domain differs from the layout above.
 6. **Check the deployed headers and the service worker** once a site is live: open the site, then
@@ -559,7 +562,7 @@ Staging and production never share an origin.
 
 ### What is NOT verified
 
-The Render account exists but is NOT configured, on purpose (corrected 2026-11-14 from the founder's own record), and the Blueprint was **not imported**. The field names (`type: web` with `runtime: static`,
+The Render account exists but is NOT configured, on purpose (corrected 2026-11-14 from the founder's own record), and the Blueprint was **not imported**. **STATUS 2026-12-04 (founder statement, 2026-11-23):** Render is configured and both environments are deployed, so this sentence is out of date; the statement does not say whether the Blueprint was imported, and the 'not verified' list below has not been re-checked by the Security session. The field names (`type: web` with `runtime: static`,
 `buildCommand`, `staticPublishPath`, `routes`, `headers`) were checked against Render's documentation on 2026-11-14
 (`https://render.com/docs/blueprint-spec`, `/docs/redirects-rewrites`, `/docs/static-site-headers`), **not against a live
 Render deployment**. In particular **not verified**: that Render accepts the file as written; that several header rules for one
@@ -641,3 +644,4 @@ Everything about going live is in `docs/launch-gate-runbook.md`, not here:
   checked as closely as possible without a real Render account — but nobody has
   deployed this yet. The first real deploy, following this document, is the
   actual verification.
+  **STATUS 2026-12-04 (founder statement, 2026-11-23):** both environments are deployed, so 'nobody has deployed this yet' is out of date; staging is at the three hosts named in the opening STATUS note. Not verified by the Security session.

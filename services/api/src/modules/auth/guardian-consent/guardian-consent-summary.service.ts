@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { DobEncryptionService } from '../../../crypto/dob-encryption.service';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { parseStoredGuardianRelationship } from '../registration/constants/guardian-relationship.util';
 import { isReinstatable, isStillUnder18 } from './reinstatement.util';
 
 // B-021 (Decision Log #372): what the guardian is shown, on the consent page,
@@ -143,7 +144,8 @@ export class GuardianConsentSummaryService {
       minorName: guardian.minorUser.displayName,
       dateOfBirth,
       guardianName: guardian.name,
-      guardianRelationship: guardian.relationship,
+      // CH-H41: `Other: aunt` is shown as "Aunt", never with the stored prefix.
+      guardianRelationship: parseStoredGuardianRelationship(guardian.relationship),
       requestedAt: guardian.minorUser.createdAt.toISOString(),
       expiresAt: guardian.consentTokenExpiresAt.toISOString(),
       incorrectDetailsReported: Boolean(guardian.incorrectDetailsReportedAt),

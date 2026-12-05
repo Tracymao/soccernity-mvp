@@ -63,10 +63,18 @@ import {
   type CommunityGroup,
 } from "../api/community-groups";
 import { getStoredAccessToken } from "../lib/session";
+import "../styles/socialControls.css";
 import "./community-groups/CommunityGroupsPage.css";
 import LoadingState from "../components/loading/LoadingState";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
+
+// The first 8 cards fade and rise on the first load of the page only (#709):
+// not on Load more, a filter or search change, or a return visit. "idle" until
+// the first load lands, "play" for that render, "done" for the rest of the page's
+// life; introPlayed carries "done" to a return visit within the same session.
+type Intro = "idle" | "play" | "done";
+let introPlayed = false;
 
 function initialFor(name: string): string {
   return name.trim()[0]?.toUpperCase() ?? "?";
@@ -84,6 +92,11 @@ export default function CommunityGroupsPage() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+  const [intro, setIntro] = useState<Intro>(introPlayed ? "done" : "idle");
+
+  useEffect(() => {
+    if (intro === "play") introPlayed = true;
+  }, [intro]);
 
   // What's typed into each dimension field, vs. what was ACTUALLY last
   // queried (activeCity/activePosition/activeCareer) -- the same
@@ -120,6 +133,7 @@ export default function CommunityGroupsPage() {
         setActiveCity(trimmedCity);
         setActivePosition(trimmedPosition);
         setActiveCareer(trimmedCareer);
+        setIntro((prev) => (prev === "idle" ? "play" : "done"));
         setLoadState("loaded");
       } catch {
         setLoadState("error");
@@ -154,6 +168,7 @@ export default function CommunityGroupsPage() {
   async function loadMore() {
     if (!token || !cursor || loadingMore) return;
     setLoadingMore(true);
+    setIntro("done");
     setLoadMoreError(null);
     try {
       const page = await listCommunityGroups(token, {
@@ -224,7 +239,10 @@ export default function CommunityGroupsPage() {
             placeholder="Search groups by name"
             aria-label="Search groups by name"
             value={nameFilter}
-            onChange={(e) => setNameFilter(e.target.value)}
+            onChange={(e) => {
+              setIntro("done");
+              setNameFilter(e.target.value);
+            }}
           />
         </div>
 
@@ -329,19 +347,19 @@ export default function CommunityGroupsPage() {
       )}
 
       {loadState === "loaded" && groups.length === 0 && activeDimensionCount === 0 && (
-        <p className="groups-status" role="status">
+        <p className="groups-status groups-status--panel" role="status">
           No groups yet.
         </p>
       )}
 
       {loadState === "loaded" && groups.length > 0 && visibleGroups.length === 0 && (
-        <p className="groups-status" role="status">
+        <p className="groups-status groups-status--panel" role="status">
           No groups match that name.
         </p>
       )}
 
       {loadState === "loaded" && visibleGroups.length > 0 && (
-        <div className="groups-grid">
+        <div className={intro === "play" ? "groups-grid groups-grid--intro" : "groups-grid"}>
           {visibleGroups.map((group) => (
             <Link key={group.id} to={`/groups/${group.id}`} className="groups-card">
               <div className="groups-card__row">

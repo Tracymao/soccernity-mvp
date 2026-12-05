@@ -9,6 +9,7 @@
 // Picking does not insert anything itself: it calls onPick(emoji, keepOpen). `keepOpen` is true when
 // Shift was held, so several can be added in a row; the dialog closes the picker otherwise.
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
+import "../../styles/socialControls.css";
 import "./EmojiPicker.css";
 
 interface EmojiOption {

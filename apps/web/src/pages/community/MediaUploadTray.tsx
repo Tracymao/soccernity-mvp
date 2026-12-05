@@ -11,6 +11,7 @@
 import type { UploadItem } from "./useMediaUploads";
 import { POST_MEDIA_CODES } from "../../api/postMedia";
 import QuietProgress from "./QuietProgress";
+import "../../styles/socialControls.css";
 import "./MediaUpload.css";
 
 interface Props {

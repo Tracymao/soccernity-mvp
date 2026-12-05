@@ -38,6 +38,7 @@ import MediaElement from "./MediaElement";
 import SensitiveMedia from "./SensitiveMedia";
 import ReportAction from "./ReportAction";
 import QuietProgress from "./QuietProgress";
+import "../../styles/socialControls.css";
 import "./MediaUpload.css";
 
 const POLL_MS = 5000;
@@ -62,7 +63,8 @@ function Media({
     // Keyed by address so a refreshed signed link starts a fresh load state.
     return <SensitiveMedia key={src} kind={kind} src={src} playVideo={playVideo} onLoadError={onLoadError} />;
   }
-  return <MediaElement kind={kind} src={src} playVideo={playVideo} onLoadError={onLoadError} />;
+  // Only a plain feed card (not a post opened on its own page) autoplays in view; sensitive media never does.
+  return <MediaElement kind={kind} src={src} playVideo={playVideo} inFeed={!playVideo} onLoadError={onLoadError} />;
 }
 
 type ReportStage = "closed" | "confirm" | "done" | "limit" | "urgent";

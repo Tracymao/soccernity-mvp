@@ -24,6 +24,7 @@ import ReportContextStep, {
   type ReportContextRow,
 } from "../../components/report/ReportContextStep";
 import { canSubmitReport, detailsToSend } from "../../lib/reportReasons";
+import "../../styles/socialControls.css";
 import "./ReportAction.css";
 
 export interface ReportTarget {

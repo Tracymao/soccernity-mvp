@@ -12,6 +12,14 @@
      button in the corner never overlap. The clip is centred on the navy ground. */
   min-width: min(100%, 180px);
   min-height: 140px;
+  /* The height of the progress bar drag area. The bar is always drawn thin; on touch screens the area is
+     44px tall so a thumb can drag it. The surface and the mute button keep clear of it. */
+  --vp-bar-area: 24px;
+}
+@media (pointer: coarse) {
+  .vp {
+    --vp-bar-area: 44px;
+  }
 }
 .vp__video {
   margin: 0 auto;
@@ -30,7 +38,7 @@
 
 .vp__surface {
   position: absolute;
-  inset: 0 0 24px 0;
+  inset: 0 0 var(--vp-bar-area) 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -53,14 +61,44 @@
   opacity: 0;
   transition: opacity 0.15s ease;
 }
-.vp[data-paused="true"] .vp__play {
+/* The resting glyph: before the first play (play) and at the end (replay). While paused mid-video the tap
+   feedback below is the only glyph, so a paused frame stays clean as on short-video feeds. */
+.vp[data-state="idle"] .vp__play,
+.vp[data-state="ended"] .vp__play {
   opacity: 1;
+}
+
+/* Tap feedback: the glyph of the new state appears, holds, and fades out over the last 150ms. */
+.vp__flash {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 50%;
+  background: rgba(40, 46, 101, 0.65);
+  pointer-events: none;
+  animation: vp-flash 0.6s linear forwards;
+}
+@keyframes vp-flash {
+  0%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 .vp__mute {
   position: absolute;
   right: 6px;
-  bottom: 28px;
+  /* Always visible, including while paused, and clear of the progress bar drag area. */
+  bottom: calc(var(--vp-bar-area) + 4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -80,7 +118,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 24px;
+  height: var(--vp-bar-area);
   display: flex;
   align-items: flex-end;
   cursor: pointer;
@@ -92,6 +130,7 @@
   background: rgba(255, 255, 255, 0.35);
   transition: height 0.12s ease;
 }
+/* The bar is always on screen; hover and focus only thicken it. */
 .vp__bar:hover .vp__track,
 .vp__bar:focus-visible .vp__track {
   height: 5px;
@@ -112,5 +151,9 @@
   .vp__play,
   .vp__track {
     transition: none;
+  }
+  /* No fade: the glyph is shown for the same time and then removed. */
+  .vp__flash {
+    animation: none;
   }
 }

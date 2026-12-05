@@ -39,6 +39,7 @@ import { getStoredAccessToken } from "../lib/session";
 import { isAwaitingConsent } from "./community-groups/errors";
 import { WriteRefusalNotice, specificWriteRefusal, type WriteRefusal } from "./community/writeRefusal";
 
+import "../styles/socialControls.css";
 import "./community-groups/CommunityGroupsPage.css";
 import "../styles/consentStatusLink.css";
 

@@ -5,7 +5,7 @@
 // approach as GuardianConsentPage.test.tsx.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import ProfilePage from "./ProfilePage";
 import { UsersApiError } from "../api/users";
 import type { UserProfile } from "../api/users";
@@ -102,10 +102,24 @@ beforeEach(() => {
   vi.mocked(getFollowing).mockReset();
 });
 
-function renderProfilePage(entry = "/profile") {
+function LocationProbe() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return (
+    <div>
+      <p data-testid="location">{`${location.pathname}${location.search}`}</p>
+      {/* Stands in for the browser Back button: MemoryRouter has no window.history. */}
+      <button type="button" data-testid="history-back" onClick={() => navigate(-1)} />
+    </div>
+  );
+}
+
+function renderProfilePage(entry: string | string[] = "/profile") {
+  const entries = Array.isArray(entry) ? entry : [entry];
   render(
-    <MemoryRouter initialEntries={[entry]}>
+    <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
       <ProfilePage />
+      <LocationProbe />
     </MemoryRouter>,
   );
 }
@@ -250,7 +264,7 @@ describe("ProfilePage", () => {
     expect(screen.queryByText(/guardian contact/i)).toBeNull();
   });
 
-  it("loads followers via GET /users/:id/followers when the Followers stat is clicked, and supports Load more", async () => {
+  it("loads followers via GET /users/:id/followers when the Followers link is clicked, and supports Load more", async () => {
     seedSession(fakeAccessToken("user-1"));
     vi.mocked(getUser).mockResolvedValueOnce(BASE_PROFILE);
     vi.mocked(getFollowers).mockResolvedValueOnce({
@@ -265,13 +279,70 @@ describe("ProfilePage", () => {
     renderProfilePage();
     await screen.findByText("Adeniyi Christiana");
 
-    fireEvent.click(screen.getByRole("button", { name: /followers/i }));
+    fireEvent.click(screen.getByRole("link", { name: "Followers" }));
     expect(await screen.findByText("Emeka John")).not.toBeNull();
     expect(getFollowers).toHaveBeenCalledWith(expect.any(String), "user-1");
 
     fireEvent.click(screen.getByRole("button", { name: /load more/i }));
     await waitFor(() => expect(screen.getByText("Abdul Yusuf")).not.toBeNull());
     expect(getFollowers).toHaveBeenLastCalledWith(expect.any(String), "user-1", "cursor-1");
+  });
+
+  it("renders Followers and Following as links to /profile?list=..., with no \"(view)\" text", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getUser).mockResolvedValueOnce(BASE_PROFILE);
+
+    renderProfilePage();
+    await screen.findByText("Adeniyi Christiana");
+
+    expect(screen.getByRole("link", { name: "Followers" }).getAttribute("href")).toBe("/profile?list=followers");
+    expect(screen.getByRole("link", { name: "Following" }).getAttribute("href")).toBe("/profile?list=following");
+    expect(screen.queryByText(/\(view\)/)).toBeNull();
+  });
+
+  it("opens the Following panel on load from ?list=following, and Close clears the query string and returns focus to the link", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getUser).mockResolvedValueOnce(BASE_PROFILE);
+    vi.mocked(getFollowing).mockResolvedValueOnce({ items: [{ id: "g1", publicName: "Tunde Bello" }], nextCursor: null });
+
+    renderProfilePage("/profile?list=following");
+    expect(await screen.findByText("Tunde Bello")).not.toBeNull();
+    expect(getFollowing).toHaveBeenCalledWith(expect.any(String), "user-1");
+    expect(getFollowers).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByText("Tunde Bello")).toBeNull());
+    expect(screen.getByTestId("location").textContent).toBe("/profile");
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Following" }));
+  });
+
+  it("ignores an unknown ?list= value", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getUser).mockResolvedValueOnce(BASE_PROFILE);
+
+    renderProfilePage("/profile?list=bogus");
+    await screen.findByText("Adeniyi Christiana");
+
+    expect(getFollowers).not.toHaveBeenCalled();
+    expect(getFollowing).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+  });
+
+  it("closes the panel when the browser Back button is used", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getUser).mockResolvedValueOnce(BASE_PROFILE);
+    vi.mocked(getFollowers).mockResolvedValueOnce({ items: [{ id: "f1", publicName: "Emeka John" }], nextCursor: null });
+
+    renderProfilePage();
+    await screen.findByText("Adeniyi Christiana");
+
+    fireEvent.click(screen.getByRole("link", { name: "Followers" }));
+    expect(await screen.findByText("Emeka John")).not.toBeNull();
+    expect(screen.getByTestId("location").textContent).toBe("/profile?list=followers");
+
+    fireEvent.click(screen.getByTestId("history-back"));
+    await waitFor(() => expect(screen.queryByText("Emeka John")).toBeNull());
+    expect(screen.getByTestId("location").textContent).toBe("/profile");
   });
 
   it("opens Edit Profile with Bio, Country and Preferred Club editable and Date of Birth read-only, and saves only what changed via PATCH /users/:id", async () => {

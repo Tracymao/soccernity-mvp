@@ -1,0 +1,20 @@
+/* Shared control values for the social pages (Bants, Messages, Community, Posts, Groups).
+ * They mirror the values authForm.css sets for the auth pages (same 48 control, same navy-60% border mix),
+ * so the signed-in pages feel like the sign-in pages. Colours come from tokens only. */
+:root {
+  --social-control-height: 48px;
+  --social-control-compact: 40px;
+  --social-hit: 44px;
+  --social-border: color-mix(in srgb, var(--sn-brand-navy) 60%, white);
+  --social-border-hover: color-mix(in srgb, var(--sn-brand-navy) 80%, white);
+  --social-fast: 150ms;
+  --social-enter: 240ms;
+  --social-stagger: 40ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --social-fast: 0ms;
+    --social-enter: 0ms;
+    --social-stagger: 0ms;
+  }
+}

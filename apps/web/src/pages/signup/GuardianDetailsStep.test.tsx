@@ -42,7 +42,93 @@ describe("GuardianDetailsStep", () => {
     fireEvent.change(screen.getByLabelText(/relationship to you/i), { target: { value: "Parent" } });
     fireEvent.click(screen.getByRole("button", { name: "Send approval request" }));
 
-    expect(onContinue).toHaveBeenCalledWith({ name: "Ada Okafor", email: "ada@example.com", relationship: "Parent" });
+    expect(onContinue).toHaveBeenCalledWith({
+      name: "Ada Okafor",
+      email: "ada@example.com",
+      relationship: "Parent",
+      relationshipOther: "",
+    });
+  });
+
+  // CH-H41: "Other" reveals a text box for the minor's own words.
+  describe("relationship \"Other\" text box (CH-H41)", () => {
+    const select = () => screen.getByRole("combobox", { name: /relationship to you/i });
+    const box = () => screen.queryByRole("textbox", { name: /relationship to you/i }) as HTMLInputElement | null;
+    const pick = (value: string) => fireEvent.change(select(), { target: { value } });
+    const submit = () => fireEvent.click(screen.getByRole("button", { name: "Send approval request" }));
+    function fillRest() {
+      fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: "Ada Okafor" } });
+      fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: "ada@example.com" } });
+    }
+
+    it("appears only when Other is chosen, is labelled, required, limited to 40 and has no autofill, and takes focus", () => {
+      renderStep();
+      expect(box()).toBeNull();
+      pick("Other");
+      const input = box() as HTMLInputElement;
+      expect(input).not.toBeNull();
+      expect(input.required).toBe(true);
+      expect(input.maxLength).toBe(40);
+      expect(input.getAttribute("autocomplete")).toBe("off");
+      expect(document.activeElement).toBe(input);
+      expect(screen.getByText("For example: aunt, older sister, family friend.")).not.toBeNull();
+    });
+
+    it("is removed and its value cleared when another option is chosen", () => {
+      renderStep();
+      pick("Other");
+      fireEvent.change(box() as HTMLInputElement, { target: { value: "aunt" } });
+      pick("Parent");
+      expect(box()).toBeNull();
+      pick("Other");
+      expect((box() as HTMLInputElement).value).toBe("");
+    });
+
+    it("continues with the typed text, trimmed", () => {
+      const { onContinue } = renderStep();
+      fillRest();
+      pick("Other");
+      fireEvent.change(box() as HTMLInputElement, { target: { value: "  Older   sister " } });
+      submit();
+      expect(onContinue).toHaveBeenCalledWith({
+        name: "Ada Okafor",
+        email: "ada@example.com",
+        relationship: "Other",
+        relationshipOther: "Older sister",
+      });
+    });
+
+    it("does not carry text typed under Other into another option", () => {
+      const { onContinue } = renderStep();
+      fillRest();
+      pick("Other");
+      fireEvent.change(box() as HTMLInputElement, { target: { value: "aunt" } });
+      pick("Grandparent");
+      submit();
+      expect(onContinue).toHaveBeenCalledWith({
+        name: "Ada Okafor",
+        email: "ada@example.com",
+        relationship: "Grandparent",
+        relationshipOther: "",
+      });
+    });
+
+    it.each([
+      ["", /enter their relationship to you/i],
+      ["a", /2 to 40 characters/i],
+      ["aunt2", /letters, spaces, hyphens and apostrophes only/i],
+      ["me@example.com", /letters, spaces, hyphens and apostrophes only/i],
+      ["see example.com", /letters, spaces, hyphens and apostrophes only/i],
+    ])("announces a plain error for %j and does not continue", (text, message) => {
+      const { onContinue } = renderStep();
+      fillRest();
+      pick("Other");
+      fireEvent.change(box() as HTMLInputElement, { target: { value: text } });
+      submit();
+      expect(screen.getByRole("alert").textContent).toMatch(message);
+      expect(box()?.getAttribute("aria-invalid")).toBe("true");
+      expect(onContinue).not.toHaveBeenCalled();
+    });
   });
 
   it("requires the name", () => {

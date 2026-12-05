@@ -3,7 +3,8 @@
  * Figma source: "Community Groups -- 1..6" frames
  * (6450:18580 / 6452:18580 / 6452:18692 / 6453:18580 / 6454:18580 /
  * 6454:18709), "Soccernity-MVP" (weZWWqggy9j13eX8bhFgs6), from
- * sprint-3/community-groups-design (Decision Log #281).
+ * sprint-3/community-groups-design (Decision Log #281); premium pass in
+ * sprint-6/web-social-groups (Decision Log #709).
  *
  * Colour values reference the app-wide --sn-* custom properties from
  * src/theme/applyTheme.ts -- do not hardcode hex. Light theme, the app's
@@ -12,6 +13,13 @@
  * AppShell already renders the shared site Header, same as every other
  * routed page. No site footer either (Community Groups is not one of
  * FooterLayout's pages).
+ *
+ * Geometry, type, borders, focus, hover and motion only (#709): fills, button
+ * colours and text colours are the values from before the pass. Sizes and radii
+ * come from the foundations scale (packages/shared/src/tokens/foundations.css);
+ * control height, hit area, control borders and motion durations come from
+ * styles/socialControls.css, which each page component imports ahead of this
+ * file (never @import it from here: that inlines a late second copy).
  *
  * Shares its shape with ClubsPage.css / GrassrootsPage.css deliberately
  * (browse list + a one-entity detail page + an organiser form), but is a
@@ -27,10 +35,44 @@
   gap: 28px;
 }
 
+/* --- links in running text (shared link style: navy, 2px green underline) - */
+
+:is(.groups-status a, .groups-filterbar__reset, .groups-back) {
+  position: relative;
+  /* Keeps the hover tint (::before, behind the text) inside the link. */
+  isolation: isolate;
+  color: var(--sn-brand-navy);
+  font-weight: 600;
+  text-decoration-line: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+:is(.groups-status a, .groups-filterbar__reset, .groups-back):hover {
+  text-decoration-thickness: 3px;
+}
+
+:is(.groups-status a, .groups-filterbar__reset, .groups-back):hover::before {
+  content: "";
+  position: absolute;
+  inset: -2px -4px;
+  z-index: -1;
+  border-radius: var(--sn-radius-sm);
+  background-color: var(--sn-green-tint-12);
+}
+
+/* The 44px hit area, without moving any text. */
+:is(.groups-back, .groups-filterbar__reset)::after {
+  content: "";
+  position: absolute;
+  inset: -12px -8px;
+}
+
 /* --- status messages (shared shape with Clubs / Grassroots / Community) - */
 
 .groups-status {
-  font: 400 15px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   padding: 48px 0;
   text-align: center;
@@ -39,6 +81,33 @@
 
 .groups-status--error {
   color: var(--sn-brand-navy);
+}
+
+/* The two empty messages with no actions ("No groups yet.", "No groups match
+ * that name.") sit in the same panel as the other empty states. The icon is
+ * drawn by ::before, so the text node is untouched. */
+.groups-status--panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 36px;
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-xl);
+}
+
+.groups-status--panel::before {
+  content: "◦" / "";
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  font: 600 var(--sn-text-title-size) / 1 var(--sn-font-ui);
+  color: var(--sn-text-primary);
+  background: var(--sn-green-tint-12);
 }
 
 /* --- Browse: header + create button ------------------------------- */
@@ -57,30 +126,42 @@
   min-width: 0;
 }
 
-.groups-page__title {
-  font: 600 34px/1.3 "Inter", sans-serif;
+.groups-page__title,
+.groups-form__title {
+  font: 600 var(--sn-text-headline-size) / var(--sn-text-headline-line) var(--sn-font-display);
+  letter-spacing: -0.01em;
   color: var(--sn-text-primary);
   margin: 0;
 }
 
-.groups-page__subtitle {
-  font: 400 16px/1.6 "Inter", sans-serif;
+.groups-page__subtitle,
+.groups-form__lede {
+  font: 400 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
 
-.groups-btn--create {
-  flex-shrink: 0;
+/* Primary buttons: the create link, the empty-state primary, Create group. */
+.groups-btn--create,
+.groups-btn {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  padding: 14px 24px;
-  border: none;
-  border-radius: 8px;
-  background: var(--sn-brand-green);
-  color: var(--sn-text-on-green);
-  font: 600 15px "Inter", sans-serif;
+  justify-content: center;
+  height: var(--social-control-height);
+  padding: 0 24px;
+  border-radius: var(--sn-radius-md);
+  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
+  text-align: center;
   text-decoration: none;
   cursor: pointer;
+}
+
+.groups-btn--create {
+  flex-shrink: 0;
+  border: none;
+  background: var(--sn-brand-green);
+  color: var(--sn-text-on-green);
 }
 
 /* --- Browse: filter bar ------------------------------------------- */
@@ -92,47 +173,46 @@
   padding: 20px 24px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 14px;
+  border-radius: var(--sn-radius-xl);
 }
 
 .groups-filterbar__search {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 52px;
-  padding: 0 18px;
-  background: var(--sn-green-tint-12);
-  border-radius: 8px;
+  position: relative;
 }
 
 .groups-filterbar__search-icon {
-  flex-shrink: 0;
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
   color: var(--sn-text-secondary);
-  font-size: 15px;
+  font-size: var(--sn-text-body-lg-size);
   line-height: 1;
 }
 
 .groups-filterbar__search-input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  background: transparent;
-  outline: none;
-  font: 400 15px "Inter", sans-serif;
+  width: 100%;
+  box-sizing: border-box;
+  height: var(--social-control-height);
+  padding: 0 16px 0 44px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+  background: var(--sn-green-tint-12);
+  font: 400 var(--sn-text-body-lg-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
-}
-
-.groups-filterbar__search-input::placeholder {
-  color: var(--sn-text-secondary);
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .groups-filterbar__row {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 16px 20px;
 }
 
 .groups-filterbar__field {
-  flex: 1;
+  flex: 1 1 180px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -140,7 +220,7 @@
 }
 
 .groups-filterbar__label {
-  font: 600 11px/1 "Inter", sans-serif;
+  font: 600 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   letter-spacing: 0.6px;
   color: var(--sn-text-secondary);
   text-transform: uppercase;
@@ -149,16 +229,18 @@
 .groups-filterbar__input {
   width: 100%;
   box-sizing: border-box;
-  padding: 13px 16px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 10px;
+  height: var(--social-control-height);
+  padding: 0 16px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   background: var(--sn-background-surface);
-  font: 400 15px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-lg-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
-  outline: none;
 }
 
-.groups-filterbar__input::placeholder {
+.groups-filterbar__search-input::placeholder,
+.groups-filterbar__input::placeholder,
+.groups-field__input::placeholder {
   color: var(--sn-text-secondary);
 }
 
@@ -179,22 +261,28 @@
   flex-wrap: wrap;
 }
 
+/* Filter chips: 32 tall pills. They are labels (not controls), so no hit area. */
 .groups-chip {
   display: inline-flex;
-  padding: 5px 12px;
-  border-radius: 20px;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
-  font: 600 12px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
 }
 
 .groups-filterbar__reset {
   flex-shrink: 0;
   background: none;
   border: none;
-  padding: 0;
-  font: 600 13px "Inter", sans-serif;
-  color: var(--sn-text-secondary);
+  padding: 0 2px;
+  margin: 0 -2px;
+  font-size: var(--sn-text-body-sm-size);
+  line-height: var(--sn-text-body-sm-line);
+  font-family: var(--sn-font-ui);
   cursor: pointer;
 }
 
@@ -213,7 +301,7 @@
   padding: 20px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   text-decoration: none;
   color: inherit;
 }
@@ -228,18 +316,19 @@
   flex-shrink: 0;
   width: 52px;
   height: 52px;
-  border-radius: 10px;
+  border-radius: var(--sn-radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 20px "Inter", sans-serif;
+  font: 600 var(--sn-text-title-sm-size) / 1 var(--sn-font-ui);
   color: var(--sn-text-primary);
   background: var(--sn-green-tint-12);
 }
 
 .groups-card__name {
   min-width: 0;
-  font: 600 17px/1.35 "Inter", sans-serif;
+  overflow-wrap: anywhere;
+  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -249,26 +338,33 @@
   gap: 6px;
 }
 
+/* Badges on a card: the text is the cue (City · Lagos), 12px at the smallest. */
+.groups-card__badges .groups-chip {
+  min-height: 24px;
+  padding: 0 12px;
+  font-size: var(--sn-text-caption-size);
+  line-height: var(--sn-text-caption-line);
+}
+
 .groups-card__members {
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 /* --- Browse: load more ----------------------------------------- */
 
 .groups-load-more {
-  height: 50px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 6px;
+  box-sizing: border-box;
+  align-self: center;
+  min-width: 240px;
+  height: var(--social-control-height);
+  padding: 0 32px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   background: transparent;
   color: var(--sn-text-primary);
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   cursor: pointer;
-}
-
-.groups-load-more:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 /* --- empty-state cards ------------------------------------------- */
@@ -281,7 +377,7 @@
   padding: 56px 36px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-xl);
   text-align: center;
 }
 
@@ -292,51 +388,58 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 24px "Inter", sans-serif;
+  font: 600 var(--sn-text-title-size) / 1 var(--sn-font-ui);
   color: var(--sn-text-primary);
   background: var(--sn-green-tint-12);
 }
 
 .groups-empty__title {
-  font: 700 18px/1.3 "Inter", sans-serif;
+  font: 600 var(--sn-text-lead-size) / var(--sn-text-lead-line) var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
 .groups-empty__body {
-  font: 400 14px/1.55 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
   max-width: 460px;
 }
 
 .groups-empty__action {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--social-control-height);
   margin-top: 6px;
-  border-radius: 8px;
-  font: 600 14px "Inter", sans-serif;
-  padding: 12px 22px;
+  padding: 0 24px;
+  border-radius: var(--sn-radius-md);
+  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   cursor: pointer;
   text-decoration: none;
 }
 
-.groups-empty__action--primary {
+.groups-empty__action--primary,
+.groups-btn--primary {
   background: var(--sn-brand-green);
   border: none;
   color: var(--sn-text-on-green);
 }
 
-.groups-empty__action--secondary {
+.groups-empty__action--secondary,
+.groups-btn--secondary {
   background: var(--sn-background-surface);
-  border: 1px solid var(--sn-icon-inactive);
+  border: 1px solid var(--social-border);
   color: var(--sn-text-primary);
 }
 
 /* --- Group Page: back link + identity ---------------------------- */
 
 .groups-back {
-  font: 600 15px "Inter", sans-serif;
-  color: var(--sn-text-primary);
-  text-decoration: none;
+  font-size: var(--sn-text-nav-size);
+  line-height: var(--sn-text-nav-line);
+  font-family: var(--sn-font-ui);
   align-self: flex-start;
 }
 
@@ -350,11 +453,11 @@
   flex-shrink: 0;
   width: 88px;
   height: 88px;
-  border-radius: 16px;
+  border-radius: var(--sn-radius-xl);
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 34px "Inter", sans-serif;
+  font: 600 var(--sn-text-headline-size) / 1 var(--sn-font-ui);
   color: var(--sn-text-primary);
   background: var(--sn-green-tint-12);
 }
@@ -367,7 +470,9 @@
 }
 
 .groups-detail__name {
-  font: 600 28px/1.3 "Inter", sans-serif;
+  font: 600 var(--sn-text-headline-size) / var(--sn-text-headline-line) var(--sn-font-display);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
   color: var(--sn-text-primary);
   margin: 0;
 }
@@ -381,27 +486,33 @@
 
 .groups-badge {
   display: inline-flex;
-  padding: 6px 14px;
-  border-radius: 20px;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
 }
 
 .groups-detail__members {
-  font: 400 14px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
+/* "✓ Joined": the check and the word, so the state is not colour alone. */
 .groups-detail__joined-pill {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 12px;
-  border-radius: 20px;
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-brand-green);
   color: var(--sn-text-on-green);
-  font: 600 12px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
 }
 
 .groups-detail__divider {
@@ -422,32 +533,32 @@
 }
 
 .groups-join__button {
+  box-sizing: border-box;
   min-width: 200px;
-  height: 48px;
+  height: var(--social-control-height);
   padding: 0 24px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   background: var(--sn-brand-green);
   color: var(--sn-text-on-green);
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   cursor: pointer;
 }
 
 .groups-join__button--leave {
   background: var(--sn-background-surface);
-  border-color: var(--sn-icon-inactive);
+  border-color: var(--social-border);
   color: var(--sn-text-primary);
 }
 
-.groups-join__button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.groups-join__error {
-  font: 400 13px/1.5 "Inter", sans-serif;
+/* An error, with the navy bar so it does not rest on colour alone. */
+.groups-join__error,
+.groups-form__error {
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
   margin: 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--sn-brand-navy);
 }
 
 /* --- Group Page: members section -------------------------------- */
@@ -467,13 +578,13 @@
 }
 
 .groups-section__title {
-  font: 600 20px/1.3 "Inter", sans-serif;
+  font: 600 var(--sn-text-title-sm-size) / var(--sn-text-title-sm-line) var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
 .groups-section__count {
-  font: 400 14px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -486,18 +597,25 @@
 }
 
 .groups-roster__row {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 0;
+  min-height: 56px;
+  padding: 8px 0;
   flex-wrap: wrap;
+}
+
+.groups-roster__row .groups-join__error {
+  flex: 1 0 100%;
 }
 
 .groups-roster__identity {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -509,37 +627,43 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / 1 var(--sn-font-ui);
   color: var(--sn-text-primary);
   background: var(--sn-green-tint-12);
 }
 
 .groups-roster__name {
-  font: 600 14px/1.4 "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+/* Follow: 40 tall, with a 44px hit area from ::after. */
 .groups-roster__follow {
+  position: relative;
+  box-sizing: border-box;
   flex-shrink: 0;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 6px;
+  height: var(--social-control-compact);
+  min-width: 88px;
+  padding: 0 16px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   background: var(--sn-background-surface);
   color: var(--sn-text-primary);
-  font: 600 13px "Inter", sans-serif;
-  padding: 7px 16px;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   cursor: pointer;
+}
+
+.groups-roster__follow::after {
+  content: "";
+  position: absolute;
+  inset: -2px -4px;
 }
 
 .groups-roster__follow--following {
   color: var(--sn-text-secondary);
-}
-
-.groups-roster__follow:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 /* --- Create a Group form ------------------------------------------ */
@@ -550,18 +674,6 @@
   gap: 10px;
 }
 
-.groups-form__title {
-  font: 600 34px/1.3 "Inter", sans-serif;
-  color: var(--sn-text-primary);
-  margin: 0;
-}
-
-.groups-form__lede {
-  font: 400 16px/1.6 "Inter", sans-serif;
-  color: var(--sn-text-secondary);
-  margin: 0;
-}
-
 .groups-form__card {
   display: flex;
   flex-direction: column;
@@ -569,7 +681,7 @@
   padding: 28px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-xl);
 }
 
 .groups-field {
@@ -579,33 +691,30 @@
 }
 
 .groups-field__label {
-  font: 600 13px/1.3 "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .groups-field__input {
   width: 100%;
   box-sizing: border-box;
-  padding: 15px 16px;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  height: var(--social-control-height);
+  padding: 0 16px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   background: var(--sn-green-tint-12);
-  font: 400 15px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-lg-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
-  outline: none;
-}
-
-.groups-field__input::placeholder {
-  color: var(--sn-text-secondary);
 }
 
 .groups-field__hint {
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
 
-/* segmented control (group type) */
+/* segmented control (group type): 48 tall, a 2px green indicator on the chosen
+ * option. Radio semantics are unchanged (role="radio" buttons). */
 
 .groups-segmented {
   display: flex;
@@ -613,40 +722,43 @@
 }
 
 .groups-segmented__option {
+  box-sizing: border-box;
   flex: 1;
   min-width: 0;
-  padding: 13px 8px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
+  min-height: var(--social-control-height);
+  padding: 0 8px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   background: var(--sn-background-surface);
   color: var(--sn-text-primary);
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   cursor: pointer;
 }
 
 .groups-segmented__option--selected {
   background: var(--sn-brand-navy);
   border-color: var(--sn-brand-navy);
-  color: #fff;
+  color: var(--sn-text-on-navy);
+  box-shadow: inset 0 -2px 0 var(--sn-brand-green);
 }
 
 .groups-callout {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 16px 18px;
-  border-radius: 10px;
+  padding: 16px 20px;
+  border-radius: var(--sn-radius-lg);
   background: var(--sn-green-tint-12);
 }
 
 .groups-callout__title {
-  font: 600 14px/1.4 "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
 .groups-callout__body {
-  font: 400 13px/1.55 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -656,36 +768,200 @@
   gap: 12px;
 }
 
-.groups-btn {
-  padding: 14px 28px;
-  border-radius: 8px;
-  font: 600 15px "Inter", sans-serif;
-  cursor: pointer;
-  text-align: center;
-  text-decoration: none;
+/* --- hover, press, disabled ----------------------------------------- */
+
+:is(.groups-card):hover {
+  border-color: var(--social-border-hover);
+  box-shadow: var(--sn-elevation-1);
 }
 
-.groups-btn--primary {
-  background: var(--sn-brand-green);
-  border: none;
-  color: var(--sn-text-on-green);
+:is(.groups-card):active {
+  transform: translateY(1px);
+  box-shadow: none;
 }
 
-.groups-btn--secondary {
-  background: var(--sn-background-surface);
-  border: 1px solid var(--sn-icon-inactive);
+:is(.groups-btn--create, .groups-btn--primary, .groups-empty__action--primary, .groups-join__button:not(.groups-join__button--leave)):hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--sn-elevation-2);
+}
+
+:is(
+  .groups-btn--create,
+  .groups-btn,
+  .groups-empty__action,
+  .groups-join__button,
+  .groups-load-more,
+  .groups-roster__follow,
+  .groups-segmented__option
+):active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+:is(
+  .groups-btn--secondary,
+  .groups-empty__action--secondary,
+  .groups-join__button--leave,
+  .groups-load-more,
+  .groups-roster__follow,
+  .groups-segmented__option:not(.groups-segmented__option--selected),
+  .groups-filterbar__search-input,
+  .groups-filterbar__input,
+  .groups-field__input
+):hover:not(:disabled) {
+  border-color: var(--social-border-hover);
+}
+
+.groups-roster__follow--following:hover:not(:disabled) {
   color: var(--sn-text-primary);
 }
 
-.groups-btn:disabled {
+:is(.groups-load-more, .groups-join__button, .groups-roster__follow, .groups-btn):disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.groups-form__error {
-  font: 400 13px/1.5 "Inter", sans-serif;
-  color: var(--sn-brand-navy);
-  margin: 0;
+/* --- focus ---------------------------------------------------------- */
+
+:is(
+  .groups-btn--create,
+  .groups-btn,
+  .groups-empty__action,
+  .groups-card,
+  .groups-load-more,
+  .groups-join__button,
+  .groups-roster__follow,
+  .groups-segmented__option,
+  .groups-back,
+  .groups-filterbar__reset,
+  .groups-status a,
+  .groups-join__error .consent-status-link,
+  .groups-form__error .consent-status-link
+):focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* Fields: navy border, the 2px ring, and the green halo the auth fields have. */
+:is(.groups-filterbar__search-input, .groups-filterbar__input, .groups-field__input):focus-visible {
+  border-color: var(--sn-brand-navy);
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--sn-green-tint-28);
+}
+
+/* --- motion: transform, opacity, colour and border-colour (and the shadow
+ * that goes with the lift), 150ms. Turned off in the reduced-motion block. */
+
+:is(
+  .groups-card,
+  .groups-btn--create,
+  .groups-btn,
+  .groups-empty__action,
+  .groups-join__button,
+  .groups-load-more,
+  .groups-roster__follow,
+  .groups-segmented__option,
+  .groups-filterbar__search-input,
+  .groups-filterbar__input,
+  .groups-field__input
+) {
+  transition:
+    color var(--social-fast),
+    background-color var(--social-fast),
+    border-color var(--social-fast),
+    box-shadow var(--social-fast),
+    opacity var(--social-fast),
+    transform var(--social-fast);
+}
+
+/* The first 8 cards (and roster rows) fade and rise 8px, 40ms apart, on the
+ * first load of the page only. The page adds --intro on that load and never
+ * again: not on Load more, a filter or search change, or a return visit.
+ * "backwards" leaves no transform behind. */
+
+@keyframes groups-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.groups-grid--intro > .groups-card:nth-child(-n + 8),
+.groups-roster--intro > .groups-roster__row:nth-child(-n + 8) {
+  animation: groups-enter var(--social-enter) var(--sn-ease-out) backwards;
+}
+
+.groups-grid--intro > .groups-card:nth-child(2),
+.groups-roster--intro > .groups-roster__row:nth-child(2) {
+  animation-delay: calc(1 * var(--social-stagger));
+}
+
+.groups-grid--intro > .groups-card:nth-child(3),
+.groups-roster--intro > .groups-roster__row:nth-child(3) {
+  animation-delay: calc(2 * var(--social-stagger));
+}
+
+.groups-grid--intro > .groups-card:nth-child(4),
+.groups-roster--intro > .groups-roster__row:nth-child(4) {
+  animation-delay: calc(3 * var(--social-stagger));
+}
+
+.groups-grid--intro > .groups-card:nth-child(5),
+.groups-roster--intro > .groups-roster__row:nth-child(5) {
+  animation-delay: calc(4 * var(--social-stagger));
+}
+
+.groups-grid--intro > .groups-card:nth-child(6),
+.groups-roster--intro > .groups-roster__row:nth-child(6) {
+  animation-delay: calc(5 * var(--social-stagger));
+}
+
+.groups-grid--intro > .groups-card:nth-child(7),
+.groups-roster--intro > .groups-roster__row:nth-child(7) {
+  animation-delay: calc(6 * var(--social-stagger));
+}
+
+.groups-grid--intro > .groups-card:nth-child(8),
+.groups-roster--intro > .groups-roster__row:nth-child(8) {
+  animation-delay: calc(7 * var(--social-stagger));
+}
+
+/* Everything is drawn in its end state: no animation, no transition, no transform. */
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .groups-card,
+    .groups-btn--create,
+    .groups-btn,
+    .groups-empty__action,
+    .groups-join__button,
+    .groups-load-more,
+    .groups-roster__follow,
+    .groups-segmented__option,
+    .groups-filterbar__search-input,
+    .groups-filterbar__input,
+    .groups-field__input
+  ) {
+    transition: none;
+  }
+
+  :is(
+    .groups-card,
+    .groups-btn--create,
+    .groups-btn,
+    .groups-empty__action,
+    .groups-join__button,
+    .groups-load-more,
+    .groups-roster__follow,
+    .groups-segmented__option
+  ):is(:hover, :active) {
+    transform: none;
+  }
+
+  .groups-grid--intro > .groups-card,
+  .groups-roster--intro > .groups-roster__row {
+    animation: none;
+  }
 }
 
 /* --- narrow screens: single-column grid, stacked header/buttons --- */
@@ -697,15 +973,31 @@
 
   .groups-btn--create {
     align-self: stretch;
-    justify-content: center;
+  }
+
+  .groups-filterbar {
+    padding: 16px;
   }
 
   .groups-filterbar__row {
     flex-direction: column;
   }
 
+  .groups-filterbar__field {
+    flex: none;
+  }
+
   .groups-grid {
     grid-template-columns: 1fr;
+  }
+
+  .groups-load-more {
+    align-self: stretch;
+  }
+
+  .groups-status--panel,
+  .groups-empty {
+    padding: 40px 20px;
   }
 
   .groups-join,
@@ -723,14 +1015,32 @@
   }
 
   .groups-detail__name {
-    font-size: 24px;
+    font-size: var(--sn-text-title-size);
+    line-height: var(--sn-text-title-line);
+  }
+
+  .groups-form__card {
+    padding: 20px;
   }
 
   .groups-form__actions {
     flex-direction: column;
   }
 
+  .groups-segmented {
+    gap: 8px;
+  }
+
+  .groups-segmented__option {
+    padding: 0 4px;
+  }
+
+  .groups-form__actions .groups-btn {
+    height: 52px;
+  }
+
   .groups-form__title {
     font-size: 26px;
+    line-height: 32px;
   }
 }

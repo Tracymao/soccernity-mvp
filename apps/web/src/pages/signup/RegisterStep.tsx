@@ -30,6 +30,7 @@ import type { RegisterRequest } from "../../api/auth";
 import { routeForNextStep } from "../../lib/onboarding";
 import illustration from "../../assets/signup/register-illustration.svg";
 import type { AgeGateValues, GuardianDetailsValues } from "./types";
+import { relationshipRequestFields } from "./guardianRelationshipOther";
 import "./SignupSplitScreen.css";
 
 interface RegisterStepProps {
@@ -82,10 +83,10 @@ export default function RegisterStep({ dob, country, isMinor, guardianDetails }:
               email: guardianDetails.email.trim(),
               // Non-empty, validated on GuardianDetailsStep before this
               // step is reachable at all.
-              relationship: guardianDetails.relationship as Exclude<
-                GuardianDetailsValues["relationship"],
-                ""
-              >,
+              ...relationshipRequestFields(
+                guardianDetails.relationship as Exclude<GuardianDetailsValues["relationship"], "">,
+                guardianDetails.relationshipOther ?? "",
+              ),
             },
           }
         : {}),
