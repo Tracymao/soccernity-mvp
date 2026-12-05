@@ -43,6 +43,7 @@ import { startConversation, MessagingApiError } from "../../api/messaging";
 import { WriteRefusalNotice, specificWriteRefusal, type WriteRefusal } from "../community/writeRefusal";
 import { searchUsers, SearchApiError, type SearchUserResult } from "../../api/search";
 import { getStoredAccessToken } from "../../lib/session";
+import "../../styles/socialControls.css";
 import "./MessagesPage.css";
 import LoadingState from "../../components/loading/LoadingState";
 

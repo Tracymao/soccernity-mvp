@@ -58,6 +58,7 @@ import {
 } from "../../messages/actions/ActionUi";
 import { useConversationActions } from "../../messages/actions/useConversationActions";
 import { useMessageActions } from "../../messages/actions/useMessageActions";
+import { useMessageMotion } from "../../messages/actions/useMessageMotion";
 import { firstNameOf, seenLabelMessageId } from "../../messages/actions/messageActionRules";
 import { initialsFor, messageTimeLabel, TIME_LABEL_GAP_MS } from "./time";
 import LoadingState from "../../../components/loading/LoadingState";
@@ -71,6 +72,8 @@ export interface ChatWindowProps {
   currentUserId: string;
   conversation: Conversation;
   minimised: boolean;
+  // The close button was pressed and the window is fading out before it is removed (presentation only).
+  closing?: boolean;
   onMinimise: () => void;
   onExpand: () => void;
   onClose: () => void;
@@ -88,6 +91,7 @@ export default function ChatWindow({
   currentUserId,
   conversation,
   minimised,
+  closing = false,
   onMinimise,
   onExpand,
   onClose,
@@ -135,6 +139,9 @@ export default function ChatWindow({
     onMarkedRead: () => onReadRef.current(conversationId),
     onChatDeleted: () => onChatDeleted?.(conversationId),
   });
+
+  // Motion only: which bubbles fade in (a message just sent, an edit or delete). Opening the chat animates nothing.
+  const motionOf = useMessageMotion(messages, currentUserId, loadState === "loaded");
 
   // After an edit or a delete that worked, tell the sidebar what the last
   // message is now. Not done on load, so opening a chat never rewrites a row.
@@ -235,7 +242,10 @@ export default function ChatWindow({
 
   if (minimised) {
     return (
-      <section className="chat-window chat-window--minimised" aria-label={`Chat with ${name} (minimised)`}>
+      <section
+        className={closing ? "chat-window chat-window--minimised chat-window--closing" : "chat-window chat-window--minimised"}
+        aria-label={`Chat with ${name} (minimised)`}
+      >
         <button type="button" className="chat-minimised" onClick={onExpand} aria-label={`Open chat with ${name}`}>
           <span className="chat-avatar chat-avatar--small" aria-hidden="true">
             {initials}
@@ -251,7 +261,7 @@ export default function ChatWindow({
   const seenId = seenLabelMessageId(messages, currentUserId);
 
   return (
-    <section className="chat-window" aria-label={`Chat with ${name}`}>
+    <section className={closing ? "chat-window chat-window--closing" : "chat-window"} aria-label={`Chat with ${name}`}>
       <header className="chat-window__header">
         <div className="chat-window__who">
           <span className="chat-avatar" aria-hidden="true">
@@ -345,12 +355,27 @@ export default function ChatWindow({
                       </span>
                     )}
                     {deleted ? (
-                      <p className="chat-message__bubble chat-message__bubble--deleted">
+                      <p
+                        className={
+                          motionOf(m).swaps > 0
+                            ? "chat-message__bubble chat-message__bubble--deleted chat-message__bubble--swap"
+                            : "chat-message__bubble chat-message__bubble--deleted"
+                        }
+                      >
                         <DeletedText />
                       </p>
                     ) : (
                       <MessageHost message={m} mine={mine} actions={messageActions}>
-                        <p className="chat-message__bubble">
+                        <p
+                          key={motionOf(m).swaps}
+                          className={[
+                            "chat-message__bubble",
+                            motionOf(m).enter ? `chat-message__bubble--enter-${motionOf(m).enter}` : "",
+                            motionOf(m).swaps > 0 ? "chat-message__bubble--swap" : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" ")}
+                        >
                           {m.contentText}
                           {m.editedAt && <span className="chat-message__edited">Edited</span>}
                         </p>

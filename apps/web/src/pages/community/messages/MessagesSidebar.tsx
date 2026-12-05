@@ -20,6 +20,7 @@
 // the unread preview text is off-palette amber #DBA111, the chip border is
 // off-palette #041BF2 and the row hover is a grey. All four are drawn from
 // the brand tokens instead (green tint 12%, navy, navy semibold).
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { isRemovedPreview, type Conversation } from "../../../api/messaging";
 import { REMOVED_MESSAGE_TEXT } from "../../../components/removed/removedContent";
@@ -47,6 +48,11 @@ export interface MessagesSidebarProps {
   onOpen: (conversation: Conversation) => void;
 }
 
+// Set once the list has shown rows, so coming back to the page in the same session does not replay the
+// entrance. ENTRANCE_MS covers 240ms plus the last 40ms stagger step (7 x 40ms) with a little to spare.
+let trayEntrancePlayed = false;
+const ENTRANCE_MS = 600;
+
 function nameFor(c: Conversation): string {
   return c.otherParticipant?.publicName ?? "Deleted user";
 }
@@ -68,6 +74,17 @@ export default function MessagesSidebar({
 }: MessagesSidebarProps) {
   const term = search.trim().toLowerCase();
   const visible = term ? conversations.filter((c) => nameFor(c).toLowerCase().includes(term)) : conversations;
+
+  // The first rows ease in once per page load (presentation only, see msg-panel__list--enter in
+  // CommunityMessages.css). The class is dropped when it has played so searching never replays it.
+  const [entering, setEntering] = useState(() => !trayEntrancePlayed);
+  const hasRows = state === "loaded" && visible.length > 0;
+  useEffect(() => {
+    if (!entering || !hasRows) return;
+    trayEntrancePlayed = true;
+    const timer = window.setTimeout(() => setEntering(false), ENTRANCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [entering, hasRows]);
 
   return (
     <aside className="msg-panel" aria-label="Messages">
@@ -121,7 +138,7 @@ export default function MessagesSidebar({
       )}
 
       {state === "loaded" && visible.length > 0 && (
-        <ul className="msg-panel__list">
+        <ul className={entering ? "msg-panel__list msg-panel__list--enter" : "msg-panel__list"}>
           {visible.map((c) => {
             const unread = c.unreadCount > 0;
             const last = c.lastMessage;
