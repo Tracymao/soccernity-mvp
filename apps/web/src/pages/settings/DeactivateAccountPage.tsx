@@ -26,10 +26,11 @@
 // EditProfileModal.tsx's own inline "Manage Account" panel already uses
 // (that panel is a separate, older entry point to this same endpoint and
 // is left in place).
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { AuthApiError, deactivateAccount } from "../../api/auth";
 import { getStoredAccessToken, clearStoredSession } from "../../lib/session";
+import "../../styles/socialControls.css";
 import "../account/accountActions.css";
 
 // Matches EditProfileModal.tsx's own POST_ACTION_REDIRECT_DELAY_MS -- long
@@ -55,6 +56,19 @@ export default function DeactivateAccountPage() {
     return () => window.clearTimeout(timer);
   }, [done, navigate]);
 
+  // Premium pass (Decision Log #725): when the step changes, focus moves to the new step's heading so a
+  // keyboard or screen-reader user lands at the top of it. Not on the first render (that would steal
+  // focus from the page), and compared against the previous step rather than a "first run" flag so a
+  // StrictMode double-run of the effect cannot trigger it. The heading is tabIndex -1: focusable by
+  // script, not a tab stop.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const shownStep = useRef(step);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    headingRef.current?.focus();
+  }, [step]);
+
   // `done` is checked BEFORE the session guard: a successful deactivation
   // clears the stored token (below), so `token` is null by the time this
   // success view renders.
@@ -62,8 +76,10 @@ export default function DeactivateAccountPage() {
     return (
       <div className="acct-flow">
         <p className="acct-success" role="status">
+          <span className="acct-success__icon" aria-hidden="true" />
           Your account has been deactivated. Sign back in any time to reactivate it. There&rsquo;s no
           time limit. Taking you to the login page…
+          <span className="acct-success__progress" aria-hidden="true" />
         </p>
       </div>
     );
@@ -71,8 +87,10 @@ export default function DeactivateAccountPage() {
 
   if (!token) {
     return (
-      <div className="acct-status" role="status">
-        Log in to manage your account. <Link to="/login">Log in</Link>
+      <div className="acct-flow">
+        <div className="acct-status" role="status">
+          Log in to manage your account. <Link to="/login">Log in</Link>
+        </div>
       </div>
     );
   }
@@ -102,11 +120,13 @@ export default function DeactivateAccountPage() {
   return (
     <div className="acct-flow">
       {step === "intro" ? (
-        <>
+        <div key={step} className="acct-step">
           <Link to="/settings/account" className="acct-flow__back">
             &larr; Back to settings
           </Link>
-          <h1 className="acct-heading">Deactivate Account</h1>
+          <h1 className="acct-heading" ref={headingRef} tabIndex={-1}>
+            Deactivate Account
+          </h1>
           <p className="acct-lead">
             You&rsquo;re about to start the process of deactivating your account. Your display name,
             @username, and public profile will no longer be viewable on Soccernity.
@@ -124,13 +144,15 @@ export default function DeactivateAccountPage() {
               Continue
             </button>
           </div>
-        </>
+        </div>
       ) : (
-        <>
+        <div key={step} className="acct-step">
           <button type="button" className="acct-flow__back" onClick={() => setStep("intro")}>
             &larr; Back
           </button>
-          <h1 className="acct-heading">Deactivate your account</h1>
+          <h1 className="acct-heading" ref={headingRef} tabIndex={-1}>
+            Deactivate your account
+          </h1>
           <p className="acct-lead">
             Your account will be hidden until you reactivate it. Enter your password to confirm.
           </p>
@@ -165,12 +187,17 @@ export default function DeactivateAccountPage() {
               <Link to="/settings/account" className="acct-btn acct-btn--ghost">
                 Cancel
               </Link>
-              <button type="submit" className="acct-btn acct-btn--primary" disabled={busy}>
+              <button
+                type="submit"
+                className="acct-btn acct-btn--primary"
+                disabled={busy}
+                aria-busy={busy || undefined}
+              >
                 {busy ? "Deactivating…" : "Deactivate account"}
               </button>
             </div>
           </form>
-        </>
+        </div>
       )}
     </div>
   );

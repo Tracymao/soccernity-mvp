@@ -38,53 +38,6 @@
  * so the radio rows and value rows carry the disabled treatment and the selected
  * language is shown by a 2px navy border, a navy ring and a dot, never by colour alone. */
 
-/* --- hub rows (Display, Language & Region): the shell's `.settings-link` list, restyled
-   from this sheet with a scoped class (SettingsLayout.css is not touched). 56px rows,
-   12px radius, a hover lift on devices that hover. --- */
-
-.settings-links.display-hub {
-  gap: 8px;
-}
-
-.display-hub .settings-link {
-  box-sizing: border-box;
-  min-height: 56px;
-  padding: 12px 16px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: var(--sn-radius-lg);
-  background: var(--sn-background-surface);
-  transition:
-    border-color var(--social-fast) ease,
-    box-shadow var(--social-fast) ease,
-    transform var(--social-fast) ease;
-}
-
-.display-hub .settings-link__label {
-  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-display);
-  color: var(--sn-text-primary);
-}
-
-.display-hub .settings-link__desc {
-  margin-top: 0;
-  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
-  color: var(--sn-text-secondary);
-}
-
-.display-hub .settings-link__chev {
-  font: 400 var(--sn-text-lead-size) / 1 var(--sn-font-ui);
-  transition: transform var(--social-fast) ease;
-}
-
-.display-hub .settings-link:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
-  outline-offset: 2px;
-}
-
-.display-hub .settings-link:active {
-  transform: translateY(1px);
-  box-shadow: none;
-}
-
 /* --- rows --- */
 
 .display-rows {
@@ -306,15 +259,6 @@
 /* --- hover (devices that hover only) --- */
 
 @media (hover: hover) {
-  .display-hub .settings-link:hover {
-    border-color: var(--social-border-hover);
-    box-shadow: var(--sn-elevation-1);
-  }
-
-  .display-hub .settings-link:hover .settings-link__chev {
-    transform: translateX(2px);
-  }
-
   .display-callout .display-callout__link:hover {
     text-decoration-thickness: 3px;
   }
@@ -334,7 +278,6 @@
 /* --- forced colours: backgrounds drop out, so every mark gets a system-colour border or fill --- */
 
 @media (forced-colors: active) {
-  .display-hub .settings-link,
   .display-row,
   .display-radio,
   .display-callout {
@@ -389,28 +332,8 @@
     background: HighlightText;
   }
 
-  .display-hub .settings-link:focus-visible,
   .display-radio:focus-visible,
   .display-callout .display-callout__link:focus-visible {
     outline-color: Highlight;
-  }
-}
-
-/* --- reduced motion: no lift, no slide --- */
-
-@media (prefers-reduced-motion: reduce) {
-  .display-hub .settings-link,
-  .display-hub .settings-link__chev {
-    transition: none;
-  }
-
-  .display-hub .settings-link:active {
-    transform: none;
-  }
-}
-
-@media (hover: hover) and (prefers-reduced-motion: reduce) {
-  .display-hub .settings-link:hover .settings-link__chev {
-    transform: none;
   }
 }

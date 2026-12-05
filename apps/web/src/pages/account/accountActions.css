@@ -21,22 +21,32 @@
 /* --- settings-chrome flows (deactivate / delete from Settings) ------- */
 
 .acct-flow {
-  max-width: 620px;
+  max-width: 560px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 24px;
 }
 
+/* The back link: navy 600 (it was green text), a 44px hit area, a green underline on hover. */
 .acct-flow__back {
-  font: 600 13px "Montserrat", "Inter", sans-serif;
-  color: var(--sn-brand-green);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-radius: var(--sn-radius-md);
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  color: var(--sn-brand-navy);
   text-decoration: none;
   align-self: flex-start;
   background: none;
   border: 0;
   padding: 0;
   cursor: pointer;
+}
+
+.acct-flow__back:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 /* --- full-bleed interstitial (Inactive Account) --------------------- */
@@ -223,5 +233,478 @@
 
   .acct-btn {
     flex: 1 1 auto;
+  }
+}
+
+/* ======================================================================
+ * Settings flow premium pass (Decision Log #725). Everything below is scoped to .acct-flow, so the
+ * Inactive account page (.acct-interstitial, styled by styles/authForm.css over the base rules
+ * above) does not move: no rule above this line other than .acct-flow and .acct-flow__back was
+ * edited. Tokens only; the control variables come from styles/socialControls.css, imported by
+ * both page components before this sheet.
+ *
+ * Deactivate and Delete keep the navy button (no red anywhere in the code; delete and reject
+ * confirms are navy). The page gets calm structure instead: a note panel with a green bar, a 48px
+ * password field with a visible label, an error with a 3px alert bar and a 16px alert icon (the
+ * text stays navy), a spinner beside the busy words, a 150ms fade between the steps, and a success
+ * panel with a check icon and a progress line that fills over the 2500ms before the redirect.
+ * ====================================================================== */
+
+/* The back link's hover (the link itself is edited in place above). */
+@media (hover: hover) {
+  .acct-flow__back:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--sn-brand-green);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+}
+
+/* One step of a two-step flow. Remounted by its key, so the 150ms fade and 4px rise run on every swap. */
+.acct-flow .acct-step {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  animation: acct-step-in var(--social-fast) ease-out both;
+}
+
+.acct-flow .acct-heading {
+  font: 600 var(--sn-text-title-size) / var(--sn-text-title-line) var(--sn-font-display);
+  color: var(--sn-text-primary);
+}
+
+/* The heading takes focus when the step changes, so a keyboard or screen-reader user lands at the top. */
+.acct-flow .acct-heading:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 4px;
+  border-radius: var(--sn-radius-sm);
+}
+
+.acct-flow .acct-lead {
+  max-width: 65ch;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  color: var(--sn-text-primary);
+}
+
+/* "What to know" and "What happens": a 12px panel on the green tint with a 3px green bar. */
+.acct-flow .acct-note {
+  position: relative;
+  overflow: hidden;
+  gap: 4px;
+  padding: 16px 16px 16px 20px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
+  background: var(--sn-green-tint-12);
+}
+
+.acct-flow .acct-note::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--sn-brand-green);
+}
+
+.acct-flow .acct-note__title {
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  color: var(--sn-text-primary);
+}
+
+.acct-flow .acct-note__body {
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  color: var(--sn-text-secondary);
+}
+
+/* The form: label above, a 48px field, then the message and the buttons. */
+.acct-flow .acct-field {
+  gap: 8px;
+}
+
+.acct-flow .acct-label {
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  color: var(--sn-text-primary);
+}
+
+.acct-flow .acct-input {
+  height: var(--social-control-height);
+  padding: 0 16px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+  font: 400 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
+  transition: border-color var(--social-fast) ease-out;
+}
+
+@media (hover: hover) {
+  .acct-flow .acct-input:hover:not(:disabled) {
+    border-color: var(--social-border-hover);
+  }
+}
+
+.acct-flow .acct-input:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+.acct-flow .acct-input:disabled {
+  background: var(--sn-icon-inactive);
+  border-color: var(--sn-icon-inactive);
+  color: var(--sn-brand-navy);
+  cursor: not-allowed;
+}
+
+/* Error: navy text, a 3px alert bar and a 16px alert icon on the left. Never red text. It fades in. */
+.acct-flow .acct-error {
+  position: relative;
+  padding: 2px 0 2px 36px;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  color: var(--sn-brand-navy);
+  animation: acct-fade var(--social-fast) ease-out both;
+}
+
+.acct-flow .acct-error::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  border-radius: var(--sn-radius-full);
+  background: var(--sn-semantic-alert);
+}
+
+/* The icon: an alert-red disc with a white exclamation mark drawn from two gradient strokes. */
+.acct-flow .acct-error::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 12px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--sn-text-on-navy), var(--sn-text-on-navy)) 7px 3px / 2px 6px no-repeat,
+    linear-gradient(var(--sn-text-on-navy), var(--sn-text-on-navy)) 7px 11px / 2px 2px no-repeat,
+    var(--sn-semantic-alert);
+}
+
+/* Buttons: 48 tall, 8px radius (they were 51px pills), navy fill, white text. No red. */
+.acct-flow .acct-actions {
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.acct-flow .acct-btn {
+  box-sizing: border-box;
+  min-height: var(--social-control-height);
+  padding: 0 24px;
+  border-radius: var(--sn-radius-md);
+  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
+  transition:
+    border-color var(--social-fast) ease-out,
+    box-shadow var(--social-fast) ease-out,
+    transform var(--social-fast) ease-out;
+}
+
+.acct-flow .acct-btn--primary {
+  border-color: var(--sn-brand-navy);
+}
+
+.acct-flow .acct-btn--ghost {
+  border-color: var(--social-border);
+  color: var(--sn-brand-navy);
+}
+
+@media (hover: hover) {
+  .acct-flow .acct-btn:hover:not(:disabled) {
+    box-shadow: var(--sn-elevation-1);
+  }
+
+  .acct-flow .acct-btn--primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+
+  .acct-flow .acct-btn--ghost:hover:not(:disabled) {
+    border-color: var(--social-border-hover);
+  }
+}
+
+.acct-flow .acct-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.acct-flow .acct-btn:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+.acct-flow .acct-btn:disabled {
+  border-color: var(--sn-icon-inactive);
+  background: var(--sn-icon-inactive);
+  color: var(--sn-brand-navy);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+/* Busy: the words stay, a 16px ring spins beside them (600ms). The ring is aria-hidden by being CSS. */
+.acct-flow .acct-btn[aria-busy="true"]::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  border: 2px solid var(--sn-brand-navy);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: acct-spin 600ms linear infinite;
+}
+
+/* Cancel looks disabled while the request is in flight (grey fill, not-allowed). It is still the same
+   link in the code: making it inert would be a behaviour change, which this round does not make. */
+.acct-flow .acct-actions:has(.acct-btn--primary[aria-busy="true"]) .acct-btn--ghost {
+  border-color: var(--sn-icon-inactive);
+  background: var(--sn-icon-inactive);
+  cursor: not-allowed;
+}
+
+/* Success: a panel with a 3px green bar, a 24px check, the existing sentence, and a 4px progress
+   line that fills over exactly 2500ms (the redirect delay) from the left. */
+.acct-flow .acct-success {
+  position: relative;
+  overflow: hidden;
+  padding: 16px 16px 24px 56px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
+  background: var(--sn-green-tint-12);
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  color: var(--sn-text-primary);
+  animation: acct-fade var(--social-fast) ease-out both;
+}
+
+.acct-flow .acct-success::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--sn-brand-green);
+}
+
+.acct-flow .acct-success__icon {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--sn-brand-green);
+}
+
+.acct-flow .acct-success__icon::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 9px;
+  width: 5px;
+  height: 11px;
+  border: solid var(--sn-brand-navy);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.acct-flow .acct-success__progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: var(--sn-green-tint-28);
+}
+
+.acct-flow .acct-success__progress::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--sn-brand-green);
+  transform-origin: left;
+  animation: acct-progress 2500ms linear both;
+}
+
+/* The signed-out message: a 12px panel, the link navy 600 with a green underline and a 44px hit. */
+.acct-flow .acct-status {
+  padding: 16px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
+  background: var(--sn-green-tint-12);
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  color: var(--sn-text-primary);
+  text-align: left;
+}
+
+.acct-flow .acct-status a {
+  position: relative;
+  font-weight: 600;
+  color: var(--sn-brand-navy);
+  text-decoration: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.acct-flow .acct-status a::before {
+  content: "";
+  position: absolute;
+  inset: -12px -4px;
+}
+
+.acct-flow .acct-status a:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+  border-radius: var(--sn-radius-sm);
+}
+
+@keyframes acct-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes acct-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes acct-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes acct-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Under 560px the two buttons stack, full width, 12px apart, the primary on top. The DOM order is
+   Cancel then the primary, so the visual order is reversed with column-reverse (the tab order stays
+   the DOM order: Cancel, then the primary). */
+@media (max-width: 559px) {
+  .acct-flow .acct-heading {
+    font-size: var(--sn-text-title-sm-size);
+    line-height: var(--sn-text-title-sm-line);
+  }
+
+  .acct-flow .acct-actions {
+    flex-direction: column-reverse;
+    flex-wrap: nowrap;
+  }
+
+  .acct-flow .acct-btn {
+    flex: none;
+    width: 100%;
+  }
+}
+
+/* Forced colours: the bars, the check disc and the progress line are backgrounds, so they need
+   system colours. The panels and buttons keep a border. */
+@media (forced-colors: active) {
+  .acct-flow .acct-note,
+  .acct-flow .acct-success,
+  .acct-flow .acct-status {
+    border-color: CanvasText;
+  }
+
+  .acct-flow .acct-note::before,
+  .acct-flow .acct-success::before,
+  .acct-flow .acct-success__progress::before {
+    background: Highlight;
+  }
+
+  .acct-flow .acct-success__icon {
+    background: Highlight;
+  }
+
+  .acct-flow .acct-success__icon::after {
+    border-color: HighlightText;
+  }
+
+  .acct-flow .acct-success__progress {
+    background: Canvas;
+    border-top: 1px solid CanvasText;
+  }
+
+  .acct-flow .acct-error::before {
+    background: CanvasText;
+  }
+
+  /* The disc keeps its "!": the shorthand here replaces the whole background, so the two strokes are
+     restated in Canvas over a CanvasText disc. */
+  .acct-flow .acct-error::after {
+    background:
+      linear-gradient(Canvas, Canvas) 7px 3px / 2px 6px no-repeat,
+      linear-gradient(Canvas, Canvas) 7px 11px / 2px 2px no-repeat,
+      CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .acct-flow .acct-btn--primary {
+    border-color: Highlight;
+  }
+
+  .acct-flow .acct-btn[aria-busy="true"]::before {
+    border-color: ButtonText;
+    border-top-color: transparent;
+  }
+
+  .acct-flow .acct-status a {
+    text-decoration-color: LinkText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acct-flow .acct-step,
+  .acct-flow .acct-error,
+  .acct-flow .acct-success {
+    animation: none;
+  }
+
+  .acct-flow .acct-input,
+  .acct-flow .acct-btn {
+    transition: none;
+  }
+
+  /* The ring stays, still; the progress line is hidden. */
+  .acct-flow .acct-btn[aria-busy="true"]::before {
+    animation: none;
+  }
+
+  .acct-flow .acct-success__progress {
+    display: none;
+  }
+
+  .acct-flow .acct-btn:active:not(:disabled) {
+    transform: none;
+  }
+
+  @media (hover: hover) {
+    .acct-flow .acct-btn--primary:hover:not(:disabled) {
+      transform: none;
+    }
   }
 }

@@ -19,8 +19,6 @@
 // SettingsSectionPlaceholder.tsx covered before this PR.
 import { Link } from "react-router";
 import { getStoredAccessToken } from "../../lib/session";
-import "../../styles/socialControls.css";
-import "./SettingsDisplayPage.css";
 
 interface Row {
   label: string;
@@ -66,7 +64,7 @@ export default function DisplaySettingsPage() {
         <h2 className="settings-page__title">Display, Language &amp; Region</h2>
         <p className="settings-page__lead">Manage how Soccernity content is displayed to you.</p>
       </div>
-      <ul className="settings-links display-hub">
+      <ul className="settings-links">
         {ROWS.map((r) => (
           <li key={r.label}>
             <Link to={r.to} className="settings-link">

@@ -23,6 +23,7 @@ import { Link } from "react-router";
 import { listClubs, type ClubSummary } from "../../api/clubs";
 import { getUser, setRepresentedClub, UsersApiError } from "../../api/users";
 import { decodeAccessToken, getStoredAccessToken } from "../../lib/session";
+import "../../styles/socialControls.css";
 import "./ClubRepresentationPage.css";
 import LoadingState from "../../components/loading/LoadingState";
 

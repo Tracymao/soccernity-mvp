@@ -17,7 +17,7 @@ export default function SettingsMenuPage() {
         {SETTINGS_SECTIONS.map((s) => (
           <li key={s.id}>
             <Link to={s.to} className="settings-link">
-              <span>
+              <span className="settings-link__text">
                 <span className="settings-link__label">{s.label}</span>
                 <span className="settings-link__desc">{s.description}</span>
               </span>

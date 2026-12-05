@@ -2,7 +2,9 @@
 
 Decision Log #729, register Section 302. Branch `sprint-6/web-settings-notifications` (session branch `claude/festive-dijkstra-h7w9kh`), from `origin/main` `7566412`. Look and feel only: geometry, type, borders, focus, hover, motion. No route, API call, validation, wording or row order changed. No new colour, no new hex, no new dependency. The pull request is open and not merged.
 
-Screenshots: `docs/screens/web-settings-notifications/` (87 before, taken from `main` before the first edit; 115 after, including the focus, switch, forced-colours and 1024/768/320 captures). Area test: `apps/web/src/pages/settings/settingsNotificationsPremium.test.ts` (60 tests).
+Screenshots: `docs/screens/web-settings-notifications/` (87 before, taken from `main` at `7566412` before the first edit; 115 after, including the focus, switch, forced-colours and 1024/768/320 captures). Area test: `apps/web/src/pages/settings/settingsNotificationsPremium.test.ts`.
+
+**Merge note.** While this was in review the Account and Privacy builders merged (`d630eb1`): the Settings shell now has a panel, a 56px/12px `.settings-link` row with hover lift, a highlighted active rail row and forced-colours rules, and the shared switch got a hit area, a knob slide, a check mark, a no-opacity disabled state and forced-colours rules. That made this branch's scoped hub-row rules and switch workarounds redundant (and the forced-colours switch rule would have fought the new transform-based knob), so they were removed in the merge commit. The hub lists and live switches now use the shell's. **All after-shots were re-taken on the merged tree.** Sections 2, 6, 8, 12 and 13 describe the merged state.
 
 ## 1. What the shipped code is, against the brief
 
@@ -19,7 +21,7 @@ The brief describes some things the code does not ship. Shipped code is the sour
 
 | Thing | Value |
 |---|---|
-| Hub rows (Notification Preferences, Display hub) | min-height 56, padding 12/16 (measured 66), radius 12, `1px solid var(--sn-icon-inactive)`, gap 8, label Montserrat 600 15/20, description Inter 13/20 secondary |
+| Hub rows (Notification Preferences, Display hub) | not set here: the shell's `.settings-link` (56 min, measured 64, radius 12, hover lift, chevron 2px) |
 | Toggle rows (Push, Email, Filters, Muted, Accessibility, Data usage) | min-height 56, padding 8/16 (12 at 560px and below), radius 12, same border, title Montserrat 600 15/20, description and note Inter 13/20 |
 | Disabled value rows (Text size, Display density, Image quality) | same row, fill `--sn-icon-inactive`, navy text, `cursor: not-allowed`, no opacity |
 | Radio rows (Language) | 56 tall, radius 12, 20px ring (`2px solid var(--social-border-hover)`) with a 10px green dot, selected row `border-color` navy plus `inset 0 0 0 1px` navy (2px, no layout shift); disabled fill and `not-allowed` |
@@ -27,8 +29,8 @@ The brief describes some things the code does not ship. Shipped code is the sour
 | Callouts (Push, Display) | radius 12, padding 16 (12 at 560px and below), 3px bar (radius 6), a 20px icon, Inter 13/20, navy text |
 | Error line (load or save) | navy text, `3px solid var(--sn-semantic-alert)` left bar, padding 4/12, fades in `--social-fast` (150ms) |
 | Loader | the shared `LoadingState` keeps its 150ms delay; its fade is now 150ms (was 200ms) for these pages |
-| Live switch inside a row | not changed; a `::before` (`inset: -10px 0`) gives a 44x44 hit area; disabled uses `opacity: 1` and `cursor: not-allowed` (scoped under `.notif-setting`) |
-| Static (disabled) switches | 44x24, `1px solid var(--social-border)` edge, `cursor: not-allowed`, no opacity; the state is the knob position |
+| Live switch inside a row | not changed (the shared sheet owns it); this sheet only centres it in the row (`align-self: center`) |
+| Static (disabled) switches | 44x24, `1px solid var(--social-border)` edge, grey track, navy knob, `cursor: not-allowed`, no opacity; the state is the knob position (they match the shared switch's disabled look, not its enabled look) |
 | Inline link in the Display note | 44px hit area by `::before` (`inset: -14px -4px`; the link text box is 16px) |
 | Motion | opacity fades 150ms on messages; border, shadow and 2px chevron move on hover (150ms); 1px press. Reduced motion zeroes all of it (every new transition and animation has a rule) |
 
@@ -36,7 +38,7 @@ Other changes: the Montserrat-everywhere stacks became `--sn-font-display` for t
 
 **Row class rename.** `NotificationCentrePage.css` defines a global `.notif-row` (padding 16/20, `cursor: pointer`, `border: none`, radius 12). It bled into these settings rows (the 20px left indent in the before shots). The settings row family is now `.notif-setting`, `__body`, `__title`, `__desc`, `__note`; the ids that tests read (`notif-<key>`) are unchanged.
 
-Markup added (no wording): the `socialControls.css` import ahead of the page sheet in nine components; `notif-hub` / `display-hub` classes on the two hub lists (scoped, because `SettingsLayout.css` is not mine); three decorative `aria-hidden` icons in the Push callouts (info, bell-off for Not supported, warning for Blocked).
+Markup added (no wording): the `socialControls.css` import ahead of the page sheet in the seven components that load a page sheet (the two hub pages load none); three decorative `aria-hidden` icons in the Push callouts (info, bell-off for Not supported, warning for Blocked).
 
 ## 3. Pages and states restyled
 
@@ -89,7 +91,7 @@ Space on a switch toggles it. There is no dialog, menu or popover on any of thes
 
 ## 6. Forced colours (Chromium `forcedColors: 'active'`)
 
-Checked: Preferences, Push on, Push blocked, Density, Language, Email, Filters on and off. Findings: the live switch's track and knob vanished (both background-only); fixed by a scoped system-colour rule in `SettingsNotificationsPage.css` (off: `CanvasText` outline and knob; on: `Highlight` fill, `HighlightText` knob). The static switches, hub and toggle rows, callouts (3px bar in `CanvasText`), error lines, retry button, radio rows (selected row `2px Highlight` border and a `Highlight` dot and ring) and disabled rows (`GrayText` border and text) each have a `forced-colors` rule and are visible in the captures. **Not fixed, not mine:** in forced colours the Settings rail's active row loses its navy fill and is indistinguishable from the others (`SettingsLayout.css`, the shell; `aria-current="page"` is present). Listed for the shell owner.
+Checked (re-taken after the merge): Preferences, Push on, Push blocked, Density, Language, Email, Filters on and off. The static switches, toggle rows, callouts (3px bar in `CanvasText`), error lines, retry button, radio rows (selected row `2px Highlight` border, a `Highlight` dot and ring) and disabled rows (`GrayText` border and text) each have a `forced-colors` rule in this branch's sheets and are visible in the captures. The live switch, the hub rows and the active rail row are drawn by the shell and switch sheets and are visible too (`forced-colors-push-on-after-1280`, `forced-colors-prefs-after-1280`). Before the merge the live switch and the rail's active row both vanished in forced colours; the Account builder fixed both at source, so this branch's own switch rule was dropped.
 
 ## 7. Accessibility tree (Playwright `ariaSnapshot`; not a screen-reader test)
 
@@ -99,7 +101,7 @@ All 14 page states were dumped. Switches are `switch "<name>"` with `[checked]` 
 
 Measured at 1280, 1024, 820, 768, 390 and 320 for all 29 states: no horizontal overflow and no element outside the viewport. The shell switches to its single-column layout below 1000px (so 820 and 768 show the mobile shell, 1024 the two-column one); that is the existing breakpoint and was left alone. At 320 the Email sub-rows were cramped (34px indent, "Posts emailed to you" wrapped); the indent is now 20px at 560px and below.
 
-Measured computed sizes (1280, Chromium): hub row 66, toggle row 56 (no description) / 90 (one description), radio row 56, retry 48, ring 20, live switch hit area 44x44, display-note link hit area 44 tall, radii 12 on rows and callouts, 8 on the button, hover border `rgb(83,88,132)` (navy 80% mix) plus `0 1px 3px` shadow and a chevron `translateX(2px)`, press `translateY(1px)`.
+Measured computed sizes (1280, Chromium, merged tree): hub row 64 (the shell's), toggle row 56 (no description) / 90 (one description), radio row 56, retry 48, ring 20, live switch hit area 44 wide by 42 tall (the shared switch's `::before`; the 1px track border takes 2px off the 44), display-note link hit area 44 tall, radii 12 on rows and callouts, 8 on the button, hover border `rgb(83,88,132)` (navy 80% mix) plus `0 1px 3px` shadow and a chevron `translateX(2px)`, press `translateY(1px)`.
 
 ## 9. Firefox and WebKit
 
@@ -119,14 +121,13 @@ Not checked. Only Chromium was used; no other engine was installed or tried.
 
 A real phone, a real touch target (the 44px hit areas were checked with `elementFromPoint`, not a finger), a screen reader, real API responses (every call was mocked with `page.route`), real data volumes, Firefox, WebKit, a real browser permission prompt (the `Notification`, `serviceWorker` and `PushManager` objects were faked), an under-18 session (none of these pages differs), the knob slide (it belongs to the shared switch and was not touched), the 150ms fades by eye (screenshots were taken with reduced motion on; the declarations and the zero-motion rule are asserted by the test).
 
-Screenshots opened at full size: 29 views, of which 18 are final-state files (the rest were superseded by a later fix and re-shot); the other final captures were read on contact sheets only (about 90 thumbnails across 9 sheets, including every 390 and 820 state and the 1024, 768 and 320 captures). The 84 other before-shots were not opened; the before and after pairs were compared through the numbers and the after frames.
+Screenshots: the full review (29 full-size views and about 90 thumbnails on 9 contact sheets: every state at 1280, 820 and 390 and the 1024, 768 and 320 captures) was done on the tree before the merge. After the merge every after-shot was re-taken and only 4 of the new ones were opened at full size (Preferences 1280, Push on 1280, forced-colours Push on 1280, Email 390); the rest of the re-taken set was not re-viewed. Overflow at six widths, sizes and the keyboard walk were re-run on the merged tree. The 84 other before-shots were never opened.
 
 ## 13. Noted but left out
 
-- **The shell's active rail row disappears in forced colours** (`SettingsLayout.css`). Belongs to the shell owner.
 - **Keyboard focus is lost after toggling a switch** (disabled while saving; see section 5). A behaviour change; not made here.
-- **The shared switch** (`SettingToggle.css`): its knob does not slide (it swaps `left` and `right`), its hit area is 44x24, and its disabled state uses `opacity: 0.6`. This pass works around the hit area and the disabled opacity inside the notification rows only (scoped selectors); the Account builder owns the switch and should fix it at the source, after which the `.notif-setting .setting-toggle` rules can be deleted.
-- **Shell row style**: the hub lists use the shell's `.settings-link` markup, restyled here with `notif-hub` / `display-hub` scoped rules. If the Account builder gives `.settings-link` the same 56/12 look, those rules become redundant.
+- **The shared switch's hit area is 44x42**, not 44x44 (its `::before` is inset from the padding box, so the 1px border costs 2px). Account builder's file; one-line fix (`inset: -11px 0`).
+- **The static switches** (Email, Accessibility, Data usage) are grey disabled pills with a navy knob; they do not carry the shared switch's check mark. They are not controls; making the on-state "Autoplay videos" pill read exactly like the shared on switch is a follow-up.
 - The shell's page title and lead (`.settings-page__title`, `.settings-page__lead`) are still Montserrat with secondary colour; not mine.
 - `LoadingState` (a spinner, not a skeleton) is shared; only its fade time was overridden here.
 - Disabled value rows carry `aria-disabled` on an `<li>`, which assistive technology does not expose.
@@ -137,4 +138,4 @@ Screenshots opened at full size: 29 views, of which 18 are final-state files (th
 
 ## 14. Checks run (light only)
 
-`tsc --noEmit` and `eslint` over `apps/web` (tsc) and `src/pages/settings` (eslint): clean. `vitest` over `src/pages/settings` in one process: 15 files, 305 tests pass (including the 60 new ones); `noDeveloperNotes`, `fonts` and `pendingCopyManifest` also pass. No full suite, API test, build or e2e (CI does those). The Chromium harness (mocks, screenshots, measurement, keyboard walk, accessibility tree) lived in the scratchpad and was not committed.
+`tsc --noEmit` and `eslint` over `apps/web` (tsc) and `src/pages/settings` (eslint): clean. `vitest` over `src/pages/settings` in one process, run on the merged tree: 17 files, 537 tests pass (including this area test and the Account and Privacy ones); `noDeveloperNotes`, `fonts` and `pendingCopyManifest` also pass. No full suite, API test, build or e2e (CI does those). The Chromium harness (mocks, screenshots, measurement, keyboard walk, accessibility tree) lived in the scratchpad and was not committed.

@@ -31,28 +31,26 @@ const AREAS: Area[] = [
     name: "Notifications",
     sheet: "SettingsNotificationsPage.css",
     components: [
-      "NotificationPreferencesPage.tsx",
       "NotificationToggleRows.tsx",
       "EmailNotificationsPage.tsx",
       "PushNotificationsPage.tsx",
     ],
-    interactive: [".notif-hub .settings-link", ".notif-state__retry"],
-    rowRules: [".notif-setting", ".notif-hub .settings-link"],
-    displayTitles: [".notif-setting__title", ".notif-hub .settings-link__label"],
+    interactive: [".notif-state__retry"],
+    rowRules: [".notif-setting"],
+    displayTitles: [".notif-setting__title"],
   },
   {
     name: "Display",
     sheet: "SettingsDisplayPage.css",
     components: [
-      "DisplaySettingsPage.tsx",
       "AccessibilityPage.tsx",
       "DisplayDensityPage.tsx",
       "LanguagePage.tsx",
       "DataUsagePage.tsx",
     ],
-    interactive: [".display-hub .settings-link", ".display-radio", ".display-callout .display-callout__link"],
-    rowRules: [".display-row", ".display-radio", ".display-hub .settings-link"],
-    displayTitles: [".display-row__title", ".display-hub .settings-link__label"],
+    interactive: [".display-radio", ".display-callout .display-callout__link"],
+    rowRules: [".display-row", ".display-radio"],
+    displayTitles: [".display-row__title"],
   },
 ];
 
@@ -204,7 +202,8 @@ describe.each(AREAS)("$name stylesheet", (area) => {
   describe("motion", () => {
     it("has a prefers-reduced-motion block wherever there is a transition or animation", () => {
       const motion = decls().filter((d) => d.prop === "transition" || d.prop === "animation");
-      expect(motion.length).toBeGreaterThan(0);
+      // The Display sheet has none (the hub rows and the switch come from the shell sheets).
+      if (motion.length === 0) return;
       const reduced = reducedBlocks()
         .map((b) => b.toString())
         .join("\n");
@@ -224,12 +223,11 @@ describe.each(AREAS)("$name stylesheet", (area) => {
         if (!moves) continue;
         for (const selector of rule.selectors) expect(reduced, selector).toContain(selector.trim());
       }
-      expect(reduced).toMatch(/transform:\s*none/);
+      if (rules().some((r) => r.selector.includes(":active"))) expect(reduced).toMatch(/transform:\s*none/);
     });
 
     it("transitions only transform, opacity, colour, border-colour and the lift's shadow, 150ms from the shared variable", () => {
       const live = decls().filter((d) => d.prop === "transition" && d.value !== "none");
-      expect(live.length).toBeGreaterThan(0);
       for (const decl of live) {
         const properties = decl.value.split(",").map((part) => part.trim().split(/\s+/)[0]);
         for (const property of properties) {
@@ -316,9 +314,9 @@ describe("Notifications sheet: states", () => {
     expect(value(".sn-loading.notif-state__line", "animation")).toContain("var(--social-fast)");
   });
 
-  it("gives the live switch a 44px hit area and no opacity when it is disabled", () => {
-    expect(value(".notif-setting .setting-toggle::before", "inset")).toBe("-10px 0");
-    expect(value(".notif-setting .setting-toggle:disabled", "cursor")).toBe("not-allowed");
+  it("only centres the live switch: its hit area, disabled state and forced colours are the shared sheet's", () => {
+    expect(value(".notif-setting .setting-toggle", "align-self")).toBe("center");
+    expect(strip(css)).not.toMatch(/setting-toggle::before|setting-toggle:disabled|setting-toggle__knob/);
   });
 
   it("does not use the Notification Centre's .notif-row family (a global sheet defines it)", () => {

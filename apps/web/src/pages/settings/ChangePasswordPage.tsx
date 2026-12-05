@@ -22,6 +22,7 @@ import { Link } from "react-router";
 import { AuthApiError, changePassword } from "../../api/auth";
 import { clearStoredSession, getStoredAccessToken, replaceAccessToken } from "../../lib/session";
 import checkIcon from "../../assets/icons/change-password-check.svg";
+import "../../styles/socialControls.css";
 import "./ChangePasswordPage.css";
 
 export const MIN_NEW_PASSWORD_LENGTH = 8;

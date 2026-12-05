@@ -29,8 +29,6 @@
 // D9-not-D8-intermediate precedent).
 import { Link } from "react-router";
 import { getStoredAccessToken } from "../../lib/session";
-import "../../styles/socialControls.css";
-import "./SettingsNotificationsPage.css";
 
 interface Row {
   label: string;
@@ -78,7 +76,7 @@ export default function NotificationPreferencesPage() {
           Choose how you&rsquo;d like to hear from Soccernity.
         </p>
       </div>
-      <ul className="settings-links notif-hub">
+      <ul className="settings-links">
         {ROWS.map((r) => (
           <li key={r.label}>
             <Link to={r.to} className="settings-link">

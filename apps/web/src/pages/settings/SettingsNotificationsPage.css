@@ -43,53 +43,6 @@
  * into these rows. Colours: navy text, green only as a mark (none here), alert red only
  * as a bar or an icon, never text. */
 
-/* --- hub rows (Notification Preferences): the shell's `.settings-link` list, restyled
-   from this sheet with a scoped class (SettingsLayout.css is not touched). 56px rows,
-   12px radius, a hover lift on devices that hover. --- */
-
-.settings-links.notif-hub {
-  gap: 8px;
-}
-
-.notif-hub .settings-link {
-  box-sizing: border-box;
-  min-height: 56px;
-  padding: 12px 16px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: var(--sn-radius-lg);
-  background: var(--sn-background-surface);
-  transition:
-    border-color var(--social-fast) ease,
-    box-shadow var(--social-fast) ease,
-    transform var(--social-fast) ease;
-}
-
-.notif-hub .settings-link__label {
-  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-display);
-  color: var(--sn-text-primary);
-}
-
-.notif-hub .settings-link__desc {
-  margin-top: 0;
-  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
-  color: var(--sn-text-secondary);
-}
-
-.notif-hub .settings-link__chev {
-  font: 400 var(--sn-text-lead-size) / 1 var(--sn-font-ui);
-  transition: transform var(--social-fast) ease;
-}
-
-.notif-hub .settings-link:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
-  outline-offset: 2px;
-}
-
-.notif-hub .settings-link:active {
-  transform: translateY(1px);
-  box-shadow: none;
-}
-
 /* --- toggle rows --- */
 
 .notif-rows {
@@ -135,22 +88,10 @@
   margin: 0;
 }
 
-/* The live switch (SettingToggle, not changed here): centred in the row, with a 44px hit
-   area made by a ::before (the switch is 44 x 24), and the shared disabled treatment
-   without the opacity trick. */
+/* The live switch (SettingToggle, owned by the Account pair): centred in the row. Its 44px hit area,
+   disabled treatment and forced-colours rules live in SettingToggle.css. */
 .notif-setting .setting-toggle {
   align-self: center;
-}
-
-.notif-setting .setting-toggle::before {
-  content: "";
-  position: absolute;
-  inset: -10px 0;
-}
-
-.notif-setting .setting-toggle:disabled {
-  opacity: 1;
-  cursor: not-allowed;
 }
 
 /* A visually distinct, indented sub-list: Email Notifications' 3 "which kinds" rows
@@ -326,15 +267,6 @@
 /* --- hover (devices that hover only), after the base rules so it wins --- */
 
 @media (hover: hover) {
-  .notif-hub .settings-link:hover {
-    border-color: var(--social-border-hover);
-    box-shadow: var(--sn-elevation-1);
-  }
-
-  .notif-hub .settings-link:hover .settings-link__chev {
-    transform: translateX(2px);
-  }
-
   .notif-state__retry:hover:not(:disabled) {
     border-color: var(--social-border-hover);
     box-shadow: var(--sn-elevation-1);
@@ -360,7 +292,6 @@
 /* --- forced colours: backgrounds drop out, so every mark gets a system-colour border or fill --- */
 
 @media (forced-colors: active) {
-  .notif-hub .settings-link,
   .notif-setting,
   .push-callout {
     border: 1px solid CanvasText;
@@ -383,34 +314,6 @@
     border-left: 3px solid CanvasText;
   }
 
-  /* The live switch (SettingToggle) is background-only: track and knob vanish without this.
-     Scoped to the rows here; the switch's own sheet is not changed. */
-  .notif-setting .setting-toggle {
-    border: 1px solid CanvasText;
-    background: Canvas;
-  }
-
-  .notif-setting .setting-toggle--on {
-    border-color: Highlight;
-    background: Highlight;
-  }
-
-  .notif-setting .setting-toggle:disabled {
-    border-color: GrayText;
-  }
-
-  .notif-setting .setting-toggle__knob {
-    top: 1px;
-    left: 1px;
-    background: CanvasText;
-  }
-
-  .notif-setting .setting-toggle--on .setting-toggle__knob {
-    left: auto;
-    right: 1px;
-    background: HighlightText;
-  }
-
   .notif-toggle {
     border-color: GrayText;
     background: Canvas;
@@ -429,7 +332,6 @@
     color: GrayText;
   }
 
-  .notif-hub .settings-link:focus-visible,
   .notif-state__retry:focus-visible {
     outline-color: Highlight;
   }
@@ -444,20 +346,11 @@
     animation: none;
   }
 
-  .notif-hub .settings-link,
-  .notif-hub .settings-link__chev,
   .notif-state__retry {
     transition: none;
   }
 
-  .notif-hub .settings-link:active,
   .notif-state__retry:active:not(:disabled) {
-    transform: none;
-  }
-}
-
-@media (hover: hover) and (prefers-reduced-motion: reduce) {
-  .notif-hub .settings-link:hover .settings-link__chev {
     transform: none;
   }
 }
