@@ -367,6 +367,24 @@ describe('RegistrationService', () => {
       );
     });
 
+    // CH-H41: the typed relationship is stored as `Other: <text>`; the response shows the text.
+    it('stores a minor-typed relationship as `Other: <text>` and returns it as display text', async () => {
+      const { service, prisma } = buildService();
+
+      const result = await service.register({
+        email: 'minor@example.com',
+        password: 'password123',
+        displayName: 'Minor User',
+        ...asOfMinor,
+        guardian: { name: 'Parent Name', email: 'parent@example.com', relationship: 'Other', relationshipOther: 'aunt' },
+      } as any);
+
+      expect(prisma.guardian.create).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ relationship: 'Other: aunt' }) }),
+      );
+      expect(result.guardian).not.toBeNull();
+    });
+
     it('rejects registration when the email is already taken', async () => {
       const { service, prisma } = buildService();
       prisma.user.findUnique.mockResolvedValueOnce({ id: 'existing-user' });

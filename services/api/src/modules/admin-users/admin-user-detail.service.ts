@@ -7,6 +7,7 @@ import {
   ADMIN_ACTION_LOG_TARGET_TYPES,
 } from '../admin-action-log/admin-action-log.constants';
 import { AgeTier, ageTierFor } from '../auth/registration/age-tier.util';
+import { parseStoredGuardianRelationship } from '../auth/registration/constants/guardian-relationship.util';
 
 // B-109 (Decision Log #398 D4, #390): the single-user admin read. This is the
 // audited place support reads a user's date of birth, which is encrypted at
@@ -216,7 +217,10 @@ export class AdminUserDetailService {
         method: row.countryDerivationMethod,
         derivedAt: row.countryDerivedAt,
       },
-      guardian: row.guardian,
+      // CH-H41: a stored `Other: aunt` is shown as "Aunt"; plain "Other" and the fixed options are unchanged.
+      guardian: row.guardian
+        ? { ...row.guardian, relationship: parseStoredGuardianRelationship(row.guardian.relationship) }
+        : null,
       usernameRevocations: usernameRevocations.map((r) => ({
         username: r.username,
         revokedAt: r.revokedAt,

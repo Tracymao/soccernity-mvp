@@ -222,7 +222,13 @@ export interface CorrectDobRequest {
   /** 10-500 characters, stored verbatim in the audit log -- must not contain a date of birth. */
   reason: string;
   /** Only when an adult account is corrected to a minor and no guardian is on file. */
-  guardian?: { name: string; email: string; relationship: GuardianRelationship };
+  guardian?: {
+    name: string;
+    email: string;
+    relationship: GuardianRelationship;
+    /** CH-H41: required when relationship is "Other" (2-40 letters, spaces, hyphens, apostrophes), omitted otherwise. */
+    relationshipOther?: string;
+  };
 }
 
 export type DobCorrectionGuardianOutcome =
