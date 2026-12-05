@@ -10,6 +10,7 @@ import {
   dateRangeError,
   type BanterFilters,
 } from "./banterFilters";
+import "../../styles/socialControls.css";
 import "./BanterFilterForm.css";
 
 interface BanterFilterFormProps {

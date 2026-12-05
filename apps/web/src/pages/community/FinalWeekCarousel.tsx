@@ -35,6 +35,7 @@ import {
 } from "../../api/contest";
 import { isVideoUrl } from "../../lib/media";
 import { useQualifiedImpression, type QualifiedImpression } from "../../lib/useQualifiedImpression";
+import "../../styles/socialControls.css";
 import "./FinalWeekCarousel.css";
 
 export const FINAL_WEEK_PAGE_SIZE = 3;

@@ -84,7 +84,9 @@ import {
 } from "./actions/ActionUi";
 import { useConversationActions } from "./actions/useConversationActions";
 import { useMessageActions } from "./actions/useMessageActions";
+import { useMessageMotion } from "./actions/useMessageMotion";
 import { firstNameOf, seenLabelMessageId } from "./actions/messageActionRules";
+import "../../styles/socialControls.css";
 import "./MessagesPage.css";
 import LoadingState from "../../components/loading/LoadingState";
 
@@ -148,6 +150,9 @@ export default function ConversationPage() {
     otherId,
     onChatDeleted: () => navigate("/messages", { replace: true }),
   });
+
+  // Motion only: which bubbles fade in (a message just sent, an edit or delete). Opening the thread animates nothing.
+  const motionOf = useMessageMotion(messages, decoded?.sub ?? "", loadState === "loaded");
 
   const load = useCallback(async () => {
     if (!token || !decoded) {
@@ -323,7 +328,16 @@ export default function ConversationPage() {
           const mine = m.senderId === decoded.sub;
           if (isDeletedMessage(m)) {
             return (
-              <div key={m.id} className={mine ? "conversation-bubble conversation-bubble--mine" : "conversation-bubble"}>
+              <div
+                key={m.id}
+                className={[
+                  "conversation-bubble",
+                  mine ? "conversation-bubble--mine" : "",
+                  motionOf(m).swaps > 0 ? "conversation-bubble--swap" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+              >
                 <p className="conversation-bubble__text">
                   <DeletedText />
                 </p>
@@ -331,11 +345,27 @@ export default function ConversationPage() {
               </div>
             );
           }
+          const motion = motionOf(m);
           return (
             <Fragment key={m.id}>
               <MessageHost message={m} mine={mine} actions={messageActions}>
-                <div className={mine ? "conversation-bubble conversation-bubble--mine" : "conversation-bubble"}>
-                  <p className="conversation-bubble__text">{m.contentText}</p>
+                <div
+                  className={[
+                    "conversation-bubble",
+                    mine ? "conversation-bubble--mine" : "",
+                    motion.enter ? `conversation-bubble--enter-${motion.enter}` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                >
+                  <p
+                    key={motion.swaps}
+                    className={
+                      motion.swaps > 0 ? "conversation-bubble__text conversation-bubble__text--swap" : "conversation-bubble__text"
+                    }
+                  >
+                    {m.contentText}
+                  </p>
                   <span className="conversation-bubble__time">
                     {timeFor(m.sentAt)}
                     {editedSuffix(m)}

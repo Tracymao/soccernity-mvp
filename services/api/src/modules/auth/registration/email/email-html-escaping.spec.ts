@@ -98,7 +98,8 @@ describe('email HTML escaping', () => {
   // The displayed URL is split into pieces joined by <wbr>; each piece is escaped on its own.
   describe('renderEmailFallback break points', () => {
     const urlOf = (html: string): string => html.split(';">')[html.split(';">').length - 1].split('</span>')[0];
-    const strip = (html: string): string => html.replace(/<[^>]*>/g, '');
+    // The only markup inside the displayed URL is <wbr>, so removing it by literal match is enough.
+    const strip = (html: string): string => html.split('<wbr>').join('');
 
     it('escapes every piece: a URL with & < " and \' renders no raw character', () => {
       const url = `${BASE}/a-b_c/d?x=1&y=<script>"q"'z'&w=2`;
