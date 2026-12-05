@@ -5,11 +5,19 @@
  *
  * Premium pass (Decision Log #706): geometry, type, borders, focus, hover and motion only. Fills, button
  * colours and text colours are the ones the page already had. Control sizes come from
- * styles/socialControls.css, which the component imports BEFORE this sheet (never @import it here). */
+ * styles/socialControls.css, which the component imports BEFORE this sheet (never @import it here).
+ *
+ * Fix round (Decision Log #722): green is never text on this page (every text colour is navy or secondary; the
+ * green is a dot, a bar, a fill or a 2px underline), disabled controls are grey fill with navy text, one sliding
+ * tab bar, "Try again" buttons on the load errors, the phone reading order (rooms first), and every :hover rule
+ * sits inside @media (hover: hover). */
 
+/* The DOM order is centre, left, right (the phone reading order). The areas put the left column back on the left
+ * on a wide screen, so the desktop layout is the one it always was. */
 .banter {
   display: grid;
   grid-template-columns: 260px 1fr 260px;
+  grid-template-areas: "left center right";
   gap: 24px;
   align-items: flex-start;
   max-width: 1160px;
@@ -43,12 +51,82 @@
   line-height: var(--sn-text-body-line);
 }
 
-/* An inline error keeps the bar the other Bants inline errors carry (BanterRoomControls.css). */
-.banter-status--inline[role="alert"] {
+/* An inline error keeps the bar the other Bants inline errors carry (BanterRoomControls.css). The load errors
+ * (rooms list, posts) wrap their text and "Try again" in one panel, so the bar sits on the panel. */
+.banter-status--inline[role="alert"],
+.banter-status--inline.banter-status--error {
   border-left: 3px solid var(--sn-semantic-alert);
   border-radius: 4px var(--sn-radius-md) var(--sn-radius-md) 4px;
   color: var(--sn-brand-navy);
   font-weight: 500;
+}
+
+/* A load error: the text, then "Try again" under it. The text is the role="alert" paragraph. */
+.banter-status--error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.banter-status--inline.banter-status--error {
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.banter-status__text {
+  margin: 0;
+}
+
+/* "Try again": an outline button (radius 8, navy-60% border, navy 600 text). 48 tall on a page, 40 inside a
+ * panel with a 44px hit area from ::after (the inset runs from the padding box, so -3px with the 1px border). */
+.banter-retry {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+  background: var(--sn-background-surface);
+  color: var(--sn-text-primary);
+  font: 600 var(--sn-text-body-size) / 1 var(--sn-font-ui);
+  cursor: pointer;
+  transition:
+    border-color var(--social-fast) ease-out,
+    transform var(--social-fast) ease-out;
+}
+
+.banter-retry--page {
+  height: var(--social-control-height);
+}
+
+.banter-retry--panel {
+  height: var(--social-control-compact);
+}
+
+.banter-retry--panel::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+}
+
+.banter-retry:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+@media (hover: hover) {
+  .banter-retry:hover:not(:disabled) {
+    border-color: var(--social-border-hover);
+  }
+}
+
+.banter-retry:disabled {
+  border-color: transparent;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
+  cursor: not-allowed;
 }
 
 .banter__left,
@@ -58,7 +136,16 @@
   gap: 16px;
 }
 
+.banter__left {
+  grid-area: left;
+}
+
+.banter__right {
+  grid-area: right;
+}
+
 .banter__center {
+  grid-area: center;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -141,9 +228,11 @@
   text-underline-offset: 4px;
 }
 
-.banter-profile__link:hover,
+@media (hover: hover) {
+  .banter-profile__link:hover,
 .banter-status a:hover {
-  text-decoration-thickness: 3px;
+    text-decoration-thickness: 3px;
+  }
 }
 
 /* 44px hit area without taller layout. */
@@ -267,8 +356,10 @@
   border-radius: var(--sn-radius-md);
 }
 
-.banter-search:hover {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .banter-search:hover {
+    border-color: var(--social-border-hover);
+  }
 }
 
 /* The input has no outline of its own, so the bar carries the ring. */
@@ -304,12 +395,34 @@
   margin: 0;
 }
 
-/* --- category tab strip: 40 tall, 44 hit, 2px green underline on the active tab --- */
+/* --- category tab strip: 40 tall, 44 hit, one 2px green bar that slides to the active tab --- */
 
+/* The bar is one ::after on the strip. BanterPage.tsx measures the active tab and sets --tab-x (px) and --tab-w
+ * (a number: the bar is 1px wide and scaled), so it moves with transform only. The transition is switched on
+ * (data-ready) a frame after the first placement, so the first paint has no slide, and a resize or a font load
+ * re-places it without one. */
 .banter-categories {
+  position: relative;
   display: flex;
   gap: 8px;
   border-bottom: 1px solid var(--sn-icon-inactive);
+}
+
+.banter-categories::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 1px;
+  height: 2px;
+  background: var(--sn-brand-green);
+  transform-origin: 0 50%;
+  transform: translateX(var(--tab-x, 0px)) scaleX(var(--tab-w, 0));
+  pointer-events: none;
+}
+
+.banter-categories[data-ready="true"]::after {
+  transition: transform var(--social-fast) var(--sn-ease-standard);
 }
 
 .banter-category {
@@ -322,19 +435,9 @@
   font: 500 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   cursor: pointer;
-}
-
-/* The underline sits on the strip's own rule and grows in from the middle (transform only). */
-.banter-category::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--sn-brand-green);
-  transform: scaleX(0);
-  transition: transform var(--social-fast) ease-out;
+  transition:
+    background-color var(--social-fast) ease-out,
+    color var(--social-fast) ease-out;
 }
 
 /* 44px hit area. */
@@ -344,18 +447,16 @@
   inset: -2px 0;
 }
 
-.banter-category:hover {
-  background: var(--sn-green-tint-12);
-  color: var(--sn-text-primary);
+@media (hover: hover) {
+  .banter-category:hover {
+    background: var(--sn-green-tint-12);
+    color: var(--sn-text-primary);
+  }
 }
 
 .banter-category--active {
   color: var(--sn-brand-navy);
   font-weight: 600;
-}
-
-.banter-category--active::before {
-  transform: scaleX(1);
 }
 
 /* --- room rows ---------------------------------------------------------- */
@@ -394,14 +495,24 @@
   transition: opacity var(--social-fast) ease-out;
 }
 
-.banter-room:hover,
 .banter-room:focus-within {
   border-color: var(--social-border-hover);
 }
 
-.banter-room:hover::after,
+@media (hover: hover) {
+  .banter-room:hover {
+    border-color: var(--social-border-hover);
+  }
+}
+
 .banter-room:focus-within::after {
   opacity: 1;
+}
+
+@media (hover: hover) {
+  .banter-room:hover::after {
+    opacity: 1;
+  }
 }
 
 .banter-room__link {
@@ -478,6 +589,19 @@
   font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
 }
 
+/* The Report trigger on a room row (ReportAction, a pages/community component). Its sheet gives it a 32px box
+ * with a 44px hit area; the same hit area is declared here so the room row does not depend on that sheet: 6px
+ * above and below the 32px box, nothing sideways, so the visible size and the row layout do not change. */
+.banter-room .report-action__trigger {
+  position: relative;
+}
+
+.banter-room .report-action__trigger::before {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+
 /* --- join / leave, mirrors clubs/ClubsPage.css's .clubs-join exactly --- */
 
 .banter-join {
@@ -514,8 +638,10 @@
   inset: -3px;
 }
 
-.banter-join__button:hover:not(:disabled) {
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .banter-join__button:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
 }
 
 .banter-join__button:active:not(:disabled) {
@@ -528,9 +654,11 @@
   color: var(--sn-text-primary);
 }
 
-.banter-join__button--leave:hover:not(:disabled),
+@media (hover: hover) {
+  .banter-join__button--leave:hover:not(:disabled),
 .banter-join__button--add:hover:not(:disabled) {
-  border-color: var(--social-border-hover);
+    border-color: var(--social-border-hover);
+  }
 }
 
 /* B-117 bookmark variant (room page only): Figma M1 "Add to My Bants"
@@ -558,8 +686,12 @@
   line-height: 1;
 }
 
+/* Disabled is the grey fill, the cursor and the disabled attribute; the text stays navy on the grey (9.54:1),
+ * not faint. The selector list covers every variant of the button (it is also the bookmark on the room page). */
 .banter-join__button:disabled {
-  opacity: 0.6;
+  border-color: transparent;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -584,8 +716,10 @@
     opacity var(--social-fast) ease-out;
 }
 
-.banter-load-more:hover:not(:disabled) {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .banter-load-more:hover:not(:disabled) {
+    border-color: var(--social-border-hover);
+  }
 }
 
 .banter-load-more:active:not(:disabled) {
@@ -593,7 +727,9 @@
 }
 
 .banter-load-more:disabled {
-  opacity: 0.6;
+  border-color: transparent;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -603,8 +739,10 @@
     opacity var(--social-fast) ease-out;
 }
 
-.banter-hero__cta:hover {
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .banter-hero__cta:hover {
+    transform: translateY(-1px);
+  }
 }
 
 .banter-hero__cta:active {
@@ -633,8 +771,10 @@
   inset: -3px;
 }
 
-.banter-search__filters:hover {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .banter-search__filters:hover {
+    border-color: var(--social-border-hover);
+  }
 }
 
 .banter-chips {
@@ -677,8 +817,10 @@
   inset: -10px;
 }
 
-.banter-chip button:hover {
-  background: var(--sn-icon-inactive);
+@media (hover: hover) {
+  .banter-chip button:hover {
+    background: var(--sn-icon-inactive);
+  }
 }
 
 /* "Clear all": a link-style button, navy 600 with the 2px green underline. */
@@ -703,8 +845,10 @@
   inset: -6px -4px;
 }
 
-.banter-chips__clear:hover {
-  text-decoration-thickness: 3px;
+@media (hover: hover) {
+  .banter-chips__clear:hover {
+    text-decoration-thickness: 3px;
+  }
 }
 
 /* --- focus: one ring for everything clickable on the page -------------- */
@@ -718,7 +862,9 @@
 .banter-join__button:focus-visible,
 .banter-load-more:focus-visible,
 .banter-chip button:focus-visible,
-.banter-chips__clear:focus-visible {
+.banter-chips__clear:focus-visible,
+.banter-retry:focus-visible,
+.banter-room .report-action__trigger:focus-visible {
   outline: 2px solid var(--sn-brand-navy);
   outline-offset: 2px;
 }
@@ -782,14 +928,40 @@
   }
 }
 
-@media (max-width: 900px) {
+/* Three columns on a narrow desktop or a landscape tablet leave the rooms column about 390px wide, which wraps a room
+ * name onto three or four lines beside the Join button. Up to 1100px the row stacks the way it does on a phone: name
+ * and meta on top, the button full width below. The side columns also shrink to 232px to give the rooms more width. */
+@media (max-width: 1100px) {
   .banter {
-    grid-template-columns: 1fr;
+    grid-template-columns: 232px 1fr 232px;
+    gap: 20px;
   }
 
   .banter-room {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .banter-room .banter-join {
+    align-items: stretch;
+  }
+
+  .banter-room .banter-join__button {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+/* Phones and small tablets: the rooms come first (hero, search and filters, tabs, the list), then the profile card
+ * and Trending News, then the right column. The DOM already has that order, so the tab order and the visual
+ * order agree. */
+@media (max-width: 900px) {
+  .banter {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "center"
+      "left"
+      "right";
   }
 
   .banter-join {
@@ -826,21 +998,93 @@
   .banter-room,
   .banter-room::after,
   .banter-category,
-  .banter-category::before,
+  .banter-categories::after,
+  .banter-categories[data-ready="true"]::after,
   .banter-hero__cta,
   .banter-search__filters,
   .banter-join__button,
   .banter-load-more,
+  .banter-retry,
   .banter-chip button {
     animation: none !important;
     transition: none !important;
   }
 
-  .banter-join__button:hover:not(:disabled),
   .banter-join__button:active:not(:disabled),
   .banter-load-more:active:not(:disabled),
-  .banter-hero__cta:hover,
+  .banter-retry:active:not(:disabled),
   .banter-hero__cta:active {
     transform: none;
+  }
+
+@media (hover: hover) {
+  .banter-join__button:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+  @media (hover: hover) {
+    .banter-join__button:hover:not(:disabled),
+    .banter-hero__cta:hover {
+      transform: none;
+    }
+  }
+}
+
+/* Forced colours (Windows high contrast): the system replaces fills, so a mark that is only a background has to
+ * be a system colour or it vanishes. The tab bar and the status dot are drawn in Highlight / CanvasText; buttons
+ * and chips keep a border the system paints in ButtonText. */
+@media (forced-colors: active) {
+  .banter-categories::after {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  /* A tab is a control: it keeps a border, and the active one is outlined in Highlight as well as underlined. The
+   * Report trigger on a room row is a text button from another sheet; it gets the same border here. */
+  .banter-category,
+  .banter-room .report-action__trigger {
+    border: 1px solid ButtonText;
+  }
+
+  .banter-category--active {
+    border-color: Highlight;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .banter-status-dot--active {
+    background: Highlight;
+    box-shadow: none;
+    border: 1px solid CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .banter-status-dot--inactive {
+    background: transparent;
+    box-shadow: none;
+    border: 2px solid CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .banter-join__button,
+  .banter-load-more,
+  .banter-retry,
+  .banter-hero__cta,
+  .banter-search__filters,
+  .banter-chip {
+    border: 1px solid ButtonText;
+  }
+
+  .banter-join__button:disabled,
+  .banter-load-more:disabled,
+  .banter-retry:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .banter-room {
+    border-color: CanvasText;
   }
 }

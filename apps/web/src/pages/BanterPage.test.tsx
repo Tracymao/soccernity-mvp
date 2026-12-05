@@ -7,7 +7,7 @@
 // remain local dummy data (banterData.ts) -- no endpoint exists for any
 // of that.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import BanterPage from "./BanterPage";
 import type { UserProfile } from "../api/users";
@@ -404,5 +404,136 @@ describe("BanterPage", () => {
       expect((screen.getByRole("button", { name: "Post" }) as HTMLButtonElement).disabled).toBe(true);
       expect(createRoom).not.toHaveBeenCalled();
     });
+  });
+});
+
+// Decision Log #722: "Try again" under the rooms-list error. Click it: the same request is made again, the error
+// stays up while it runs (the button is disabled), success replaces the error, failure keeps it.
+describe("BanterPage: Try again on the rooms-list error", () => {
+  it("repeats GET /banter-rooms, shows the disabled state while it runs, and success replaces the error", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getUser).mockResolvedValue(profile());
+    vi.mocked(listRooms).mockRejectedValueOnce(new Error("boom"));
+    renderPage();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(listRooms).toHaveBeenCalledTimes(1);
+
+    let answer!: (p: BanterRoomPage) => void;
+    vi.mocked(listRooms).mockReturnValueOnce(new Promise<BanterRoomPage>((resolve) => (answer = resolve)));
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(listRooms).toHaveBeenCalledTimes(2));
+    expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("alert").textContent).toMatch(/couldn.t load rooms/i);
+
+    await act(async () => answer(page([room()])));
+    expect(await screen.findByText("Chelsea vs Arsenal — Matchday Chat")).not.toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("a failed repeat keeps the error and the button comes back enabled", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getUser).mockResolvedValue(profile());
+    vi.mocked(listRooms).mockRejectedValue(new Error("boom"));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(listRooms).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getByRole("alert").textContent).toMatch(/couldn.t load rooms/i);
+  });
+
+  it("repeats GET /banter-rooms/mine on the My Bants tab", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getUser).mockResolvedValue(profile());
+    vi.mocked(listRooms).mockResolvedValue(page([]));
+    vi.mocked(getMyRooms).mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce(page([room({ name: "My own room" })]));
+    renderPage();
+    fireEvent.click(await screen.findByRole("tab", { name: "My Bants" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("My own room")).not.toBeNull();
+    expect(getMyRooms).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows no Try again under the under-16 restriction message (a rule, not a failed load)", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getUser).mockResolvedValueOnce(profile());
+    vi.mocked(listRooms).mockRejectedValueOnce(
+      new BanterApiError("This isn't available for your account yet.", { status: 403, code: "under_16_restricted" }),
+    );
+    renderPage();
+    expect(await screen.findByText("This isn't available for your account yet.")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+});
+
+describe("BanterPage: tabs and page order", () => {
+  it("the tab strip places its bar from the active tab (two variables) and switches the tab state", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getUser).mockResolvedValue(profile());
+    vi.mocked(listRooms).mockResolvedValue(page([room()]));
+    vi.mocked(getMyRooms).mockResolvedValue(page([]));
+    renderPage();
+    const all = await screen.findByRole("tab", { name: "All" });
+    const mine = screen.getByRole("tab", { name: "My Bants" });
+    expect(all.getAttribute("aria-selected")).toBe("true");
+    const strip = screen.getByRole("tablist", { name: "Bants categories" });
+    expect(strip.style.getPropertyValue("--tab-x")).toBe("0px");
+    fireEvent.click(mine);
+    await waitFor(() => expect(mine.getAttribute("aria-selected")).toBe("true"));
+    expect(all.getAttribute("aria-selected")).toBe("false");
+    expect(strip.style.getPropertyValue("--tab-w")).not.toBe("");
+  });
+
+  it("the rooms come before the profile card and Trending News in the DOM (the phone order, and the tab order)", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getUser).mockResolvedValue(profile());
+    vi.mocked(listRooms).mockResolvedValue(page([room()]));
+    renderPage();
+    const heading = await screen.findByRole("heading", { name: "Banter Rooms" });
+    const profileLink = screen.getByRole("link", { name: "View profile" });
+    expect(heading.compareDocumentPosition(profileLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const trending = screen.getByText("Trending News");
+    expect(profileLink.compareDocumentPosition(trending) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("BanterPage: the Filters dialog's keyboard handling", () => {
+  async function openFilters() {
+    seedSession(fakeAccessToken());
+    vi.mocked(getUser).mockResolvedValue(profile());
+    vi.mocked(listRooms).mockResolvedValue(page([room()]));
+    renderPage();
+    await screen.findByRole("heading", { name: "Banter Rooms" });
+    const opener = screen.getByRole("button", { name: /^Filters/ });
+    opener.focus();
+    fireEvent.click(opener);
+    return { opener, dialog: await screen.findByRole("dialog", { name: "Filter" }) };
+  }
+
+  it("moves focus into the dialog when it opens", async () => {
+    const { dialog } = await openFilters();
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+  });
+
+  it("Escape closes the dialog and focus returns to the Filters button", async () => {
+    const { opener } = await openFilters();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Filter" })).toBeNull());
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("Tab on the last control wraps to the first, and Shift+Tab on the first wraps to the last", async () => {
+    const { dialog } = await openFilters();
+    const focusable = Array.from(dialog.querySelectorAll<HTMLElement>("button, input, select, textarea, [href], [tabindex]:not([tabindex='-1'])")).filter(
+      (el) => !(el as HTMLButtonElement).disabled,
+    );
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    last.focus();
+    fireEvent.keyDown(last, { key: "Tab" });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(last);
   });
 });

@@ -92,6 +92,8 @@ export default function CommunityGroupsPage() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+  // "Try again" on the browse error: true while the repeat request runs (the error text stays until it answers).
+  const [retrying, setRetrying] = useState(false);
   const [intro, setIntro] = useState<Intro>(introPlayed ? "done" : "idle");
 
   useEffect(() => {
@@ -113,12 +115,12 @@ export default function CommunityGroupsPage() {
   const [nameFilter, setNameFilter] = useState("");
 
   const load = useCallback(
-    async (city: string, positionPlayed: string, careerTrack: string) => {
+    async (city: string, positionPlayed: string, careerTrack: string, keepError = false) => {
       if (!token) {
         setLoadState("no-session");
         return;
       }
-      setLoadState("loading");
+      if (!keepError) setLoadState("loading");
       try {
         const trimmedCity = city.trim();
         const trimmedPosition = positionPlayed.trim();
@@ -183,6 +185,17 @@ export default function CommunityGroupsPage() {
       setLoadMoreError(err instanceof CommunityGroupsApiError ? err.message : "Couldn't load more groups.");
     } finally {
       setLoadingMore(false);
+    }
+  }
+
+  // "Try again": the same query as the one that failed (what is typed in the three fields).
+  async function retryLoad() {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      await load(cityInput, positionInput, careerInput, true);
+    } finally {
+      setRetrying(false);
     }
   }
 
@@ -307,9 +320,14 @@ export default function CommunityGroupsPage() {
       )}
 
       {loadState === "error" && (
-        <p className="groups-status groups-status--error" role="alert">
-          Couldn&rsquo;t load groups. Please try again shortly.
-        </p>
+        <div className="groups-status groups-status--error">
+          <p className="groups-status__text" role="alert">
+            Couldn&rsquo;t load groups. Please try again shortly.
+          </p>
+          <button type="button" className="groups-retry groups-retry--page" onClick={retryLoad} disabled={retrying}>
+            Try again
+          </button>
+        </div>
       )}
 
       {loadState === "loaded" && groups.length === 0 && activeDimensionCount >= 2 && (

@@ -63,6 +63,7 @@ const INTERACTIVE = [
   ".groups-roster__follow",
   ".groups-segmented__option",
   ".groups-back",
+  ".groups-retry",
   ".groups-filterbar__reset",
   ".groups-status a",
   ".groups-filterbar__search-input",
@@ -346,5 +347,121 @@ describe("Community Groups contrast (computed from the light tokens)", () => {
 
   it("the 2px green indicator on the selected option is at least 3:1 against navy", () => {
     expect(contrast(green, navy)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+
+// ---------------------------------------------------------------------------------------------------------------
+// Fix round (Decision Log #722): green and red are never text, disabled text is navy on grey, :hover only on hover
+// devices, "Try again" on the load errors, the search placeholder at 320 and 360, forced colours.
+// ---------------------------------------------------------------------------------------------------------------
+function mediaOf(node: { parent?: unknown }): string[] {
+  const found: string[] = [];
+  let parent = (node as { parent?: { type: string; name?: string; params?: string; parent?: unknown } }).parent;
+  while (parent && parent.type !== "root") {
+    if (parent.type === "atrule" && parent.name === "media") found.push(parent.params ?? "");
+    parent = parent.parent as typeof parent;
+  }
+  return found;
+}
+
+const valueOf = (rule: Rule | undefined, prop: string): string | undefined => {
+  let value: string | undefined;
+  rule?.walkDecls(prop, (d) => {
+    value = d.value.replace(/\s+/g, " ");
+  });
+  return value;
+};
+
+const flat = (selector: string) => selector.replace(/\s+/g, " ").trim();
+const ruleFor = (selector: string, media?: RegExp): Rule | undefined =>
+  rules().find(
+    (r) =>
+      r.selectors.map(flat).includes(selector) && (media ? mediaOf(r).some((m) => media.test(m)) : mediaOf(r).length === 0),
+  );
+
+describe("fix round #722", () => {
+  it("the group grid needs 240px a card, so a tablet gets two columns and a group name does not wrap to three lines", () => {
+    expect(valueOf(ruleFor(".groups-grid"), "grid-template-columns")).toBe("repeat(auto-fill, minmax(240px, 1fr))");
+  });
+
+  it("never sets a text colour to the brand green, the green tint or the alert red", () => {
+    for (const decl of decls()) {
+      if (decl.prop !== "color" && decl.prop !== "-webkit-text-fill-color") continue;
+      expect(decl.value, `${decl.prop} in ${(decl.parent as Rule).selector}`).not.toMatch(
+        /--sn-(brand-green|green-tint|semantic-alert)|#fa0606/i,
+      );
+    }
+  });
+
+  it("puts every :hover rule inside @media (hover: hover), and leaves :focus-visible and :active outside it", () => {
+    for (const rule of rules()) {
+      if (rule.parent?.type === "atrule" && (rule.parent as AtRule).name === "keyframes") continue;
+      const inHover = mediaOf(rule).some((m) => /\(hover:\s*hover\)/.test(m));
+      if (rule.selectors.some((x) => x.includes(":hover"))) expect(inHover, `${rule.selector} is :hover outside @media (hover: hover)`).toBe(true);
+      else if (rule.selectors.some((x) => /:(focus-visible|active)\b/.test(x))) expect(inHover, rule.selector).toBe(false);
+    }
+  });
+
+  it("draws a disabled control as grey fill with navy text: no opacity, never secondary text", () => {
+    let seen = 0;
+    for (const rule of rules()) {
+      const selectors = rule.selectors.map((x) => x.replace(/:not\(:disabled\)/g, ""));
+      if (!selectors.some((x) => /:disabled|\[aria-disabled/.test(x))) continue;
+      seen += 1;
+      expect(valueOf(rule, "opacity"), `${rule.selector} dims with opacity`).toBeUndefined();
+      expect(valueOf(rule, "color") ?? "", rule.selector).not.toMatch(/text-secondary/);
+      if (valueOf(rule, "background") === "var(--sn-icon-inactive)") expect(valueOf(rule, "color"), rule.selector).toBe("var(--sn-text-primary)");
+    }
+    expect(seen).toBeGreaterThan(1);
+    const sweep = ruleFor(":is(.groups-load-more, .groups-join__button, .groups-roster__follow, .groups-btn, .groups-btn--create):disabled");
+    expect(sweep, "the disabled sweep names Load more, Join, Follow and the create buttons").toBeDefined();
+    expect(valueOf(sweep, "cursor")).toBe("not-allowed");
+  });
+
+  it("navy text is at least 4.5:1 on the inactive grey the disabled controls use", () => {
+    const white = parse(colors.light.backgroundSurface);
+    const grey = over(parse(colors.light.iconInactive), white);
+    expect(contrast(parse(colors.light.brandNavy), grey)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  describe("Try again", () => {
+    it("is an outline button: radius 8, navy-60% border, navy 600 text; 48 on a page, 40 in a section, 44px hit area", () => {
+      const base = ruleFor(".groups-retry");
+      expect(valueOf(base, "border")).toBe("1px solid var(--social-border)");
+      expect(valueOf(base, "border-radius")).toBe("var(--sn-radius-md)");
+      expect(valueOf(base, "color")).toBe("var(--sn-text-primary)");
+      expect(valueOf(base, "font")).toMatch(/^600 /);
+      expect(valueOf(ruleFor(".groups-retry--page"), "height")).toBe("var(--social-control-height)");
+      expect(valueOf(ruleFor(".groups-retry--panel"), "height")).toBe("var(--social-control-compact)");
+      expect(valueOf(ruleFor(".groups-retry--panel::after"), "inset")).toBe("-3px");
+      const disabled = ruleFor(".groups-retry:disabled");
+      expect(valueOf(disabled, "background")).toBe("var(--sn-icon-inactive)");
+      expect(valueOf(disabled, "color")).toBe("var(--sn-text-primary)");
+    });
+
+    it("is on the browse error, the group error and the members error, with the existing wording", () => {
+      const browse = readFileSync(path.join(PAGES, "CommunityGroupsPage.tsx"), "utf8");
+      const group = readFileSync(path.join(PAGES, "CommunityGroupPage.tsx"), "utf8");
+      expect(browse).toMatch(/groups-retry groups-retry--page[^>]*onClick=\{retryLoad\}[^>]*disabled=\{retrying\}/);
+      expect(group).toMatch(/groups-retry groups-retry--page[^>]*onClick=\{retryGroup\}[^>]*disabled=\{retryingGroup\}/);
+      expect(group).toMatch(/groups-retry groups-retry--panel[^>]*onClick=\{retryMembers\}[^>]*disabled=\{retryingMembers\}/);
+    });
+  });
+
+  it("makes the search placeholder fit at 390, 360 and 320: tighter padding and icon gap, then 13px, then 12px (never below)", () => {
+    const phone = /max-width:\s*400px/;
+    expect(valueOf(ruleFor(".groups-filterbar__search-input", phone), "padding")).toBe("0 8px 0 36px");
+    expect(valueOf(ruleFor(".groups-filterbar__search-icon", phone), "left")).toBe("12px");
+    expect(valueOf(ruleFor(".groups-filterbar__search-input::placeholder", /max-width:\s*360px/), "font-size")).toBe("var(--sn-text-body-sm-size)");
+    expect(valueOf(ruleFor(".groups-filterbar__search-input::placeholder", /max-width:\s*340px/), "font-size")).toBe("var(--sn-text-caption-size)");
+  });
+
+  it("has a (forced-colors: active) block: borders on every control, Highlight on the chosen type", () => {
+    expect(css).toMatch(/@media \(forced-colors: active\)/);
+    const chosen = ruleFor(".groups-segmented__option--selected", /forced-colors/);
+    expect(valueOf(chosen, "background")).toBe("Highlight");
+    expect(valueOf(chosen, "color")).toBe("HighlightText");
+    expect(valueOf(ruleFor(".groups-retry", /forced-colors/) ?? ruleFor(".groups-btn--create", /forced-colors/), "border")).toBe("1px solid ButtonText");
   });
 });

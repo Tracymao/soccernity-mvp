@@ -31,7 +31,7 @@
 // server-side q param (GET /banter-rooms/mine takes none) -- that tab
 // filters the already-loaded "mine" page client-side instead, the same
 // judgment call ClubsPage.tsx makes for its own client-side name filter.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { listRooms, getMyRooms, BanterApiError, type BanterRoom, type BanterRoomScopeType } from "../api/banter";
 import { getUser, type UserProfile } from "../api/users";
@@ -62,6 +62,8 @@ type Category = "all" | "mine";
 // only. This flag lives at module level so coming back to /banter in the same visit does not replay it;
 // the per-mount `animateList` state below also stops it on any later load (filter, search, tab).
 let roomListEntrancePlayed = false;
+const FILTER_FOCUSABLE =
+  'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]';
 // Mobile only: the results list, or the full-screen filter panel
 // (Figma 5803:8876) it opens. Applying the panel returns to results.
 type MobileView = "results" | "filter";
@@ -99,8 +101,41 @@ export default function BanterPage() {
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [animateList, setAnimateList] = useState(() => !roomListEntrancePlayed);
   const firstLoadDoneRef = useRef(false);
+  // "Try again" on the list error: true while the repeat request runs. The error text stays on screen until the
+  // request succeeds or fails again, so this is separate from loadState.
+  const [retrying, setRetrying] = useState(false);
 
   const [createOpen, setCreateOpen] = useState(false);
+
+  // The active tab's underline is one bar that slides to the chosen tab (BanterPage.css .banter-categories::after).
+  // Measure the tab here and hand its position to the CSS as two variables; transform only, so nothing reflows.
+  // The first placement, and any re-placement after a resize or a font load, happens with the transition off
+  // (data-ready absent); only a tab switch slides.
+  const tabsRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const bar = tabsRef.current;
+    if (!bar) return undefined;
+    let frame = 0;
+    const place = (animate: boolean) => {
+      const active = bar.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      if (!active) return;
+      cancelAnimationFrame(frame);
+      if (!animate) bar.removeAttribute("data-ready");
+      bar.style.setProperty("--tab-x", `${active.offsetLeft}px`);
+      bar.style.setProperty("--tab-w", String(active.offsetWidth));
+      // A frame later the transition is switched on for the next tab change.
+      frame = requestAnimationFrame(() => bar.setAttribute("data-ready", "true"));
+    };
+    const onResize = () => place(false);
+    const wasReady = bar.hasAttribute("data-ready");
+    place(wasReady);
+    window.addEventListener("resize", onResize);
+    void document.fonts?.ready.then(onResize);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [category, isMobile, mobileView]);
 
   useEffect(() => {
     if (!token || !decoded) return;
@@ -118,14 +153,15 @@ export default function BanterPage() {
   }, [token, decoded?.sub]);
 
   const load = useCallback(
-    async (cat: Category, f: BanterFilters) => {
+    async (cat: Category, f: BanterFilters, keepError = false) => {
       if (!token) {
         setLoadState("no-session");
         return;
       }
       // Any load after the first (filter, search, tab) drops the entrance class before the list re-mounts.
       if (firstLoadDoneRef.current) setAnimateList(false);
-      setLoadState("loading");
+      // "Try again" keeps the error text up while the request runs (the button shows its disabled state).
+      if (!keepError) setLoadState("loading");
       try {
         // "My Bants" has no server-side filters (GET /banter-rooms/mine takes
         // none), so the Categories/Date/Tag filters apply to "All" only.
@@ -164,14 +200,67 @@ export default function BanterPage() {
     };
   }, [queryInput, filters.q, category, token]);
 
+  // Keyboard handling for the filter dialog (desktop) and the full-screen filter panel (phone). Escape closes
+  // either one. Focus goes into the dialog when it opens (its first field) and returns to the Filters button when
+  // it closes; Tab stays inside the dialog (it is aria-modal). On a phone the panel replaces the page, so focus
+  // goes to its "Back to rooms" button and returns to the Filters button when the list comes back.
+  const filtersButtonRef = useRef<HTMLButtonElement | null>(null);
+  const filterDialogRef = useRef<HTMLDivElement | null>(null);
+  const panelBackRef = useRef<HTMLButtonElement | null>(null);
+  const previousMobileViewRef = useRef<MobileView>("results");
+  const panelOpen = isMobile && mobileView === "filter";
+
   useEffect(() => {
-    if (!filtersOpen) return;
+    if (!filtersOpen && !panelOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setFiltersOpen(false);
+      if (e.key !== "Escape") return;
+      setFiltersOpen(false);
+      setMobileView("results");
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
+  }, [filtersOpen, panelOpen]);
+
+  useEffect(() => {
+    if (!filtersOpen) return undefined;
+    filterDialogRef.current?.querySelector<HTMLElement>(FILTER_FOCUSABLE)?.focus({ preventScroll: true });
+    return () => filtersButtonRef.current?.focus({ preventScroll: true });
   }, [filtersOpen]);
+
+  useLayoutEffect(() => {
+    if (previousMobileViewRef.current === mobileView) return;
+    previousMobileViewRef.current = mobileView;
+    if (mobileView === "filter") panelBackRef.current?.focus({ preventScroll: true });
+    else filtersButtonRef.current?.focus({ preventScroll: true });
+  }, [mobileView]);
+
+  function trapFilterTab(e: ReactKeyboardEvent<HTMLDivElement>) {
+    if (e.key !== "Tab") return;
+    const focusable = Array.from(filterDialogRef.current?.querySelectorAll<HTMLElement>(FILTER_FOCUSABLE) ?? []);
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (e.shiftKey && (active === first || !filterDialogRef.current?.contains(active))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (active === last || !filterDialogRef.current?.contains(active))) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  // "Try again" on the rooms-list error: the same request as the one that failed, with the error left in place
+  // until it answers.
+  async function retryLoad() {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      await load(category, filters, true);
+    } finally {
+      setRetrying(false);
+    }
+  }
 
   function selectCategory(next: Category) {
     if (next === category) return;
@@ -240,7 +329,7 @@ export default function BanterPage() {
   if (isMobile && mobileView === "filter") {
     return (
       <div className="banter-filter-panel">
-        <button type="button" className="banter-filter-panel__back" onClick={() => setMobileView("results")}>
+        <button type="button" className="banter-filter-panel__back" ref={panelBackRef} onClick={() => setMobileView("results")}>
           ← Back to rooms
         </button>
         <h1 className="banter-filter-dialog__title">Filter</h1>
@@ -255,41 +344,9 @@ export default function BanterPage() {
 
   return (
     <div className="banter">
-      <div className="banter__left">
-        <div className="banter-card banter-profile">
-          <span className="banter-profile__avatar" aria-hidden="true">
-            {initialsFor(displayName)}
-          </span>
-          <p className="banter-profile__name">{displayName}</p>
-          <p className="banter-profile__handle">Bants profile</p>
-          <div className="banter-profile__stats">
-            <span>
-              <strong>—</strong> Followers
-            </span>
-            <span>
-              <strong>—</strong> Posts
-            </span>
-            <span>
-              <strong>—</strong> Following
-            </span>
-          </div>
-          <Link to="/profile" className="banter-profile__link">
-            View profile
-          </Link>
-          <p className="banter-profile__note">Follower/post counts aren&rsquo;t part of Bants yet.</p>
-        </div>
-
-        <div className="banter-card">
-          <p className="banter-card__title">Trending News</p>
-          <p className="banter-card__note">Sample content</p>
-          {TRENDS.slice(0, 3).map((t) => (
-            <div key={t.topic} className="banter-trend">
-              <span>{t.topic}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
+      {/* DOM order is the phone reading order: the rooms first, then the profile card and Trending News, then the
+          right column. On a wide screen the grid areas in BanterPage.css put the left column back on the left, so the
+          desktop layout is unchanged. */}
       <div className="banter__center">
         <div className="banter-hero">
           <h1 className="banter-hero__title">Banter Rooms</h1>
@@ -313,7 +370,7 @@ export default function BanterPage() {
             value={queryInput}
             onChange={(e) => setQueryInput(e.target.value)}
           />
-          <button type="button" className="banter-search__filters" onClick={openFilters}>
+          <button type="button" className="banter-search__filters" ref={filtersButtonRef} onClick={openFilters}>
             Filters{chips.length > 0 ? ` (${chips.length})` : ""}
           </button>
         </div>
@@ -343,7 +400,7 @@ export default function BanterPage() {
           <p className="banter-status banter-status--inline">Filters apply to All rooms.</p>
         )}
 
-        <div className="banter-categories" role="tablist" aria-label="Bants categories">
+        <div className="banter-categories" role="tablist" aria-label="Bants categories" ref={tabsRef}>
           <button
             type="button"
             role="tab"
@@ -369,9 +426,17 @@ export default function BanterPage() {
         )}
 
         {loadState === "error" && (
-          <p className="banter-status banter-status--inline" role="alert">
-            {restricted ? UNDER_16_MESSAGE : "Couldn’t load rooms. Please try again shortly."}
-          </p>
+          <div className="banter-status banter-status--inline banter-status--error">
+            <p className="banter-status__text" role="alert">
+              {restricted ? UNDER_16_MESSAGE : "Couldn’t load rooms. Please try again shortly."}
+            </p>
+            {/* The under-16 restriction is a rule, not a failed load: a second request would only be refused again. */}
+            {!restricted && (
+              <button type="button" className="banter-retry banter-retry--panel" onClick={retryLoad} disabled={retrying}>
+                Try again
+              </button>
+            )}
+          </div>
         )}
 
         {loadState === "loaded" && (
@@ -427,6 +492,41 @@ export default function BanterPage() {
         )}
       </div>
 
+      <div className="banter__left">
+        <div className="banter-card banter-profile">
+          <span className="banter-profile__avatar" aria-hidden="true">
+            {initialsFor(displayName)}
+          </span>
+          <p className="banter-profile__name">{displayName}</p>
+          <p className="banter-profile__handle">Bants profile</p>
+          <div className="banter-profile__stats">
+            <span>
+              <strong>—</strong> Followers
+            </span>
+            <span>
+              <strong>—</strong> Posts
+            </span>
+            <span>
+              <strong>—</strong> Following
+            </span>
+          </div>
+          <Link to="/profile" className="banter-profile__link">
+            View profile
+          </Link>
+          <p className="banter-profile__note">Follower/post counts aren&rsquo;t part of Bants yet.</p>
+        </div>
+
+        <div className="banter-card">
+          <p className="banter-card__title">Trending News</p>
+          <p className="banter-card__note">Sample content</p>
+          {TRENDS.slice(0, 3).map((t) => (
+            <div key={t.topic} className="banter-trend">
+              <span>{t.topic}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className="banter__right">
         <div className="banter-card">
           <p className="banter-card__title">Fixtures</p>
@@ -473,7 +573,14 @@ export default function BanterPage() {
             if (e.target === e.currentTarget) setFiltersOpen(false);
           }}
         >
-          <div role="dialog" aria-modal="true" aria-labelledby="banter-filter-title" className="banter-filter-dialog">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="banter-filter-title"
+            className="banter-filter-dialog"
+            ref={filterDialogRef}
+            onKeyDown={trapFilterTab}
+          >
             <h2 id="banter-filter-title" className="banter-filter-dialog__title">
               Filter
             </h2>
