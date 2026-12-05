@@ -24,6 +24,7 @@
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useIsMobile } from "../../layout/useIsMobile";
 import { SETTINGS_SECTIONS, sectionForPath } from "./settingsSections";
+import "../../styles/socialControls.css";
 import "./SettingsLayout.css";
 
 export default function SettingsLayout() {
@@ -61,8 +62,10 @@ export default function SettingsLayout() {
               }
               aria-current={active === s.id ? "page" : undefined}
             >
-              <span>{s.label}</span>
-              <span aria-hidden="true">&rsaquo;</span>
+              <span className="settings-rail__label">{s.label}</span>
+              <span className="settings-rail__chev" aria-hidden="true">
+                &rsaquo;
+              </span>
             </NavLink>
           ))}
         </nav>
