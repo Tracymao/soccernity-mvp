@@ -4,7 +4,7 @@ Decision Log #728, build register Section 301. Branch: the harness branch `claud
 
 ## 0. What was matched to what (read this first)
 
-- **No frame was compared with a rendered page.** The Dev screenshots for the Settings Security and Privacy pages are not on `main` (I looked in `docs/screens/` after fetching `origin/main`). Everything was built from the shipped code and the brief's look values. If the Dev half lands later, a second pass against its `*-after-*` screenshots is needed, as was done for Community Groups (#710).
+- **No frame was compared with a rendered page.** The Dev screenshots were not on `main` when I built (I looked after fetching `origin/main`). They landed afterwards: `docs/screens/web-settings-privacy/` (`<state>-before|after-{1280,820,390}.png`) and register Section 300 (the Dev half) are on `main` as of the merge into this branch, and **I have not opened any of them**. Everything here was built from the shipped code as it was then and the brief's look values. The Dev half also changed the code (for example `PrivacySettingsPage.tsx`, `BlockedUsersPage.tsx/css`), so some strings and layouts here may now differ from it. A second pass against the `*-after-*` screenshots is needed, as was done for Community Groups (#710), and the screenshots should win wherever they differ.
 - Code read (strings and layout): `apps/web/src/pages/PrivacySettingsPage.tsx`, `PrivacySettingsPage.css`, and in `apps/web/src/pages/settings/`: `PublicProfileRow.tsx`, `SettingToggle.tsx` and `.css`, `SecurityOverviewPage.tsx`, `BlockedUsersPage.tsx` and `.css`, `DirectMessagesSettingsPage.tsx`, `YourPostsSettingsPage.tsx`, `DataExportPage.tsx` and `.css`, `SettingsLayout.tsx` and `.css`, `PrivacyLeaves.css`, `ChangePasswordPage.css`, `settingsSections.ts`.
 - The shipped pages render no `[COPY PENDING LEGAL REVIEW]` text, and the tests assert `not.toContain` for it. Frames that showed the tag (chips or inline text) lost it; the layers are archived (section 3).
 - Method: for each frame the content column (`Content` on desktop, `Section` on mobile) was rebuilt in place from one shared builder, and the old content wrapper was moved into a hidden `ARCHIVED — web-settings-privacy restyle` layer at y = frame height + 400. The shell, top bar, back bar and navbar instances were not touched, so every frame keeps its id.
@@ -110,7 +110,7 @@ The four archived top-level frames in section 3 were the older-name twins: "Dire
 
 ## 8. Not matched or not checked (read before relying on any of this)
 
-- **No Dev screenshots exist for these pages on `main`**, so no frame was compared with a rendered page. Layout widths and spacing follow the code's CSS and the brief, not pixels.
+- **No frame was compared with a rendered page**, and the Dev screenshots (`docs/screens/web-settings-privacy/`) have since landed on `main` unopened (section 0). Layout widths and spacing follow the pre-Dev-half CSS and the brief, not pixels.
 - **"Rows 56 tall" is a minimum.** Rows that carry a description are 82 and more, so a literal 56 would not fit. Rows with no description, and the radio options, are 56.
 - **Disabled colour.** `color/border/inactive` does not exist in this file, so disabled controls use `color/icon/inactive` as the grey fill with navy text.
 - **Not drawn:** the Privacy page loading spinner, the data-export expiry sentence, and "Checking your data export…". The Blocked users retry state is not drawn.

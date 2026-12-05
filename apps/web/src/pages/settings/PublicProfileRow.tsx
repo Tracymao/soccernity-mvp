@@ -13,6 +13,7 @@
 // with a plain line and a retry (no frame draws that state).
 import { useUserSettings } from "./useUserSettings";
 import SettingToggle from "./SettingToggle";
+import "../../styles/socialControls.css";
 import "./PrivacyLeaves.css";
 
 export const PUBLIC_PROFILE_MESSAGES = {

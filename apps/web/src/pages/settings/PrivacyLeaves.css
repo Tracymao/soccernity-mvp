@@ -1,12 +1,22 @@
 /* Settings > Privacy > Direct Messages and Your Posts (DirectMessagesSettingsPage.tsx,
- * YourPostsSettingsPage.tsx). Figma E1..E8 (6981:48879 ..) and F1..F8 (6983:48741 ..).
- * Tokens only (--sn-*), light theme.
+ * YourPostsSettingsPage.tsx), plus the Public profile row's skeleton and error banner
+ * (PublicProfileRow.tsx). Figma E1..E8 (6981:48879 ..) and F1..F8 (6983:48741 ..).
+ *
+ * Premium pass (Decision Log #727, register Section 300). Geometry, type, borders, focus, hover and
+ * motion only; every colour is a --sn-* token and the value this sheet already used. Sizes and radii
+ * come from the foundations scale; control height, hit area, control borders and durations come from
+ * styles/socialControls.css, which each component imports ahead of this sheet (never @import it
+ * here).
  *
  * Colour calls, flagged: the frames bind unselected options to brand/off-white (#f4f5fb), which
  * has no token in apps/web, so unselected options use the white surface with a 1px
  * --sn-icon-inactive border (the nearest token; the page ground is white, so a borderless
  * off-white card would vanish). The error banner's accent bar uses --sn-semantic-alert, never
- * the text colour (Decision Log #408 item 4). */
+ * the text colour (Decision Log #408 item 4).
+ *
+ * The switch (.pvl-switch) is the one this page had before the pass: same size, same colours, same
+ * aria. It is not a new switch; it keeps aria-describedby, which SettingToggle (the Account
+ * builder's file) does not take, so it was not swapped for it. See the report. */
 
 .pvl {
   display: flex;
@@ -16,41 +26,58 @@
   max-width: 536px;
 }
 
+/* The desktop back arrow: a 44px target with the arrow centred and pulled back by its own padding. */
 .pvl__back {
-  font: 400 22px/1 "Montserrat", "Inter", sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--social-hit);
+  height: var(--social-hit);
+  margin: -8px 0 -8px -12px;
+  border-radius: var(--sn-radius-md);
+  font: 400 22px / 1 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   text-decoration: none;
+  transition: background-color var(--social-fast) ease;
 }
 
 .pvl__title {
   margin: 0;
-  font: 700 18px/1.3 "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-lead-size) / var(--sn-text-lead-line) var(--sn-font-display);
   color: var(--sn-text-secondary);
 }
 
+/* A switch row (Read receipts, Sensitive media): the shared row style, 56 tall minimum. */
 .pvl__row {
+  box-sizing: border-box;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 24px;
   width: 100%;
+  min-height: 56px;
+  padding: 12px 16px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
+  background-color: var(--sn-background-surface);
 }
 
 .pvl__row-body {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 4px;
   min-width: 0;
 }
 
 .pvl__row-title {
   margin: 0;
-  font: 600 14px/1.4 "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .pvl__row-title--big {
-  font-size: 18px;
+  font-size: var(--sn-text-lead-size);
+  line-height: var(--sn-text-lead-line);
 }
 
 /* A live row's title is the primary text colour (Figma S1); the disabled stubs keep the secondary one. */
@@ -58,25 +85,26 @@
   color: var(--sn-text-primary);
 }
 
+/* Helper text, 13/20 secondary. */
 .pvl__row-desc,
 .pvl__note,
 .pvl__hint {
   margin: 0;
-  font: 400 14px/1.45 "Montserrat", "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
-}
-
-.pvl__note,
-.pvl__hint {
-  font-size: 12px;
 }
 
 .pvl__note--primary {
   color: var(--sn-text-primary);
 }
 
+/* The "Saving…" line appears with a 150ms fade. */
+.pvl__note[role="status"] {
+  animation: pvl-fade-in var(--social-fast) ease both;
+}
+
 /* The switch: Figma "Settings Toggle" (5694:8219). Rail inactive/green, navy knob; the state is
- * signalled by colour AND knob position. */
+ * signalled by colour AND knob position (the knob slides 150ms). 44px hit area from ::before. */
 .pvl-switch {
   flex-shrink: 0;
   position: relative;
@@ -84,9 +112,15 @@
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-icon-inactive);
   cursor: pointer;
+}
+
+.pvl-switch::before {
+  content: "";
+  position: absolute;
+  inset: -10px 0;
 }
 
 .pvl-switch[aria-checked="true"] {
@@ -101,11 +135,11 @@
   height: 20px;
   border-radius: 50%;
   background: var(--sn-brand-navy);
+  transition: transform var(--social-fast) ease;
 }
 
 .pvl-switch[aria-checked="true"] .pvl-switch__knob {
-  left: auto;
-  right: 2px;
+  transform: translateX(20px);
 }
 
 .pvl-switch:focus-visible {
@@ -113,9 +147,9 @@
   outline-offset: 2px;
 }
 
+/* Disabled (a save is running): same rail and knob, not-allowed, no opacity. */
 .pvl-switch:disabled {
-  cursor: default;
-  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* Who can message me */
@@ -133,16 +167,17 @@
 .pvl-group__title {
   padding: 0;
   margin-bottom: 4px;
-  font: 600 15px/1.3 "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .pvl-group__lead {
   margin: -8px 0 0;
-  font: 400 12px/1.4 "Montserrat", "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
+/* An option is a 56px row. Selected: a navy ring on the row AND a navy dot in the radio. */
 .pvl-option {
   position: relative;
   box-sizing: border-box;
@@ -150,21 +185,26 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 14px 16px;
+  min-height: 56px;
+  padding: 8px 16px;
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   background: var(--sn-background-surface);
   cursor: pointer;
+  transition:
+    border-color var(--social-fast) ease,
+    box-shadow var(--social-fast) ease;
 }
 
 .pvl-option--selected {
-  border: 1.5px solid var(--sn-brand-navy);
-  padding: 13.5px 15.5px;
+  border-color: var(--sn-brand-navy);
+  box-shadow: inset 0 0 0 1px var(--sn-brand-navy);
 }
 
+/* While a save runs the whole group is disabled (the fieldset): not-allowed, no opacity. */
+.pvl-group:disabled .pvl-option,
 .pvl-group--busy .pvl-option {
-  opacity: 0.6;
-  cursor: progress;
+  cursor: not-allowed;
 }
 
 .pvl-option__input {
@@ -180,7 +220,7 @@
   box-sizing: border-box;
   width: 20px;
   height: 20px;
-  border: 1.5px solid var(--sn-brand-navy);
+  border: 2px solid var(--sn-brand-navy);
   border-radius: 50%;
   background: var(--sn-background-surface);
   display: flex;
@@ -204,33 +244,35 @@
 .pvl-option__label {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 0;
   min-width: 0;
 }
 
 .pvl-option__name {
-  font: 600 14px/1.3 "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .pvl-option__desc {
-  font: 400 12px/1.4 "Montserrat", "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
-/* Loading skeleton (E4 / E8 / F4 / F8) */
+/* Loading skeleton (E4 / E8 / F4 / F8): fades in over 150ms; the loaded controls fade in the same way
+   when they replace it (only the controls that replace a skeleton, never a row that was already there). */
 .pvl-skeleton {
   width: 100%;
-  height: 62px;
-  border-radius: 12px;
+  height: 56px;
+  border-radius: var(--sn-radius-lg);
   background: var(--sn-icon-inactive);
+  animation: pvl-fade-in var(--social-fast) ease both;
 }
 
 .pvl-skeleton--switch {
   flex-shrink: 0;
   width: 44px;
   height: 24px;
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
 }
 
 /* The Read receipts row while the settings load (Figma S5): a title bar and two description lines. */
@@ -242,24 +284,32 @@
 .pvl-skeleton--title {
   width: 148px;
   height: 20px;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-sm);
 }
 
 .pvl-skeleton--line {
   height: 12px;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-sm);
 }
 
 .pvl-skeleton--short {
   width: 70%;
 }
 
-/* Inline error banner */
+#read-receipts-label,
+#read-receipts-desc,
+.pvl-option,
+.pvl-switch {
+  animation: pvl-fade-in var(--social-fast) ease both;
+}
+
+/* Inline error banner: a 3px alert bar (a mark, never text) beside navy words. Fades in. */
 .pvl-banner {
   display: flex;
   gap: 8px;
   align-items: stretch;
   width: 100%;
+  animation: pvl-fade-in var(--social-fast) ease both;
 }
 
 .pvl-banner__bar {
@@ -272,19 +322,58 @@
   margin: 0;
   flex: 1;
   min-width: 0;
-  font: 400 12px/1.4 "Montserrat", "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
+/* "Try again" on a page that failed to load: an outline page button, 48 tall. */
 .pvl__retry {
   box-sizing: border-box;
-  padding: 10px 16px;
-  border: 1px solid var(--sn-brand-navy);
-  border-radius: 10px;
+  height: var(--social-control-height);
+  padding: 0 24px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   background: var(--sn-background-surface);
   color: var(--sn-brand-navy);
-  font: 500 13px "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   cursor: pointer;
+  transition:
+    border-color var(--social-fast) ease,
+    box-shadow var(--social-fast) ease,
+    transform var(--social-fast) ease;
+}
+
+.pvl__back:focus-visible,
+.pvl__retry:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+.pvl__retry:active {
+  transform: translateY(1px);
+}
+
+@media (hover: hover) {
+  .pvl__back:hover {
+    background-color: var(--sn-green-tint-12);
+  }
+
+  .pvl__retry:hover {
+    border-color: var(--social-border-hover);
+    box-shadow: var(--sn-elevation-1);
+  }
+
+  .pvl-group:not(:disabled) .pvl-option:hover {
+    border-color: var(--social-border-hover);
+    box-shadow: var(--sn-elevation-1);
+  }
+
+  .pvl-group:not(:disabled) .pvl-option--selected:hover {
+    border-color: var(--sn-brand-navy);
+    box-shadow:
+      inset 0 0 0 1px var(--sn-brand-navy),
+      var(--sn-elevation-1);
+  }
 }
 
 /* Mobile: the Settings shell already draws a "Settings" back bar, so the frame's arrow is
@@ -296,5 +385,102 @@
 
   .pvl__back {
     display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .pvl__row {
+    gap: 16px;
+    padding: 12px;
+  }
+
+  .pvl-option {
+    padding: 8px 12px;
+  }
+
+  .pvl__retry {
+    align-self: stretch;
+  }
+}
+
+/* --- forced colours -----------------------------------------------
+   The switch rail, the knob and the radio dot are backgrounds: in forced colours they would vanish.
+   Rail gets a border; on is Highlight; the knob and dot are text colours. The selected row keeps its
+   ring (a border, which forced colours keeps). */
+@media (forced-colors: active) {
+  .pvl-switch {
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+  }
+
+  .pvl-switch[aria-checked="true"] {
+    background: Highlight;
+  }
+
+  .pvl-switch__knob {
+    background: ButtonText;
+  }
+
+  .pvl-switch[aria-checked="true"] .pvl-switch__knob {
+    background: HighlightText;
+  }
+
+  .pvl-option__radio {
+    border-color: ButtonText;
+  }
+
+  /* box-shadow is dropped in forced colours, so the selected row's second ring pixel becomes a real
+     2px border (padding gives the pixel back, the row stays 56 tall). */
+  .pvl-option--selected {
+    border-width: 2px;
+    border-color: Highlight;
+    padding: 7px 15px;
+  }
+
+  .pvl-option--selected .pvl-option__radio::after {
+    background: Highlight;
+  }
+
+  .pvl-skeleton {
+    border: 1px solid GrayText;
+  }
+
+  .pvl-banner__bar {
+    background: CanvasText;
+  }
+}
+
+/* --- motion -------------------------------------------------------- */
+
+@keyframes pvl-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pvl__back,
+  .pvl-switch__knob,
+  .pvl-option,
+  .pvl__retry {
+    transition: none;
+  }
+
+  #read-receipts-label,
+  #read-receipts-desc,
+  .pvl__note[role="status"],
+  .pvl-option,
+  .pvl-switch,
+  .pvl-skeleton,
+  .pvl-banner {
+    animation: none;
+  }
+
+  .pvl__retry:active {
+    transform: none;
   }
 }
