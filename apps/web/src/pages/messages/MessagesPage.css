@@ -2,9 +2,14 @@
  * (NewConversationPage.tsx) and thread (ConversationPage.tsx). Figma
  * source: "Message —" pillar frames, sprint-2/mobile-settings-community-
  * message-rebuild (PR #116) + sprint-2/decision-log-133-137-followup
- * (PR #128, Decision Log #139). Light theme --sn-* tokens only, matching
- * clubs/ClubsPage.css / banter/BanterPage.css's own conventions -- no new
- * colour. */
+ * (PR #128, Decision Log #139). Premium pass: sprint-6/web-social-messages
+ * (Decision Log #711). Light theme --sn-* tokens only -- no new colour.
+ *
+ * Shared control values (--social-*) come from styles/socialControls.css, which
+ * every component that imports this sheet imports first (load order matters:
+ * never @import it from here). Fills, button colours and text colours are the
+ * ones the page had before the pass; geometry, type, borders, focus, hover and
+ * motion are what changed. messagesPremium.test.ts reads this file. */
 
 .messages-page,
 .conversation-page {
@@ -15,8 +20,21 @@
   gap: 20px;
 }
 
+/* Text for assistive technology only (the unread badge's word). */
+.messages-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 .messages-status {
-  font: 400 15px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   padding: 24px 0;
   text-align: center;
@@ -25,6 +43,10 @@
 
 .messages-status--error {
   color: var(--sn-brand-navy);
+}
+
+.messages-status a {
+  border-radius: var(--sn-radius-sm);
 }
 
 /* --- inbox header ---------------------------------------------------- */
@@ -37,21 +59,52 @@
 }
 
 .messages-page__title {
-  font: 600 26px/1.3 "Inter", sans-serif;
+  font: 600 var(--sn-text-title-size) / var(--sn-text-title-line) var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
+/* Inline buttons are 40 tall with a 44px hit area: the pseudo-element adds the
+ * extra 2px on every side, so the button itself stays 40. */
 .messages-page__new {
-  height: 40px;
+  position: relative;
+  box-sizing: border-box;
+  height: var(--social-control-compact);
   padding: 0 18px;
   display: inline-flex;
   align-items: center;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-md);
   background: var(--sn-brand-green);
   color: var(--sn-text-on-green);
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   text-decoration: none;
+  transition: transform var(--social-fast) ease;
+}
+
+.messages-page__new::after,
+.conversation-page__more::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--social-control-compact) - var(--social-hit)) / 2);
+}
+
+/* These two have a 1px border and a pseudo-element is positioned from the padding box, so the
+ * border is taken off the inset to keep the hit area at 44. */
+.messages-recipient__button::after,
+.conversation-page__older::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--social-control-compact) - var(--social-hit)) / 2 - 1px);
+}
+
+.messages-page__new:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--sn-elevation-1);
+}
+
+.messages-page__new:active {
+  transform: translateY(1px);
+  box-shadow: none;
 }
 
 /* --- empty inbox ------------------------------------------------------ */
@@ -65,32 +118,44 @@
   padding: 56px 24px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-xl);
 }
 
 .messages-empty__title {
-  font: 600 17px "Inter", sans-serif;
+  font: 600 var(--sn-text-lead-size) / var(--sn-text-lead-line) var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
 .messages-empty__body {
-  font: 400 14px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0 0 12px;
   max-width: 360px;
 }
 
 .messages-empty__cta {
-  height: 42px;
-  padding: 0 20px;
+  box-sizing: border-box;
+  height: var(--social-control-height);
+  padding: 0 24px;
   display: inline-flex;
   align-items: center;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-md);
   background: var(--sn-brand-green);
   color: var(--sn-text-on-green);
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   text-decoration: none;
+  transition: transform var(--social-fast) ease;
+}
+
+.messages-empty__cta:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--sn-elevation-1);
+}
+
+.messages-empty__cta:active {
+  transform: translateY(1px);
+  box-shadow: none;
 }
 
 /* --- conversation list ------------------------------------------------ */
@@ -104,6 +169,32 @@
   gap: 8px;
 }
 
+/* First load of the inbox only (MessagesPage.tsx adds the class once per page
+ * load): the first 8 rows fade and rise 8px over 240ms, 40ms apart. Load more,
+ * a refresh and coming back to the page do not replay it. */
+.messages-list--enter > li:nth-child(-n + 8) {
+  animation: messages-enter var(--social-enter) ease-out backwards;
+}
+
+.messages-list--enter > li:nth-child(2) { animation-delay: calc(1 * var(--social-stagger)); }
+.messages-list--enter > li:nth-child(3) { animation-delay: calc(2 * var(--social-stagger)); }
+.messages-list--enter > li:nth-child(4) { animation-delay: calc(3 * var(--social-stagger)); }
+.messages-list--enter > li:nth-child(5) { animation-delay: calc(4 * var(--social-stagger)); }
+.messages-list--enter > li:nth-child(6) { animation-delay: calc(5 * var(--social-stagger)); }
+.messages-list--enter > li:nth-child(7) { animation-delay: calc(6 * var(--social-stagger)); }
+.messages-list--enter > li:nth-child(8) { animation-delay: calc(7 * var(--social-stagger)); }
+
+@keyframes messages-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .messages-row {
   display: flex;
   align-items: center;
@@ -111,9 +202,15 @@
   padding: 14px 16px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   text-decoration: none;
   color: inherit;
+  transition: border-color var(--social-fast) ease;
+}
+
+.messages-row:hover {
+  border-color: var(--social-border-hover);
+  box-shadow: var(--sn-elevation-1);
 }
 
 .messages-row--unread {
@@ -131,7 +228,7 @@
   justify-content: center;
   background: var(--sn-background-surface);
   color: var(--sn-brand-navy);
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
   border: 1px solid var(--sn-icon-inactive);
 }
 
@@ -144,16 +241,22 @@
 }
 
 .messages-row__name {
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .messages-row__preview {
-  font: 400 13px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Unread is never colour alone: green row, a bold preview, and the badge's number
+ * with the word "unread" for assistive technology. */
+.messages-row--unread .messages-row__preview {
+  font-weight: 600;
 }
 
 .messages-row__meta {
@@ -165,49 +268,78 @@
 }
 
 .messages-row__time {
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .messages-row__badge {
+  box-sizing: border-box;
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
-  border-radius: 10px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-brand-green);
   color: var(--sn-text-on-green);
-  font: 600 11px "Inter", sans-serif;
+  font: 600 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
+/* Load more: a 48 outline button, centred on desktop and full width on a phone. */
 .messages-load-more {
-  height: 46px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 6px;
+  align-self: center;
+  box-sizing: border-box;
+  min-width: 200px;
+  height: var(--social-control-height);
+  padding: 0 24px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   background: transparent;
   color: var(--sn-text-primary);
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   cursor: pointer;
+  transition:
+    border-color var(--social-fast) ease,
+    transform var(--social-fast) ease;
+}
+
+.messages-load-more:hover:not(:disabled) {
+  border-color: var(--social-border-hover);
+}
+
+.messages-load-more:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .messages-load-more:disabled {
-  opacity: 0.6;
+  opacity: 0.75;
   cursor: not-allowed;
 }
 
 /* --- recipient picker (NewConversationPage.tsx, Decision Log #139) ---- */
 
 .messages-search {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 48px;
+  height: var(--social-control-height);
   padding: 0 16px;
   background: var(--sn-background-surface);
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+  transition: border-color var(--social-fast) ease;
+}
+
+.messages-search:hover {
+  border-color: var(--social-border-hover);
+}
+
+/* The input draws no outline of its own; the whole field takes the ring. */
+.messages-search:focus-within {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .messages-search__icon {
@@ -221,7 +353,7 @@
   border: none;
   background: transparent;
   outline: none;
-  font: 400 15px "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -245,7 +377,13 @@
   padding: 12px 16px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
+  transition: border-color var(--social-fast) ease;
+}
+
+.messages-recipient:hover {
+  border-color: var(--social-border-hover);
+  box-shadow: var(--sn-elevation-1);
 }
 
 .messages-recipient__avatar {
@@ -258,38 +396,61 @@
   justify-content: center;
   background: var(--sn-green-tint-12);
   color: var(--sn-brand-navy);
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
 }
 
 .messages-recipient__name {
   flex: 1;
   min-width: 0;
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .messages-recipient__button {
-  height: 36px;
+  position: relative;
+  box-sizing: border-box;
+  height: var(--social-control-compact);
   padding: 0 16px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 6px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   background: transparent;
   color: var(--sn-text-primary);
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   cursor: pointer;
+  transition:
+    border-color var(--social-fast) ease,
+    transform var(--social-fast) ease;
+}
+
+.messages-recipient__button:hover:not(:disabled) {
+  border-color: var(--social-border-hover);
+}
+
+.messages-recipient__button:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .messages-recipient__button:disabled {
-  opacity: 0.6;
+  opacity: 0.75;
   cursor: not-allowed;
 }
 
 /* --- conversation thread (ConversationPage.tsx) ------------------------ */
 
+/* A 44px hit area around a 20px line of text (the pseudo-element, not a taller link). */
 .conversation-page__back {
-  font: 600 15px "Inter", sans-serif;
+  position: relative;
+  align-self: flex-start;
+  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   text-decoration: none;
+  border-radius: var(--sn-radius-sm);
+}
+
+.conversation-page__back::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--sn-text-nav-line) - var(--social-hit)) / 2) -8px;
 }
 
 .conversation-page__header {
@@ -308,23 +469,25 @@
   justify-content: center;
   background: var(--sn-green-tint-12);
   color: var(--sn-brand-navy);
-  font: 600 16px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
 }
 
 .conversation-page__more {
+  position: relative;
   margin-left: auto;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: var(--social-control-compact);
+  height: var(--social-control-compact);
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: none;
   color: var(--sn-brand-navy);
   cursor: pointer;
+  transition: background-color var(--social-fast) ease;
 }
 
 .conversation-page__more:hover,
@@ -333,7 +496,9 @@
 }
 
 .conversation-page__name {
-  font: 600 20px "Inter", sans-serif;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 600 var(--sn-text-title-sm-size) / var(--sn-text-title-sm-line) var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
@@ -346,19 +511,32 @@
 }
 
 .conversation-page__older {
+  position: relative;
+  box-sizing: border-box;
   align-self: center;
-  height: 36px;
+  height: var(--social-control-compact);
   padding: 0 16px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 6px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   background: transparent;
   color: var(--sn-text-primary);
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   cursor: pointer;
+  transition:
+    border-color var(--social-fast) ease,
+    transform var(--social-fast) ease;
+}
+
+.conversation-page__older:hover:not(:disabled) {
+  border-color: var(--social-border-hover);
+}
+
+.conversation-page__older:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .conversation-page__older:disabled {
-  opacity: 0.6;
+  opacity: 0.75;
   cursor: not-allowed;
 }
 
@@ -366,7 +544,7 @@
   align-self: flex-start;
   max-width: 75%;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--sn-radius-xl);
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
 }
@@ -375,6 +553,39 @@
   align-self: flex-end;
   background: var(--sn-green-tint-12);
   border-color: var(--sn-brand-green);
+}
+
+/* A message you just sent fades and rises 8px over 150ms. One from the other person arriving while the
+ * thread is open fades in with no movement, so nothing jumps under the reader. The messages already there
+ * when a thread opens never animate. An edited or deleted message fades its new state in over 150ms. */
+.conversation-bubble--enter-own {
+  animation: messages-bubble-rise var(--social-fast) ease-out;
+}
+
+.conversation-bubble--enter-live,
+.conversation-bubble--swap,
+.conversation-bubble__text--swap {
+  animation: messages-bubble-fade var(--social-fast) ease-out;
+}
+
+@keyframes messages-bubble-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes messages-bubble-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 /* B-289: a message a moderator removed. The placeholder draws its own pill. */
@@ -390,7 +601,7 @@
 
 .conversation-bubble__text {
   margin: 0;
-  font: 400 15px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size) / 1.5 var(--sn-font-ui);
   color: var(--sn-text-primary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -399,7 +610,7 @@
 .conversation-bubble__time {
   display: block;
   margin-top: 4px;
-  font: 400 11px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -409,31 +620,73 @@
 }
 
 .conversation-composer__input {
+  box-sizing: border-box;
   flex: 1;
   min-width: 0;
-  height: 46px;
+  height: var(--social-control-height);
   padding: 0 16px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   background: var(--sn-background-surface);
   color: var(--sn-text-primary);
-  font: 400 15px "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
+  transition: border-color var(--social-fast) ease;
+}
+
+.conversation-composer__input::placeholder {
+  color: var(--sn-text-secondary);
+}
+
+.conversation-composer__input:hover {
+  border-color: var(--social-border-hover);
 }
 
 .conversation-composer__submit {
-  height: 46px;
-  padding: 0 22px;
+  box-sizing: border-box;
+  height: var(--social-control-height);
+  padding: 0 24px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   background: var(--sn-brand-green);
   color: var(--sn-text-on-green);
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   cursor: pointer;
+  transition: transform var(--social-fast) ease;
 }
 
+.conversation-composer__submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: var(--sn-elevation-1);
+}
+
+.conversation-composer__submit:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+/* Disabled stays readable: the green-tint fill with secondary text is 4.5:1 or better,
+ * where the old faded green button was not. */
 .conversation-composer__submit:disabled {
-  opacity: 0.6;
+  background: var(--sn-green-tint-12);
+  color: var(--sn-text-secondary);
   cursor: not-allowed;
+}
+
+/* --- focus: every interactive element ---------------------------------- */
+
+.messages-page__new:focus-visible,
+.messages-empty__cta:focus-visible,
+.messages-row:focus-visible,
+.messages-load-more:focus-visible,
+.messages-recipient__button:focus-visible,
+.messages-status a:focus-visible,
+.conversation-page__back:focus-visible,
+.conversation-page__more:focus-visible,
+.conversation-page__older:focus-visible,
+.conversation-composer__input:focus-visible,
+.conversation-composer__submit:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 @media (max-width: 600px) {
@@ -446,7 +699,54 @@
     align-items: flex-end;
   }
 
+  .messages-load-more {
+    align-self: stretch;
+  }
+
   .conversation-composer {
     flex-direction: column;
+  }
+
+  /* In the column the field keeps its 48px height; flex: 1 would collapse it to its text. */
+  .conversation-composer__input {
+    flex: none;
+  }
+}
+
+/* Reduced motion: no entrance, no lift, no press, no fade. Every rule above that has a
+ * transition or an animation is listed here. */
+@media (prefers-reduced-motion: reduce) {
+  .messages-page__new,
+  .messages-empty__cta,
+  .messages-row,
+  .messages-load-more,
+  .messages-recipient,
+  .messages-recipient__button,
+  .messages-search,
+  .conversation-page__more,
+  .conversation-page__older,
+  .conversation-composer__input,
+  .conversation-composer__submit {
+    transition: none;
+  }
+
+  .messages-page__new:hover,
+  .messages-page__new:active,
+  .messages-empty__cta:hover,
+  .messages-empty__cta:active,
+  .messages-load-more:active:not(:disabled),
+  .messages-recipient__button:active:not(:disabled),
+  .conversation-page__older:active:not(:disabled),
+  .conversation-composer__submit:hover:not(:disabled),
+  .conversation-composer__submit:active:not(:disabled) {
+    transform: none;
+  }
+
+  .messages-list--enter > li:nth-child(-n + 8),
+  .conversation-bubble--enter-own,
+  .conversation-bubble--enter-live,
+  .conversation-bubble--swap,
+  .conversation-bubble__text--swap {
+    animation: none;
   }
 }

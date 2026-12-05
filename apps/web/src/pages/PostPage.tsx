@@ -23,6 +23,7 @@ import { REMOVED_POST_TEXT } from "../components/removed/removedContent";
 import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
 import NotFoundPage from "./NotFoundPage";
 import PostCard from "./community/PostCard";
+import "../styles/socialControls.css";
 import "./community/CommunityPage.css";
 import "./PostPage.css";
 import LoadingState from "../components/loading/LoadingState";

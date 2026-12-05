@@ -51,11 +51,17 @@ import {
 } from "./banter/banterFilters";
 import ReportAction from "./community/ReportAction";
 import { TRENDS, FIXTURES, SUGGESTED } from "./banter/banterData";
+import "../styles/socialControls.css";
 import "./banter/BanterPage.css";
 import LoadingState from "../components/loading/LoadingState";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
 type Category = "all" | "mine";
+
+// The room list's entrance (the first 8 rows fade and rise) plays on the first successful load of the page
+// only. This flag lives at module level so coming back to /banter in the same visit does not replay it;
+// the per-mount `animateList` state below also stops it on any later load (filter, search, tab).
+let roomListEntrancePlayed = false;
 // Mobile only: the results list, or the full-screen filter panel
 // (Figma 5803:8876) it opens. Applying the panel returns to results.
 type MobileView = "results" | "filter";
@@ -91,6 +97,8 @@ export default function BanterPage() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+  const [animateList, setAnimateList] = useState(() => !roomListEntrancePlayed);
+  const firstLoadDoneRef = useRef(false);
 
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -115,6 +123,8 @@ export default function BanterPage() {
         setLoadState("no-session");
         return;
       }
+      // Any load after the first (filter, search, tab) drops the entrance class before the list re-mounts.
+      if (firstLoadDoneRef.current) setAnimateList(false);
       setLoadState("loading");
       try {
         // "My Bants" has no server-side filters (GET /banter-rooms/mine takes
@@ -123,6 +133,8 @@ export default function BanterPage() {
         setRooms(page.items);
         setCursor(page.nextCursor);
         setLoadState("loaded");
+        firstLoadDoneRef.current = true;
+        roomListEntrancePlayed = true;
       } catch (err) {
         setRestricted(isUnder16Restricted(err));
         setLoadState("error");
@@ -363,7 +375,7 @@ export default function BanterPage() {
         )}
 
         {loadState === "loaded" && (
-          <ul className="banter-room-list">
+          <ul className={animateList ? "banter-room-list banter-room-list--enter" : "banter-room-list"}>
             {visibleRooms.length === 0 && (
               <li className="banter-empty">
                 {category === "mine" ? "You haven't joined any rooms yet." : "No rooms match that search."}

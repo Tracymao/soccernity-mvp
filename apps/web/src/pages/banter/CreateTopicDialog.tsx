@@ -24,6 +24,7 @@ import { useIsMobile } from "../../layout/useIsMobile";
 import BanterModal from "./BanterModal";
 import EmojiPicker from "./EmojiPicker";
 import { SCOPE_OPTIONS } from "./banterFilters";
+import "../../styles/socialControls.css";
 import "./CreateTopicDialog.css";
 import LoadingState from "../../components/loading/LoadingState";
 

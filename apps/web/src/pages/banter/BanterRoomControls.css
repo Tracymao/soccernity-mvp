@@ -3,7 +3,12 @@
  * (M3) to 6999:56133 (M19) mobile, 7002:55222 (D2) onward desktop.
  * Brand tokens only, no new colour. The frames' red error bar is
  * semantic/alert used as an accent bar and a field border, never as text or a
- * button fill (Decision Log #408 item 4). */
+ * button fill (Decision Log #408 item 4).
+ *
+ * Premium pass (Decision Log #706): 40px icon button with a 44px hit area, menu radius 12 and elevation 2,
+ * 44px menu items, dialogs radius 16 with elevation 2, 48px fields and buttons (52 stacked on a phone),
+ * 32px topic chips, 14px error text, one focus ring. Values come from styles/socialControls.css, which the
+ * components import before this sheet. */
 
 /* --- room menu (kebab) ---------------------------------------------------- */
 
@@ -13,17 +18,26 @@
 }
 
 .banter-room-menu__kebab {
-  width: 28px;
-  height: 28px;
+  position: relative;
+  width: var(--social-control-compact);
+  height: var(--social-control-compact);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-md);
   background: transparent;
   color: var(--sn-text-primary);
-  font: 700 20px/1 "Inter", sans-serif;
+  font: 700 var(--sn-text-title-sm-size) / 1 var(--sn-font-ui);
   cursor: pointer;
+  transition: background-color var(--social-fast) ease-out;
+}
+
+/* 44px hit area on a 40px button. */
+.banter-room-menu__kebab::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
 }
 
 .banter-room-menu__kebab[aria-expanded="true"],
@@ -36,26 +50,28 @@
   top: calc(100% + 4px);
   right: 0;
   z-index: 20;
-  min-width: 180px;
+  min-width: 192px;
   padding: 6px;
   background: var(--sn-background-surface);
-  border-radius: 10px;
-  box-shadow:
-    0 2px 6px var(--sn-shadow-ambient),
-    0 8px 24px var(--sn-shadow-elevated);
+  border-radius: var(--sn-radius-lg);
+  box-shadow: var(--sn-elevation-2);
+  animation: banter-pop-in var(--social-fast) ease-out;
 }
 
 .banter-room-menu__item {
-  display: block;
+  display: flex;
+  align-items: center;
   width: 100%;
-  padding: 10px 12px;
+  min-height: 44px;
+  padding: 0 12px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-sm);
   background: transparent;
   text-align: left;
-  font: 500 14px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   cursor: pointer;
+  transition: background-color var(--social-fast) ease-out;
 }
 
 .banter-room-menu__item:hover:not(:disabled) {
@@ -75,27 +91,57 @@
   border-left: 3px solid var(--sn-semantic-alert);
   border-radius: 4px;
   background: var(--sn-green-tint-12);
-  font: 500 13px/1.45 "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
 }
 
+/* Link-style button: navy 600 with the 2px green underline and a 44px hit area. */
 .banter-room-alert__retry {
+  position: relative;
   margin-left: auto;
   border: none;
   background: transparent;
-  font: 600 13px "Inter", sans-serif;
-  color: var(--sn-text-primary);
-  text-decoration: underline;
+  padding: 0;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  color: var(--sn-brand-navy);
+  text-decoration-line: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
   cursor: pointer;
+}
+
+.banter-room-alert__retry::after {
+  content: "";
+  position: absolute;
+  inset: -11px -8px;
+}
+
+.banter-room-alert__retry:hover:not(:disabled) {
+  text-decoration-thickness: 3px;
+}
+
+.banter-room-alert__retry:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* --- title row ------------------------------------------------------------ */
 
+/* A grid, so the reactivate error (a sibling of the title in this row) takes its own line instead of
+ * squeezing the title. The title column shrinks before the menu button does. The button column is a fixed
+ * 40px, not auto: the error spans both columns, and an auto column would take a share of the error's width
+ * and push the button over the title. */
 .banter-room-page__title-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, max-content) var(--social-control-compact);
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
+}
+
+.banter-room-page__title-row .banter-room-alert {
+  grid-column: 1 / -1;
 }
 
 .banter-room-page__title-row .banter-room-page__name {
@@ -114,11 +160,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 12px 8px;
 }
 
 .banter-room-topics-editor__none {
-  font: 400 13px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -128,18 +174,18 @@
 
 .banter-room-topics-editor__error {
   margin: 0;
-  padding: 6px 10px;
+  padding: 8px 12px;
   border-left: 3px solid var(--sn-semantic-alert);
   border-radius: 4px;
   background: var(--sn-green-tint-12);
-  font: 500 13px/1.4 "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
 }
 
-.banter-room-page__topic--editable {
-  display: inline-flex;
-  align-items: center;
+/* Two classes: the plain .banter-room-page__topic padding lives in another sheet whose load order is not fixed. */
+.banter-room-page__topic.banter-room-page__topic--editable {
   gap: 6px;
+  padding-right: 4px;
 }
 
 .banter-room-page__topic--removing {
@@ -147,8 +193,9 @@
 }
 
 .banter-room-page__topic-remove {
-  width: 18px;
-  height: 18px;
+  position: relative;
+  width: 24px;
+  height: 24px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -157,8 +204,16 @@
   border-radius: 50%;
   background: transparent;
   color: var(--sn-text-primary);
-  font: 600 16px/1 "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) / 1 var(--sn-font-ui);
   cursor: pointer;
+  transition: background-color var(--social-fast) ease-out;
+}
+
+/* 44px hit area on a 24px button. */
+.banter-room-page__topic-remove::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
 }
 
 .banter-room-page__topic-remove:hover:not(:disabled) {
@@ -170,16 +225,29 @@
 }
 
 .banter-room-topic-add {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 10px;
+  height: 32px;
+  padding: 0 12px;
   border: 1px dashed var(--sn-brand-navy);
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
   background: transparent;
-  font: 500 12px/1.2 "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) / 1 var(--sn-font-ui);
   color: var(--sn-text-primary);
   cursor: pointer;
+  transition: background-color var(--social-fast) ease-out;
+}
+
+.banter-room-topic-add::after {
+  content: "";
+  position: absolute;
+  inset: -7px -3px;
+}
+
+.banter-room-topic-add:hover {
+  background: var(--sn-green-tint-12);
 }
 
 /* --- overlays --------------------------------------------------------------- */
@@ -193,6 +261,7 @@
   justify-content: center;
   padding: 16px;
   background-color: var(--sn-overlay-scrim);
+  animation: banter-scrim-in var(--social-fast) ease-out;
 }
 
 .banter-scrim--sheet {
@@ -207,10 +276,8 @@
   gap: 12px;
   padding: 24px;
   background: var(--sn-background-surface);
-  box-shadow:
-    0 2px 6px var(--sn-shadow-ambient),
-    0 8px 24px var(--sn-shadow-elevated),
-    0 24px 56px var(--sn-shadow-key);
+  box-shadow: var(--sn-elevation-2);
+  animation: banter-pop-in var(--social-enter) ease-out;
 }
 
 .banter-modal--dialog {
@@ -218,14 +285,14 @@
   max-width: 440px;
   max-height: 90vh;
   overflow-y: auto;
-  border-radius: 16px;
+  border-radius: var(--sn-radius-xl);
 }
 
 .banter-modal--sheet {
   width: 100%;
   max-height: 92vh;
   overflow-y: auto;
-  border-radius: 16px 16px 0 0;
+  border-radius: var(--sn-radius-xl) var(--sn-radius-xl) 0 0;
   padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
 }
 
@@ -235,7 +302,9 @@
   left: 0;
   z-index: 30;
   width: 320px;
-  border-radius: 16px;
+  max-width: calc(100vw - 32px);
+  border-radius: var(--sn-radius-xl);
+  animation-duration: var(--social-fast);
 }
 
 .banter-modal__grab {
@@ -248,64 +317,86 @@
 
 .banter-modal__title {
   margin: 0;
-  font: 600 20px/1.3 "Inter", sans-serif;
+  font: 600 var(--sn-text-title-sm-size) / var(--sn-text-title-sm-line) var(--sn-font-display);
   color: var(--sn-brand-navy);
 }
 
 .banter-modal__body {
   margin: 0;
-  font: 400 14px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / 1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .banter-modal__label {
   margin: 0;
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .banter-modal__hint {
   margin: 0;
-  font: 400 13px/1.4 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / 1.4 var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
+/* Inline error: 14px text with the bar the other Bants inline errors carry. */
 .banter-modal__error {
   margin: 0;
   padding: 8px 12px;
   border-left: 3px solid var(--sn-semantic-alert);
   border-radius: 4px;
   background: var(--sn-green-tint-12);
-  font: 500 13px/1.45 "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
 }
 
 .banter-modal__input {
   box-sizing: border-box;
   width: 100%;
-  height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 10px;
+  height: var(--social-control-height);
+  padding: 0 16px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   background: var(--sn-background-surface);
-  font: 400 14px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
+  transition: border-color var(--social-fast) ease-out;
 }
 
-.banter-modal__input--invalid {
+.banter-modal__input:hover:not(:disabled) {
+  border-color: var(--social-border-hover);
+}
+
+.banter-modal__input--invalid,
+.banter-modal__input--invalid:hover:not(:disabled) {
   border: 2px solid var(--sn-semantic-alert);
-  padding: 0 13px;
+  padding: 0 15px;
 }
 
+/* A link-style button inside a dialog: navy 600, 2px green underline, 44px hit area. */
 .banter-modal__link {
+  position: relative;
   align-self: flex-start;
   padding: 0;
   border: none;
   background: transparent;
-  font: 500 13px "Inter", sans-serif;
-  color: var(--sn-text-primary);
-  text-decoration: underline;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
+  color: var(--sn-brand-navy);
+  text-decoration-line: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
   cursor: pointer;
+}
+
+.banter-modal__link::after {
+  content: "";
+  position: absolute;
+  inset: -12px -6px;
+}
+
+.banter-modal__link:hover:not(:disabled) {
+  text-decoration-thickness: 3px;
 }
 
 .banter-modal__link:disabled {
@@ -317,7 +408,7 @@
   display: flex;
   flex-direction: row-reverse;
   justify-content: flex-start;
-  gap: 10px;
+  gap: 12px;
 }
 
 .banter-modal__actions--stack {
@@ -335,23 +426,40 @@
 
 .banter-modal__primary,
 .banter-modal__secondary {
-  min-height: 44px;
-  padding: 0 22px;
-  border-radius: 999px;
-  font: 600 14px "Inter", sans-serif;
+  min-height: var(--social-control-height);
+  padding: 0 24px;
+  border-radius: var(--sn-radius-md);
+  font: 600 var(--sn-text-body-size) / 1 var(--sn-font-ui);
   cursor: pointer;
+  transition:
+    transform var(--social-fast) ease-out,
+    border-color var(--social-fast) ease-out,
+    opacity var(--social-fast) ease-out;
+}
+
+.banter-modal__primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.banter-modal__primary:active:not(:disabled),
+.banter-modal__secondary:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .banter-modal__primary {
   border: 1px solid var(--sn-brand-navy);
   background: var(--sn-brand-navy);
-  color: #fff; /* no --sn-text-on-navy token in apps/web: disclosed exception, as accountActions.css */
+  color: var(--sn-text-on-navy);
 }
 
 .banter-modal__secondary {
-  border: 1px solid var(--sn-icon-inactive);
+  border: 1px solid var(--social-border);
   background: var(--sn-background-surface);
   color: var(--sn-text-primary);
+}
+
+.banter-modal__secondary:hover:not(:disabled) {
+  border-color: var(--social-border-hover);
 }
 
 .banter-modal__primary:disabled {
@@ -366,12 +474,14 @@
   cursor: not-allowed;
 }
 
+/* One focus ring for every interactive element in the room controls. */
 .banter-modal__primary:focus-visible,
 .banter-modal__secondary:focus-visible,
 .banter-modal__link:focus-visible,
 .banter-modal__input:focus-visible,
 .banter-room-menu__kebab:focus-visible,
 .banter-room-menu__item:focus-visible,
+.banter-room-alert__retry:focus-visible,
 .banter-room-topic-add:focus-visible,
 .banter-room-page__topic-remove:focus-visible,
 .banter-topics-pick__chip:focus-visible {
@@ -397,23 +507,39 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px 8px;
 }
 
 .banter-topics-pick__chip {
-  padding: 6px 12px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 999px;
+  position: relative;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-full);
   background: var(--sn-background-surface);
-  font: 500 13px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) / 1 var(--sn-font-ui);
   color: var(--sn-text-primary);
   cursor: pointer;
+  transition:
+    border-color var(--social-fast) ease-out,
+    background-color var(--social-fast) ease-out,
+    color var(--social-fast) ease-out;
+}
+
+.banter-topics-pick__chip::after {
+  content: "";
+  position: absolute;
+  inset: -7px -3px;
+}
+
+.banter-topics-pick__chip:hover:not(:disabled) {
+  border-color: var(--social-border-hover);
 }
 
 .banter-topics-pick__chip--on {
   border-color: var(--sn-brand-navy);
   background: var(--sn-brand-navy);
-  color: #fff; /* see .banter-modal__primary */
+  color: var(--sn-text-on-navy);
 }
 
 .banter-topics-pick__chip:disabled {
@@ -429,13 +555,59 @@
 
 .banter-topics-skeleton__chip {
   width: 84px;
-  height: 30px;
-  border-radius: 999px;
+  height: 32px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-icon-inactive);
 }
 
+/* --- motion ------------------------------------------------------------------- */
+
+/* Menus, popovers, dialogs and sheets enter with a fade and a 4px rise. */
+@keyframes banter-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes banter-scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A phone: stacked dialog buttons are 52 tall, as on the auth pages. */
 @media (max-width: 820px) {
   .banter-room-menu__list {
     min-width: 200px;
+  }
+
+  .banter-modal__actions--stack .banter-modal__primary,
+  .banter-modal__actions--stack .banter-modal__secondary {
+    min-height: 52px;
+  }
+}
+
+/* Everything is drawn in its end state, with no animation, no transition and no press movement. */
+@media (prefers-reduced-motion: reduce) {
+  .banter-scrim,
+  .banter-modal,
+  .banter-room-menu__list,
+  .banter-room-menu__kebab,
+  .banter-room-menu__item,
+  .banter-room-page__topic-remove,
+  .banter-room-topic-add,
+  .banter-modal__input,
+  .banter-modal__primary,
+  .banter-modal__secondary,
+  .banter-topics-pick__chip {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .banter-modal__primary:hover:not(:disabled),
+  .banter-modal__primary:active:not(:disabled),
+  .banter-modal__secondary:active:not(:disabled) {
+    transform: none;
   }
 }

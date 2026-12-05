@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FeedPostMedia } from "../../api/feed";
 import MediaElement from "./MediaElement";
 import eyeOffIcon from "../../assets/icons/sensitive-eye-off.svg";
+import "../../styles/socialControls.css";
 import "./SensitiveMedia.css";
 
 type LoadStatus = "loading" | "ready" | "failed";

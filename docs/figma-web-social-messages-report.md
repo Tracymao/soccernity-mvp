@@ -4,7 +4,9 @@ Decision Log #708, register Section 285. Branch: the harness branch `claude/happ
 
 ## 0. What was matched to what
 
-**The Dev screenshots do not exist.** The brief expected `docs/screens/web-social-messages/`. It is not on `main` (checked after fetching `origin/main`, `124e1b2`) and not on any remote branch I could see. So **no code screenshot was opened, and no frame in this report is claimed to match a screenshot.**
+**Update after merging `main` into this branch (2026-12-05): the Dev half has since landed (register Section 288, `docs/web-social-messages-report.md`) and `docs/screens/web-social-messages/` now holds 376 screenshots. I did not open any of them, so the statements below about what was and was not compared still stand. Comparing the frames with those screenshots is the open follow-up.**
+
+**When I drew the frames the Dev screenshots did not exist.** The brief expected `docs/screens/web-social-messages/`. It is not on `main` (checked after fetching `origin/main`, `124e1b2`) and not on any remote branch I could see. So **no code screenshot was opened, and no frame in this report is claimed to match a screenshot.**
 
 What I did instead: read the shipped code and drew from it. Files read: `MessagesPage.tsx`, `messages/ConversationPage.tsx`, `messages/NewConversationPage.tsx`, `messages/MessagesPage.css`, `messages/actions/ActionUi.tsx`, `messageActionRules.ts`, `messageActions.css`, `community/messages/CommunityMessages.css`, `ChatWindow.tsx`, `MessagesSidebar.tsx`, `components/removed/RemovedPlaceholder.tsx` and `.css`, and `packages/shared/src/tokens/foundations.css` (type scale, `--sn-elevation-2`).
 
