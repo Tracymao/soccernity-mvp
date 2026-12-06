@@ -84,7 +84,7 @@ describe("Public profile row", () => {
     expect(toggle().getAttribute("aria-checked")).toBe("false");
   });
 
-  it("flips at once, says Saving and locks the switch while saving, sends only isProfilePublic (PP3 / PP7)", async () => {
+  it("flips at once, says Saving and keeps the switch busy (still focusable) while saving, sends only isProfilePublic (PP3 / PP7)", async () => {
     seedSession("token");
     vi.mocked(getUserSettings).mockResolvedValueOnce(settings(true));
     const d = deferred<UserSettings>();
@@ -97,7 +97,8 @@ describe("Public profile row", () => {
     expect(updateUserSettings).toHaveBeenCalledTimes(1);
     expect(updateUserSettings).toHaveBeenCalledWith("token", { isProfilePublic: false });
     expect(toggle().getAttribute("aria-checked")).toBe("false");
-    expect(toggle().matches(":disabled")).toBe(true);
+    expect(toggle().matches(":disabled")).toBe(false);
+    expect(toggle().getAttribute("aria-busy")).toBe("true");
     expect(screen.getByText(PUBLIC_PROFILE_MESSAGES.saving)).not.toBeNull();
 
     // A second press while saving does nothing.
@@ -106,9 +107,36 @@ describe("Public profile row", () => {
 
     d.resolve(settings(false));
     await waitFor(() => expect(screen.queryByText(PUBLIC_PROFILE_MESSAGES.saving)).toBeNull());
-    expect(toggle().matches(":disabled")).toBe(false);
+    expect(toggle().getAttribute("aria-busy")).toBeNull();
     expect(toggle().getAttribute("aria-checked")).toBe("false");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("Space on the switch leaves keyboard focus on the switch while it saves and after (Decision Log #776)", async () => {
+    seedSession("token");
+    vi.mocked(getUserSettings).mockResolvedValueOnce(settings(true));
+    const d = deferred<UserSettings>();
+    vi.mocked(updateUserSettings).mockReturnValueOnce(d.promise);
+    renderRow();
+    await screen.findByRole("switch", { name: "Public profile" });
+
+    toggle().focus();
+    expect(document.activeElement).toBe(toggle());
+    // jsdom does not turn Space into a click the way a browser does for a button: send the keys, then the
+    // click the browser would have dispatched on keyup.
+    fireEvent.keyDown(toggle(), { key: " ", code: "Space" });
+    fireEvent.keyUp(toggle(), { key: " ", code: "Space" });
+    fireEvent.click(toggle());
+
+    expect(updateUserSettings).toHaveBeenCalledWith("token", { isProfilePublic: false });
+    expect(toggle().getAttribute("aria-busy")).toBe("true");
+    expect(document.activeElement).toBe(toggle()); // not dropped to the body while saving
+
+    d.resolve(settings(false));
+    await waitFor(() => expect(toggle().getAttribute("aria-busy")).toBeNull());
+    expect(screen.queryByText(PUBLIC_PROFILE_MESSAGES.saving)).toBeNull();
+    expect(document.activeElement).toBe(toggle()); // and still there once the save resolves
+    expect(toggle().getAttribute("aria-checked")).toBe("false");
   });
 
   it("turns it back on with a second PATCH", async () => {

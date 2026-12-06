@@ -4,7 +4,7 @@ Figma only plus docs. No application code, test, migration, route, app copy or c
 
 Branch: the brief names `figma/web-settings-social-followups`; this session's harness requires `claude/inspiring-volta-kmx7wv`, so the work is on that branch. The pull request is open and not merged.
 
-Numbering: the brief cites Decision Log #745 and register Section 312. Both are used on `origin/main` (TRN-2D2; the last Decision Log row is #771 and the last section is 319). This pass is **Decision Log #772** and **Section 320**. No register row was added, so the counters are unchanged.
+Numbering: the brief cites Decision Log #745 and register Section 312. Both are used on `origin/main` (TRN-2D2). This pass is **Decision Log #777** and **Section 325** (first written as #772 and Section 320; `main` then gained #772 to #776 and Sections 320 to 324, so it was renumbered after merging `main`). No register row was added, so the counters are unchanged.
 
 ## Standing check
 
@@ -60,7 +60,7 @@ Archived layers inside each frame keep the click reactions the frame had before 
 
 ## 5. Profile frames
 
-`7016:60149` and `7016:59519` (Block): label Montserrat Medium to SemiBold, fill `color/text/primary` (navy), red icon kept. "Load more" in 16 frames (`7586:118394` … `7586:123137`): text to navy 600 with the green underline (2px, offset 4, `textDecorationColor` bound to `brand/green`). The shipped `ProfilePage.css` `.profile-load-more` is still green on `main`; the parallel Dev change had not landed.
+`7016:60149` and `7016:59519` (Block): label Montserrat Medium to SemiBold, fill `color/text/primary` (navy), red icon kept. "Load more" in 16 frames (`7586:118394` … `7586:123137`): text to navy 600 with the green underline (2px, offset 4, `textDecorationColor` bound to `brand/green`). The shipped `ProfilePage.css` `.profile-load-more` was still green when the frames were restyled; the Dev half (#776) has since landed it as navy 600 with the 2px green underline, matching these frames.
 
 **Scope slip, reverted.** I changed the Block label on the desktop twin `7016:59292`, which is not on the list, and reverted it to Montserrat Medium with `semantic/alert`. `7016:59292` has 67 pre-existing texts under 12px (6 to 10px, news and people lists) that were not mine and are not fixed.
 
@@ -85,5 +85,5 @@ Archived layers inside each frame keep the click reactions the frame had before 
 ## Open
 
 - Counsel review is not involved: only the Push frames lost the tag, and only because the code never carried it.
-- Five Push frames not placed (item 6); the stale code comment; 15 older top-level overlaps; `7016:59292` small text; the Dev `.profile-load-more` colour; compare the uncompared leaves and the 390 widths before calling the Settings family matched.
-- The Build Plan docx has no #772 row.
+- Five Push frames not placed (item 6); the stale code comment; 15 older top-level overlaps; `7016:59292` small text; compare the uncompared leaves and the 390 widths before calling the Settings family matched.
+- The Build Plan docx has no #777 row.

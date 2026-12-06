@@ -323,8 +323,16 @@ describe("Notification Preferences section", () => {
     for (const label of ["New notifications", "Direct messages", "Posts emailed to you"]) {
       expect(screen.getByText(label)).not.toBeNull();
     }
-    const toggles = screen.getAllByRole("img", { name: /off \(not adjustable yet\)/i });
+    // Static switches are the live SettingToggle, disabled and off (Decision Log #776).
+    const toggles = screen.getAllByRole("switch");
     expect(toggles).toHaveLength(4);
+    for (const toggle of toggles) {
+      expect((toggle as HTMLButtonElement).disabled).toBe(true);
+      expect(toggle.getAttribute("aria-checked")).toBe("false");
+    }
+    expect(screen.getByRole("switch", { name: "Turn on email notifications" }).getAttribute("aria-describedby")).toBe(
+      "email-master-note",
+    );
   });
 
   it("Muted accounts leaf renders the 3 live rows (B-062)", async () => {
@@ -390,7 +398,12 @@ describe("Display, Language & Region section", () => {
     for (const label of ["Reduce motion", "Increase contrast", "Text size"]) {
       expect(screen.getByText(label)).not.toBeNull();
     }
-    expect(screen.getAllByRole("img", { name: /off \(not adjustable yet\)/i })).toHaveLength(2);
+    const toggles = screen.getAllByRole("switch");
+    expect(toggles).toHaveLength(2);
+    for (const toggle of toggles) {
+      expect((toggle as HTMLButtonElement).disabled).toBe(true);
+      expect(toggle.getAttribute("aria-checked")).toBe("false");
+    }
     expect(screen.getByText("Default")).not.toBeNull();
   });
 
@@ -422,10 +435,13 @@ describe("Display, Language & Region section", () => {
   it("Data usage leaf renders Data saver off, Autoplay videos on, and a disabled Image quality value row", async () => {
     await renderAt("/settings/display/data-usage");
     expect(screen.getByRole("heading", { name: "Data usage" })).not.toBeNull();
-    expect(screen.getByRole("img", { name: /data saver: off \(not adjustable yet\)/i })).not.toBeNull();
-    expect(
-      screen.getByRole("img", { name: /autoplay videos: on \(not adjustable yet\)/i }),
-    ).not.toBeNull();
+    const saver = screen.getByRole("switch", { name: "Data saver" }) as HTMLButtonElement;
+    expect(saver.disabled).toBe(true);
+    expect(saver.getAttribute("aria-checked")).toBe("false");
+    const autoplay = screen.getByRole("switch", { name: "Autoplay videos" }) as HTMLButtonElement;
+    expect(autoplay.disabled).toBe(true);
+    expect(autoplay.getAttribute("aria-checked")).toBe("true");
+    expect(autoplay.getAttribute("aria-describedby")).toBe("data-autoplay-note");
     expect(screen.getByText("Image quality")).not.toBeNull();
     expect(screen.getByText("Standard")).not.toBeNull();
   });
