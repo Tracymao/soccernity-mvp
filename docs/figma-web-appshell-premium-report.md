@@ -1,6 +1,6 @@
 # Web app shell, premium pass (Figma half): header, account menu, drawer, footer, back to top, auth top bar
 
-Figma and docs only. No application code changed. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Decision Log **#772**, register Section **320** (the brief said #743 and Section 310; both were already used by CH-F12, and `origin/main` was at #771 and Section 319, so the next free numbers were taken).
+Figma and docs only. No application code changed. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Decision Log **#775**, register Section **323** (the brief said #743 and Section 310; both were already used by CH-F12, and `origin/main` was at #771 and Section 319, so the next free numbers were taken).
 
 **Read this first.** The Dev half (`sprint-6/web-appshell-premium`) and its screenshots in `docs/screens/web-appshell-premium/` were **not on `main`** when this pass started or ended (there is no such branch on the remote and the folder does not exist). So nothing in this report was compared to a code screenshot. Every value comes from the brief and from the shell code that is on `main` today (`apps/web/src/layout/*.css`, `components/BackToTop/BackToTop.css`), which is the code *before* the Dev half. Where the two disagree the brief's value was applied and the difference is listed. Re-run the compare when the Dev half lands.
 
@@ -119,7 +119,7 @@ None. I did not open or archive any older-named duplicate frame; the work was on
 12. Dark mode was not drawn or checked (light only, as in the brief).
 13. The header avatar rule frame `6962:45997`, the Match Centre header and the Settings top bar were not opened or changed.
 14. No backups of the edited masters were cloned: every edit was a property change on an existing node and the old values are in this report. If the founder wants them reverted, the old values are: search 342 x 31 radius 3 no stroke, Login 76 x 41 radius 6, drawer rows 44 radius 8, buttons 44 radius 6, menu rows 34, pill radius 2, Focus ring green single.
-15. The Build Plan docx was not edited; Decision Log #772 is recorded in Section 7 of `docs/build-register.md` only, as the last several Figma passes did.
+15. The Build Plan docx was not edited; Decision Log #775 is recorded in Section 7 of `docs/build-register.md` only, as the last several Figma passes did.
 
 ## Extra checks
 

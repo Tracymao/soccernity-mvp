@@ -1,19 +1,31 @@
-/* Desktop account dropdown. Figma "Dropdown menu/notification on"
- * (2841:5363). Colour values reference --sn-* custom properties from
- * src/theme/applyTheme.ts -- do not hardcode hex. */
+/* Desktop account dropdown. Figma "Dropdown menu/notification on" (2841:5363). Colour values reference --sn-*
+ * custom properties from src/theme/applyTheme.ts -- do not hardcode hex.
+ * Decision Log #772: rows are 44 tall, the panel has a 12px radius, rows show a navy inset ring on keyboard
+ * focus (inset so the panel's overflow can never clip it), hover only on hover devices, and the panel opens
+ * with a 150ms fade and a 4px rise. */
 
 .sn-account-dropdown {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
   z-index: 40;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 146px;
+  min-width: 160px;
+  overflow: hidden;
+  border-radius: var(--sn-radius-lg);
   background-color: var(--sn-background-surface);
   /* Figma elevation/menu (2841:5361): one container-level shadow, not per row. */
   box-shadow: 0px 4px 16px 0px var(--sn-shadow-elevated);
+  transform-origin: top right;
+  animation: sn-account-menu-in var(--social-fast) var(--sn-ease-out) both;
+}
+
+.sn-account-dropdown__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .sn-account-dropdown__item {
@@ -22,7 +34,8 @@
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  padding: 9px 12px;
+  min-height: var(--social-hit);
+  padding: 0 12px;
   border: none;
   background-color: var(--sn-background-surface);
   font-family: "Inter", sans-serif;
@@ -37,26 +50,56 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--sn-radius-full);
   background-color: var(--sn-brand-navy);
-  color: white;
-  font-size: 11px;
+  color: var(--sn-text-on-navy);
+  font-size: 12px;
   font-weight: 600;
 }
 
 a.sn-account-dropdown__item,
 button.sn-account-dropdown__item {
   cursor: pointer;
+  transition: background-color var(--social-fast) var(--sn-ease-standard);
 }
 
-.sn-account-dropdown__item:hover:not(.sn-account-dropdown__item--disabled) {
-  background-color: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .sn-account-dropdown__item:hover:not(.sn-account-dropdown__item--disabled) {
+    background-color: var(--sn-green-tint-12);
+  }
+}
+
+.sn-account-dropdown__item:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: -2px;
 }
 
 .sn-account-dropdown__item--disabled {
   color: var(--sn-text-secondary);
   cursor: not-allowed;
+}
+
+@keyframes sn-account-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sn-account-dropdown {
+    animation: none;
+  }
+
+  a.sn-account-dropdown__item,
+  button.sn-account-dropdown__item {
+    transition: none;
+  }
 }

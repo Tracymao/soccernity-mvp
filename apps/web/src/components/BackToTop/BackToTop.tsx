@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { useBackToTopSuppressed } from "./backToTopRoutes";
 import { useBackToTopTarget } from "./scrollTarget";
+import "../../styles/socialControls.css";
 import "./BackToTop.css";
 
 /** Show after scrolling more than this many viewport heights. */

@@ -233,24 +233,25 @@ describe("Header -- logged in (desktop)", () => {
     renderHeader();
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
 
-    const menu = screen.getByRole("menu", { name: "Account" });
-    // Dropdown rows carry role="menuitem"; Profile is the one real link.
-    expect(within(menu).getByRole("menuitem", { name: "Profile" }).getAttribute("href")).toBe(
+    const menu = screen.getByRole("navigation", { name: "Account" });
+    // The rows are plain links and one button in a labelled navigation region (Decision Log #772: it no longer
+    // declares role="menu" / "menuitem"); Profile is the one real link.
+    expect(within(menu).getByRole("link", { name: "Profile" }).getAttribute("href")).toBe(
       "/profile",
     );
     // Notification now resolves (sprint-3/notification-centre-to-code,
     // Decision Log #291).
-    expect(within(menu).getByRole("menuitem", { name: "Notification" }).getAttribute("href")).toBe(
+    expect(within(menu).getByRole("link", { name: "Notification" }).getAttribute("href")).toBe(
       "/notifications",
     );
     // Settings resolves as of sprint-2/privacy-settings-to-code (-> /settings).
-    expect(within(menu).getByRole("menuitem", { name: "Settings" }).getAttribute("href")).toBe(
+    expect(within(menu).getByRole("link", { name: "Settings" }).getAttribute("href")).toBe(
       "/settings",
     );
     // Groups now resolves (sprint-3/community-groups-frontend, Decision
     // Log #1/#281/#282) -> a real link.
-    expect(within(menu).getByRole("menuitem", { name: "Groups" }).getAttribute("href")).toBe("/groups");
-    expect(within(menu).getByRole("menuitem", { name: "Log out" })).not.toBeNull();
+    expect(within(menu).getByRole("link", { name: "Groups" }).getAttribute("href")).toBe("/groups");
+    expect(within(menu).getByRole("button", { name: "Log out" })).not.toBeNull();
     expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull();
   });
 
@@ -259,7 +260,7 @@ describe("Header -- logged in (desktop)", () => {
     await waitFor(() => expect(getUnreadCount).toHaveBeenCalled());
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
 
-    expect(screen.getByRole("menuitem", { name: "Notification" }).textContent).toBe("Notification");
+    expect(screen.getByRole("link", { name: "Notification" }).textContent).toBe("Notification");
     expect(document.querySelector(".sn-header__avatar-dot")).toBeNull();
   });
 
@@ -272,16 +273,16 @@ describe("Header -- logged in (desktop)", () => {
     vi.mocked(getUnreadCount).mockResolvedValue(3);
     renderHeader();
     await waitFor(() => expect(document.querySelector(".sn-header__avatar-dot")).not.toBeNull());
-    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Account menu, 3 unread notifications" }));
 
-    const row = screen.getByRole("menuitem", { name: /Notification/ });
+    const row = screen.getByRole("link", { name: /Notification/ });
     expect(within(row).getByText("3")).not.toBeNull();
   });
 
   it("logs out: clears the session and navigates to /", () => {
     renderHeader();
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Log out" }));
+    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
 
     expect(heldAccessToken()).toBeNull();
     expect(screen.getByTestId("pathname").textContent).toBe("/");
@@ -295,7 +296,7 @@ describe("Header -- logged in (desktop)", () => {
     vi.mocked(logoutSession).mockClear();
     renderHeader();
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Log out" }));
+    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
 
     expect(logoutSession).toHaveBeenCalledTimes(1);
     expect(vi.mocked(logoutSession).mock.calls[0]).toEqual([]);
@@ -314,23 +315,23 @@ describe("Header -- logged in (desktop)", () => {
   it("a mousedown inside the open menu does not close it before the item's own click fires", () => {
     renderHeader();
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
-    const profile = screen.getByRole("menuitem", { name: "Profile" });
+    const profile = screen.getByRole("link", { name: "Profile" });
 
     fireEvent.mouseDown(profile);
-    expect(screen.getByRole("menu", { name: "Account" })).not.toBeNull();
+    expect(screen.getByRole("navigation", { name: "Account" })).not.toBeNull();
 
     fireEvent.click(profile);
-    expect(screen.queryByRole("menu", { name: "Account" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Account" })).toBeNull();
     expect(screen.getByTestId("pathname").textContent).toBe("/profile");
   });
 
   it("a mousedown elsewhere on the page closes the open account menu", () => {
     renderHeader();
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
-    expect(screen.getByRole("menu", { name: "Account" })).not.toBeNull();
+    expect(screen.getByRole("navigation", { name: "Account" })).not.toBeNull();
 
     fireEvent.mouseDown(document.body);
-    expect(screen.queryByRole("menu", { name: "Account" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Account" })).toBeNull();
   });
 });
 
@@ -345,7 +346,7 @@ describe("Header -- logged in (mobile)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
 
     const drawer = screen.getByRole("dialog", { name: "Navigation" });
-    expect(screen.queryByRole("menu", { name: "Account" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Account" })).toBeNull();
 
     const nav = within(drawer).getByRole("navigation", { name: "Primary" });
     const rowLabels = Array.from(nav.children).map((el) => el.textContent);
@@ -372,7 +373,8 @@ describe("Header -- logged in (mobile)", () => {
     vi.mocked(getUnreadCount).mockResolvedValue(2);
     renderHeader();
     await waitFor(() => expect(getUnreadCount).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    // The avatar's name carries the count (Decision Log #772): "Account menu, 2 unread notifications".
+    fireEvent.click(await screen.findByRole("button", { name: "Account menu, 2 unread notifications" }));
 
     const drawer = screen.getByRole("dialog", { name: "Navigation" });
     const row = await within(drawer).findByRole("link", { name: /Notifications/ });
@@ -560,7 +562,9 @@ describe("Header -- mobile (FC4, B-178)", () => {
     expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
-    fireEvent.keyDown(window, { key: "Escape" });
+    // Decision Log #772: the drawer's one Escape listener is on the document (it was on the window), so the key
+    // is sent to the document, where a real key press arrives.
+    fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
@@ -568,13 +572,15 @@ describe("Header -- mobile (FC4, B-178)", () => {
     expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull();
   });
 
-  it("desktop keeps the icon row and shows neither the search icon nor the menu control", () => {
+  it("desktop keeps the icon row and the search box and has no menu control (the search icon link is rendered at every width; Header.css shows it only up to 1100px)", () => {
     setViewport(1200);
     renderHeader("/");
     expect(screen.getByRole("navigation", { name: "Primary" })).not.toBeNull();
     expect(screen.getByRole("searchbox")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Open menu" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Search" })).toBeNull();
+    // Decision Log #772 (this assertion was `toBeNull()` before): from 821 to 1100px the search box does not fit
+    // beside nine 44px icons, so the same /search icon link the phone uses takes its place; jsdom has no CSS.
+    expect(screen.getByRole("link", { name: "Search" }).getAttribute("href")).toBe("/search");
   });
 });
 
@@ -723,5 +729,148 @@ describe("Header -- desktop search box (Decision Log #568)", () => {
     renderAt("/");
     expect(screen.queryByRole("searchbox")).toBeNull();
     expect(screen.getByRole("link", { name: "Search" }).getAttribute("href")).toBe("/search");
+  });
+});
+
+// APPSHELL (Decision Log #772): the avatar's name carries the unread count, the account menu is a plain list
+// (not an ARIA menu), Escape closes it and returns focus to the avatar, and moving away from it closes it.
+describe("Header -- avatar name and account menu behaviour (Decision Log #772)", () => {
+  beforeEach(() => {
+    seedSession("header.payload.sig");
+  });
+
+  async function avatarWithUnread(count: number) {
+    vi.mocked(getUnreadCount).mockResolvedValue(count);
+    renderHeader();
+    await waitFor(() => expect(getUnreadCount).toHaveBeenCalled());
+    return screen.findByRole("button", {
+      name: count === 0 ? "Account menu" : new RegExp(`^Account menu, ${count} unread notification`),
+    });
+  }
+
+  it("names the avatar 'Account menu' with no unread, and carries the count otherwise", async () => {
+    expect((await avatarWithUnread(0)).getAttribute("aria-label")).toBe("Account menu");
+    cleanup();
+    expect((await avatarWithUnread(1)).getAttribute("aria-label")).toBe("Account menu, 1 unread notification");
+    cleanup();
+    expect((await avatarWithUnread(3)).getAttribute("aria-label")).toBe("Account menu, 3 unread notifications");
+  });
+
+  it("keeps the unread dot out of the accessibility tree and in the alert colour class", async () => {
+    const avatar = await avatarWithUnread(3);
+    const dot = avatar.querySelector(".sn-header__avatar-dot");
+    expect(dot?.getAttribute("aria-hidden")).toBe("true");
+    expect(dot?.parentElement?.classList.contains("sn-header__avatar-circle")).toBe(true);
+  });
+
+  it("is not an ARIA menu: no role=menu, no role=menuitem, a labelled navigation of links and one button", () => {
+    renderHeader();
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.queryAllByRole("menuitem")).toHaveLength(0);
+    expect(document.querySelector('[role="menu"], [role="menuitem"]')).toBeNull();
+    const nav = screen.getByRole("navigation", { name: "Account" });
+    expect(within(nav).getAllByRole("link").length).toBeGreaterThan(0);
+    expect(within(nav).getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("points the avatar at the menu with aria-controls and aria-expanded, and declares no menu popup", () => {
+    renderHeader();
+    const avatar = screen.getByRole("button", { name: "Account menu" });
+    expect(avatar.getAttribute("aria-expanded")).toBe("false");
+    expect(avatar.getAttribute("aria-controls")).toBeNull();
+    fireEvent.click(avatar);
+    expect(avatar.getAttribute("aria-expanded")).toBe("true");
+    const nav = screen.getByRole("navigation", { name: "Account" });
+    expect(avatar.getAttribute("aria-controls")).toBe(nav.id);
+    expect(avatar.getAttribute("aria-haspopup")).toBeNull();
+  });
+
+  it("closes on Escape and puts focus back on the avatar, from a row or from the avatar", () => {
+    renderHeader();
+    const avatar = screen.getByRole("button", { name: "Account menu" });
+    fireEvent.click(avatar);
+    const nav = screen.getByRole("navigation", { name: "Account" });
+    within(nav).getByRole("link", { name: "Profile" }).focus();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("navigation", { name: "Account" })).toBeNull();
+    expect(document.activeElement).toBe(avatar);
+
+    avatar.focus();
+    fireEvent.click(avatar);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("navigation", { name: "Account" })).toBeNull();
+    expect(document.activeElement).toBe(avatar);
+  });
+
+  it("listens for Escape only while the menu is open", () => {
+    const add = vi.spyOn(document, "addEventListener");
+    renderHeader();
+    const before = add.mock.calls.filter(([type]) => type === "keydown").length;
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    expect(add.mock.calls.filter(([type]) => type === "keydown").length).toBeGreaterThan(before);
+    add.mockRestore();
+  });
+
+  it("closes on a pointer press outside (pointerdown), and not on one inside", () => {
+    renderHeader();
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    const nav = screen.getByRole("navigation", { name: "Account" });
+    fireEvent.pointerDown(within(nav).getByRole("link", { name: "Profile" }));
+    expect(screen.queryByRole("navigation", { name: "Account" })).not.toBeNull();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("navigation", { name: "Account" })).toBeNull();
+  });
+
+  it("closes when focus moves from the menu to somewhere else on the page, but not within the menu or to the avatar", () => {
+    renderHeader();
+    const avatar = screen.getByRole("button", { name: "Account menu" });
+    fireEvent.click(avatar);
+    const nav = screen.getByRole("navigation", { name: "Account" });
+    const profile = within(nav).getByRole("link", { name: "Profile" });
+    const logout = within(nav).getByRole("button", { name: "Log out" });
+
+    fireEvent.focusOut(profile, { relatedTarget: logout });
+    expect(screen.queryByRole("navigation", { name: "Account" })).not.toBeNull();
+    fireEvent.focusOut(profile, { relatedTarget: avatar });
+    expect(screen.queryByRole("navigation", { name: "Account" })).not.toBeNull();
+    // A press on the panel's own padding blurs with no destination: it must not close the menu.
+    fireEvent.focusOut(profile, { relatedTarget: null });
+    expect(screen.queryByRole("navigation", { name: "Account" })).not.toBeNull();
+
+    fireEvent.focusOut(logout, { relatedTarget: screen.getByRole("link", { name: "Messages" }).ownerDocument.body });
+    expect(screen.queryByRole("navigation", { name: "Account" })).toBeNull();
+  });
+
+  it("opening by keyboard leaves focus on the avatar (Tab then goes to the first row)", () => {
+    renderHeader();
+    const avatar = screen.getByRole("button", { name: "Account menu" });
+    avatar.focus();
+    fireEvent.click(avatar); // Enter and Space on a button are a click
+    expect(document.activeElement).toBe(avatar);
+    const nav = screen.getByRole("navigation", { name: "Account" });
+    // The first row follows the avatar in the DOM, so the browser's Tab lands on it.
+    const stops = Array.from(document.querySelectorAll<HTMLElement>("a[href], button"));
+    expect(stops[stops.indexOf(avatar) + 1]).toBe(within(nav).getAllByRole("link")[0]);
+  });
+});
+
+describe("Header -- the phone and tablet controls (Decision Log #772)", () => {
+  it("gives the search link, the menu button and the avatar their own classes for the 44px hit areas", () => {
+    setViewport(390);
+    seedSession("header.payload.sig");
+    renderHeader();
+    expect(screen.getByRole("link", { name: "Search" }).classList.contains("sn-header__search-link")).toBe(true);
+    expect(screen.getByRole("button", { name: "Account menu" }).classList.contains("sn-header__avatar")).toBe(true);
+    expect(screen.getByRole("button", { name: "Account menu" }).getAttribute("aria-haspopup")).toBe("dialog");
+  });
+
+  it("marks a signed-out header so a very narrow phone can drop the word and keep the mark", () => {
+    setViewport(390);
+    clearSession();
+    renderHeader();
+    expect(document.querySelector("header")?.classList.contains("sn-header--guest")).toBe(true);
+    expect(screen.getByRole("link", { name: "Soccernity home" })).not.toBeNull();
   });
 });
