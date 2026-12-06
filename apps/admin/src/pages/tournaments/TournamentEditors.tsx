@@ -3,7 +3,7 @@
 // reorder with the arrows, remove. Stages: name, scope (per area or overall) and format (knockout, groups then
 // knockout, round robin), reorder, remove, and a callout offering two suggested stages. There is no field for
 // numbers of groups, group size or qualifiers (phase 4). The word for an area is the admin's own label.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import TwoFactorDialog from "../two-factor/TwoFactorDialog";
 import "../two-factor/twoFactor.css";
 import { AREA_NAME_MAX, MAX_AREAS, MAX_STAGES, STAGE_NAME_MAX, type StageFormat, type StageScope } from "../../api/tournaments";
@@ -18,7 +18,7 @@ import {
 } from "./tournamentForm";
 import { FORMAT_LABELS, lowerLabel, scopeLabel } from "./tournamentShared";
 
-function FieldError({ message }: { message: string | undefined }) {
+export function FieldError({ message }: { message: string | undefined }) {
   return message ? (
     <span className="ct-field__error" role="alert">
       {message}
@@ -26,34 +26,44 @@ function FieldError({ message }: { message: string | undefined }) {
   ) : null;
 }
 
-function RowButtons({
+export function RowButtons({
   index,
   count,
   name,
   onMove,
   onRemove,
+  busy = false,
+  before,
+  removeLabel,
 }: {
   index: number;
   count: number;
   name: string;
   onMove: (delta: -1 | 1) => void;
   onRemove: () => void;
+  /** TRN-2D3: every button waits while a call is in flight. */
+  busy?: boolean;
+  /** TRN-2D3: a control between the arrows and the remove button (the Rename button on an area row). */
+  before?: ReactNode;
+  /** Defaults to "Remove {name}", the Create form's word; the Detail panels say "Delete". */
+  removeLabel?: string;
 }) {
   return (
     <>
-      <button type="button" className="tn-icon-btn" aria-label={`Move ${name} up`} disabled={index === 0} onClick={() => onMove(-1)}>
+      <button type="button" className="tn-icon-btn" aria-label={`Move ${name} up`} disabled={busy || index === 0} onClick={() => onMove(-1)}>
         ↑
       </button>
       <button
         type="button"
         className="tn-icon-btn"
         aria-label={`Move ${name} down`}
-        disabled={index === count - 1}
+        disabled={busy || index === count - 1}
         onClick={() => onMove(1)}
       >
         ↓
       </button>
-      <button type="button" className="tn-icon-btn" aria-label={`Remove ${name}`} onClick={onRemove}>
+      {before}
+      <button type="button" className="tn-icon-btn" aria-label={removeLabel ?? `Remove ${name}`} disabled={busy} onClick={onRemove}>
         ✕
       </button>
     </>

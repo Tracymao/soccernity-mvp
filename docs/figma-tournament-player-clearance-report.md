@@ -1,6 +1,6 @@
 # TRN-3B: tournament players and clearance frames (Figma and docs only)
 
-Branch `trn-3b-tournament-player-clearance-figma`, from `origin/main` `4d38ea5`. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, new section `TOURNAMENT (phase 3)` (`7820:169720`). Decision Log #760, register row B-399 (this pass, now built) and B-400 (the code follow-up, TRN-3C, still planned), Section 316.
+Branch `trn-3b-tournament-player-clearance-figma`, from `origin/main` `4d38ea5`, then merged with `origin/main` `85c6136` (TRN-2D3). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, new section `TOURNAMENT (phase 3)` (`7820:169720`). Decision Log #764, register row B-399 (this pass, now built) and B-400 (the code follow-up, TRN-3C, still planned), Section 317.
 
 No application code, test, migration, route or copy in the app was changed. Only files under `docs/` changed. The frames draw the API of TRN-3A (Decision Log #746 to #757, `docs/trn-3a-report.md`) and use the shipped tokens and components, so every fill and stroke is bound to a "Soccernity Theme" variable (the three emails use literal colours, as the shipped email frames do). No new colour.
 
@@ -239,7 +239,7 @@ Every string a guardian or a child reads is marked inline in the frame with the 
 
 ## 6. Standing checks
 
-Taken over the original prefixes, as in the TRN-2B and TRN-2D2 reports. `origin/main` did not move during the pass (`4d38ea5`), so nothing was renumbered.
+Taken over the original prefixes, as in the TRN-2B and TRN-2D2 reports. The pass started on `origin/main` `4d38ea5`; `origin/main` then gained TRN-2D3 (#760 to #763, Section 316), so this was first written as #760 and Section 316 and renumbered to #764 and Section 317 after merging `main`.
 
 | Check | Baseline | After |
 |---|---|---|
@@ -261,4 +261,4 @@ The per-100-block baseline was not recorded before this pass started, so there i
 - TRN-3C builds the web and admin screens from these frames (B-400); the guardian pages live at `/guardian-consent/tournament` and `/guardian-consent/tournament/withdraw`.
 - The pending-legal-review strings above go into `docs/pending-copy-manifest.md` when TRN-3C carries them into code.
 - The questions TRN-3A left open (whether B-206 covers age-proof files, whether reviewers need child-safety vetting, what happens to a contact on a withdrawn entry) are not answered by frames.
-- The Build Plan docx has no #760 row; the docx is not edited here.
+- The Build Plan docx has no #764 row; the docx is not edited here.
