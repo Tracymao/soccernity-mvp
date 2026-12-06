@@ -75,6 +75,8 @@ export default function MessagesPage() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+  // A "Try again" press on the inbox error is running (the error text stays until it succeeds or fails again).
+  const [retrying, setRetrying] = useState(false);
   const [playEntrance] = useState(() => !inboxEntrancePlayed);
 
   useEffect(() => {
@@ -101,6 +103,23 @@ export default function MessagesPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // "Try again" under the inbox error: the same request (GET /conversations) with no loading state, so the error
+  // text stays until it succeeds. If the answer is now the under-16 restriction, that message replaces it.
+  async function retry() {
+    if (!token || retrying) return;
+    setRetrying(true);
+    try {
+      const page = await listConversations(token);
+      setConversations(page.items);
+      setCursor(page.nextCursor);
+      setLoadState("loaded");
+    } catch (err) {
+      setRestricted(isUnder16Restricted(err));
+    } finally {
+      setRetrying(false);
+    }
+  }
 
   async function loadMore() {
     if (!token || !cursor || loadingMore) return;
@@ -141,6 +160,11 @@ export default function MessagesPage() {
       {loadState === "error" && (
         <p className="messages-status messages-status--error" role="alert">
           {restricted ? UNDER_16_MESSAGE : "Couldn’t load your messages. Please try again shortly."}
+          {!restricted && (
+            <button type="button" className="messages-retry" onClick={retry} disabled={retrying}>
+              Try again
+            </button>
+          )}
         </p>
       )}
 

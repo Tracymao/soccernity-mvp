@@ -28,7 +28,22 @@
  * per-section-owns-its-CSS convention.
  *
  * Colour values reference the app-wide --sn-* custom properties from
- * src/theme/applyTheme.ts. Light theme only. */
+ * src/theme/applyTheme.ts. Light theme only.
+ *
+ * Premium pass (Decision Log #729, register Section 302, branch
+ * sprint-6/web-settings-notifications): geometry, type, borders, focus, hover and
+ * motion only. No wording, route, API call, validation or row order changed.
+ * Sizes and radii come from the foundations scale
+ * (packages/shared/src/tokens/foundations.css); control height, hit area, control
+ * borders and durations come from styles/socialControls.css, which each page
+ * component imports ahead of this file (never @import it from here).
+ *
+ * The row family is `.notif-setting*`, not `.notif-row*`: the Notification Centre
+ * sheet defines a global `.notif-row` (padding, cursor, no border) that used to bleed
+ * into these rows. Colours: navy text, green only as a mark (none here), alert red only
+ * as a bar or an icon, never text. */
+
+/* --- toggle rows --- */
 
 .notif-rows {
   list-style: none;
@@ -36,147 +51,193 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 8px;
 }
 
-.notif-row {
+.notif-setting {
+  box-sizing: border-box;
   display: flex;
   gap: 16px;
-  align-items: flex-start;
+  align-items: center;
+  min-height: 56px;
+  padding: 8px 16px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
+  background: var(--sn-background-surface);
 }
 
-.notif-row__body {
+.notif-setting__body {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
+  padding: 4px 0;
 }
 
-.notif-row__title {
-  font: 600 16px/1.3 "Montserrat", "Inter", sans-serif;
+.notif-setting__title {
+  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
-.notif-row__desc {
-  font: 400 14px/1.5 "Montserrat", "Inter", sans-serif;
+.notif-setting__desc,
+.notif-setting__note {
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
 
-.notif-row__note {
-  font: 400 13px/1.5 "Inter", sans-serif;
-  font-style: italic;
-  color: var(--sn-text-secondary);
-  margin: 0;
+/* The live switch (SettingToggle, owned by the Account pair): centred in the row. Its 44px hit area,
+   disabled treatment and forced-colours rules live in SettingToggle.css. */
+.notif-setting .setting-toggle {
+  align-self: center;
 }
 
-/* A visually distinct, indented sub-list — used by Email Notifications
-   for its 3 "which kinds" rows under the master switch. */
+/* A visually distinct, indented sub-list: Email Notifications' 3 "which kinds" rows
+   under the master switch. */
 .notif-subrows {
   list-style: none;
-  margin: 0;
-  padding: 0;
-  padding-left: 24px;
+  margin: 0 0 0 16px;
+  padding: 0 0 0 16px;
   border-left: 2px solid var(--sn-icon-inactive);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 8px;
 }
 
-/* --- visual (non-functional) toggle — no backend to drive any of these
-   yet; same shape as SettingsSecurityPage.css's .security-toggle --- */
+/* --- visual (non-functional) toggle: no backend drives these yet. Same pill as the live
+   switch, disabled treatment (not-allowed, no opacity trick), the state is the knob
+   position. A 1px control border gives the pill its edge. --- */
 
 .notif-toggle {
+  box-sizing: border-box;
   flex-shrink: 0;
   width: 44px;
   height: 24px;
-  border-radius: 999px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-full);
   background: var(--sn-icon-inactive);
   position: relative;
   align-self: center;
-  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .notif-toggle__knob {
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: 1px;
+  left: 1px;
   width: 20px;
   height: 20px;
   border-radius: 50%;
   background: var(--sn-brand-navy);
 }
 
-@media (max-width: 560px) {
-  .notif-rows,
-  .notif-subrows {
-    gap: 22px;
-  }
-}
-
-/* --- live leaves (Filters, Muted accounts; B-062) --- */
-
-.notif-rows--live .notif-row__title {
-  font-weight: 500;
-}
-
-.notif-rows--live .notif-row__desc {
-  font-size: 12px;
-}
-
 .notif-footnote {
-  font: 400 12px/1.5 "Montserrat", "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
+
+/* --- load, saving and error states. A message fades in over 150ms; an error is navy text
+   with a 3px alert-red bar (the bar is the red, never the text). --- */
 
 .notif-state {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
+  animation: notif-fade-in var(--social-fast) ease-out both;
 }
 
 .notif-state__line {
-  font: 400 13px/1.5 "Montserrat", "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
+  animation: notif-fade-in var(--social-fast) ease-out both;
 }
 
-/* A failed save: navy text with a navy accent bar (semantic/alert is not an apps/web token). */
+/* A load error: the line inside the retry block gets the same navy text and 3px alert-red
+   bar as a failed save. */
+.notif-state .notif-state__line {
+  animation: none;
+  color: var(--sn-text-primary);
+  border-left: 3px solid var(--sn-semantic-alert);
+  padding: 4px 0 4px 12px;
+}
+
+/* The shared loader carries this class too: its fade is 150ms here, after its own 150ms
+   delay, so a fast load never flashes. */
+.sn-loading.notif-state__line {
+  animation: sn-loading-appear var(--social-fast) var(--sn-ease-out) 150ms both;
+}
+
 .notif-state__line--error {
   color: var(--sn-text-primary);
-  border-left: 3px solid var(--sn-brand-navy);
-  padding-left: 10px;
+  border-left: 3px solid var(--sn-semantic-alert);
+  padding: 4px 0 4px 12px;
 }
 
 .notif-state__retry {
-  padding: 10px 18px;
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: 10px;
+  box-sizing: border-box;
+  height: var(--social-control-height);
+  padding: 0 24px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   background: var(--sn-background-surface);
   color: var(--sn-text-primary);
-  font: 500 14px "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
   cursor: pointer;
+  transition:
+    border-color var(--social-fast) ease,
+    box-shadow var(--social-fast) ease,
+    transform var(--social-fast) ease;
 }
 
-/* --- Push leaf callout (Figma "Callout" 6990:54462 / blocked 6990:54808): green-tint panel with a
-   3px accent bar. Navy bar for information; the Blocked state binds semantic/alert (the one
-   authorised red, for error callouts). --- */
+.notif-state__retry:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+.notif-state__retry:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.notif-state__retry:disabled {
+  border-color: transparent;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
+  cursor: not-allowed;
+}
+
+@keyframes notif-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* --- Push leaf callout (Figma "Callout" 6990:54462 / blocked 6990:54808): a 12px panel
+   with an icon, a 3px accent bar and the existing words. Navy bar and icon for
+   information; the Blocked state binds semantic/alert to its bar and icon (the one
+   authorised red, for error callouts); the words stay navy. --- */
+
 .push-callout {
   display: flex;
   gap: 12px;
-  align-items: stretch;
-  padding: 12px 14px;
-  border-radius: 10px;
+  align-items: flex-start;
+  padding: 16px;
+  border-radius: var(--sn-radius-lg);
   background: var(--sn-green-tint-12);
 }
 
 .push-callout__bar {
   flex-shrink: 0;
+  align-self: stretch;
   width: 3px;
+  border-radius: var(--sn-radius-sm);
   background: var(--sn-brand-navy);
 }
 
@@ -184,10 +245,112 @@
   background: var(--sn-semantic-alert);
 }
 
+.push-callout__icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  stroke: var(--sn-brand-navy);
+}
+
+.push-callout--alert .push-callout__icon {
+  stroke: var(--sn-semantic-alert);
+}
+
 .push-callout__text {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font: 400 13px/1.5 "Montserrat", "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
+}
+
+/* --- hover (devices that hover only), after the base rules so it wins --- */
+
+@media (hover: hover) {
+  .notif-state__retry:hover:not(:disabled) {
+    border-color: var(--social-border-hover);
+    box-shadow: var(--sn-elevation-1);
+  }
+}
+
+@media (max-width: 560px) {
+  .notif-setting {
+    padding: 8px 12px;
+    gap: 12px;
+  }
+
+  .push-callout {
+    padding: 12px;
+  }
+
+  .notif-subrows {
+    margin-left: 8px;
+    padding-left: 12px;
+  }
+}
+
+/* --- forced colours: backgrounds drop out, so every mark gets a system-colour border or fill --- */
+
+@media (forced-colors: active) {
+  .notif-setting,
+  .push-callout {
+    border: 1px solid CanvasText;
+  }
+
+  .push-callout__bar,
+  .notif-state__line--error {
+    border-color: CanvasText;
+  }
+
+  .notif-state .notif-state__line {
+    border-left-color: CanvasText;
+  }
+
+  .push-callout__bar {
+    background: CanvasText;
+  }
+
+  .notif-state__line--error {
+    border-left: 3px solid CanvasText;
+  }
+
+  .notif-toggle {
+    border-color: GrayText;
+    background: Canvas;
+  }
+
+  .notif-toggle__knob {
+    background: GrayText;
+  }
+
+  .notif-state__retry {
+    border-color: ButtonText;
+  }
+
+  .notif-state__retry:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .notif-state__retry:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* --- reduced motion: no fade, no lift, no slide --- */
+
+@media (prefers-reduced-motion: reduce) {
+  .notif-state,
+  .notif-state__line,
+  .sn-loading.notif-state__line {
+    animation: none;
+  }
+
+  .notif-state__retry {
+    transition: none;
+  }
+
+  .notif-state__retry:active:not(:disabled) {
+    transform: none;
+  }
 }

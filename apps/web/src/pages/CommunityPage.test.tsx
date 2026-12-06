@@ -501,3 +501,49 @@ describe("CommunityPage, writing a post for a competition", () => {
     await waitFor(() => expect(where()).toBe("/competitions/c1/enter?post=new-post"));
   });
 });
+
+describe("feed load error: Try again (Decision Log #721)", () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  it("repeats GET /posts/feed, keeps the error while it runs, and shows the feed when it succeeds", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getFeed).mockRejectedValueOnce(new Error("boom"));
+    vi.mocked(getUser).mockResolvedValue({ publicName: "Ada Player" } as never);
+    let release: (v: { items: FeedPost[]; nextCursor: string | null }) => void = () => {};
+    vi.mocked(getFeed).mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+
+    renderPage();
+    const error = await screen.findByRole("alert");
+    expect(error.textContent).toContain("Couldn’t load your feed");
+    expect(vi.mocked(getFeed)).toHaveBeenCalledTimes(1);
+
+    const button = screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement;
+    fireEvent.click(button);
+    // The request is made again; the error text is still there and the button is disabled while it runs.
+    await waitFor(() => expect(vi.mocked(getFeed)).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole("alert").textContent).toContain("Couldn’t load your feed");
+    expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(true);
+
+    release({ items: [post({ contentText: "Back again" })], nextCursor: null });
+    expect(await screen.findByText("Back again")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.queryByText(/Couldn’t load your feed/)).toBeNull();
+  });
+
+  it("keeps the error and the button when the second try fails too", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getFeed).mockRejectedValue(new Error("boom"));
+    vi.mocked(getUser).mockResolvedValue({ publicName: "Ada Player" } as never);
+
+    renderPage();
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(vi.mocked(getFeed)).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(false),
+    );
+    expect(screen.getByRole("alert").textContent).toContain("Couldn’t load your feed");
+  });
+});

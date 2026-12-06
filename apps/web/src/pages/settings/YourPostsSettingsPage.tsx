@@ -15,6 +15,7 @@
 // kept as drawn and flagged in the PR. No wording here is tagged (the frames tag none).
 import { Link } from "react-router";
 import { useUserSettings } from "./useUserSettings";
+import "../../styles/socialControls.css";
 import "./PrivacyLeaves.css";
 
 export const SWITCH_LABEL = "Mark media you post as having material that may be sensitive";

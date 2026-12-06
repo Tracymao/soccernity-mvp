@@ -45,9 +45,11 @@
   inset: -3px 0;
 }
 
-.report-action__trigger:hover {
-  color: var(--sn-brand-navy);
-  background: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .report-action__trigger:hover {
+    color: var(--sn-brand-navy);
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .report-action__trigger:active {
@@ -93,8 +95,10 @@
   transition: background-color var(--social-fast) var(--sn-ease-standard);
 }
 
-.report-action__menu-item:hover {
-  background: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .report-action__menu-item:hover {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .report-action__menu-item--cancel {
@@ -137,8 +141,10 @@
   background: var(--sn-background-page);
 }
 
-.report-action select:hover:not(:disabled) {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .report-action select:hover:not(:disabled) {
+    border-color: var(--social-border-hover);
+  }
 }
 
 .report-action__textarea {
@@ -154,9 +160,14 @@
   transition: border-color var(--social-fast) var(--sn-ease-standard);
 }
 
-.report-action__textarea:hover,
 .report-action__textarea:focus {
   border-color: var(--social-border-hover);
+}
+
+@media (hover: hover) {
+  .report-action__textarea:hover {
+    border-color: var(--social-border-hover);
+  }
 }
 
 .report-action__buttons {
@@ -181,9 +192,11 @@
     box-shadow var(--social-fast) var(--sn-ease-standard);
 }
 
-.report-action__submit:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: var(--sn-elevation-1);
+@media (hover: hover) {
+  .report-action__submit:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--sn-elevation-1);
+  }
 }
 
 .report-action__submit:active:not(:disabled) {
@@ -214,9 +227,11 @@
     transform var(--social-fast) var(--sn-ease-standard);
 }
 
-.report-action__cancel:hover:not(:disabled) {
-  background: var(--sn-green-tint-12);
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .report-action__cancel:hover:not(:disabled) {
+    background: var(--sn-green-tint-12);
+    border-color: var(--social-border-hover);
+  }
 }
 
 .report-action__cancel:active:not(:disabled) {
@@ -267,10 +282,15 @@
     transition: none;
   }
   .report-action__trigger:active,
-  .report-action__submit:hover:not(:disabled),
   .report-action__submit:active:not(:disabled),
   .report-action__cancel:active:not(:disabled) {
     transform: none;
+  }
+
+  @media (hover: hover) {
+    .report-action__submit:hover:not(:disabled) {
+      transform: none;
+    }
   }
 }
 

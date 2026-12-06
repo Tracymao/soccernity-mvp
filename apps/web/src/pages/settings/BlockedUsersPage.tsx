@@ -12,11 +12,12 @@
 //
 // The Figma rows also show an @handle; the endpoint returns only the public
 // name (username, else display name), so no second line is drawn.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { UsersApiError, getBlockedUsers, unblockUser, type BlockedUserEntry } from "../../api/users";
 import { decodeAccessToken, getStoredAccessToken } from "../../lib/session";
 import { initialsFor } from "../profile/profileFields";
+import "../../styles/socialControls.css";
 import "./BlockedUsersPage.css";
 import LoadingState from "../../components/loading/LoadingState";
 
@@ -31,10 +32,14 @@ export default function BlockedUsersPage() {
   const [confirming, setConfirming] = useState<BlockedUserEntry | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  // The cursor of the request that last ran, so "Try again" repeats that same request (the first page,
+  // or the page "Load more" asked for) instead of starting the list over.
+  const lastCursor = useRef<string | undefined>(undefined);
 
   const load = useCallback(
     async (after?: string) => {
       if (!token || !myId) return;
+      lastCursor.current = after;
       setLoading(true);
       setLoadError(null);
       try {
@@ -91,9 +96,14 @@ export default function BlockedUsersPage() {
       </div>
 
       {loadError && (
-        <p className="settings-status" role="alert">
-          {loadError}
-        </p>
+        <div className="blocked-users__error">
+          <p className="settings-status" role="alert">
+            {loadError}
+          </p>
+          <button type="button" className="blocked-users__retry" onClick={() => void load(lastCursor.current)}>
+            Try again
+          </button>
+        </div>
       )}
 
       {!loadError && loading && items.length === 0 && (
@@ -102,6 +112,9 @@ export default function BlockedUsersPage() {
 
       {!loadError && !loading && items.length === 0 && (
         <div className="blocked-users__empty">
+          <span className="blocked-users__empty-icon" aria-hidden="true">
+            ⊘
+          </span>
           <p className="blocked-users__empty-title">No blocked users</p>
           <p className="blocked-users__empty-body">
             When you block someone, they will appear here so you can unblock them.
