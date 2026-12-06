@@ -45,6 +45,15 @@
     background-color var(--back-to-top-fade) var(--sn-ease-standard);
 }
 
+/* CH-H46: yielding to a video's progress bar. Same hidden state as "not scrolled far enough", so it reuses the
+ * 150ms fade (none under reduced motion, below) and the arrow cannot be clicked or tabbed to while it is under the
+ * bar's touch area. BackToTop.tsx also takes the --visible class off, so this rule is the explicit marker, not the
+ * mechanism. The arrow never moves. */
+.sn-back-to-top--yielding {
+  opacity: 0;
+  visibility: hidden;
+}
+
 .sn-back-to-top:hover {
   background-color: var(--sn-brand-green);
   color: var(--sn-text-on-green);

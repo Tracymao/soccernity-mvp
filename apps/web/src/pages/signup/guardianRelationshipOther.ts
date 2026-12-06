@@ -13,7 +13,7 @@ export const RELATIONSHIP_OTHER_MIN_LENGTH = 2;
 export const RELATIONSHIP_OTHER_MAX_LENGTH = 40;
 
 // CH-H45: distinct from the select's own label ("Their relationship to you") so a screen reader does not announce
-// the same name twice. [COPY PENDING LEGAL REVIEW]
+// the same name twice.
 export const RELATIONSHIP_OTHER_LABEL = "Their relationship, in your words";
 export const RELATIONSHIP_OTHER_HELPER = "For example: aunt, older sister, family friend.";
 
@@ -22,7 +22,7 @@ export const RELATIONSHIP_OTHER_REQUIRED_MESSAGE = "Enter their relationship to 
 export const RELATIONSHIP_OTHER_LENGTH_MESSAGE = `Their relationship must be ${RELATIONSHIP_OTHER_MIN_LENGTH} to ${RELATIONSHIP_OTHER_MAX_LENGTH} characters.`;
 export const RELATIONSHIP_OTHER_CHARACTERS_MESSAGE = "Use letters, spaces, hyphens and apostrophes only.";
 // CH-H45: the API's username-rules refusal (profanity, reserved words, contact-detail fragments), which this
-// module does not copy. Generic on purpose: it never says which word tripped. [COPY PENDING LEGAL REVIEW]
+// module does not copy. Generic on purpose: it never says which word tripped.
 export const RELATIONSHIP_OTHER_NOT_ALLOWED_MESSAGE =
   "That wording is not available for their relationship to you. Please try something else.";
 
