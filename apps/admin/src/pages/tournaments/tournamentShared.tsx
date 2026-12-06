@@ -104,3 +104,35 @@ export function ErrorCallout({ message }: { message: string }) {
 /** The API's own words, shown as they come. */
 export const messageOf = (err: unknown, fallback = "Something went wrong. Please try again.") =>
   err instanceof AdminApiError ? err.message : fallback;
+
+/**
+ * The Organiser cell on the entries list: public name over @username, nothing else about the person. The API's two
+ * fields are nullable, so a team with no organiser (or no name or username) is said plainly. Long values are cut by
+ * CSS; the full text stays available as the title.
+ */
+export function OrganiserCell({ name, username }: { name: string | null; username: string | null }) {
+  const publicName = name?.trim() || null;
+  const handle = username?.trim() || null;
+  if (!publicName && !handle) {
+    return (
+      <span className="tn-organiser">
+        <span className="tn-organiser__name">Not available</span>
+        <span className="tn-organiser__user">No organiser on this team</span>
+      </span>
+    );
+  }
+  return (
+    <span className="tn-organiser">
+      {publicName ? (
+        <span className="tn-organiser__name" title={publicName}>
+          {publicName}
+        </span>
+      ) : null}
+      {handle ? (
+        <span className="tn-organiser__user" title={`@${handle}`}>
+          @{handle}
+        </span>
+      ) : null}
+    </span>
+  );
+}

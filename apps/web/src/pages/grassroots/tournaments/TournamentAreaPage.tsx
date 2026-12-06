@@ -7,6 +7,12 @@
 // /public/tournaments/:id/areas/:areaId/teams (the approved teams: a name and a city, nothing about any person, so
 // a team is not a link: the API gives no team id).
 //
+// "Show more" (TRN-2D3, frames: more 7809:169183 / 7809:169370, loading 7809:169471 / 7809:169658, error 7809:169759 /
+// 7809:169947, end 7809:170049 / 7809:170235): the list asks for 50 teams and reads the next 50 with the `nextCursor`
+// the API answered (TRN-2D1). Rows already shown stay while more load or a read fails; the end line shows only after
+// at least one Show more. The count beside the heading is the tournament page's approved count for this area while
+// more remain (the teams endpoint has no total), and the number of rows once all are shown.
+//
 // "Enter your team" is shown to a signed-in visitor while registration is open. Whether the visitor runs a team,
 // and whether they may enter at all, is the server's call on the next page, not guessed here.
 import { useCallback, useEffect, useState } from "react";
@@ -16,10 +22,13 @@ import { getPublicAreaTeams, TournamentsApiError, type PublicAreaTeams } from ".
 import { getStoredAccessToken } from "../../../lib/session";
 import "../GrassrootsPage.css";
 import {
+  AREA_TEAMS_PAGE_SIZE,
   NotFound,
+  ShowMore,
   StatusPill,
   teamCountLabel,
   usePublicTournament,
+  useShowMore,
   type LoadState,
 } from "./tournamentShared";
 
@@ -29,20 +38,31 @@ export default function TournamentAreaPage() {
   const { state: tournamentState, tournament, reload: reloadTournament } = usePublicTournament(id);
   const [teamsState, setTeamsState] = useState<LoadState>("loading");
   const [teams, setTeams] = useState<PublicAreaTeams | null>(null);
+  const more = useShowMore();
+  const { reset } = more;
 
   const loadTeams = useCallback(async () => {
+    reset();
     if (!id || !areaId) {
       setTeamsState("not-found");
       return;
     }
     setTeamsState("loading");
     try {
-      setTeams(await getPublicAreaTeams(id, areaId));
+      setTeams(await getPublicAreaTeams(id, areaId, { limit: AREA_TEAMS_PAGE_SIZE }));
       setTeamsState("loaded");
     } catch (err) {
       setTeamsState(err instanceof TournamentsApiError && err.status === 404 ? "not-found" : "error");
     }
-  }, [id, areaId]);
+  }, [id, areaId, reset]);
+
+  const showMore = () => {
+    if (!id || !areaId || !teams?.nextCursor || more.state === "loading") return;
+    void more.run(
+      () => getPublicAreaTeams(id, areaId, { limit: AREA_TEAMS_PAGE_SIZE, cursor: teams.nextCursor }),
+      (page) => setTeams((current) => (current ? { ...current, teams: [...current.teams, ...page.teams], nextCursor: page.nextCursor } : current)),
+    );
+  };
 
   useEffect(() => {
     void loadTeams();
@@ -88,6 +108,9 @@ export default function TournamentAreaPage() {
   }
 
   const canEnter = Boolean(token) && tournament.registrationOpen;
+  const hasMore = teams.nextCursor !== null;
+  const approved = tournament.areas.find((a) => a.id === areaId)?.approvedTeamCount ?? 0;
+  const shownCount = hasMore ? Math.max(approved, teams.teams.length) : teams.teams.length;
 
   return (
     <div className="grassroots-page">
@@ -115,7 +138,7 @@ export default function TournamentAreaPage() {
           <h2 className="tn-heading" id="tn-teams-title">
             Approved teams
           </h2>
-          <span className="tn-count">{teamCountLabel(teams.teams.length)}</span>
+          <span className="tn-count">{teamCountLabel(shownCount)}</span>
         </div>
         {teams.teams.length === 0 ? (
           <div className="grassroots-empty">
@@ -141,6 +164,14 @@ export default function TournamentAreaPage() {
             ))}
           </ul>
         )}
+        <ShowMore
+          hasMore={hasMore}
+          state={more.state}
+          shownMore={more.shownMore}
+          onShowMore={showMore}
+          errorText="We couldn’t load more teams in this area."
+          endText="That’s all the teams in this area."
+        />
       </section>
     </div>
   );

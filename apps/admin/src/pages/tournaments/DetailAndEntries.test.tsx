@@ -70,8 +70,9 @@ describe("Tournament detail", () => {
     at("/tournaments/t2");
     expect(await screen.findByText("Teams by county")).not.toBeNull();
     expect(screen.getAllByRole("link", { name: /^View entries for County/ })).toHaveLength(20);
-    expect(screen.getByText("County knockout")).not.toBeNull();
-    expect(screen.getByText("Final stage")).not.toBeNull();
+    // A draft's stages are editable cards, so the names are field values.
+    expect(screen.getByDisplayValue("County knockout")).not.toBeNull();
+    expect(screen.getByDisplayValue("Final stage")).not.toBeNull();
   });
 
   it("blocks Open and lists every reason on a draft that is not ready", async () => {
@@ -179,16 +180,41 @@ describe("Tournament entries", () => {
   const second = entry({ id: "e2", teamName: "Southfield United", city: "Marlow", areaId: "a-s", areaName: "South", status: "approved" });
   const third = entry({ id: "e3", teamName: "Eastbrook FC", city: "Dunmore", status: "rejected", decisionNote: "Duplicate team" });
 
-  it("lists team, city, area and status for each entry and draws no person", async () => {
-    // A response that carries person fields the client does not expect: they must never reach the page.
-    const withPeople = { ...first, organiserPublicName: "Ada Organiser", organiserUsername: "ada_o", organiserEmail: "ada@example.com" };
-    vi.mocked(listTournamentEntries).mockResolvedValue({ items: [withPeople, second, third], nextCursor: null });
-    const { container } = (at("/tournaments/t1/entries"), { container: document.body });
+  it("lists team, city, organiser, area and status for each entry", async () => {
+    vi.mocked(listTournamentEntries).mockResolvedValue({ items: [first, second, third], nextCursor: null });
+    at("/tournaments/t1/entries");
     expect(await screen.findByText("Northgate Rovers")).not.toBeNull();
     expect(screen.getByText("Wexley")).not.toBeNull();
     expect(screen.getByText("Note: Duplicate team")).not.toBeNull();
-    expect(screen.queryByRole("columnheader", { name: "Organiser" })).toBeNull();
-    for (const leaked of ["Ada Organiser", "ada_o", "ada@example.com"]) expect(container.textContent).not.toContain(leaked);
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Team", "City", "Organiser", "Area", "Status"]);
+    expect(screen.getAllByText("Dana Whitfield")).toHaveLength(3);
+    expect(screen.getAllByText("@dana_w")).toHaveLength(3);
+  });
+
+  it("shows the organiser's public name and username only, whatever else the API sends", async () => {
+    const extra = { ...first, organiserEmail: "ada@example.com", organiserId: "user-123", organiserBirthYear: 1984 };
+    vi.mocked(listTournamentEntries).mockResolvedValue({ items: [extra], nextCursor: null });
+    at("/tournaments/t1/entries");
+    await screen.findByText("Dana Whitfield");
+    for (const leaked of ["ada@example.com", "user-123", "1984"]) expect(document.body.textContent).not.toContain(leaked);
+  });
+
+  it("says plainly when an entry has no organiser, and cuts long names to one line", async () => {
+    const long = entry({
+      id: "e9",
+      teamName: "Park End FC",
+      organiserPublicName: "Maximilian Oluwaseun Adebayo-Hartley the Third",
+      organiserUsername: "maximilian.o.adebayo_hartley",
+    });
+    const none = entry({ id: "e8", teamName: "Red Lane Athletic", organiserPublicName: null, organiserUsername: null });
+    vi.mocked(listTournamentEntries).mockResolvedValue({ items: [long, none], nextCursor: null });
+    at("/tournaments/t1/entries");
+    await screen.findByText("Park End FC");
+    expect(screen.getByText("Not available")).not.toBeNull();
+    expect(screen.getByText("No organiser on this team")).not.toBeNull();
+    // The whole name stays reachable as the cell's title even though the cell is cut to one line.
+    expect(screen.getByTitle("Maximilian Oluwaseun Adebayo-Hartley the Third")).not.toBeNull();
+    expect(screen.getByTitle("@maximilian.o.adebayo_hartley")).not.toBeNull();
   });
 
   it("offers Approve and Reject only on a submitted entry", async () => {
