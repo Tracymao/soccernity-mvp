@@ -148,7 +148,7 @@ API only (no web, no Figma code yet: TRN-4D). Migration `20261209090000_add_tour
 
 ### The Tournament Coordinator role
 
-`tournament_coordinator` is a staff role (Decision Log #791, founder-decided). It is in `ADMIN_USER_ROLES`, with its own wording in `ADMIN_ROLE_EMAIL_DETAILS`, so a superadmin can invite, change and list it like any other role (changing it is logged as `admin_user.role_changed`). **Access is deny by default.** `AdminRolesGuard` lets a route with no named role through to every admin, so every admin route that named no role was given the three established roles (`editor`, `moderator`, `superadmin`): the action-log read, the dashboard, search and the contest admin routes. Only the self-service routes (own password, own profile, own two-factor) stay open to every admin, with the same two-factor, password and session rules for everyone. `src/modules/admin-staff-roles/admin-role-matrix.spec.ts` walks every controller in the API and fails if the coordinator can reach any route that is not listed in it.
+`tournament_coordinator` is a staff role (Decision Log #791, founder-decided). A fifth role, **`admin`** (founder-decided 2026-12-06, separate from `superadmin`), does exactly the same tournament work and reaches exactly the same routes; everything below that says "the coordinator" applies to the admin too. The admin is not one of the three established roles, so it is refused everywhere else, cannot manage staff, set the three tournament settings, start a tournament or reopen a match (those stay with superadmin or editor), and, like the coordinator, sees a tournament without its organiser, creator or decision note. It is in `ADMIN_USER_ROLES`, with its own wording in `ADMIN_ROLE_EMAIL_DETAILS`, so a superadmin can invite, change and list it like any other role (changing it is logged as `admin_user.role_changed`). **Access is deny by default.** `AdminRolesGuard` lets a route with no named role through to every admin, so every admin route that named no role was given the three established roles (`editor`, `moderator`, `superadmin`): the action-log read, the dashboard, search and the contest admin routes. Only the self-service routes (own password, own profile, own two-factor) stay open to every admin, with the same two-factor, password and session rules for everyone. `src/modules/admin-staff-roles/admin-role-matrix.spec.ts` walks every controller in the API and fails if the coordinator can reach any route that is not listed in it.
 
 The coordinator can reach exactly:
 
@@ -162,13 +162,13 @@ Coordinators see all tournaments. **Per-tournament assignment is not built.**
 
 ### Emergency contact reveal (match-day injury, founder-decided 2026-12-06)
 
-`POST admin/tournaments/:id/matches/:matchId/players/:playerId/emergency-contact`, body `{ "reason": "..." }` (5 to 300 characters, required). Coordinator and superadmin only (an editor and a moderator are refused). It is the **only** way a coordinator reaches a person's contact detail, and the only detail it reaches: the emergency contact's name, relationship and phone, with the player's username. It never returns a guardian phone, a date of birth, an age proof, an email or an account name. Rules:
+`POST admin/tournaments/:id/matches/:matchId/players/:playerId/emergency-contact`, body `{ "reason": "..." }` (5 to 300 characters, required). Coordinator, admin and superadmin only (an editor and a moderator are refused). It is the **only** way a coordinator reaches a person's contact detail, and the only detail it reaches: the emergency contact's name, relationship and phone, with the player's username. It never returns a guardian phone, a date of birth, an age proof, an email or an account name. Rules:
 
 - The player must be **named on this match's team sheet** and **cleared right now**; the match must not be cancelled; the tournament must be open or running. Anything else is the same plain 404 (a coordinator cannot probe other players), or a 409 once the tournament is closed.
 - The reason is required and written to the admin action log (`tournament.match_contact_revealed`, target `tournament_match`, notes `player=<id> reason=<reason>`) **before** anything is shown: if the row cannot be written, nothing is shown. The row never holds the contact detail or a name. A superadmin can read it in the action log.
 - The response is `Cache-Control: no-store`.
 - A team sheet is therefore needed for a reveal: if a team has not named its sheet, a coordinator can set it (`PUT .../team-sheet/:entryId`).
-- Not built: a limit on how often one coordinator may ask, and a notice to the player or guardian that their contact was used. Say if you want either.
+- A limit on how often one person may ask, and a notice to the guardian that the contact was used, were considered and **not wanted** (founder, 2026-12-06). The log is the control.
 
 ### The paper process, in two sentences
 
@@ -234,7 +234,7 @@ Matches, sheets and goals are kept for the life of the tournament. Nothing is de
 
 ### Not in this phase
 
-Fixture generation, group tables, standings, tie-breaks and progression (TRN-4B). Web and admin screens (TRN-4D, from the TRN-4C frames). A rate limit and a notice to the guardian for the contact reveal. **Per-tournament coordinator assignment** (every coordinator sees every tournament). A route that sets a tournament `finished` (phase 5). Email for match notices (in-app only).
+Fixture generation, group tables, standings, tie-breaks and progression (TRN-4B). Web and admin screens (TRN-4D, from the TRN-4C frames). **Per-tournament coordinator assignment** (every coordinator sees every tournament). A route that sets a tournament `finished` (phase 5). Email for match notices (in-app only).
 
 ## For later phases
 

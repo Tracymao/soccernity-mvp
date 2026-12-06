@@ -5,7 +5,7 @@ import { AdminRoles } from '../admin/guards/admin-roles.decorator';
 import { AdminRolesGuard } from '../admin/guards/admin-roles.guard';
 import { CurrentAdmin } from '../admin/guards/current-admin.decorator';
 import { AdminAccessTokenPayload } from '../admin/token/admin-token.types';
-import { COORDINATOR_AND_SUPERADMIN } from '../admin-staff-roles/admin-staff-roles.constants';
+import { MATCH_STAFF_ROLES } from '../admin-staff-roles/admin-staff-roles.constants';
 import {
   CancelMatchDto,
   CreateMatchDto,
@@ -29,7 +29,7 @@ import { AdminTournamentMatchesService } from './admin-tournament-matches.servic
 // The paths have no clash: `publish` (the whole stage) is a fixed segment next to `:matchId`, and is declared first.
 @Controller('admin/tournaments/:id/matches')
 @UseGuards(AdminJwtAuthGuard, AdminRolesGuard)
-@AdminRoles(...COORDINATOR_AND_SUPERADMIN)
+@AdminRoles(...MATCH_STAFF_ROLES)
 export class AdminTournamentMatchesController {
   constructor(
     private readonly service: AdminTournamentMatchesService,

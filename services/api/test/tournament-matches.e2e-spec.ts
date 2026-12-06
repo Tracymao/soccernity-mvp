@@ -162,6 +162,35 @@ describe('tournament matches (real Postgres)', () => {
       expect(JSON.stringify(entries.body)).not.toContain('private decision note');
     });
 
+    it('the admin role (separate from superadmin) does the same match work, the contact reveal included, and nothing else', async () => {
+      const w = await world();
+      const adm = await admin('admin');
+      await http().get(adminMatches(w)).set(bearer(adm.token)).expect(200);
+      const m = await createMatch(w);
+      await http().post(adminMatches(w, `/${m.id}/publish`)).set(bearer(adm.token)).expect(200);
+      await http().put(mgr(w, w.home, `/${m.id}/team-sheet`)).set(bearer(w.home.token)).send({ players: [{ tournamentPlayerId: w.home.players[0].id }] }).expect(200);
+      const res = await http()
+        .post(`/admin/tournaments/${w.t.id}/matches/${m.id}/players/${w.home.players[0].id}/emergency-contact`)
+        .set(bearer(adm.token))
+        .send({ reason: 'Injured on the pitch' })
+        .expect(200);
+      expect(res.body.emergencyContact.phone).toBe('+10000000000');
+      expect(await prisma().adminActionLog.count({ where: { action: 'tournament.match_contact_revealed', adminId: adm.id } })).toBe(1);
+      // Not a superadmin: no settings, no start, no reopen, no staff, no users, no age proofs.
+      await http().patch(`/admin/tournaments/${w.t.id}`).set(bearer(adm.token)).send({ disputeWindowHours: 48 }).expect(403);
+      await http().post(`/admin/tournaments/${w.t.id}/start`).set(bearer(adm.token)).expect(403);
+      await http().post(adminMatches(w, `/${m.id}/reopen`)).set(bearer(adm.token)).expect(403);
+      for (const p of ['/admin/staff', '/admin/users', '/admin/tournaments/age-proofs', '/admin/media-review']) {
+        expect((await http().get(p).set(bearer(adm.token))).status).toBe(403);
+      }
+      // Reads the tournament without its organiser or decision note.
+      const entries = await http().get(`/admin/tournaments/${w.t.id}/entries`).set(bearer(adm.token)).expect(200);
+      expect(JSON.stringify(entries.body)).not.toContain('private decision note');
+      // A superadmin can give a person the role through the staff routes.
+      const created = await http().post('/admin/staff').set(bearer(w.superadmin.token)).send({ email: `new-admin-${Date.now()}@example.com`, fullName: 'New Admin', role: 'admin' });
+      expect([201, 200]).toContain(created.status);
+    });
+
     it('only a superadmin can change the three match settings or reopen', async () => {
       const w = await world();
       await http().patch(`/admin/tournaments/${w.t.id}`).set(bearer(w.coordinator.token)).send({ disputeWindowHours: 48 }).expect(403);

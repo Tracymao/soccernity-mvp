@@ -2178,7 +2178,7 @@ model AdminUser {
   // for the target admin on a deactivation, and is rejected with a 409
   // if it would deactivate the last remaining active superadmin.
   accountStatus         String    @default("active")
-  role                       String // editor | moderator | superadmin | tournament_coordinator (TRN-4A)
+  role                       String // editor | moderator | superadmin | tournament_coordinator | admin (TRN-4A)
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
   articles              Article[]

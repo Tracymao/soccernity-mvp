@@ -4,7 +4,7 @@ import { APP_CLOCK, Clock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../../storage/storage.service';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
-import { TOURNAMENT_COORDINATOR_ROLE } from '../admin-staff-roles/admin-staff-roles.constants';
+import { TOURNAMENT_WORK_ROLES } from '../admin-staff-roles/admin-staff-roles.constants';
 import { decodeAdminContentCursor, encodeAdminContentCursor } from '../admin-content/cursor.util';
 import { PROFILE_COUNTRY_CODES } from '../users/profile-country.constants';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
@@ -424,7 +424,7 @@ export class AdminTournamentsService {
     });
     const page = rows.slice(0, limit);
     const last = page[page.length - 1];
-    const coordinator = role === TOURNAMENT_COORDINATOR_ROLE;
+    const coordinator = role !== undefined && TOURNAMENT_WORK_ROLES.includes(role);
     return {
       items: page.map((r) => ({
         id: r.id,
@@ -608,9 +608,9 @@ export class AdminTournamentsService {
     };
   }
 
-  /** A tournament coordinator gets no admin id (a staff detail); everyone else gets the full shape. */
+  /** A tournament coordinator or admin gets no admin id (a staff detail); everyone else gets the full shape. */
   private forRole<T extends { createdByAdminId: string }>(shaped: T, role?: string): Omit<T, 'createdByAdminId'> & { createdByAdminId: string | null } {
-    return role === TOURNAMENT_COORDINATOR_ROLE ? { ...shaped, createdByAdminId: null } : shaped;
+    return role !== undefined && TOURNAMENT_WORK_ROLES.includes(role) ? { ...shaped, createdByAdminId: null } : shaped;
   }
 
   private async load(db: Tx | PrismaService, id: string) {

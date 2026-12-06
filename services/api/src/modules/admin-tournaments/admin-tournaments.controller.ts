@@ -4,7 +4,7 @@ import { AdminRoles } from '../admin/guards/admin-roles.decorator';
 import { AdminRolesGuard } from '../admin/guards/admin-roles.guard';
 import { CurrentAdmin } from '../admin/guards/current-admin.decorator';
 import { AdminAccessTokenPayload } from '../admin/token/admin-token.types';
-import { TOURNAMENT_COORDINATOR_ROLE } from '../admin-staff-roles/admin-staff-roles.constants';
+import { ADMIN_ROLE, TOURNAMENT_COORDINATOR_ROLE } from '../admin-staff-roles/admin-staff-roles.constants';
 import { AdminTournamentsService } from './admin-tournaments.service';
 import {
   AddAreasDto,
@@ -25,7 +25,7 @@ const VIEWERS = ['editor', 'moderator', 'superadmin'] as const;
 const MANAGERS = ['editor', 'superadmin'] as const;
 // TRN-4A: the ONLY three existing routes the tournament coordinator may call, all read-only: the tournament list, one
 // tournament, and its entries (team, area and status only; see AdminTournamentsService.forCoordinator).
-const COORDINATOR_VIEWERS = [...VIEWERS, TOURNAMENT_COORDINATOR_ROLE] as const;
+const COORDINATOR_VIEWERS = [...VIEWERS, TOURNAMENT_COORDINATOR_ROLE, ADMIN_ROLE] as const;
 
 @Controller('admin/tournaments')
 @UseGuards(AdminJwtAuthGuard, AdminRolesGuard)

@@ -7,7 +7,7 @@ Branch `trn-4a-tournament-matches-coordinator-backend`, from `main` `ddf628a`. D
 Each is also a numbered line of Decision Log #791, marked DEFAULT.
 
 1. **Coordinators see all tournaments.** There is no per-tournament assignment. Every coordinator can see and edit the matches of every tournament. Built that way; the README says it is not built.
-2. **Coordinators cannot read emergency contacts, except through a logged reveal for a match-day injury (built after review, founder-decided).** Coordinator or superadmin, a player on that match's team sheet who is cleared now, a required reason logged before anything is shown, the emergency contact only. No rate limit and no notice to the guardian yet.
+2. **Coordinators cannot read emergency contacts, except through a logged reveal for a match-day injury (built after review, founder-decided).** Coordinator, admin or superadmin, a player on that match's team sheet who is cleared now, a required reason logged before anything is shown, the emergency contact only. No rate limit and no notice to the guardian (founder: not needed).
 3. **A coordinator may confirm a result at once.** A manager may dispute only inside a window a superadmin sets (`disputeWindowHours`). With no window set, managers cannot dispute. A manager may dispute once. The other team's organiser is not told of a dispute.
 4. **Scorers are optional.** A result is valid with a score only. If scorers are named, their count cannot exceed the score.
 5. **A walkover is a first-class result.** It names the winning side and stores the scores as null.
@@ -31,7 +31,7 @@ Smaller defaults, also in #791: the score typo guard is 0 to 99; goal minute 0 t
 
 ## Role matrix result
 
-`src/modules/admin-staff-roles/admin-role-matrix.spec.ts` loads every `*.controller.ts` under `src/modules`, reads the real guard and role metadata of every route behind `AdminJwtAuthGuard` (over 100 routes), and asserts that the coordinator can reach **exactly** these, and that the real `AdminRolesGuard` throws 403 on every other one:
+`src/modules/admin-staff-roles/admin-role-matrix.spec.ts` loads every `*.controller.ts` under `src/modules`, reads the real guard and role metadata of every route behind `AdminJwtAuthGuard` (over 100 routes), and asserts that the coordinator, and the admin (a role added after review), can each reach **exactly** these, and that the real `AdminRolesGuard` throws 403 on every other one:
 
 - Self-service (8): `POST admin/auth/change-password`, `GET` and `PATCH admin/profile`, `GET admin/auth/two-factor/status`, `POST admin/auth/two-factor/enrol/start`, `enrol/confirm`, `backup-codes/regenerate`, `disable`.
 - Read-only tournament (3): `GET admin/tournaments`, `GET admin/tournaments/:id`, `GET admin/tournaments/:id/entries`.
@@ -55,7 +55,7 @@ The populated-database check was done by hand against a scratch database; it is 
 
 | Number | What |
 |---|---|
-| #791 | One entry, 17 numbered lines (FD founder-decided, BR task brief, DEFAULT): role, default deny, coordinator reach, matches as own records (FD), the paper process (FD), state machine, result rule, the three settings, dispute, scorers, walkover, team sheets, public names (follows #746 and #752), coordinator scope and no contact reveal, purge guards. |
+| #791 | One entry, 18 numbered lines (FD founder-decided, BR task brief, DEFAULT): role, default deny, coordinator reach, matches as own records (FD), the paper process (FD), state machine, result rule, the three settings, dispute, scorers, walkover, team sheets, public names (follows #746 and #752), coordinator scope and no contact reveal, purge guards. |
 | B-413 | This work (built). |
 | B-414 | TRN-4B: fixtures, standings, progression (planned). |
 | Section 331 | The "Updates" section. |
@@ -93,12 +93,14 @@ Fixture generation, standings, tie-breaks and progression (TRN-4B); web and admi
 - **Cancel note:** stays in `resolutionNote` (staff only). No separate column.
 - **`running`:** added. `POST admin/tournaments/:id/start` moves an open tournament to running. Editor and superadmin only (a coordinator cannot start a tournament), audited as `tournament.started`, 409 for any other status. Registration closes with the status itself and matches stay writable. Cancel still works on a running tournament as before. Nothing sets `finished` yet.
 
+- **A fifth staff role, `admin`** (separate from `superadmin`; line 18 of #791): the founder had forgotten it in the Admin section. It reaches exactly what a coordinator reaches (the matches routes except reopen, including the contact reveal, and the three read-only tournament routes with the organiser, creator and decision note hidden) and is refused everywhere else. It is not one of the three established roles, so every route that names those refuses it. It cannot manage staff, set the three tournament settings, start a tournament or reopen a match; those stay with superadmin (and editor for start). Default wording: "As an admin you can enter and correct match results, manage fixtures for tournaments, and see a player’s emergency contact on match day." The role matrix spec now runs for both roles.
 - **Per-tournament assignment:** not built, accepted. Every coordinator sees every tournament.
 - **Dispute notice:** no notice to the other organiser (default accepted).
-- **Contact reveal (new):** `POST admin/tournaments/:id/matches/:matchId/players/:playerId/emergency-contact` with a required reason (5 to 300 characters). Coordinator and superadmin only. The player must be on that match's team sheet and cleared now; the match not cancelled; the tournament open or running (else the same plain 404, or 409). It returns the player's username and the emergency contact's name, relationship and phone, and nothing else; never cached. The reason is logged as `tournament.match_contact_revealed` before anything is shown. DEFAULT (veto-able): sheet-only, no rate limit, no notice to the guardian. The role matrix spec now lists this route and checks that only its file reads an emergency field.
+- **Contact reveal (new):** `POST admin/tournaments/:id/matches/:matchId/players/:playerId/emergency-contact` with a required reason (5 to 300 characters). Coordinator, admin and superadmin only (an editor and a moderator are refused). The player must be on that match's team sheet and cleared now; the match not cancelled; the tournament open or running (else the same plain 404, or 409). It returns the player's username and the emergency contact's name, relationship and phone, and nothing else; never cached. The reason is logged as `tournament.match_contact_revealed` before anything is shown. DEFAULT (veto-able): sheet-only. A rate limit and a guardian notice were considered and are not wanted (founder). The role matrix spec now lists this route and checks that only its file reads an emergency field.
 
 ## Questions for the founder (still open)
 
-1. **Should the contact reveal be limited** (a cap per coordinator per hour) **or tell the guardian** that the contact was used? Neither is built.
-2. **Staff wording.** TRN-4C's frames carry role descriptions written before the code; the code's sentence is the one above. Please check the two agree.
-3. **The three read-only tournament routes.** The coordinator was given `GET admin/tournaments`, `/:id` and `/:id/entries` (organiser and decision note hidden) so it can see which teams are approved. Is that the right amount?
+1. **Should the admin role be able to start a tournament** (open to running)? Today only an editor or a superadmin can, and the admin cannot. It was left out because you asked for the admin to do the match work and nothing else.
+2. **Should the admin also be able to set the three tournament settings or reopen a match?** Today those stay with superadmin only.
+
+Dropped after your reply of 2026-12-06: the rate limit and guardian notice for the contact reveal (not needed), and the two checks on the staff wording and the three read-only routes (no action needed).

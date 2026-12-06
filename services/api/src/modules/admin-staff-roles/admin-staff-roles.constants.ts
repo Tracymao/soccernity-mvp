@@ -1,9 +1,9 @@
 // AdminUser.role's real value set (schema.prisma's own comment: "editor |
-// moderator | superadmin | tournament_coordinator"). Plain Postgres String, not a Prisma/Postgres
+// moderator | superadmin | tournament_coordinator | admin"). Plain Postgres String, not a Prisma/Postgres
 // enum — same extensibility choice already made for User.accountStatus,
 // Report.status/.actionTaken/.appealStatus, GrassrootsTeam.leagueType,
 // etc. throughout this codebase.
-export const ADMIN_USER_ROLES = ['editor', 'moderator', 'superadmin', 'tournament_coordinator'] as const;
+export const ADMIN_USER_ROLES = ['editor', 'moderator', 'superadmin', 'tournament_coordinator', 'admin'] as const;
 export type AdminUserRole = (typeof ADMIN_USER_ROLES)[number];
 
 // TRN-4A (Decision Log #791). The temporary staff who enter tournament results (API value `tournament_coordinator`).
@@ -13,13 +13,23 @@ export type AdminUserRole = (typeof ADMIN_USER_ROLES)[number];
 // reads anything about a child.
 export const TOURNAMENT_COORDINATOR_ROLE = 'tournament_coordinator' as const;
 
+// TRN-4A follow-up (Decision Log #791 line 18, founder-decided 2026-12-06): a fifth role, `admin`, separate from `superadmin`.
+// It does the tournament match work (the same routes as a coordinator, including the logged emergency-contact reveal) and
+// NOTHING else: it is not one of the ESTABLISHED_ADMIN_ROLES, so every route that names those three refuses it, and it cannot
+// manage staff, set the three tournament settings, start a tournament, reopen a match, or reach any child-safety data.
+export const ADMIN_ROLE = 'admin' as const;
+
 // The three roles that existed before TRN-4A. Used where a route had NO role restriction (dashboard, search, the audit
 // log read, the Contest admin) and so would have let the new role in: naming exactly these three keeps every existing
 // admin's access identical and shuts the coordinator out.
 export const ESTABLISHED_ADMIN_ROLES = ['editor', 'moderator', 'superadmin'] as const;
 
 // The routes of the matches module, and the admin tournament routes a coordinator may also read, name these.
-export const COORDINATOR_AND_SUPERADMIN = [TOURNAMENT_COORDINATOR_ROLE, 'superadmin'] as const;
+export const MATCH_STAFF_ROLES = [TOURNAMENT_COORDINATOR_ROLE, ADMIN_ROLE, 'superadmin'] as const;
+
+// The two roles that do tournament work but are not trusted with staff detail: they see a tournament without its organiser,
+// its creating admin or its decision note.
+export const TOURNAMENT_WORK_ROLES: readonly string[] = [TOURNAMENT_COORDINATOR_ROLE, ADMIN_ROLE];
 
 // backend/b069-transactional-emails (B-069). What the "account created" email says about each role: the label
 // the email uses and ONE sentence of what that role can do, read from the role gates in the admin controllers
@@ -44,6 +54,11 @@ export const ADMIN_ROLE_EMAIL_DETAILS: Record<AdminUserRole, { label: string; se
   tournament_coordinator: {
     label: 'tournament coordinator',
     sentence: 'As a tournament coordinator you can enter and correct match results and manage fixtures for tournaments.',
+  },
+  // TRN-4A follow-up. DEFAULT, founder-veto-able.
+  admin: {
+    label: 'admin',
+    sentence: 'As an admin you can enter and correct match results, manage fixtures for tournaments, and see a player’s emergency contact on match day.',
   },
 };
 

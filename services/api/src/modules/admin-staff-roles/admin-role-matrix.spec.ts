@@ -9,7 +9,10 @@ import { AdminJwtAuthGuard } from '../admin/guards/admin-jwt-auth.guard';
 import { ADMIN_ROLES_KEY } from '../admin/guards/admin-roles.decorator';
 import { AdminRolesGuard } from '../admin/guards/admin-roles.guard';
 import { assertAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
-import { ADMIN_USER_ROLES, TOURNAMENT_COORDINATOR_ROLE } from './admin-staff-roles.constants';
+import { ADMIN_ROLE, ADMIN_USER_ROLES, TOURNAMENT_COORDINATOR_ROLE } from './admin-staff-roles.constants';
+
+// The two roles that do tournament work and nothing else: the tournament coordinator and (founder-decided 2026-12-06) the admin.
+const TOURNAMENT_WORK_ROLES = [TOURNAMENT_COORDINATOR_ROLE, ADMIN_ROLE] as const;
 
 // TRN-4A (Decision Log #791): THE ROLE MATRIX. Access is deny by default for the tournament coordinator: AdminRolesGuard
 // lets a route that names NO role through to any admin, so this spec walks every controller in the API, reads the real
@@ -147,8 +150,8 @@ describe('the admin role matrix', () => {
     expect(unguardedAdminPaths.every((p) => p.includes('admin/auth/'))).toBe(true);
   });
 
-  it('the tournament coordinator can reach EXACTLY the routes TRN-4A names, and no other', () => {
-    const reachable = ROUTES.filter((r) => allows(r, TOURNAMENT_COORDINATOR_ROLE)).map((r) => r.key).sort();
+  it.each(TOURNAMENT_WORK_ROLES)('the %s role can reach EXACTLY the routes TRN-4A names, and no other', (role) => {
+    const reachable = ROUTES.filter((r) => allows(r, role)).map((r) => r.key).sort();
     expect(reachable).toEqual(COORDINATOR_ROUTES);
   });
 
@@ -165,7 +168,7 @@ describe('the admin role matrix', () => {
   it('every route of the matches controller names the coordinator and the superadmin, and never an editor or a moderator', () => {
     for (const key of [...MATCH_ROUTES]) {
       const route = ROUTES.find((r) => r.key === key);
-      expect(route?.roles).toEqual([TOURNAMENT_COORDINATOR_ROLE, 'superadmin']);
+      expect(route?.roles).toEqual([TOURNAMENT_COORDINATOR_ROLE, ADMIN_ROLE, 'superadmin']);
     }
   });
 
@@ -180,17 +183,17 @@ describe('the admin role matrix', () => {
     const refused = ROUTES.filter((r) => !COORDINATOR_ROUTES.includes(r.key));
     expect(refused.length).toBeGreaterThan(80);
     for (const route of refused) {
-      expect(() => guardFor(route)(TOURNAMENT_COORDINATOR_ROLE)).toThrow(ForbiddenException);
+      for (const role of TOURNAMENT_WORK_ROLES) expect(() => guardFor(route)(role)).toThrow(ForbiddenException);
     }
     expect(refused.map((r) => r.key)).toContain(SUPERADMIN_ONLY_MATCH_ROUTE);
   });
 
-  it('the coordinator is refused the staff-management routes (a superadmin alone manages every role)', () => {
+  it('the coordinator and the admin are refused the staff-management routes (a superadmin alone manages every role)', () => {
     for (const r of ROUTES.filter((x) => x.controller === 'AdminStaffRolesController')) expect(r.roles).toEqual(['superadmin']);
   });
 
   it('knows every role there is: the matrix is rebuilt when a role is added', () => {
-    expect([...ADMIN_USER_ROLES].sort()).toEqual(['editor', 'moderator', 'superadmin', 'tournament_coordinator']);
+    expect([...ADMIN_USER_ROLES].sort()).toEqual(['admin', 'editor', 'moderator', 'superadmin', 'tournament_coordinator']);
   });
 });
 
@@ -202,8 +205,10 @@ describe('the coordinator never reaches child-safety data or anyone else’s per
     const sensitive = ROUTES.filter((r) => SENSITIVE.test(r.key));
     expect(sensitive.length).toBeGreaterThan(40);
     for (const route of sensitive) {
-      expect({ route: route.key, allowed: allows(route, TOURNAMENT_COORDINATOR_ROLE) }).toEqual({ route: route.key, allowed: false });
-      expect(() => guardFor(route)(TOURNAMENT_COORDINATOR_ROLE)).toThrow(ForbiddenException);
+      for (const role of TOURNAMENT_WORK_ROLES) {
+        expect({ route: route.key, role, allowed: allows(route, role) }).toEqual({ route: route.key, role, allowed: false });
+        expect(() => guardFor(route)(role)).toThrow(ForbiddenException);
+      }
     }
   });
 
@@ -222,13 +227,15 @@ describe('the coordinator never reaches child-safety data or anyone else’s per
       // The role list is the moderator's and the superadmin's: a moderator passes it and then meets the vetting check
       // (403); the coordinator does not pass it (403). Same status, and neither reaches the data.
       expect(route.roles).toEqual(['moderator', 'superadmin']);
-      let status: number | null = null;
-      try {
-        guardFor(route)(TOURNAMENT_COORDINATOR_ROLE);
-      } catch (e) {
-        status = (e as ForbiddenException).getStatus();
+      for (const role of TOURNAMENT_WORK_ROLES) {
+        let status: number | null = null;
+        try {
+          guardFor(route)(role);
+        } catch (e) {
+          status = (e as ForbiddenException).getStatus();
+        }
+        expect(status).toBe(403);
       }
-      expect(status).toBe(403);
     }
   });
 
