@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import postcss, { type AtRule, type Declaration, type Root, type Rule } from "postcss";
 
-// The AppShell follow-ups (Decision Log #791): the navy active bar, the header at wide widths, the back-to-top
+// The AppShell follow-ups (Decision Log #795): the navy active bar, the header at wide widths, the back-to-top
 // button's ring and the footer's clearance for it, the Inter search field, one shared focus trap and the two
 // switch leftovers. The generic rules for these sheets (tokens only, the radius scale, nothing under 12px, a
 // reduced-motion block wherever something moves, :focus-visible rings, load order) already run on Header.css,

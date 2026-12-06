@@ -10,7 +10,7 @@
  * offset on this white ground (the brand green is 2.38:1 on white, under the 3:1 minimum). Hover only on
  * hover devices; everything that moves has a reduced-motion block at the end.
  *
- * APPSHELL FOLLOW-UPS (Decision Log #791): the active-page bar is navy; from 1360px the search field is the
+ * APPSHELL FOLLOW-UPS (Decision Log #795): the active-page bar is navy; from 1360px the search field is the
  * Figma master's 342px and the icon row takes the master's roomier spacing (see the wide-width block below). */
 
 .sn-header {
@@ -92,7 +92,7 @@
   background: transparent;
   outline: none;
   width: 100%;
-  /* Inter Regular 14, as the Figma header master draws the field (Decision Log #791); it was Montserrat. */
+  /* Inter Regular 14, as the Figma header master draws the field (Decision Log #795); it was Montserrat. */
   font-family: var(--sn-font-ui);
   font-size: 14px;
   color: var(--sn-text-primary);
@@ -154,7 +154,7 @@
 }
 
 /* Where you are is not shown by opacity alone: a 3px navy bar under the icon (a mark, not text). aria-current="page"
- * is set by NavLink. 2px is the one radius the scale keeps for accent bars. Navy, not green (Decision Log #791): a
+ * is set by NavLink. 2px is the one radius the scale keeps for accent bars. Navy, not green (Decision Log #795): a
  * mark that carries meaning needs 3:1 against its ground, and the brand green on white is 2.38:1; navy is 12.58:1. */
 .sn-header__nav-link--active::after {
   content: "";
@@ -416,7 +416,7 @@
   }
 }
 
-/* --- wide widths (1360px and up): the Figma header 4 master, Decision Log #791 --------------------------------
+/* --- wide widths (1360px and up): the Figma header 4 master, Decision Log #795 --------------------------------
  * The master (2838:3502, 1440 wide) draws the search field 342 wide and the nine icons 30px apart (drawn edge to
  * drawn edge: a 566.4px row). Here the 44px hit boxes sit around 31px tiles, so a 20px gap measured 545px
  * (21px short of the master) and a 23px gap measures 569px (2.7px over); see docs/web-appshell-followups-report.md. 1360 is the smallest

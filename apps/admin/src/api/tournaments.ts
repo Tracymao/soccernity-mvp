@@ -10,6 +10,7 @@
 // them back (Decision Log #745, which supersedes #739) for the entries list's Organiser column ONLY. They are the
 // public name and the username; nothing else about the person is returned, typed or shown.
 import { adminFetch } from "./adminClient";
+import type { SuspectedIllegalRecord } from "./suspectedIllegal";
 
 export type TournamentStatus = "draft" | "open" | "running" | "finished" | "cancelled";
 export const TOURNAMENT_STATUSES: TournamentStatus[] = ["draft", "open", "running", "finished", "cancelled"];
@@ -223,8 +224,9 @@ export function deleteStage(id: string, stageId: string) {
 // WHAT STAFF SEE OF A PERSON. A players list returns a public name, a username and a clearance, plus counts. The age-proof
 // detail also returns `accountName`: the account's name AS THE ACCOUNT HOLDER TYPED IT (not the public name), returned by
 // the detail route ONLY and shown to the reviewer only, to compare with the document (TRN-3D1; it is in no list and on
-// no other route). THIS CLIENT DOES NOT YET TYPE OR RETURN IT: the parser below copies only the named fields, so it
-// cannot reach a screen until the Review page adds it (TRN-3D3).
+// no other route). TRN-3D3: `getAgeProof` now returns it, and the Review page draws it in the "Name on the account" row
+// and nowhere else. It is a person's real name: do not log it, put it in a URL, a title, an error message or browser
+// storage. The list parser still copies only named fields, so it can never reach the queue.
 // The one place a date of birth is shown is the Review page, beside the document.
 
 export type AgeProofStatus = "submitted" | "approved" | "rejected";
@@ -258,6 +260,8 @@ export interface AgeProofDetail {
   playerId: string;
   publicName: string | null;
   username: string | null;
+  /** The account's name as its holder typed it (TRN-3D1), for the reviewer only. Null when the API sent none. */
+  accountName: string | null;
   /** YYYY-MM-DD, or null when the account has none on record. */
   dateOfBirth: string | null;
   tournament: { id: string; name: string; startDate: string | null; maxAgeYears: number };
@@ -302,11 +306,12 @@ export async function getAgeProof(playerId: string): Promise<AgeProofDetail> {
   const raw = await adminFetch<unknown>(`${proofBase}/${encodeURIComponent(playerId)}`);
   const r = isObject(raw) ? raw : {};
   const t = isObject(r.tournament) ? r.tournament : {};
-  // Only these fields are copied. `accountName` is in the response and is not read yet (TRN-3D3 adds it to Review).
+  // Only these fields are copied (a response with extra person fields leaks none of them to the page).
   return {
     playerId: str(r.playerId) || playerId,
     publicName: strOrNull(r.publicName),
     username: strOrNull(r.username),
+    accountName: strOrNull(r.accountName),
     dateOfBirth: strOrNull(r.dateOfBirth),
     tournament: {
       id: str(t.id),
@@ -331,6 +336,29 @@ export function rejectAgeProof(playerId: string, reason: AgeProofRejectReason, n
   return adminFetch<{ ageProofStatus: "rejected" }>(`${proofBase}/${encodeURIComponent(playerId)}/reject`, {
     method: "POST",
     body: note ? { reason, note } : { reason },
+  });
+}
+
+// ---------- suspected illegal imagery on an age proof (TRN-3D1 route, TRN-3D3 screen) ----------
+
+/** The record `kind` of a tournament age proof (services/api SuspectedIllegalMediaService TOURNAMENT_AGE_PROOF_KIND). */
+export const TOURNAMENT_AGE_PROOF_KIND = "tournament_age_proof";
+/** The reason is 1 to 500 characters (AGE_PROOF_SUSPECTED_REASON_MAX_LENGTH). The media-review dialog asks for 10 to 500. */
+export const AGE_PROOF_SET_ASIDE_REASON_MIN = 1;
+export const AGE_PROOF_SET_ASIDE_REASON_MAX = 500;
+/** 409 when the proof is no longer waiting (decided, or the file was replaced) and 404 when the registration is gone. */
+export const AGE_PROOF_ALREADY_DECIDED_CODE = "age_proof_already_decided";
+export const AGE_PROOF_NOT_FOUND_CODE = "age_proof_not_found";
+
+/**
+ * POST /admin/tournaments/age-proofs/:playerId/suspected-illegal { reason } -> 201 the record. The file is held (never
+ * deleted), the proof becomes `rejected` with the generic reason, and the player and guardian see only a normal rejection.
+ * The reason is staff-only: it goes to the API and is not kept anywhere on this page after the answer.
+ */
+export function setAsideAgeProof(playerId: string, reason: string): Promise<SuspectedIllegalRecord> {
+  return adminFetch<SuspectedIllegalRecord>(`${proofBase}/${encodeURIComponent(playerId)}/suspected-illegal`, {
+    method: "POST",
+    body: { reason },
   });
 }
 

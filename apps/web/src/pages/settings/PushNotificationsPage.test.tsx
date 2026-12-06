@@ -261,7 +261,7 @@ describe("PushNotificationsPage: turning off", () => {
   });
 });
 
-describe("PushNotificationsPage: keyboard focus while saving (Decision Log #791)", () => {
+describe("PushNotificationsPage: keyboard focus while saving (Decision Log #795)", () => {
   it("Space on the switch starts the save and the switch keeps focus until, and after, the save resolves", async () => {
     currentPermission.mockReturnValue("granted");
     vi.stubGlobal("Notification", { requestPermission: vi.fn(), permission: "granted" });

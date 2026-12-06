@@ -1,4 +1,4 @@
-// The shared focus trap (Decision Log #791): the behaviours the navigation drawer and the Blocked users dialog
+// The shared focus trap (Decision Log #795): the behaviours the navigation drawer and the Blocked users dialog
 // each relied on, now in one hook. Real browser focus is not exercised here (jsdom has no layout).
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useRef, useState } from "react";

@@ -1,4 +1,4 @@
-// One focus trap for every modal surface (Decision Log #791). It replaces the two copies that grew apart:
+// One focus trap for every modal surface (Decision Log #795). It replaces the two copies that grew apart:
 // layout/useFocusTrap.ts (the navigation drawer, #772) and pages/settings/useFocusTrap.ts (the Blocked users
 // "Unblock" dialog, #776). No dependency.
 //

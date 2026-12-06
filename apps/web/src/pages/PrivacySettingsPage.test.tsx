@@ -143,7 +143,7 @@ describe("PrivacySettingsPage", () => {
 
     // Nothing that looks interactive but silently does nothing (task brief: flag, don't fake): the
     // only live control is the Public profile switch (B-060). Marketing emails is the shared switch,
-    // disabled (Decision Log #791: it used to be an image role with a "not adjustable yet" label).
+    // disabled (Decision Log #795: it used to be an image role with a "not adjustable yet" label).
     expect(screen.queryByRole("checkbox")).toBeNull();
     const publicProfile = await screen.findByRole("switch", { name: "Public profile" });
     expect((publicProfile as HTMLButtonElement).disabled).toBe(false);

@@ -289,7 +289,7 @@ describe("geometry the pass sets", () => {
     for (const rule of rules(sheet("PrivacyLeaves.css").root)) {
       if (rule.selector.includes(":disabled")) expect(declValue(rule, "opacity")).toBeUndefined();
     }
-    // The Marketing emails switch is the shared SettingToggle now (Decision Log #791); its disabled rule has no opacity.
+    // The Marketing emails switch is the shared SettingToggle now (Decision Log #795); its disabled rule has no opacity.
     const toggleRoot = postcss.parse(read(path.join(HERE, "SettingToggle.css")));
     for (const rule of rules(toggleRoot)) {
       if (rule.selector.includes(":disabled")) expect(declValue(rule, "opacity")).toBeUndefined();

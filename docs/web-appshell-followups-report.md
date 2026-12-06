@@ -1,8 +1,8 @@
 # Web AppShell follow-ups (APPSHELL follow-up round, pair A6-A, Dev)
 
-Decision Log #791, register Section 331. Screenshots: `docs/screens/web-appshell-followups/` (76 files, 38 before and 38 after). Area test: `apps/web/src/layout/appShellFollowups.test.ts`. No page content, copy, route, API call, dependency or colour changed. Safeguarding behaviour is untouched (nothing here touches block and report, sensitive-media blur, media labels, the under-16 message, removed notices, who-can-message or private-profile gating).
+Decision Log #795, register Section 332. Screenshots: `docs/screens/web-appshell-followups/` (76 files, 38 before and 38 after). Area test: `apps/web/src/layout/appShellFollowups.test.ts`. No page content, copy, route, API call, dependency or colour changed. Safeguarding behaviour is untouched (nothing here touches block and report, sensitive-media blur, media labels, the under-16 message, removed notices, who-can-message or private-profile gating).
 
-Branch: the brief named `sprint-6/web-appshell-followups`; this session was told to develop on `claude/focused-bohr-frc5wu`, so the work is there. Numbers: `main` was at Decision Log #790 and Section 330 when this started (TRN-4C took them), so #791 and 331 were free. No register row (B-ID) is added, as for the Settings follow-ups (#776): counters unchanged.
+Branch: the brief named `sprint-6/web-appshell-followups`; this session was told to develop on `claude/focused-bohr-frc5wu`, so the work is there. Numbers: `main` was at Decision Log #790 and Section 330 when this started, so #791 and 331 were free; TRN-3D3 then took #791 to #794 and Section 331 before this merged, so after merging `main` in this is #795 and Section 332. No register row (B-ID) is added, as for the Settings follow-ups (#776): counters unchanged.
 
 ## 1. What changed
 

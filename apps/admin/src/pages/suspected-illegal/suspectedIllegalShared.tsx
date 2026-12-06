@@ -1,6 +1,7 @@
 // Small pieces the Suspected illegal imagery screens share (B-206). The screens are drawn (list L1 to L7, detail D1 to D14).
 import type { ReactNode } from "react";
 import { statusLabel } from "../../api/suspectedIllegal";
+import { TOURNAMENT_AGE_PROOF_KIND } from "../../api/tournaments";
 
 /** Not filed (still needs a decision) is the strong pill, Filed the soft green one, Decided-not-to-file the neutral one. */
 export function RecordStatusPill({ status }: { status: string }) {
@@ -13,6 +14,8 @@ export function kindLabel(kind: string): string {
   if (kind === "video") return "Video";
   if (kind === "profile_avatar") return "Profile picture";
   if (kind === "profile_cover") return "Cover photo";
+  // TRN-3D3: a tournament age-proof document (TOURNAMENT_AGE_PROOF_KIND). Any other unknown kind is shown as it comes.
+  if (kind === TOURNAMENT_AGE_PROOF_KIND) return "Tournament age proof";
   return kind;
 }
 

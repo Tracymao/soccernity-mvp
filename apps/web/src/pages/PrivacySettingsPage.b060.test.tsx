@@ -93,7 +93,7 @@ describe("Adult variant", () => {
     await screen.findByText("Public profile");
     expect(await screen.findByRole("switch", { name: "Public profile" })).not.toBeNull();
     expect(screen.queryByRole("img", { name: /public profile/i })).toBeNull();
-    // Marketing emails is the shared switch, disabled and off (Decision Log #791); it was an image role.
+    // Marketing emails is the shared switch, disabled and off (Decision Log #795); it was an image role.
     const marketing = screen.getByRole("switch", { name: "Marketing emails" }) as HTMLButtonElement;
     expect(marketing.disabled).toBe(true);
     expect(marketing.getAttribute("aria-checked")).toBe("false");

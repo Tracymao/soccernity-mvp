@@ -60,7 +60,7 @@
 //   - Marketing emails — still a visibly disabled "Coming soon" row (no
 //     backend, no decision). The frames now draw it as a live preference
 //     toggle; deliberately NOT built here (B-060 brief). Its switch is the
-//     shared SettingToggle, disabled (Decision Log #791); it used to be a
+//     shared SettingToggle, disabled (Decision Log #795); it used to be a
 //     page-local look-alike, an image role with a label.
 //
 // No-session handling mirrors ProfilePage.tsx / ClubsPage.tsx: no stored
