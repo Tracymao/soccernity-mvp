@@ -74,6 +74,12 @@ export interface SuspectedIllegalRecord {
 }
 
 export interface SuspectedIllegalDetail extends SuspectedIllegalRecord {
+  /**
+   * A tournament age proof's tournament and team (kind `tournament_age_proof`). THE SHIPPED API DOES NOT SEND THESE YET
+   * (TRN-3D1 returns the record's own columns only); the page draws them when they arrive and shows no row until then.
+   */
+  tournamentName?: string | null;
+  teamName?: string | null;
   /** A short-lived signed link to the file while a stored object still exists; null otherwise. */
   viewUrl: string | null;
   viewUrlExpiresAt: string | null;
@@ -151,11 +157,19 @@ export function receivingBodyLabel(bodyKey: string | null, bodyOther: string | n
 
 // ---- Validation, shared by the dialogs and their tests. Each returns the message to show, or null when valid. ----
 
-export function validateSetAsideReason(raw: string): string | null {
+/**
+ * `min` and `max` default to the media-review rule (10 to 500). A tournament age proof asks for 1 to 500 (TRN-3D3), which
+ * the caller passes; no other caller changes.
+ */
+export function validateSetAsideReason(
+  raw: string,
+  min: number = SET_ASIDE_REASON_MIN,
+  max: number = SET_ASIDE_REASON_MAX,
+): string | null {
   const length = raw.trim().length;
   if (length === 0) return "Enter a reason to continue.";
-  if (length < SET_ASIDE_REASON_MIN) return `Enter at least ${SET_ASIDE_REASON_MIN} characters.`;
-  if (length > SET_ASIDE_REASON_MAX) return `Use at most ${SET_ASIDE_REASON_MAX} characters.`;
+  if (length < min) return `Enter at least ${min} characters.`;
+  if (length > max) return `Use at most ${max} characters.`;
   return null;
 }
 

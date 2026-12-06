@@ -136,6 +136,24 @@ export function formatWhen(iso: string | null): string {
   return date.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
+/**
+ * The full-page message for an admin who is not child-safety vetted (frames 7843:179173 queue, 7843:179410 Review).
+ * It is shown ONLY when the API answers a coded 403 `child_safety_vetting_required` (isChildSafetyVettingRequiredError);
+ * the page never guesses vetting from the role, and offers no retry, because asking again gets the same answer until a
+ * superadmin changes the flag.
+ */
+export function NotVettedNotice() {
+  return (
+    <div className="tn-notice" role="alert" data-testid="age-proofs-not-vetted">
+      <h2 className="tn-notice__title">Reviewing age proofs needs a child-safety-vetted admin.</h2>
+      <p className="tn-notice__text">
+        This action requires a child-safety-vetted admin (Settings › Roles). The server rejected it. Nothing was changed. You
+        don’t currently have that clearance; ask a superadmin to review your vetting status if you believe this is wrong.
+      </p>
+    </div>
+  );
+}
+
 export function ErrorCallout({ message }: { message: string }) {
   return (
     <div className="ct-callout ct-callout--alert" role="alert">

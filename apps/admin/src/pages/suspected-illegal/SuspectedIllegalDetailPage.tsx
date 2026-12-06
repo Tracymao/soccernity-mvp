@@ -7,6 +7,13 @@
 // says so in plain text. The suggested bodies are the server's table for the uploader's country and are all
 // "pending counsel": none is approved. No file content is drawn: only a signed view link, if the server gives one.
 //
+// TOURNAMENT AGE PROOF VARIANT (TRN-3D3; frame 7843:178913). A record whose `kind` is `tournament_age_proof` has no post: its
+// `mediaId` is the registration id, so the "Open the review item" link (which goes to a post's media review) is NOT drawn,
+// and the kind reads "Tournament age proof". The frame also names the tournament and the team; the shipped API does not send
+// them on this record (TRN-3D1 returns the record's own columns), so those two rows are drawn only when the response carries
+// `tournamentName` / `teamName`, and a follow-up on the API is named in the report. Every other kind, known or not, renders
+// as before.
+//
 // Refusals are told apart by the server's stable `code`, never its wording: 403 child_safety_vetting_required shows
 // the existing restricted notice; any other 403 is a role line; 409 suspected_illegal_already_decided re-reads the
 // record; 404 suspected_illegal_not_found is the not-found state; 400 body_other_required / filed_at_invalid become
@@ -40,6 +47,7 @@ import {
   type SuspectedIllegalDetail,
   type SuspectedIllegalRecord,
 } from "../../api/suspectedIllegal";
+import { TOURNAMENT_AGE_PROOF_KIND } from "../../api/tournaments";
 import { VettingRestrictedNotice, formatDateTime, formatShortDate } from "../moderation/moderationShared";
 import { KeyValue, RecordStatusPill, kindLabel, recordNumber } from "./suspectedIllegalShared";
 import "../moderation/moderation.css";
@@ -352,6 +360,9 @@ export default function SuspectedIllegalDetailPage() {
   const open = record.status === "set_aside";
   const detail = record as Partial<SuspectedIllegalDetail>;
   const viewUrl = detail.viewUrl ?? null;
+  const isAgeProof = record.kind === TOURNAMENT_AGE_PROOF_KIND;
+  const proofTournament = isAgeProof ? (detail.tournamentName ?? null) : null;
+  const proofTeam = isAgeProof ? (detail.teamName ?? null) : null;
 
   function handleSaved(saved: SuspectedIllegalRecord) {
     setJustSaved(saved.status === "filed" ? "filed" : "not_filed");
@@ -383,15 +394,19 @@ export default function SuspectedIllegalDetailPage() {
         <section className="mod-card" aria-label="The file">
           <h2 className="mod-card__title">The file</h2>
           <KeyValue label="Kind">{kindLabel(record.kind)}</KeyValue>
+          {proofTournament ? <KeyValue label="Tournament">{proofTournament}</KeyValue> : null}
+          {proofTeam ? <KeyValue label="Team">{proofTeam}</KeyValue> : null}
           <KeyValue label="Flagged on">{formatDateTime(record.setAsideAt)}</KeyValue>
           <KeyValue label="Kept until">{formatShortDate(record.preserveUntil)}</KeyValue>
           <KeyValue label="Uploader’s country">{record.uploaderCountry ?? "Not known"}</KeyValue>
           <KeyValue label="Uploader under 18">{record.uploaderIsMinor ? "Yes" : "No"}</KeyValue>
           <KeyValue label="Reason given (internal)">{record.reason}</KeyValue>
           <div className="si-link-list">
-            <Link className="mod-link" to={`/moderation/media/${encodeURIComponent(record.mediaId)}`}>
-              Open the review item
-            </Link>
+            {isAgeProof ? null : (
+              <Link className="mod-link" to={`/moderation/media/${encodeURIComponent(record.mediaId)}`}>
+                Open the review item
+              </Link>
+            )}
             {viewUrl ? (
               <a className="mod-link" href={viewUrl} target="_blank" rel="noopener noreferrer">
                 View the file (signed link, opens in a new tab)

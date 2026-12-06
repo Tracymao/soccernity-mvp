@@ -10,8 +10,23 @@
 // might send is treated as a file that could not be shown.
 //
 // THE DATE OF BIRTH. The account's date of birth is shown beside the document, with the tournament's start date and its
-// maximum age, so the reviewer can compare. The page never computes an age or an eligibility date. The account's own display
-// name is in the API's response and is not typed, read or shown (the username, tournament and team are what is drawn).
+// maximum age, so the reviewer can compare. The page never computes an age or an eligibility date.
+//
+// THE NAME ON THE ACCOUNT (TRN-3D3; frames 7843:176949, 7843:177609). The detail response's `accountName`, as the account
+// holder typed it, is drawn in a "Name on the account" row with "Check it matches the document." It is shown here and
+// nowhere else. It is a real name, so it is held only in this page's state and drawn in that one row: it is not logged,
+// not put in a URL, a title, an alt text, an error message or browser storage.
+//
+// SUSPECTED ILLEGAL IMAGERY (TRN-3D3; frames 7843:177535 to 7843:178735). A secondary button below Approve and Reject (hidden
+// while the Reject panel is open) opens the media review's SetAsideDialog with this page's words: the reason is required,
+// 1 to 500 characters, and POST /admin/tournaments/age-proofs/:playerId/suspected-illegal sets the file aside. On success the
+// page DROPS ITS COPY OF THE DOCUMENT (the object URL is revoked as the viewer closes), takes the decision buttons away and
+// says "Set aside" with a link to the new record. A 409 (already decided, or already recorded) leaves the dialog open with
+// Confirm switched off; a coded 403 shows the full-page not-vetted message; any other refusal says nothing was changed.
+//
+// NOT VETTED (frame 7843:179410). Every route here needs a child-safety-vetted admin. A coded 403 `child_safety_vetting_required`
+// from the detail, the file or a decision shows the full-page message and no retry. Vetting is read from the code, never
+// guessed from the role; any other 403 is still the role card.
 //
 // DECIDING. Approve is one press. Reject opens a panel in the page: a reason from the API's five (shown to the player as
 // the API's own sentence, never typed here) and an optional staff note, which only staff ever read. A 409 (someone decided it
@@ -20,26 +35,58 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { AdminApiError, adminFetchBlob } from "../../api/adminClient";
+import { errorCodeOf, isChildSafetyVettingRequiredError } from "../../api/moderation";
+import { SUSPECTED_ILLEGAL_ALREADY_RECORDED_CODE } from "../../api/suspectedIllegal";
 import {
+  AGE_PROOF_ALREADY_DECIDED_CODE,
+  AGE_PROOF_NOT_FOUND_CODE,
   AGE_PROOF_NOTE_MAX,
+  AGE_PROOF_SET_ASIDE_REASON_MAX,
+  AGE_PROOF_SET_ASIDE_REASON_MIN,
   AGE_PROOF_REJECT_LABELS,
   AGE_PROOF_REJECT_REASONS,
   ageProofFilePath,
   approveAgeProof,
   getAgeProof,
   rejectAgeProof,
+  setAsideAgeProof,
   type AgeProofDetail,
   type AgeProofRejectReason,
 } from "../../api/tournaments";
 import "../contest/contest.css";
 import "./tournaments.css";
+import SetAsideDialog, { type SetAsideRefusal } from "../media-review/SetAsideDialog";
 import { NotAllowedCard } from "./AgeProofsQueuePage";
-import { ErrorCallout, formatDay, formatWhen, messageOf, useCanReviewAgeProofs } from "./tournamentShared";
+import { ErrorCallout, NotVettedNotice, formatDay, formatWhen, messageOf, useCanReviewAgeProofs } from "./tournamentShared";
 
 type FileState =
   | { status: "loading" }
   | { status: "ready"; url: string; kind: "image" | "pdf" }
-  | { status: "error" };
+  | { status: "error" }
+  // A coded 403 child_safety_vetting_required: the page shows the full-page message, with no retry.
+  | { status: "not-vetted" }
+  // The page let go of its copy (the proof was set aside, or is no longer waiting). The object URL is already revoked.
+  | { status: "cleared" };
+
+// The words of the set-aside dialog for an age proof (frames 7843:177535 to 7843:177831). The reason is 1 to 500 characters.
+const SET_ASIDE_EFFECTS = [
+  "The file leaves normal review and the proof is marked rejected. The player and guardian see the standard rejection message.",
+  "The file is kept safely. Only child-safety-vetted staff can open it.",
+  "Nothing is reported to anyone. A report to a receiving body is made outside Soccernity, and you record it afterwards.",
+];
+const SET_ASIDE_HELP = `${AGE_PROOF_SET_ASIDE_REASON_MIN} to ${AGE_PROOF_SET_ASIDE_REASON_MAX} characters. The reason is saved with the record and is never shown to the player or guardian.`;
+const ALREADY_DECIDED_LINE = "This age proof was already decided. Nothing was changed. Close this and reload the page to see the decision.";
+
+/** What the dialog says about a refusal it can tell apart by the API's code; anything else falls through to its own lines. */
+function setAsideRefusal(err: unknown): SetAsideRefusal | null {
+  const code = errorCodeOf(err);
+  if (code === AGE_PROOF_ALREADY_DECIDED_CODE) return { message: ALREADY_DECIDED_LINE, final: true };
+  if (code === SUSPECTED_ILLEGAL_ALREADY_RECORDED_CODE) return { message: "This file has already been set aside.", final: true };
+  if (code === AGE_PROOF_NOT_FOUND_CODE) {
+    return { message: "This age proof is no longer waiting for review. Nothing was changed. Close this and reload the page.", final: true };
+  }
+  return null;
+}
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -53,7 +100,11 @@ function useAgeProofFile(playerId: string, enabled: boolean): { file: FileState;
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
-    if (!enabled) return;
+    // Turning the hook off runs the previous effect's cleanup first (which revokes the URL); then a shown file is dropped.
+    if (!enabled) {
+      setFile((prev) => (prev.status === "ready" ? { status: "cleared" } : prev));
+      return;
+    }
     let live = true;
     let url: string | null = null;
     setFile({ status: "loading" });
@@ -68,8 +119,8 @@ function useAgeProofFile(playerId: string, enabled: boolean): { file: FileState;
         url = URL.createObjectURL(blob);
         setFile({ status: "ready", url, kind });
       })
-      .catch(() => {
-        if (live) setFile({ status: "error" });
+      .catch((err: unknown) => {
+        if (live) setFile(isChildSafetyVettingRequiredError(err) ? { status: "not-vetted" } : { status: "error" });
       });
     return () => {
       live = false;
@@ -90,6 +141,11 @@ export default function AgeProofReviewPage() {
   // The API's words when a decision was refused, and whether the proof is no longer waiting (controls off).
   const [decisionError, setDecisionError] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
+  // Not vetted: a coded 403 from any call on this page.
+  const [notVetted, setNotVetted] = useState(false);
+  // The dialog, and the id of the record once the file is set aside.
+  const [asideOpen, setAsideOpen] = useState(false);
+  const [recordId, setRecordId] = useState<string | null>(null);
   const [busy, setBusy] = useState<"approve" | "reject" | null>(null);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState<AgeProofRejectReason>("unreadable");
@@ -116,7 +172,8 @@ export default function AgeProofReviewPage() {
       })
       .catch((err: unknown) => {
         if (!live) return;
-        if (err instanceof AdminApiError && err.status === 404) {
+        if (isChildSafetyVettingRequiredError(err)) setNotVetted(true);
+        else if (err instanceof AdminApiError && err.status === 404) {
           setLoadError(err.message);
           setLoadState("gone");
         } else if (err instanceof AdminApiError && err.status === 403) setLoadState("forbidden");
@@ -140,6 +197,19 @@ export default function AgeProofReviewPage() {
       <Link to="/tournaments/age-proofs">‹ Back to age proofs</Link>
     </div>
   );
+
+  if (notVetted || file.status === "not-vetted") {
+    return (
+      <>
+        <AdminPageHeader title="Tournaments" />
+        <div className="ct-page">
+          {back}
+          <h1 className="ct-title">Review age proof</h1>
+          <NotVettedNotice />
+        </div>
+      </>
+    );
+  }
 
   if (loadState === "loading") {
     return (
@@ -180,6 +250,10 @@ export default function AgeProofReviewPage() {
       if (alive.current) navigate("/tournaments/age-proofs");
     } catch (err) {
       if (!alive.current) return;
+      if (isChildSafetyVettingRequiredError(err)) {
+        setNotVetted(true);
+        return;
+      }
       setDecisionError(messageOf(err, "We couldn’t save your decision. Please try again."));
       // 409 and 404: someone decided it first (or it left the queue). Nothing more to decide here.
       if (err instanceof AdminApiError && (err.status === 409 || err.status === 404)) {
@@ -192,6 +266,18 @@ export default function AgeProofReviewPage() {
   }
 
   const locked = busy !== null || closed;
+
+  // The dialog's submit. The reason goes to the API and is not kept here afterwards. On success the document is let go of
+  // (closed switches the file hook off, which revokes the object URL) and the decision controls go away.
+  async function setAside(reasonText: string) {
+    const created = await setAsideAgeProof(playerId, reasonText);
+    if (!alive.current) return;
+    setRecordId(created.id);
+    setClosed(true);
+    setRejecting(false);
+    setAsideOpen(false);
+    setDecisionError(null);
+  }
 
   return (
     <>
@@ -207,10 +293,19 @@ export default function AgeProofReviewPage() {
 
         {decisionError ? <ErrorCallout message={decisionError} /> : null}
 
+        {recordId ? (
+          <div className="tn-banner" role="status">
+            <p>
+              Set aside. The file is kept and the proof is marked rejected.{" "}
+              <Link to={`/moderation/suspected-illegal/${encodeURIComponent(recordId)}`}>Open the record</Link>
+            </p>
+          </div>
+        ) : null}
+
         <div className="tn-review">
           <div className="tn-review__doc">
             <div className="tn-viewer" aria-busy={file.status === "loading"}>
-              {closed ? (
+              {closed || file.status === "cleared" ? (
                 <p className="ct-note">The document is no longer available.</p>
               ) : file.status === "loading" ? (
                 <p className="ct-loading">Loading the document…</p>
@@ -246,6 +341,9 @@ export default function AgeProofReviewPage() {
               </dl>
               <hr className="tn-check__rule" />
               <dl className="tn-check">
+                <dt>Name on the account</dt>
+                <dd>{detail.accountName ?? "Not on record"}</dd>
+                <dd className="tn-check__hint">Check it matches the document.</dd>
                 <dt>Date of birth on the account</dt>
                 <dd>{formatDay(detail.dateOfBirth)}</dd>
                 <dt>Tournament start date</dt>
@@ -255,7 +353,8 @@ export default function AgeProofReviewPage() {
               </dl>
             </section>
 
-            {!rejecting ? (
+            {recordId ? null : !rejecting ? (
+              <div className="tn-set-aside">
               <div className="ct-form-actions">
                 <button type="button" className="ct-btn ct-btn--primary" disabled={locked} onClick={() => void decide("approve")}>
                   {busy === "approve" ? "Approving…" : "Approve"}
@@ -263,6 +362,15 @@ export default function AgeProofReviewPage() {
                 <button type="button" className="ct-btn ct-btn--outline" disabled={locked} onClick={() => setRejecting(true)}>
                   Reject
                 </button>
+              </div>
+              {closed ? null : (
+                <>
+                  <hr className="tn-set-aside__rule" />
+                  <button type="button" className="ct-btn ct-btn--outline" disabled={busy !== null} onClick={() => setAsideOpen(true)}>
+                    Suspected illegal imagery
+                  </button>
+                </>
+              )}
               </div>
             ) : (
               <section className="ct-card tn-reject" aria-labelledby="tn-reject-title">
@@ -305,6 +413,24 @@ export default function AgeProofReviewPage() {
           </div>
         </div>
       </div>
+      {asideOpen ? (
+        <SetAsideDialog
+          noun="age proof"
+          title="Set this age proof aside as suspected illegal imagery?"
+          effects={SET_ASIDE_EFFECTS}
+          reasonMin={AGE_PROOF_SET_ASIDE_REASON_MIN}
+          reasonMax={AGE_PROOF_SET_ASIDE_REASON_MAX}
+          help={SET_ASIDE_HELP}
+          showCounter
+          refusalFor={setAsideRefusal}
+          onSubmit={setAside}
+          onClose={() => setAsideOpen(false)}
+          onRestricted={() => {
+            setAsideOpen(false);
+            setNotVetted(true);
+          }}
+        />
+      ) : null}
     </>
   );
 }
