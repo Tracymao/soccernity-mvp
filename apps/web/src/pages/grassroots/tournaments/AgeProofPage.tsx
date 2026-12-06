@@ -65,10 +65,9 @@ function WhatWeAccept() {
       <ul className="tp-bullets">
         <li>
           A photo or PDF of an official document that shows your date of birth, such as a birth certificate, passport or school record.
-          [COPY PENDING LEGAL REVIEW]
         </li>
-        <li>JPEG, PNG, WebP or PDF, up to 5 MB. [COPY PENDING LEGAL REVIEW]</li>
-        <li>Only Soccernity staff see it, and it is deleted once it has been checked. [COPY PENDING LEGAL REVIEW]</li>
+        <li>JPEG, PNG, WebP or PDF, up to 5 MB.</li>
+        <li>Only Soccernity staff see it, and it is deleted once it has been checked.</li>
       </ul>
     </section>
   );
@@ -82,7 +81,7 @@ function ProblemLine({ problem }: { problem: Problem }) {
     <p className="tn-error" role="alert">
       {problem.kind === "too-large" && "This file is too large. "}
       {problem.kind === "wrong-type" && "This file type can’t be used. "}
-      {problem.message ?? (problem.kind === "error" ? "We couldn’t upload your document. Please try again." : FILE_RULE)} [COPY PENDING LEGAL REVIEW]
+      {problem.message ?? (problem.kind === "error" ? "We couldn’t upload your document. Please try again." : FILE_RULE)}
     </p>
   );
 }
@@ -167,7 +166,7 @@ function Uploader({ token, player, onSent }: { token: string; player: MyTourname
               <div className="tp-progress">
                 <progress value={percent ?? 0} max={100} aria-label="Upload progress" />
                 <span className="tn-meta" role="status">
-                  Uploading… {percent}% [COPY PENDING LEGAL REVIEW]
+                  Uploading… {percent}%
                 </span>
               </div>
             )}
@@ -193,7 +192,7 @@ function Uploader({ token, player, onSent }: { token: string; player: MyTourname
             <span className="tp-drop__icon" aria-hidden="true">
               ↑
             </span>
-            <p className="tn-meta">Choose a photo or PDF of your document, or drop it here. [COPY PENDING LEGAL REVIEW]</p>
+            <p className="tn-meta">Choose a photo or PDF of your document, or drop it here.</p>
             <button type="button" className="grassroots-btn grassroots-btn--primary grassroots-btn--inline" onClick={() => input.current?.click()}>
               Choose a file
             </button>
@@ -266,17 +265,17 @@ export default function AgeProofPage() {
 
       {status === "approved" && (
         <section className="tp-card tp-card--static" role="status">
-          <h2 className="tn-heading">Your age proof is approved [COPY PENDING LEGAL REVIEW]</h2>
+          <h2 className="tn-heading">Your age proof is approved</h2>
           <p className="tn-meta">
-            We’ve deleted your document. You don’t need to do anything else for this step. [COPY PENDING LEGAL REVIEW]
+            We’ve deleted your document. You don’t need to do anything else for this step.
           </p>
         </section>
       )}
 
       {status === "submitted" && !replacing && (
         <section className="tp-card tp-card--static" role="status">
-          <h2 className="tn-heading">We’ve got your document [COPY PENDING LEGAL REVIEW]</h2>
-          <p className="tn-meta">A member of staff will check it. We’ll tell you the result here. [COPY PENDING LEGAL REVIEW]</p>
+          <h2 className="tn-heading">We’ve got your document</h2>
+          <p className="tn-meta">A member of staff will check it. We’ll tell you the result here.</p>
           <div>
             <button type="button" className="roster-button" onClick={() => setReplacing(true)}>
               Upload a different file
@@ -287,8 +286,8 @@ export default function AgeProofPage() {
 
       {rejected && !replacing && (
         <section className="tp-card tp-card--static" role="alert">
-          <h2 className="tn-heading">We couldn’t accept your document [COPY PENDING LEGAL REVIEW]</h2>
-          <p className="tn-error">{player.ageProofRejectSentence} [COPY PENDING LEGAL REVIEW]</p>
+          <h2 className="tn-heading">We couldn’t accept your document</h2>
+          <p className="tn-error">{player.ageProofRejectSentence}</p>
           <div>
             <button type="button" className="grassroots-btn grassroots-btn--primary grassroots-btn--inline" onClick={() => setReplacing(true)}>
               Upload a new one

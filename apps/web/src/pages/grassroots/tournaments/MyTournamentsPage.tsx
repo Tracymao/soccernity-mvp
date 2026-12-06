@@ -37,23 +37,23 @@ function Card({ player }: { player: MyTournamentPlayer }) {
 
       {player.bornOnOrAfter && (
         <p className="tp-born">
-          You can play in this tournament if you were born on or after {formatDay(player.bornOnOrAfter)} [COPY PENDING LEGAL REVIEW]
+          You can play in this tournament if you were born on or after {formatDay(player.bornOnOrAfter)}
         </p>
       )}
 
       {player.clearance === "awaiting_age_proof" && (
-        <p className="tn-meta">We need to check your age proof before you can play. [COPY PENDING LEGAL REVIEW]</p>
+        <p className="tn-meta">We need to check your age proof before you can play.</p>
       )}
       {player.clearance === "awaiting_player_consent" && (
-        <p className="tn-meta">You need to say yes to playing in this tournament. [COPY PENDING LEGAL REVIEW]</p>
+        <p className="tn-meta">You need to say yes to playing in this tournament.</p>
       )}
       {player.clearance === "awaiting_guardian" && (
-        <p className="tn-meta">We’ve emailed your guardian. You can play once they say yes. [COPY PENDING LEGAL REVIEW]</p>
+        <p className="tn-meta">We’ve emailed your guardian. You can play once they say yes.</p>
       )}
-      {player.clearance === "cleared" && <p className="tn-meta">You’re cleared to play in this tournament. [COPY PENDING LEGAL REVIEW]</p>}
+      {player.clearance === "cleared" && <p className="tn-meta">You’re cleared to play in this tournament.</p>}
       {player.clearance === "consent_withdrawn" && adult && (
         <p className="tn-meta">
-          You withdrew your consent. Ask your team’s manager if you want to play again. [COPY PENDING LEGAL REVIEW]
+          You withdrew your consent. Ask your team’s manager if you want to play again.
         </p>
       )}
 
@@ -102,14 +102,14 @@ export default function MyTournamentsPage() {
     <div className="grassroots-page">
       <header className="tn-head">
         <h1 className="tn-title">My tournaments</h1>
-        <p className="tn-meta">The tournaments your team’s manager has put you forward for. [COPY PENDING LEGAL REVIEW]</p>
+        <p className="tn-meta">The tournaments your team’s manager has put you forward for.</p>
       </header>
 
       {players.length === 0 ? (
         <div className="grassroots-empty">
           <p className="grassroots-empty__title">No tournaments yet</p>
           <p className="grassroots-empty__body">
-            When your team’s manager puts you forward for a tournament, it shows here. [COPY PENDING LEGAL REVIEW]
+            When your team’s manager puts you forward for a tournament, it shows here.
           </p>
         </div>
       ) : (
