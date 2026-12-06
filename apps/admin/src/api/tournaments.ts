@@ -221,8 +221,10 @@ export function deleteStage(id: string, stageId: string) {
 // ---------- players and age proofs (TRN-3C; API TRN-3A, services/api src/modules/admin-tournaments) ----------
 //
 // WHAT STAFF SEE OF A PERSON. A players list returns a public name, a username and a clearance, plus counts. The age-proof
-// detail also returns `accountName` (the account's real display name, so a reviewer can compare it with the document).
-// THIS CLIENT DOES NOT TYPE OR RETURN IT: the parser below copies only the named fields, so it can never reach a screen.
+// detail also returns `accountName`: the account's name AS THE ACCOUNT HOLDER TYPED IT (not the public name), returned by
+// the detail route ONLY and shown to the reviewer only, to compare with the document (TRN-3D1; it is in no list and on
+// no other route). THIS CLIENT DOES NOT YET TYPE OR RETURN IT: the parser below copies only the named fields, so it
+// cannot reach a screen until the Review page adds it (TRN-3D3).
 // The one place a date of birth is shown is the Review page, beside the document.
 
 export type AgeProofStatus = "submitted" | "approved" | "rejected";
@@ -300,7 +302,7 @@ export async function getAgeProof(playerId: string): Promise<AgeProofDetail> {
   const raw = await adminFetch<unknown>(`${proofBase}/${encodeURIComponent(playerId)}`);
   const r = isObject(raw) ? raw : {};
   const t = isObject(r.tournament) ? r.tournament : {};
-  // Only these fields are copied. `accountName` is in the response and is deliberately not read.
+  // Only these fields are copied. `accountName` is in the response and is not read yet (TRN-3D3 adds it to Review).
   return {
     playerId: str(r.playerId) || playerId,
     publicName: strOrNull(r.publicName),

@@ -23,7 +23,9 @@ TRN-3C rules:
   on leaving, when the player changes and before a retry. Nothing goes to `localStorage` or `sessionStorage`, and there
   is no service worker. A type other than JPEG, PNG, WebP or PDF is not shown.
 - **People.** The account's date of birth is shown beside the document on Review and nowhere else. The API's detail also
-  carries `accountName` (the real display name); `api/tournaments.ts` does not type or read it. Players on an entry
+  carries `accountName`, the name as the account holder typed it, for the reviewer to compare with the document (it is on
+  the detail route only, never in a list; TRN-3D1). `api/tournaments.ts` does not type or read it yet; the Review page
+  adds it in TRN-3D3. Players on an entry
   shows a username and a status and nothing else. Every parser copies only the fields it names.
 - **Differences from the frames, where the API wins:** no Team filter on the queue (the API filters by tournament), no
   "Added" status or standing "Removed" tile on Players on an entry (the API has seven clearance values), the Submitted
