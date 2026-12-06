@@ -160,7 +160,7 @@ describe('email HTML escaping', () => {
   it('every call of the fallback helper in the HTML builder passes a plain value (the helper escapes)', () => {
     const source = readFileSync(join(__dirname, 'registration-email.service.ts'), 'utf8');
     const calls = source.match(/renderEmailFallback\([^)]*\)/g) ?? [];
-    expect(calls.length).toBe(17);
+    expect(calls.length).toBe(19); // TRN-3A added two (the tournament consent and the consent-given emails)
     for (const call of calls) {
       expect(call).toMatch(/^renderEmailFallback\('[^'$`]*', data\.(link|reinstateLink|withdrawalPageLink)\)$/);
     }

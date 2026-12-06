@@ -269,6 +269,52 @@ When: 1 November 2026, 14:32 UTC
 You are receiving this because you are the guardian on this account. If this was not expected, please contact support@soccernity.com."
 `;
 
+exports[`plain-text email bodies guardian-tournament-consent is unchanged 1`] = `
+"Hi,
+
+@sample_player has been put forward by their team, Sample Rovers, to play in Sample Cup, a grassroots tournament on Soccernity. It is up to you to say yes.
+
+If you approve:
+- Your child may play in this tournament for this team.
+- If the tournament shows player names, your child’s public username, results and statistics may appear on this tournament’s pages inside Soccernity’s Grassroots area.
+- The emergency contact you give will be kept and used only for this tournament.
+- No medical details are collected.
+- You can withdraw at any time. Your child’s name comes down straight away, and results stay as “player withdrawn”.
+
+You will be asked for an emergency contact. We do not ask for medical details.
+
+Answer here: https://app.soccernity.com/guardian-consent/tournament?token=sample
+
+The link works for 14 days. Nothing changes unless you approve. If you did not expect this, choose "I do not approve" on the page, or ignore this email."
+`;
+
+exports[`plain-text email bodies guardian-tournament-consent-given is unchanged 1`] = `
+"Hi,
+
+You have approved @sample_player playing for Sample Rovers in Sample Cup.
+
+What you approved:
+- Your child may play in this tournament for this team.
+- If the tournament shows player names, your child’s public username, results and statistics may appear on this tournament’s pages inside Soccernity’s Grassroots area.
+- The emergency contact you give will be kept and used only for this tournament.
+- No medical details are collected.
+- You can withdraw at any time. Your child’s name comes down straight away, and results stay as “player withdrawn”.
+
+If you change your mind, you can withdraw at any time with this link: https://app.soccernity.com/guardian-consent/tournament/withdraw?token=sample
+
+The link does not expire. Keep this email if you may need it."
+`;
+
+exports[`plain-text email bodies guardian-tournament-consent-withdrawn is unchanged 1`] = `
+"Hi,
+
+You have withdrawn @sample_player from Sample Cup, where they were playing for Sample Rovers.
+
+Their name has come down from the tournament pages, and the emergency contact you gave has been deleted. Results stay as "player withdrawn".
+
+If you did not mean to do this, contact support@soccernity.com."
+`;
+
 exports[`plain-text email bodies login-lockout-notice is unchanged 1`] = `
 "Hi,
 

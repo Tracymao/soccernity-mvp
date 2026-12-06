@@ -10,6 +10,7 @@ import { DEFAULT_EMAIL_VERIFICATION_TTL_MS } from '../email-verification/email-v
 import { emailLogoUrl, renderEmailButton, renderEmailFallback, renderEmailLayout, renderEmailList } from './email-layout';
 import { escapeHtml } from './escape-html';
 import { buildWebAppLink } from './web-app-link.util';
+import { GUARDIAN_APPROVAL_STATEMENTS } from '../../../tournaments/tournament-player.constants';
 
 // sprint-1/guardian-consent-decline-withdraw-expiry added the five
 // guardian-consent lifecycle templates below the original two. Four of
@@ -41,6 +42,9 @@ export type RegistrationEmailTemplate =
   | 'guardian-safety-notice'
   | 'guardian-feature-request'
   | 'guardian-roster-request'
+  | 'guardian-tournament-consent'
+  | 'guardian-tournament-consent-given'
+  | 'guardian-tournament-consent-withdrawn'
   | 'two-factor-recovery-link'
   | 'two-factor-recovery-guardian-link'
   | 'two-factor-recovery-minor-notice'
@@ -96,6 +100,10 @@ const RECOVERY_TEMPLATES: ReadonlySet<RegistrationEmailTemplate> = new Set<Regis
   'account-reinstated',
   // CH-H34: a single-use link that reopens a child's account must not reach a log.
   'guardian-reinstatement-link',
+  // TRN-3A: a single-use consent link, a withdraw link and a notice about a child. Nothing identifying is logged.
+  'guardian-tournament-consent',
+  'guardian-tournament-consent-given',
+  'guardian-tournament-consent-withdrawn',
 ]);
 
 // Decision Log #17 (Build Plan Section 9): Postmark is the chosen
@@ -462,6 +470,55 @@ export class RegistrationEmailService {
       subject: `Can ${data.minorDisplayName} join a team on Soccernity?`,
       template: 'guardian-roster-request',
       data: { ...data, link },
+    });
+  }
+
+  // TRN-3A: a guardian is asked whether their child may play for a team in a grassroots tournament. The link is the
+  // only way to answer; with no usable link nothing is sent. [COPY PENDING LEGAL REVIEW] The whole email (and the
+  // statements it lists, GUARDIAN_APPROVAL_STATEMENTS); the tag is in this comment, not in the string.
+  async sendTournamentGuardianConsentEmail(
+    to: string,
+    token: string,
+    data: { childName: string; tournamentName: string; teamName: string },
+  ): Promise<void> {
+    const link = this.linkFor('guardian-tournament-consent', '/guardian-consent/tournament', token);
+    if (!link) return;
+    await this.dispatch({
+      to,
+      subject: `Can ${data.childName} play in ${data.tournamentName}?`,
+      template: 'guardian-tournament-consent',
+      data: { ...data, link },
+    });
+  }
+
+  // TRN-3A: sent when the guardian approves. It says what was approved and carries the separate withdraw link, which
+  // has no expiry. [COPY PENDING LEGAL REVIEW] The whole email; the tag is in this comment.
+  async sendTournamentConsentGivenEmail(
+    to: string,
+    withdrawToken: string,
+    data: { childName: string; tournamentName: string; teamName: string },
+  ): Promise<void> {
+    const link = this.linkFor('guardian-tournament-consent-given', '/guardian-consent/tournament/withdraw', withdrawToken);
+    if (!link) return;
+    await this.dispatch({
+      to,
+      subject: `You approved ${data.childName} playing in ${data.tournamentName}`,
+      template: 'guardian-tournament-consent-given',
+      data: { ...data, link },
+    });
+  }
+
+  // TRN-3A: sent when the guardian (or, for an adult player, nobody: they are told in the app) withdraws.
+  // [COPY PENDING LEGAL REVIEW] The whole email; the tag is in this comment.
+  async sendTournamentConsentWithdrawnEmail(
+    to: string,
+    data: { childName: string; tournamentName: string; teamName: string },
+  ): Promise<void> {
+    await this.dispatch({
+      to,
+      subject: `You withdrew ${data.childName} from ${data.tournamentName}`,
+      template: 'guardian-tournament-consent-withdrawn',
+      data,
     });
   }
 
@@ -1262,6 +1319,32 @@ ${data.link}
         `Answer here: ${data.link}\n\n` +
         `The link works for 72 hours. Nothing changes unless you approve. If you did not expect this, choose "I didn't expect this" on the page, or ignore this email.`
       );
+    case 'guardian-tournament-consent':
+      return (
+        `Hi,\n\n` +
+        `${data.childName} has been put forward by their team, ${data.teamName}, to play in ${data.tournamentName}, a grassroots tournament on Soccernity. It is up to you to say yes.\n\n` +
+        `If you approve:\n` +
+        GUARDIAN_APPROVAL_STATEMENTS.map((line) => `- ${line}`).join('\n') +
+        `\n\nYou will be asked for an emergency contact. We do not ask for medical details.\n\n` +
+        `Answer here: ${data.link}\n\n` +
+        `The link works for 14 days. Nothing changes unless you approve. If you did not expect this, choose "I do not approve" on the page, or ignore this email.`
+      );
+    case 'guardian-tournament-consent-given':
+      return (
+        `Hi,\n\n` +
+        `You have approved ${data.childName} playing for ${data.teamName} in ${data.tournamentName}.\n\n` +
+        `What you approved:\n` +
+        GUARDIAN_APPROVAL_STATEMENTS.map((line) => `- ${line}`).join('\n') +
+        `\n\nIf you change your mind, you can withdraw at any time with this link: ${data.link}\n\n` +
+        `The link does not expire. Keep this email if you may need it.`
+      );
+    case 'guardian-tournament-consent-withdrawn':
+      return (
+        `Hi,\n\n` +
+        `You have withdrawn ${data.childName} from ${data.tournamentName}, where they were playing for ${data.teamName}.\n\n` +
+        `Their name has come down from the tournament pages, and the emergency contact you gave has been deleted. Results stay as "player withdrawn".\n\n` +
+        `If you did not mean to do this, contact support@soccernity.com.`
+      );
     case 'guardian-feature-request':
       return (
         `Hi,
@@ -1644,6 +1727,35 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         renderEmailButton('Review the request', data.link) +
         renderEmailFallback('If the button does not work, copy this into your browser:', data.link) +
         `<p>The link works for 72 hours. Nothing changes unless you approve. If you did not expect this, choose "I didn't expect this" on the page, or ignore this email.</p>`
+      );
+    case 'guardian-tournament-consent':
+      return (
+        `<p>Hi,</p>` +
+        `<p>${escapeHtml(data.childName)} has been put forward by their team, <strong>${escapeHtml(data.teamName)}</strong>, to play in ${escapeHtml(data.tournamentName)}, a grassroots tournament on Soccernity. It is up to you to say yes.</p>` +
+        `<p>If you approve:</p>` +
+        renderEmailList(GUARDIAN_APPROVAL_STATEMENTS) +
+        `<p>You will be asked for an emergency contact. We do not ask for medical details.</p>` +
+        renderEmailButton('Review and answer', data.link) +
+        renderEmailFallback('If the button does not work, copy this into your browser:', data.link) +
+        `<p>The link works for 14 days. Nothing changes unless you approve. If you did not expect this, choose "I do not approve" on the page, or ignore this email.</p>`
+      );
+    case 'guardian-tournament-consent-given':
+      return (
+        `<p>Hi,</p>` +
+        `<p>You have approved ${escapeHtml(data.childName)} playing for <strong>${escapeHtml(data.teamName)}</strong> in ${escapeHtml(data.tournamentName)}.</p>` +
+        `<p>What you approved:</p>` +
+        renderEmailList(GUARDIAN_APPROVAL_STATEMENTS) +
+        `<p>If you change your mind, you can withdraw at any time.</p>` +
+        renderEmailButton('Withdraw approval', data.link) +
+        renderEmailFallback('If the button does not work, copy this into your browser:', data.link) +
+        `<p>The link does not expire. Keep this email if you may need it.</p>`
+      );
+    case 'guardian-tournament-consent-withdrawn':
+      return (
+        `<p>Hi,</p>` +
+        `<p>You have withdrawn ${escapeHtml(data.childName)} from ${escapeHtml(data.tournamentName)}, where they were playing for ${escapeHtml(data.teamName)}.</p>` +
+        `<p>Their name has come down from the tournament pages, and the emergency contact you gave has been deleted. Results stay as "player withdrawn".</p>` +
+        `<p>If you did not mean to do this, contact support@soccernity.com.</p>`
       );
     case 'guardian-feature-request':
       return (
