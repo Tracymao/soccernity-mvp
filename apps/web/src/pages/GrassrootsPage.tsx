@@ -25,6 +25,7 @@ import { listTeams, leagueTypeLabel, GrassrootsApiError, type GrassrootsTeam } f
 import { getStoredAccessToken } from "../lib/session";
 import "./grassroots/GrassrootsPage.css";
 import MyTeamsSection from "./grassroots/MyTeamsSection";
+import MyEntriesSection from "./grassroots/tournaments/MyEntriesSection";
 import LoadingState from "../components/loading/LoadingState";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
@@ -146,12 +147,16 @@ export default function GrassrootsPage() {
           Browse grassroots teams registered on Soccernity. Search by city to find teams near you, then open a
           team to see its fixtures and results.
         </p>
-        <div>
+        <div className="grassroots-page__actions">
           <RegisterTeamLink />
+          <Link to="/grassroots/tournaments" className="grassroots-btn grassroots-btn--secondary grassroots-btn--inline">
+            Tournaments
+          </Link>
         </div>
       </header>
 
       {token && <MyTeamsSection token={token} />}
+      {token && <MyEntriesSection token={token} />}
 
       <div className="grassroots-search">
         <span className="grassroots-search__icon" aria-hidden="true">

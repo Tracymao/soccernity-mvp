@@ -88,6 +88,10 @@ import NotificationCentrePage from "../pages/NotificationCentrePage";
 import FeatureOnHomePage from "../pages/talents/FeatureOnHomePage";
 import GuardianFeaturePage from "../pages/talents/GuardianFeaturePage";
 import GuardianTeamPage from "../pages/grassroots/GuardianTeamPage";
+import TournamentsListPage from "../pages/grassroots/tournaments/TournamentsListPage";
+import TournamentPage from "../pages/grassroots/tournaments/TournamentPage";
+import TournamentAreaPage from "../pages/grassroots/tournaments/TournamentAreaPage";
+import EnterTeamPage from "../pages/grassroots/tournaments/EnterTeamPage";
 import PrivacySettingsPage from "../pages/PrivacySettingsPage";
 import DirectMessagesSettingsPage from "../pages/settings/DirectMessagesSettingsPage";
 import YourPostsSettingsPage from "../pages/settings/YourPostsSettingsPage";
@@ -320,6 +324,13 @@ const pageRoutes: RouteObject[] = [
       // (Decision Log #271).
       { path: "grassroots", element: <GrassrootsPage /> },
       { path: "grassroots/register", element: <GrassrootsRegisterTeamPage /> },
+      // TRN-2C tournaments. `tournaments` is a static segment and outranks `:teamId`, so none of these reach
+      // GrassrootsTeamPage. The list, the tournament and the area pages are PUBLIC (no sign-in, no token sent);
+      // /enter shows a sign-in prompt to a visitor with no session, and "My entries" sits on /grassroots itself.
+      { path: "grassroots/tournaments", element: <TournamentsListPage /> },
+      { path: "grassroots/tournaments/:id", element: <TournamentPage /> },
+      { path: "grassroots/tournaments/:id/areas/:areaId", element: <TournamentAreaPage /> },
+      { path: "grassroots/tournaments/:id/enter", element: <EnterTeamPage /> },
       { path: "grassroots/fixtures/:fixtureId", element: <GrassrootsFixturePage /> },
       { path: "grassroots/:teamId", element: <GrassrootsTeamPage /> },
       { path: "grassroots/:teamId/fixtures/new", element: <GrassrootsScheduleFixturePage /> },

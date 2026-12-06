@@ -1,6 +1,6 @@
-// The Admin Console sidebar nav — the 12-item list from the shared
-// "Admin Shell" Figma component (node 6014:12948): 10 stacked items (Activity added by Decision Log #464, Username reviews by #467), then
-// Settings pinned to the bottom. Icons are the Carbon glyphs the shell
+// The Admin Console sidebar nav — the 13-item list from the shared
+// "Admin Shell" Figma component (node 6014:12948): 12 stacked items (Activity added by Decision Log #464, Username reviews by #467,
+// Tournaments by TRN-2B/TRN-2C), then Settings pinned to the bottom. Icons are the Carbon glyphs the shell
 // was standardised on (Decision Log #49/#147/#179), exported from Figma
 // and committed under src/assets/icons (normalised to `currentColor` so
 // the active/inactive treatment is pure CSS).
@@ -17,6 +17,7 @@ import navUsernameReviews from "../assets/icons/nav-username-reviews.svg";
 import navCategories from "../assets/icons/nav-categories.svg";
 import navContest from "../assets/icons/nav-contest.svg";
 import navCompetitions from "../assets/icons/nav-contest.svg";
+import navTournaments from "../assets/icons/nav-tournaments.svg";
 import navMedia from "../assets/icons/nav-media.svg";
 import navTalents from "../assets/icons/nav-talents.svg";
 import navActivity from "../assets/icons/nav-activity.svg";
@@ -59,6 +60,9 @@ export const ADMIN_NAV_PRIMARY: AdminNavItem[] = [
   // Talents weekly slate (Decision Log #649).
   { key: "talents", label: "Talents", path: "/talents", icon: navTalents },
   { key: COMPETITIONS_KEY, label: "Competitions", path: "/competitions", icon: navCompetitions },
+  // Tournaments (TRN-2C, Figma shell row after Competitions, 6014:12948 / TRN-2B): the same carbon:trophy glyph
+  // as Contest. In the nav for editor, moderator and superadmin (the three admin roles); a moderator only views.
+  { key: "tournaments", label: "Tournaments", path: "/tournaments", icon: navTournaments },
   { key: "media", label: "Media", path: "/media", icon: navMedia },
   // Audit log / My activity (Decision Log #464): in the nav for EVERY role. One label because the shell has no role
   // variants; the page title differs by role.
