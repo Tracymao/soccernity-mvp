@@ -383,6 +383,9 @@ model User {
   grassrootsMemberships GrassrootsTeamMember[]
   // TRN-2A: tournament entries this account submitted as a team organiser (TournamentEntry.submittedBy).
   tournamentEntriesSubmitted TournamentEntry[]
+  // TRN-3A: this account's own tournament player registrations, and the ones this account (as an organiser) added.
+  tournamentPlayerRegistrations TournamentPlayer[] @relation("TournamentPlayerUser")
+  tournamentPlayersAdded        TournamentPlayer[] @relation("TournamentPlayerAddedBy")
   resultsEntered     Result[]
   leaderboardEntry   LeaderboardEntry[]
 
@@ -2194,6 +2197,8 @@ model AdminUser {
   // TRN-2A: tournaments this admin created and entries this admin decided (both RESTRICT).
   createdTournaments        Tournament[]
   decidedTournamentEntries  TournamentEntry[]
+  // TRN-3A: tournament age proofs this admin decided (RESTRICT).
+  decidedTournamentAgeProofs TournamentPlayer[] @relation("TournamentAgeProofDecidedBy")
 
   // childSafetyVetted / vettedAt / vettedByAdminId -- a genuine schema
   // addition beyond this model's own existing field list, flagged per
@@ -3511,9 +3516,13 @@ model Tournament {
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
   cancelledAt          DateTime?
+  // TRN-3A: whether public pages may list the CLEARED players of an approved entry, by public name. Off by default;
+  // only a superadmin can turn it on (POST admin/tournaments/:id/player-names).
+  showPlayerNames      Boolean           @default(false)
   areas                TournamentArea[]
   stages               TournamentStage[]
   entries              TournamentEntry[]
+  players              TournamentPlayer[]
 
   @@index([status, createdAt])
   @@index([createdAt, id])
@@ -3575,8 +3584,65 @@ model TournamentEntry {
   decisionNote     String?
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
+  players          TournamentPlayer[]
 
   @@unique([tournamentId, teamId])
   @@index([tournamentId, areaId, status])
   @@index([teamId])
+}
+
+// TRN-3A: one person registered by a team's organiser to play in one tournament (a player is on ONE team per
+// tournament, the unique key). Whether the person is cleared to be named on a team sheet is NEVER stored: it is
+// computed on every read from current data (TournamentPlayerClearanceService). String columns, no Postgres enums.
+//   removedAt             set when the organiser removes the player; the row is reused if they are added again.
+//   guardianPhone         the optional number the organiser typed for a minor. Staff-only: no route in phase 3 returns it.
+//   ageProofStatus        none | submitted | approved | rejected
+//   ageProofKey           private storage key (prefix tournament-age-proof/). Null once a decision is made.
+//   ageProofRejectReason  unreadable | name_mismatch | dob_mismatch | not_a_document | other. The staff note is NOT stored.
+//   consentBy             guardian (the account is a minor) | self (an adult) | none. Set when the row is created.
+//   consentStatus         none | pending | given | declined | withdrawn
+//   consentTokenHash      hash of the single-use guardian link secret + the guardian's address. Cleared on use.
+//   consentGuardianKey    hash of the guardian address the consent was given to (like PostFeatureConsent).
+//   withdrawTokenHash     hash of the guardian's separate, no-expiry withdraw link secret + address.
+//   emergency*            a name, a relationship and a phone. No medical details, ever.
+// Every relation is RESTRICT. addedById is nullable: the anonymiser nulls it (like TournamentEntry.submittedById).
+// The player's own row is deleted by the anonymiser (with its private file), like roster memberships.
+model TournamentPlayer {
+  id                       String          @id @default(uuid())
+  tournamentId             String
+  tournament               Tournament      @relation(fields: [tournamentId], references: [id], onDelete: Restrict)
+  entryId                  String
+  entry                    TournamentEntry @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  userId                   String
+  user                     User            @relation("TournamentPlayerUser", fields: [userId], references: [id], onDelete: Restrict)
+  addedById                String?
+  addedBy                  User?           @relation("TournamentPlayerAddedBy", fields: [addedById], references: [id], onDelete: Restrict)
+  createdAt                DateTime        @default(now())
+  updatedAt                DateTime        @updatedAt
+  removedAt                DateTime?
+  guardianPhone            String?
+  ageProofStatus           String          @default("none")
+  ageProofKey              String?
+  ageProofSubmittedAt      DateTime?
+  ageProofDecidedAt        DateTime?
+  ageProofDecidedByAdminId String?
+  ageProofDecidedByAdmin   AdminUser?      @relation("TournamentAgeProofDecidedBy", fields: [ageProofDecidedByAdminId], references: [id], onDelete: Restrict)
+  ageProofRejectReason     String?
+  consentBy                String
+  consentStatus            String          @default("none")
+  consentTokenHash         String?         @unique
+  consentTokenExpiresAt    DateTime?
+  consentGuardianKey       String?
+  consentGivenAt           DateTime?
+  consentWithdrawnAt       DateTime?
+  withdrawTokenHash        String?         @unique
+  emergencyName            String?
+  emergencyRelationship    String?
+  emergencyPhone           String?
+
+  @@unique([tournamentId, userId])
+  @@index([entryId])
+  @@index([userId])
+  // The admin age-proof queue: oldest submitted first.
+  @@index([ageProofStatus, ageProofSubmittedAt, id])
 }
