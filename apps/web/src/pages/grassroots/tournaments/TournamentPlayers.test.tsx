@@ -309,7 +309,7 @@ describe("Age proof upload (player)", () => {
     expect(await screen.findByText("birth-certificate.png")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Upload" }));
     await waitFor(() => expect(uploadAgeProof).toHaveBeenCalledWith("tok", "p1", expect.any(File), expect.any(Function)));
-    expect(await screen.findByText(new RegExp(`We’ve got your document ${TAG.replace(/[[\]]/g, "\\$&")}`))).not.toBeNull();
+    expect(await screen.findByText(new RegExp(`We’ve got your document ${TAG.replace(/[\\[\]]/g, "\\$&")}`))).not.toBeNull();
     expect(setItem).not.toHaveBeenCalled();
     expect(createUrl).not.toHaveBeenCalled();
     setItem.mockRestore();

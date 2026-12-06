@@ -28,8 +28,7 @@ export const AGE_PROOF_REJECT_REASONS = ['unreadable', 'name_mismatch', 'dob_mis
 export type AgeProofRejectReason = (typeof AGE_PROOF_REJECT_REASONS)[number];
 
 // The sentence the player reads for each code (their own screen and the in-app notice). Plain; it never says what the
-// date of birth on the account is. A player-facing string: [COPY PENDING LEGAL REVIEW] (listed in
-// docs/pending-copy-manifest.md; the tag is in this comment, not in the string, like the other API wording).
+// date of birth on the account is. These are player-facing strings.
 export const AGE_PROOF_REASON_SENTENCES: Record<AgeProofRejectReason, string> = {
   unreadable: 'We could not read your document. Please send a clearer photo or scan.',
   name_mismatch: 'The name on your document does not match your account. Please send a document that does.',
@@ -80,16 +79,14 @@ export const PLAYERS_CLOSED_MESSAGE = 'This tournament is over, so its players c
 export const RESEND_NOT_AVAILABLE_MESSAGE = 'A new link can’t be sent for this player.';
 
 // ---- wording the player or the guardian reads ----
-// [COPY PENDING LEGAL REVIEW] for every constant below (the tag is in this comment, not in the strings, like the other
-// API wording; each string is listed in docs/pending-copy-manifest.md for counsel). Plain, in the voice of the roster
-// guardian messages.
+// Every constant below is read by the player or the guardian. Plain, in the voice of the roster guardian messages.
 export const DEAD_CONSENT_LINK_MESSAGE = 'This link has expired or has already been used.';
 export const CONSENT_NOT_AVAILABLE_MESSAGE = 'This can’t be done right now.';
 export const AGE_PROOF_FILE_REFUSED_MESSAGE = 'Please send a JPEG, PNG, WebP or PDF file of 5 MB or less.';
 export const AGE_PROOF_NOT_ALLOWED_MESSAGE = 'Your document has already been accepted.';
 
 // What approving means, in the guardian's own words, and nothing else. The consent page returns this list; the emails
-// say the same things. [COPY PENDING LEGAL REVIEW] Every line.
+// say the same things.
 export const GUARDIAN_APPROVAL_STATEMENTS: readonly string[] = [
   'Your child may play in this tournament for this team.',
   'If the tournament shows player names, your child’s public username, results and statistics may appear on this tournament’s pages inside Soccernity’s Grassroots area.',
@@ -98,7 +95,7 @@ export const GUARDIAN_APPROVAL_STATEMENTS: readonly string[] = [
   'You can withdraw at any time. Your child’s name comes down straight away, and results stay as “player withdrawn”.',
 ];
 
-// The adult's own version, shown on their own screen. [COPY PENDING LEGAL REVIEW] Every line.
+// The adult's own version, shown on their own screen.
 export const SELF_APPROVAL_STATEMENTS: readonly string[] = [
   'You may play in this tournament for this team.',
   'If the tournament shows player names, your public username, results and statistics may appear on this tournament’s pages inside Soccernity’s Grassroots area.',

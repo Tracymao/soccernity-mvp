@@ -7,7 +7,7 @@
 // Wording: plain, short, addressed to a guardian, says WHAT happened and WHEN (the "when" is added by the
 // template, from the time the notice is made). It carries no IP address, device, location or other account data,
 // and the `summary` functions receive only the minor's display name, so they cannot leak anything else.
-// ALL of it was once tagged (listed in docs/pending-copy-manifest.md as history). Cleared by the founder's review of 2026-11-22 (R108), no counsel review needed.
+// ALL of it was once tagged. Cleared by the founder's review of 2026-11-22 (R108), no counsel review needed.
 
 export type GuardianSecurityOnlyEventKey =
   | 'two_factor_enabled'
@@ -78,7 +78,7 @@ export interface GuardianSecurityEventDefinition {
 // Repeats of the same kind for the same account are throttled to one per hour so a burst of actions cannot
 // flood a guardian (the extra ones are dropped, not queued).
 //
-// ALL wording was once tagged (docs/pending-copy-manifest.md, as history). Cleared by the founder's review of 2026-11-22 (R108), no counsel review needed.
+// ALL wording was once tagged. Cleared by the founder's review of 2026-11-22 (R108), no counsel review needed.
 // ---------------------------------------------------------------------------------------------------------------
 
 const SAFETY_THROTTLE_SECONDS = 60 * 60;

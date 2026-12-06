@@ -1,6 +1,8 @@
 # TRN-3C report: tournament players and clearance in the web app and Admin Console (code)
 
-Branch `trn-3c-tournament-player-clearance-web-admin`. Decision Log #765 to #770. Register row B-400 (built), Section 318 of `docs/build-register.md`. Web and admin code only: **no backend, schema, migration or route change; no file under `services/api` changed.** No colour was added (every colour is an existing `--sn-*` token).
+Branch `trn-3c-tournament-player-clearance-web-admin`. Decision Log #766 to #771. Register row B-400 (built), Section 319 of `docs/build-register.md`. Web and admin code only: **no backend, schema, migration or route change; no file under `services/api` changed.** No colour was added (every colour is an existing `--sn-*` token).
+
+**Update after the pull request was opened:** `main` gained CH-H47 (#1128), which took Decision Log #765, B-403 and Section 318. `main` was merged into this branch and this work was renumbered to #766 to #771 and Section 319. CodeQL flagged one incomplete-escaping alert in `TournamentPlayers.test.tsx` (a regex that did not escape a backslash); fixed.
 
 **Branched from** `main` at `efaae06`, after TRN-3A (B-398), TRN-3B (#1129) and TRN-2D3 (#1127) had all merged. `main` had not moved when this was finished, so there was nothing to merge or renumber.
 
@@ -63,6 +65,8 @@ Whole web and admin suites, the API suite, e2e, a production build, a browser or
 
 ## Open items for a human
 
+- **Founder decision of 2026-12-03 (on `main` since this branch started):** only the Terms and Privacy pages go to counsel, and every other tag has been cleared by the founder. The TRN-3C brief required the 63 tags, so they are kept and `docs/pending-copy-manifest.md` is no longer empty. If the founder wants the same treatment here, the follow-up is to remove the tag from those strings and delete the 63 rows.
+
 - Counsel review of the 63 strings.
 - The consent email says "I do not approve" while the button says "Decline".
-- The Build Plan docx has no #765 to #770 rows (`docs/` markdown only was edited).
+- The Build Plan docx has no #766 to #771 rows (`docs/` markdown only was edited).

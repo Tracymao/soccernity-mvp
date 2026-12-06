@@ -27,6 +27,6 @@ TRN-3C rules:
   shows a username and a status and nothing else. Every parser copies only the fields it names.
 - **Differences from the frames, where the API wins:** no Team filter on the queue (the API filters by tournament), no
   "Added" status or standing "Removed" tile on Players on an entry (the API has seven clearance values), the Submitted
-  column is a date and time. Decision Log #769.
+  column is a date and time. Decision Log #770.
 - Nothing is hard-coded to a place, a count or a maximum age; the specs use a maximum age of 17 and of 30, a 3-area and
   a 20-area tournament, and responses that carry unexpected person fields.

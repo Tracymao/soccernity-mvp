@@ -79,5 +79,5 @@ Rules these pages keep:
   `docs/pending-copy-manifest.md`; the release check fails a build until counsel clears them. The API's own consent
   statements and rejection sentences are drawn with the tag appended.
 - Where the API differs from a frame the page follows the API: no Decline for an adult (no route), the guardian Withdraw
-  page cannot name the child (no read route for the withdraw token), no "Added" status. Decision Log #765 to #770.
+  page cannot name the child (no read route for the withdraw token), no "Added" status. Decision Log #766 to #771.
 
