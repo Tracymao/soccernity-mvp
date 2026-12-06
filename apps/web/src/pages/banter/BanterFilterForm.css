@@ -105,9 +105,11 @@
   transition: border-color var(--social-fast) ease-out;
 }
 
-.banter-filter input:hover,
+@media (hover: hover) {
+  .banter-filter input:hover,
 .banter-filter select:hover {
-  border-color: var(--social-border-hover);
+    border-color: var(--social-border-hover);
+  }
 }
 
 .banter-filter__error {
@@ -167,8 +169,10 @@
     opacity var(--social-fast) ease-out;
 }
 
-.banter-filter__apply:hover:not(:disabled) {
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .banter-filter__apply:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
 }
 
 .banter-filter__apply:active:not(:disabled),
@@ -184,7 +188,8 @@
 }
 
 .banter-filter__apply:disabled {
-  opacity: 0.6;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -194,8 +199,10 @@
   color: var(--sn-text-primary);
 }
 
-.banter-filter__clear:hover {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .banter-filter__clear:hover {
+    border-color: var(--social-border-hover);
+  }
 }
 
 /* Desktop modal shell (BanterPage). */
@@ -316,9 +323,43 @@
   }
 
   .banter-filter__chip:active,
-  .banter-filter__apply:hover:not(:disabled),
   .banter-filter__apply:active:not(:disabled),
   .banter-filter__clear:active {
     transform: none;
+  }
+
+@media (hover: hover) {
+  .banter-filter__apply:hover:not(:disabled) {
+    transform: none;
+  }
+}
+}
+
+/* Forced colours: a selected chip is a fill (and a check mark) in the normal theme; the system takes fills away,
+ * so it is drawn in Highlight / HighlightText, and the dialog, which is edged by a shadow, gets a border. */
+@media (forced-colors: active) {
+  .banter-filter__chip {
+    border: 1px solid ButtonText;
+  }
+
+  .banter-filter__chip--active {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .banter-filter__apply,
+  .banter-filter__clear {
+    border: 1px solid ButtonText;
+  }
+
+  .banter-filter__apply:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .banter-filter-dialog {
+    border: 1px solid CanvasText;
   }
 }

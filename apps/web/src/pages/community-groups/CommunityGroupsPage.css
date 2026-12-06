@@ -14,6 +14,10 @@
  * routed page. No site footer either (Community Groups is not one of
  * FooterLayout's pages).
  *
+ * Fix round (#722): green is never text here (text is navy or secondary; the green is a fill, a mark or a 2px
+ * underline), disabled controls are the grey fill with navy text, "Try again" on the load errors, the search
+ * placeholder fits at 320 and 360, forced-colours rules, and every :hover rule sits in @media (hover: hover).
+ *
  * Geometry, type, borders, focus, hover and motion only (#709): fills, button
  * colours and text colours are the values from before the pass. Sizes and radii
  * come from the foundations scale (packages/shared/src/tokens/foundations.css);
@@ -49,17 +53,21 @@
   text-underline-offset: 4px;
 }
 
-:is(.groups-status a, .groups-filterbar__reset, .groups-back):hover {
-  text-decoration-thickness: 3px;
+@media (hover: hover) {
+  :is(.groups-status a, .groups-filterbar__reset, .groups-back):hover {
+    text-decoration-thickness: 3px;
+  }
 }
 
-:is(.groups-status a, .groups-filterbar__reset, .groups-back):hover::before {
-  content: "";
-  position: absolute;
-  inset: -2px -4px;
-  z-index: -1;
-  border-radius: var(--sn-radius-sm);
-  background-color: var(--sn-green-tint-12);
+@media (hover: hover) {
+  :is(.groups-status a, .groups-filterbar__reset, .groups-back):hover::before {
+    content: "";
+    position: absolute;
+    inset: -2px -4px;
+    z-index: -1;
+    border-radius: var(--sn-radius-sm);
+    background-color: var(--sn-green-tint-12);
+  }
 }
 
 /* The 44px hit area, without moving any text. */
@@ -81,6 +89,68 @@
 
 .groups-status--error {
   color: var(--sn-brand-navy);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.groups-status__text {
+  margin: 0;
+}
+
+/* "Try again" under a load error: an outline button (radius 8, navy-60% border, navy 600 text), 48 tall on a page
+ * and 40 inside a section, with a 44px hit area from ::after (the inset runs from the padding box, so -3px with
+ * the 1px border). */
+.groups-retry {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 24px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+  background: var(--sn-background-surface);
+  color: var(--sn-text-primary);
+  font: 600 var(--sn-text-body-size) / 1 var(--sn-font-ui);
+  cursor: pointer;
+}
+
+.groups-retry--page {
+  height: var(--social-control-height);
+}
+
+.groups-retry--panel {
+  height: var(--social-control-compact);
+}
+
+.groups-retry--panel::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+}
+
+@media (hover: hover) {
+  .groups-retry:hover:not(:disabled) {
+    border-color: var(--social-border-hover);
+  }
+}
+
+.groups-retry:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.groups-retry:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+.groups-retry:disabled {
+  border-color: transparent;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
+  cursor: not-allowed;
 }
 
 /* The two empty messages with no actions ("No groups yet.", "No groups match
@@ -290,7 +360,7 @@
 
 .groups-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 20px;
 }
 
@@ -770,9 +840,11 @@
 
 /* --- hover, press, disabled ----------------------------------------- */
 
-:is(.groups-card):hover {
-  border-color: var(--social-border-hover);
-  box-shadow: var(--sn-elevation-1);
+@media (hover: hover) {
+  :is(.groups-card):hover {
+    border-color: var(--social-border-hover);
+    box-shadow: var(--sn-elevation-1);
+  }
 }
 
 :is(.groups-card):active {
@@ -780,9 +852,11 @@
   box-shadow: none;
 }
 
-:is(.groups-btn--create, .groups-btn--primary, .groups-empty__action--primary, .groups-join__button:not(.groups-join__button--leave)):hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: var(--sn-elevation-2);
+@media (hover: hover) {
+  :is(.groups-btn--create, .groups-btn--primary, .groups-empty__action--primary, .groups-join__button:not(.groups-join__button--leave)):hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--sn-elevation-2);
+  }
 }
 
 :is(
@@ -798,7 +872,8 @@
   box-shadow: none;
 }
 
-:is(
+@media (hover: hover) {
+  :is(
   .groups-btn--secondary,
   .groups-empty__action--secondary,
   .groups-join__button--leave,
@@ -809,15 +884,23 @@
   .groups-filterbar__input,
   .groups-field__input
 ):hover:not(:disabled) {
-  border-color: var(--social-border-hover);
+    border-color: var(--social-border-hover);
+  }
 }
 
-.groups-roster__follow--following:hover:not(:disabled) {
+@media (hover: hover) {
+  .groups-roster__follow--following:hover:not(:disabled) {
+    color: var(--sn-text-primary);
+  }
+}
+
+/* Disabled is the grey fill, the cursor and the disabled attribute; the text stays navy on the grey (9.54:1), not
+ * faint. */
+:is(.groups-load-more, .groups-join__button, .groups-roster__follow, .groups-btn, .groups-btn--create):disabled {
+  border-color: transparent;
+  background: var(--sn-icon-inactive);
   color: var(--sn-text-primary);
-}
-
-:is(.groups-load-more, .groups-join__button, .groups-roster__follow, .groups-btn):disabled {
-  opacity: 0.6;
+  box-shadow: none;
   cursor: not-allowed;
 }
 
@@ -862,6 +945,7 @@
   .groups-load-more,
   .groups-roster__follow,
   .groups-segmented__option,
+  .groups-retry,
   .groups-filterbar__search-input,
   .groups-filterbar__input,
   .groups-field__input
@@ -938,6 +1022,7 @@
     .groups-load-more,
     .groups-roster__follow,
     .groups-segmented__option,
+    .groups-retry,
     .groups-filterbar__search-input,
     .groups-filterbar__input,
     .groups-field__input
@@ -945,6 +1030,11 @@
     transition: none;
   }
 
+  .groups-retry:active {
+    transform: none;
+  }
+
+@media (hover: hover) {
   :is(
     .groups-card,
     .groups-btn--create,
@@ -957,6 +1047,7 @@
   ):is(:hover, :active) {
     transform: none;
   }
+}
 
   .groups-grid--intro > .groups-card,
   .groups-roster--intro > .groups-roster__row {
@@ -1042,5 +1133,87 @@
   .groups-form__title {
     font-size: 26px;
     line-height: 32px;
+  }
+}
+
+/* Phones: "Search groups by name" must fit in the field without changing the words. Measured in the browser, the
+ * 16px placeholder is clipped from 400px down (180px of text in a 170px space at 390). First the field's side
+ * padding and the icon gap shrink at 400 and under (the icon moves in, the text starts closer to it). At 360 and
+ * under the placeholder drops to the 13px body-small size, and at 340 and under to the 12px caption size (320 is
+ * 6px short at 13px); nothing goes below 12. */
+@media (max-width: 400px) {
+  .groups-filterbar {
+    padding: 12px;
+  }
+
+  .groups-filterbar__search-icon {
+    left: 12px;
+  }
+
+  .groups-filterbar__search-input {
+    padding: 0 8px 0 36px;
+  }
+}
+
+@media (max-width: 360px) {
+  .groups-filterbar__search-input::placeholder {
+    font-size: var(--sn-text-body-sm-size);
+  }
+}
+
+@media (max-width: 340px) {
+  .groups-filterbar__search-input::placeholder {
+    font-size: var(--sn-text-caption-size);
+  }
+}
+
+/* Forced colours (Windows high contrast): fills, tints and shadows are replaced by the system. Every control keeps
+ * a border, the chosen group type and the Joined pill are drawn in Highlight, and cards, panels and badges get an
+ * edge, so nothing is background-only. */
+@media (forced-colors: active) {
+  .groups-btn--create,
+  .groups-btn,
+  .groups-empty__action,
+  .groups-join__button,
+  .groups-load-more,
+  .groups-retry,
+  .groups-roster__follow {
+    border: 1px solid ButtonText;
+  }
+
+  :is(.groups-load-more, .groups-join__button, .groups-roster__follow, .groups-btn, .groups-btn--create, .groups-retry):disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .groups-card,
+  .groups-filterbar,
+  .groups-empty,
+  .groups-status--panel,
+  .groups-form__card,
+  .groups-callout {
+    border: 1px solid CanvasText;
+  }
+
+  .groups-chip,
+  .groups-badge {
+    border: 1px solid CanvasText;
+  }
+
+  .groups-detail__joined-pill {
+    border: 1px solid CanvasText;
+  }
+
+  .groups-segmented__option--selected {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+    forced-color-adjust: none;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  :is(.groups-filterbar__search-input, .groups-filterbar__input, .groups-field__input) {
+    border: 1px solid FieldText;
   }
 }

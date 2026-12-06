@@ -7,7 +7,7 @@
 // exercising them live is services/api's e2e layer's job
 // (test/community-groups.e2e-spec.ts).
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import CommunityGroupPage from "./CommunityGroupPage";
 import { CommunityGroupsApiError, type CommunityGroup, type CommunityGroupMember } from "../api/community-groups";
@@ -215,5 +215,71 @@ describe("CommunityGroupPage", () => {
 
     expect(await screen.findByRole("alert")).not.toBeNull();
     expect(screen.queryByText(/group not found/i)).toBeNull();
+  });
+});
+
+// Decision Log #722: "Try again" under the group error and under the members error.
+describe("CommunityGroupPage: Try again", () => {
+  it("group error: repeats GET /community-groups/:id, disabled while it runs, success replaces the error", async () => {
+    seedSession("test-token");
+    vi.mocked(getCommunityGroupById).mockRejectedValueOnce(new CommunityGroupsApiError("Couldn't load that group (500).", { status: 500 }));
+    renderPage();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(getCommunityGroupById).toHaveBeenCalledTimes(1);
+
+    let answer!: (g: CommunityGroup) => void;
+    vi.mocked(getCommunityGroupById).mockReturnValueOnce(new Promise<CommunityGroup>((resolve) => (answer = resolve)));
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(getCommunityGroupById).toHaveBeenCalledTimes(2));
+    expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("alert").textContent).toMatch(/couldn.t load this group/i);
+
+    await act(async () => answer(BALLERS));
+    expect(await screen.findByRole("heading", { name: "Lagos Mainland Ballers" })).not.toBeNull();
+    expect(screen.queryByText(/couldn.t load this group/i)).toBeNull();
+  });
+
+  it("group error: a failed repeat keeps the error", async () => {
+    seedSession("test-token");
+    vi.mocked(getCommunityGroupById).mockRejectedValue(new CommunityGroupsApiError("Couldn't load that group (500).", { status: 500 }));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(getCommunityGroupById).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getByRole("alert").textContent).toMatch(/couldn.t load this group/i);
+  });
+
+  it("members error: repeats only GET /community-groups/:id/members, success replaces the error", async () => {
+    seedSession("test-token");
+    vi.mocked(getCommunityGroupById).mockResolvedValue(BALLERS);
+    vi.mocked(getCommunityGroupMembers).mockRejectedValueOnce(new Error("boom"));
+    renderPage();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(getCommunityGroupMembers).toHaveBeenCalledTimes(1);
+
+    let answer!: (p: { items: CommunityGroupMember[]; nextCursor: string | null }) => void;
+    vi.mocked(getCommunityGroupMembers).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(getCommunityGroupMembers).toHaveBeenCalledTimes(2));
+    expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("alert").textContent).toMatch(/couldn.t load this group.s members/i);
+
+    await act(async () => answer({ items: [MEMBER], nextCursor: null }));
+    expect(await screen.findByText("Kemi Alabi")).not.toBeNull();
+    expect(screen.queryByText(/couldn.t load this group.s members/i)).toBeNull();
+    expect(getCommunityGroupById).toHaveBeenCalledTimes(1);
+  });
+
+  it("members error: a failed repeat keeps the error", async () => {
+    seedSession("test-token");
+    vi.mocked(getCommunityGroupById).mockResolvedValue(BALLERS);
+    vi.mocked(getCommunityGroupMembers).mockRejectedValue(new Error("boom"));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(getCommunityGroupMembers).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getByRole("alert").textContent).toMatch(/couldn.t load this group.s members/i);
   });
 });

@@ -36,8 +36,10 @@
   inset: -2px 0;
 }
 
-.media-attach__btn:hover:not(:disabled) {
-  background: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .media-attach__btn:hover:not(:disabled) {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .media-attach__btn:active:not(:disabled) {
@@ -45,7 +47,8 @@
 }
 
 .media-attach__btn:disabled {
-  color: var(--sn-text-secondary);
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -197,9 +200,11 @@
   inset: -7px 0;
 }
 
-.media-item__action:hover:not(:disabled) {
-  background: var(--sn-green-tint-12);
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .media-item__action:hover:not(:disabled) {
+    background: var(--sn-green-tint-12);
+    border-color: var(--social-border-hover);
+  }
 }
 
 .media-item__action:active:not(:disabled) {
@@ -207,7 +212,8 @@
 }
 
 .media-item__action:disabled {
-  color: var(--sn-text-secondary);
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   border-color: var(--sn-icon-inactive);
   cursor: not-allowed;
 }
@@ -218,15 +224,18 @@
   color: var(--sn-text-on-navy);
 }
 
-.media-item__action--primary:hover:not(:disabled) {
-  background: var(--sn-brand-navy);
-  border-color: var(--sn-brand-navy);
-  box-shadow: var(--sn-elevation-1);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .media-item__action--primary:hover:not(:disabled) {
+    background: var(--sn-brand-navy);
+    border-color: var(--sn-brand-navy);
+    box-shadow: var(--sn-elevation-1);
+    transform: translateY(-1px);
+  }
 }
 
 .media-item__action--primary:disabled {
   background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   border-color: transparent;
 }
 
@@ -309,8 +318,10 @@
   inset: -6px 0;
 }
 
-.media-report__trigger:hover {
-  background: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .media-report__trigger:hover {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .media-report__panel {
@@ -367,9 +378,14 @@
   transition: border-color var(--social-fast) var(--sn-ease-standard);
 }
 
-.media-report__reason:hover,
 .media-report__reason:focus {
   border-color: var(--social-border-hover);
+}
+
+@media (hover: hover) {
+  .media-report__reason:hover {
+    border-color: var(--social-border-hover);
+  }
 }
 
 .media-report__panel p.media-report__hint {
@@ -520,8 +536,23 @@
     transition: none;
   }
   .media-attach__btn:active:not(:disabled),
-  .media-item__action:active:not(:disabled),
-  .media-item__action--primary:hover:not(:disabled) {
+  .media-item__action:active:not(:disabled) {
     transform: none;
+  }
+
+  @media (hover: hover) {
+    .media-item__action--primary:hover:not(:disabled) {
+      transform: none;
+    }
+  }
+}
+
+/* Forced colours (Decision Log #721): a progress fill is only a background, so it is drawn in the system Highlight
+ * colour or it would disappear. */
+@media (forced-colors: active) {
+  .media-item__bar > span,
+  .quiet-progress__fill {
+    forced-color-adjust: none;
+    background: Highlight;
   }
 }

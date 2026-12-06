@@ -564,3 +564,80 @@ describe("BanterRoomPage", () => {
     });
   });
 });
+
+// Decision Log #722: "Try again" under the room error and under the room's posts error.
+describe("BanterRoomPage: Try again", () => {
+  it("room error: repeats GET /banter-rooms/:id, disabled while it runs, success replaces the error", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getRoomById).mockRejectedValueOnce(new Error("boom"));
+    renderPage();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(getRoomById).toHaveBeenCalledTimes(1);
+
+    let answer!: (r: BanterRoom) => void;
+    vi.mocked(getRoomById).mockReturnValueOnce(new Promise<BanterRoom>((resolve) => (answer = resolve)));
+    emptyFeed();
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(getRoomById).toHaveBeenCalledTimes(2));
+    expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("alert").textContent).toMatch(/couldn.t load this room/i);
+
+    await act(async () => answer(room()));
+    expect(await screen.findByText("Chelsea vs Arsenal — Matchday Chat")).not.toBeNull();
+    expect(screen.queryByText(/couldn.t load this room/i)).toBeNull();
+  });
+
+  it("room error: a failed repeat keeps the error, and the button comes back enabled", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getRoomById).mockRejectedValue(new Error("boom"));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(getRoomById).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getByRole("alert").textContent).toMatch(/couldn.t load this room/i);
+  });
+
+  it("room error under the under-16 restriction shows the message and no Try again", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getRoomById).mockRejectedValueOnce(
+      new BanterApiError("This isn't available for your account yet.", { status: 403, code: "under_16_restricted" }),
+    );
+    renderPage();
+    expect(await screen.findByText("This isn't available for your account yet.")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("posts error: repeats only GET /banter-rooms/:id/posts, success replaces the error", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getRoomById).mockResolvedValueOnce(room());
+    vi.mocked(getRoomFeed).mockRejectedValueOnce(new Error("boom"));
+    renderPage();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(getRoomFeed).toHaveBeenCalledTimes(1);
+
+    let answer!: (p: { items: FeedPost[]; nextCursor: string | null }) => void;
+    vi.mocked(getRoomFeed).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(getRoomFeed).toHaveBeenCalledTimes(2));
+    expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("alert").textContent).toMatch(/couldn.t load this room.s posts/i);
+
+    await act(async () => answer({ items: [post()], nextCursor: null }));
+    expect(await screen.findByText("Big win tonight!")).not.toBeNull();
+    expect(screen.queryByText(/couldn.t load this room.s posts/i)).toBeNull();
+    expect(getRoomById).toHaveBeenCalledTimes(1);
+  });
+
+  it("posts error: a failed repeat keeps the error", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getRoomById).mockResolvedValueOnce(room());
+    vi.mocked(getRoomFeed).mockRejectedValue(new Error("boom"));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(getRoomFeed).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getByRole("alert").textContent).toMatch(/couldn.t load this room.s posts/i);
+  });
+});

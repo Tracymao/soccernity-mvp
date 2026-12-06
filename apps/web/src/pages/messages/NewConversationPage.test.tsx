@@ -163,3 +163,41 @@ describe("NewConversationPage", () => {
     expect(screen.getByRole("alert").textContent).toMatch(/q must be at least 2 characters/i);
   });
 });
+
+describe("NewConversationPage search error: Try again (Decision Log #721)", () => {
+  it("repeats the same search, keeps the error while it runs, and shows the results when it succeeds", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(searchUsers).mockRejectedValueOnce(new Error("boom"));
+    let release: (v: { items: SearchUserResult[]; nextCursor: string | null }) => void = () => {};
+    vi.mocked(searchUsers).mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+    renderPage();
+    fireEvent.change(screen.getByLabelText(/search people/i), { target: { value: "ada" } });
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Couldn.t search right now/);
+    expect(searchUsers).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(searchUsers).toHaveBeenCalledTimes(2));
+    expect(searchUsers).toHaveBeenLastCalledWith("ada");
+    expect(screen.getByRole("alert").textContent).toMatch(/Couldn.t search right now/);
+    expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(true);
+
+    release({ items: [person()], nextCursor: null });
+    expect(await screen.findByText("Ada Obi")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.queryByText(/Couldn.t search right now/)).toBeNull();
+  });
+
+  it("keeps the error and the button when the second try fails too", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(searchUsers).mockRejectedValue(new Error("boom"));
+    renderPage();
+    fireEvent.change(screen.getByLabelText(/search people/i), { target: { value: "ada" } });
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(searchUsers).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(false),
+    );
+    expect(screen.getByRole("alert").textContent).toMatch(/Couldn.t search right now/);
+  });
+});

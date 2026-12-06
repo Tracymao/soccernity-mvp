@@ -56,9 +56,14 @@
   inset: -2px;
 }
 
-.emoji-picker__cell:hover,
 .emoji-picker__cell:focus-visible {
   background: var(--sn-green-tint-12);
+}
+
+@media (hover: hover) {
+  .emoji-picker__cell:hover {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .emoji-picker__cell:focus-visible {
@@ -67,7 +72,8 @@
 }
 
 .emoji-picker__cell[aria-disabled="true"] {
-  opacity: 0.4;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -84,5 +90,12 @@
   .emoji-picker__cell {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Forced colours: the picker is edged by a shadow, which the system removes, so it gets a border. */
+@media (forced-colors: active) {
+  .emoji-picker {
+    border: 1px solid CanvasText;
   }
 }

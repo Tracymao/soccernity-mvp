@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import postcss, { type AtRule, type Declaration, type Rule } from "postcss";
+import { colors } from "@soccernity/shared";
 
 // The Community and Post pages' premium pass (Decision Log #703): tokens only, the radius scale, nothing
 // under 12px, a reduced-motion block wherever something moves, a focus ring on everything you can tab to,
@@ -291,5 +292,305 @@ describe("community/ReportAction.css checkbox", () => {
       });
     });
     expect(accent).toBe("var(--sn-brand-green)");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------
+// Social fixes round (Decision Log #721): green and red are never text, hover only on hover devices, disabled
+// text 4.5:1, the retry buttons, the comments exit and the popover placement. Contrast is computed from the
+// real token values, not measured on screen.
+// ---------------------------------------------------------------------------------------------------------
+
+type Rgba = [number, number, number, number];
+
+function parseColour(value: string): Rgba {
+  const hex = /^#([0-9a-f]{6})$/i.exec(value);
+  if (hex) {
+    const n = parseInt(hex[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 1];
+  }
+  const rgb = /^rgba?\(([^)]+)\)$/.exec(value);
+  if (!rgb) throw new Error(`unreadable colour: ${value}`);
+  const [r, g, b, a = 1] = rgb[1].split(",").map(Number);
+  return [r, g, b, a];
+}
+
+const over = (top: Rgba, bottom: Rgba): Rgba =>
+  [0, 1, 2].map((i) => top[i] * top[3] + bottom[i] * (1 - top[3])).concat(1) as Rgba;
+
+function luminance([r, g, b]: Rgba): number {
+  const [x, y, z] = [r, g, b].map((c) => {
+    const s = c / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+}
+
+function contrast(a: Rgba, b: Rgba): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+const light = colors.light;
+const WHITE = parseColour(light.backgroundSurface);
+const NAVY = parseColour(light.textPrimary);
+const TINT = over(parseColour(light.greenTint12), WHITE);
+const INACTIVE = over(parseColour(light.iconInactive), WHITE);
+const ALERT = parseColour(light.semanticAlert);
+const GREEN = parseColour(light.brandGreen);
+
+/** Every rule of a sheet outside the Report dialog, with whether an ancestor is `@media (hover: hover)`. */
+function rulesOf(file: string): { rule: Rule; inHover: boolean }[] {
+  const out: { rule: Rule; inHover: boolean }[] = [];
+  postcss.parse(read(file)).walkRules((rule: Rule) => {
+    if (rule.selector.includes(".report-dialog")) return;
+    if (rule.parent?.type === "atrule" && (rule.parent as AtRule).name === "keyframes") return;
+    type Walk = { type: string; name?: string; params?: string; parent?: unknown } | undefined;
+    let inHover = false;
+    for (let node = rule.parent as Walk; node; node = node.parent as Walk) {
+      if (node.type === "atrule" && node.name === "media" && /\(hover:\s*hover\)/.test(node.params ?? "")) {
+        inHover = true;
+      }
+    }
+    out.push({ rule, inHover });
+  });
+  return out;
+}
+
+describe("green and red are never text (Decision Log #721)", () => {
+  it.each(SHEETS)("%s sets no text colour from the green, the green tint or the alert red", (file) => {
+    for (const { rule } of rulesOf(file)) {
+      rule.walkDecls((decl) => {
+        if (decl.prop === "color") {
+          expect(decl.value, `${file}: ${rule.selector} { color: ${decl.value} }`).not.toMatch(
+            /brand-green|green-tint|semantic-alert|#FA0606|#7BB929/i,
+          );
+        }
+        // The one glyph that takes a green fill is the liked heart, drawn with a navy stroke.
+        if (decl.prop === "-webkit-text-fill-color") {
+          expect(rule.selector, file).toContain(".post__action-icon--like");
+        }
+      });
+    }
+  });
+
+  it("the alert red is not used in the Community sheets at all", () => {
+    for (const file of SHEETS) {
+      for (const decl of declarations(file)) {
+        expect(decl.value, `${file}: ${decl.prop}`).not.toMatch(/semantic-alert|#FA0606/i);
+      }
+    }
+  });
+
+  it("links and link-style controls keep the green as a 2px underline, not as text", () => {
+    for (const selector of [".composer__contest-done a", ".post__media a"]) {
+      const found: Record<string, string> = {};
+      postcss.parse(read("community/CommunityPage.css")).walkRules((rule: Rule) => {
+        if (rule.selector !== selector) return;
+        rule.walkDecls((d) => {
+          found[d.prop] = d.value;
+        });
+      });
+      expect(found["color"], selector).toBe("var(--sn-text-primary)");
+      expect(found["text-decoration-color"], selector).toBe("var(--sn-brand-green)");
+      expect(found["text-decoration-thickness"], selector).toBe("2px");
+      expect(found["text-underline-offset"], selector).toBe("4px");
+    }
+  });
+
+  it("active like and save are navy 600; the liked heart is a green fill with a navy 1.5px stroke", () => {
+    const css = read("community/CommunityPage.css");
+    const active = /\.post__action--active \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(active).toContain("color: var(--sn-text-primary)");
+    expect(active).toContain("font-weight: 600");
+    const heart = /\.post__action\[aria-pressed="true"\] \.post__action-icon--like \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(heart).toContain("-webkit-text-fill-color: var(--sn-brand-green)");
+    expect(heart).toContain("-webkit-text-stroke: 1.5px var(--sn-brand-navy)");
+  });
+
+  it("computed contrast: navy text passes 4.5:1 everywhere the green text used to be, and the navy stroke passes 3:1", () => {
+    expect(contrast(NAVY, WHITE)).toBeGreaterThanOrEqual(12.5);
+    expect(contrast(NAVY, TINT)).toBeGreaterThanOrEqual(11.4);
+    // The green it replaced as text, for the record: 2.38:1 on white and 2.16:1 on the tint.
+    expect(contrast(GREEN, WHITE)).toBeLessThan(4.5);
+    expect(contrast(GREEN, TINT)).toBeLessThan(4.5);
+    // The alert red is only an icon accent (3:1 is enough for an icon): 4.12:1 on white.
+    expect(contrast(ALERT, WHITE)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("hover only on hover devices (Decision Log #721)", () => {
+  it.each(SHEETS)("%s has no :hover rule outside @media (hover: hover)", (file) => {
+    for (const { rule, inHover } of rulesOf(file)) {
+      if (!rule.selector.includes(":hover")) continue;
+      expect(inHover, `${file}: ${rule.selector} is not inside @media (hover: hover)`).toBe(true);
+    }
+  });
+
+  it.each(SHEETS)("%s keeps :focus-visible and :active outside the hover block", (file) => {
+    for (const { rule, inHover } of rulesOf(file)) {
+      if (!inHover) continue;
+      expect(rule.selector, `${file}: ${rule.selector} sits in the hover block`).not.toMatch(/:focus-visible|:active/);
+    }
+  });
+});
+
+describe("disabled text is 4.5:1 (Decision Log #721)", () => {
+  it("navy text on the --sn-icon-inactive fill is far past 4.5:1 (computed 9.54:1; secondary text was 4.35:1)", () => {
+    expect(contrast(NAVY, INACTIVE)).toBeGreaterThanOrEqual(9.5);
+    expect(contrast(over(parseColour(light.textSecondary), INACTIVE), INACTIVE)).toBeLessThan(4.5);
+  });
+
+  it("no disabled rule puts secondary text on the --sn-icon-inactive fill (the Report forms are a later round)", () => {
+    for (const file of SHEETS) {
+      for (const { rule } of rulesOf(file)) {
+        if (!/:disabled/.test(rule.selector)) continue;
+        if (/\.report-action__submit/.test(rule.selector)) continue; // the Report form's own Send
+        const props: Record<string, string> = {};
+        rule.walkDecls((d) => {
+          props[d.prop] = d.value;
+        });
+        const onGrey = props["background"] === "var(--sn-icon-inactive)";
+        expect(onGrey && props["color"] === "var(--sn-text-secondary)", `${file}: ${rule.selector}`).toBe(false);
+      }
+    }
+  });
+
+  it("the composer and comment submit are navy on the grey fill with a not-allowed cursor and no opacity", () => {
+    const css = read("community/CommunityPage.css");
+    const rule = /\.composer__submit:disabled,\s*\.comment-form__submit:disabled \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toContain("background: var(--sn-icon-inactive)");
+    expect(rule).toContain("color: var(--sn-text-primary)");
+    expect(rule).toContain("cursor: not-allowed");
+    expect(rule).not.toContain("opacity");
+  });
+
+  it("a like or save in flight changes nothing but the cursor (no opacity on the text or the glyph)", () => {
+    const css = read("community/CommunityPage.css");
+    const rule = /\.post__action:disabled \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).not.toContain("opacity");
+    expect(rule).toContain("cursor: progress");
+    expect(css).not.toMatch(/\.post__action:disabled \.post__action-icon/);
+  });
+
+  it("no :disabled rule in the Community sheets sets opacity", () => {
+    for (const file of SHEETS) {
+      for (const { rule } of rulesOf(file)) {
+        if (!/:disabled/.test(rule.selector) || /\.report-action__submit|\.report-dialog/.test(rule.selector)) continue;
+        rule.walkDecls("opacity", () => {
+          throw new Error(`${file}: ${rule.selector} sets opacity`);
+        });
+      }
+    }
+  });
+});
+
+describe("retry buttons (Decision Log #721)", () => {
+  const css = read("community/CommunityPage.css");
+  const body = (selector: string) => {
+    let text = "";
+    postcss.parse(css).walkRules((rule: Rule) => {
+      if (rule.selector === selector && rule.parent?.type === "root") text += rule.toString();
+    });
+    return text;
+  };
+
+  it("the page button is 48 tall and the card button 40 with a 44px hit area", () => {
+    expect(body(".community-retry")).toContain("min-height: var(--social-control-height)");
+    expect(body(".community-retry")).toContain("border: 1px solid var(--social-border)");
+    expect(body(".community-retry")).toContain("border-radius: var(--sn-radius-md)");
+    expect(body(".community-retry")).toContain("color: var(--sn-text-primary)");
+    expect(body(".community-retry--card")).toContain("min-height: var(--social-control-compact)");
+    // 40 + 2 x 3 + the 1px border on each side = 48 ... the pseudo-element runs from the padding box: -3px each side.
+    expect(body(".community-retry--card::before")).toContain("inset: -3px 0");
+  });
+
+  it("has a focus ring, a disabled state, a hover inside the hover block and a reduced-motion rule", () => {
+    expect(css).toMatch(/\.community-retry:focus-visible/);
+    // Disabled while it runs: the grey fill, navy text (9.54:1), not-allowed, no opacity.
+    expect(body(".community-retry:disabled")).toContain("cursor: not-allowed");
+    expect(body(".community-retry:disabled")).toContain("background: var(--sn-icon-inactive)");
+    expect(body(".community-retry:disabled")).toContain("color: var(--sn-text-primary)");
+    expect(body(".community-retry:disabled")).not.toContain("opacity");
+    const reduced = /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*$/.exec(css)?.[0] ?? "";
+    expect(reduced).toContain(".community-retry {");
+    expect(reduced).toContain(".community-retry:active:not(:disabled)");
+  });
+
+  it("the page error states render the button inside the existing error text, in the existing wording", () => {
+    expect(read("CommunityPage.tsx")).toMatch(/className="community-retry"[\s\S]*Try again/);
+    expect(read("PostPage.tsx")).toMatch(/className="community-retry"[\s\S]*Try again/);
+    expect(read("community/PostCard.tsx")).toMatch(/community-retry community-retry--card[\s\S]*Try again/);
+  });
+});
+
+describe("comments exit (Decision Log #721)", () => {
+  const css = read("community/CommunityPage.css");
+
+  it("fades to 0 and drops 4px over --social-fast, cannot be clicked while it leaves, and is off under reduced motion", () => {
+    expect(css).toMatch(/\.comments--exit \{[^}]*animation: community-exit var\(--social-fast\)/);
+    expect(css).toMatch(/\.comments--exit \{[^}]*pointer-events: none/);
+    const frames = /@keyframes community-exit \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
+    expect(frames).toMatch(/to \{[^}]*opacity: 0;[^}]*transform: translateY\(4px\)/);
+    const reduced = /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*$/.exec(css)?.[0] ?? "";
+    expect(reduced).toContain(".comments--exit,");
+  });
+
+  it("PostCard keeps the section mounted for the same 150ms and clears its timer before every change", () => {
+    const source = read("community/PostCard.tsx");
+    expect(source).toContain("const COMMENTS_EXIT_MS = 150;");
+    expect(source).toContain("clearExitTimer();");
+    expect(source).toContain("prefersReducedMotion()");
+  });
+});
+
+describe("own-post and Report popover placement (Decision Log #721)", () => {
+  const css = read("community/CommunityPage.css");
+  const body = (selector: string) => {
+    let text = "";
+    postcss.parse(css).walkRules((rule: Rule) => {
+      if (rule.selectors.includes(selector) && rule.parent?.type === "root") text += rule.toString();
+    });
+    return text;
+  };
+
+  it("hangs from the header's bottom edge, right-aligned, and never wider than the header", () => {
+    expect(body(".post__head")).toContain("position: relative");
+    expect(body(".post__report")).not.toContain("position: relative");
+    const popover = body(".post__report .report-action");
+    expect(popover).toContain("right: 0");
+    expect(popover).toContain("top: calc(100% + 4px)");
+    expect(popover).toContain("max-width: 100%");
+  });
+
+  it("flips upward from the header's top edge only through the .post__report--flip class", () => {
+    const flip = body(".post__report--flip .report-action");
+    expect(flip).toContain("top: auto");
+    expect(flip).toContain("bottom: calc(100% + 4px)");
+    expect(read("community/PostCard.tsx")).toContain("post__report post__report--flip");
+    expect(read("community/usePopoverFlip.ts")).toContain("window.innerHeight");
+  });
+});
+
+describe("forced colours (Decision Log #721)", () => {
+  const css = read("community/CommunityPage.css");
+  const block = /@media \(forced-colors: active\) \{([\s\S]*?)\n\}\n/.exec(css)?.[1] ?? "";
+
+  it("draws the sliding tab bar, the liked and unliked heart and the filled buttons with system colours", () => {
+    expect(block).toMatch(/\.composer__tabs::after \{[^}]*forced-color-adjust: none;[^}]*background: Highlight;/);
+    expect(block).toMatch(/aria-pressed="false"\] \.post__action-icon--like \{[^}]*-webkit-text-fill-color: transparent;/);
+    expect(block).toMatch(/aria-pressed="true"\] \.post__action-icon--like \{[^}]*-webkit-text-fill-color: Highlight;/);
+    expect(block).toMatch(/\.composer__submit,\s*\.comment-form__submit \{[^}]*border: 1px solid ButtonText;/);
+  });
+
+  it("uses only system colour keywords inside the block (no hex, no token)", () => {
+    expect(block).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    expect(block).not.toContain("var(--sn-brand");
+  });
+
+  it("gives a progress fill a system colour too", () => {
+    expect(read("community/MediaUpload.css")).toMatch(
+      /@media \(forced-colors: active\) \{[^}]*\.media-item__bar > span,\s*\.quiet-progress__fill \{[^}]*background: Highlight;/,
+    );
   });
 });

@@ -72,7 +72,9 @@ export default function NewConversationPage() {
   const [startError, setStartError] = useState<string | null>(null);
   const [startRefusal, setStartRefusal] = useState<WriteRefusal | null>(null);
 
-  const runSearch = useCallback(async (raw: string) => {
+  // `retry` is a "Try again" press on the search error: the same request, with no loading state, so the error
+  // text stays until it succeeds.
+  const runSearch = useCallback(async (raw: string, retry = false) => {
     const trimmed = raw.trim();
     setActiveQuery(trimmed);
     // Mirrors the server's own minimum (SearchQueryDto / normalizeQuery,
@@ -85,12 +87,15 @@ export default function NewConversationPage() {
       setSearchError(null);
       return;
     }
-    setSearchState("loading");
-    setSearchError(null);
+    if (!retry) {
+      setSearchState("loading");
+      setSearchError(null);
+    }
     try {
       const page = await searchUsers(trimmed);
       setPeople(page.items);
       setCursor(page.nextCursor);
+      setSearchError(null);
       setSearchState("loaded");
     } catch (err) {
       setSearchError(err instanceof SearchApiError ? err.message : "Couldn't search right now.");
@@ -110,6 +115,17 @@ export default function NewConversationPage() {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, [queryInput, activeQuery, runSearch]);
+
+  const [retrying, setRetrying] = useState(false);
+  async function retrySearch() {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      await runSearch(activeQuery, true);
+    } finally {
+      setRetrying(false);
+    }
+  }
 
   async function loadMore() {
     if (!cursor || loadingMore) return;
@@ -186,6 +202,9 @@ export default function NewConversationPage() {
       {searchState === "error" && (
         <p className="messages-status messages-status--error" role="alert">
           {searchError}
+          <button type="button" className="messages-retry" onClick={retrySearch} disabled={retrying}>
+            Try again
+          </button>
         </p>
       )}
 
