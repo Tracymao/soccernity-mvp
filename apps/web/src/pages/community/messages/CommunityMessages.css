@@ -874,4 +874,11 @@
   .chat-message__bubble {
     border: 1px solid CanvasText;
   }
+
+  /* The window and its minimised bar float over the feed and are told from it by a shadow, which forced
+   * colours remove: without an edge the page's own outlines run through them. */
+  .chat-window {
+    box-sizing: border-box;
+    border: 1px solid CanvasText;
+  }
 }

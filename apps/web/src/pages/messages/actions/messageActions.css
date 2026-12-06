@@ -590,3 +590,12 @@
     animation: none;
   }
 }
+
+/* Forced colours: the menu and the dialogs float over the thread and are told from it by a shadow, which
+ * forced colours remove. Without an edge the bubbles' outlines run through them. */
+@media (forced-colors: active) {
+  .msg-menu,
+  .msg-modal {
+    border: 1px solid CanvasText;
+  }
+}
