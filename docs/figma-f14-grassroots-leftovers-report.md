@@ -1,6 +1,6 @@
 # CH-F14: Figma leftovers from CH-F9 and CH-F10 (2026-12-06)
 
-Branch `figma-f14-grassroots-leftovers` from `ed7477ae` (CH-H48 merged; the brief expected `f6b280dd` or later). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, Light mode. Decision Log #773, register B-405, Section 321. Figma and docs only, no application code.
+Branch `figma-f14-grassroots-leftovers` from `ed7477ae` (CH-H48 merged; the brief expected `f6b280dd` or later). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, Light mode. Decision Log #774, register B-406, Section 322. Figma and docs only, no application code.
 
 Source: the merged code (`TeamRoster.tsx`, `Roster.test.tsx`, `GrassrootsPage.css` `@media (max-width: 560px)`, `consentStatusLink.css`, the five Grassroots page components), the CH-F10 report and the CH-H48 section of the register. No browser was used.
 
@@ -73,4 +73,4 @@ Screenshots checked inline: `7835:176419`, `7835:176646`, `6375:17591`, `7607:14
 
 ## Records
 
-Decision Log #773 (register Section 7 only, the Build Plan docx was not edited), B-405 (W0), Section 321. Register size 380 to 381, W0 77 to 78, Waves total 376 to 377. B-379 and the CH-F10 open items (Section 267, `docs/figma-f9-followups-report.md`) got dated pointers for what is done: the "Invitation cancelled." frames, the "Log in" width and the Register Team, Log Result, Fixture Manage and Public Team Page links. Still open on them: the consent link's second line (37px), the missing signed-out Browse, Team, Register and Fixture frames, and the full redraw of the older frames.
+Decision Log #774 (register Section 7 only, the Build Plan docx was not edited), B-406 (W0), Section 322. Register size 381 to 382, W0 77 to 78, Waves total 377 to 378 (numbered #773, B-405 and Section 321 first; PR #1135 took them, so this was renumbered). B-379 and the CH-F10 open items (Section 267, `docs/figma-f9-followups-report.md`) got dated pointers for what is done: the "Invitation cancelled." frames, the "Log in" width and the Register Team, Log Result, Fixture Manage and Public Team Page links. Still open on them: the consent link's second line (37px), the missing signed-out Browse, Team, Register and Fixture frames, and the full redraw of the older frames.

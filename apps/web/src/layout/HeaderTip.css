@@ -6,9 +6,9 @@
   z-index: 1000;
   margin-top: 6px;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-sm);
   background-color: var(--sn-brand-navy);
-  color: #fff;
+  color: var(--sn-text-on-navy);
   font-family: "Inter", sans-serif;
   font-weight: 500;
   font-size: 12px;
