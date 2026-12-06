@@ -141,7 +141,8 @@ describe.each(SHEETS)("%s", (file) => {
       if (decl.prop !== "transition") continue;
       for (const part of decl.value.split(",")) {
         const property = part.trim().split(/\s+/)[0];
-        expect(["transform", "opacity", "color", "background-color", "border-color", "none"], `${property} in ${file}`).toContain(property);
+        // box-shadow: only the composer Post button's lift, which is the Community composer's own transition.
+        expect(["transform", "opacity", "color", "background-color", "border-color", "box-shadow", "none"], `${property} in ${file}`).toContain(property);
       }
     }
   });
@@ -316,5 +317,246 @@ describe("contrast (computed from the light tokens)", () => {
     ["on-navy ring on navy", parse(light.textOnNavy), navy],
   ] as [string, Rgba, Rgba][])("non-text: %s is at least 3:1", (_name, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+
+// ---------------------------------------------------------------------------------------------------------------
+// Fix round (Decision Log #722): green and red are never text, disabled text is navy on grey, :hover only on hover
+// devices, one sliding tab bar, the phone reading order, a Post button that matches the Community composer's, the
+// Report hit area, "Try again" buttons, and forced-colours rules. Same method: read the sheets.
+// ---------------------------------------------------------------------------------------------------------------
+const COMMUNITY_SHEET = "pages/community/CommunityPage.css";
+
+function ancestorMedia(node: { parent?: unknown }): string[] {
+  const found: string[] = [];
+  let parent = (node as { parent?: { type: string; name?: string; params?: string; parent?: unknown } }).parent;
+  while (parent && parent.type !== "root") {
+    if (parent.type === "atrule" && parent.name === "media") found.push(parent.params ?? "");
+    parent = parent.parent as typeof parent;
+  }
+  return found;
+}
+
+function rulesOf(file: string): Rule[] {
+  const found: Rule[] = [];
+  postcss.parse(read(file)).walkRules((rule) => {
+    if (rule.parent?.type === "atrule" && (rule.parent as AtRule).name === "keyframes") return;
+    found.push(rule);
+  });
+  return found;
+}
+
+const declOf = (rule: Rule | undefined, prop: string): string | undefined => {
+  let value: string | undefined;
+  rule?.walkDecls(prop, (d) => {
+    value = d.value.replace(/\s+/g, " ");
+  });
+  return value;
+};
+
+const findRule = (file: string, selector: string, media?: RegExp): Rule | undefined =>
+  rulesOf(file).find(
+    (r) =>
+      r.selectors.map((x) => x.replace(/\s+/g, " ").trim()).includes(selector) &&
+      (media ? ancestorMedia(r).some((m) => media.test(m)) : ancestorMedia(r).length === 0),
+  );
+
+describe.each(SHEETS)("%s (fix round #722)", (file) => {
+  it("never sets a text colour to the brand green, the green tint or the alert red", () => {
+    // Allowed uses of those tokens: background, border-color, text-decoration-color, fill, stroke, outline-color,
+    // accent-color. A text colour is `color` (and the webkit fill).
+    for (const { decl } of declarations(file)) {
+      if (decl.prop !== "color" && decl.prop !== "-webkit-text-fill-color") continue;
+      expect(decl.value, `${decl.prop} in ${file} (${(decl.parent as Rule).selector})`).not.toMatch(
+        /--sn-(brand-green|green-tint|semantic-alert)|#fa0606/i,
+      );
+    }
+  });
+
+  it("puts every :hover rule inside @media (hover: hover)", () => {
+    for (const rule of rulesOf(file)) {
+      if (!rule.selectors.some((s) => s.includes(":hover"))) continue;
+      expect(
+        ancestorMedia(rule).some((m) => /\(hover:\s*hover\)/.test(m)),
+        `${rule.selector} in ${file} is a :hover rule outside @media (hover: hover)`,
+      ).toBe(true);
+    }
+  });
+
+  it("keeps :focus-visible and :active outside the hover block", () => {
+    for (const rule of rulesOf(file)) {
+      if (!rule.selectors.some((s) => /:(focus-visible|active)\b/.test(s) && !s.includes(":hover"))) continue;
+      expect(ancestorMedia(rule).some((m) => /\(hover:\s*hover\)/.test(m)), `${rule.selector} in ${file}`).toBe(false);
+    }
+  });
+
+  it("draws a disabled control as grey fill with navy text: no opacity, never secondary text", () => {
+    for (const rule of rulesOf(file)) {
+      const selectors = rule.selectors.map((s) => s.replace(/:not\(:disabled\)/g, ""));
+      if (!selectors.some((s) => /:disabled|\[aria-disabled/.test(s))) continue;
+      expect(declOf(rule, "opacity"), `${rule.selector} in ${file} dims with opacity`).toBeUndefined();
+      const background = declOf(rule, "background");
+      if (background === "var(--sn-icon-inactive)") {
+        expect(declOf(rule, "color"), `${rule.selector} in ${file}`).toMatch(/^var\(--sn-text-primary\)$/);
+      }
+      expect(declOf(rule, "color") ?? "", `${rule.selector} in ${file}`).not.toMatch(/text-secondary/);
+    }
+  });
+
+  it("has a (forced-colors: active) block, so no control or mark is background-only", () => {
+    expect(read(file)).toMatch(/@media \(forced-colors: active\)/);
+  });
+});
+
+describe("Bants tab bar slides (one ::after, transform only)", () => {
+  const PAGE = "pages/banter/BanterPage.css";
+
+  it("is one bar on the strip, placed by two variables, with no per-tab underline left", () => {
+    const strip = findRule(PAGE, ".banter-categories");
+    expect(declOf(strip, "position")).toBe("relative");
+    const bar = findRule(PAGE, ".banter-categories::after");
+    expect(bar, ".banter-categories::after").toBeDefined();
+    expect(declOf(bar, "transform")).toBe("translateX(var(--tab-x, 0px)) scaleX(var(--tab-w, 0))");
+    expect(declOf(bar, "height")).toBe("2px");
+    expect(declOf(bar, "background")).toBe("var(--sn-brand-green)");
+    expect(rulesOf(PAGE).some((r) => r.selectors.some((x) => /\.banter-category(--active)?::before/.test(x)))).toBe(false);
+  });
+
+  it("slides over 150ms only after the first placement (data-ready), and jumps under reduced motion", () => {
+    const moving = findRule(PAGE, '.banter-categories[data-ready="true"]::after');
+    expect(declOf(moving, "transition")).toBe("transform var(--social-fast) var(--sn-ease-standard)");
+    expect(declOf(findRule(PAGE, ".banter-categories::after"), "transition")).toBeUndefined();
+    const reduced = selectorsOf(PAGE, true);
+    expect(reduced).toContain(".banter-categories::after");
+    expect(reduced).toContain('.banter-categories[data-ready="true"]::after');
+  });
+
+  it("is drawn in Highlight in forced colours", () => {
+    const forced = findRule(PAGE, ".banter-categories::after", /forced-colors/);
+    expect(declOf(forced, "background")).toBe("Highlight");
+  });
+
+  it("is placed by the page: measured on layout, re-placed on resize and font load, switched on a frame later", () => {
+    const tsx = read("pages/BanterPage.tsx");
+    expect(tsx).toContain("useLayoutEffect");
+    expect(tsx).toContain('querySelector<HTMLElement>(\'[role="tab"][aria-selected="true"]\')');
+    expect(tsx).toContain('style.setProperty("--tab-x"');
+    expect(tsx).toContain('style.setProperty("--tab-w"');
+    expect(tsx).toContain('addEventListener("resize"');
+    expect(tsx).toContain("document.fonts?.ready");
+    expect(tsx).toContain('setAttribute("data-ready", "true")');
+    expect(tsx).toContain("ref={tabsRef}");
+  });
+});
+
+describe("Bants page order on phones", () => {
+  const PAGE = "pages/banter/BanterPage.css";
+
+  it("the DOM order is centre, then the left column, then the right, so the tab order matches the phone order", () => {
+    const tsx = read("pages/BanterPage.tsx");
+    const centre = tsx.indexOf('className="banter__center"');
+    const left = tsx.indexOf('className="banter__left"');
+    const right = tsx.indexOf('className="banter__right"');
+    expect(centre).toBeGreaterThan(-1);
+    expect(centre).toBeLessThan(left);
+    expect(left).toBeLessThan(right);
+  });
+
+  it("a wide screen keeps profile | rooms | right by grid areas; 900px and under stacks rooms, profile, right", () => {
+    expect(declOf(findRule(PAGE, ".banter"), "grid-template-areas")).toBe('"left center right"');
+    const area = (selector: string) =>
+      rulesOf(PAGE)
+        .filter((r) => ancestorMedia(r).length === 0 && r.selectors.includes(selector))
+        .map((r) => declOf(r, "grid-area"))
+        .find(Boolean);
+    expect(area(".banter__left")).toBe("left");
+    expect(area(".banter__center")).toBe("center");
+    expect(area(".banter__right")).toBe("right");
+    const phone = findRule(PAGE, ".banter", /max-width:\s*900px/);
+    expect(declOf(phone, "grid-template-columns")).toBe("1fr");
+    expect(declOf(phone, "grid-template-areas")?.replace(/"\s+"/g, '" "')).toBe('"center" "left" "right"');
+  });
+
+  it("uses grid areas and not the order property", () => {
+    expect(read(PAGE)).not.toMatch(/^\s*order:/m);
+  });
+
+  it("up to 1100px the room row stacks (name above, button full width) and the side columns shrink, so a name does not wrap in a 390px column", () => {
+    const tablet = findRule(PAGE, ".banter", /max-width:\s*1100px/);
+    expect(declOf(tablet, "grid-template-columns")).toBe("232px 1fr 232px");
+    const row = findRule(PAGE, ".banter-room", /max-width:\s*1100px/);
+    expect(declOf(row, "flex-direction")).toBe("column");
+    expect(declOf(findRule(PAGE, ".banter-room .banter-join__button", /max-width:\s*1100px/), "width")).toBe("100%");
+  });
+});
+
+describe("room composer Post button matches the Community composer's submit", () => {
+  const BANTS = "pages/banter/BanterRoomPage.css";
+  const same = ["background", "color", "border", "border-radius", "box-sizing", "min-height", "padding", "font", "cursor", "transition"];
+
+  it.each(same)("enabled: %s", (prop) => {
+    const community = declOf(findRule(COMMUNITY_SHEET, ".composer__submit"), prop);
+    expect(community, `${prop} on .composer__submit`).toBeDefined();
+    expect(declOf(findRule(BANTS, ".banter-room-composer__submit"), prop)).toBe(community);
+  });
+
+  it.each(["transform", "box-shadow"])("hover and press: %s", (prop) => {
+    const hov = /hover: hover/;
+    expect(declOf(findRule(BANTS, ".banter-room-composer__submit:hover:not(:disabled)", hov), prop)).toBe(
+      declOf(findRule(COMMUNITY_SHEET, ".composer__submit:hover:not(:disabled)", hov) ?? findRule(COMMUNITY_SHEET, ".composer__submit:hover:not(:disabled)"), prop),
+    );
+    expect(declOf(findRule(BANTS, ".banter-room-composer__submit:active:not(:disabled)"), prop)).toBe(
+      declOf(findRule(COMMUNITY_SHEET, ".composer__submit:active:not(:disabled)"), prop),
+    );
+  });
+
+  it("disabled and sending: the same grey fill, navy text", () => {
+    const disabled = findRule(BANTS, ".banter-room-composer__submit:disabled");
+    expect(declOf(disabled, "background")).toBe("var(--sn-icon-inactive)");
+    expect(declOf(disabled, "color")).toBe("var(--sn-text-primary)");
+    expect(declOf(disabled, "cursor")).toBe("not-allowed");
+    expect(declOf(disabled, "opacity")).toBeUndefined();
+    expect(read("pages/BanterRoomPage.tsx")).toContain('disabled={posting || !draft.trim() || !uploads.canPublish}');
+  });
+
+  it("has the 44px hit area (a 40px button, 2px each side) and does not import the Community sheet", () => {
+    expect(declOf(findRule(BANTS, ".banter-room-composer__submit::before"), "inset")).toBe("-2px 0");
+    expect(read(BANTS)).not.toMatch(/@import/);
+  });
+});
+
+describe("Report trigger on a room row has a 44px hit area", () => {
+  it("32px box plus 6px above and below", () => {
+    const hit = findRule("pages/banter/BanterPage.css", ".banter-room .report-action__trigger::before");
+    expect(declOf(hit, "inset")).toBe("-6px 0");
+    expect(declOf(findRule("pages/banter/BanterPage.css", ".banter-room .report-action__trigger"), "position")).toBe("relative");
+  });
+});
+
+describe("Try again", () => {
+  const PAGE = "pages/banter/BanterPage.css";
+
+  it("is an outline button: radius 8, navy-60% border, navy 600 text, 48 on a page and 40 in a panel with a 44px hit area", () => {
+    const base = findRule(PAGE, ".banter-retry");
+    expect(declOf(base, "border")).toBe("1px solid var(--social-border)");
+    expect(declOf(base, "border-radius")).toBe("var(--sn-radius-md)");
+    expect(declOf(base, "color")).toBe("var(--sn-text-primary)");
+    expect(declOf(base, "font")).toMatch(/^600 /);
+    expect(declOf(findRule(PAGE, ".banter-retry--page"), "height")).toBe("var(--social-control-height)");
+    expect(declOf(findRule(PAGE, ".banter-retry--panel"), "height")).toBe("var(--social-control-compact)");
+    expect(declOf(findRule(PAGE, ".banter-retry--panel::after"), "inset")).toBe("-3px");
+    const disabled = findRule(PAGE, ".banter-retry:disabled");
+    expect(declOf(disabled, "background")).toBe("var(--sn-icon-inactive)");
+    expect(declOf(disabled, "color")).toBe("var(--sn-text-primary)");
+  });
+
+  it("is on the rooms list, the room page and the room's posts, with the existing wording", () => {
+    const list = read("pages/BanterPage.tsx");
+    const room = read("pages/BanterRoomPage.tsx");
+    expect(list).toMatch(/banter-retry banter-retry--panel[^>]*onClick=\{retryLoad\}[^>]*disabled=\{retrying\}/);
+    expect(room).toMatch(/banter-retry banter-retry--page[^>]*onClick=\{retryRoom\}[^>]*disabled=\{retryingRoom\}/);
+    expect(room).toMatch(/banter-retry banter-retry--panel[^>]*onClick=\{retryFeed\}[^>]*disabled=\{retryingFeed\}/);
+    expect(list + room).not.toMatch(/Try again please|Retry\b(?!ing)/);
   });
 });

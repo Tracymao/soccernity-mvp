@@ -65,8 +65,10 @@
   inset: calc((var(--social-control-compact) - var(--social-hit)) / 2 - 1px);
 }
 
-.msg-more:hover {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .msg-more:hover {
+    border-color: var(--social-border-hover);
+  }
 }
 
 .msg-host--mine > .msg-more {
@@ -79,18 +81,25 @@
   margin-left: 6px;
 }
 
-.msg-host:hover > .msg-more,
 .msg-host:focus-within > .msg-more,
 .msg-host--open > .msg-more,
 .msg-more:focus-visible {
   opacity: 1;
 }
 
+@media (hover: hover) {
+  .msg-host:hover > .msg-more {
+    opacity: 1;
+  }
+}
+
 /* Touch screens open the menu with a long-press; the button stays in the
  * page for assistive technology and keyboards but is not tappable by accident. */
 @media (hover: none) {
-  .msg-host:hover > .msg-more {
-    opacity: 0;
+  @media (hover: hover) {
+    .msg-host:hover > .msg-more {
+      opacity: 0;
+    }
   }
   .msg-more {
     pointer-events: none;
@@ -163,24 +172,31 @@
   transition: background-color var(--social-fast) ease;
 }
 
-.msg-menu__item:hover:not(:disabled),
 .msg-menu__item:focus-visible {
   background: var(--sn-green-tint-12);
 }
 
-.msg-menu__item:disabled {
-  cursor: not-allowed;
-  opacity: 0.75;
+@media (hover: hover) {
+  .msg-menu__item:hover:not(:disabled) {
+    background: var(--sn-green-tint-12);
+  }
 }
 
-/* Block User: text and icon in semantic/alert, as frames BL1 and BL3 draw it (Figma pass W8-3). #FA0606 on white
- * is 4.12:1 (computed), a little under AA for small text; that is the frame's own colour, kept as drawn. */
-.msg-menu__item--alert {
+.msg-menu__item:disabled {
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
+  cursor: not-allowed;
+}
+
+/* Block User (Decision Log #721): red is never text (--sn-semantic-alert is an accent for a bar, a border or an
+ * icon; #FA0606 on white is 4.12:1). The label is navy 600 like every other row and the red stays as the row's
+ * own icon, which only needs 3:1 (4.12:1 on white). */
+.msg-menu__item--alert .msg-icon {
   color: var(--sn-semantic-alert);
 }
 
 .msg-menu__item--alert .msg-menu__label {
-  color: inherit;
+  color: var(--sn-text-primary);
 }
 
 .msg-menu__text {
@@ -277,14 +293,21 @@
     background-color var(--social-fast) ease;
 }
 
-.msg-choice:hover,
 .msg-choice:focus-visible {
   background: var(--sn-green-tint-12);
 }
 
-.msg-choice:hover {
-  border-color: var(--social-border-hover);
-  box-shadow: var(--sn-elevation-1);
+@media (hover: hover) {
+  .msg-choice:hover {
+    background: var(--sn-green-tint-12);
+  }
+}
+
+@media (hover: hover) {
+  .msg-choice:hover {
+    border-color: var(--social-border-hover);
+    box-shadow: var(--sn-elevation-1);
+  }
 }
 
 .msg-choice__label {
@@ -321,13 +344,17 @@
   color: var(--sn-brand-navy);
 }
 
-.msg-btn--secondary:hover:not(:disabled) {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .msg-btn--secondary:hover:not(:disabled) {
+    border-color: var(--social-border-hover);
+  }
 }
 
-.msg-btn--primary:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: var(--sn-elevation-1);
+@media (hover: hover) {
+  .msg-btn--primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--sn-elevation-1);
+  }
 }
 
 .msg-btn:active:not(:disabled) {
@@ -336,7 +363,9 @@
 }
 
 .msg-btn:disabled {
-  opacity: 0.75;
+  border-color: var(--sn-icon-inactive);
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -401,12 +430,16 @@
   inset: calc((var(--social-control-compact) - var(--social-hit)) / 2);
 }
 
-.msg-edit__cancel:hover:not(:disabled) {
-  background: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .msg-edit__cancel:hover:not(:disabled) {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .msg-edit__cancel:disabled {
-  opacity: 0.75;
+  border-color: var(--sn-icon-inactive);
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -430,12 +463,16 @@
   transition: border-color var(--social-fast) ease;
 }
 
-.msg-edit__input:hover:not(:disabled) {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .msg-edit__input:hover:not(:disabled) {
+    border-color: var(--social-border-hover);
+  }
 }
 
 .msg-edit__input:disabled {
-  opacity: 0.75;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
+  cursor: not-allowed;
 }
 
 .msg-edit__save {
@@ -532,9 +569,14 @@
     transition: none;
   }
 
-  .msg-btn--primary:hover:not(:disabled),
   .msg-btn:active:not(:disabled) {
     transform: none;
+  }
+
+  @media (hover: hover) {
+    .msg-btn--primary:hover:not(:disabled) {
+      transform: none;
+    }
   }
 
   .msg-menu,

@@ -174,3 +174,38 @@ describe("ConversationPage", () => {
     expect(bubbles[1].textContent).toBe("Recent");
   });
 });
+
+describe("ConversationPage load error: Try again (Decision Log #721)", () => {
+  it("repeats GET /conversations/:id/messages, keeps the error while it runs, and shows the thread when it succeeds", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getMessages).mockRejectedValueOnce(new Error("boom"));
+    let release: (v: { items: Message[]; nextCursor: string | null }) => void = () => {};
+    vi.mocked(getMessages).mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+    renderPage({ otherParticipant: { id: "user-2", publicName: "Ada Obi" } });
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Couldn.t load this conversation/);
+    expect(getMessages).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(getMessages).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole("alert").textContent).toMatch(/Couldn.t load this conversation/);
+    expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(true);
+
+    release({ items: [message({ contentText: "Back again" })], nextCursor: null });
+    expect(await screen.findByText("Back again")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.queryByText(/Couldn.t load this conversation/)).toBeNull();
+  });
+
+  it("keeps the error and the button when the second try fails too", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getMessages).mockRejectedValue(new Error("boom"));
+    renderPage({ otherParticipant: { id: "user-2", publicName: "Ada Obi" } });
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(getMessages).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(false),
+    );
+    expect(screen.getByRole("alert").textContent).toMatch(/Couldn.t load this conversation/);
+  });
+});

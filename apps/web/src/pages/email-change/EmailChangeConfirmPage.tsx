@@ -28,6 +28,7 @@ import {
 import { clearStoredSession } from "../../lib/session";
 import checkIcon from "../../assets/icons/change-password-check.svg";
 import alertIcon from "../../assets/icons/email-change-alert.svg";
+import "../../styles/socialControls.css";
 import "../settings/EmailChange.css";
 
 type Outcome = "verified" | "expired" | "error";

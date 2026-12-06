@@ -394,3 +394,21 @@ describe("ReportAction — closing and keyboard", () => {
     expect(screen.queryByRole("button", { name: "Report" })).toBeNull();
   });
 });
+
+describe("ReportAction — the target menu with the keyboard (Decision Log #721)", () => {
+  const TARGETS = [POST, { label: "Report user", targetType: "user", targetId: "u1" } as const];
+
+  it("opening the menu moves focus to its first item, and Escape closes it and returns focus to the trigger", async () => {
+    render(<ReportAction accessToken="tok" targets={[...TARGETS]} />);
+    const trigger = screen.getByRole("button", { name: "Report" });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const menu = screen.getByRole("menu");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Report post" }));
+
+    fireEvent.keyDown(menu, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    // cancel() hands focus back on the next tick.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Report" })));
+  });
+});

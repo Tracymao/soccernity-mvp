@@ -108,6 +108,9 @@ export default function BanterRoomPage() {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [feedCursor, setFeedCursor] = useState<string | null>(null);
   const [feedLoadingMore, setFeedLoadingMore] = useState(false);
+  // "Try again" on the room error and on the posts error: true while the repeat request runs.
+  const [retryingRoom, setRetryingRoom] = useState(false);
+  const [retryingFeed, setRetryingFeed] = useState(false);
 
   const [draft, setDraft] = useState("");
   const [posting, setPosting] = useState(false);
@@ -116,42 +119,75 @@ export default function BanterRoomPage() {
   // Hooks run before the early returns below; with no session the hook is simply never used.
   const uploads = useMediaUploads({ accessToken: token ?? "" });
 
-  const load = useCallback(async () => {
-    if (!token) {
-      setLoadState("no-session");
-      return;
-    }
-    if (!roomId) {
-      setLoadState("not-found");
-      return;
-    }
-    setLoadState("loading");
+  // The room's posts. Kept apart from the room read so "Try again" under a posts error repeats only this request.
+  // keepError: leave the error on screen while the repeat request runs (the retry button is disabled meanwhile).
+  const loadFeed = useCallback(
+    async (keepError = false) => {
+      if (!token || !roomId) return;
+      if (!keepError) setFeedState("loading");
+      try {
+        const page = await getRoomFeed(token, roomId);
+        setPosts(page.items);
+        setFeedCursor(page.nextCursor);
+        setFeedState("loaded");
+      } catch {
+        setFeedState("error");
+      }
+    },
+    [token, roomId],
+  );
 
-    let roomResult: BanterRoom;
-    try {
-      roomResult = await getRoomById(token, roomId);
-    } catch (err) {
-      setRestricted(isUnder16Restricted(err));
-      setLoadState(err instanceof BanterApiError && err.status === 404 ? "not-found" : "error");
-      return;
-    }
-    setRoom(roomResult);
-    setLoadState("loaded");
+  const load = useCallback(
+    async (keepError = false) => {
+      if (!token) {
+        setLoadState("no-session");
+        return;
+      }
+      if (!roomId) {
+        setLoadState("not-found");
+        return;
+      }
+      if (!keepError) setLoadState("loading");
 
-    setFeedState("loading");
-    try {
-      const page = await getRoomFeed(token, roomId);
-      setPosts(page.items);
-      setFeedCursor(page.nextCursor);
-      setFeedState("loaded");
-    } catch {
-      setFeedState("error");
-    }
-  }, [token, roomId]);
+      let roomResult: BanterRoom;
+      try {
+        roomResult = await getRoomById(token, roomId);
+      } catch (err) {
+        setRestricted(isUnder16Restricted(err));
+        setLoadState(err instanceof BanterApiError && err.status === 404 ? "not-found" : "error");
+        return;
+      }
+      setRoom(roomResult);
+      setLoadState("loaded");
+
+      await loadFeed();
+    },
+    [token, roomId, loadFeed],
+  );
 
   useEffect(() => {
     load();
   }, [load]);
+
+  async function retryRoom() {
+    if (retryingRoom) return;
+    setRetryingRoom(true);
+    try {
+      await load(true);
+    } finally {
+      setRetryingRoom(false);
+    }
+  }
+
+  async function retryFeed() {
+    if (retryingFeed) return;
+    setRetryingFeed(true);
+    try {
+      await loadFeed(true);
+    } finally {
+      setRetryingFeed(false);
+    }
+  }
 
   async function loadMorePosts() {
     if (!token || !roomId || !feedCursor || feedLoadingMore) return;
@@ -233,9 +269,17 @@ export default function BanterRoomPage() {
         <Link to="/banter" className="banter-room-page__back">
           ← Bants
         </Link>
-        <p className="banter-status" role="alert">
-          {restricted ? UNDER_16_MESSAGE : "Couldn’t load this room. Please try again shortly."}
-        </p>
+        <div className="banter-status banter-status--error">
+          <p className="banter-status__text" role="alert">
+            {restricted ? UNDER_16_MESSAGE : "Couldn’t load this room. Please try again shortly."}
+          </p>
+          {/* The under-16 restriction is a rule, not a failed load: a second request would only be refused again. */}
+          {!restricted && (
+            <button type="button" className="banter-retry banter-retry--page" onClick={retryRoom} disabled={retryingRoom}>
+              Try again
+            </button>
+          )}
+        </div>
       </div>
     );
   }
@@ -352,9 +396,14 @@ export default function BanterRoomPage() {
           <LoadingState variant="section" className="banter-status" label="Loading posts…" />
         )}
         {feedState === "error" && (
-          <p className="banter-status" role="alert">
-            Couldn&rsquo;t load this room&rsquo;s posts.
-          </p>
+          <div className="banter-status banter-status--error">
+            <p className="banter-status__text" role="alert">
+              Couldn&rsquo;t load this room&rsquo;s posts.
+            </p>
+            <button type="button" className="banter-retry banter-retry--panel" onClick={retryFeed} disabled={retryingFeed}>
+              Try again
+            </button>
+          </div>
         )}
         {feedState === "loaded" && posts.length === 0 && (
           <p className="banter-status" role="status">

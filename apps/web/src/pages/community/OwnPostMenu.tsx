@@ -10,7 +10,7 @@
 //
 // Delete is a real hard delete: it removes the post AND every comment, like
 // and save on it, other people's included -- the confirm copy says so.
-import { useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   deletePost,
   FeedApiError,
@@ -47,6 +47,31 @@ export default function OwnPostMenu({
 
   const commentsOn = commentPermission !== "off";
 
+  // Keyboard: opening the menu moves focus into it (the trigger it replaces had it), Escape closes any step, and
+  // closing puts focus back on the "Post options" trigger. The delete confirmation takes focus on the dialog
+  // itself, not on its destructive button.
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (stage === "closed") {
+      if (wasOpen.current) triggerRef.current?.focus();
+      wasOpen.current = false;
+      return;
+    }
+    wasOpen.current = true;
+    const root = popoverRef.current;
+    if (!root) return;
+    if (stage === "confirm-delete") root.focus();
+    else root.querySelector<HTMLElement>("button, input, select")?.focus();
+  }, [stage]);
+
+  function onPopoverKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== "Escape" || busy) return;
+    e.preventDefault();
+    setStage("closed");
+  }
+
   async function save(next: CommentPermission) {
     if (busy || next === commentPermission) return;
     setBusy(true);
@@ -76,7 +101,13 @@ export default function OwnPostMenu({
 
   if (stage === "closed") {
     return (
-      <button type="button" className="report-action__trigger" onClick={() => setStage("menu")} aria-haspopup="menu">
+      <button
+        type="button"
+        className="report-action__trigger"
+        onClick={() => setStage("menu")}
+        aria-haspopup="menu"
+        ref={triggerRef}
+      >
         Post options
       </button>
     );
@@ -84,7 +115,7 @@ export default function OwnPostMenu({
 
   if (stage === "menu") {
     return (
-      <div className="report-action report-action__menu" role="menu">
+      <div className="report-action report-action__menu" role="menu" ref={popoverRef} onKeyDown={onPopoverKeyDown}>
         <button type="button" role="menuitem" className="report-action__menu-item" onClick={() => setStage("settings")}>
           Manage comment settings
         </button>
@@ -110,7 +141,7 @@ export default function OwnPostMenu({
 
   if (stage === "feature") {
     return (
-      <div className="report-action">
+      <div className="report-action" ref={popoverRef} onKeyDown={onPopoverKeyDown}>
         <FeatureOnHomeSetting accessToken={accessToken} postId={postId} />
         <div className="report-action__buttons">
           <button type="button" className="report-action__cancel" onClick={() => setStage("closed")}>
@@ -123,7 +154,7 @@ export default function OwnPostMenu({
 
   if (stage === "settings") {
     return (
-      <div className="report-action">
+      <div className="report-action" ref={popoverRef} onKeyDown={onPopoverKeyDown}>
         <p className="report-action__target">Comment settings</p>
         <label>
           <input
@@ -164,7 +195,14 @@ export default function OwnPostMenu({
   }
 
   return (
-    <div className="report-action" role="alertdialog" aria-label="Confirm delete post">
+    <div
+      className="report-action"
+      role="alertdialog"
+      aria-label="Confirm delete post"
+      tabIndex={-1}
+      ref={popoverRef}
+      onKeyDown={onPopoverKeyDown}
+    >
       <p className="report-action__target">
         Delete this post? This permanently removes it and every comment, like and save on it, including other
         people&rsquo;s. This can&rsquo;t be undone.

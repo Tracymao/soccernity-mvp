@@ -64,7 +64,7 @@ export default function AccountOverviewPage() {
           <li key={r.label}>
             {r.to ? (
               <Link to={r.to} className="settings-link">
-                <span>
+                <span className="settings-link__text">
                   <span className="settings-link__label">{r.label}</span>
                   <span className="settings-link__desc">{r.desc}</span>
                 </span>
@@ -74,7 +74,7 @@ export default function AccountOverviewPage() {
               </Link>
             ) : (
               <div className="settings-link settings-link--disabled" aria-disabled="true">
-                <span>
+                <span className="settings-link__text">
                   <span className="settings-link__label">{r.label}</span>
                   <span className="settings-link__desc">{r.desc} Not built yet.</span>
                 </span>
