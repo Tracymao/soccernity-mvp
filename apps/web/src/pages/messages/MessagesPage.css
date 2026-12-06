@@ -49,6 +49,48 @@
   border-radius: var(--sn-radius-sm);
 }
 
+/* "Try again" under a load error (Decision Log #721; the app's existing wording): the inbox, the thread and the
+ * recipient search. A 48px outline button on a page, radius 8, the control border, navy 600 text, a 44px hit area
+ * (the box is 48), the navy focus ring. While the request runs it is disabled (the grey fill, navy text 9.54:1,
+ * not-allowed, no opacity) and the error text above it stays until the request succeeds or fails again. */
+.messages-retry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: var(--social-control-height);
+  margin: 16px auto 0;
+  padding: 0 24px;
+  background: none;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+  color: var(--sn-text-primary);
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  cursor: pointer;
+  transition:
+    background-color var(--social-fast) ease,
+    border-color var(--social-fast) ease,
+    transform var(--social-fast) ease;
+}
+
+@media (hover: hover) {
+  .messages-retry:hover:not(:disabled) {
+    background: var(--sn-green-tint-12);
+    border-color: var(--social-border-hover);
+  }
+}
+
+.messages-retry:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.messages-retry:disabled {
+  border-color: var(--sn-icon-inactive);
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
+  cursor: not-allowed;
+}
+
 /* --- inbox header ---------------------------------------------------- */
 
 .messages-page__header {
@@ -97,9 +139,11 @@
   inset: calc((var(--social-control-compact) - var(--social-hit)) / 2 - 1px);
 }
 
-.messages-page__new:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--sn-elevation-1);
+@media (hover: hover) {
+  .messages-page__new:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--sn-elevation-1);
+  }
 }
 
 .messages-page__new:active {
@@ -148,9 +192,11 @@
   transition: transform var(--social-fast) ease;
 }
 
-.messages-empty__cta:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--sn-elevation-1);
+@media (hover: hover) {
+  .messages-empty__cta:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--sn-elevation-1);
+  }
 }
 
 .messages-empty__cta:active {
@@ -208,9 +254,11 @@
   transition: border-color var(--social-fast) ease;
 }
 
-.messages-row:hover {
-  border-color: var(--social-border-hover);
-  box-shadow: var(--sn-elevation-1);
+@media (hover: hover) {
+  .messages-row:hover {
+    border-color: var(--social-border-hover);
+    box-shadow: var(--sn-elevation-1);
+  }
 }
 
 .messages-row--unread {
@@ -304,8 +352,10 @@
     transform var(--social-fast) ease;
 }
 
-.messages-load-more:hover:not(:disabled) {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .messages-load-more:hover:not(:disabled) {
+    border-color: var(--social-border-hover);
+  }
 }
 
 .messages-load-more:active:not(:disabled) {
@@ -313,7 +363,9 @@
 }
 
 .messages-load-more:disabled {
-  opacity: 0.75;
+  border-color: var(--sn-icon-inactive);
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -332,8 +384,10 @@
   transition: border-color var(--social-fast) ease;
 }
 
-.messages-search:hover {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .messages-search:hover {
+    border-color: var(--social-border-hover);
+  }
 }
 
 /* The input draws no outline of its own; the whole field takes the ring. */
@@ -381,9 +435,11 @@
   transition: border-color var(--social-fast) ease;
 }
 
-.messages-recipient:hover {
-  border-color: var(--social-border-hover);
-  box-shadow: var(--sn-elevation-1);
+@media (hover: hover) {
+  .messages-recipient:hover {
+    border-color: var(--social-border-hover);
+    box-shadow: var(--sn-elevation-1);
+  }
 }
 
 .messages-recipient__avatar {
@@ -422,8 +478,10 @@
     transform var(--social-fast) ease;
 }
 
-.messages-recipient__button:hover:not(:disabled) {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .messages-recipient__button:hover:not(:disabled) {
+    border-color: var(--social-border-hover);
+  }
 }
 
 .messages-recipient__button:active:not(:disabled) {
@@ -431,7 +489,9 @@
 }
 
 .messages-recipient__button:disabled {
-  opacity: 0.75;
+  border-color: var(--sn-icon-inactive);
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -490,9 +550,14 @@
   transition: background-color var(--social-fast) ease;
 }
 
-.conversation-page__more:hover,
 .conversation-page__more:focus-visible {
   background: var(--sn-green-tint-12);
+}
+
+@media (hover: hover) {
+  .conversation-page__more:hover {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .conversation-page__name {
@@ -527,8 +592,10 @@
     transform var(--social-fast) ease;
 }
 
-.conversation-page__older:hover:not(:disabled) {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .conversation-page__older:hover:not(:disabled) {
+    border-color: var(--social-border-hover);
+  }
 }
 
 .conversation-page__older:active:not(:disabled) {
@@ -536,7 +603,9 @@
 }
 
 .conversation-page__older:disabled {
-  opacity: 0.75;
+  border-color: var(--sn-icon-inactive);
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -637,8 +706,10 @@
   color: var(--sn-text-secondary);
 }
 
-.conversation-composer__input:hover {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .conversation-composer__input:hover {
+    border-color: var(--social-border-hover);
+  }
 }
 
 .conversation-composer__submit {
@@ -654,9 +725,11 @@
   transition: transform var(--social-fast) ease;
 }
 
-.conversation-composer__submit:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: var(--sn-elevation-1);
+@media (hover: hover) {
+  .conversation-composer__submit:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--sn-elevation-1);
+  }
 }
 
 .conversation-composer__submit:active:not(:disabled) {
@@ -664,11 +737,12 @@
   box-shadow: none;
 }
 
-/* Disabled stays readable: the green-tint fill with secondary text is 4.5:1 or better,
- * where the old faded green button was not. */
+/* Disabled stays readable and is told by the grey fill and the cursor, not by faint text: navy on the
+ * --sn-icon-inactive fill is 9.54:1 (computed; secondary text on it was 4.35:1), where the old faded green
+ * button was not readable. */
 .conversation-composer__submit:disabled {
-  background: var(--sn-green-tint-12);
-  color: var(--sn-text-secondary);
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -680,6 +754,7 @@
 .messages-load-more:focus-visible,
 .messages-recipient__button:focus-visible,
 .messages-status a:focus-visible,
+.messages-retry:focus-visible,
 .conversation-page__back:focus-visible,
 .conversation-page__more:focus-visible,
 .conversation-page__older:focus-visible,
@@ -720,6 +795,7 @@
   .messages-empty__cta,
   .messages-row,
   .messages-load-more,
+  .messages-retry,
   .messages-recipient,
   .messages-recipient__button,
   .messages-search,
@@ -730,16 +806,22 @@
     transition: none;
   }
 
-  .messages-page__new:hover,
   .messages-page__new:active,
-  .messages-empty__cta:hover,
   .messages-empty__cta:active,
   .messages-load-more:active:not(:disabled),
+  .messages-retry:active:not(:disabled),
   .messages-recipient__button:active:not(:disabled),
   .conversation-page__older:active:not(:disabled),
-  .conversation-composer__submit:hover:not(:disabled),
   .conversation-composer__submit:active:not(:disabled) {
     transform: none;
+  }
+
+  @media (hover: hover) {
+    .messages-page__new:hover,
+    .messages-empty__cta:hover,
+    .conversation-composer__submit:hover:not(:disabled) {
+      transform: none;
+    }
   }
 
   .messages-list--enter > li:nth-child(-n + 8),
@@ -748,5 +830,15 @@
   .conversation-bubble--swap,
   .conversation-bubble__text--swap {
     animation: none;
+  }
+}
+
+/* Forced colours (Decision Log #721): the filled buttons keep a border once the system drops their background. */
+@media (forced-colors: active) {
+  .conversation-composer__submit,
+  .messages-page__new,
+  .messages-empty__cta,
+  .messages-row__badge {
+    border: 1px solid ButtonText;
   }
 }

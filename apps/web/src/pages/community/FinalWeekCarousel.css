@@ -59,8 +59,10 @@
   inset: -2px;
 }
 
-.fwc__arrow:hover:not(:disabled) {
-  box-shadow: inset 0 0 0 1px var(--social-border);
+@media (hover: hover) {
+  .fwc__arrow:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 1px var(--social-border);
+  }
 }
 
 .fwc__arrow:active:not(:disabled) {
@@ -68,7 +70,8 @@
 }
 
 .fwc__arrow:disabled {
-  opacity: 0.4;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -149,18 +152,25 @@
 /* Hover lifts the thumbnail border to the hover mix and adds the card shadow; keyboard focus is the
  * navy ring around the whole tile; press moves it down 1px. The underlined name stays as the
  * non-colour cue (frames 6836:29561 / 6838:29460). */
-.fwc__tile-link:hover .fwc__thumb {
-  border-color: var(--social-border-hover);
-  box-shadow: var(--sn-elevation-1);
+@media (hover: hover) {
+  .fwc__tile-link:hover .fwc__thumb {
+    border-color: var(--social-border-hover);
+    box-shadow: var(--sn-elevation-1);
+  }
 }
 
 .fwc__tile-link:active {
   transform: translateY(1px);
 }
 
-.fwc__tile-link:hover .fwc__name,
 .fwc__tile-link:focus-visible .fwc__name {
   text-decoration: underline;
+}
+
+@media (hover: hover) {
+  .fwc__tile-link:hover .fwc__name {
+    text-decoration: underline;
+  }
 }
 
 .fwc__name {
@@ -215,15 +225,23 @@
     border-color var(--social-fast) var(--sn-ease-standard);
 }
 
-.fwc__dot:hover::after {
-  border-color: var(--social-border-hover);
-  background: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .fwc__dot:hover::after {
+    border-color: var(--social-border-hover);
+    background: var(--sn-green-tint-12);
+  }
 }
 
-.fwc__dot--active::after,
-.fwc__dot--active:hover::after {
+.fwc__dot--active::after {
   border-color: var(--sn-brand-navy);
   background: var(--sn-brand-navy);
+}
+
+@media (hover: hover) {
+  .fwc__dot--active:hover::after {
+    border-color: var(--sn-brand-navy);
+    background: var(--sn-brand-navy);
+  }
 }
 
 .fwc__arrow:focus-visible,

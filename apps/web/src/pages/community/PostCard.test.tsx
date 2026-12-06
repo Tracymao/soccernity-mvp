@@ -6,7 +6,7 @@
 // "test the thing this PR actually built" discipline rather than
 // re-testing what's already covered elsewhere.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import PostCard from "./PostCard";
 import type { FeedComment, FeedPost } from "../../api/feed";
@@ -295,5 +295,182 @@ describe("PostCard — view heartbeats (B-093)", () => {
       </MemoryRouter>,
     );
     expect(FakeObserver.last).toBeNull();
+  });
+});
+
+describe("PostCard — comments load error: Try again (Decision Log #721)", () => {
+  it("repeats the same request, keeps the error while it runs, and shows the comments when it succeeds", async () => {
+    vi.mocked(getComments).mockRejectedValueOnce(new Error("boom"));
+    let release: (v: { items: FeedComment[]; nextCursor: string | null }) => void = () => {};
+    vi.mocked(getComments).mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+    renderPost(post());
+    fireEvent.click(screen.getByRole("button", { name: /comment/ }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Couldn't load comments.");
+    expect(getComments).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(getComments).toHaveBeenCalledTimes(2));
+    expect(getComments).toHaveBeenLastCalledWith("tok", "post-1");
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load comments.");
+    expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(true);
+
+    await act(async () => {
+      release({
+        items: [
+          {
+            id: "c1",
+            postId: "post-1",
+            authorId: "user-3",
+            author: { id: "user-3", publicName: "Ngozi", isFollowing: false },
+            contentText: "Great goal",
+            createdAt: new Date().toISOString(),
+          },
+        ],
+        nextCursor: null,
+      });
+    });
+    expect(await screen.findByText("Great goal")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.queryByText("Couldn't load comments.")).toBeNull();
+  });
+
+  it("keeps the error and the button when the second try fails too", async () => {
+    vi.mocked(getComments).mockRejectedValue(new Error("boom"));
+    renderPost(post());
+    fireEvent.click(screen.getByRole("button", { name: /comment/ }));
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(getComments).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(false),
+    );
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't load comments.");
+  });
+});
+
+describe("PostCard — comments section exit (Decision Log #721)", () => {
+  function stubReducedMotion(reduce: boolean) {
+    vi.stubGlobal(
+      "matchMedia",
+      (query: string) =>
+        ({
+          matches: reduce && query.includes("prefers-reduced-motion"),
+          media: query,
+          addEventListener() {},
+          removeEventListener() {},
+          addListener() {},
+          removeListener() {},
+        }) as unknown as MediaQueryList,
+    );
+  }
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.mocked(getComments).mockResolvedValue({ items: [], nextCursor: null });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  async function openThenGetButton() {
+    renderPost(post());
+    const button = screen.getByRole("button", { name: /comment/ });
+    fireEvent.click(button);
+    await screen.findByLabelText("Write a comment");
+    return button;
+  }
+
+  it("stays mounted for 150ms with the exit class, then unmounts, and focus returns to the comments button", async () => {
+    stubReducedMotion(false);
+    const button = await openThenGetButton();
+    fireEvent.click(button);
+    const section = document.querySelector(".comments");
+    expect(section).not.toBeNull();
+    expect(section?.classList.contains("comments--exit")).toBe(true);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(button);
+    act(() => {
+      vi.advanceTimersByTime(149);
+    });
+    expect(document.querySelector(".comments")).not.toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(2);
+    });
+    expect(document.querySelector(".comments")).toBeNull();
+  });
+
+  it("closes at once with reduced motion", async () => {
+    stubReducedMotion(true);
+    const button = await openThenGetButton();
+    fireEvent.click(button);
+    expect(document.querySelector(".comments")).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("does not stack timers or stick when it is closed and reopened quickly", async () => {
+    stubReducedMotion(false);
+    const button = await openThenGetButton();
+    const clearSpy = vi.spyOn(window, "clearTimeout");
+    for (let i = 0; i < 3; i += 1) {
+      fireEvent.click(button); // close
+      fireEvent.click(button); // reopen inside the 150ms
+    }
+    // The section is open (not the exit state) and the earlier close timers were cleared, not left running.
+    expect(document.querySelector(".comments")?.classList.contains("comments--exit")).toBe(false);
+    expect(clearSpy).toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(document.querySelector(".comments")).not.toBeNull();
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    // One close after all that still unmounts after exactly one exit.
+    fireEvent.click(button);
+    act(() => {
+      vi.advanceTimersByTime(151);
+    });
+    expect(document.querySelector(".comments")).toBeNull();
+    clearSpy.mockRestore();
+  });
+});
+
+describe("PostCard — Report popover placement (Decision Log #721)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  function layout(headerTop: number, headerBottom: number, popoverHeight: number, viewport: number) {
+    vi.stubGlobal("innerHeight", viewport);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      () => ({ top: headerTop, bottom: headerBottom, left: 0, right: 0, width: 0, height: headerBottom - headerTop }) as DOMRect,
+    );
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(popoverHeight);
+  }
+
+  it("opens downward when it fits below the post header", async () => {
+    layout(100, 160, 120, 800);
+    renderPost(post());
+    fireEvent.click(screen.getByRole("button", { name: "Report" }));
+    await screen.findByRole("menu");
+    expect(document.querySelector(".post__report")?.classList.contains("post__report--flip")).toBe(false);
+  });
+
+  it("flips up when it would run past the bottom of the window and there is room above", async () => {
+    layout(700, 760, 120, 800);
+    renderPost(post());
+    fireEvent.click(screen.getByRole("button", { name: "Report" }));
+    await screen.findByRole("menu");
+    await waitFor(() =>
+      expect(document.querySelector(".post__report")?.classList.contains("post__report--flip")).toBe(true),
+    );
+  });
+
+  it("stays downward when it fits in neither direction (it never leaves the window at the top)", async () => {
+    layout(40, 100, 400, 300);
+    renderPost(post());
+    fireEvent.click(screen.getByRole("button", { name: "Report" }));
+    await screen.findByRole("menu");
+    expect(document.querySelector(".post__report")?.classList.contains("post__report--flip")).toBe(false);
   });
 });
