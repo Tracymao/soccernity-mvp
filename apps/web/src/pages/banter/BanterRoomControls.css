@@ -40,9 +40,14 @@
   inset: -2px;
 }
 
-.banter-room-menu__kebab[aria-expanded="true"],
-.banter-room-menu__kebab:hover {
+.banter-room-menu__kebab[aria-expanded="true"] {
   background: var(--sn-green-tint-12);
+}
+
+@media (hover: hover) {
+  .banter-room-menu__kebab:hover {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .banter-room-menu__list {
@@ -74,12 +79,17 @@
   transition: background-color var(--social-fast) ease-out;
 }
 
-.banter-room-menu__item:hover:not(:disabled) {
-  background: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .banter-room-menu__item:hover:not(:disabled) {
+    background: var(--sn-green-tint-12);
+  }
 }
 
+/* Disabled everywhere in this sheet: the grey fill, the cursor and the disabled attribute; the text stays navy on
+ * the grey (9.54:1) and nothing is dimmed with opacity. */
 .banter-room-menu__item:disabled {
-  opacity: 0.6;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -117,12 +127,18 @@
   inset: -11px -8px;
 }
 
-.banter-room-alert__retry:hover:not(:disabled) {
-  text-decoration-thickness: 3px;
+@media (hover: hover) {
+  .banter-room-alert__retry:hover:not(:disabled) {
+    text-decoration-thickness: 3px;
+  }
 }
 
+/* A link-style control has no box of its own, so the grey is a fill with a 3px halo (no layout change). */
 .banter-room-alert__retry:disabled {
-  opacity: 0.6;
+  border-radius: 4px;
+  box-shadow: 0 0 0 3px var(--sn-icon-inactive);
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -188,8 +204,10 @@
   padding-right: 4px;
 }
 
+/* A chip being removed: the grey fill and the wait cursor, the text stays navy (no opacity). */
 .banter-room-page__topic--removing {
-  opacity: 0.5;
+  background: var(--sn-icon-inactive);
+  cursor: progress;
 }
 
 .banter-room-page__topic-remove {
@@ -216,8 +234,10 @@
   inset: -10px;
 }
 
-.banter-room-page__topic-remove:hover:not(:disabled) {
-  background: var(--sn-icon-inactive);
+@media (hover: hover) {
+  .banter-room-page__topic-remove:hover:not(:disabled) {
+    background: var(--sn-icon-inactive);
+  }
 }
 
 .banter-room-page__topic-remove:disabled {
@@ -246,8 +266,10 @@
   inset: -7px -3px;
 }
 
-.banter-room-topic-add:hover {
-  background: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .banter-room-topic-add:hover {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 /* --- overlays --------------------------------------------------------------- */
@@ -363,14 +385,22 @@
   transition: border-color var(--social-fast) ease-out;
 }
 
-.banter-modal__input:hover:not(:disabled) {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .banter-modal__input:hover:not(:disabled) {
+    border-color: var(--social-border-hover);
+  }
 }
 
-.banter-modal__input--invalid,
-.banter-modal__input--invalid:hover:not(:disabled) {
+.banter-modal__input--invalid {
   border: 2px solid var(--sn-semantic-alert);
   padding: 0 15px;
+}
+
+@media (hover: hover) {
+  .banter-modal__input--invalid:hover:not(:disabled) {
+    border: 2px solid var(--sn-semantic-alert);
+    padding: 0 15px;
+  }
 }
 
 /* A link-style button inside a dialog: navy 600, 2px green underline, 44px hit area. */
@@ -395,12 +425,17 @@
   inset: -12px -6px;
 }
 
-.banter-modal__link:hover:not(:disabled) {
-  text-decoration-thickness: 3px;
+@media (hover: hover) {
+  .banter-modal__link:hover:not(:disabled) {
+    text-decoration-thickness: 3px;
+  }
 }
 
 .banter-modal__link:disabled {
-  opacity: 0.6;
+  border-radius: 4px;
+  box-shadow: 0 0 0 3px var(--sn-icon-inactive);
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -437,8 +472,10 @@
     opacity var(--social-fast) ease-out;
 }
 
-.banter-modal__primary:hover:not(:disabled) {
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .banter-modal__primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
 }
 
 .banter-modal__primary:active:not(:disabled),
@@ -458,19 +495,23 @@
   color: var(--sn-text-primary);
 }
 
-.banter-modal__secondary:hover:not(:disabled) {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .banter-modal__secondary:hover:not(:disabled) {
+    border-color: var(--social-border-hover);
+  }
 }
 
 .banter-modal__primary:disabled {
   border-color: transparent;
   background: var(--sn-icon-inactive);
-  color: var(--sn-text-secondary);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
 .banter-modal__secondary:disabled {
-  opacity: 0.6;
+  border-color: transparent;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -498,7 +539,7 @@
 }
 
 .banter-topics-form--saving {
-  opacity: 0.6;
+  cursor: progress;
 }
 
 .banter-topics-pick {
@@ -532,8 +573,10 @@
   inset: -7px -3px;
 }
 
-.banter-topics-pick__chip:hover:not(:disabled) {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .banter-topics-pick__chip:hover:not(:disabled) {
+    border-color: var(--social-border-hover);
+  }
 }
 
 .banter-topics-pick__chip--on {
@@ -542,8 +585,10 @@
   color: var(--sn-text-on-navy);
 }
 
-.banter-topics-pick__chip:disabled {
-  opacity: 0.5;
+.banter-topics-pick__chip:disabled:not(.banter-topics-pick__chip--on) {
+  border-color: transparent;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -605,9 +650,46 @@
     transition: none !important;
   }
 
-  .banter-modal__primary:hover:not(:disabled),
   .banter-modal__primary:active:not(:disabled),
   .banter-modal__secondary:active:not(:disabled) {
     transform: none;
+  }
+
+@media (hover: hover) {
+  .banter-modal__primary:hover:not(:disabled) {
+    transform: none;
+  }
+}
+}
+
+/* Forced colours: shadows, fills and the chip "on" state are replaced by the system. Menus, dialogs and chips get
+ * a border, the selected topic chip is drawn in Highlight, and the error bar becomes a CanvasText border. */
+@media (forced-colors: active) {
+  .banter-room-menu__list,
+  .banter-modal,
+  .banter-room-alert {
+    border: 1px solid CanvasText;
+  }
+
+  .banter-room-menu__kebab,
+  .banter-modal__primary,
+  .banter-modal__secondary,
+  .banter-topics-pick__chip,
+  .banter-room-topic-add {
+    border: 1px solid ButtonText;
+  }
+
+  .banter-topics-pick__chip--on {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .banter-modal__primary:disabled,
+  .banter-modal__secondary:disabled,
+  .banter-topics-pick__chip:disabled:not(.banter-topics-pick__chip--on) {
+    border-color: GrayText;
+    color: GrayText;
   }
 }

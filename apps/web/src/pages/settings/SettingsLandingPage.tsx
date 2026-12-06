@@ -70,7 +70,7 @@ export default function SettingsLandingPage() {
 
       {isMobile ? (
         <Link to="/settings/menu" className="settings-allcard">
-          <span>
+          <span className="settings-link__text">
             <span className="settings-link__label">All settings</span>
             <span className="settings-link__desc">Account, security, privacy, notifications, and display</span>
           </span>
@@ -83,7 +83,7 @@ export default function SettingsLandingPage() {
           {SETTINGS_SECTIONS.map((s) => (
             <li key={s.id}>
               <Link to={s.to} className="settings-link">
-                <span>
+                <span className="settings-link__text">
                   <span className="settings-link__label">{s.label}</span>
                   <span className="settings-link__desc">{s.description}</span>
                 </span>

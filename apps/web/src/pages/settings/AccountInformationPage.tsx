@@ -17,6 +17,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { UsersApiError, getUser, updateUser, type UserProfile } from "../../api/users";
 import { decodeAccessToken, getStoredAccessToken } from "../../lib/session";
+import "../../styles/socialControls.css";
 import "./EmailChange.css";
 import LoadingState from "../../components/loading/LoadingState";
 
@@ -173,7 +174,7 @@ export default function AccountInformationPage() {
         </label>
         <div className="ec__row">
           <input id="ec-email" className="ec__input ec__input--readonly" value={profile.email} readOnly />
-          <Link to="/settings/account/information/change-email" className="ec__btn">
+          <Link to="/settings/account/information/change-email" className="ec__change">
             Change email
           </Link>
         </div>
@@ -196,7 +197,7 @@ export default function AccountInformationPage() {
 
       {formError && <FieldError id="ec-form-error">{formError}</FieldError>}
       {saved && (
-        <p className="ec__note ec__note--md" role="status">
+        <p className="ec__note ec__note--md ec__ok" role="status">
           {MESSAGES.phoneSaved}
         </p>
       )}

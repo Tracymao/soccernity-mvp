@@ -154,7 +154,9 @@ export default function ConversationPage() {
   // Motion only: which bubbles fade in (a message just sent, an edit or delete). Opening the thread animates nothing.
   const motionOf = useMessageMotion(messages, decoded?.sub ?? "", loadState === "loaded");
 
-  const load = useCallback(async () => {
+  // `retry` is a "Try again" press on the load error: the same request, with no loading state, so the error text
+  // stays until it succeeds.
+  const load = useCallback(async (retry = false) => {
     if (!token || !decoded) {
       setLoadState("no-session");
       return;
@@ -163,7 +165,7 @@ export default function ConversationPage() {
       setLoadState("not-found");
       return;
     }
-    setLoadState("loading");
+    if (!retry) setLoadState("loading");
     try {
       const page = await getMessages(token, conversationId);
       setMessages([...page.items].reverse());
@@ -188,6 +190,17 @@ export default function ConversationPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const [retrying, setRetrying] = useState(false);
+  async function retryLoad() {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      await load(true);
+    } finally {
+      setRetrying(false);
+    }
+  }
 
   async function loadOlder() {
     if (!token || !conversationId || !olderCursor || loadingOlder) return;
@@ -261,6 +274,11 @@ export default function ConversationPage() {
         </Link>
         <p className="messages-status messages-status--error" role="alert">
           {restricted ? UNDER_16_MESSAGE : "Couldn’t load this conversation. Please try again shortly."}
+          {!restricted && (
+            <button type="button" className="messages-retry" onClick={retryLoad} disabled={retrying}>
+              Try again
+            </button>
+          )}
         </p>
       </div>
     );

@@ -3,7 +3,7 @@
 // (sprint-3/messaging-direct-messaging) -- exercising it live is
 // services/api's e2e layer's job.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import MessagesPage from "./MessagesPage";
 import { MessagingApiError, type Conversation } from "../api/messaging";
@@ -129,5 +129,50 @@ describe("MessagesPage", () => {
 
     expect(await screen.findByText("Bola")).not.toBeNull();
     expect(listConversations).toHaveBeenLastCalledWith(expect.any(String), "cursor-1");
+  });
+});
+
+describe("MessagesPage inbox error: Try again (Decision Log #721)", () => {
+  it("repeats GET /conversations, keeps the error while it runs, and shows the inbox when it succeeds", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(listConversations).mockRejectedValueOnce(new Error("boom"));
+    let release: (v: { items: Conversation[]; nextCursor: string | null }) => void = () => {};
+    vi.mocked(listConversations).mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+    renderPage();
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Couldn.t load your messages/);
+    expect(listConversations).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(listConversations).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole("alert").textContent).toMatch(/Couldn.t load your messages/);
+    expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(true);
+
+    release({ items: [conversation()], nextCursor: null });
+    expect(await screen.findByText("Ada Obi")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.queryByText(/Couldn.t load your messages/)).toBeNull();
+  });
+
+  it("keeps the error and the button when the second try fails too", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(listConversations).mockRejectedValue(new Error("boom"));
+    renderPage();
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(listConversations).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(false),
+    );
+    expect(screen.getByRole("alert").textContent).toMatch(/Couldn.t load your messages/);
+  });
+
+  it("offers no Try again on the under-16 restriction (it is not a load failure)", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(listConversations).mockRejectedValueOnce(
+      new MessagingApiError("This isn't available for your account yet.", { status: 403, code: "under_16_restricted" }),
+    );
+    renderPage();
+    await screen.findByRole("alert");
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });
