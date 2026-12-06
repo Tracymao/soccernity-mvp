@@ -544,3 +544,7 @@ Status changes are guarded `updateMany` / `deleteMany` inside a transaction hold
 ### Out of scope
 
 Lineups, squad numbers, per-player stats, ratings, transfers, free-text players, captains. Roster rows are not yet in "Download my data".
+
+### Tournaments
+
+Teams can enter a tournament; see `../tournaments/README.md`. A live entry blocks deleting a dormant team, and reclaiming one withdraws its entries.

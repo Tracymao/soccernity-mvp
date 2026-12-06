@@ -55,6 +55,8 @@ function buildPrismaMock(opts: { held?: boolean } = {}) {
     communityGroupMember: { deleteMany: jest.fn() },
     grassrootsTeamMember: { deleteMany: jest.fn() },
     grassrootsTeam: { updateMany: jest.fn() },
+    // TRN-2A: a tournament entry they submitted stays with its team; only submittedById is cleared.
+    tournamentEntry: { updateMany: jest.fn() },
     // B-139: anonymizeUser deletes the user's RevokedUsername records whose hold is already over.
     revokedUsername: { deleteMany: jest.fn() },
     // backend/b139-username-review: anonymizeUser deletes the user's review requests.
@@ -514,6 +516,8 @@ describe('AccountDeletionSweepService', () => {
       expect(prisma.postMedia.findMany).not.toHaveBeenCalled();
       expect(prisma.postMedia.deleteMany).not.toHaveBeenCalled();
       expect(prisma.grassrootsTeam.updateMany).not.toHaveBeenCalled();
+      // A minimised (report-held) account keeps its team ownership and so its entries' submitter.
+      expect(prisma.tournamentEntry.updateMany).not.toHaveBeenCalled();
     });
 
     it('is idempotent: a second run writes the same values and fails on nothing', async () => {
@@ -806,6 +810,11 @@ describe('AccountDeletionSweepService', () => {
       expect(prisma.grassrootsTeam.updateMany).toHaveBeenCalledWith({
         where: { createdById: 'user-1' },
         data: { createdById: null },
+      });
+      // TRN-2A: the entry stays with its team; only the reference to the person is cleared, so the purge is not blocked.
+      expect(prisma.tournamentEntry.updateMany).toHaveBeenCalledWith({
+        where: { submittedById: 'user-1' },
+        data: { submittedById: null },
       });
       // likeCount decrement runs (raw) before the Like rows are deleted
       expect(prisma.$executeRaw).toHaveBeenCalledTimes(5); // likeCount + 3 memberCount decrements + club membership delete
