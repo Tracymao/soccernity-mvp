@@ -2,7 +2,7 @@
 
 Branch `trn-2d2-tournament-admin-gaps-figma`, from `origin/main` `e959dcb`. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, section `TOURNAMENT (phase 2)` (`7775:161943`). Decision Log #744, register rows B-395 (this pass) and B-396 (the code follow-up, TRN-2D3), Section 311.
 
-No application code, test, migration, route or copy in the app was changed. The one file outside `docs/` is the exported icon, `apps/admin/src/assets/icons/nav-tournaments.svg`, which the brief asks for.
+No application code, migration, route or copy in the app was changed. Two files sit outside `docs/`: the exported icon, `apps/admin/src/assets/icons/nav-tournaments.svg`, which the brief asks for, and one assertion in `apps/admin/src/layout/AdminShell.test.tsx`. That test checked the Tournaments icon for the string `carbon:trophy`, so CI went red on the icon swap; it now checks for `carbon:decision-tree` (the brief says no tests, so this is the one exception, forced by the icon change).
 
 ## 1. What was drawn
 
