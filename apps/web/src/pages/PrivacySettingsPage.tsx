@@ -59,7 +59,9 @@
 //     minor status page).
 //   - Marketing emails — still a visibly disabled "Coming soon" row (no
 //     backend, no decision). The frames now draw it as a live preference
-//     toggle; deliberately NOT built here (B-060 brief).
+//     toggle; deliberately NOT built here (B-060 brief). Its switch is the
+//     shared SettingToggle, disabled (Decision Log #795); it used to be a
+//     page-local look-alike, an image role with a label.
 //
 // No-session handling mirrors ProfilePage.tsx / ClubsPage.tsx: no stored
 // access token → a "log in" prompt, and the API is never called.
@@ -69,6 +71,7 @@ import { AuthApiError, getGuardianConsentStatus, type GuardianConsentStatus } fr
 import { getUser, type UserProfile } from "../api/users";
 import { getStoredAccessToken, decodeAccessToken } from "../lib/session";
 import PublicProfileRow from "./settings/PublicProfileRow";
+import SettingToggle from "./settings/SettingToggle";
 import "../styles/socialControls.css";
 import "./settings/PrivacySettingsPage.css";
 import LoadingState from "../components/loading/LoadingState";
@@ -78,21 +81,6 @@ type GuardianState =
   | { kind: "hidden" }
   | { kind: "loaded"; status: GuardianConsentStatus }
   | { kind: "error" };
-
-function VisualToggle({ on, label }: { on: boolean; label: string }) {
-  // Purely visual, always disabled — only the Marketing emails row still uses it
-  // (no backend, no decision; the Public profile row is a live switch since B-060). State is signalled by BOTH colour and knob position, never
-  // colour alone (Figma "Settings Toggle" component note, 5694:8219).
-  return (
-    <span
-      className={on ? "privacy-toggle privacy-toggle--on" : "privacy-toggle"}
-      role="img"
-      aria-label={`${label}: ${on ? "on" : "off"} (not adjustable yet)`}
-    >
-      <span className="privacy-toggle__knob" />
-    </span>
-  );
-}
 
 export default function PrivacySettingsPage() {
   const token = getStoredAccessToken();
@@ -330,15 +318,16 @@ export default function PrivacySettingsPage() {
             </span>
             <div className="privacy-row__body">
               <p className="privacy-row__title">
-                Marketing emails
+                <span id="marketing-emails-label">Marketing emails</span>
                 <span className="privacy-pill">Coming soon</span>
               </p>
-              <p className="privacy-row__desc">
+              <p className="privacy-row__desc" id="marketing-emails-desc">
                 Soccernity only sends essential account emails right now. If we introduce marketing email,
                 you&rsquo;ll be able to opt out here.
               </p>
             </div>
-            <VisualToggle on={false} label="Marketing emails" />
+            {/* The shared switch, disabled: off, grey, not-allowed, "Coming soon" is its description. */}
+            <SettingToggle labelledBy="marketing-emails-label" describedBy="marketing-emails-desc" checked={false} disabled onChange={() => undefined} />
           </li>
         </ul>
       </section>

@@ -6,7 +6,7 @@ Figma plus docs only. No application code, test, migration, route, app copy or c
 
 Branch: the brief names `figma/web-settings-compare`; this session's harness requires `claude/kind-carson-w6kddo`, so the work is on that branch. The pull request is open and not merged.
 
-Numbering: Decision Log **#793**, register **Section 333**, as assigned. `main` was at #790 and Section 330 when this was written (#791, #792 and Sections 331, 332 are taken by other open branches). No register row was added, so no counter moved.
+Numbering: Decision Log **#797**, register **Section 334**, as assigned. `main` was at #790 and Section 330 when this was written (#791 to #796 and Sections 331 to 333 are taken by other open branches). No register row was added, so no counter moved.
 
 The Dev screenshots were already on `main` under `docs/screens/` when the pass started (five folders: `web-settings-account`, `web-settings-followups`, `web-settings-notifications`, `web-settings-privacy`, `two-factor-round-c`; 1,086 files, 656 of them current-state, the rest "before" shots). The pass worked from them and from the shipped CSS (`SettingsDisplayPage.css`, `SettingsLayout.css`, `accountActions.css`, `packages/shared/src/tokens/index.ts`).
 
@@ -127,4 +127,4 @@ A later pass can fix them to the type scale (12 caption at the least).
 - The unfinished comparison above, which is most of item 1.
 - Three frames now 18px short (`6990:50994`, `6990:51182`, `6990:54110`).
 - A founder choice on the Push frames (tidy row 3,100px away or the nearest scattered slots) and on the legacy heading and banner (group them).
-- The Build Plan docx has no #793 row.
+- The Build Plan docx has no #797 row.

@@ -5,7 +5,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import AppShell from "./AppShell";
-import { focusableIn } from "./useFocusTrap";
+import { focusableIn } from "../lib/useFocusTrap";
 import { clearSession } from "../test/session";
 
 vi.mock("../api/users", async () => {

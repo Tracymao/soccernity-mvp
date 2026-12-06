@@ -247,10 +247,10 @@ describe("keyboard ring", () => {
     expect(ringsOf("layout/NavDrawer.css").get(".sn-drawer__link:focus-visible")?.find((d) => d.prop === "outline-offset")?.value).toBe("-2px");
   });
 
-  it("gives the back-to-top arrow a two-tone ring: a surface-coloured ring in the offset gap, then navy", () => {
+  it("gives the back-to-top arrow a two-tone ring that reads on any ground: a 6px surface spread (offset gap + 2px beyond) under the navy outline", () => {
     const decls = ringsOf("components/BackToTop/BackToTop.css").get(".sn-back-to-top:focus-visible") ?? [];
     expect(decls.find((d) => d.prop === "outline-offset")?.value).toBe("2px");
-    expect(decls.find((d) => d.prop === "box-shadow")?.value).toMatch(/0 0 0 2px var\(--sn-background-surface\)/);
+    expect(decls.find((d) => d.prop === "box-shadow")?.value).toMatch(/0 0 0 6px var\(--sn-background-surface\)/);
   });
 
   it("gives the skip link a white inner ring and a navy outer ring so it reads on the white header", () => {
@@ -311,12 +311,13 @@ describe("control sizes", () => {
 });
 
 describe("states", () => {
-  it("marks the active icon with a 3px green bar and not by opacity alone, with a forced-colours rule", () => {
+  it("marks the active icon with a 3px navy bar (green was 2.38:1 on white) and not by opacity alone, with a forced-colours rule", () => {
     const css = read("layout/Header.css");
     const bar = (css.match(/\.sn-header__nav-link--active::after \{[^}]*\}/) ?? [""])[0];
     expect(bar).toContain("height: 3px");
     expect(bar).toContain("width: 16px");
-    expect(bar).toContain("background-color: var(--sn-brand-green)");
+    expect(bar).toContain("background-color: var(--sn-brand-navy)");
+    expect(bar).not.toContain("green");
     expect(css).toMatch(/@media \(forced-colors: active\) \{\s*\.sn-header__nav-link--active::after \{[^}]*Highlight/);
   });
 

@@ -72,12 +72,18 @@ Rules these pages keep:
 - **The server's refusals are shown as it words them** (the one 403 on Add, the rate limit on resend, the 409 on a
   finished tournament). A refusal on a child or guardian screen is drawn with the pending-copy tag after it.
 - **Opening a guardian link changes nothing.** The approve page reads the request on open; only a button POSTs. The
-  withdraw page makes no request on open. Every dead link is the one "can't be used" state.
+  withdraw page also reads on open (TRN-3D3: `GET /public/tournament-consent/withdraw?token=`, `cache: "no-store"`, no
+  Authorization header) to name the tournament, the team and the child's username; only the "Withdraw approval" button
+  POSTs. The read cannot say "already withdrawn" (the link is dead once used), so an unknown, used or replaced link on open
+  is the one "can't be used" state, and "Consent was already withdrawn." appears only when a press is answered 404 after a
+  good read. The token is never put in storage, analytics, the page title or the page text (Decision Log #793).
 - **The age-proof document is never kept.** The upload page holds the file in memory until it is sent or removed: no
-  preview, no object URL, no storage of any kind.
+  preview, no object URL, no storage of any kind. Its hint says any legal document that shows the player's name and date
+  of birth is accepted (a passport, a birth certificate or a school ID), as decided on 2026-12-06 (#794); there is no
+  document-type picker. A guardian has no upload page, so there is no second hint.
 - **No draft-copy tag.** The tag `[COPY PENDING LEGAL REVIEW]` was cleared from every phase 3 string by founder decision
   (TRN-3D1); the legal drafts and the per-country counsel check for a new tournament country are tracked separately in
   the build register. The API's own consent statements and rejection sentences are drawn as the server words them.
-- Where the API differs from a frame the page follows the API: no Decline for an adult (no route), the guardian Withdraw
-  page cannot name the child yet (TRN-3D1 added `GET /public/tournament-consent/withdraw`; the page will use it in TRN-3D3), no "Added" status. Decision Log #766 to #771.
+- Where the API differs from a frame the page follows the API: no Decline for an adult (no route), no "Added" status.
+  Decision Log #766 to #771. The Withdraw page now names the child through the TRN-3D1 read route (#793).
 

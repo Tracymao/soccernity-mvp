@@ -289,7 +289,11 @@ describe("geometry the pass sets", () => {
     for (const rule of rules(sheet("PrivacyLeaves.css").root)) {
       if (rule.selector.includes(":disabled")) expect(declValue(rule, "opacity")).toBeUndefined();
     }
-    expect(declValue(ruleFor("PrivacySettingsPage.css", ".privacy-toggle"), "opacity")).toBeUndefined();
+    // The Marketing emails switch is the shared SettingToggle now (Decision Log #795); its disabled rule has no opacity.
+    const toggleRoot = postcss.parse(read(path.join(HERE, "SettingToggle.css")));
+    for (const rule of rules(toggleRoot)) {
+      if (rule.selector.includes(":disabled")) expect(declValue(rule, "opacity")).toBeUndefined();
+    }
   });
 
   it("the Blocked users dialog enters with a fade and a 4px rise on elevation 2", () => {
