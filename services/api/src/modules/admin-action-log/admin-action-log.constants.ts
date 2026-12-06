@@ -148,6 +148,16 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   TOURNAMENT_CANCELLED: 'tournament.cancelled',
   TOURNAMENT_ENTRY_APPROVED: 'tournament.entry_approved',
   TOURNAMENT_ENTRY_REJECTED: 'tournament.entry_rejected',
+  // TRN-3A tournament players. targetType 'tournament_player', targetId the TournamentPlayer id (never a user id, a
+  // date of birth or a name). OPENING an age-proof review screen decrypts the date of birth, so it also writes
+  // USER_DOB_VIEWED (targetType 'user'); opening the document writes TOURNAMENT_AGE_PROOF_FILE_VIEWED. A decision's
+  // notes carry the reason CODE and, for a rejection, the reviewer's optional staff-only note (never shown to the
+  // player). TOURNAMENT_PLAYER_NAMES_SET is on the tournament itself (targetType 'tournament'), notes 'enabled=true|false'.
+  TOURNAMENT_AGE_PROOF_VIEWED: 'tournament.age_proof_viewed',
+  TOURNAMENT_AGE_PROOF_FILE_VIEWED: 'tournament.age_proof_file_viewed',
+  TOURNAMENT_AGE_PROOF_APPROVED: 'tournament.age_proof_approved',
+  TOURNAMENT_AGE_PROOF_REJECTED: 'tournament.age_proof_rejected',
+  TOURNAMENT_PLAYER_NAMES_SET: 'tournament.player_names_set',
 } as const;
 
 export type AdminActionLogAction = (typeof ADMIN_ACTION_LOG_ACTIONS)[keyof typeof ADMIN_ACTION_LOG_ACTIONS];
@@ -173,6 +183,7 @@ export const ADMIN_ACTION_LOG_TARGET_TYPES = {
   BANTER_ROOM: 'banter_room',
   TALENT_WEEK: 'talent_week',
   TOURNAMENT: 'tournament',
+  TOURNAMENT_PLAYER: 'tournament_player',
 } as const;
 
 export type AdminActionLogTargetType =

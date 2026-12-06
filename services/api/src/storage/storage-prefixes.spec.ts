@@ -2,7 +2,12 @@ import { DATA_EXPORT_STORAGE_PREFIX } from '../modules/data-export/data-export.c
 import { PRIVATE_PREFIX as POST_MEDIA_PRIVATE_PREFIX, PUBLIC_PREFIX as POST_MEDIA_PUBLIC_PREFIX } from '../modules/post-media/post-media-objects.service';
 import { QUARANTINE_PREFIX } from '../modules/post-media/post-media.service';
 import { PRIVATE_PROFILE_PREFIX, PUBLIC_PROFILE_PREFIX } from '../modules/users/profile-image.util';
-import { isPublicKey, isPublicPrefix, PUBLIC_KEY_PREFIXES } from './storage-prefixes';
+import {
+  isPublicKey,
+  isPublicPrefix,
+  PRIVATE_TOURNAMENT_AGE_PROOF_PREFIX,
+  PUBLIC_KEY_PREFIXES,
+} from './storage-prefixes';
 
 // B-265: the public allow-list is the ONLY thing that decides which bucket a key lives in. Everything not on it is private
 // by default, so a new prefix added later can never be served publicly by accident. These tests import the callers' own
@@ -22,6 +27,8 @@ describe('storage-prefixes (B-265)', () => {
       ['profile private prefix', `${PRIVATE_PROFILE_PREFIX}/u1/abc.jpg`, false],
       ['quarantine', `${QUARANTINE_PREFIX}/u1/abc`, false],
       ['data export', `${DATA_EXPORT_STORAGE_PREFIX}u1/abc.json`, false],
+      // TRN-3A: an identity document of a player. Private by default; it must never reach the public allow-list.
+      ['tournament age proof', `${PRIVATE_TOURNAMENT_AGE_PROOF_PREFIX}/p1/abc.pdf`, false],
       ['legacy avatars', 'avatars/u1/abc', false],
       ['legacy covers', 'covers/u1/abc', false],
       ['a future prefix nobody has classified', 'something-new/u1/abc', false],
@@ -30,6 +37,13 @@ describe('storage-prefixes (B-265)', () => {
     it.each(table)('%s -> %s is %s', (_name, key, expected) => {
       expect(isPublicKey(key)).toBe(expected);
     });
+  });
+
+  it('the tournament age-proof prefix is "tournament-age-proof", is not on the public allow-list and lists as private', () => {
+    expect(PRIVATE_TOURNAMENT_AGE_PROOF_PREFIX).toBe('tournament-age-proof');
+    expect(PUBLIC_KEY_PREFIXES).not.toContain(PRIVATE_TOURNAMENT_AGE_PROOF_PREFIX);
+    expect(isPublicPrefix(`${PRIVATE_TOURNAMENT_AGE_PROOF_PREFIX}/`)).toBe(false);
+    expect(isPublicPrefix(`${PRIVATE_TOURNAMENT_AGE_PROOF_PREFIX}/p1/`)).toBe(false);
   });
 
   it('matches on a whole path segment, not a string prefix (private-media/ is not media/, mediafoo/ is not media/)', () => {

@@ -67,6 +67,9 @@ export async function notificationBlockHiddenFilter(
           'roster_request_approved',
           'roster_request_declined',
           'roster_removed',
+          // TRN-3A: "you were added to a tournament squad" carries the organiser as its actor. The other tournament
+          // notices come from staff or the system (no actor) and are never filtered.
+          'tournament_player_added',
         ],
       },
       actorId: { not: null, in: otherIds },

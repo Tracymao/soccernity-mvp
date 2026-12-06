@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PUBLIC_NAME_SELECT } from '../users/public-name.util';
 import { PublicAreaTeamsQueryDto, PublicTournamentsQueryDto } from './dto/public-tournaments-query.dto';
 import { PUBLIC_AREA_TEAMS_MAX, PUBLIC_TOURNAMENT_STATUSES, PUBLIC_TOURNAMENTS_MAX } from './tournament.constants';
 import {
@@ -9,6 +10,7 @@ import {
   encodePublicAreaTeamCursor,
   encodePublicTournamentCursor,
 } from './tournament.cursor';
+import { CLEARANCE_SELECT, TournamentPlayerClearanceService } from './tournament-player-clearance.service';
 import { dateToDay } from './tournament-time.util';
 
 // TRN-2A. What a signed-out visitor may read. Allow-rules, the public-talents precedent: a field or a row is shown
@@ -20,6 +22,8 @@ import { dateToDay } from './tournament-time.util';
 //     a number never disagrees with the list.
 //   - A team is its name and its city. Nothing about any person: no organiser, no member, no age, no id of a user.
 //   - maxAgeYears is a rule of the tournament, not a fact about anyone, and is shown.
+//   - TRN-3A: a team's CLEARED players are listed by public name only when the tournament's showPlayerNames switch is on
+//     (superadmin only), and every allow-rule is evaluated again on every read (see teamPlayers).
 //   - TRN-2D1: both lists page with a keyset cursor. With no `limit` a page is as long as the server cap (so a client
 //     that sends nothing sees what it always saw); a `limit` above the cap is clamped, never refused.
 
@@ -67,7 +71,10 @@ function pageSize(requested: number | undefined, max: number): number {
 
 @Injectable()
 export class PublicTournamentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly clearance: TournamentPlayerClearanceService,
+  ) {}
 
   async list(query: PublicTournamentsQueryDto) {
     // The route's validation already refuses a draft or cancelled status; this is the second lock. A status that is
@@ -115,7 +122,7 @@ export class PublicTournamentsService {
   }
 
   async areaTeams(id: string, areaId: string, query: PublicAreaTeamsQueryDto = {}) {
-    await this.visible(id, { id: true });
+    const tournament = await this.visible(id, { id: true, showPlayerNames: true });
     const area = await this.prisma.tournamentArea.findFirst({ where: { id: areaId, tournamentId: id }, select: { id: true, name: true } });
     if (!area) throw new NotFoundException('Area not found');
     // Read after the two lookups above, so a hidden tournament answers the same whatever the cursor says.
@@ -135,15 +142,54 @@ export class PublicTournamentsService {
       orderBy: [{ team: { name: 'asc' } }, { id: 'asc' }],
       take: limit + 1,
       // The entry id is read only to build the next cursor. It is never put in the answer.
-      select: { id: true, team: { select: { name: true, city: true } } },
+      select: { id: true, team: { select: { id: true, name: true, city: true } } },
     });
     const page = rows.slice(0, limit);
     const last = page[page.length - 1];
+    // TRN-3A: teamId lets a page ask for the squad; playersShown says whether the tournament shows player names at all.
+    // Neither is a fact about a person.
     return {
       areaName: area.name,
-      teams: page.map((r) => ({ name: r.team.name, city: r.team.city })),
+      teams: page.map((r) => ({
+        teamId: r.team.id,
+        name: r.team.name,
+        city: r.team.city,
+        playersShown: tournament.showPlayerNames,
+      })),
       nextCursor: rows.length > limit && last ? encodePublicAreaTeamCursor({ name: last.team.name, id: last.id }) : null,
     };
+  }
+
+  /**
+   * TRN-3A. The cleared players of one approved team, by public name. Anything unclear is excluded and every rule is
+   * evaluated on every read, so a guardian who withdraws, an account that is suspended or a start date that moves takes
+   * a player off the page on the next request.
+   *
+   * It is empty unless ALL of these hold: the tournament is open, running or finished; its showPlayerNames switch is on;
+   * the team's entry is approved and the team is still run by an active account; the player's clearance is `cleared`
+   * (the one decision, TournamentPlayerClearanceService); and the player has a username (a person with none would show
+   * as a placeholder, which is unclear, so they are left out). Each item is `{ publicName }`: no avatar, no id, no age,
+   * no position, no contact. A tournament that is hidden, unknown or has the switch off all answer the same empty list.
+   */
+  async teamPlayers(id: string, teamId: string): Promise<{ players: Array<{ publicName: string }> }> {
+    const empty = { players: [] };
+    const tournament = await this.prisma.tournament.findFirst({
+      where: { id, status: { in: [...PUBLIC_TOURNAMENT_STATUSES] }, showPlayerNames: true },
+      select: { id: true },
+    });
+    if (!tournament) return empty;
+    const entry = await this.prisma.tournamentEntry.findFirst({
+      where: { tournamentId: id, teamId, ...SHOWN_ENTRY },
+      select: { id: true },
+    });
+    if (!entry) return empty;
+    const cleared = await this.clearance.findCleared(
+      { entryId: entry.id, user: { is: { username: { not: null } } } },
+      { user: { select: { ...CLEARANCE_SELECT.user.select, ...PUBLIC_NAME_SELECT } } },
+    );
+    const names = cleared.map((p) => p.user.username).filter((n): n is string => !!n);
+    names.sort((a, b) => a.localeCompare(b));
+    return { players: names.slice(0, PUBLIC_AREA_TEAMS_MAX).map((publicName) => ({ publicName })) };
   }
 
   // A tournament that is not public answers exactly like one that does not exist.

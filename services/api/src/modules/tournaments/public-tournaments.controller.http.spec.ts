@@ -16,6 +16,7 @@ describe('PublicTournamentsController (HTTP layer)', () => {
     list: jest.fn().mockResolvedValue({ items: [] }),
     detail: jest.fn().mockResolvedValue({ id: 't1' }),
     areaTeams: jest.fn().mockResolvedValue({ areaName: 'x', teams: [] }),
+    teamPlayers: jest.fn().mockResolvedValue({ players: [] }),
   };
 
   beforeAll(async () => {
@@ -42,6 +43,8 @@ describe('PublicTournamentsController (HTTP layer)', () => {
     await http().get('/public/tournaments/t1').expect(200);
     await http().get('/public/tournaments/t1/areas/a1/teams').expect(200);
     expect(service.areaTeams).toHaveBeenCalledWith('t1', 'a1', {});
+    await http().get('/public/tournaments/t1/teams/team-1/players').expect(200);
+    expect(service.teamPlayers).toHaveBeenCalledWith('t1', 'team-1');
   });
 
   it('filters by country (any case) and by a public status', async () => {
@@ -85,7 +88,7 @@ describe('PublicTournamentsController (HTTP layer)', () => {
   it('has no write route at all, and every handler carries the throttle guard and the writes-class exemption', () => {
     const proto = PublicTournamentsController.prototype as unknown as Record<string, object>;
     const handlers = Object.getOwnPropertyNames(proto).filter((n) => n !== 'constructor');
-    expect(handlers.sort()).toEqual(['areaTeams', 'detail', 'list']);
+    expect(handlers.sort()).toEqual(['areaTeams', 'detail', 'list', 'teamPlayers']);
     for (const name of handlers) {
       expect(Reflect.getMetadata(METHOD_METADATA, proto[name])).toBe(RequestMethod.GET);
       expect(Reflect.getMetadata(GUARDS_METADATA, proto[name])).toContain(AuthThrottlerGuard);

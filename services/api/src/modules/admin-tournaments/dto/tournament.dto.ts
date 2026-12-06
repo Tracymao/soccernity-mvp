@@ -277,3 +277,28 @@ export class RejectEntryDto {
   @MaxLength(DECISION_NOTE_MAX_LENGTH)
   decisionNote?: string;
 }
+
+// ---- TRN-3A: age-proof review ----
+
+export class ListAgeProofsQueryDto {
+  // Default 'submitted' (the queue). A decided proof stays listed with its outcome; its file is already gone.
+  @IsOptional()
+  @IsIn(['submitted', 'approved', 'rejected'])
+  status?: 'submitted' | 'approved' | 'rejected';
+
+  @IsOptional()
+  @IsUUID()
+  tournamentId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  cursor?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}

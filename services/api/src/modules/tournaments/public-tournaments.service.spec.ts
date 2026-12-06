@@ -1,4 +1,5 @@
 import { PublicTournamentsService } from './public-tournaments.service';
+import { TournamentPlayerClearanceService } from './tournament-player-clearance.service';
 import { PUBLIC_AREA_TEAMS_MAX, PUBLIC_TOURNAMENTS_MAX } from './tournament.constants';
 import { INVALID_CURSOR_MESSAGE } from './tournament.cursor';
 import { TournamentWorld } from './test-support/in-memory-tournament-db';
@@ -19,7 +20,8 @@ const notFound = async (p: Promise<unknown>) => {
 
 function setup() {
   const world = new TournamentWorld();
-  const service = new PublicTournamentsService(world.prisma());
+  const prisma = world.prisma();
+  const service = new PublicTournamentsService(prisma, new TournamentPlayerClearanceService(prisma, world.dobEncryption() as never));
   return { world, service };
 }
 function team(world: TournamentWorld, n: string, organiser: Record<string, unknown> = {}) {
@@ -106,7 +108,10 @@ describe('PublicTournamentsService.detail and areaTeams', () => {
     const result = await service.areaTeams('t1', a);
     expect(result).toEqual({
       areaName: 'Zone 1',
-      teams: [{ name: 'Team a', city: 'City a' }, { name: 'Team b', city: 'City b' }],
+      teams: [
+        { teamId: 'team-a', name: 'Team a', city: 'City a', playersShown: false },
+        { teamId: 'team-b', name: 'Team b', city: 'City b', playersShown: false },
+      ],
       nextCursor: null,
     });
   });
@@ -119,14 +124,14 @@ describe('PublicTournamentsService.detail and areaTeams', () => {
     expect(everything).not.toMatch(/secret-handle|private\.example|Real Name|org-a|isMinor|email|username|displayName|createdBy|submittedBy|admin-1|decision/i);
   });
 
-  it('asks the database for the team’s name and city only', async () => {
+  it('asks the database for the team’s id, name and city only', async () => {
     const { world, service } = setup();
     const [a] = world.seed('t1', 'open', SMALL, 1);
     world.addEntry('t1', team(world, 'a'), a, 'approved');
     await service.areaTeams('t1', a);
     const args = (service as any).prisma.tournamentEntry.findMany.mock.calls[0][0];
-    // The entry id is read only to build the next cursor; the team stays name and city only.
-    expect(args.select).toEqual({ id: true, team: { select: { name: true, city: true } } });
+    // The entry id is read only to build the next cursor; the team is its id, name and city only.
+    expect(args.select).toEqual({ id: true, team: { select: { id: true, name: true, city: true } } });
   });
 
   it.each(['draft', 'cancelled', 'missing'])('answers a %s tournament exactly like one that does not exist', async (status) => {
@@ -424,6 +429,6 @@ describe('PublicTournamentsService.areaTeams paging', () => {
     world.addEntry('t1', team(world, 'a'), b, 'approved');
     const page = await service.areaTeams('t1', b);
     expect(Object.keys(page).sort()).toEqual(['areaName', 'nextCursor', 'teams']);
-    expect(Object.keys(page.teams[0]).sort()).toEqual(['city', 'name']);
+    expect(Object.keys(page.teams[0]).sort()).toEqual(['city', 'name', 'playersShown', 'teamId']);
   });
 });

@@ -28,9 +28,20 @@ export async function assertTeamNotInPlay(tx: Tx, teamId: string): Promise<void>
   if (live) throw new ConflictException(TEAM_IN_TOURNAMENT_MESSAGE);
 }
 
-/** The team is being deleted: its entries (all history) go first, because the foreign key is RESTRICT. */
-export async function deleteTeamEntries(tx: Tx, teamId: string): Promise<void> {
+/**
+ * The team is being deleted: its entries (all history) go first, because the foreign key is RESTRICT. TRN-3A: so do the
+ * players registered on those entries (also RESTRICT), with the personal data they hold. Returns the private age-proof
+ * keys of those players; the caller removes the stored documents AFTER its transaction commits (best effort, so a
+ * storage outage never undoes the deletion).
+ */
+export async function deleteTeamEntries(tx: Tx, teamId: string): Promise<string[]> {
+  const players = await tx.tournamentPlayer.findMany({
+    where: { entry: { is: { teamId } } },
+    select: { ageProofKey: true },
+  });
+  await tx.tournamentPlayer.deleteMany({ where: { entry: { is: { teamId } } } });
   await tx.tournamentEntry.deleteMany({ where: { teamId } });
+  return players.map((p) => p.ageProofKey).filter((k): k is string => Boolean(k));
 }
 
 /**
