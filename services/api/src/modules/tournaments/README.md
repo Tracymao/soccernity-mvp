@@ -77,14 +77,14 @@ Computed on every read from current data; never stored (`tournament-player-clear
 - Public routes under `public/tournament-consent` (`GET`, `approve`, `decline`, `withdraw`). The link is `{playerId}.{secret}`; the stored hash covers the secret and the guardian's address; it is checked in constant time, lives 14 days, is cleared on use and the one live link replaces any earlier one. Every dead link (unknown, expired, used, replaced, wrong address) gets the same 404 and the same words.
 - The withdraw link is separate and persistent, so a guardian can withdraw after the consent link is used.
 - For TRN-3C the web paths are `/guardian-consent/tournament` and `/guardian-consent/tournament/withdraw`.
-- Three emails (consent request, withdrawn, guardian-notice) are in `registration-email.service.ts`.
+- Three emails are in `registration-email.service.ts`: the consent request, the confirmation that carries the withdraw link, and the withdrawn notice.
 
 ### What each role sees
 
 | Who | Sees | Never sees |
 |---|---|---|
 | The player | Their own registrations, status, what is missing, "born on or after X", the fixed sentence for a rejection | Another person's data; the reviewer's note |
-| The organiser | Their players: public name (username), status, clearance, whether a contact is on file | Date of birth, age, the guardian's phone, the emergency contact, the age-proof file |
+| The organiser | Their players: public name (username) and clearance | Date of birth, age, the guardian's phone, the emergency contact, the age-proof file |
 | The guardian (consent page) | The child's username, the tournament, the team, the statements they approve | Date of birth, age |
 | Admin list (`admin/tournaments/:id/entries/:entryId/players`; editor, moderator, superadmin) | Public name, status, clearance | Date of birth, age, contacts |
 | Age-proof reviewer (`admin/tournaments/age-proofs`; moderator, superadmin only) | The file, the account name, the date of birth (only here, to compare with the document) | The emergency contact |
