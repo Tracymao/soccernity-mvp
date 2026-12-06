@@ -115,6 +115,14 @@ export class AdminTournamentsController {
     return this.service.open(admin.sub, id);
   }
 
+  // TRN-4A follow-up: open to running. Editor and superadmin, like open and cancel; a coordinator cannot start a tournament.
+  @Post(':id/start')
+  @HttpCode(200)
+  @AdminRoles(...MANAGERS)
+  start(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string) {
+    return this.service.start(admin.sub, id);
+  }
+
   @Post(':id/close-registration')
   @HttpCode(200)
   @AdminRoles(...MANAGERS)

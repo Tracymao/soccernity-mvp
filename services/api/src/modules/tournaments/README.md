@@ -17,15 +17,16 @@ This is the container for a grassroots tournament: the tournament itself, the ar
 
 ## Statuses
 
-Tournament: `draft` → `open` → (`cancelled`). Registration can be closed and reopened while `open` (`registrationClosedAt`).
+Tournament: `draft` → `open` → `running` (TRN-4A follow-up), or `cancelled`. Registration can be closed and reopened while `open` (`registrationClosedAt`).
 
 | Transition | Route | Notes |
 |---|---|---|
 | draft → open | `POST admin/tournaments/:id/open` | Needs a start date that has not passed (in the tournament's own timezone), at least one area and at least one stage. |
 | open: close or reopen registration | `POST .../close-registration`, `POST .../reopen-registration` | Idempotent. |
-| draft or open → cancelled | `POST .../cancel` | Final. Live entries are set to withdrawn in the same transaction. |
+| open → running | `POST admin/tournaments/:id/start` | Editor or superadmin (a coordinator cannot). Only an open tournament can be started; anything else is a 409 (`tournament_not_open`). Registration is closed by the status itself, matches stay writable, one `tournament.started` audit row. No way back to `open`. |
+| draft, open or running → cancelled | `POST .../cancel` | Final. Live entries are set to withdrawn in the same transaction. |
 
-**Deliberately not built:** `running` and `finished`. They are listed in the constants so the whole life of a tournament is visible in one place, but no route writes them. Phases 4 and 5 own them. There is no way to move a tournament back to `draft`.
+**Deliberately not built:** `finished`. It is listed in the constants so the whole life of a tournament is visible in one place, but no route writes it. Phase 5 owns it. There is no way to move a tournament back to `draft`.
 
 Entry: `submitted` → `approved` or `rejected` (admin); `submitted` or `approved` → `withdrawn` (the organiser, until the tournament runs). A withdrawn entry may be submitted again. A rejected one may not.
 
@@ -181,7 +182,7 @@ One pure module, `tournament-match-state.ts`, with a spec that walks the whole t
 | reopen result | confirmed | result_entered | superadmin only |
 | reopen cancelled | cancelled | scheduled | superadmin only |
 
-A postponed match cannot take a result (reschedule it first). A confirmed match is never edited in place. A match may be written only while its tournament is `open` or `running`; no route writes `running` yet (phase 5), so in practice that means `open`. Every write is one transaction holding the tournament lock, with the admin action log row in the same transaction, and a status change is a guarded update on the status.
+A postponed match cannot take a result (reschedule it first). A confirmed match is never edited in place. A match may be written only while its tournament is `open` or `running`; `POST admin/tournaments/:id/start` moves an open tournament to `running`. Every write is one transaction holding the tournament lock, with the admin action log row in the same transaction, and a status change is a guarded update on the status.
 
 ### The one result rule (`tournament-match-result.ts`)
 
@@ -223,7 +224,7 @@ Matches, sheets and goals are kept for the life of the tournament. Nothing is de
 
 ### Not in this phase
 
-Fixture generation, group tables, standings, tie-breaks and progression (TRN-4B). Web and admin screens (TRN-4D, from the TRN-4C frames). A "reveal contact" action so a coordinator can reach an emergency contact on match day for an injury (not built; the coordinator cannot read emergency contacts). **Per-tournament coordinator assignment** (every coordinator sees every tournament). A route that sets a tournament `running`. Email for match notices (in-app only).
+Fixture generation, group tables, standings, tie-breaks and progression (TRN-4B). Web and admin screens (TRN-4D, from the TRN-4C frames). A "reveal contact" action so a coordinator can reach an emergency contact on match day for an injury (not built; the coordinator cannot read emergency contacts). **Per-tournament coordinator assignment** (every coordinator sees every tournament). A route that sets a tournament `finished` (phase 5). Email for match notices (in-app only).
 
 ## For later phases
 

@@ -331,6 +331,21 @@ export class AdminTournamentsService {
     return this.detail(id);
   }
 
+  /**
+   * TRN-4A follow-up: open to running. From here teams can no longer enter or withdraw (registration is closed by the status
+   * itself), and matches can be written. Only an open tournament can be started. It does not close or cancel anything else.
+   */
+  async start(adminId: string, id: string) {
+    await this.prisma.$transaction(async (tx) => {
+      await lockTournament(tx, id);
+      const t = await this.load(tx, id);
+      if (t.status !== 'open') throw conflict('tournament_not_open', 'Only an open tournament can be started', { from: t.status });
+      await tx.tournament.update({ where: { id }, data: { status: 'running' } });
+      await this.log(tx, adminId, ACTIONS.TOURNAMENT_STARTED, id);
+    });
+    return this.detail(id);
+  }
+
   async closeRegistration(adminId: string, id: string) {
     return this.setRegistration(adminId, id, true);
   }

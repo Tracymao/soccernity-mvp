@@ -133,6 +133,7 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "tournament.stage_updated", label: "Tournament stage edited" },
   { value: "tournament.stage_deleted", label: "Tournament stage deleted" },
   { value: "tournament.opened", label: "Tournament opened" },
+  { value: "tournament.started", label: "Tournament started" },
   { value: "tournament.registration_closed", label: "Tournament registration closed" },
   { value: "tournament.registration_reopened", label: "Tournament registration reopened" },
   { value: "tournament.cancelled", label: "Tournament cancelled" },

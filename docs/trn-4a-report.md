@@ -22,7 +22,7 @@ Smaller defaults, also in #791: the score typo guard is 0 to 99; goal minute 0 t
 - **Default deny.** `AdminRolesGuard` lets a route with no named role through to every admin. 10 admin routes named no role (action-log read 1, dashboard 2, search 1, contest admin 6). They now name `editor`, `moderator` and `superadmin`, so existing admins have identical access. The self-service routes (own password, profile, two-factor) stay open to every admin, with the same rules for everyone.
 - **Schema.** `TournamentMatch`, `TournamentMatchPlayer`, `TournamentMatchGoal`, plus `Tournament.teamSheetMax`, `teamSheetClosesMinutesBefore`, `disputeWindowHours` (nullable ints). String columns, no Postgres enums, no backfill. Tournament delete is Cascade; every other new key is Restrict. Two hand-added CHECKs: the two sides of a match differ, and a score is not negative.
 - **State machine** (`tournament-match-state.ts`) and **result rule** (`tournament-match-result.ts`): pure modules with spec tables.
-- **Coordinator and superadmin routes** (`admin/tournaments/:id/matches`): create, list (with a disputed count), publish a whole stage, detail, edit, postpone, cancel, reschedule, result (enter or correct), confirm, resolve-dispute, publish, unpublish, reopen (superadmin only) and `PUT :matchId/team-sheet/:entryId`. 15 routes. Audit actions `tournament.match_created | updated | postponed | cancelled | result_entered | result_corrected | confirmed | dispute_resolved | published | reopened | team_sheet_set`, target type `tournament_match`, each in the same transaction as the change. Labels added to `apps/admin` (labels only, so the parity test passes).
+- **Coordinator and superadmin routes** (`admin/tournaments/:id/matches`): create, list (with a disputed count), publish a whole stage, detail, edit, postpone, cancel, reschedule, result (enter or correct), confirm, resolve-dispute, publish, unpublish, reopen (superadmin only) and `PUT :matchId/team-sheet/:entryId`. 15 routes, plus `POST admin/tournaments/:id/start` on the tournaments controller (open to running; editor and superadmin only, never a coordinator; one `tournament.started` audit row, added after review). Audit actions `tournament.match_created | updated | postponed | cancelled | result_entered | result_corrected | confirmed | dispute_resolved | published | reopened | team_sheet_set`, target type `tournament_match`, each in the same transaction as the change. Labels added to `apps/admin` (labels only, so the parity test passes).
 - **Manager routes** (`teams/:teamId/tournament-entries/:entryId/matches`): list, `GET` and `PUT :matchId/team-sheet`, `POST :matchId/dispute`.
 - **Public routes:** `GET /public/tournaments/:id/matches` and `/:matchId`, with the same rate limit as the other public reads.
 - **Notices:** an in-app notice (`tournament_match_result`) to both organisers when a result is entered or corrected; scores and penalties only.
@@ -55,7 +55,7 @@ The populated-database check was done by hand against a scratch database; it is 
 
 | Number | What |
 |---|---|
-| #791 | One entry, 15 numbered lines (FD founder-decided, BR task brief, DEFAULT): role, default deny, coordinator reach, matches as own records (FD), the paper process (FD), state machine, result rule, the three settings, dispute, scorers, walkover, team sheets, public names (follows #746 and #752), coordinator scope and no contact reveal, purge guards. |
+| #791 | One entry, 16 numbered lines (FD founder-decided, BR task brief, DEFAULT): role, default deny, coordinator reach, matches as own records (FD), the paper process (FD), state machine, result rule, the three settings, dispute, scorers, walkover, team sheets, public names (follows #746 and #752), coordinator scope and no contact reveal, purge guards. |
 | B-413 | This work (built). |
 | B-414 | TRN-4B: fixtures, standings, progression (planned). |
 | Section 331 | The "Updates" section. |
@@ -86,14 +86,17 @@ Not run:
 
 ## Not in this phase
 
-Fixture generation, standings, tie-breaks and progression (TRN-4B); web and admin screens (TRN-4D); a reveal-contact action; per-tournament assignment; a route that sets a tournament `running` (so matches are writable while a tournament is `open`); email for match notices.
+Fixture generation, standings, tie-breaks and progression (TRN-4B); web and admin screens (TRN-4D); a reveal-contact action; per-tournament assignment; a route that sets a tournament `finished`; email for match notices.
 
-## Questions for the founder
+## Decided by the founder after review (2026-12-06)
 
-1. **Per-tournament assignment.** Should a coordinator be tied to one or more tournaments? Today every coordinator sees every tournament.
-2. **A home for the cancel note.** The specified schema has no column for why a match was cancelled, so the note is kept in `resolutionNote` (staff only, never copied into the audit log). Do you want a separate column?
-3. **The three read-only tournament routes.** The coordinator needs to see which teams are approved, so it was given `GET admin/tournaments`, `/:id` and `/:id/entries` with the organiser and the decision note hidden. Is that the right amount?
-4. **No `running` status route.** Matches are writable only while a tournament is `open` or `running`, and nothing sets `running` yet. Which phase should own it?
-5. **Contact reveal for an injury.** Do you want a logged reveal, and who should be allowed to use it?
-6. **Dispute visibility.** The other team's organiser is not told when a result is disputed, and sees "finished" throughout. Should they be told?
-7. **Staff wording.** TRN-4C's frames carry role descriptions written before the code; the code's sentence is the one above. Please check the two agree.
+- **Cancel note:** stays in `resolutionNote` (staff only). No separate column.
+- **`running`:** added. `POST admin/tournaments/:id/start` moves an open tournament to running. Editor and superadmin only (a coordinator cannot start a tournament), audited as `tournament.started`, 409 for any other status. Registration closes with the status itself and matches stay writable. Cancel still works on a running tournament as before. Nothing sets `finished` yet.
+
+## Questions for the founder (still open)
+
+1. **Per-tournament assignment.** Today every coordinator sees and edits every tournament. The question is whether a coordinator should be tied to specific tournaments, so a coordinator for one tournament cannot touch another's results. If you have a single tournament at a time, it can wait.
+2. **Contact reveal for an injury (you said it is important).** Not built. It needs your answers on who the "designated person" is, how they ask, and how it is logged (see the pull request conversation).
+3. **Should the other team's organiser be told of a dispute?** Today: no. They keep seeing "finished" until staff resolve it.
+4. **Staff wording.** TRN-4C's frames carry role descriptions written before the code; the code's sentence is the one above. Please check the two agree.
+5. **The three read-only tournament routes.** The coordinator was given `GET admin/tournaments`, `/:id` and `/:id/entries` (organiser and decision note hidden) so it can see which teams are approved. Is that the right amount?

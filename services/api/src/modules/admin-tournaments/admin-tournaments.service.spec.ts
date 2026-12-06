@@ -186,6 +186,32 @@ describe('AdminTournamentsService: update', () => {
   });
 });
 
+describe('AdminTournamentsService: start (TRN-4A follow-up)', () => {
+  it('starts an open tournament: status running, registration no longer open, one audit row', async () => {
+    const { world, service } = setup();
+    world.seed('t1', 'open', LARGE_AREAS, 2);
+    const t = await service.start('admin-1', 't1');
+    expect(t.status).toBe('running');
+    expect(t.registrationOpen).toBe(false);
+    expect(world.logs.map((l) => l.action)).toEqual(['tournament.started']);
+  });
+
+  it.each(['draft', 'running', 'finished', 'cancelled'])('refuses a tournament that is %s (409) and writes nothing', async (status) => {
+    const { world, service } = setup();
+    world.seed('t1', status, LARGE_AREAS, 2);
+    const refused = await errorOf(service.start('admin-1', 't1'));
+    expect(refused.status).toBe(409);
+    expect(refused.body).toMatchObject({ code: 'tournament_not_open', from: status });
+    expect(world.tournaments[0].status).toBe(status);
+    expect(world.logs).toEqual([]);
+  });
+
+  it('404s for a tournament that does not exist', async () => {
+    const { service } = setup();
+    expect((await errorOf(service.start('admin-1', 'nope'))).status).toBe(404);
+  });
+});
+
 describe('AdminTournamentsService: open', () => {
   it.each([
     ['LARGE', LARGE_AREAS, 2],

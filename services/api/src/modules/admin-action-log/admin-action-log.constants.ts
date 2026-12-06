@@ -143,6 +143,8 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   TOURNAMENT_STAGE_UPDATED: 'tournament.stage_updated',
   TOURNAMENT_STAGE_DELETED: 'tournament.stage_deleted',
   TOURNAMENT_OPENED: 'tournament.opened',
+  // TRN-4A follow-up: open to running (the first match day has started).
+  TOURNAMENT_STARTED: 'tournament.started',
   TOURNAMENT_REGISTRATION_CLOSED: 'tournament.registration_closed',
   TOURNAMENT_REGISTRATION_REOPENED: 'tournament.registration_reopened',
   TOURNAMENT_CANCELLED: 'tournament.cancelled',

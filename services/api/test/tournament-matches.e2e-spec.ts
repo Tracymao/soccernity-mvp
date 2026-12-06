@@ -318,6 +318,17 @@ describe('tournament matches (real Postgres)', () => {
       expect(await prisma().grassrootsTeam.count({ where: { id: w.home.team.id } })).toBe(1);
     });
 
+    it('a tournament is started by an editor or superadmin (never a coordinator), and matches stay writable while it runs', async () => {
+      const w = await world();
+      await http().post(`/admin/tournaments/${w.t.id}/start`).set(bearer(w.coordinator.token)).expect(403);
+      await http().post(`/admin/tournaments/${w.t.id}/start`).set(bearer(w.superadmin.token)).expect(200);
+      await http().post(`/admin/tournaments/${w.t.id}/start`).set(bearer(w.superadmin.token)).expect(409);
+      expect((await prisma().tournament.findUniqueOrThrow({ where: { id: w.t.id } })).status).toBe('running');
+      const m = await createMatch(w);
+      await http().post(adminMatches(w, `/${m.id}/postpone`)).set(bearer(w.coordinator.token)).expect(200);
+      expect(await prisma().adminActionLog.count({ where: { action: 'tournament.started' } })).toBe(1);
+    });
+
     it('stops the writes outside open and running, and writes only known audit actions', async () => {
       const w = await world();
       const m = await createMatch(w);
