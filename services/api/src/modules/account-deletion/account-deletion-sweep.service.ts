@@ -340,6 +340,7 @@ export class AccountDeletionSweepService {
   async minimiseHeldUser(userId: string, dueBefore?: Date): Promise<boolean> {
     const stored: { avatarKey: string | null; coverKey: string | null } = { avatarKey: null, coverKey: null };
     let dataExportKeys: string[] = [];
+    let ageProofKeys: string[] = [];
     let skipped = false;
     await this.prisma.$transaction(async (tx) => {
       if (dueBefore && !(await this.claimDueAccount(tx, userId, dueBefore))) {
@@ -351,6 +352,7 @@ export class AccountDeletionSweepService {
 
       await this.deleteBehaviouralRows(tx, userId);
       dataExportKeys = await this.deleteDataExportRows(tx, userId);
+      ageProofKeys = await this.deleteTournamentPlayerRows(tx, userId);
 
       await tx.user.update({
         where: { id: userId },
@@ -387,6 +389,7 @@ export class AccountDeletionSweepService {
 
     await this.removeProfileImageObjects(userId, stored, 'Minimisation');
     await deleteStoredObjects(this.storage, this.logger, dataExportKeys, `Minimisation of ${userId}: data export`);
+    await deleteStoredObjects(this.storage, this.logger, ageProofKeys, `Minimisation of ${userId}: tournament age proof`);
     return !skipped;
   }
 
@@ -400,6 +403,17 @@ export class AccountDeletionSweepService {
     const rows = await tx.dataExportRequest.findMany({ where: { userId }, select: { fileKey: true } });
     await tx.dataExportRequest.deleteMany({ where: { userId } });
     return rows.map((r) => r.fileKey).filter((k): k is string => Boolean(k));
+  }
+
+  // TRN-3A (anonymized-row-purge): the person's tournament registrations. Each holds personal data typed or uploaded for
+  // the registration (an emergency contact, a guardian phone, the consent link hashes and a private age-proof document),
+  // so it goes whenever the account can no longer sign in, at anonymisation AND at the minimisation of a report-held
+  // account. The rows are deleted inside the caller's transaction; the stored documents are removed after the commit
+  // (best effort, deleteStoredObjects), exactly like the data export files. A team that registered them keeps its entry.
+  private async deleteTournamentPlayerRows(tx: Prisma.TransactionClient, userId: string): Promise<string[]> {
+    const rows = await tx.tournamentPlayer.findMany({ where: { userId }, select: { ageProofKey: true } });
+    await tx.tournamentPlayer.deleteMany({ where: { userId } });
+    return rows.map((r) => r.ageProofKey).filter((k): k is string => Boolean(k));
   }
 
   // backend/suspected-illegal-profile-images (B-206): which of the person's profile objects may be removed from
@@ -458,6 +472,7 @@ export class AccountDeletionSweepService {
     const stored: { avatarKey: string | null; coverKey: string | null } = { avatarKey: null, coverKey: null };
     let postMediaKeys: string[] = [];
     let dataExportKeys: string[] = [];
+    let ageProofKeys: string[] = [];
     let skipped = false;
     await this.prisma.$transaction(async (tx) => {
       if (dueBefore && !(await this.claimDueAccount(tx, userId, dueBefore))) {
@@ -512,6 +527,8 @@ export class AccountDeletionSweepService {
       await this.deleteBehaviouralRows(tx, userId);
       // B-060: the 'Download my data' requests and their stored files go with the account.
       dataExportKeys = await this.deleteDataExportRows(tx, userId);
+      // TRN-3A: their tournament registrations (emergency contact, consent hashes, age-proof document) go with the account.
+      ageProofKeys = await this.deleteTournamentPlayerRows(tx, userId);
       // B-046 (Decision Log #440, #444): the Contact Us enquiries this user sent while signed in go with the
       // account -- EXCEPT an escalated one (escalatedReportId set), which became (or sits beside) a report or
       // case record and follows that record's retention instead. The escalated ones are what is left, and
@@ -543,6 +560,8 @@ export class AccountDeletionSweepService {
       // TRN-2A: a tournament entry they submitted belongs to the team and stays; only the reference to the person is
       // cleared (submittedById is nullable, RESTRICT, like GrassrootsTeam.createdById), so it never blocks the purge.
       await tx.tournamentEntry.updateMany({ where: { submittedById: userId }, data: { submittedById: null } });
+      // TRN-3A: the same for the registrations they ADDED (nullable RESTRICT): the player's own row stays with its team.
+      await tx.tournamentPlayer.updateMany({ where: { addedById: userId }, data: { addedById: null } });
 
       // B-139 (founder decision 2026-10-30): a RevokedUsername record lives while its user's account exists
       // and is deleted once the account is anonymised AND its hold has passed. So: delete this user's
@@ -619,6 +638,7 @@ export class AccountDeletionSweepService {
     await deleteStoredObjects(this.storage, this.logger, postMediaKeys, `Anonymization of ${userId}: post media`);
     await this.removeProfileImageObjects(userId, stored, 'Anonymization');
     await deleteStoredObjects(this.storage, this.logger, dataExportKeys, `Anonymization of ${userId}: data export`);
+    await deleteStoredObjects(this.storage, this.logger, ageProofKeys, `Anonymization of ${userId}: tournament age proof`);
     return !skipped;
   }
 

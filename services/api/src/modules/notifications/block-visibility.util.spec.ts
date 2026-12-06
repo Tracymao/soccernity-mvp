@@ -36,7 +36,7 @@ describe('notificationBlockHiddenFilter (B-197)', () => {
       NOT: {
         OR: [
           { type: 'follow', payloadRefId: { in: ['x'] } },
-          { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed'] }, actorId: { not: null, in: ['x'] } },
+          { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'tournament_player_added'] }, actorId: { not: null, in: ['x'] } },
         ],
       },
     });
@@ -50,7 +50,7 @@ describe('notificationBlockHiddenFilter (B-197)', () => {
       NOT: {
         OR: [
           { type: 'follow', payloadRefId: { in: ['x'] } },
-          { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed'] }, actorId: { not: null, in: ['x'] } },
+          { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'tournament_player_added'] }, actorId: { not: null, in: ['x'] } },
           { type: 'message', payloadRefId: { in: ['c1', 'c2'] } },
         ],
       },
@@ -69,7 +69,7 @@ describe('notificationBlockHiddenFilter (B-197)', () => {
     const filter = await notificationBlockHiddenFilter(prisma, 'me');
     expect(JSON.stringify(filter)).toContain('"actorId":{"not":null,"in":["x"]}');
     const clause = (filter.NOT as { OR: Array<Record<string, unknown>> }).OR.find((c) => 'actorId' in c);
-    expect(clause).toEqual({ type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed'] }, actorId: { not: null, in: ['x'] } });
+    expect(clause).toEqual({ type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'tournament_player_added'] }, actorId: { not: null, in: ['x'] } });
   });
 
   it('never names a system notification type (moderation_decision, contest_*, ...)', async () => {

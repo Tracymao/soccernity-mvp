@@ -21,6 +21,9 @@ import {
   MyTournamentEntriesController,
   TeamTournamentEntriesController,
 } from './modules/tournaments/tournament-entries.controller';
+import { MyTournamentPlayersController } from './modules/tournaments/my-tournament-players.controller';
+import { PublicTournamentConsentController } from './modules/tournaments/public-tournament-consent.controller';
+import { TournamentPlayersController } from './modules/tournaments/tournament-players.controller';
 import { ContactController } from './modules/contact/contact.controller';
 import { ConversationsController } from './modules/messaging/conversations.controller';
 import { PublicReportsController } from './modules/moderation/public-reports.controller';
@@ -91,6 +94,14 @@ const OPEN_ROUTES: Record<string, string> = {
   'POST /public/grassroots/membership-approval':
     'unauthenticated by design (CH-H35): a guardian has no account; the single-use link token emailed to them is the credential',
   'DELETE /teams/:id': 'admin-only (AdminJwtAuthGuard), a different auth domain',
+  // TRN-3A: the guardian of a tournament player has no account; the single-use link emailed to them is the credential
+  // (the withdraw link is a separate persistent token). Limited to 20 per minute per client IP.
+  'POST /public/tournament-consent/approve':
+    'unauthenticated by design: a guardian has no account; the single-use link token emailed to them is the credential',
+  'POST /public/tournament-consent/decline':
+    'unauthenticated by design: a guardian has no account; the single-use link token emailed to them is the credential',
+  'POST /public/tournament-consent/withdraw':
+    'unauthenticated by design: a guardian has no account; the separate persistent withdraw token emailed to them is the credential',
   // backend/b276-two-factor-recovery (B-276; Decision Log #455): USER two-factor recovery for someone who lost the
   // device AND the backup codes. Nobody here is signed in (the person cannot sign in; a guardian has no account), so
   // there is no JwtAuthGuard and no consent / verified-email / profile guard to apply: each route's credential is
@@ -219,6 +230,14 @@ const EXPECTED: Record<string, Flags> = {
   // TRN-2A tournament entries (the organiser's routes): the creating form CE, the withdrawal C (the same rule).
   'POST /teams/:teamId/tournament-entries': 'CE',
   'DELETE /teams/:teamId/tournament-entries/:entryId': 'C',
+  // TRN-3A tournament players: adding, asking the guardian again, an adult's own consent and the age-proof upload are
+  // creating forms (CE); removing a player and withdrawing consent are undoing forms (C only), the same rule.
+  'POST /teams/:teamId/tournament-entries/:entryId/players': 'CE',
+  'DELETE /teams/:teamId/tournament-entries/:entryId/players/:playerId': 'C',
+  'POST /teams/:teamId/tournament-entries/:entryId/players/:playerId/resend-consent': 'CE',
+  'POST /users/me/tournament-players/:playerId/consent': 'CE',
+  'POST /users/me/tournament-players/:playerId/withdraw-consent': 'C',
+  'POST /users/me/tournament-players/:playerId/age-proof': 'CE',
 };
 
 // Every non-admin, non-auth controller that has write routes. Admin
@@ -247,6 +266,9 @@ const CONTROLLERS = [
   GuardianRosterController,
   TeamTournamentEntriesController,
   MyTournamentEntriesController,
+  TournamentPlayersController,
+  MyTournamentPlayersController,
+  PublicTournamentConsentController,
   // Public and GET-only; listed so a write route added to it later fails the inventory.
   PublicTournamentsController,
   ReportsController,

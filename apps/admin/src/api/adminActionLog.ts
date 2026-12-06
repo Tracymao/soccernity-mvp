@@ -138,6 +138,11 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "tournament.cancelled", label: "Tournament cancelled" },
   { value: "tournament.entry_approved", label: "Tournament entry approved" },
   { value: "tournament.entry_rejected", label: "Tournament entry rejected" },
+  { value: "tournament.age_proof_viewed", label: "Tournament age proof opened" },
+  { value: "tournament.age_proof_file_viewed", label: "Tournament age proof document viewed" },
+  { value: "tournament.age_proof_approved", label: "Tournament age proof approved" },
+  { value: "tournament.age_proof_rejected", label: "Tournament age proof rejected" },
+  { value: "tournament.player_names_set", label: "Tournament player names switched" },
 ];
 
 // The actions the server never returns to an admin who is not child-safety vetted (guardian notices, date of

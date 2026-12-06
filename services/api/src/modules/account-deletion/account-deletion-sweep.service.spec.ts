@@ -57,6 +57,7 @@ function buildPrismaMock(opts: { held?: boolean } = {}) {
     grassrootsTeam: { updateMany: jest.fn() },
     // TRN-2A: a tournament entry they submitted stays with its team; only submittedById is cleared.
     tournamentEntry: { updateMany: jest.fn() },
+    tournamentPlayer: { findMany: jest.fn().mockResolvedValue([]), deleteMany: jest.fn(), updateMany: jest.fn() },
     // B-139: anonymizeUser deletes the user's RevokedUsername records whose hold is already over.
     revokedUsername: { deleteMany: jest.fn() },
     // backend/b139-username-review: anonymizeUser deletes the user's review requests.
@@ -367,6 +368,45 @@ describe('AccountDeletionSweepService', () => {
     });
   });
 
+  // TRN-3A (anonymized-row-purge): the person's tournament registrations (emergency contact, consent hashes, age-proof
+  // document) go with the account, both when it is anonymised and when a report-held account is minimised.
+  describe('tournament players (TRN-3A)', () => {
+    const withProofs = (prisma: ReturnType<typeof buildPrismaMock>) =>
+      (prisma.tournamentPlayer.findMany as jest.Mock).mockResolvedValue([
+        { ageProofKey: 'tournament-age-proof/p1/a.pdf' },
+        { ageProofKey: null }, // nothing submitted, or already decided: no file
+        { ageProofKey: 'tournament-age-proof/p2/b.png' },
+      ]);
+
+    it('anonymizeUser deletes the registrations inside the transaction and the private documents after the commit', async () => {
+      const prisma = buildPrismaMock();
+      withProofs(prisma);
+      const storage = { upload: jest.fn(), delete: jest.fn().mockResolvedValue(undefined) };
+      await new AccountDeletionSweepService(prisma, storage).anonymizeUser('user-1', false);
+      expect(prisma.tournamentPlayer.findMany).toHaveBeenCalledWith({ where: { userId: 'user-1' }, select: { ageProofKey: true } });
+      expect(prisma.tournamentPlayer.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+      expect(storage.delete.mock.calls.map((c) => c[0])).toEqual(['tournament-age-proof/p1/a.pdf', 'tournament-age-proof/p2/b.png']);
+      const upd = (prisma.user.update as jest.Mock).mock.invocationCallOrder[0];
+      expect(storage.delete.mock.invocationCallOrder[0]).toBeGreaterThan(upd);
+    });
+
+    it('minimiseHeldUser does the same (a report-held account can no longer sign in)', async () => {
+      const prisma = buildPrismaMock();
+      withProofs(prisma);
+      const storage = { upload: jest.fn(), delete: jest.fn().mockResolvedValue(undefined) };
+      await new AccountDeletionSweepService(prisma, storage).minimiseHeldUser('user-1');
+      expect(prisma.tournamentPlayer.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+      expect(storage.delete.mock.calls.map((c) => c[0])).toEqual(['tournament-age-proof/p1/a.pdf', 'tournament-age-proof/p2/b.png']);
+    });
+
+    it('a storage failure removing a document never fails the anonymisation (the row is already gone)', async () => {
+      const prisma = buildPrismaMock();
+      withProofs(prisma);
+      const storage = { upload: jest.fn(), delete: jest.fn().mockRejectedValue(new Error('503')) };
+      await expect(new AccountDeletionSweepService(prisma, storage).anonymizeUser('user-1', false)).resolves.toBe(true);
+    });
+  });
+
   // B-044 (Decision Log #376): what a REPORT-held account keeps and loses.
   // B-060: the person's 'Download my data' requests and their stored files go with the account, both when it is
   // anonymised and when a report-held account is minimised (it can no longer sign in, so nobody can download).
@@ -518,6 +558,8 @@ describe('AccountDeletionSweepService', () => {
       expect(prisma.grassrootsTeam.updateMany).not.toHaveBeenCalled();
       // A minimised (report-held) account keeps its team ownership and so its entries' submitter.
       expect(prisma.tournamentEntry.updateMany).not.toHaveBeenCalled();
+      // TRN-3A: ... and the registrations it added, though its OWN registrations (personal data) are deleted.
+      expect(prisma.tournamentPlayer.updateMany).not.toHaveBeenCalled();
     });
 
     it('is idempotent: a second run writes the same values and fails on nothing', async () => {
@@ -816,6 +858,8 @@ describe('AccountDeletionSweepService', () => {
         where: { submittedById: 'user-1' },
         data: { submittedById: null },
       });
+      // TRN-3A: the registrations they added stay with their team; only the reference to the person is cleared.
+      expect(prisma.tournamentPlayer.updateMany).toHaveBeenCalledWith({ where: { addedById: 'user-1' }, data: { addedById: null } });
       // likeCount decrement runs (raw) before the Like rows are deleted
       expect(prisma.$executeRaw).toHaveBeenCalledTimes(5); // likeCount + 3 memberCount decrements + club membership delete
       const raw = (prisma.$executeRaw as jest.Mock).mock.invocationCallOrder[0];

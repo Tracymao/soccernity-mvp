@@ -530,6 +530,7 @@ export class AdminTournamentsService {
     createdAt: Date;
     updatedAt: Date;
     cancelledAt: Date | null;
+    showPlayerNames: boolean;
   }) {
     return {
       id: t.id,
@@ -547,6 +548,8 @@ export class AdminTournamentsService {
       createdAt: t.createdAt,
       updatedAt: t.updatedAt,
       cancelledAt: t.cancelledAt,
+      // TRN-3A: whether the public pages may list this tournament's cleared players by public name (superadmin's switch).
+      showPlayerNames: t.showPlayerNames,
     };
   }
 

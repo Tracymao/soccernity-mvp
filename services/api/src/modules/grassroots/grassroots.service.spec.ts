@@ -23,6 +23,7 @@ function buildPrismaMock() {
     grassrootsTeamMember: { deleteMany: jest.fn() },
     // TRN-2A: a team's tournament entries (refuse delete while in play, delete with the team, withdraw on reclaim).
     tournamentEntry: { findFirst: jest.fn().mockResolvedValue(null), deleteMany: jest.fn(), updateMany: jest.fn() },
+    tournamentPlayer: { findMany: jest.fn().mockResolvedValue([]), deleteMany: jest.fn() },
     fixture: {
       create: jest.fn(),
       findUnique: jest.fn(),
@@ -251,6 +252,11 @@ describe('GrassrootsService', () => {
       await new GrassrootsService(prisma).deleteDormantTeam('t-1');
 
       expect(prisma.tournamentEntry.deleteMany).toHaveBeenCalledWith({ where: { teamId: 't-1' } });
+      // TRN-3A: the players registered on those entries go first (RESTRICT foreign key).
+      expect(prisma.tournamentPlayer.deleteMany).toHaveBeenCalledWith({ where: { entry: { is: { teamId: 't-1' } } } });
+      expect((prisma.tournamentPlayer.deleteMany as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
+        (prisma.tournamentEntry.deleteMany as jest.Mock).mock.invocationCallOrder[0],
+      );
       const entries = (prisma.tournamentEntry.deleteMany as jest.Mock).mock.invocationCallOrder[0];
       const team = (prisma.grassrootsTeam.deleteMany as jest.Mock).mock.invocationCallOrder[0];
       expect(entries).toBeLessThan(team);

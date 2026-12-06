@@ -663,7 +663,7 @@ describe('NotificationsService', () => {
         NOT: {
           OR: [
             { type: 'follow', payloadRefId: { in: ['b-1', 'b-2'] } },
-            { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed'] }, actorId: { not: null, in: ['b-1', 'b-2'] } },
+            { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'tournament_player_added'] }, actorId: { not: null, in: ['b-1', 'b-2'] } },
             { type: 'message', payloadRefId: { in: ['conv-9'] } },
             { type: { in: ['fixture_scheduled', 'result_logged'] }, payloadRefId: { in: ['fix-7'] } },
           ],
@@ -688,7 +688,7 @@ describe('NotificationsService', () => {
 
       expect(prisma.block.findMany).toHaveBeenCalledTimes(1);
       const countWhere = (prisma.notification.count as jest.Mock).mock.calls[0][0].where;
-      expect(countWhere).toMatchObject({ userId: CALLER, read: false, NOT: { OR: [{ type: 'follow', payloadRefId: { in: ['b-1'] } }, { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed'] }, actorId: { not: null, in: ['b-1'] } }] } });
+      expect(countWhere).toMatchObject({ userId: CALLER, read: false, NOT: { OR: [{ type: 'follow', payloadRefId: { in: ['b-1'] } }, { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'tournament_player_added'] }, actorId: { not: null, in: ['b-1'] } }] } });
     });
 
     it('getUnreadCount alone excludes the hidden rows', async () => {
@@ -707,7 +707,7 @@ describe('NotificationsService', () => {
       expect((prisma.notification.updateMany as jest.Mock).mock.calls[0][0].where).toMatchObject({
         userId: CALLER,
         read: false,
-        NOT: { OR: [{ type: 'follow', payloadRefId: { in: ['b-1'] } }, { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed'] }, actorId: { not: null, in: ['b-1'] } }] },
+        NOT: { OR: [{ type: 'follow', payloadRefId: { in: ['b-1'] } }, { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'tournament_player_added'] }, actorId: { not: null, in: ['b-1'] } }] },
       });
     });
 
