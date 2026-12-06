@@ -1,4 +1,4 @@
-import { ageProofKey, checkAgeProofFile, deleteAgeProofObjects, servedTypeOf, sniffAgeProofType } from './tournament-age-proof-file.util';
+import { ageProofKey, ageProofPlayerIdOf, checkAgeProofFile, deleteAgeProofObjects, servedTypeOf, sniffAgeProofType } from './tournament-age-proof-file.util';
 import { AGE_PROOF_MAX_BYTES } from './tournament-player.constants';
 import { isPublicPrefix } from '../../storage/storage-prefixes';
 
@@ -56,13 +56,81 @@ describe('age-proof keys (TRN-3A)', () => {
   });
 });
 
+// TRN-3D1: the evidence rule's two tables, with no record in them (nothing is set aside).
+const NO_RECORDS = {
+  db: { suspectedIllegalMedia: { findMany: jest.fn().mockResolvedValue([]) }, postMediaDeferredDeletion: { createMany: jest.fn() } } as never,
+  now: new Date('2026-12-06T00:00:00Z'),
+};
+
 describe('deleteAgeProofObjects (TRN-3A)', () => {
   it('deletes each key, skips empty ones, and logs a failure without the key', async () => {
     const storage = { delete: jest.fn().mockRejectedValueOnce(new Error('tournament-age-proof/secret-key')).mockResolvedValue(undefined) };
     const logger = { warn: jest.fn() };
-    await deleteAgeProofObjects(storage, logger, ['tournament-age-proof/a/b.pdf', null, undefined, 'tournament-age-proof/c/d.pdf']);
+    await deleteAgeProofObjects(storage, logger, ['tournament-age-proof/a/b.pdf', null, undefined, 'tournament-age-proof/c/d.pdf'], NO_RECORDS);
     expect(storage.delete).toHaveBeenCalledTimes(2);
     expect(logger.warn).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(logger.warn.mock.calls)).not.toMatch(/tournament-age-proof|secret-key/);
+  });
+});
+
+// TRN-3D1: the evidence rule. A file with a live set-aside record is kept and its deletion deferred; everything else is
+// deleted as before; and if the rule cannot be read, nothing is deleted.
+describe('deleteAgeProofObjects and the set-aside hold (TRN-3D1)', () => {
+  const NOW = new Date('2026-12-06T00:00:00Z');
+  const HELD = 'tournament-age-proof/held-player/a.pdf';
+  const FREE = 'tournament-age-proof/free-player/b.pdf';
+  function build(findMany: jest.Mock) {
+    const createMany = jest.fn();
+    const storage = { delete: jest.fn().mockResolvedValue(undefined) };
+    const logger = { warn: jest.fn() };
+    const db = { suspectedIllegalMedia: { findMany }, postMediaDeferredDeletion: { createMany } } as never;
+    return { storage, logger, createMany, evidence: { db, now: NOW } };
+  }
+  // Answers like the real rule: the lookup is by registration id, and protects while set_aside or before preserveUntil.
+  const protectedBy = (ids: string[]) =>
+    jest.fn(async ({ where }: any) => (where.mediaId?.in ?? []).filter((id: string) => ids.includes(id)).map((id: string) => ({ mediaId: id, uploaderId: 'u-held' })));
+
+  it('keeps a protected file, records a deferral for it, and deletes the unprotected one', async () => {
+    const t = build(protectedBy(['held-player']));
+    await deleteAgeProofObjects(t.storage, t.logger, [HELD, FREE], t.evidence);
+    expect(t.storage.delete.mock.calls.map((c) => c[0])).toEqual([FREE]);
+    expect(t.createMany).toHaveBeenCalledWith({
+      data: [{ objectKey: HELD, mediaId: 'held-player', uploaderId: 'u-held', postId: null }],
+      skipDuplicates: true,
+    });
+  });
+
+  it('asks the existing rule by registration id, with the clock it was given', async () => {
+    const findMany = protectedBy([]);
+    const t = build(findMany);
+    await deleteAgeProofObjects(t.storage, t.logger, [HELD], t.evidence);
+    expect(findMany).toHaveBeenCalledWith({
+      where: { mediaId: { in: ['held-player'] }, OR: [{ status: 'set_aside' }, { preserveUntil: { gt: NOW } }] },
+      select: { mediaId: true },
+    });
+    expect(t.createMany).not.toHaveBeenCalled();
+    expect(t.storage.delete).toHaveBeenCalledWith(HELD);
+  });
+
+  it('fails closed: if the rule cannot be read nothing is deleted, and the log carries no key', async () => {
+    const t = build(jest.fn().mockRejectedValue(new Error('read failed tournament-age-proof/secret')));
+    await deleteAgeProofObjects(t.storage, t.logger, [HELD, FREE], t.evidence);
+    expect(t.storage.delete).not.toHaveBeenCalled();
+    expect(JSON.stringify(t.logger.warn.mock.calls)).not.toMatch(/tournament-age-proof|secret/);
+  });
+
+  it('asks nothing for no keys, and does not touch the store without one', async () => {
+    const findMany = protectedBy([]);
+    const t = build(findMany);
+    await deleteAgeProofObjects(t.storage, t.logger, [null, undefined], t.evidence);
+    await deleteAgeProofObjects(undefined, t.logger, [HELD], t.evidence);
+    expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it('reads the registration id from a key of the shape this code writes, and from nothing else', () => {
+    expect(ageProofPlayerIdOf(ageProofKey('player-1', 'application/pdf'))).toBe('player-1');
+    for (const k of ['private-media/u/m.jpg', 'tournament-age-proof/only-two', 'tournament-age-proof/a/b/c.pdf', 'tournament-age-proof//x.pdf', '']) {
+      expect(ageProofPlayerIdOf(k)).toBeNull();
+    }
   });
 });

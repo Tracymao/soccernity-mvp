@@ -91,7 +91,7 @@ export default function EmergencyContactForm({
           "emergencyName",
           "Emergency contact name",
           <input {...common("emergencyName")} type="text" autoComplete="off" maxLength={NAME_MAX} placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} />,
-          <>Enter a name. [COPY PENDING LEGAL REVIEW]</>,
+          <>Enter a name.</>,
         )}
         {field(
           "emergencyRelationship",
@@ -105,13 +105,13 @@ export default function EmergencyContactForm({
             value={relationship}
             onChange={(e) => setRelationship(e.target.value)}
           />,
-          <>Enter a relationship. [COPY PENDING LEGAL REVIEW]</>,
+          <>Enter a relationship.</>,
         )}
         {field(
           "emergencyPhone",
           "Phone number",
           <input {...common("emergencyPhone")} type="tel" inputMode="tel" autoComplete="off" maxLength={PHONE_MAX} placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} />,
-          <>Enter a phone number with digits, spaces and an optional + at the start. [COPY PENDING LEGAL REVIEW]</>,
+          <>Enter a phone number with digits, spaces and an optional + at the start.</>,
         )}
       </section>
 

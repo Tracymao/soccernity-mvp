@@ -32,6 +32,18 @@ describe('AdminTournamentPlayersService.listEntryPlayers', () => {
     expect(JSON.stringify(result)).not.toMatch(/dateOfBirth|enc:|2012|"age"|Pat|7000|guardian@|example|Real Kid|emergency|isMinor/i);
   });
 
+  // TRN-3D1, stage 1: the account's name (User.displayName, as the holder typed it) is for the age-proof DETAIL route only.
+  it('never carries the account’s name: it is for the age-proof detail alone', async () => {
+    const s = setup();
+    s.world.users.find((u) => u.id === 'kid')!.displayName = 'Typed Account Name One';
+    s.world.users.find((u) => u.id === 'edge')!.displayName = 'Typed Account Name Two';
+    s.world.addPlayer('t17', s.e17, 'kid', { ageProofStatus: 'submitted', ageProofKey: 'tournament-age-proof/x/y.pdf' });
+    s.world.addPlayer('t17', s.e17, 'edge');
+    const result = await s.service.listEntryPlayers('t17', s.e17);
+    expect(JSON.stringify(result)).not.toMatch(/Typed Account Name|displayName|accountName/);
+    expect(result.players.every((p) => !('accountName' in p) && !('displayName' in p))).toBe(true);
+  });
+
   it('counts a cleared player on a tournament of another shape', async () => {
     const s = setup();
     s.world.addPlayer('t30', s.e30, 'ad', { ageProofStatus: 'approved', consentBy: 'self', consentStatus: 'given', emergencyName: 'Sam', emergencyPhone: '+44 7000 000002' });

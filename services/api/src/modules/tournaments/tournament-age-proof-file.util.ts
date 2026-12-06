@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 import { PRIVATE_TOURNAMENT_AGE_PROOF_PREFIX } from '../../storage/storage-prefixes';
+import { recordDeferrals, suspectedMediaUnderProtection } from '../post-media/rejected-media-evidence.util';
 import { AGE_PROOF_MAX_BYTES, AgeProofContentType } from './tournament-player.constants';
 
 // TRN-3A. The age-proof document: what a file must look like to be accepted, and where it is kept.
@@ -51,18 +53,73 @@ export function servedTypeOf(key: string): AgeProofContentType | null {
   return SERVED_TYPE[key.slice(key.lastIndexOf('.') + 1)] ?? null;
 }
 
+/** The registration id a stored age-proof key belongs to ("tournament-age-proof/<player id>/<file>"), or null. */
+export function ageProofPlayerIdOf(key: string): string | null {
+  const parts = key.split('/');
+  if (parts.length !== 3 || parts[0] !== PRIVATE_TOURNAMENT_AGE_PROOF_PREFIX || !parts[1] || !parts[2]) return null;
+  return parts[1];
+}
+
+// TRN-3D1 (B-206 extended to age proofs). A file a vetted admin SET ASIDE as suspected illegal imagery has a
+// SuspectedIllegalMedia record whose mediaId is the registration id. That record is the ONE protection rule
+// (rejected-media-evidence.util.ts, suspectedMediaUnderProtection), read here, not copied: while the record is
+// 'set_aside' or now < preserveUntil the file is NOT deleted and a deferral is recorded, so the daily deferred-deletion
+// job (RejectedMediaSweepService.processDeferred) finishes it once the record allows. Every delete path for this
+// prefix goes through deleteAgeProofObjects, so none can skip the rule.
+export interface AgeProofEvidenceCheck {
+  db: Pick<Prisma.TransactionClient, 'suspectedIllegalMedia' | 'postMediaDeferredDeletion'>;
+  now: Date;
+}
+
+/**
+ * Of the given age-proof keys, the ones that may be deleted NOW. A key a set-aside record protects is left out and a
+ * deferral is recorded for it. Throws if the lookup fails; deleteAgeProofObjects then deletes nothing (fails closed).
+ */
+export async function ageProofKeysToDeleteNow(evidence: AgeProofEvidenceCheck, keys: readonly string[]): Promise<string[]> {
+  const items = keys.flatMap((key) => {
+    const playerId = ageProofPlayerIdOf(key);
+    return playerId ? [{ key, playerId }] : [];
+  });
+  if (items.length === 0) return [...keys];
+  const held = await suspectedMediaUnderProtection(evidence.db, items.map((i) => i.playerId), evidence.now);
+  if (held.size === 0) return [...keys];
+  const heldItems = items.filter((i) => held.has(i.playerId));
+  const records = await evidence.db.suspectedIllegalMedia.findMany({
+    where: { mediaId: { in: [...held] } },
+    select: { mediaId: true, uploaderId: true },
+  });
+  const uploaderOf = new Map(records.map((r) => [r.mediaId, r.uploaderId]));
+  await recordDeferrals(
+    evidence.db,
+    heldItems.map((i) => ({ mediaId: i.playerId, uploaderId: uploaderOf.get(i.playerId) ?? '', postId: null, key: i.key })),
+  );
+  const heldKeys = new Set(heldItems.map((i) => i.key));
+  return keys.filter((k) => !heldKeys.has(k));
+}
+
 /**
  * Removes stored age-proof objects, best effort, AFTER the row that pointed at them has changed. A storage outage must
  * not undo a decision, a removal or a withdrawal, so a failure is logged (never the key, the name or the bytes) and
  * the request still succeeds. The row no longer points at the object, so nothing can serve it.
+ *
+ * `evidence` is required on purpose: a file set aside as suspected illegal imagery is kept, not deleted (see above).
  */
 export async function deleteAgeProofObjects(
   storage: { delete(key: string): Promise<void> } | undefined,
   logger: { warn(message: string): void },
   keys: ReadonlyArray<string | null | undefined>,
+  evidence: AgeProofEvidenceCheck,
 ): Promise<void> {
-  for (const key of keys) {
-    if (!key || !storage) continue;
+  const present = keys.filter((k): k is string => Boolean(k));
+  if (present.length === 0 || !storage) return;
+  let deletable: string[];
+  try {
+    deletable = await ageProofKeysToDeleteNow(evidence, present);
+  } catch {
+    logger.warn('A tournament age-proof file was kept because the evidence check could not be read.');
+    return;
+  }
+  for (const key of deletable) {
     try {
       await storage.delete(key);
     } catch {

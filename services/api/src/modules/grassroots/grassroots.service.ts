@@ -206,8 +206,10 @@ export class GrassrootsService {
   async createTeam(userId: string, dto: CreateTeamDto): Promise<CreateTeamResult> {
     const name = dto.name.trim();
     const city = dto.city.trim();
+    // TRN-3D1: the age-proof documents of players released when a takeover withdraws the previous organiser's entries.
+    let releasedAgeProofKeys: string[] = [];
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${teamIdentityKey(name, city)}))`;
 
       const matches = await tx.grassrootsTeam.findMany({
@@ -246,7 +248,8 @@ export class GrassrootsService {
         await tx.grassrootsTeamMember.deleteMany({ where: { teamId: dormant.id } });
         // TRN-2A: the same goes for a tournament entry the previous organiser made, if the tournament has not
         // started: it is withdrawn and the new organiser enters again if they want to.
-        await withdrawEntriesOnReclaim(tx, dormant.id);
+        // TRN-3D1: and the players on those entries are released (their contact details and documents go).
+        releasedAgeProofKeys = await withdrawEntriesOnReclaim(tx, dormant.id);
         team = { ...dormant, createdById: userId };
         reclaimed = true;
       } else {
@@ -281,6 +284,9 @@ export class GrassrootsService {
           }
         : { ...team, reclaimed: false };
     });
+    // Best effort, AFTER the commit; a file a set-aside record protects is kept (deleteAgeProofObjects asks the rule).
+    await deleteAgeProofObjects(this.storage, this.logger, releasedAgeProofKeys, { db: this.prisma, now: new Date() });
+    return result;
   }
 
   // Logs a flagged-AND-confirmed submission into the existing Moderation
@@ -353,7 +359,7 @@ export class GrassrootsService {
       }
     });
     // TRN-3A: best effort, AFTER the commit; no row points at these documents any more.
-    await deleteAgeProofObjects(this.storage, this.logger, ageProofKeys);
+    await deleteAgeProofObjects(this.storage, this.logger, ageProofKeys, { db: this.prisma, now: new Date() });
   }
 
   // GET /teams/:id. 404 for a non-existent id, never a null 200 — matching

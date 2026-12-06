@@ -4,6 +4,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../../storage/storage.service';
 import { deleteStoredObjects, deleteUserPostMedia } from '../post-media/post-media-cleanup.util';
+import { deleteAgeProofObjects } from '../tournaments/tournament-age-proof-file.util';
 import { profileKeysToDeleteNow } from '../users/profile-image-evidence.util';
 import { DELETED_USER_PUBLIC_NAME } from '../users/public-name.util';
 import { addDays, resolveHoldRuleConfig } from '../account-hold/account-hold.config';
@@ -389,7 +390,8 @@ export class AccountDeletionSweepService {
 
     await this.removeProfileImageObjects(userId, stored, 'Minimisation');
     await deleteStoredObjects(this.storage, this.logger, dataExportKeys, `Minimisation of ${userId}: data export`);
-    await deleteStoredObjects(this.storage, this.logger, ageProofKeys, `Minimisation of ${userId}: tournament age proof`);
+    // TRN-3D1: asks the evidence rule first; a file set aside as suspected illegal imagery is kept, not deleted.
+    await deleteAgeProofObjects(this.storage, this.logger, ageProofKeys, { db: this.prisma, now: new Date() });
     return !skipped;
   }
 
@@ -638,7 +640,7 @@ export class AccountDeletionSweepService {
     await deleteStoredObjects(this.storage, this.logger, postMediaKeys, `Anonymization of ${userId}: post media`);
     await this.removeProfileImageObjects(userId, stored, 'Anonymization');
     await deleteStoredObjects(this.storage, this.logger, dataExportKeys, `Anonymization of ${userId}: data export`);
-    await deleteStoredObjects(this.storage, this.logger, ageProofKeys, `Anonymization of ${userId}: tournament age proof`);
+    await deleteAgeProofObjects(this.storage, this.logger, ageProofKeys, { db: this.prisma, now: new Date() });
     return !skipped;
   }
 

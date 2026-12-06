@@ -164,6 +164,35 @@ export class TournamentConsentService {
     return { status: 'declined' };
   }
 
+  /**
+   * TRN-3D1. Opening the guardian's withdraw link (GET). Changes nothing. It answers 200 exactly when POSTing the same
+   * token would work today, and returns only what names the child and the tournament (the same three fields the consent
+   * page gets) and that the consent is `given`: no emergency contact, no phone, no date of birth, no address.
+   *
+   * A link whose consent has been withdrawn is DEAD, like every other dead link: withdrawing clears the withdraw link's
+   * hash (the POST is unchanged), so a later GET cannot tell a withdrawn registration from a made-up token and answers
+   * the one 404. The page treats that 404 as "this link is no longer active".
+   */
+  async guardianWithdrawView(token: string): Promise<{
+    tournamentName: string;
+    teamName: string;
+    playerName: string;
+    consent: 'given';
+  }> {
+    const { id, secret } = splitToken(token);
+    const row = await this.prisma.tournamentPlayer.findUnique({ where: { id }, select: CONSENT_SELECT });
+    // The same conditions guardianWithdraw applies, bound to the guardian's address NOW.
+    const email = row?.user.guardian?.email?.trim();
+    if (!row || !row.withdrawTokenHash || row.consentStatus !== 'given' || !email) throw deadLink();
+    if (!sameHash(withdrawLinkHash(secret, email), row.withdrawTokenHash)) throw deadLink();
+    return {
+      tournamentName: row.entry.tournament.name,
+      teamName: row.entry.team.name,
+      playerName: handle(row.user.username, DEFAULT_CHILD_NAME),
+      consent: 'given',
+    };
+  }
+
   /** The guardian's separate link. Works at any time while the consent it belongs to stands. */
   async guardianWithdraw(token: string): Promise<{ status: 'withdrawn' }> {
     const { id, secret } = splitToken(token);
@@ -181,7 +210,7 @@ export class TournamentConsentService {
       const keys = await this.withdraw(tx, row, { withdrawTokenHash: hash });
       return { keys, mail: mailOf(row, email) };
     });
-    await deleteAgeProofObjects(this.storage, this.logger, result.keys);
+    await deleteAgeProofObjects(this.storage, this.logger, result.keys, { db: this.prisma, now: this.clock.now() });
     await this.email.sendTournamentConsentWithdrawnEmail(result.mail.to, result.mail);
     return { status: 'withdrawn' };
   }
@@ -227,7 +256,7 @@ export class TournamentConsentService {
       }
       return this.withdraw(tx, row, {});
     });
-    await deleteAgeProofObjects(this.storage, this.logger, keys);
+    await deleteAgeProofObjects(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
     return { status: 'withdrawn' };
   }
 

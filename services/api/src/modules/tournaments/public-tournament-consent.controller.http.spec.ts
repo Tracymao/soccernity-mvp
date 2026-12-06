@@ -19,6 +19,7 @@ describe('PublicTournamentConsentController (HTTP layer)', () => {
     guardianApprove: jest.fn().mockResolvedValue({ status: 'approved' }),
     guardianDecline: jest.fn().mockResolvedValue({ status: 'declined' }),
     guardianWithdraw: jest.fn().mockResolvedValue({ status: 'withdrawn' }),
+    guardianWithdrawView: jest.fn().mockResolvedValue({ consent: 'given' }),
   };
 
   beforeAll(async () => {
@@ -75,9 +76,29 @@ describe('PublicTournamentConsentController (HTTP layer)', () => {
     await http().post(`${BASE}/${path}`).send({ token: 'p.s', emergencyName: 'x' }).expect(400);
   });
 
+  // TRN-3D1: GET /public/tournament-consent/withdraw?token=
+  describe('the withdraw read route', () => {
+    it('answers with no sign-in, hands over the token, and is never cached', async () => {
+      const res = await http().get(`${BASE}/withdraw?token=p.s`).expect(200, { consent: 'given' });
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(consent.guardianWithdrawView).toHaveBeenCalledWith('p.s');
+      expect(consent.guardianView).not.toHaveBeenCalled();
+      expect(consent.guardianWithdraw).not.toHaveBeenCalled();
+    });
+    it('a missing token is passed on as an empty string, which the service answers with the dead-link 404', async () => {
+      await http().get(`${BASE}/withdraw`).expect(200);
+      expect(consent.guardianWithdrawView).toHaveBeenCalledWith('');
+    });
+    it('is a different route from the consent read and from the withdraw POST', async () => {
+      await http().get(`${BASE}?token=p.s`).expect(200, { playerName: '@kid' });
+      await http().post(`${BASE}/withdraw`).send({ token: 'p.s' }).expect(200, { status: 'withdrawn' });
+      expect(consent.guardianWithdrawView).not.toHaveBeenCalled();
+    });
+  });
+
   it('every handler is throttled and exempt from the global per-user write limit (the guardian has no account)', () => {
     const proto = PublicTournamentConsentController.prototype as unknown as Record<string, object>;
-    for (const name of ['view', 'approve', 'decline', 'withdraw']) {
+    for (const name of ['view', 'viewWithdraw', 'approve', 'decline', 'withdraw']) {
       expect(Reflect.getMetadata(GUARDS_METADATA, proto[name])).toContain(AuthThrottlerGuard);
       expect(Reflect.getMetadata(SKIP_GLOBAL_WRITE_LIMIT_KEY, proto[name])).toBe(true);
     }
