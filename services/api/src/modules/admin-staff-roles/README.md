@@ -1,7 +1,7 @@
 # admin-staff-roles module
 
 Build target: **feat/admin-role-management** (backend-api) — the
-`AdminUser.role` (`editor | moderator | superadmin`) role-management
+`AdminUser.role` (`editor | moderator | superadmin`, and since TRN-4A `tournament_coordinator`) role-management
 endpoints the apps/admin Settings/Roles screens
 (`SettingsRolesPage.tsx`/`RoleFormPages.tsx`) were built as a disclosed
 stub for, per those files' own header comments:
@@ -27,7 +27,7 @@ existed (a plain Postgres `String`, not a Prisma/Postgres enum).
 | Method & path | Guards | Purpose |
 |---|---|---|
 | `GET /admin/staff` | `AdminJwtAuthGuard` + `AdminRolesGuard('superadmin')` | List every `AdminUser` (id, email, fullName, role, accountStatus, createdAt, vetting fields, **`twoFactorEnabled`**). Keyset-paginated, optional exact-match `role` filter. `twoFactorEnabled` is derived from `totpEnabledAt` in the same single `findMany` (no per-row query, no secret or backup-code read) and is on every item this controller returns (list, create, role, status). Like the rest of this controller it is superadmin-only. |
-| `PATCH /admin/staff/:id/role` | `AdminJwtAuthGuard` + `AdminRolesGuard('superadmin')` | Reassign the TARGET `AdminUser`'s `role` to one of `editor`/`moderator`/`superadmin`. |
+| `PATCH /admin/staff/:id/role` | `AdminJwtAuthGuard` + `AdminRolesGuard('superadmin')` | Reassign the TARGET `AdminUser`'s `role` to one of `editor`/`moderator`/`superadmin`/`tournament_coordinator`. |
 | `PATCH /admin/staff/:id/status` | `AdminJwtAuthGuard` + `AdminRolesGuard('superadmin')` | Set the TARGET `AdminUser`'s `accountStatus` to `active`/`deactivated` (Decision Log #193). |
 
 | `POST /admin/staff` | `AdminJwtAuthGuard` + `AdminRolesGuard('superadmin')` | Provision a new `AdminUser` (Decision Log #191). Body: `email`, `fullName`, `role`, optional `temporaryPassword`. |
@@ -406,3 +406,9 @@ controller) creates one from `email`, `fullName`, `role` and an optional
   duplicates are a 409 (pre-check plus a `P2002` race backstop). Response
   is the same allowlist as the rest of this module (no `passwordHash`).
 - Audited as `admin_user.created` (detail `role=<role>`).
+
+## The tournament coordinator role (TRN-4A, Decision Log #791)
+
+`tournament_coordinator` is a fourth role: the temporary staff who enter and correct match results and manage fixtures for tournaments. The DTOs derive from `ADMIN_USER_ROLES`, so the create, invite, change-role and list routes accept and show it with no further change; only a superadmin manages it, as with every role. Its email wording is `ADMIN_ROLE_EMAIL_DETAILS.tournament_coordinator` (label "tournament coordinator", one sentence; a default the founder can veto). A change of role is audited as `admin_user.role_changed` with the new role in the notes, as before, and takes effect at the next sign-in.
+
+**Access is deny by default.** `AdminRolesGuard` lets a route that names no role through to every admin, so the routes that named none (action-log read, dashboard, search, contest admin) now name `editor`, `moderator` and `superadmin` explicitly, and the role matrix spec (`admin-role-matrix.spec.ts`) walks every controller and fails if a route lets the coordinator in unexpectedly. The coordinator has the same two-factor, password and session rules as any admin. See `tournaments/README.md` for the exact routes it can reach.

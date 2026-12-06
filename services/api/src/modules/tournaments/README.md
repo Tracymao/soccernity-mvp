@@ -1,4 +1,4 @@
-# Tournaments (TRN-2A: the shell, areas, stages and team entries; TRN-3A: players, consent and clearance)
+# Tournaments (TRN-2A: the shell, areas, stages and team entries; TRN-3A: players, consent and clearance; TRN-4A: matches, team sheets and results)
 
 Backend only. TRN-2B (Figma) is built; no web code exists for TRN-2A (B-392). No Figma frames and no web code exist for TRN-3A (B-399 and B-400). Decision Log #731 to #735 (TRN-2A) and #746 to #757 (TRN-3A).
 
@@ -140,6 +140,90 @@ There is none. A reviewer who sees a date that does not match rejects with `dob_
 ### Not in this phase
 
 Fixtures, results, team sheets, the state of a stage, kick-off, and any stub for them (phases 4 and 5). Web screens and Figma frames for players, consent and review (TRN-3B and TRN-3C). Email notices to the organiser when a player is removed (in-app notices only). Tournament registrations in a person's own data export.
+
+## Matches, team sheets and results (TRN-4A, Decision Log #791)
+
+API only (no web, no Figma code yet: TRN-4D). Migration `20261209090000_add_tournament_matches`. Tables `TournamentMatch`, `TournamentMatchPlayer` (a team sheet row) and `TournamentMatchGoal`, plus three optional columns on `Tournament`: `teamSheetMax`, `teamSheetClosesMinutesBefore`, `disputeWindowHours` (all null by default, which means "no limit", "never closes" and "managers cannot dispute"; a superadmin sets them on `PATCH admin/tournaments/:id`). String columns, no Postgres enums, no backfill. **A match is its own record.** It does not reuse, extend or touch the grassroots `Fixture` or `Competition*` tables. Nothing here names a country, place, age band, number of teams or groups, match length or points system.
+
+### The Tournament Coordinator role
+
+`tournament_coordinator` is a staff role (Decision Log #791, founder-decided). It is in `ADMIN_USER_ROLES`, with its own wording in `ADMIN_ROLE_EMAIL_DETAILS`, so a superadmin can invite, change and list it like any other role (changing it is logged as `admin_user.role_changed`). **Access is deny by default.** `AdminRolesGuard` lets a route with no named role through to every admin, so every admin route that named no role was given the three established roles (`editor`, `moderator`, `superadmin`): the action-log read, the dashboard, search and the contest admin routes. Only the self-service routes (own password, own profile, own two-factor) stay open to every admin, with the same two-factor, password and session rules for everyone. `src/modules/admin-staff-roles/admin-role-matrix.spec.ts` walks every controller in the API and fails if the coordinator can reach any route that is not listed in it.
+
+The coordinator can reach exactly:
+
+- Everything under `admin/tournaments/:id/matches` (below), except `reopen`, which is superadmin only.
+- Three **read-only** routes that already existed, so the coordinator can pick a tournament and see which teams are approved: `GET admin/tournaments`, `GET admin/tournaments/:id` and `GET admin/tournaments/:id/entries`. For the coordinator these omit the organiser's name and username, the admin who created the tournament and the decision note.
+- The self-service routes above.
+
+It cannot reach any user, age-proof, player-contact, date-of-birth, media-review, report, guardian, moderation, contest or staff route. A coordinator gets the role refusal (403) on the age-proof routes, the same status an unvetted moderator gets there. **A tournament coordinator never sees a date of birth, an age-proof file or its decision, a guardian phone, an emergency contact, a guardian address or an account name.** Players are shown by username only (`resolvePublicName`).
+
+Coordinators see all tournaments. **Per-tournament assignment is not built.**
+
+### The paper process, in two sentences
+
+Officials and referees keep the paper match sheets and have no accounts; they collate the results. A coordinator reads the collated sheet and enters (and later corrects) each result here, and a team's organiser can only read their own fixtures, name their team sheet, and report a problem.
+
+### The match state machine
+
+One pure module, `tournament-match-state.ts`, with a spec that walks the whole table (`tournament-match-state.spec.ts`). No route re-implements it.
+
+| Action | From | To | Who |
+|---|---|---|---|
+| postpone | scheduled | postponed | coordinator, superadmin |
+| cancel | scheduled, postponed | cancelled | coordinator, superadmin |
+| reschedule (a new time) | postponed | scheduled | coordinator, superadmin |
+| enter result | scheduled | result_entered | coordinator, superadmin |
+| correct result | result_entered | result_entered | coordinator, superadmin (logged with old and new scores) |
+| dispute | result_entered | disputed | the team's organiser, once, inside the window |
+| resolve (with a corrected or the same result) | disputed | result_entered | coordinator, superadmin |
+| confirm | result_entered | confirmed | coordinator, superadmin |
+| confirm after review | disputed | confirmed | coordinator, superadmin |
+| reopen result | confirmed | result_entered | superadmin only |
+| reopen cancelled | cancelled | scheduled | superadmin only |
+
+A postponed match cannot take a result (reschedule it first). A confirmed match is never edited in place. A match may be written only while its tournament is `open` or `running`; no route writes `running` yet (phase 5), so in practice that means `open`. Every write is one transaction holding the tournament lock, with the admin action log row in the same transaction, and a status change is a guarded update on the status.
+
+### The one result rule (`tournament-match-result.ts`)
+
+Both sides must be set. Scores are whole numbers from 0 to 99 (a typo guard). A drawn match needs penalties only when `mustHaveWinner` is true on the match (TRN-4B sets it for every knockout match): then the penalties are required and cannot be level. When it is false, penalties are refused. The winner is computed from the scores and penalties and never accepted from a client. A `walkover` result names one of the two sides as winner and stores the scores as null. Scorers are optional: a result is valid with a score alone. If goals are named, their count must not exceed the score, and a scorer's own side must be the credited side (an own goal is credited to the side that benefits); a scorer must be on that side's team sheet when one exists, otherwise cleared now.
+
+### Who may do what
+
+| | Coordinator | Superadmin | Team organiser (manager) | Public |
+|---|---|---|---|---|
+| Create, edit, postpone, cancel, reschedule a match | yes | yes | no | no |
+| Enter, correct, confirm, resolve a result | yes | yes | no | no |
+| Publish and unpublish (one match, or a whole stage) | yes | yes | no | no |
+| Reopen a confirmed or cancelled match | no | yes | no | no |
+| Set the three tournament settings | no | yes | no | no |
+| Name a team sheet | either side, any time the tournament is open or running and the match has no result | same | own side only, until the closing time | no |
+| Report a problem with a result (dispute) | no | no | yes, once, inside the window | no |
+| Read | everything, with staff words | everything | own team's published matches | published matches only |
+
+- **Coordinator and superadmin routes** (`admin/tournaments/:id/matches`): `POST` (create), `GET` (list, with a count of disputed matches), `POST publish` (a whole stage), `GET :matchId`, `PATCH :matchId`, `POST :matchId/postpone | cancel | reschedule | result | confirm | resolve-dispute | publish | unpublish | reopen`, and `PUT :matchId/team-sheet/:entryId`. Audit actions are `tournament.match_created | updated | postponed | cancelled | result_entered | result_corrected | confirmed | dispute_resolved | published | reopened | team_sheet_set`, target type `tournament_match`. A cancel note is kept for staff and is never copied into the audit log.
+- **Manager routes** (`teams/:teamId/tournament-entries/:entryId/matches`): list the entry's published matches, `GET` and `PUT :matchId/team-sheet`, `POST :matchId/dispute` (a note of up to 300 characters). The caller must be the team's own organiser and, to write, an active adult account (`GuardianConsentGuard`); everyone else gets a plain 404. A manager never sees the other team's sheet.
+- **Public routes** (`GET /public/tournaments/:id/matches`, `/:matchId`): published matches of a tournament that is open, running or finished; a draft, cancelled or unpublished match is not there. The public words are `scheduled`, `postponed`, `cancelled` and `finished`: result entered, confirmed and disputed all read `finished`, so the word "disputed" never leaves staff. Team sheets and scorers (usernames only, cleared players only) appear **only when the tournament shows player names and the match has a result**. A scorer who is no longer cleared is left out (the goal still counts in the score).
+- Never returned to a manager or the public: any admin id or name, the result-entered-by or confirmed-by admin, a dispute or resolution note, the other manager's name, an entry id, a user id.
+
+### The team sheet
+
+Optional. Only `cleared` players (computed on read, TRN-3A) can be named, so clearance changing after the sheet is saved is respected at once. A sheet replaces the whole side's list. Shirt numbers are unique on a side and 1 to 99. `teamSheetMax` caps the number of players; `teamSheetClosesMinutesBefore` closes the manager's saving that many minutes before kick-off (a coordinator may still save). Once a match has a result, or is cancelled, the sheet cannot change.
+
+### Disputes
+
+With `disputeWindowHours` unset, a manager cannot dispute. Otherwise a manager may dispute a `result_entered` match once, until that many hours after the result was entered. The organiser of the other team is not told. Both organisers get an in-app notice (`tournament_match_result`: the tournament, the two teams, the result type, the scores and penalties, nothing else) when a result is entered or corrected.
+
+### What happens to a team or an account that is in a match
+
+Deleting a team that is in any match is refused (409). An entry in a match that is not cancelled cannot be withdrawn, and is left alone when a dormant team is reclaimed. When a player's account is anonymised, their team sheet rows are deleted and the goals credited to them keep their row with the player set to null, so the score does not change.
+
+### Retention
+
+Matches, sheets and goals are kept for the life of the tournament. Nothing is deleted when a result is entered, corrected, confirmed or reopened.
+
+### Not in this phase
+
+Fixture generation, group tables, standings, tie-breaks and progression (TRN-4B). Web and admin screens (TRN-4D, from the TRN-4C frames). A "reveal contact" action so a coordinator can reach an emergency contact on match day for an injury (not built; the coordinator cannot read emergency contacts). **Per-tournament coordinator assignment** (every coordinator sees every tournament). A route that sets a tournament `running`. Email for match notices (in-app only).
 
 ## For later phases
 
