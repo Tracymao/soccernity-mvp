@@ -69,6 +69,8 @@ interface RequestOptions {
    * (change-password, B-310); every other call authenticates with the bearer header alone.
    */
   credentials?: "include" | "omit" | "same-origin";
+  /** fetch cache mode. The age-proof file read passes "no-store". */
+  cache?: "default" | "no-store" | "reload" | "no-cache" | "force-cache" | "only-if-cached";
 }
 
 async function parseBody(res: Response): Promise<unknown> {
@@ -103,11 +105,13 @@ async function rawRequest(path: string, options: RequestOptions, accessToken: st
     method: options.method ?? (options.body !== undefined ? "POST" : "GET"),
     headers,
     credentials: options.credentials,
+    cache: options.cache,
     body: options.body !== undefined ? (isFormData ? (options.body as FormData) : JSON.stringify(options.body)) : undefined,
   });
 }
 
-export async function adminFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
+/** The request, with the one refresh-and-replay on a 401. Shared by the JSON and the file reads. */
+async function requestWithRefresh(path: string, options: RequestOptions): Promise<Response> {
   const token = getAdminAccessToken();
   let res = await rawRequest(path, options, token);
 
@@ -134,6 +138,12 @@ export async function adminFetch<T>(path: string, options: RequestOptions = {}):
     }
   }
 
+  return res;
+}
+
+export async function adminFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const res = await requestWithRefresh(path, options);
+
   if (res.status === 204) return undefined as T;
 
   const body = await parseBody(res);
@@ -141,4 +151,18 @@ export async function adminFetch<T>(path: string, options: RequestOptions = {}):
     throw new AdminApiError(res.status, messageFromBody(body, `Request failed (${res.status})`), body);
   }
   return body as T;
+}
+
+/**
+ * A file the API streams (an age-proof document, TRN-3C). Authenticated like every other admin call (the bearer header,
+ * so the file cannot be opened by a link), asked for with `cache: "no-store"` so the browser keeps no copy, and read as
+ * a Blob. The caller owns the Blob and any object URL made from it, and revokes the URL when it is done.
+ */
+export async function adminFetchBlob(path: string): Promise<{ blob: Blob; contentType: string }> {
+  const res = await requestWithRefresh(path, { cache: "no-store" });
+  if (!res.ok) {
+    const body = await parseBody(res);
+    throw new AdminApiError(res.status, messageFromBody(body, `Request failed (${res.status})`), body);
+  }
+  return { blob: await res.blob(), contentType: res.headers.get("Content-Type") ?? "" };
 }

@@ -99,6 +99,38 @@ function renderPage() {
   );
 }
 
+describe("NotificationCentrePage tournament player rows (TRN-3C)", () => {
+  const row = (type: string, data: object): Notification =>
+    ({ id: `n-${type}`, type, read: false, createdAt: "2026-12-01T10:00:00.000Z", payloadRefId: "p1", data }) as unknown as Notification;
+  const tp = { tournamentName: "Riverside Community Cup", teamName: "Millside United", publicName: "kai_9" };
+
+  it("words the four notices from the API's names, tags each one, and opens My tournaments", async () => {
+    seedSession("test-token");
+    vi.mocked(listNotifications).mockResolvedValueOnce({
+      items: [
+        row("tournament_player_added", { tournamentPlayer: tp }),
+        row("tournament_age_proof_approved", { tournamentPlayer: tp }),
+        row("tournament_age_proof_rejected", {
+          tournamentPlayer: { ...tp, reason: { code: "unreadable", sentence: "We could not read your document. Please send a clearer photo or scan." } },
+        }),
+        row("tournament_consent_withdrawn", { tournamentPlayer: tp }),
+      ],
+      nextCursor: null,
+      unreadCount: 4,
+    });
+    renderPage();
+
+    expect(await screen.findByText(/put you forward for Riverside Community Cup/)).not.toBeNull();
+    expect(screen.getByText(/was approved \[COPY PENDING LEGAL REVIEW\]/)).not.toBeNull();
+    expect(screen.getByText(/wasn’t accepted\. We could not read your document\./)).not.toBeNull();
+    expect(screen.getByText(/consent to play in Riverside Community Cup was withdrawn/)).not.toBeNull();
+    const body = document.body.textContent ?? "";
+    expect(body.split("[COPY PENDING LEGAL REVIEW]").length - 1).toBe(4);
+    // Never a date of birth, an age or an email in a notice row.
+    expect(body).not.toMatch(/@|years old|born/i);
+  });
+});
+
 describe("NotificationCentrePage", () => {
   it("shows a log-in prompt and never calls GET /notifications with no session", () => {
     renderPage();

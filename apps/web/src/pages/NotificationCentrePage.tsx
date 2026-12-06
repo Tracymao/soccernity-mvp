@@ -114,8 +114,15 @@ const ROSTER_ROWS: Record<string, string> = {
   roster_removed: ": you are no longer on the player list",
 };
 
+// TRN-3C tournament player notices (frames "Notification Centre / Tournament player notices", 7825:173886 / 7825:174103).
+// Every one can be read by a child, so every string carries the pending-legal-review tag and has a row in
+// docs/pending-copy-manifest.md. All four open My tournaments, where the next step is.
+const TOURNAMENT_ROWS = ["tournament_player_added", "tournament_age_proof_approved", "tournament_age_proof_rejected", "tournament_consent_withdrawn"] as const;
+const isTournamentRow = (type: string) => (TOURNAMENT_ROWS as readonly string[]).includes(type);
+
 function linkFor(n: Notification): string | null {
   if (!n.data) return null;
+  if (isTournamentRow(n.type) && "tournamentPlayer" in n.data) return "/grassroots/my-tournaments";
   if (n.type === "message" && "conversationId" in n.data) return `/messages/${n.data.conversationId}`;
   if ((n.type === "fixture_scheduled" || n.type === "result_logged") && "fixture" in n.data) {
     return `/grassroots/fixtures/${n.data.fixture.id}`;
@@ -253,6 +260,36 @@ function bodyFor(n: Notification): { subject: string; rest: string } {
       const subject = data && "team" in data ? data.team.name : "A team";
       return { subject, rest: ROSTER_ROWS[n.type] };
     }
+    case "tournament_player_added": {
+      const t = data && "tournamentPlayer" in data ? data.tournamentPlayer : null;
+      return {
+        subject: t?.teamName ?? "A team",
+        rest: ` put you forward for ${t?.tournamentName ?? "a tournament"} [COPY PENDING LEGAL REVIEW]`,
+      };
+    }
+    case "tournament_age_proof_approved": {
+      const t = data && "tournamentPlayer" in data ? data.tournamentPlayer : null;
+      return {
+        subject: "Your age proof",
+        rest: ` for ${t?.tournamentName ?? "a tournament"} was approved [COPY PENDING LEGAL REVIEW]`,
+      };
+    }
+    case "tournament_age_proof_rejected": {
+      const t = data && "tournamentPlayer" in data ? data.tournamentPlayer : null;
+      return {
+        subject: "Your age proof",
+        rest: ` for ${t?.tournamentName ?? "a tournament"} wasn’t accepted${t?.reason ? `. ${t.reason.sentence}` : ""} [COPY PENDING LEGAL REVIEW]`,
+      };
+    }
+    case "tournament_consent_withdrawn": {
+      // The API sends this one type to the player and to the team's organiser, and the row cannot tell which of the two
+      // is reading, so the line names the player and does not say "your".
+      const t = data && "tournamentPlayer" in data ? data.tournamentPlayer : null;
+      return {
+        subject: t?.publicName ?? "A player",
+        rest: `’s consent to play in ${t?.tournamentName ?? "a tournament"} was withdrawn [COPY PENDING LEGAL REVIEW]`,
+      };
+    }
     case "age_milestone":
       // Plain, non-alarming, no age threshold in the copy (PR #277's
       // under-16 UI tone). Any milestone key gets the same message: the
@@ -283,6 +320,7 @@ const KNOWN_TYPES = new Set([
   "roster_request_approved",
   "roster_request_declined",
   "roster_removed",
+  ...TOURNAMENT_ROWS,
 ]);
 
 // "Passing checks are silent" (CH-H13): an approved-media notification is never shown, even if a stale
@@ -303,6 +341,7 @@ function RowAvatar({ notification }: { notification: Notification }) {
     type === "result_logged" ||
     type === "contest_win" ||
     type.startsWith("roster_") ||
+    isTournamentRow(type) ||
     isContestEventType(type) ||
     isCompetitionEventType(type) ||
     type === "age_milestone" ||
@@ -327,7 +366,7 @@ function RowAvatar({ notification }: { notification: Notification }) {
       </span>
     );
   }
-  if (type === "fixture_scheduled" || type.startsWith("roster_")) {
+  if (type === "fixture_scheduled" || type.startsWith("roster_") || isTournamentRow(type)) {
     return (
       <span className={className}>
         <img src={navGrassroots} alt="" width={20} height={20} />
