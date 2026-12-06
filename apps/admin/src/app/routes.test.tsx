@@ -173,6 +173,10 @@ describe("adminRoutes (integration)", () => {
     "/competitions/new",
     "/competitions/created",
     "/competitions/abc",
+    "/tournaments",
+    "/tournaments/new",
+    "/tournaments/abc",
+    "/tournaments/abc/entries",
     "/media",
     "/media/upload",
     "/settings",
@@ -202,6 +206,20 @@ describe("adminRoutes (integration)", () => {
 
     expect(await screen.findByRole("heading", { name: "Search" })).not.toBeNull();
     expect((screen.getByRole("textbox", { name: "Search Soccernity" }) as HTMLInputElement).value).toBe("nelson");
+  });
+
+  // TRN-2C: a top-level Tournaments row for every admin role, separate from Competitions; the pages gate the actions.
+  it("the nav carries a Tournaments row for editor, moderator and superadmin", async () => {
+    for (const role of ["editor", "moderator", "superadmin"] as const) {
+      stubApi(jsonResponse(200, { accessToken: "acc-1" }));
+      vi.mocked(getAdminProfile).mockResolvedValue({ ...PROFILE, role } as never);
+      const { unmount } = renderAt("/dashboard");
+      await screen.findByRole("link", { name: "Activity" });
+      expect(screen.getByRole("link", { name: "Tournaments" }).getAttribute("href")).toBe("/tournaments");
+      expect(screen.getByRole("link", { name: "Competitions" }).getAttribute("href")).toBe("/competitions");
+      unmount();
+      cleanup();
+    }
   });
 
   // B-139 part (c): the Username reviews row is for moderator and superadmin only (the server enforces it too).
