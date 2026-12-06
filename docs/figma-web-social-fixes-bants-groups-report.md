@@ -4,7 +4,7 @@ Decision Log #724, build register Section 297. Branch: the harness branch `claud
 
 ## 0. What was matched to what (read this first)
 
-- **The Dev half of this round had not landed.** `docs/screens/web-social-fixes-bants-groups/` was not on `origin/main` when I started or when I finished (checked twice: `git ls-tree origin/main docs/screens/`). I worked from the earlier screenshots (`docs/screens/web-social-bants/`, `docs/screens/web-social-groups/`), the shipped code in `apps/web/src/pages`, and the values in the brief. Nothing in this report is checked against a fix-round screenshot. Re-check the Post button, the retry buttons and the phone order when the Dev folder lands.
+- **The Dev half landed while the PR was open, and I re-checked against it.** `docs/screens/web-social-fixes-bants-groups/` and the Dev report `docs/web-social-fixes-bants-groups-report.md` (Decision Log #722, Section 295) were not on `origin/main` when I built the frames. They arrived after the PR was opened (found when I merged `main` into the branch). I then opened 9 screenshots (section 15) and changed two things because of them: the mobile composer layout (section 5) and a missing frame pair (the room posts error, section 7). The frames were built before from the earlier screenshots, the code and the brief's values. A frame is called matched only where section 15 names its screenshot.
 - **The brief says Bants has two tablet frames. It has none.** I listed every top-level frame 700 to 999 wide (104 of them) and every top-level node named tablet, 820 or 1024: none belongs to the Bants or Groups families (the matches are Community post-card and note frames at 760 to 900 wide). The Groups report and the earlier Bants report (section 8, "Tablet frames: none exist") said the same. So item 9 is not done: there was nothing to compare with the 820 and 1024 screenshots, and I did not draw tablet frames the brief did not name. If the founder means two frames I cannot see, send their ids.
 - Frame ids come from `docs/figma-web-social-bants-report.md` (57 restyled + 2 new) and `docs/figma-web-social-groups-report.md` (12 restyled + 26 new): 97 frames in the two families, plus the 4 new ones in section 7.
 
@@ -14,10 +14,10 @@ Decision Log #724, build register Section 297. Branch: the harness branch `claud
 |---|---|---|
 | djb2-xor hash of the first 2027 top-level ids (without `7230:71662`) | 1857274486 | **1857274486** |
 | Queue `5794:8710` | 1100 x 620 | **1100 x 620** |
-| Top-level count | **3170** | **3244** |
+| Top-level count | **3170** | **3317** |
 | Text audit over the frames I touched (scripted: visible text only, nothing under `ARCHIVED`, instance children included) | see section 9 | 0 under 12px, 0 outside its frame |
 
-3170 to 3244 is +74. +8 is mine (4 new frames, 4 labels). The other +66 are other builders' frames added on the same page during the round; I did not touch them. The hash covers the first 2027 ids, which did not move (my frames are appended at the end).
+3170 to 3317 is +147. +12 is mine (6 new frames, 6 labels; the last two frames were added after the Dev half landed). The other +135 are other builders' frames added on the same page during the round; I did not touch them. The hash covers the first 2027 ids, which did not move (my frames are appended at the end).
 
 ## 2. Item 1: the six old Bants frames with text beyond the frame (done)
 
@@ -59,7 +59,7 @@ The 42 room-page frames (21 desktop, 21 mobile) drew "Button — Post (disabled 
 - **Disabled** (every room frame draws the empty composer, so this is the only state drawn there): fill `color/icon/inactive`, text `color/text/primary` navy, no opacity, no stroke.
 - **Enabled** (navy fill, `color/text/on-navy`): drawn in the two dialogs that already had it (`2256:8925` and `5651:8207`, 79 x 48 and 342 x 48, the Create room dialog's own Post, not the composer's). I did not draw an enabled room-composer frame; none existed and the brief names none. Say if you want one (the Dev screenshot `room-composer-typed-after-1280.png` shows it).
 - The two disabled dialog Posts (`7734:149536`, `7735:147613`) got navy text on the grey fill; their size and padding are unchanged (24px).
-- **Layout change on mobile:** the composer row was a vertical stack (Picture and Video, then a full-width Post). It is now one row with Post on the right, 75 wide, as the Community composer is. The earlier code screenshot `room-composer-typed-after-390.png` shows a full-width Post; I followed the brief ("match the Community composer's submit"), not that older screenshot. If the fix-round screenshot keeps it full width, revert the row (`Composer row`, 21 frames). The composer card is 52px shorter on mobile; the frames are fixed height, so the page ends 52px higher.
+- **Mobile layout: kept as the code has it.** I first changed the mobile composer row to Picture, Video and a 75-wide Post on one line, as the Community composer does. The Dev screenshot `room-typed-after-390.png` shows the code stacking a full-width Post (40 tall) under Picture and Video, so I put the stack back (22 frames, including the new posts-error mobile frame). The button itself is the Community submit style (40 tall, radius 8, Inter 600 14); on mobile it is full width, on desktop 75 wide.
 
 ## 6. Item 5: green text, red text, disabled text (done; green and red were already clear)
 
@@ -81,7 +81,7 @@ The earlier passes had already made every green and red text navy, so nothing wa
 
 ## 7. Item 6: retry buttons
 
-Drawn as the brief specifies: label "Try again", outline, radius 8, 1px `color/border/field` stroke inside, navy 600 Inter 14 on a 22px line, side padding 24 (113 wide). 48 tall on a page, 40 tall in a card or panel. The idle state only; no "retrying" variant, because no frame has a loading variant of these errors. The Dev list had not landed, so I used the five the prompt names.
+Drawn as the brief specifies: label "Try again", outline, radius 8, 1px `color/border/field` stroke inside, navy 600 Inter 14 on a 22px line, side padding 24 (113 wide). 48 tall on a page, 40 tall in a card or panel. The idle state only; no "retrying" variant, because no frame has a loading variant of these errors. This is the Dev report's list (section 3 of `docs/web-social-fixes-bants-groups-report.md`): Bants rooms list, room page, room posts, Groups browse, group page, members. The first pass used the prompt's five; the room posts error was added after the Dev report landed.
 
 | Error | Frames | Button ids | Height |
 |---|---|---|---|
@@ -90,19 +90,22 @@ Drawn as the brief specifies: label "Try again", outline, radius 8, 1px `color/b
 | Members error | `7755:151024`, `7755:151926` | `7761:157237`, `7761:157239` | 48 (page) |
 | Bants rooms list error | **new** `7761:163326` (desktop), `7761:165617` (mobile) | `7761:165614`, `7761:165882` | 40 (inside the alert panel) |
 | Bants room page error | **new** `7761:165885` (desktop), `7761:166082` (mobile) | `7761:166079`, `7761:166196` | 48 (page) |
+| Bants room posts (feed) error | **new** `7793:168774` (desktop), `7793:168970` (mobile) | `7793:168967`, `7793:169083` | 48 (page) |
 
 In the Groups frames the button sits inside the existing `Error` frame under the message, gap 16; the frames grow by 64px (they hug).
 
-**The four Bants frames are new.** The Bants family had no frame for the rooms-list load error or the room-page load error, so the retry had nowhere to go. Both states are in the code (`BanterPage.tsx` line 373, `BanterRoomPage.tsx` lines 230 to 240). Each is a clone of an existing frame, with the archive copy removed from the clone (the originals are untouched):
+**The six Bants frames are new.** The Bants family had no frame for the rooms-list, room-page or room-posts load errors, so the retry had nowhere to go. All three states are in the code (`BanterPage.tsx` line 373, `BanterRoomPage.tsx` lines 230 to 240 and 354 to 358). Each is a clone of an existing frame, with the archive copy removed from the clone (the originals are untouched):
 
 | Frame id | State | Cloned from | Follows |
 |---|---|---|---|
 | `7761:163326` | Rooms list, load error, desktop 1440 x 934 | `2256:6802` | `rooms-load-error-after-1280.png` (opened): tint panel, 3px alert-red left bar, navy 500 text "Couldn’t load rooms. Please try again shortly." |
-| `7761:165617` | Same, mobile 390 | `5650:8074` | the same screenshot at desktop width and the code; the 390 file was not opened |
-| `7761:165885` | Room page, load error, desktop 1440 x 429 | `7002:55068` | `BanterRoomPage.tsx` (no screenshot of this state): back link, centred secondary text "Couldn’t load this room. Please try again shortly." |
-| `7761:166082` | Same, mobile 390 x 369 | `6998:54688` | the same code |
+| `7761:165617` | Same, mobile 390 | `5650:8074` | `rooms-error-after-390.png` (opened): same order (hero, search, tabs, error panel, then profile, Trending, Fixtures, Suggested) |
+| `7761:165885` | Room page, load error, desktop 1440 x 429 | `7002:55068` | `room-load-error-after-1280.png` (opened): back link, centred secondary text "Couldn’t load this room. Please try again shortly.", 48 tall button |
+| `7761:166082` | Same, mobile 390 x 369 | `6998:54688` | the code and the 1280 screenshot; `room-load-error-after-390.png` was not opened |
+| `7793:168774` | Room posts load error, desktop 1440 x 842 | `7002:55068` (viewer, not in My Bants) | `room-feed-error-after-1280.png` (opened): the room header, composer with the grey Post, then "Couldn’t load this room’s posts." in secondary 16 and a 48 tall Try again |
+| `7793:168970` | Same, mobile 390 x 846 | `6998:54688` | the code and the 1280 screenshot; `room-feed-error-after-390.png` was not opened |
 
-Each has a label above it (`7761:165616`, `7761:165884`, `7761:166081`, `7761:166198`). They sit below or beside their base frames in free canvas (the page is spread over a very large area; I tested for overlap before placing). Not drawn: the room feed error "Couldn’t load this room’s posts." (a third error in the same file; it is not in the brief's list, so no retry was drawn), and the under-16 variant of the two messages.
+Each has a label above it (`7761:165616`, `7761:165884`, `7761:166081`, `7761:166198`, `7793:168969`, `7793:169085`). They sit below or beside their base frames in free canvas (the page is spread over a very large area; I tested for overlap before placing). Not drawn: the "retrying" (disabled) variant of any of them (no frame has a loading variant of these errors), and the under-16 variant of the messages (the Dev report says it has no retry by design).
 
 Not given a retry: the Groups "Load more error" frames (`7755:148819`, `7755:149649`), because the Load more button is itself the retry and the brief does not list them; the Bants deactivate, add-topics and remove-topic errors, which already carry their own "Try again" (navy dialog and form buttons, kept as they are).
 
@@ -151,22 +154,24 @@ None to existing text. New strings, checked against the code: "Couldn’t load r
 
 ## 15. Code screenshots opened and compared
 
-All from the earlier folders, because the fix-round folder had not landed:
+From the fix-round folder `docs/screens/web-social-fixes-bants-groups/` (opened after it landed): `rooms-error-after-1280.png` and `rooms-error-after-390.png` (the new rooms-list error frames and the phone order), `room-load-error-after-1280.png`, `room-feed-error-after-1280.png`, `room-typed-after-390.png` (the full-width mobile Post), `groups-error-after-390.png` (the Groups retry on mobile), `tabs-mine-after-1280.png` (the tab strip: 42 and 87 wide, the green bar). Not opened: every 768, 820 and 1024 image, the `forced-*` images, `*-retry-loading-*`, and the rest.
 
-- `docs/screens/web-social-bants/`: `rooms-load-error-after-1280.png` (the new rooms-list error frame), `room-not-found-after-1280.png` (read for the status line style; it is the not-found state, not a load error, and has no retry), `room-composer-typed-after-1280.png` and `room-composer-typed-after-390.png` (the composer and the Post button), `room-deactivate-error-after-1280.png` (the dialog's Try again), `rooms-all-after-390.png` (the old phone order: profile, Trending News, hero, list, Fixtures, Suggested).
-- `docs/screens/web-social-groups/`: `group-members-error-after-1280.png` (the Members error placement).
-- Not opened: every `-820` image, `-before-` images, and all the rest. No Figma frame was compared with a fix-round screenshot.
+From the earlier folders (before the fix round landed):
+
+- `docs/screens/web-social-bants/`: `rooms-load-error-after-1280.png`, `room-not-found-after-1280.png`, `room-composer-typed-after-1280.png` and `-390.png`, `room-deactivate-error-after-1280.png`, `rooms-all-after-390.png`.
+- `docs/screens/web-social-groups/`: `group-members-error-after-1280.png`.
 - Code files read: `BanterPage.css` (tab strip, `.banter-status`, `.banter-status--inline`, the 900px rule), `BanterPage.tsx`, `BanterRoomPage.tsx`, `CommunityPage.css` (`.composer__submit`, its disabled rule), `ReportAction.css` (disabled).
 - I viewed my own Figma screenshots of `2459:7671`, `7002:55222`, `6998:54762`, `5650:8074`, `7755:149749`, `7755:151024`, `7761:163326`, `7761:165885` and the tab strip of `2256:6802`.
 
 ## 16. Not matched or not checked
 
 - **Item 9 (tablet frames) not done; none exist** (section 0). Nothing was compared with an 820 or 1024 screenshot.
-- **Fix-round Dev screenshots and the Dev report were not available.** The retry list is the prompt's list; "Dev says which got one" is unchecked. Button width (113, hugging) and placement are my choice from the brief; the code may centre or fill.
-- **The room-page error frames follow the code, not a screenshot.** The brief's "room page error" is read as `loadState === "error"`; the only screenshot of a room-page failure (`room-not-found`) is the 404 state, which has a "Back to all rooms" link and no retry.
+- **Most of the new Dev screenshots were not opened** (9 of 340; section 15). Every frame is built from the code and the brief; only the ones section 15 names were compared with a render. In particular: the Post button, the other disabled-control restyles, the tab strip on every frame, the Groups members and group-page errors at 390, and every overlay frame were not checked against a fix-round image.
+- **Retry button width (113, hugging) and placement** follow the screenshots I opened: left-aligned in the alert panel, centred under the message on a page.
+- **Item 9 and the Dev tablet screenshots.** The Dev report has 93 tablet frames (768, 820 and 1024) and says it opened 20. Neither family has a Figma frame at those widths; no tablet frame was drawn or compared.
 - **Room composer, enabled and typed states not drawn.** Only the empty (disabled) composer exists in the room frames. The enabled state is shown only by the two dialog Posts.
-- **Mobile composer layout** changed to a row to match the Community composer; the older 390 screenshot is a full-width button (section 5).
 - **Tab strip:** the Community strip draws an underline rectangle on every tab (fill empty on inactive ones); I draw it on the active tab only. The code's underline overlaps the strip rule by 1px; mine sits on it. Hover and focus states are not drawn.
+- **The room posts and room page error frames** show an empty composer (the grey Post), not the typed one, because the base frames do.
 - **Off-white to white** was applied to every Bants frame whose root was off-white, from the screenshots I opened (list, room, composer); I did not open a screenshot for every state to confirm the page is white in each.
 - **Disabled and busy looks** (Cancel while saving, the topics form, the removing chip, the Groups busy buttons) are drawn as grey fill and navy text; the contrast was not scripted. The grey is navy at 15%; navy text on it is well above 4.5:1 by inspection, not measured.
 - **Overlapping text** in the 27 overlay frames is reported, not changed (section 9).
