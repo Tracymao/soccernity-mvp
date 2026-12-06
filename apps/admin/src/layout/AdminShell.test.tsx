@@ -89,7 +89,7 @@ describe("AdminShell", () => {
     expect(labels).toEqual(["Moderation", "Username reviews", "Categories"]);
   });
 
-  // TRN-2C: the Tournaments row sits directly after Competitions, for every admin role, and has the trophy glyph.
+  // TRN-2C: the Tournaments row sits directly after Competitions, for every admin role, and has the decision-tree glyph (TRN-2D2).
   it.each(["editor", "moderator", "superadmin"])("shows the Tournaments row to a %s, after Competitions", (role) => {
     renderShell({ fullName: "Ada Lovelace", role });
     const labels = screen
@@ -99,7 +99,7 @@ describe("AdminShell", () => {
     expect(labels).toEqual(["Competitions", "Tournaments", "Media"]);
     expect(screen.getByRole("link", { name: "Tournaments" }).getAttribute("href")).toBe("/tournaments");
     const icon = ADMIN_NAV_ALL.find((item) => item.key === "tournaments")?.icon ?? "";
-    expect(decodeURIComponent(icon)).toContain("carbon:trophy");
+    expect(decodeURIComponent(icon)).toContain("carbon:decision-tree");
   });
 
   it("shows the signed-in admin's name and title-cased role", () => {
