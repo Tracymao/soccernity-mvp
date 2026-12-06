@@ -1,85 +1,96 @@
-/* Two-Factor Auth (SMS) leaf (TwoFactorAuthPage.tsx). Figma source:
- * "Settings — Two-Factor Auth (SMS)" 2926:8294 (desktop) / "…— Mobile"
- * 5696:8213, "Soccernity-MVP" (weZWWqggy9j13eX8bhFgs6).
+/* Settings > Security & Account Settings (SecurityOverviewPage.tsx).
+ * Figma: "Settings — Security & Account Settings" 2926:8056 / "…— Mobile" 5695:8279.
  *
- * Same visual language as PrivacySettingsPage.css's own disabled-toggle
- * rows (this file's own established "visible, disabled, with a note"
- * convention for a backend-pending control) — kept as its own scoped
- * file rather than importing PrivacySettingsPage.css, matching every
- * other Settings leaf's own-CSS-file precedent (AccountOverviewPage
- * reuses the shared SettingsLayout.css page bits; Privacy owns its own
- * file; this leaf does too).
+ * Premium pass (Decision Log #727, register Section 300). Geometry, type, borders, focus, hover and
+ * motion only; colours are the values from before the pass, all from --sn-* tokens.
  *
- * Colour values reference the app-wide --sn-* custom properties from
- * src/theme/applyTheme.ts. Light theme only. */
+ * This sheet is also imported by TwoFactorAuthPage.tsx (an old import, kept). Everything here is scoped
+ * under .security-overview, so the two-factor page is not touched by it: its panels are styled by
+ * styles/authForm.css and twoFactor/twoFactor.css, which this pass does not edit. The page's row is the
+ * shell's .settings-link from SettingsLayout.css (the Account builder's file); it is restyled here with a
+ * scoped selector (higher specificity than the shell's rule) instead of editing that file.
+ *
+ * The old .security-row / .security-toggle rules that used to live here were not used by any component
+ * (searched before removing) and are gone.
+ *
+ * styles/socialControls.css is imported by the component ahead of this sheet (never @import it here). */
 
-.security-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
+.security-overview .settings-page__title {
+  font: 600 var(--sn-text-lead-size) / var(--sn-text-lead-line) var(--sn-font-display);
 }
 
-.security-row {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
+.security-overview .settings-page__lead {
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
 }
 
-.security-row__body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.security-overview .settings-links {
+  gap: 12px;
 }
 
-.security-row__title {
-  font: 600 16px/1.3 "Montserrat", "Inter", sans-serif;
-  color: var(--sn-text-primary);
-  margin: 0;
+/* The link row: 56 tall, radius 12, decoration border (the card and row border token). */
+.security-overview .settings-link {
+  box-sizing: border-box;
+  min-height: 56px;
+  padding: 8px 16px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
+  background-color: var(--sn-background-surface);
+  transition:
+    border-color var(--social-fast) ease,
+    box-shadow var(--social-fast) ease,
+    transform var(--social-fast) ease;
 }
 
-.security-row__desc {
-  font: 400 14px/1.5 "Montserrat", "Inter", sans-serif;
-  color: var(--sn-text-secondary);
-  margin: 0;
+.security-overview .settings-link__label {
+  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
 }
 
-.security-row__note {
-  font: 400 13px/1.5 "Inter", sans-serif;
-  font-style: italic;
-  color: var(--sn-text-secondary);
-  margin: 0;
+.security-overview .settings-link__desc {
+  margin-top: 0;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
 }
 
-/* --- visual (non-functional) toggle — no backend to drive it yet --- */
-
-.security-toggle {
-  flex-shrink: 0;
-  width: 44px;
-  height: 24px;
-  border-radius: 999px;
-  background: var(--sn-icon-inactive);
-  position: relative;
-  align-self: center;
-  opacity: 0.6;
+/* The chevron is a glyph; it moves 2px right on hover, so it has to be an inline box. */
+.security-overview .settings-link__chev {
+  display: inline-block;
+  font: 400 var(--sn-text-lead-size) / 1 var(--sn-font-ui);
+  transition: transform var(--social-fast) ease;
 }
 
-.security-toggle__knob {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--sn-brand-navy);
+.security-overview .settings-link:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
-@media (max-width: 560px) {
-  .security-rows {
-    gap: 22px;
+@media (hover: hover) {
+  .security-overview .settings-link:hover {
+    border-color: var(--social-border-hover);
+    box-shadow: var(--sn-elevation-1);
+  }
+
+  .security-overview .settings-link:hover .settings-link__chev {
+    transform: translateX(2px);
+  }
+}
+
+.security-overview .settings-link:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .security-overview .settings-link,
+  .security-overview .settings-link__chev {
+    transition: none;
+  }
+
+  .security-overview .settings-link:active {
+    transform: none;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .security-overview .settings-link:hover .settings-link__chev {
+    transform: none;
   }
 }
