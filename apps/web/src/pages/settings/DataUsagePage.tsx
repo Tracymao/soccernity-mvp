@@ -23,6 +23,7 @@
 // misrepresent its own designed default.
 import { Link } from "react-router";
 import { getStoredAccessToken } from "../../lib/session";
+import "../../styles/socialControls.css";
 import "./SettingsDisplayPage.css";
 
 function DisabledToggle({ label, on }: { label: string; on: boolean }) {
