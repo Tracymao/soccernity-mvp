@@ -1,6 +1,6 @@
 # Tablet review of Bants and Groups (Dev only)
 
-Branch `sprint-6/web-social-tablet-bants-groups`. Decision Log #773, register row B-405, register Section 321 (see "Numbering" below). Web CSS, one test, docs and screenshots. No component, copy, route, API call or safeguarding behaviour changed.
+Branch `sprint-6/web-social-tablet-bants-groups`. Decision Log #779, register row B-407, register Section 327 (see "Numbering" below). Web CSS, one test, docs and screenshots. No component, copy, route, API call or safeguarding behaviour changed.
 
 ## 1. What this pass did
 
@@ -18,7 +18,7 @@ Defects found and fixed (all CSS):
 
 ## 2. Numbering
 
-The brief pre-assigned Decision Log #747 and register Section 314. Both are already taken on `main` (TRN-3A has #746 to #757; Section 314 is another pass). On the base I started from, the last Decision Log entry was #772 (CH-H48) and the last register section 320; `grep -n '^## [0-9]' docs/build-register.md | tail -2` showed 319 and 320 after I updated my branch to `origin/main`. This pass therefore uses **Decision Log #773, register row B-405 and Section 321**.
+The brief pre-assigned Decision Log #747 and register Section 314. Both are already taken on `main` (TRN-3A has #746 to #757; Section 314 is another pass). The branch was first numbered #773, B-405 and Section 321 (the last on `main` then were #772 and Section 320). While the PR was open `main` moved to #778, B-406 and Section 326 (APPSHELL A1 to A4), so after merging `main` in, this pass uses **Decision Log #779, register row B-407 and Section 327**. The screenshots were drawn from the earlier base, so the shell parts of them (header, drawer, back-to-top) predate APPSHELL A1 to A4; only the Bants and Groups content is what this pass reviews.
 
 The brief names the Groups sheet as `pages/groups/**`. That folder does not exist; the Groups sheet is `apps/web/src/pages/community-groups/CommunityGroupsPage.css` and I treated that as the file the brief meant.
 
@@ -289,7 +289,7 @@ Things the code now draws that I believe Figma has no frame for, because the fil
 - The 400px Add topics popover now also covers the "In My Bants" pill at 1024 (it already covered the composer). It is a popover that closes on Cancel or Escape.
 - On the room page the status dot centres against the middle line of a three-line title (`room-long-name-768.png`). Cosmetic.
 - In the old folder `docs/screens/web-social-fixes-bants-groups/` the forced-colours shots are 16 more states; this pass did not redraw them.
-- The Build Plan docx has no #773 row (docx not edited here).
+- The Build Plan docx has no #779 row (docx not edited here).
 
 ## 12. Checks that ran
 

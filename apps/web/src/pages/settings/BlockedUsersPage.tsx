@@ -12,6 +12,12 @@
 //
 // The Figma rows also show an @handle; the endpoint returns only the public
 // name (username, else display name), so no second line is drawn.
+//
+// The Unblock dialog (Decision Log #776): focus moves to Cancel (the safer default) on open and stays
+// inside until it closes, Escape closes it (not while the request runs), and focus returns to the
+// "Unblock" button that opened it, or to the page heading when that row is gone because the unblock
+// worked. While the request runs both buttons are disabled, so focus rests on the dialog itself and
+// comes back to Cancel if the request fails. The trap is useFocusTrap.ts.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { UsersApiError, getBlockedUsers, unblockUser, type BlockedUserEntry } from "../../api/users";
@@ -20,6 +26,7 @@ import { initialsFor } from "../profile/profileFields";
 import "../../styles/socialControls.css";
 import "./BlockedUsersPage.css";
 import LoadingState from "../../components/loading/LoadingState";
+import { useFocusTrap } from "./useFocusTrap";
 
 export default function BlockedUsersPage() {
   const token = getStoredAccessToken();
@@ -35,6 +42,11 @@ export default function BlockedUsersPage() {
   // The cursor of the request that last ran, so "Try again" repeats that same request (the first page,
   // or the page "Load more" asked for) instead of starting the list over.
   const lastCursor = useRef<string | undefined>(undefined);
+  // Focus management for the Unblock dialog.
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   const load = useCallback(
     async (after?: string) => {
@@ -58,6 +70,27 @@ export default function BlockedUsersPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useFocusTrap({
+    active: confirming !== null,
+    containerRef: dialogRef,
+    initialFocus: () => cancelRef.current,
+    onEscape: () => {
+      if (!busy) setConfirming(null);
+    },
+    returnTarget: () => openerRef.current,
+    fallbackTarget: () => headingRef.current,
+  });
+
+  // Both buttons are disabled while the request runs, which would drop focus to the page behind the
+  // scrim: park it on the dialog, and put it back on Cancel when the request fails and the dialog stays.
+  useEffect(() => {
+    if (!confirming) return;
+    if (busy) dialogRef.current?.focus();
+    else if (document.activeElement === dialogRef.current || document.activeElement === document.body) {
+      cancelRef.current?.focus();
+    }
+  }, [busy, confirming]);
 
   if (!token || !myId) {
     return (
@@ -89,7 +122,9 @@ export default function BlockedUsersPage() {
       </Link>
 
       <div>
-        <h2 className="settings-page__title">Blocked users</h2>
+        <h2 className="settings-page__title" ref={headingRef} tabIndex={-1}>
+          Blocked users
+        </h2>
         <p className="settings-page__lead">
           You can unblock someone at any time. Unblocking does not restore follows.
         </p>
@@ -136,7 +171,8 @@ export default function BlockedUsersPage() {
               <button
                 type="button"
                 className="blocked-users__unblock"
-                onClick={() => {
+                onClick={(event) => {
+                  openerRef.current = event.currentTarget;
                   setActionError(null);
                   setConfirming(entry);
                 }}
@@ -162,12 +198,15 @@ export default function BlockedUsersPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="unblock-title"
+            aria-describedby="unblock-desc"
+            ref={dialogRef}
+            tabIndex={-1}
             onClick={(event) => event.stopPropagation()}
           >
             <h3 id="unblock-title" className="blocked-users__dialog-title">
               Unblock {confirming.publicName}?
             </h3>
-            <p className="blocked-users__dialog-body">
+            <p id="unblock-desc" className="blocked-users__dialog-body">
               They will be able to see your posts again, and you will see theirs. Follows that were removed when you
               blocked them are not restored.
             </p>
@@ -177,7 +216,13 @@ export default function BlockedUsersPage() {
               </p>
             )}
             <div className="blocked-users__dialog-actions">
-              <button type="button" className="blocked-users__unblock" onClick={() => setConfirming(null)} disabled={busy}>
+              <button
+                type="button"
+                className="blocked-users__unblock"
+                ref={cancelRef}
+                onClick={() => setConfirming(null)}
+                disabled={busy}
+              >
                 Cancel
               </button>
               <button

@@ -18,16 +18,13 @@
 // reproduce either.
 import { Link } from "react-router";
 import { getStoredAccessToken } from "../../lib/session";
+import SettingToggle from "./SettingToggle";
 import "../../styles/socialControls.css";
 import "./SettingsDisplayPage.css";
 
-function DisabledToggle({ label }: { label: string }) {
-  return (
-    <span className="display-toggle" role="img" aria-label={`${label}: off (not adjustable yet)`}>
-      <span className="display-toggle__knob" />
-    </span>
-  );
-}
+// Decision Log #776: the static switches are the live SettingToggle, disabled (see EmailNotificationsPage).
+// "Reduce motion" and "Increase contrast" stay inert labels: nothing is built behind them.
+function noop() {}
 
 export default function AccessibilityPage() {
   if (!getStoredAccessToken()) {
@@ -48,26 +45,30 @@ export default function AccessibilityPage() {
       <ul className="display-rows">
         <li className="display-row">
           <div className="display-row__body">
-            <p className="display-row__title">Reduce motion</p>
+            <p className="display-row__title" id="a11y-motion-label">
+              Reduce motion
+            </p>
             <p className="display-row__desc">Limit animations and motion effects across the app.</p>
-            <p className="display-row__note">
+            <p className="display-row__note" id="a11y-motion-note">
               Not adjustable yet. Motion preferences aren&rsquo;t available yet. This needs a
               client-side preference system first.
             </p>
           </div>
-          <DisabledToggle label="Reduce motion" />
+          <SettingToggle labelledBy="a11y-motion-label" describedBy="a11y-motion-note" checked={false} disabled onChange={noop} />
         </li>
 
         <li className="display-row">
           <div className="display-row__body">
-            <p className="display-row__title">Increase contrast</p>
+            <p className="display-row__title" id="a11y-contrast-label">
+              Increase contrast
+            </p>
             <p className="display-row__desc">Boost the contrast between text and backgrounds.</p>
-            <p className="display-row__note">
+            <p className="display-row__note" id="a11y-contrast-note">
               Not adjustable yet. Contrast preferences aren&rsquo;t available yet. This needs a
               client-side preference system first.
             </p>
           </div>
-          <DisabledToggle label="Increase contrast" />
+          <SettingToggle labelledBy="a11y-contrast-label" describedBy="a11y-contrast-note" checked={false} disabled onChange={noop} />
         </li>
 
         <li className="display-row display-row--value" aria-disabled="true">

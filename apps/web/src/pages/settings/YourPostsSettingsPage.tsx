@@ -15,6 +15,7 @@
 // kept as drawn and flagged in the PR. No wording here is tagged (the frames tag none).
 import { Link } from "react-router";
 import { useUserSettings } from "./useUserSettings";
+import SettingToggle from "./SettingToggle";
 import "../../styles/socialControls.css";
 import "./PrivacyLeaves.css";
 
@@ -78,17 +79,12 @@ export default function YourPostsSettingsPage() {
             {view === "loading" ? (
               <span className="pvl-skeleton pvl-skeleton--switch" data-testid="posts-skeleton" role="status" aria-label="Loading your settings" />
             ) : (
-              <button
-                type="button"
-                role="switch"
-                className="pvl-switch"
-                aria-checked={on}
-                aria-labelledby="sensitive-media-label"
-                disabled={saving}
-                onClick={() => save({ mediaSensitive: !on })}
-              >
-                <span className="pvl-switch__knob" />
-              </button>
+              <SettingToggle
+                labelledBy="sensitive-media-label"
+                checked={on}
+                busy={saving}
+                onChange={() => save({ mediaSensitive: !on })}
+              />
             )}
           </div>
 

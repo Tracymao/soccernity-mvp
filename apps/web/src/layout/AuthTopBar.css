@@ -1,6 +1,7 @@
-/* "Top Bar -- Soccernity" (Figma node 5146:6636). Colour values reference
- * the global --sn-* custom properties from src/theme/applyTheme.ts
- * (mirroring packages/shared's design tokens) -- do not hardcode hex. */
+/* "Top Bar -- Soccernity" (Figma node 5146:6636). Colour values reference the global --sn-* custom properties
+ * from src/theme/applyTheme.ts (mirroring packages/shared's design tokens) -- do not hardcode hex.
+ * The wordmark is the shared .sn-wordmark class (layout/wordmark.css). The bar is 90px tall at every width:
+ * --sn-chrome-height in AuthChrome.css depends on it. */
 
 .sn-auth-topbar {
   display: flex;
@@ -11,16 +12,23 @@
   border-bottom: 1px solid var(--sn-icon-inactive);
 }
 
+/* Decision Log #772: a 44px hit area and a navy keyboard ring (offset 4px, radius 8). */
 .sn-auth-topbar__logo {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: var(--social-hit);
+  border-radius: var(--sn-radius-md);
   text-decoration: none;
 }
 
-.sn-auth-topbar__wordmark {
-  font-family: "Montserrat", sans-serif;
-  font-weight: 600;
-  font-size: 17.5px;
-  color: var(--sn-brand-navy);
+.sn-auth-topbar__logo:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 4px;
+}
+
+@media (max-width: 640px) {
+  .sn-auth-topbar {
+    padding: 0 16px;
+  }
 }

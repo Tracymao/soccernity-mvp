@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import postcss, { type AtRule, type Declaration, type Rule } from "postcss";
 
-// Tablet review of Bants and Groups (Decision Log #748). jsdom lays nothing out, so this reads the three
+// Tablet review of Bants and Groups (Decision Log #779). jsdom lays nothing out, so this reads the three
 // stylesheets the pass touched and pins what it promises. The tokens, radius, type, reduced-motion and
 // focus-ring rules for every Bants sheet and for the Groups sheet are already guarded by banterPremium.test.ts
 // and groupsPremium.test.ts; the same checks run here on the touched sheets only, so a change to one of them

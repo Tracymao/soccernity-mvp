@@ -34,6 +34,8 @@ import socialX from "../assets/icons/social-x.svg";
 import socialTiktok from "../assets/icons/social-tiktok.svg";
 import socialYoutube from "../assets/icons/social-youtube.svg";
 import socialLinkedin from "../assets/icons/social-linkedin.svg";
+import "../styles/socialControls.css";
+import "./wordmark.css";
 import "./Footer.css";
 
 // Labels follow the Figma footer frames; the X account label is 'X' (founder, 2026-11-28).
@@ -62,7 +64,7 @@ export default function Footer() {
     <footer className="sn-footer">
       <div className="sn-footer__wordmark">
         <img src={logoMark} alt="" width={32} height={32} className="sn-footer__logo-mark" />
-        <span>Soccernity</span>
+        <span className="sn-wordmark">Soccernity</span>
       </div>
 
       <ul className="sn-footer__socials">
