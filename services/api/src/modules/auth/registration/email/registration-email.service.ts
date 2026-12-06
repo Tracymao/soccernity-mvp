@@ -1326,7 +1326,7 @@ ${data.link}
         GUARDIAN_APPROVAL_STATEMENTS.map((line) => `- ${line}`).join('\n') +
         `\n\nYou will be asked for an emergency contact. We do not ask for medical details.\n\n` +
         `Answer here: ${data.link}\n\n` +
-        `The link works for 14 days. Nothing changes unless you approve. If you did not expect this, choose "I do not approve" on the page, or ignore this email.`
+        `The link works for 14 days. Nothing changes unless you approve. If you did not expect this, choose "Decline" on the page, or ignore this email.`
       );
     case 'guardian-tournament-consent-given':
       return (
@@ -1736,7 +1736,7 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         `<p>You will be asked for an emergency contact. We do not ask for medical details.</p>` +
         renderEmailButton('Review and answer', data.link) +
         renderEmailFallback('If the button does not work, copy this into your browser:', data.link) +
-        `<p>The link works for 14 days. Nothing changes unless you approve. If you did not expect this, choose "I do not approve" on the page, or ignore this email.</p>`
+        `<p>The link works for 14 days. Nothing changes unless you approve. If you did not expect this, choose "Decline" on the page, or ignore this email.</p>`
       );
     case 'guardian-tournament-consent-given':
       return (

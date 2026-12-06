@@ -285,7 +285,7 @@ You will be asked for an emergency contact. We do not ask for medical details.
 
 Answer here: https://app.soccernity.com/guardian-consent/tournament?token=sample
 
-The link works for 14 days. Nothing changes unless you approve. If you did not expect this, choose "I do not approve" on the page, or ignore this email."
+The link works for 14 days. Nothing changes unless you approve. If you did not expect this, choose "Decline" on the page, or ignore this email."
 `;
 
 exports[`plain-text email bodies guardian-tournament-consent-given is unchanged 1`] = `
