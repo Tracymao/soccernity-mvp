@@ -10,6 +10,8 @@ import { RegistrationEmailService } from '../auth/registration/email/registratio
 import { MyTournamentPlayersController } from './my-tournament-players.controller';
 import { MyTournamentPlayersService } from './my-tournament-players.service';
 import { PublicTournamentConsentController } from './public-tournament-consent.controller';
+import { PublicTournamentMatchesController } from './public-tournament-matches.controller';
+import { PublicTournamentMatchesService } from './public-tournament-matches.service';
 import { PublicTournamentsController } from './public-tournaments.controller';
 import { PublicTournamentsService } from './public-tournaments.service';
 import { MyTournamentEntriesController, TeamTournamentEntriesController } from './tournament-entries.controller';
@@ -35,8 +37,9 @@ import { TournamentPlayersService } from './tournament-players.service';
     TournamentPlayersController,
     MyTournamentPlayersController,
     PublicTournamentConsentController,
-    // TRN-4A: the organiser's match routes.
+    // TRN-4A: the organiser's match routes and the public match reads.
     TournamentMatchesController,
+    PublicTournamentMatchesController,
   ],
   providers: [
     TournamentEntriesService,
@@ -48,6 +51,7 @@ import { TournamentPlayersService } from './tournament-players.service';
     MyTournamentPlayersService,
     RegistrationEmailService,
     TournamentMatchesService,
+    PublicTournamentMatchesService,
     TournamentTeamSheetService,
   ],
   exports: [TournamentPlayerClearanceService, TournamentTeamSheetService],
