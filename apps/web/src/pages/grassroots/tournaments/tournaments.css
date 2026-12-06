@@ -395,3 +395,23 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+
+/* "Show more" under a list that pages (TRN-2D3): the full-width outline button is .grassroots-load-more; this is the
+ * stack it sits in and the centred line above it (error) or in its place (end). */
+
+.tn-more {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tn-more .grassroots-load-more {
+  width: 100%;
+}
+
+.tn-more__text {
+  font: 400 14px/1.5 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+  text-align: center;
+  margin: 0;
+}

@@ -60,8 +60,9 @@ export const ADMIN_NAV_PRIMARY: AdminNavItem[] = [
   // Talents weekly slate (Decision Log #649).
   { key: "talents", label: "Talents", path: "/talents", icon: navTalents },
   { key: COMPETITIONS_KEY, label: "Competitions", path: "/competitions", icon: navCompetitions },
-  // Tournaments (TRN-2C, Figma shell row after Competitions, 6014:12948 / TRN-2B): the same carbon:trophy glyph
-  // as Contest. In the nav for editor, moderator and superadmin (the three admin roles); a moderator only views.
+  // Tournaments (TRN-2C, Figma shell row after Competitions, 6014:12948 / TRN-2B): its own carbon:decision-tree glyph
+  // (TRN-2D2, Decision Log #745), no longer the trophy Contest uses. nav-icons.test.ts fails if any two nav icon files
+  // are byte-identical. In the nav for editor, moderator and superadmin (the three admin roles); a moderator only views.
   { key: "tournaments", label: "Tournaments", path: "/tournaments", icon: navTournaments },
   { key: "media", label: "Media", path: "/media", icon: navMedia },
   // Audit log / My activity (Decision Log #464): in the nav for EVERY role. One label because the shell has no role

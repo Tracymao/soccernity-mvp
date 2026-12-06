@@ -84,6 +84,8 @@ export const entry = (over: Partial<TournamentEntry> = {}): TournamentEntry => (
   teamId: "team-1",
   teamName: "Northgate Rovers",
   city: "Wexley",
+  organiserPublicName: "Dana Whitfield",
+  organiserUsername: "dana_w",
   areaId: "a-n",
   areaName: "North",
   decisionNote: null,

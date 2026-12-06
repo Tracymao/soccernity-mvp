@@ -47,10 +47,37 @@ export interface PublicTournamentDetail extends PublicTournament {
   areas: PublicTournamentArea[];
 }
 
-/** GET /public/tournaments/:id/areas/:areaId/teams. A team is its name and city: nothing about any person. */
+/**
+ * GET /public/tournaments/:id/areas/:areaId/teams. A team is its name and city: nothing about any person.
+ * `nextCursor` is null on the last page (TRN-2D1, Decision Log #744).
+ */
 export interface PublicAreaTeams {
   areaName: string;
   teams: { name: string; city: string }[];
+  nextCursor: string | null;
+}
+
+/** GET /public/tournaments, one page. `nextCursor` is null on the last page. */
+export interface PublicTournamentPage {
+  items: PublicTournament[];
+  nextCursor: string | null;
+}
+
+/**
+ * `limit` and `cursor` for the two public lists (TRN-2D1). With neither, the server answers a page as long as its own
+ * cap. A cursor is only a position the server handed out; it is passed back untouched.
+ */
+export interface PageRequest {
+  limit?: number;
+  cursor?: string | null;
+}
+
+function pageQuery({ limit, cursor }: PageRequest = {}): string {
+  const search = new URLSearchParams();
+  if (limit) search.set("limit", String(limit));
+  if (cursor) search.set("cursor", cursor);
+  const text = search.toString();
+  return text ? `?${text}` : "";
 }
 
 /** GET /users/me/tournament-entries items. The organiser's own entries; no person field. */
@@ -119,10 +146,11 @@ const part = (value: string) => encodeURIComponent(value);
 
 // ---------- public reads ----------
 
-export async function listPublicTournaments(): Promise<PublicTournament[]> {
-  const response = await send("/public/tournaments", null);
+export async function listPublicTournaments(page: PageRequest = {}): Promise<PublicTournamentPage> {
+  const response = await send(`/public/tournaments${pageQuery(page)}`, null);
   if (!response.ok) throw await failure(response, `Couldn't load tournaments (${response.status}).`);
-  return ((await response.json()) as { items: PublicTournament[] }).items;
+  const body = (await response.json()) as { items: PublicTournament[]; nextCursor?: string | null };
+  return { items: body.items, nextCursor: body.nextCursor ?? null };
 }
 
 export async function getPublicTournament(id: string): Promise<PublicTournamentDetail> {
@@ -131,10 +159,11 @@ export async function getPublicTournament(id: string): Promise<PublicTournamentD
   return (await response.json()) as PublicTournamentDetail;
 }
 
-export async function getPublicAreaTeams(id: string, areaId: string): Promise<PublicAreaTeams> {
-  const response = await send(`/public/tournaments/${part(id)}/areas/${part(areaId)}/teams`, null);
+export async function getPublicAreaTeams(id: string, areaId: string, page: PageRequest = {}): Promise<PublicAreaTeams> {
+  const response = await send(`/public/tournaments/${part(id)}/areas/${part(areaId)}/teams${pageQuery(page)}`, null);
   if (!response.ok) throw await failure(response, `Couldn't load that list (${response.status}).`);
-  return (await response.json()) as PublicAreaTeams;
+  const body = (await response.json()) as PublicAreaTeams;
+  return { areaName: body.areaName, teams: body.teams, nextCursor: body.nextCursor ?? null };
 }
 
 // ---------- organiser ----------

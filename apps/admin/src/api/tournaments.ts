@@ -5,9 +5,10 @@
 // Nothing here names a place, a count or a format: the country, the word for an area, the areas, the age limit and
 // the stages are the admin's data. The API stores ONE area label (no plural), so no copy built from it needs one.
 //
-// PEOPLE. The entries read (GET /admin/tournaments/:id/entries) also returns `organiserPublicName` and
-// `organiserUsername` for each entry. They are deliberately NOT in the types below, so no screen can render them:
-// the tournament screens show no person other than the signed-in admin. (Reported in TRN-2C.)
+// PEOPLE. The entries read (GET /admin/tournaments/:id/entries) returns `organiserPublicName` and
+// `organiserUsername` for each entry (whoever runs the team now). TRN-2C left them out of the types; TRN-2D3 puts
+// them back (Decision Log #745, which supersedes #739) for the entries list's Organiser column ONLY. They are the
+// public name and the username; nothing else about the person is returned, typed or shown.
 import { adminFetch } from "./adminClient";
 
 export type TournamentStatus = "draft" | "open" | "running" | "finished" | "cancelled";
@@ -33,6 +34,14 @@ export const MAX_STAGES = 20;
 export const DEFAULT_AREA_LABEL = "Area";
 /** The form suggests this age limit; the admin may change it. */
 export const SUGGESTED_MAX_AGE = 17;
+
+/**
+ * What the API allows, by status (services/api tournament.constants.ts). The server enforces it on every route; the
+ * screens use it to show a control only where the API will accept it.
+ * Areas: add, rename, reorder and delete while Draft or Open. Stages: Draft only.
+ */
+export const AREA_EDIT_STATUSES: TournamentStatus[] = ["draft", "open"];
+export const STAGE_EDIT_STATUSES: TournamentStatus[] = ["draft"];
 
 export type EntryCounts = Record<EntryStatus, number>;
 
@@ -85,13 +94,16 @@ export interface TournamentDetail extends TournamentRecord {
   entryCounts: EntryCounts;
 }
 
-/** One entry. A team, its city, its area and its status. No person. */
+/** One entry. A team, its city, its organiser's public name and username, its area and its status. */
 export interface TournamentEntry {
   id: string;
   status: EntryStatus;
   teamId: string;
   teamName: string;
   city: string;
+  /** Both are null when the team has no organiser. Public name and username only. */
+  organiserPublicName: string | null;
+  organiserUsername: string | null;
   areaId: string;
   areaName: string;
   decisionNote: string | null;
@@ -103,6 +115,11 @@ export interface StageInput {
   name: string;
   scope: StageScope;
   format: StageFormat;
+}
+
+/** `position` counts from 0; the other rows move to make room. */
+export interface StagePatch extends Partial<StageInput> {
+  position?: number;
 }
 
 export interface CreateTournamentInput {
@@ -169,4 +186,32 @@ export function rejectEntry(id: string, entryId: string, decisionNote?: string) 
     `${base(id)}/entries/${encodeURIComponent(entryId)}/reject`,
     { method: "POST", body: decisionNote ? { decisionNote } : {} },
   );
+}
+
+// ---------- areas and stages after Create (TRN-2D3). Each call changes ONE row and answers the whole tournament. ----------
+
+/** POST /areas takes a list of names (one name is a list of one). 409 duplicate, 400 over the limit, 409 locked. */
+export function addAreas(id: string, names: string[]) {
+  return adminFetch<TournamentDetail>(`${base(id)}/areas`, { method: "POST", body: { names } });
+}
+
+export function updateArea(id: string, areaId: string, patch: { name?: string; position?: number }) {
+  return adminFetch<TournamentDetail>(`${base(id)}/areas/${encodeURIComponent(areaId)}`, { method: "PATCH", body: patch });
+}
+
+/** 409 when the area has entries. */
+export function deleteArea(id: string, areaId: string) {
+  return adminFetch<TournamentDetail>(`${base(id)}/areas/${encodeURIComponent(areaId)}`, { method: "DELETE" });
+}
+
+export function addStage(id: string, stage: StageInput & { position?: number }) {
+  return adminFetch<TournamentDetail>(`${base(id)}/stages`, { method: "POST", body: stage });
+}
+
+export function updateStage(id: string, stageId: string, patch: StagePatch) {
+  return adminFetch<TournamentDetail>(`${base(id)}/stages/${encodeURIComponent(stageId)}`, { method: "PATCH", body: patch });
+}
+
+export function deleteStage(id: string, stageId: string) {
+  return adminFetch<TournamentDetail>(`${base(id)}/stages/${encodeURIComponent(stageId)}`, { method: "DELETE" });
 }

@@ -30,10 +30,17 @@ Rules these pages keep:
   declare any.
 - **The server's refusals are shown as it words them.** Entering a team answers every "you may not enter" case with
   one plain 403; the page never rewrites it.
+- **Both public lists page with "Show more"** (TRN-2D3, Decision Log #762). The Tournaments list asks for 24 and an
+  area's team list for 50 (`TOURNAMENTS_PAGE_SIZE`, `AREA_TEAMS_PAGE_SIZE`: display choices, not rules) and reads on
+  with the `nextCursor` the API answered. Rows stay on screen while the next page loads or fails; the end line shows
+  only after at least one Show more. The area page's count is the tournament page's approved count while more
+  remain, because the teams route has no total.
 - Public reads send no token (`src/api/tournaments.ts`). The three organiser calls send the signed-in bearer token.
 - Each page uses the local `LoadState` pattern (`loading`, `loaded`, `error`, `not-found`) and the `grassroots-*`
   classes and `--sn-*` tokens. No new colour, no animation, 44px targets, 12px minimum text.
 - The static segment `grassroots/tournaments` outranks `grassroots/:teamId` in the router, so a team id can never
   shadow it.
 
-The Admin Console side (a top-level Tournaments tab) is in `apps/admin/src/pages/tournaments/`.
+The Admin Console side (a top-level Tournaments tab, with the Areas and Stages panels and the Organiser column added in
+TRN-2D3) is in `apps/admin/src/pages/tournaments/`. The Organiser column is admin-only; nothing on these web pages shows
+a person other than the signed-in organiser's own name.
