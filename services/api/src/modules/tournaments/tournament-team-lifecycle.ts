@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { TEAM_IN_TOURNAMENT_MESSAGE } from './tournament.constants';
+import { detachTournamentPlayersFromMatches } from './tournament-match-detach';
 import { releaseTournamentPlayers } from './tournament-player-release';
 
 // What happens to a team's tournament entries when the team itself is deleted or taken over. Called from
@@ -16,8 +17,17 @@ type Tx = Prisma.TransactionClient;
 const LIVE_ENTRY_STATUSES = ['submitted', 'approved'];
 const IN_PLAY_TOURNAMENT_STATUSES = ['open', 'running'];
 
-/** Deleting a team that is entered in an open or running tournament is refused (409, plain message). */
+/**
+ * Deleting a team that is entered in an open or running tournament is refused (409, plain message). TRN-4A: so is deleting
+ * a team that has an entry in ANY match, whatever its status: matches are kept for the life of the tournament and point
+ * at the entry (RESTRICT), so the entry must stay.
+ */
 export async function assertTeamNotInPlay(tx: Tx, teamId: string): Promise<void> {
+  const inMatch = await tx.tournamentMatch.findFirst({
+    where: { OR: [{ homeEntry: { is: { teamId } } }, { awayEntry: { is: { teamId } } }] },
+    select: { id: true },
+  });
+  if (inMatch) throw new ConflictException(TEAM_IN_TOURNAMENT_MESSAGE);
   const live = await tx.tournamentEntry.findFirst({
     where: {
       teamId,
@@ -40,6 +50,9 @@ export async function deleteTeamEntries(tx: Tx, teamId: string): Promise<string[
     where: { entry: { is: { teamId } } },
     select: { ageProofKey: true },
   });
+  // TRN-4A: a team that is in a match never reaches here (assertTeamNotInPlay); a sheet row or a goal can only exist for a
+  // team that is, but the players are detached all the same so the RESTRICT keys can never block this delete.
+  await detachTournamentPlayersFromMatches(tx, { entry: { is: { teamId } } });
   await tx.tournamentPlayer.deleteMany({ where: { entry: { is: { teamId } } } });
   await tx.tournamentEntry.deleteMany({ where: { teamId } });
   return players.map((p) => p.ageProofKey).filter((k): k is string => Boolean(k));
@@ -61,7 +74,15 @@ export async function withdrawEntriesOnReclaim(tx: Tx, teamId: string): Promise<
     status: { in: LIVE_ENTRY_STATUSES },
     tournament: { is: { status: { in: ['draft', 'open'] } } },
   };
-  const entries = await tx.tournamentEntry.findMany({ where, select: { id: true } });
+  // TRN-4A: an entry that is named in a match that is not cancelled is left as it is, like an entry in a running tournament.
+  const entries = await tx.tournamentEntry.findMany({
+    where: {
+      ...where,
+      homeMatches: { none: { status: { not: 'cancelled' } } },
+      awayMatches: { none: { status: { not: 'cancelled' } } },
+    },
+    select: { id: true },
+  });
   if (entries.length === 0) return [];
   const ids = entries.map((e) => e.id);
   await tx.tournamentEntry.updateMany({ where: { id: { in: ids }, status: { in: LIVE_ENTRY_STATUSES } }, data: { status: 'withdrawn' } });

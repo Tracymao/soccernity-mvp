@@ -4,6 +4,7 @@ import { AdminRoles } from '../admin/guards/admin-roles.decorator';
 import { AdminRolesGuard } from '../admin/guards/admin-roles.guard';
 import { CurrentAdmin } from '../admin/guards/current-admin.decorator';
 import { AdminAccessTokenPayload } from '../admin/token/admin-token.types';
+import { TOURNAMENT_COORDINATOR_ROLE } from '../admin-staff-roles/admin-staff-roles.constants';
 import { AdminTournamentsService } from './admin-tournaments.service';
 import {
   AddAreasDto,
@@ -22,6 +23,9 @@ import {
 // tournament to running or finished: phases 4 and 5 own those.
 const VIEWERS = ['editor', 'moderator', 'superadmin'] as const;
 const MANAGERS = ['editor', 'superadmin'] as const;
+// TRN-4A: the ONLY three existing routes the tournament coordinator may call, all read-only: the tournament list, one
+// tournament, and its entries (team, area and status only; see AdminTournamentsService.forCoordinator).
+const COORDINATOR_VIEWERS = [...VIEWERS, TOURNAMENT_COORDINATOR_ROLE] as const;
 
 @Controller('admin/tournaments')
 @UseGuards(AdminJwtAuthGuard, AdminRolesGuard)
@@ -29,9 +33,9 @@ export class AdminTournamentsController {
   constructor(private readonly service: AdminTournamentsService) {}
 
   @Get()
-  @AdminRoles(...VIEWERS)
-  list(@Query() query: ListTournamentsQueryDto) {
-    return this.service.list(query);
+  @AdminRoles(...COORDINATOR_VIEWERS)
+  list(@CurrentAdmin() admin: AdminAccessTokenPayload, @Query() query: ListTournamentsQueryDto) {
+    return this.service.list(query, admin.role);
   }
 
   @Post()
@@ -41,15 +45,15 @@ export class AdminTournamentsController {
   }
 
   @Get(':id')
-  @AdminRoles(...VIEWERS)
-  detail(@Param('id') id: string) {
-    return this.service.detail(id);
+  @AdminRoles(...COORDINATOR_VIEWERS)
+  detail(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string) {
+    return this.service.detail(id, admin.role);
   }
 
   @Patch(':id')
   @AdminRoles(...MANAGERS)
   update(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string, @Body() dto: UpdateTournamentDto) {
-    return this.service.update(admin.sub, id, dto);
+    return this.service.update(admin.sub, id, dto, admin.role);
   }
 
   // ---- areas ----
@@ -135,9 +139,9 @@ export class AdminTournamentsController {
   // ---- entries ----
 
   @Get(':id/entries')
-  @AdminRoles(...VIEWERS)
-  entries(@Param('id') id: string, @Query() query: ListEntriesQueryDto) {
-    return this.service.listEntries(id, query);
+  @AdminRoles(...COORDINATOR_VIEWERS)
+  entries(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string, @Query() query: ListEntriesQueryDto) {
+    return this.service.listEntries(id, query, admin.role);
   }
 
   @Post(':id/entries/:entryId/approve')

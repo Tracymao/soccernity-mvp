@@ -4,6 +4,7 @@ import { APP_CLOCK, Clock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../../storage/storage.service';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
+import { TOURNAMENT_COORDINATOR_ROLE } from '../admin-staff-roles/admin-staff-roles.constants';
 import { decodeAdminContentCursor, encodeAdminContentCursor } from '../admin-content/cursor.util';
 import { PROFILE_COUNTRY_CODES } from '../users/profile-country.constants';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
@@ -44,6 +45,9 @@ import {
 //     roster shows): no email, no age, no id of a user.
 
 type Tx = Prisma.TransactionClient;
+
+// TRN-4A: the tournament fields only a superadmin may set.
+const MATCH_SETTING_FIELDS = ['teamSheetMax', 'teamSheetClosesMinutesBefore', 'disputeWindowHours'];
 
 const ACTIONS = ADMIN_ACTION_LOG_ACTIONS;
 
@@ -105,11 +109,15 @@ export class AdminTournamentsService {
     return this.detail(id);
   }
 
-  async update(adminId: string, id: string, dto: UpdateTournamentDto) {
+  async update(adminId: string, id: string, dto: UpdateTournamentDto, role?: string) {
     const fields = Object.entries(dto)
       .filter(([, value]) => value !== undefined)
       .map(([key]) => key);
     if (fields.length === 0) throw badRequest('tournament_nothing_to_update', 'No field to update');
+    // TRN-4A: the three match settings are the superadmin's alone (an editor may change everything else on this route).
+    if (fields.some((f) => MATCH_SETTING_FIELDS.includes(f)) && role !== 'superadmin') {
+      throw problem(HttpStatus.FORBIDDEN, 'Forbidden', 'tournament_match_settings_superadmin_only', 'Only a super admin can change the match settings.');
+    }
 
     await this.prisma.$transaction(async (tx) => {
       await lockTournament(tx, id);
@@ -130,6 +138,9 @@ export class AdminTournamentsService {
       if (dto.areaLabel !== undefined) data.areaLabel = dto.areaLabel;
       if (dto.regionName !== undefined) data.regionName = dto.regionName?.trim() || null;
       if (dto.maxAgeYears !== undefined) data.maxAgeYears = dto.maxAgeYears;
+      if (dto.teamSheetMax !== undefined) data.teamSheetMax = dto.teamSheetMax;
+      if (dto.teamSheetClosesMinutesBefore !== undefined) data.teamSheetClosesMinutesBefore = dto.teamSheetClosesMinutesBefore;
+      if (dto.disputeWindowHours !== undefined) data.disputeWindowHours = dto.disputeWindowHours;
       if (dto.timezone !== undefined) {
         assertValidTimezone(dto.timezone);
         data.timezone = dto.timezone;
@@ -370,7 +381,7 @@ export class AdminTournamentsService {
 
   // ---------- Entries ----------
 
-  async listEntries(id: string, query: ListEntriesQueryDto) {
+  async listEntries(id: string, query: ListEntriesQueryDto, role?: string) {
     await this.load(this.prisma, id);
     const limit = query.limit ?? ADMIN_ENTRIES_PAGE_SIZE;
     const cursor = query.cursor ? decodeAdminContentCursor(query.cursor) : null;
@@ -398,6 +409,7 @@ export class AdminTournamentsService {
     });
     const page = rows.slice(0, limit);
     const last = page[page.length - 1];
+    const coordinator = role === TOURNAMENT_COORDINATOR_ROLE;
     return {
       items: page.map((r) => ({
         id: r.id,
@@ -405,11 +417,13 @@ export class AdminTournamentsService {
         teamId: r.team.id,
         teamName: r.team.name,
         city: r.team.city,
-        organiserPublicName: r.team.createdBy ? resolvePublicName(r.team.createdBy) : null,
-        organiserUsername: r.team.createdBy?.username ?? null,
+        // TRN-4A: a tournament coordinator reads which teams are in which area, and nothing about the people or the staff
+        // decision: no organiser, no decision note.
+        organiserPublicName: coordinator ? null : r.team.createdBy ? resolvePublicName(r.team.createdBy) : null,
+        organiserUsername: coordinator ? null : (r.team.createdBy?.username ?? null),
         areaId: r.area.id,
         areaName: r.area.name,
-        decisionNote: r.decisionNote,
+        decisionNote: coordinator ? null : r.decisionNote,
         decidedAt: r.decidedAt,
         createdAt: r.createdAt,
         updatedAt: r.updatedAt,
@@ -466,7 +480,7 @@ export class AdminTournamentsService {
 
   // ---------- Reads ----------
 
-  async list(query: ListTournamentsQueryDto) {
+  async list(query: ListTournamentsQueryDto, role?: string) {
     const limit = query.limit ?? ADMIN_TOURNAMENTS_PAGE_SIZE;
     const cursor = query.cursor ? decodeAdminContentCursor(query.cursor) : null;
     const rows = await this.prisma.tournament.findMany({
@@ -485,7 +499,7 @@ export class AdminTournamentsService {
     const last = page[page.length - 1];
     return {
       items: page.map(({ _count, ...t }) => ({
-        ...this.shape(t),
+        ...this.forRole(this.shape(t), role),
         areaCount: _count.areas,
         stageCount: _count.stages,
         entryCount: _count.entries,
@@ -494,7 +508,7 @@ export class AdminTournamentsService {
     };
   }
 
-  async detail(id: string) {
+  async detail(id: string, role?: string) {
     const t = await this.prisma.tournament.findUnique({
       where: { id },
       include: {
@@ -519,7 +533,7 @@ export class AdminTournamentsService {
     }
     const { areas, stages, ...rest } = t;
     return {
-      ...this.shape(rest),
+      ...this.forRole(this.shape(rest), role),
       areas: areas.map((a) => ({
         id: a.id,
         name: a.name,
@@ -550,6 +564,9 @@ export class AdminTournamentsService {
     updatedAt: Date;
     cancelledAt: Date | null;
     showPlayerNames: boolean;
+    teamSheetMax: number | null;
+    teamSheetClosesMinutesBefore: number | null;
+    disputeWindowHours: number | null;
   }) {
     return {
       id: t.id,
@@ -569,7 +586,16 @@ export class AdminTournamentsService {
       cancelledAt: t.cancelledAt,
       // TRN-3A: whether the public pages may list this tournament's cleared players by public name (superadmin's switch).
       showPlayerNames: t.showPlayerNames,
+      // TRN-4A: the three optional match settings (null = no limit or feature off).
+      teamSheetMax: t.teamSheetMax,
+      teamSheetClosesMinutesBefore: t.teamSheetClosesMinutesBefore,
+      disputeWindowHours: t.disputeWindowHours,
     };
+  }
+
+  /** A tournament coordinator gets no admin id (a staff detail); everyone else gets the full shape. */
+  private forRole<T extends { createdByAdminId: string }>(shaped: T, role?: string): Omit<T, 'createdByAdminId'> & { createdByAdminId: string | null } {
+    return role === TOURNAMENT_COORDINATOR_ROLE ? { ...shaped, createdByAdminId: null } : shaped;
   }
 
   private async load(db: Tx | PrismaService, id: string) {

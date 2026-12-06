@@ -175,7 +175,7 @@ describe('AdminTournamentsController (HTTP layer)', () => {
     it('list filters are checked', async () => {
       await call('get', '/admin/tournaments?status=nonsense', 'editor').expect(400);
       await call('get', '/admin/tournaments?status=open&country=ke&limit=10', 'editor').expect(200);
-      expect(service.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'open', country: 'KE', limit: 10 }));
+      expect(service.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'open', country: 'KE', limit: 10 }), 'editor');
       await call('get', '/admin/tournaments/t1/entries?areaId=not-a-uuid', 'editor').expect(400);
       await call('get', '/admin/tournaments/t1/entries?status=submitted&limit=500', 'editor').expect(400);
       await call('get', '/admin/tournaments/t1/entries?status=submitted&areaId=11111111-1111-4111-8111-111111111111', 'editor').expect(200);

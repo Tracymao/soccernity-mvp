@@ -1,0 +1,237 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import 'reflect-metadata';
+import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { RequestMethod } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { AdminJwtAuthGuard } from '../admin/guards/admin-jwt-auth.guard';
+import { ADMIN_ROLES_KEY } from '../admin/guards/admin-roles.decorator';
+import { AdminRolesGuard } from '../admin/guards/admin-roles.guard';
+import { assertAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
+import { ADMIN_USER_ROLES, TOURNAMENT_COORDINATOR_ROLE } from './admin-staff-roles.constants';
+
+// TRN-4A (Decision Log #791): THE ROLE MATRIX. Access is deny by default for the tournament coordinator: AdminRolesGuard
+// lets a route that names NO role through to any admin, so this spec walks every controller in the API, reads the real
+// guard and role metadata off every admin route, and fails if the coordinator can reach any route that is not on the
+// two lists below. A new admin route with no role, or a role list that gains the coordinator by accident, fails here.
+
+interface AdminRoute {
+  key: string; // "GET admin/tournaments/:id/matches"
+  controller: string;
+  handlerName: string;
+  roles: string[] | undefined; // effective: the handler's, else the class's
+  handler: (...args: never[]) => unknown;
+  cls: new (...args: never[]) => unknown;
+}
+
+const VERBS: Record<number, string> = {
+  [RequestMethod.GET]: 'GET',
+  [RequestMethod.POST]: 'POST',
+  [RequestMethod.PUT]: 'PUT',
+  [RequestMethod.PATCH]: 'PATCH',
+  [RequestMethod.DELETE]: 'DELETE',
+};
+
+function controllerFiles(dir: string, out: string[] = []): string[] {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) controllerFiles(p, out);
+    else if (/\.controller\.ts$/.test(e.name)) out.push(p);
+  }
+  return out;
+}
+
+const join = (...parts: string[]) => parts.map((p) => String(p ?? '').replace(/^\/+|\/+$/g, '')).filter(Boolean).join('/');
+
+function discover(): { admin: AdminRoute[]; unguardedAdminPaths: string[] } {
+  const admin: AdminRoute[] = [];
+  const unguardedAdminPaths: string[] = [];
+  for (const file of controllerFiles(path.join(__dirname, '..'))) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require(file) as Record<string, unknown>;
+    for (const cls of Object.values(mod)) {
+      if (typeof cls !== 'function') continue;
+      const base = Reflect.getMetadata(PATH_METADATA, cls) as string | string[] | undefined;
+      if (base === undefined) continue;
+      const classGuards = (Reflect.getMetadata(GUARDS_METADATA, cls) ?? []) as unknown[];
+      for (const name of Object.getOwnPropertyNames(cls.prototype)) {
+        const handler = cls.prototype[name];
+        if (typeof handler !== 'function') continue;
+        const method = Reflect.getMetadata(METHOD_METADATA, handler) as number | undefined;
+        if (method === undefined) continue;
+        const sub = Reflect.getMetadata(PATH_METADATA, handler) as string | string[];
+        const full = join(Array.isArray(base) ? base[0] : base, Array.isArray(sub) ? sub[0] : sub);
+        const guards = [...classGuards, ...((Reflect.getMetadata(GUARDS_METADATA, handler) ?? []) as unknown[])];
+        const key = `${VERBS[method] ?? method} ${full}`;
+        if (guards.includes(AdminJwtAuthGuard)) {
+          const roles = (Reflect.getMetadata(ADMIN_ROLES_KEY, handler) ?? Reflect.getMetadata(ADMIN_ROLES_KEY, cls)) as string[] | undefined;
+          admin.push({ key, controller: cls.name, handlerName: name, roles, handler, cls: cls as AdminRoute['cls'] });
+        } else if (full.startsWith('admin')) {
+          unguardedAdminPaths.push(key);
+        }
+      }
+    }
+  }
+  return { admin, unguardedAdminPaths };
+}
+
+const { admin: ROUTES, unguardedAdminPaths } = discover();
+const named = (r: AdminRoute) => (r.roles ?? []).length > 0;
+const allows = (r: AdminRoute, role: string) => !named(r) || (r.roles as string[]).includes(role);
+
+// The self-service routes every admin needs whatever the role: their own password, their own profile, their own
+// two-factor. The rules are the same for every admin (a coordinator gets no weaker path).
+const SELF_SERVICE = [
+  'POST admin/auth/change-password',
+  'GET admin/profile',
+  'PATCH admin/profile',
+  'GET admin/auth/two-factor/status',
+  'POST admin/auth/two-factor/enrol/start',
+  'POST admin/auth/two-factor/enrol/confirm',
+  'POST admin/auth/two-factor/backup-codes/regenerate',
+  'POST admin/auth/two-factor/disable',
+];
+
+// The routes TRN-4A names for the coordinator: every route of the matches controller except reopen (superadmin only),
+// and the three read-only routes on the existing tournaments controller.
+const TOURNAMENT_READS = ['GET admin/tournaments', 'GET admin/tournaments/:id', 'GET admin/tournaments/:id/entries'];
+const MATCH_ROUTES = [
+  'POST admin/tournaments/:id/matches',
+  'GET admin/tournaments/:id/matches',
+  'POST admin/tournaments/:id/matches/publish',
+  'GET admin/tournaments/:id/matches/:matchId',
+  'PATCH admin/tournaments/:id/matches/:matchId',
+  'POST admin/tournaments/:id/matches/:matchId/postpone',
+  'POST admin/tournaments/:id/matches/:matchId/cancel',
+  'POST admin/tournaments/:id/matches/:matchId/reschedule',
+  'POST admin/tournaments/:id/matches/:matchId/result',
+  'POST admin/tournaments/:id/matches/:matchId/confirm',
+  'POST admin/tournaments/:id/matches/:matchId/resolve-dispute',
+  'POST admin/tournaments/:id/matches/:matchId/publish',
+  'POST admin/tournaments/:id/matches/:matchId/unpublish',
+  'PUT admin/tournaments/:id/matches/:matchId/team-sheet/:entryId',
+];
+const SUPERADMIN_ONLY_MATCH_ROUTE = 'POST admin/tournaments/:id/matches/:matchId/reopen';
+export const COORDINATOR_ROUTES = [...SELF_SERVICE, ...TOURNAMENT_READS, ...MATCH_ROUTES].sort();
+
+function guardFor(route: AdminRoute) {
+  const guard = new AdminRolesGuard(new Reflector());
+  const context = (role: string) =>
+    ({
+      getHandler: () => route.handler,
+      getClass: () => route.cls,
+      switchToHttp: () => ({ getRequest: () => ({ admin: { sub: 'a1', role } }) }),
+    }) as unknown as ExecutionContext;
+  return (role: string) => guard.canActivate(context(role));
+}
+
+describe('the admin role matrix', () => {
+  it('finds a believable number of admin routes (so a broken walker cannot pass by finding none)', () => {
+    expect(ROUTES.length).toBeGreaterThan(100);
+    expect(new Set(ROUTES.map((r) => r.key)).size).toBe(ROUTES.length);
+  });
+
+  it('every admin route is behind AdminJwtAuthGuard, except the sign-in routes that cannot be', () => {
+    // Anything under admin/ that is NOT behind the admin guard must be a pre-sign-in route, listed here by name.
+    expect([...unguardedAdminPaths].sort()).toEqual([
+      'POST admin/auth/login',
+      'POST admin/auth/login/two-factor',
+      'POST admin/auth/login/two-factor/enrol/confirm',
+      'POST admin/auth/login/two-factor/enrol/start',
+      'POST admin/auth/logout',
+      'POST admin/auth/refresh',
+    ]);
+    expect(unguardedAdminPaths.every((p) => p.includes('admin/auth/'))).toBe(true);
+  });
+
+  it('the tournament coordinator can reach EXACTLY the routes TRN-4A names, and no other', () => {
+    const reachable = ROUTES.filter((r) => allows(r, TOURNAMENT_COORDINATOR_ROLE)).map((r) => r.key).sort();
+    expect(reachable).toEqual(COORDINATOR_ROUTES);
+  });
+
+  it('the only routes that name no role at all are the self-service ones (so a coordinator is not let in by omission)', () => {
+    expect(ROUTES.filter((r) => !named(r)).map((r) => r.key).sort()).toEqual([...SELF_SERVICE].sort());
+  });
+
+  it('a superadmin passes every gate (the "superadmin passes every editor and moderator gate" rule), reopen included', () => {
+    const blocked = ROUTES.filter((r) => !allows(r, 'superadmin')).map((r) => r.key);
+    expect(blocked).toEqual([]);
+    expect(ROUTES.find((r) => r.key === SUPERADMIN_ONLY_MATCH_ROUTE)?.roles).toEqual(['superadmin']);
+  });
+
+  it('every route of the matches controller names the coordinator and the superadmin, and never an editor or a moderator', () => {
+    for (const key of [...MATCH_ROUTES]) {
+      const route = ROUTES.find((r) => r.key === key);
+      expect(route?.roles).toEqual([TOURNAMENT_COORDINATOR_ROLE, 'superadmin']);
+    }
+  });
+
+  it('an editor and a moderator are refused on every route of the matches controller, the real guard says so', () => {
+    for (const key of [...MATCH_ROUTES, SUPERADMIN_ONLY_MATCH_ROUTE]) {
+      const route = ROUTES.find((r) => r.key === key) as AdminRoute;
+      for (const role of ['editor', 'moderator']) expect(() => guardFor(route)(role)).toThrow(ForbiddenException);
+    }
+  });
+
+  it('the coordinator is refused on reopen and on every route that is not on its list, by the real guard', () => {
+    const refused = ROUTES.filter((r) => !COORDINATOR_ROUTES.includes(r.key));
+    expect(refused.length).toBeGreaterThan(80);
+    for (const route of refused) {
+      expect(() => guardFor(route)(TOURNAMENT_COORDINATOR_ROLE)).toThrow(ForbiddenException);
+    }
+    expect(refused.map((r) => r.key)).toContain(SUPERADMIN_ONLY_MATCH_ROUTE);
+  });
+
+  it('the coordinator is refused the staff-management routes (a superadmin alone manages every role)', () => {
+    for (const r of ROUTES.filter((x) => x.controller === 'AdminStaffRolesController')) expect(r.roles).toEqual(['superadmin']);
+  });
+
+  it('knows every role there is: the matrix is rebuilt when a role is added', () => {
+    expect([...ADMIN_USER_ROLES].sort()).toEqual(['editor', 'moderator', 'superadmin', 'tournament_coordinator']);
+  });
+});
+
+describe('the coordinator never reaches child-safety data or anyone else’s personal data', () => {
+  // Routes about age proofs, a player's contact or date of birth, guardians, users, media review and reports.
+  const SENSITIVE = /age-proofs|\/users|guardian|media-review|moderation|suspected-illegal|contact-enquiries|username-reviews|dob|banter-rooms|talents|search|contest|action-log|dashboard/;
+
+  it('is refused on every age-proof, player-contact, date-of-birth, media-review, report, guardian and user route', () => {
+    const sensitive = ROUTES.filter((r) => SENSITIVE.test(r.key));
+    expect(sensitive.length).toBeGreaterThan(40);
+    for (const route of sensitive) {
+      expect({ route: route.key, allowed: allows(route, TOURNAMENT_COORDINATOR_ROLE) }).toEqual({ route: route.key, allowed: false });
+      expect(() => guardFor(route)(TOURNAMENT_COORDINATOR_ROLE)).toThrow(ForbiddenException);
+    }
+  });
+
+  it('gets the same 403 as an unvetted moderator on the age-proof routes (which a coordinator is refused before the vetting check)', async () => {
+    const ageProofRoutes = ROUTES.filter((r) => /admin\/tournaments\/age-proofs/.test(r.key));
+    expect(ageProofRoutes.length).toBe(6);
+    const unvettedModeratorStatus = await assertAdminChildSafetyVetted(
+      { adminUser: { findUnique: async () => ({ childSafetyVetted: false }) } } as never,
+      'a-moderator',
+    ).then(
+      () => null,
+      (e: ForbiddenException) => e.getStatus(),
+    );
+    expect(unvettedModeratorStatus).toBe(403);
+    for (const route of ageProofRoutes) {
+      // The role list is the moderator's and the superadmin's: a moderator passes it and then meets the vetting check
+      // (403); the coordinator does not pass it (403). Same status, and neither reaches the data.
+      expect(route.roles).toEqual(['moderator', 'superadmin']);
+      let status: number | null = null;
+      try {
+        guardFor(route)(TOURNAMENT_COORDINATOR_ROLE);
+      } catch (e) {
+        status = (e as ForbiddenException).getStatus();
+      }
+      expect(status).toBe(403);
+    }
+  });
+
+  it('the coordinator does not need to be child-safety vetted, and is not asked to be: the matches routes call no vetting check', () => {
+    const source = fs.readFileSync(path.join(__dirname, '..', 'admin-tournaments', 'admin-tournament-matches.service.ts'), 'utf8');
+    expect(source).not.toMatch(/assertAdminChildSafetyVetted|isAdminChildSafetyVetted|dateOfBirth|ageProof|emergency|guardianPhone|displayName/);
+  });
+});

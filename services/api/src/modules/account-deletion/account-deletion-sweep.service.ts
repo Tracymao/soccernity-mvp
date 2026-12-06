@@ -5,6 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../../storage/storage.service';
 import { deleteStoredObjects, deleteUserPostMedia } from '../post-media/post-media-cleanup.util';
 import { deleteAgeProofObjects } from '../tournaments/tournament-age-proof-file.util';
+import { detachTournamentPlayersFromMatches } from '../tournaments/tournament-match-detach';
 import { profileKeysToDeleteNow } from '../users/profile-image-evidence.util';
 import { DELETED_USER_PUBLIC_NAME } from '../users/public-name.util';
 import { addDays, resolveHoldRuleConfig } from '../account-hold/account-hold.config';
@@ -414,6 +415,8 @@ export class AccountDeletionSweepService {
   // (best effort, deleteStoredObjects), exactly like the data export files. A team that registered them keeps its entry.
   private async deleteTournamentPlayerRows(tx: Prisma.TransactionClient, userId: string): Promise<string[]> {
     const rows = await tx.tournamentPlayer.findMany({ where: { userId }, select: { ageProofKey: true } });
+    // TRN-4A: a team sheet naming them is removed and a goal credited to them keeps its row with no player (both are RESTRICT).
+    await detachTournamentPlayersFromMatches(tx, { userId });
     await tx.tournamentPlayer.deleteMany({ where: { userId } });
     return rows.map((r) => r.ageProofKey).filter((k): k is string => Boolean(k));
   }

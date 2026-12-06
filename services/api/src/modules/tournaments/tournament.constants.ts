@@ -68,6 +68,8 @@ export const ALREADY_ENTERED_MESSAGE = 'This team has already entered this tourn
 export const ENTRY_CLOSED_FOR_GOOD_MESSAGE = 'This team can’t enter this tournament again.';
 export const ENTRY_RATE_MESSAGE = 'You have sent a lot of entries. Please try again in an hour.';
 export const CANNOT_WITHDRAW_STARTED_MESSAGE = 'This tournament has started, so the entry can’t be withdrawn here.';
+// TRN-4A: a team named in a match (any status but cancelled) keeps its entry; the organisers sort a change out.
+export const CANNOT_WITHDRAW_IN_FIXTURE_MESSAGE = 'This team is in a fixture, so the entry can’t be withdrawn here. Please contact the organisers.';
 export const ENTRY_NOT_FOUND_MESSAGE = 'Not found';
 export const TEAM_IN_TOURNAMENT_MESSAGE =
   'This team has an entry in a tournament that is open or running, so it can’t be deleted yet.';

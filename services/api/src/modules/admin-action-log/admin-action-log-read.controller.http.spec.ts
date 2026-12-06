@@ -50,8 +50,10 @@ describe('GET /admin/action-log (HTTP layer)', () => {
     expect(service.list).toHaveBeenCalledWith({}, currentAdmin);
   });
 
-  it('the controller declares no required roles (every admin role may call it)', () => {
-    expect(Reflect.getMetadata(ADMIN_ROLES_KEY, AdminActionLogReadController)).toBeUndefined();
+  // TRN-4A: the route used to name no role, which lets ANY admin in, including the new tournament coordinator. It now names
+  // the three established roles, so every role that could call it before still can and the coordinator cannot.
+  it('the controller names exactly the three established roles (the tournament coordinator is refused)', () => {
+    expect(Reflect.getMetadata(ADMIN_ROLES_KEY, AdminActionLogReadController)).toEqual(['editor', 'moderator', 'superadmin']);
     expect(Reflect.getMetadata(ADMIN_ROLES_KEY, AdminActionLogReadController.prototype.list)).toBeUndefined();
   });
 

@@ -15,6 +15,9 @@ import { PublicTournamentsService } from './public-tournaments.service';
 import { MyTournamentEntriesController, TeamTournamentEntriesController } from './tournament-entries.controller';
 import { TournamentEntriesService } from './tournament-entries.service';
 import { TournamentEntryLimiter } from './tournament-entry.limiter';
+import { TournamentMatchesController } from './tournament-matches.controller';
+import { TournamentMatchesService } from './tournament-matches.service';
+import { TournamentTeamSheetService } from './tournament-team-sheet.service';
 import { TournamentConsentService } from './tournament-consent.service';
 import { TournamentPlayerClearanceService } from './tournament-player-clearance.service';
 import { TournamentPlayersController } from './tournament-players.controller';
@@ -32,6 +35,8 @@ import { TournamentPlayersService } from './tournament-players.service';
     TournamentPlayersController,
     MyTournamentPlayersController,
     PublicTournamentConsentController,
+    // TRN-4A: the organiser's match routes.
+    TournamentMatchesController,
   ],
   providers: [
     TournamentEntriesService,
@@ -42,7 +47,9 @@ import { TournamentPlayersService } from './tournament-players.service';
     TournamentConsentService,
     MyTournamentPlayersService,
     RegistrationEmailService,
+    TournamentMatchesService,
+    TournamentTeamSheetService,
   ],
-  exports: [TournamentPlayerClearanceService],
+  exports: [TournamentPlayerClearanceService, TournamentTeamSheetService],
 })
 export class TournamentsModule {}

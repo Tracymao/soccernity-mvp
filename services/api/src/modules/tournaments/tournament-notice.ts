@@ -11,7 +11,12 @@ export const TOURNAMENT_NOTICE_TYPES = [
   'tournament_age_proof_rejected',
   'tournament_consent_withdrawn',
 ] as const;
-export type TournamentNoticeType = (typeof TOURNAMENT_NOTICE_TYPES)[number];
+// TRN-4A. A result was entered or corrected for a match the team plays in. payloadRefId is the TournamentMatch id. The
+// notice carries no player, no admin and no note; the read model (notifications.service.ts) adds the tournament name,
+// the two team names and the score. Sent to the team's adult organiser only, in-app only (no email, no push).
+export const TOURNAMENT_MATCH_NOTICE_TYPES = ['tournament_match_result'] as const;
+export type TournamentMatchNoticeType = (typeof TOURNAMENT_MATCH_NOTICE_TYPES)[number];
+export type TournamentNoticeType = (typeof TOURNAMENT_NOTICE_TYPES)[number] | TournamentMatchNoticeType;
 
 export async function createTournamentNotice(
   tx: Prisma.TransactionClient,

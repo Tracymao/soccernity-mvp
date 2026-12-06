@@ -143,6 +143,17 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "tournament.age_proof_approved", label: "Tournament age proof approved" },
   { value: "tournament.age_proof_rejected", label: "Tournament age proof rejected" },
   { value: "tournament.player_names_set", label: "Tournament player names switched" },
+  { value: "tournament.match_created", label: "Tournament match created" },
+  { value: "tournament.match_updated", label: "Tournament match edited" },
+  { value: "tournament.match_postponed", label: "Tournament match postponed" },
+  { value: "tournament.match_cancelled", label: "Tournament match cancelled" },
+  { value: "tournament.match_result_entered", label: "Tournament match result entered" },
+  { value: "tournament.match_result_corrected", label: "Tournament match result corrected" },
+  { value: "tournament.match_confirmed", label: "Tournament match result confirmed" },
+  { value: "tournament.match_dispute_resolved", label: "Tournament match dispute resolved" },
+  { value: "tournament.match_published", label: "Tournament match published" },
+  { value: "tournament.match_reopened", label: "Tournament match reopened" },
+  { value: "tournament.match_team_sheet_set", label: "Tournament match team sheet set" },
 ];
 
 // The actions the server never returns to an admin who is not child-safety vetted (guardian notices, date of
