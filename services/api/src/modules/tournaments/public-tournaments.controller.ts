@@ -31,4 +31,12 @@ export class PublicTournamentsController {
   areaTeams(@Param('id') id: string, @Param('areaId') areaId: string) {
     return this.tournaments.areaTeams(id, areaId);
   }
+
+  // TRN-3A: a team's cleared players by public name, only when the tournament shows player names.
+  @SkipGlobalWriteLimit()
+  @AuthRateLimit(PUBLIC_TOURNAMENT_RATE_LIMIT)
+  @Get(':id/teams/:teamId/players')
+  teamPlayers(@Param('id') id: string, @Param('teamId') teamId: string) {
+    return this.tournaments.teamPlayers(id, teamId);
+  }
 }

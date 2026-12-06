@@ -1,4 +1,5 @@
 import { PublicTournamentsService } from './public-tournaments.service';
+import { TournamentPlayerClearanceService } from './tournament-player-clearance.service';
 import { TournamentWorld } from './test-support/in-memory-tournament-db';
 
 // TRN-2A. What a signed-out visitor may read, against an in-memory database. Allow-rules: anything unclear is out.
@@ -17,7 +18,8 @@ const notFound = async (p: Promise<unknown>) => {
 
 function setup() {
   const world = new TournamentWorld();
-  const service = new PublicTournamentsService(world.prisma());
+  const prisma = world.prisma();
+  const service = new PublicTournamentsService(prisma, new TournamentPlayerClearanceService(prisma, world.dobEncryption() as never));
   return { world, service };
 }
 function team(world: TournamentWorld, n: string, organiser: Record<string, unknown> = {}) {
@@ -102,7 +104,13 @@ describe('PublicTournamentsService.detail and areaTeams', () => {
     world.addEntry('t1', team(world, 'x'), b, 'approved');
     world.addEntry('t1', team(world, 'z', { accountStatus: 'deleted' }), a, 'approved');
     const result = await service.areaTeams('t1', a);
-    expect(result).toEqual({ areaName: 'Zone 1', teams: [{ name: 'Team a', city: 'City a' }, { name: 'Team b', city: 'City b' }] });
+    expect(result).toEqual({
+      areaName: 'Zone 1',
+      teams: [
+        { teamId: 'team-a', name: 'Team a', city: 'City a', playersShown: false },
+        { teamId: 'team-b', name: 'Team b', city: 'City b', playersShown: false },
+      ],
+    });
   });
 
   it('returns nothing about any person: no organiser, username, email, name, age or user id, in any public answer', async () => {
@@ -113,13 +121,13 @@ describe('PublicTournamentsService.detail and areaTeams', () => {
     expect(everything).not.toMatch(/secret-handle|private\.example|Real Name|org-a|isMinor|email|username|displayName|createdBy|submittedBy|admin-1|decision/i);
   });
 
-  it('asks the database for the team’s name and city only', async () => {
+  it('asks the database for the team’s id, name and city only', async () => {
     const { world, service } = setup();
     const [a] = world.seed('t1', 'open', SMALL, 1);
     world.addEntry('t1', team(world, 'a'), a, 'approved');
     await service.areaTeams('t1', a);
     const args = (service as any).prisma.tournamentEntry.findMany.mock.calls[0][0];
-    expect(args.select).toEqual({ team: { select: { name: true, city: true } } });
+    expect(args.select).toEqual({ team: { select: { id: true, name: true, city: true } } });
   });
 
   it.each(['draft', 'cancelled', 'missing'])('answers a %s tournament exactly like one that does not exist', async (status) => {
