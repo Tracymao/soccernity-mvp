@@ -474,8 +474,8 @@ export class RegistrationEmailService {
   }
 
   // TRN-3A: a guardian is asked whether their child may play for a team in a grassroots tournament. The link is the
-  // only way to answer; with no usable link nothing is sent. [COPY PENDING LEGAL REVIEW] The whole email (and the
-  // statements it lists, GUARDIAN_APPROVAL_STATEMENTS); the tag is in this comment, not in the string.
+  // only way to answer; with no usable link nothing is sent. The email lists the statements in
+  // GUARDIAN_APPROVAL_STATEMENTS.
   async sendTournamentGuardianConsentEmail(
     to: string,
     token: string,
@@ -492,7 +492,7 @@ export class RegistrationEmailService {
   }
 
   // TRN-3A: sent when the guardian approves. It says what was approved and carries the separate withdraw link, which
-  // has no expiry. [COPY PENDING LEGAL REVIEW] The whole email; the tag is in this comment.
+  // has no expiry.
   async sendTournamentConsentGivenEmail(
     to: string,
     withdrawToken: string,
@@ -509,7 +509,6 @@ export class RegistrationEmailService {
   }
 
   // TRN-3A: sent when the guardian (or, for an adult player, nobody: they are told in the app) withdraws.
-  // [COPY PENDING LEGAL REVIEW] The whole email; the tag is in this comment.
   async sendTournamentConsentWithdrawnEmail(
     to: string,
     data: { childName: string; tournamentName: string; teamName: string },

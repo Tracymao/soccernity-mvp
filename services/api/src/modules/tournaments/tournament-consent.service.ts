@@ -46,7 +46,7 @@ import { createTournamentNotice } from './tournament-notice';
 //   - emails go out after the commit.
 //
 // WORDING. Every sentence a guardian or a player reads (GUARDIAN_APPROVAL_STATEMENTS, SELF_APPROVAL_STATEMENTS, the
-// emails) is [COPY PENDING LEGAL REVIEW]; the tag is in these comments, not in the strings, like the other API wording.
+// emails) is plain functional copy.
 
 type Tx = Prisma.TransactionClient;
 
