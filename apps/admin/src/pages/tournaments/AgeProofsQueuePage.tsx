@@ -10,6 +10,10 @@
 // of birth, no age and no file name are in the list (the API does not send them). The queue holds proofs waiting for a
 // decision only.
 //
+// NOT VETTED (TRN-3D3, frame 7843:179173). Every age-proof route needs a child-safety-vetted admin (TRN-3D1). A coded 403
+// `child_safety_vetting_required` on the list shows the full-page message under the tab row and the title, with no retry;
+// vetting is read from that code, never guessed from the role. Any other 403 is still the role card.
+//
 // WHERE THE API DIFFERS FROM THE FRAMES. The frames draw a Team filter beside the Tournament filter; the API filters by
 // tournament only, so there is no Team filter. "N waiting" counts the rows loaded (the API sends no total), with "so far"
 // while more remain. The Submitted column is a date and time, not a relative phrase, which the admin has no helper for.
@@ -17,10 +21,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { AdminApiError } from "../../api/adminClient";
+import { isChildSafetyVettingRequiredError } from "../../api/moderation";
 import { listAgeProofs, listTournaments, type AgeProofListItem, type TournamentListItem } from "../../api/tournaments";
 import "../contest/contest.css";
 import "./tournaments.css";
-import { TournamentTabs, formatWhen, useCanReviewAgeProofs } from "./tournamentShared";
+import { NotVettedNotice, TournamentTabs, formatWhen, useCanReviewAgeProofs } from "./tournamentShared";
 
 const HEADINGS = ["Username", "Tournament", "Team", "Submitted"];
 /** The tournament filter reads at most this many pages of tournaments, so a long list cannot make it load forever. */
@@ -50,6 +55,7 @@ export default function AgeProofsQueuePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [forbidden, setForbidden] = useState(false);
+  const [notVetted, setNotVetted] = useState(false);
   // Only the latest request may write: a slow answer for an old filter is dropped.
   const latest = useRef(0);
 
@@ -89,7 +95,8 @@ export default function AgeProofsQueuePage() {
         setNextCursor(page.nextCursor);
       } catch (err) {
         if (request !== latest.current) return;
-        if (err instanceof AdminApiError && err.status === 403) setForbidden(true);
+        if (isChildSafetyVettingRequiredError(err)) setNotVetted(true);
+        else if (err instanceof AdminApiError && err.status === 403) setForbidden(true);
         else setError("We couldn’t load the age proofs.");
       } finally {
         if (request === latest.current) setLoading(false);
@@ -103,6 +110,21 @@ export default function AgeProofsQueuePage() {
   }, [canReview, load]);
 
   if (!canReview || forbidden) return <NotAllowedCard />;
+
+  if (notVetted) {
+    return (
+      <>
+        <AdminPageHeader title="Tournaments" />
+        <div className="ct-page">
+          <TournamentTabs active="age-proofs" />
+          <div className="tn-proofs-head">
+            <h1 className="ct-title">Age proofs</h1>
+          </div>
+          <NotVettedNotice />
+        </div>
+      </>
+    );
+  }
 
   function chooseTournament(value: string) {
     const next = new URLSearchParams(search);

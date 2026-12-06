@@ -22,11 +22,24 @@ TRN-3C rules:
   (`adminFetchBlob`, `cache: "no-store"`), never from a stored URL. It is shown from an object URL that the page revokes
   on leaving, when the player changes and before a retry. Nothing goes to `localStorage` or `sessionStorage`, and there
   is no service worker. A type other than JPEG, PNG, WebP or PDF is not shown.
-- **People.** The account's date of birth is shown beside the document on Review and nowhere else. The API's detail also
-  carries `accountName`, the name as the account holder typed it, for the reviewer to compare with the document (it is on
-  the detail route only, never in a list; TRN-3D1). `api/tournaments.ts` does not type or read it yet; the Review page
-  adds it in TRN-3D3. Players on an entry
-  shows a username and a status and nothing else. Every parser copies only the fields it names.
+- **People.** The account's date of birth is shown beside the document on Review and nowhere else. Review also shows a
+  "Name on the account" row (the name as the account holder typed it, with the hint "Check it matches the document.").
+  It comes from `accountName` on the detail route only (TRN-3D1); a list never carries it. The name is drawn in that
+  one row and goes nowhere else: not a log line, a URL, the page title, an error message or any browser storage. Players
+  on an entry shows a username and a status and nothing else. Every parser copies only the fields it names.
+- **Report suspected illegal imagery (TRN-3D3, Decision Log #791).** A secondary button on Review opens the media-review
+  `SetAsideDialog` (shared, not copied: it takes optional props for the title, effect lines, reason bounds and how a
+  refusal reads, and its defaults leave the media-review page unchanged). The reason is required, 1 to 500 characters.
+  `POST /admin/tournaments/age-proofs/:id/suspected-illegal` sets the file aside; on success the page revokes the object
+  URL, hides the decision buttons, and links to the suspected-illegal record. A 409 ("already decided") and a 403 end the
+  dialog (Confirm stays off); other errors keep the reason for a retry. Nothing is reported to a receiving body from here.
+- **Not vetted (Decision Log #792).** The queue, the detail and the file routes answer 403 with the code
+  `child_safety_vetting_required` for an admin who is not child-safety vetted. The pages read that code (never the role)
+  and draw the one full-page message with no rows, no filters and no retry. A 403 without the code is an ordinary error.
+- **Record and action log.** A suspected-illegal record of kind `tournament_age_proof` shows its own kind label, no post
+  link, and the Tournament and Team rows only when the response carries them (the shipped detail does not yet). The
+  action log labels the `tournament` and `tournament_player` targets; age-proof actions are child-safety rows that only a
+  vetted admin sees, so no page assumes they are always listed.
 - **Differences from the frames, where the API wins:** no Team filter on the queue (the API filters by tournament), no
   "Added" status or standing "Removed" tile on Players on an entry (the API has seven clearance values), the Submitted
   column is a date and time. Decision Log #770.
