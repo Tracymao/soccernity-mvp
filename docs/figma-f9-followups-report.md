@@ -43,7 +43,7 @@ Layers added: 70 empty, unfilled frames named `Tap area 44px — …` (absolute 
 - **Guardian frames show the look from before PR #1067** (guardian pages, round B), which merged after this work. This includes the two new network failure frames. The wording on the team approval page did not change; its spacing and styles did.
 - **UK date and time are not screenshot-checked.** The test Chrome showed US format even when asked for en-GB, so `dd/mm/yyyy` and 24 hour are drawn as briefed. Calendar and clock icons remain approximations; the pickers are not drawn.
 - Long name on mobile: the page shows "Ikorodu / Waterside..."; Figma cuts by letter and shows "Ikorodu / Waterside Com…".
-- **"Log in" has a 43×47 hit area** as shipped, 1px under 44px wide.
+- **"Log in" has a 43×47 hit area** as shipped, 1px under 44px wide. Closed in code by CH-H48 (Decision Log #772): the link now has a 44px wide tap area at 560px and under; the Figma frames still draw 43px (CH-F14).
 - The shipped guardian page and roster still print "[COPY PENDING LEGAL REVIEW]" on screen.
 - Not changed, though CH-H39 or the page affects them: the older Register Team, Log Result and other fixture-management mobile frames (same card, segmented, link and consent styles).
 - Not changed, seen while measuring: roster desktop column gap is 24px (page 28px); desktop Schedule Fixture frames are a few pixels taller than the page (filled: 1063 against 1056).
