@@ -7,6 +7,19 @@
 // Escape) closes it, matching the Figma component's own ON_CLICK ->
 // CLOSE on the scrim.
 //
+// APPSHELL (Decision Log #772): it behaves like the dialog it declares itself to be.
+//   - Focus moves into it on open (the identity link, or Login when logged out), Tab and Shift+Tab stay inside
+//     it (the scrim button counts as a stop), and focus returns to the button that opened it on close
+//     (useFocusTrap.ts).
+//   - Escape closes it: one keydown listener on the document, only while the drawer is mounted.
+//   - The page behind does not scroll: the sn-scroll-locked class (AppShell.css) is on <html> while it is open
+//     and comes off on close, so the previous overflow comes back by itself.
+//   - The panel slides in over 240ms and out over 150ms, the scrim fades (transform and opacity only). Closing
+//     by Escape or the scrim plays that exit before `onClose` unmounts the drawer (on animationend, with a
+//     200ms timer as a backstop). Where the environment has no matchMedia or the person asked for reduced
+//     motion it closes at once. Choosing a row navigates, and the route change unmounts the drawer straight
+//     away (Header closes every overlay on a route change), so a row has no exit animation.
+//
 // Identity block (Decision Log #168): the signed-in user's real
 // displayName + an initials avatar, fetched once by Header via
 // getUser(accessToken, sub) and passed in as `profile`.
@@ -18,7 +31,7 @@
 //     "Signed in" row, so the drawer's navigation always works.
 //   - DECISION LOG #287/#288: the identity block IS the profile entry
 //     point -- there is no separate "Nav -- Profile" row anymore. Wrapped
-//     in a NavLink to /profile, same onClick={onClose} convention every
+//     in a NavLink to /profile, same onClick={requestClose} convention every
 //     other drawer row uses, whether the fetch succeeded, is pending, or
 //     failed.
 //
@@ -27,13 +40,23 @@
 // now resolves (sprint-3/notification-centre-to-code, Decision Log #291)
 // and carries the same real unread-count badge AccountDropdown shows,
 // from the same Header-owned fetch.
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router";
 import logoMark from "../assets/icons/soccernity-logo-mark.svg";
 import type { UserProfile } from "../api/users";
 import { initialsFor } from "../lib/initials";
 import { drawerNavItems, loggedOutDrawerNavItems } from "./navigation";
+import { useFocusTrap } from "./useFocusTrap";
+import "../styles/socialControls.css";
+import "./wordmark.css";
 import "./NavDrawer.css";
+
+/** The longest the exit animation may take before the drawer is unmounted anyway (the animation is 150ms). */
+const CLOSE_BACKSTOP_MS = 200;
+
+function prefersReducedMotion(): boolean {
+  return typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 interface NavDrawerProps {
   /** Close the drawer (scrim tap / Escape / item chosen). */
@@ -64,44 +87,96 @@ export default function NavDrawer({
 }: NavDrawerProps) {
   const loggedOut = variant === "logged-out";
   const navItems = loggedOut ? loggedOutDrawerNavItems : drawerNavItems;
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
+  const finished = useRef(false);
+
+  useFocusTrap(dialogRef, ".sn-drawer__identity, .sn-drawer__auth-button");
+
+  // The page behind does not scroll while the drawer is open.
+  useEffect(() => {
+    const root = document.documentElement;
+    const alreadyLocked = root.classList.contains("sn-scroll-locked");
+    root.classList.add("sn-scroll-locked");
+    return () => {
+      if (!alreadyLocked) root.classList.remove("sn-scroll-locked");
+    };
+  }, []);
+
+  // The parent passes a fresh arrow every render; the latest one is read at call time so a re-render does not
+  // restart the exit timer.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
+  // Unmounts the drawer (the parent's onClose), once.
+  const finishClose = useCallback(() => {
+    if (finished.current) return;
+    finished.current = true;
+    onCloseRef.current();
+  }, []);
+
+  // Escape, the scrim and a row all come through here: play the exit, then unmount.
+  const requestClose = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    if (prefersReducedMotion()) {
+      finishClose();
+      return;
+    }
+    setClosing(true);
+  }, [finishClose]);
+
+  useEffect(() => {
+    if (!closing) return;
+    const timer = window.setTimeout(finishClose, CLOSE_BACKSTOP_MS);
+    return () => window.clearTimeout(timer);
+  }, [closing, finishClose]);
+
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") requestClose();
     }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [requestClose]);
+
+  const classes = ["sn-drawer", loggedOut ? "sn-drawer--logged-out" : "", closing ? "sn-drawer--closing" : ""]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <div
-      className={loggedOut ? "sn-drawer sn-drawer--logged-out" : "sn-drawer"}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Navigation"
-    >
+    <div ref={dialogRef} className={classes} role="dialog" aria-modal="true" aria-label="Navigation">
       <button
         type="button"
         className="sn-drawer__scrim"
         aria-label="Close navigation"
-        onClick={onClose}
+        onClick={requestClose}
       />
-      <div className="sn-drawer__panel">
+      <div
+        className="sn-drawer__panel"
+        onAnimationEnd={(event) => {
+          if (closing && event.target === event.currentTarget) finishClose();
+        }}
+      >
         <div className="sn-drawer__brand">
           <img src={logoMark} alt="" width={22} height={22} />
-          <span className="sn-drawer__wordmark">Soccernity</span>
+          <span className="sn-drawer__wordmark sn-wordmark">Soccernity</span>
         </div>
 
         {loggedOut ? (
           <div className="sn-drawer__auth">
-            <NavLink to="/login" className="sn-drawer__auth-button sn-drawer__auth-button--primary" onClick={onClose}>
+            <NavLink to="/login" className="sn-drawer__auth-button sn-drawer__auth-button--primary" onClick={requestClose}>
               Login
             </NavLink>
-            <NavLink to="/signup" className="sn-drawer__auth-button sn-drawer__auth-button--outline" onClick={onClose}>
+            <NavLink to="/signup" className="sn-drawer__auth-button sn-drawer__auth-button--outline" onClick={requestClose}>
               Sign up
             </NavLink>
           </div>
         ) : (
-          <NavLink to="/profile" className="sn-drawer__identity" onClick={onClose}>
+          <NavLink to="/profile" className="sn-drawer__identity" onClick={requestClose}>
             {profile ? (
               <>
                 <span className="sn-drawer__avatar" aria-hidden="true">
@@ -137,7 +212,7 @@ export default function NavDrawer({
                 className={({ isActive }) =>
                   isActive ? "sn-drawer__link sn-drawer__link--active" : "sn-drawer__link"
                 }
-                onClick={onClose}
+                onClick={requestClose}
               >
                 <span>{item.label}</span>
                 {item.to === "/notifications" && unreadCount > 0 && (

@@ -2,9 +2,18 @@
  * (mirroring packages/shared/src/tokens) -- do not hardcode hex here.
  *
  * Phase 2 navbar (Decision Log #161): icon nav from the Figma "header 4"
- * / "header 7" variants (2838:3502 / 2841:4104). */
+ * / "header 7" variants (2838:3502 / 2841:4104).
+ *
+ * APPSHELL (Decision Log #772): the header is the first thing every keyboard user meets, so it carries the
+ * keyboard states. The DRAWN sizes are still the Figma header's (31px tiles, 32px icons, 31px avatar, 26px
+ * messages glyph); what grew is the invisible hit area around them, to 44px. Rings are navy 2px with a 2px
+ * offset on this white ground (the brand green is 2.38:1 on white, under the 3:1 minimum). Hover only on
+ * hover devices; everything that moves has a reduced-motion block at the end. */
 
 .sn-header {
+  /* The header's shadow, one named value. It is a neutral grey at 6% (Figma header component), not the navy
+   * of the --sn-shadow-* tokens, which cast a visibly stronger edge here, so it stays a literal. */
+  --sn-header-shadow: 0px 12px 58px 0px rgba(101, 101, 101, 0.06);
   position: relative;
   display: flex;
   align-items: center;
@@ -12,7 +21,7 @@
   height: 90px;
   padding: 0 32px;
   background-color: var(--sn-background-surface);
-  box-shadow: 0px 12px 58px 0px rgba(101, 101, 101, 0.06);
+  box-shadow: var(--sn-header-shadow);
 }
 
 .sn-header__brand {
@@ -25,34 +34,47 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: var(--social-hit);
+  border-radius: var(--sn-radius-md);
   text-decoration: none;
+}
+
+.sn-header__logo-link:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .sn-header__logo-mark {
   display: block;
 }
 
-.sn-header__wordmark {
-  font-family: "Inter", sans-serif;
-  font-weight: 700;
-  font-size: 20px;
-  color: var(--sn-text-primary);
-}
+/* The wordmark's font, size and weight are the shared .sn-wordmark class (layout/wordmark.css). */
+
+/* --- search box ------------------------------------------------------- */
 
 .sn-header__search {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
-  width: 240px;
-  height: 31px;
+  flex: 0 1 240px;
+  min-width: 160px;
+  height: var(--social-control-compact);
   padding: 0 12px;
-  border-radius: 6px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
   background-color: var(--sn-green-tint-12);
+  transition: border-color var(--social-fast) var(--sn-ease-standard);
 }
 
+@media (hover: hover) {
+  .sn-header__search:hover {
+    border-color: var(--social-border-hover);
+  }
+}
+
+/* The wrapper shows the ring; the input inside has none of its own, so there is one ring, not two. */
 .sn-header__search:focus-within {
-  outline: 2px solid var(--sn-brand-green);
+  outline: 2px solid var(--sn-brand-navy);
   outline-offset: 2px;
 }
 
@@ -62,6 +84,7 @@
 }
 
 .sn-header__search-input {
+  min-width: 0;
   border: none;
   background: transparent;
   outline: none;
@@ -71,39 +94,81 @@
   color: var(--sn-text-primary);
 }
 
+/* Secondary text, not black at 35% (about 2.2:1). Firefox dims ::placeholder on its own, so opacity is set. */
 .sn-header__search-input::placeholder {
-  color: rgba(0, 0, 0, 0.35);
+  color: var(--sn-text-secondary);
+  opacity: 1;
 }
+
+/* --- nine-icon row ---------------------------------------------------- */
 
 .sn-header__nav {
   flex: 1;
   min-width: 0;
 }
 
+/* overflow-x: auto clips on both axes, so the list carries 4px of padding all round: the 2px ring offset plus
+ * the 2px ring itself, and the active bar, are never cut off. */
 .sn-header__nav-list {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 4px;
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 4px;
   overflow-x: auto;
 }
 
+/* Each link is a 44 x 44 box around the unchanged 31/32px drawn icon (a wider icon makes its own box wider). */
 .sn-header__nav-link {
-  display: block;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  min-width: var(--social-hit);
+  height: var(--social-hit);
+  border-radius: var(--sn-radius-md);
   opacity: 0.7;
-  transition: opacity 0.12s ease-in-out;
+  transition: opacity var(--social-fast) var(--sn-ease-standard);
 }
 
-.sn-header__nav-link:hover,
+@media (hover: hover) {
+  .sn-header__nav-link:hover {
+    opacity: 1;
+  }
+}
+
 .sn-header__nav-link:focus-visible {
   opacity: 1;
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .sn-header__nav-link--active {
   opacity: 1;
+}
+
+/* Where you are is not shown by opacity alone: a 3px green bar under the icon (a mark, not text). aria-current="page"
+ * is set by NavLink. 2px is the one radius the scale keeps for accent bars. */
+.sn-header__nav-link--active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background-color: var(--sn-brand-green);
+  transform: translateX(-50%);
+}
+
+/* Forced colours replace backgrounds, which would erase the bar: it takes the system highlight instead. */
+@media (forced-colors: active) {
+  .sn-header__nav-link--active::after {
+    background-color: Highlight;
+    forced-color-adjust: none;
+  }
 }
 
 .sn-header__nav-icon {
@@ -132,36 +197,78 @@
   height: 22px;
 }
 
+/* --- account cluster -------------------------------------------------- */
+
 .sn-header__auth {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .sn-header__login-button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 41px;
+  height: var(--social-control-compact);
   padding: 0 24px;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-md);
   background-color: var(--sn-brand-navy);
-  color: white;
+  color: var(--sn-text-on-navy);
   font-family: "Montserrat", sans-serif;
   font-weight: 600;
   font-size: 16px;
   text-decoration: none;
+  transition:
+    transform var(--social-fast) var(--sn-ease-standard),
+    box-shadow var(--social-fast) var(--sn-ease-standard);
 }
 
+/* The button is drawn 40 tall; its hit area is 44. */
+.sn-header__login-button::before {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
+}
+
+@media (hover: hover) {
+  .sn-header__login-button:hover {
+    box-shadow: var(--sn-elevation-1);
+  }
+}
+
+/* The 1px lift only where motion is welcome; the shadow above stays under reduced motion (it does not move). */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .sn-header__login-button:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.sn-header__login-button:active {
+  transform: none;
+}
+
+.sn-header__login-button:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* Desktop: the avatar circle's own edge sits where it always did, so the 44px box reaches 6.5px into the padding. */
 .sn-header__account {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 0;
+  margin-right: -6px;
 }
 
 .sn-header__messages {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: var(--social-hit);
+  height: var(--social-hit);
   padding: 0;
   border: none;
   background: transparent;
@@ -170,20 +277,52 @@
 
 .sn-header__messages img {
   display: block;
+  border-radius: var(--sn-radius-md);
 }
 
+/* The ring is drawn on the glyph (below), hugging it, not on the 44px box. The host's own browser ring is switched
+ * off so there is one ring, not two. */
+.sn-header__messages:focus-visible {
+  outline: none;
+}
+
+.sn-header__messages:focus-visible img {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* The button is the 44px hit area; the 31px circle (and its ring) is the span inside it. */
 .sn-header__avatar {
   position: relative;
-  width: 31px;
-  height: 31px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background-color: var(--sn-green-tint-12);
-  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: var(--social-hit);
+  height: var(--social-hit);
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sn-header__avatar-circle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  background-color: var(--sn-green-tint-12);
+}
+
+.sn-header__avatar:focus-visible {
+  outline: none;
+}
+
+.sn-header__avatar:focus-visible .sn-header__avatar-circle {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 /* B-230: initials (no approved picture) or the approved picture. Figma
@@ -206,16 +345,10 @@
   display: block;
 }
 
-.sn-header__avatar:focus-visible {
-  outline: 2px solid var(--sn-brand-green);
-  outline-offset: 2px;
-}
-
-/* "Has Unread" indicator (Figma Avatar component, Decision Log #99/#103).
- * Substitutes brand/green for the Figma-bound semantic/alert -- that
- * token isn't exposed to apps/web (packages/shared/src/tokens has no
- * semantic-alert entry), the same substitution the Grassroots LIVE
- * indicator already made rather than hardcoding a new colour. */
+/* "Has Unread" indicator (Figma Avatar component, Decision Log #99/#103). It is the alert red the Figma Avatar
+ * draws (--sn-semantic-alert; it was brand green until Decision Log #772, when the token was exposed), with a
+ * white ring so it reads on the avatar. A mark, not text. It is aria-hidden: the count is in the avatar button's
+ * accessible name. It fades in over 150ms the first time the count goes above zero (opacity only). */
 .sn-header__avatar-dot {
   position: absolute;
   top: -1px;
@@ -223,52 +356,34 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background-color: var(--sn-brand-green);
+  background-color: var(--sn-semantic-alert);
   border: 1.5px solid var(--sn-background-surface);
+  animation: sn-header-dot-in var(--social-fast) var(--sn-ease-standard) both;
 }
 
-/* Mobile (QA D-12, register B-132; superseded by FC4, B-178 below): at <= 820px Header.tsx no
- * longer renders the search box or the nine-icon row at all -- the Figma mobile header draws
- * neither -- so what is left here only tightens spacing. The 820px breakpoint matches
- * useIsMobile(). */
-@media (max-width: 820px) {
-  .sn-header {
-    gap: 12px;
-    padding: 0 16px;
+@keyframes sn-header-dot-in {
+  from {
+    opacity: 0;
   }
-
-  .sn-header__search {
-    display: none;
-  }
-
-  .sn-header__wordmark {
-    font-size: 18px;
-  }
-
-  .sn-header__nav-list {
-    gap: 12px;
-  }
-
-  .sn-header__login-button {
-    padding: 0 16px;
-    font-size: 15px;
+  to {
+    opacity: 1;
   }
 }
 
-/* FC4 (Decision Log #408 item 8, B-178): the mobile header as the Figma header 4 / header 7
- * -- mobile frames (K4 frames 6784:29454 / 6784:29476) draw it. 64px tall; the logo on the
- * left; a search icon, then (signed in) the messages glyph and the avatar, or (logged out)
- * the Login button and a menu control. The nine-icon row and the search box are not rendered
- * on mobile (Header.tsx), so nothing here can overflow at 390px. */
+/* --- phone controls: search icon and menu ------------------------------ */
+
+/* The search icon is the phone's search control and, from 821 to 1100px, the desktop's (the box does not fit
+ * beside nine 44px icons there). Above 1100px it is not shown. */
 .sn-header__search-link,
 .sn-header__menu-button {
-  display: flex;
+  display: none;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: var(--social-hit);
+  height: var(--social-hit);
   padding: 0;
   border: none;
+  border-radius: var(--sn-radius-md);
   background: transparent;
   cursor: pointer;
 }
@@ -285,18 +400,64 @@
 
 .sn-header__search-link:focus-visible,
 .sn-header__menu-button:focus-visible {
-  outline: 2px solid var(--sn-brand-green);
+  outline: 2px solid var(--sn-brand-navy);
   outline-offset: 2px;
 }
 
-@media (min-width: 821px) {
-  .sn-header__search-link,
+/* The menu button exists only in the phone header (Header.tsx renders it there). */
+@media (max-width: 820px) {
   .sn-header__menu-button {
-    display: none;
+    display: flex;
   }
 }
 
+/* --- 821 to 1100px: search box becomes the search icon ---------------------------------------------------------
+ * Measured on main before this pass (docs/web-appshell-premium-report.md): below about 1130px the nine-icon row
+ * scrolled sideways and icons sat out of view (204px of 508 shown at 821). 44px targets with 4px gaps are about
+ * 50px narrower than the old row and fixed 1100 on its own; below 1100 the box gives way to the icon, and the
+ * spacing tightens a little. */
+@media (max-width: 1100px) {
+  .sn-header__search {
+    display: none;
+  }
+
+  .sn-header__search-link {
+    display: flex;
+  }
+}
+
+@media (min-width: 821px) and (max-width: 1100px) {
+  .sn-header {
+    gap: 16px;
+    padding: 0 24px;
+  }
+}
+
+/* A signed-out header at 821 to about 830px is still 12px short with 4px gaps; the 44px boxes simply touch (they
+ * do not overlap, so every target is still 44 x 44). */
+@media (min-width: 821px) and (max-width: 860px) {
+  .sn-header__nav-list {
+    gap: 0;
+  }
+}
+
+/* --- mobile (<= 820px) ------------------------------------------------------------------------------------------
+ * FC4 (Decision Log #408 item 8, B-178): the mobile header as the Figma header 4 / header 7 -- mobile frames
+ * (K4 frames 6784:29454 / 6784:29476). 64px tall; the logo on the left; a search icon, then (signed in) the
+ * messages glyph and the avatar, or (logged out) the Login button and a menu control. The nine-icon row and the
+ * search box are not rendered on mobile (Header.tsx). The drawn icons stay 24 / 26 / 31; each control has a 44px
+ * hit area. */
 @media (max-width: 820px) {
+  .sn-header {
+    gap: 12px;
+    padding: 0 16px;
+  }
+
+  .sn-header__login-button {
+    padding: 0 16px;
+    font-size: 15px;
+  }
+
   .sn-header--mobile {
     justify-content: space-between;
     height: 64px;
@@ -305,19 +466,43 @@
   }
 
   .sn-header--mobile .sn-header__auth {
-    display: flex;
-    align-items: center;
-    gap: 14px;
+    gap: 0;
   }
 
-  /* The Figma Login button is 80 x 41 at 16px / 600; the shared rule above is a touch wider. */
+  /* The Figma Login button is 80 x 41 at 16px / 600; this one is 40 tall (Decision Log #772). */
   .sn-header--mobile .sn-header__login-button {
-    height: 41px;
     padding: 0 16px;
+    margin: 0 8px;
   }
 
   .sn-header--mobile .sn-header__account {
-    gap: 18px;
-    padding-right: 8px;
+    gap: 0;
+    margin-right: 0;
+  }
+
+  /* The wordmark is Inter Bold 24px as the Figma mobile frames draw it from 390px up; on a narrower phone it
+   * shrinks with the screen (18px at 360px, the size it was on a phone before) so the header never overflows. */
+  .sn-header--mobile .sn-header__wordmark {
+    font-size: clamp(18px, calc(20vw - 54px), 24px);
+  }
+}
+
+/* Below 360px a signed-out header (logo, search, Login, menu) cannot also fit the word beside the mark: the mark
+ * stays, and the link keeps its accessible name "Soccernity home" (it is the link's aria-label). */
+@media (max-width: 359px) {
+  .sn-header--mobile.sn-header--guest .sn-header__wordmark {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sn-header__search,
+  .sn-header__nav-link,
+  .sn-header__login-button {
+    transition: none;
+  }
+
+  .sn-header__avatar-dot {
+    animation: none;
   }
 }
