@@ -296,6 +296,68 @@ describe('tournament matches (real Postgres)', () => {
     });
   });
 
+  describe('emergency contact reveal (match-day injury)', () => {
+    const reveal = (w: { t: { id: string } }, matchId: string, playerId: string) => `/admin/tournaments/${w.t.id}/matches/${matchId}/players/${playerId}/emergency-contact`;
+
+    it('shows ONLY the emergency contact of a player on this match sheet, logs the reason first, and is never cached', async () => {
+      const w = await world();
+      const m = await createMatch(w);
+      await http().post(adminMatches(w, `/${m.id}/publish`)).set(bearer(w.coordinator.token)).expect(200);
+      await http().put(mgr(w, w.home, `/${m.id}/team-sheet`)).set(bearer(w.home.token)).send({ players: [{ tournamentPlayerId: w.home.players[0].id }] }).expect(200);
+      const editor = await admin('editor');
+      const moderator = await admin('moderator');
+      const url = reveal(w, m.id, w.home.players[0].id);
+      await http().post(url).set(bearer(editor.token)).send({ reason: 'Injured on the pitch' }).expect(403);
+      await http().post(url).set(bearer(moderator.token)).send({ reason: 'Injured on the pitch' }).expect(403);
+      await http().post(url).set(bearer(w.home.token)).send({ reason: 'Injured on the pitch' }).expect(401);
+      // A reason is required.
+      await http().post(url).set(bearer(w.coordinator.token)).send({}).expect(400);
+      await http().post(url).set(bearer(w.coordinator.token)).send({ reason: 'x' }).expect(400);
+      expect(await prisma().adminActionLog.count({ where: { action: 'tournament.match_contact_revealed' } })).toBe(0);
+
+      const res = await http().post(url).set(bearer(w.coordinator.token)).send({ reason: 'Injured on the pitch' }).expect(200);
+      expect(res.headers['cache-control']).toBe('no-store');
+      expect(res.body).toEqual({
+        player: w.home.players[0].username,
+        emergencyContact: { name: 'Private Contact', relationship: 'parent', phone: '+10000000000' },
+      });
+      const text = JSON.stringify(res.body);
+      expect(text).not.toContain('Real Name');
+      for (const k of ['guardianPhone', 'dateOfBirth', 'ageProofKey', 'email', 'userId']) expect(keysOf(res.body).has(k)).toBe(false);
+
+      const rows = await prisma().adminActionLog.findMany({ where: { action: 'tournament.match_contact_revealed' } });
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ adminId: w.coordinator.id, targetType: 'tournament_match', targetId: m.id });
+      expect(rows[0].notes).toContain('Injured on the pitch');
+      expect(rows[0].notes).not.toContain('+10000000000');
+      expect(rows[0].notes).not.toContain('Private Contact');
+    });
+
+    it('is the same plain 404 for a player not on this sheet, on another match, or in a cancelled match; and 409 once the tournament is finished', async () => {
+      const w = await world();
+      const m = await createMatch(w);
+      const other = await createMatch(w, { matchNumber: 2 });
+      await http().post(adminMatches(w, `/${m.id}/publish`)).set(bearer(w.coordinator.token)).expect(200);
+      await http().put(mgr(w, w.home, `/${m.id}/team-sheet`)).set(bearer(w.home.token)).send({ players: [{ tournamentPlayerId: w.home.players[0].id }] }).expect(200);
+      const body = { reason: 'Injured on the pitch' };
+      // On the squad but NOT on the sheet.
+      await http().post(reveal(w, m.id, w.home.players[1].id)).set(bearer(w.coordinator.token)).send(body).expect(404);
+      // On a sheet, but of another match.
+      await http().post(reveal(w, other.id, w.home.players[0].id)).set(bearer(w.coordinator.token)).send(body).expect(404);
+      // A player who is no longer cleared (consent withdrawn) is not shown.
+      await prisma().tournamentPlayer.update({ where: { id: w.home.players[0].id }, data: { consentStatus: 'withdrawn' } });
+      await http().post(reveal(w, m.id, w.home.players[0].id)).set(bearer(w.coordinator.token)).send(body).expect(404);
+      await prisma().tournamentPlayer.update({ where: { id: w.home.players[0].id }, data: { consentStatus: 'given' } });
+      // Cancelled match.
+      await http().post(adminMatches(w, `/${m.id}/cancel`)).set(bearer(w.coordinator.token)).send({}).expect(200);
+      await http().post(reveal(w, m.id, w.home.players[0].id)).set(bearer(w.coordinator.token)).send(body).expect(404);
+      // Finished tournament.
+      await prisma().tournament.update({ where: { id: w.t.id }, data: { status: 'finished' } });
+      await http().post(reveal(w, other.id, w.home.players[0].id)).set(bearer(w.coordinator.token)).send(body).expect(409);
+      expect(await prisma().adminActionLog.count({ where: { action: 'tournament.match_contact_revealed' } })).toBe(0);
+    });
+  });
+
   describe('database rules', () => {
     it('refuses a duplicate match number, equal sides and a negative score at the database', async () => {
       const w = await world();

@@ -1,4 +1,5 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Put, Query, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
 import { AdminJwtAuthGuard } from '../admin/guards/admin-jwt-auth.guard';
 import { AdminRoles } from '../admin/guards/admin-roles.decorator';
 import { AdminRolesGuard } from '../admin/guards/admin-roles.guard';
@@ -13,9 +14,11 @@ import {
   PublishStageMatchesDto,
   RescheduleMatchDto,
   ResolveDisputeDto,
+  RevealContactDto,
   TeamSheetDto,
   UpdateMatchDto,
 } from '../tournaments/dto/tournament-match.dto';
+import { AdminTournamentMatchContactService } from './admin-tournament-match-contact.service';
 import { AdminTournamentMatchesService } from './admin-tournament-matches.service';
 
 // TRN-4A, stage 4 and stage 6 (Decision Log #791 to #801). The coordinator's routes. ONLY a tournament coordinator and
@@ -28,7 +31,10 @@ import { AdminTournamentMatchesService } from './admin-tournament-matches.servic
 @UseGuards(AdminJwtAuthGuard, AdminRolesGuard)
 @AdminRoles(...COORDINATOR_AND_SUPERADMIN)
 export class AdminTournamentMatchesController {
-  constructor(private readonly service: AdminTournamentMatchesService) {}
+  constructor(
+    private readonly service: AdminTournamentMatchesService,
+    private readonly contact: AdminTournamentMatchContactService,
+  ) {}
 
   @Post()
   create(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string, @Body() dto: CreateMatchDto) {
@@ -150,5 +156,21 @@ export class AdminTournamentMatchesController {
     @Body() dto: TeamSheetDto,
   ) {
     return this.service.setTeamSheet(admin.sub, id, matchId, entryId, dto);
+  }
+
+  // Match-day injury (founder-decided 2026-12-06): the emergency contact of a player named on THIS match's team sheet, for
+  // a coordinator or superadmin, with a required reason that is logged before anything is shown. Never cached.
+  @Post(':matchId/players/:playerId/emergency-contact')
+  @HttpCode(200)
+  async revealContact(
+    @CurrentAdmin() admin: AdminAccessTokenPayload,
+    @Param('id') id: string,
+    @Param('matchId') matchId: string,
+    @Param('playerId') playerId: string,
+    @Body() dto: RevealContactDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    res.setHeader('Cache-Control', 'no-store');
+    return this.contact.reveal(admin.sub, id, matchId, playerId, dto.reason);
   }
 }

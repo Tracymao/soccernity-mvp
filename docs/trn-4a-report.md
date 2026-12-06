@@ -7,7 +7,7 @@ Branch `trn-4a-tournament-matches-coordinator-backend`, from `main` `ddf628a`. D
 Each is also a numbered line of Decision Log #791, marked DEFAULT.
 
 1. **Coordinators see all tournaments.** There is no per-tournament assignment. Every coordinator can see and edit the matches of every tournament. Built that way; the README says it is not built.
-2. **Coordinators cannot read emergency contacts.** Nothing reveals a contact for a match-day injury. A logged "reveal contact" action is not built. Say if you want it.
+2. **Coordinators cannot read emergency contacts, except through a logged reveal for a match-day injury (built after review, founder-decided).** Coordinator or superadmin, a player on that match's team sheet who is cleared now, a required reason logged before anything is shown, the emergency contact only. No rate limit and no notice to the guardian yet.
 3. **A coordinator may confirm a result at once.** A manager may dispute only inside a window a superadmin sets (`disputeWindowHours`). With no window set, managers cannot dispute. A manager may dispute once. The other team's organiser is not told of a dispute.
 4. **Scorers are optional.** A result is valid with a score only. If scorers are named, their count cannot exceed the score.
 5. **A walkover is a first-class result.** It names the winning side and stores the scores as null.
@@ -35,7 +35,7 @@ Smaller defaults, also in #791: the score typo guard is 0 to 99; goal minute 0 t
 
 - Self-service (8): `POST admin/auth/change-password`, `GET` and `PATCH admin/profile`, `GET admin/auth/two-factor/status`, `POST admin/auth/two-factor/enrol/start`, `enrol/confirm`, `backup-codes/regenerate`, `disable`.
 - Read-only tournament (3): `GET admin/tournaments`, `GET admin/tournaments/:id`, `GET admin/tournaments/:id/entries`.
-- Matches (14): every route under `admin/tournaments/:id/matches` except `reopen`.
+- Matches (15): every route under `admin/tournaments/:id/matches` except `reopen`, including the logged emergency-contact reveal.
 
 It also asserts: the only routes that name no role are the 8 self-service ones; a superadmin passes every gate; an editor and a moderator are refused on every matches route; the staff routes are superadmin only; the coordinator is refused every age-proof, user, guardian, media-review, report, moderation, contact-enquiry, search, contest, dashboard and action-log route (the sensitive set is over 40 routes); on the 6 age-proof routes the coordinator gets the role 403, the same status an unvetted moderator gets from the vetting check; and the matches service never reads a date of birth, age proof, emergency contact, guardian phone or display name.
 
@@ -55,7 +55,7 @@ The populated-database check was done by hand against a scratch database; it is 
 
 | Number | What |
 |---|---|
-| #791 | One entry, 16 numbered lines (FD founder-decided, BR task brief, DEFAULT): role, default deny, coordinator reach, matches as own records (FD), the paper process (FD), state machine, result rule, the three settings, dispute, scorers, walkover, team sheets, public names (follows #746 and #752), coordinator scope and no contact reveal, purge guards. |
+| #791 | One entry, 17 numbered lines (FD founder-decided, BR task brief, DEFAULT): role, default deny, coordinator reach, matches as own records (FD), the paper process (FD), state machine, result rule, the three settings, dispute, scorers, walkover, team sheets, public names (follows #746 and #752), coordinator scope and no contact reveal, purge guards. |
 | B-413 | This work (built). |
 | B-414 | TRN-4B: fixtures, standings, progression (planned). |
 | Section 331 | The "Updates" section. |
@@ -86,17 +86,19 @@ Not run:
 
 ## Not in this phase
 
-Fixture generation, standings, tie-breaks and progression (TRN-4B); web and admin screens (TRN-4D); a reveal-contact action; per-tournament assignment; a route that sets a tournament `finished`; email for match notices.
+Fixture generation, standings, tie-breaks and progression (TRN-4B); web and admin screens (TRN-4D); a rate limit and a guardian notice for the contact reveal; per-tournament assignment; a route that sets a tournament `finished`; email for match notices.
 
 ## Decided by the founder after review (2026-12-06)
 
 - **Cancel note:** stays in `resolutionNote` (staff only). No separate column.
 - **`running`:** added. `POST admin/tournaments/:id/start` moves an open tournament to running. Editor and superadmin only (a coordinator cannot start a tournament), audited as `tournament.started`, 409 for any other status. Registration closes with the status itself and matches stay writable. Cancel still works on a running tournament as before. Nothing sets `finished` yet.
 
+- **Per-tournament assignment:** not built, accepted. Every coordinator sees every tournament.
+- **Dispute notice:** no notice to the other organiser (default accepted).
+- **Contact reveal (new):** `POST admin/tournaments/:id/matches/:matchId/players/:playerId/emergency-contact` with a required reason (5 to 300 characters). Coordinator and superadmin only. The player must be on that match's team sheet and cleared now; the match not cancelled; the tournament open or running (else the same plain 404, or 409). It returns the player's username and the emergency contact's name, relationship and phone, and nothing else; never cached. The reason is logged as `tournament.match_contact_revealed` before anything is shown. DEFAULT (veto-able): sheet-only, no rate limit, no notice to the guardian. The role matrix spec now lists this route and checks that only its file reads an emergency field.
+
 ## Questions for the founder (still open)
 
-1. **Per-tournament assignment.** Today every coordinator sees and edits every tournament. The question is whether a coordinator should be tied to specific tournaments, so a coordinator for one tournament cannot touch another's results. If you have a single tournament at a time, it can wait.
-2. **Contact reveal for an injury (you said it is important).** Not built. It needs your answers on who the "designated person" is, how they ask, and how it is logged (see the pull request conversation).
-3. **Should the other team's organiser be told of a dispute?** Today: no. They keep seeing "finished" until staff resolve it.
-4. **Staff wording.** TRN-4C's frames carry role descriptions written before the code; the code's sentence is the one above. Please check the two agree.
-5. **The three read-only tournament routes.** The coordinator was given `GET admin/tournaments`, `/:id` and `/:id/entries` (organiser and decision note hidden) so it can see which teams are approved. Is that the right amount?
+1. **Should the contact reveal be limited** (a cap per coordinator per hour) **or tell the guardian** that the contact was used? Neither is built.
+2. **Staff wording.** TRN-4C's frames carry role descriptions written before the code; the code's sentence is the one above. Please check the two agree.
+3. **The three read-only tournament routes.** The coordinator was given `GET admin/tournaments`, `/:id` and `/:id/entries` (organiser and decision note hidden) so it can see which teams are approved. Is that the right amount?

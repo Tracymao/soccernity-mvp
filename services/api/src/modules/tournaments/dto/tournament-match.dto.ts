@@ -12,6 +12,7 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
   ValidateNested,
 } from 'class-validator';
 import {
@@ -68,6 +69,15 @@ export class DisputeResultDto {
   @IsNotEmpty()
   @MaxLength(MATCH_NOTE_MAX_LENGTH)
   note!: string;
+}
+
+/** Why the coordinator needs the emergency contact. Required: it is written to the admin action log with the reveal. */
+export class RevealContactDto {
+  @Transform(trim)
+  @IsString()
+  @MinLength(5)
+  @MaxLength(MATCH_NOTE_MAX_LENGTH)
+  reason!: string;
 }
 
 // ---------- Result (the one route that enters or corrects one) ----------

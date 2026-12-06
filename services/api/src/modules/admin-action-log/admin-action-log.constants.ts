@@ -176,6 +176,8 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   TOURNAMENT_MATCH_REOPENED: 'tournament.match_reopened',
   // PUT /admin/tournaments/:id/matches/:matchId/team-sheet/:entryId (stage 6). Notes: the entry id and the NUMBER named.
   TOURNAMENT_MATCH_TEAM_SHEET_SET: 'tournament.match_team_sheet_set',
+  // TRN-4A follow-up: a coordinator or superadmin was shown a player's emergency contact (match-day injury). Logged BEFORE it is shown.
+  TOURNAMENT_MATCH_CONTACT_REVEALED: 'tournament.match_contact_revealed',
 } as const;
 
 export type AdminActionLogAction = (typeof ADMIN_ACTION_LOG_ACTIONS)[keyof typeof ADMIN_ACTION_LOG_ACTIONS];

@@ -111,6 +111,8 @@ const MATCH_ROUTES = [
   'POST admin/tournaments/:id/matches/:matchId/publish',
   'POST admin/tournaments/:id/matches/:matchId/unpublish',
   'PUT admin/tournaments/:id/matches/:matchId/team-sheet/:entryId',
+  // The one deliberate, logged exception to "no contact detail": a match-day injury (founder-decided 2026-12-06).
+  'POST admin/tournaments/:id/matches/:matchId/players/:playerId/emergency-contact',
 ];
 const SUPERADMIN_ONLY_MATCH_ROUTE = 'POST admin/tournaments/:id/matches/:matchId/reopen';
 export const COORDINATOR_ROUTES = [...SELF_SERVICE, ...TOURNAMENT_READS, ...MATCH_ROUTES].sort();
@@ -233,5 +235,17 @@ describe('the coordinator never reaches child-safety data or anyone else’s per
   it('the coordinator does not need to be child-safety vetted, and is not asked to be: the matches routes call no vetting check', () => {
     const source = fs.readFileSync(path.join(__dirname, '..', 'admin-tournaments', 'admin-tournament-matches.service.ts'), 'utf8');
     expect(source).not.toMatch(/assertAdminChildSafetyVetted|isAdminChildSafetyVetted|dateOfBirth|ageProof|emergency|guardianPhone|displayName/);
+  });
+
+  it('only the contact reveal file reads a contact field, and it reads the emergency contact and nothing else (no guardian phone, date of birth, age proof, email)', () => {
+    const dir = path.join(__dirname, '..', 'admin-tournaments');
+    const source = fs.readFileSync(path.join(dir, 'admin-tournament-match-contact.service.ts'), 'utf8');
+    const code = source.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
+    expect(code).toMatch(/emergencyName/);
+    expect(code).not.toMatch(/guardianPhone|dateOfBirth|ageProofKey|ageProofRejectReason|\bemail\b|passwordHash|consentTokenHash/);
+    // And no other match file touches an emergency field.
+    for (const f of ['admin-tournament-matches.service.ts', 'admin-tournament-matches.controller.ts']) {
+      expect(fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')).not.toMatch(/emergencyName|emergencyPhone|emergencyRelationship/);
+    }
   });
 });
