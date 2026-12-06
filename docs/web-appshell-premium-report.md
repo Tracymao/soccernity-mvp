@@ -1,8 +1,8 @@
 # Web AppShell premium pass (APPSHELL round, pair A1-A, Dev)
 
-Branch `sprint-6/web-appshell-premium`. Decision Log **#772**, register **B-404**, register Section **320**. Code and docs only: no page content, copy, route, API, dependency or colour change. Not merged.
+Branch `sprint-6/web-appshell-premium`. Decision Log **#773**, register **B-405**, register Section **321**. Code and docs only: no page content, copy, route, API, dependency or colour change. Not merged.
 
-**Numbering.** The brief pre-assigned #742 and Section 309. Both were already taken on `main` (CH-H45 is #742, Section 309). The next free numbers on `origin/main` `f6b280d` were #772, B-404 and Section 320. If another branch lands first these three need renumbering at merge.
+**Numbering.** The brief pre-assigned #742 and Section 309. Both were already taken on `main` (CH-H45 is #742, Section 309). I first used #772, B-404 and Section 320 (the next free on `origin/main` `f6b280d`); CH-H48 then landed on `main` with exactly those numbers, so on merging `main` in, this entry was renumbered to **#773, B-405 and Section 321**. If another branch lands first these need renumbering again.
 
 ## 1. What changed
 

@@ -45,9 +45,9 @@ Any open modal, drawer or full-screen video covers the arrow by stacking order a
 - Known limit: a bar moved under the arrow by a scroller inside the page (scroll events do not bubble to the window) or by a layout shift, with no window scroll or resize, is noticed on the next scroll or resize.
 - Figma follow-up (for CH-F13, nothing to draw but one line): add "the arrow fades out while a video's progress bar is under it" to the arrow annotation frame.
 
-**Update 2026-12-06 (APPSHELL A1-A, Decision Log #772, register B-404): the arrow's focus ring and motion.** The focus ring is now navy 2px with a 2px white (`--sn-background-surface`) ring in the offset gap, not green 2px: green on white is 2.38:1, and navy alone is 1.6:1 on a dark photo, so the white ring carries it there. Hidden, the arrow sits 8px low and rises as it fades in (transform and opacity, 150ms; none under reduced motion); pressed it scales to 0.96; hover applies only under `(hover: hover)`. The Figma "Back to top" component still draws the green ring (code-only list in `docs/web-appshell-premium-report.md`, Section 4).
+**Update 2026-12-06 (APPSHELL A1-A, Decision Log #773, register B-405): the arrow's focus ring and motion.** The focus ring is now navy 2px with a 2px white (`--sn-background-surface`) ring in the offset gap, not green 2px: green on white is 2.38:1, and navy alone is 1.6:1 on a dark photo, so the white ring carries it there. Hidden, the arrow sits 8px low and rises as it fades in (transform and opacity, 150ms; none under reduced motion); pressed it scales to 0.96; hover applies only under `(hover: hover)`. The Figma "Back to top" component still draws the green ring (code-only list in `docs/web-appshell-premium-report.md`, Section 4).
 
-## Header, account menu, drawer, footer, skip link and wordmark (APPSHELL A1-A, Decision Log #772)
+## Header, account menu, drawer, footer, skip link and wordmark (APPSHELL A1-A, Decision Log #773)
 
 Code: `apps/web/src/layout/` (`Header`, `AccountDropdown`, `NavDrawer`, `Footer`, `AuthTopBar`, `SkipLink.tsx`, `useFocusTrap.ts`, `wordmark.css`). Values, contrast numbers and every restyled state are in `docs/web-appshell-premium-report.md`; the area test `layout/appShellPremium.test.ts` holds them in place. Rules a new page or component should follow:
 
