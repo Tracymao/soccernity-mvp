@@ -22,8 +22,11 @@ function buildPrismaMock() {
     },
     grassrootsTeamMember: { deleteMany: jest.fn() },
     // TRN-2A: a team's tournament entries (refuse delete while in play, delete with the team, withdraw on reclaim).
-    tournamentEntry: { findFirst: jest.fn().mockResolvedValue(null), deleteMany: jest.fn(), updateMany: jest.fn() },
-    tournamentPlayer: { findMany: jest.fn().mockResolvedValue([]), deleteMany: jest.fn() },
+    tournamentEntry: { findFirst: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]), deleteMany: jest.fn(), updateMany: jest.fn() },
+    tournamentPlayer: { findMany: jest.fn().mockResolvedValue([]), deleteMany: jest.fn(), updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+    // TRN-3D1: deleteAgeProofObjects asks the evidence rule (no record here, so nothing is held).
+    suspectedIllegalMedia: { findMany: jest.fn().mockResolvedValue([]) },
+    postMediaDeferredDeletion: { createMany: jest.fn() },
     fixture: {
       create: jest.fn(),
       findUnique: jest.fn(),
@@ -190,17 +193,26 @@ describe('GrassrootsService', () => {
       const prisma = buildPrismaMock();
       (prisma.grassrootsTeam.findMany as jest.Mock).mockResolvedValue([DORMANT]);
       (prisma.grassrootsTeam.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
+      (prisma.tournamentEntry.findMany as jest.Mock).mockResolvedValue([{ id: 'e-1' }]);
 
       await new GrassrootsService(prisma).createTeam('user-1', DTO);
 
-      expect(prisma.tournamentEntry.updateMany).toHaveBeenCalledWith({
+      expect(prisma.tournamentEntry.findMany).toHaveBeenCalledWith({
         where: {
           teamId: 't-9',
           status: { in: ['submitted', 'approved'] },
           tournament: { is: { status: { in: ['draft', 'open'] } } },
         },
+        select: { id: true },
+      });
+      expect(prisma.tournamentEntry.updateMany).toHaveBeenCalledWith({
+        where: { id: { in: ['e-1'] }, status: { in: ['submitted', 'approved'] } },
         data: { status: 'withdrawn' },
       });
+      // TRN-3D1: the players on the withdrawn entry are released in the same transaction.
+      expect(prisma.tournamentPlayer.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ emergencyPhone: null, guardianPhone: null, consentTokenHash: null }) }),
+      );
       // never deleted, and a running tournament's entry is outside that filter
       expect(prisma.tournamentEntry.deleteMany).not.toHaveBeenCalled();
     });

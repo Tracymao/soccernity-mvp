@@ -1,12 +1,15 @@
-import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
+import { StorageService } from '../../storage/storage.service';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
 import { decodeAdminContentCursor, encodeAdminContentCursor } from '../admin-content/cursor.util';
 import { PROFILE_COUNTRY_CODES } from '../users/profile-country.constants';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
+import { deleteAgeProofObjects } from '../tournaments/tournament-age-proof-file.util';
 import { lockTournament } from '../tournaments/tournament-lock';
+import { releaseTournamentPlayers } from '../tournaments/tournament-player-release';
 import {
   ADMIN_ENTRIES_PAGE_SIZE,
   ADMIN_TOURNAMENTS_PAGE_SIZE,
@@ -62,9 +65,13 @@ const ORGANISER_SELECT = { select: PUBLIC_NAME_SELECT } as const;
 
 @Injectable()
 export class AdminTournamentsService {
+  private readonly logger = new Logger(AdminTournamentsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     @Inject(APP_CLOCK) private readonly clock: Clock,
+    // TRN-3D1: to remove the age-proof documents of players released when an entry is rejected or a tournament cancelled.
+    @Optional() private readonly storage?: StorageService,
   ) {}
 
   // ---------- Tournament ----------
@@ -341,10 +348,10 @@ export class AdminTournamentsService {
 
   /** Any status except finished. Every entry still in play becomes withdrawn, in the same transaction. */
   async cancel(adminId: string, id: string) {
-    await this.prisma.$transaction(async (tx) => {
+    const keys = await this.prisma.$transaction(async (tx) => {
       await lockTournament(tx, id);
       const t = await this.load(tx, id);
-      if (t.status === 'cancelled') return;
+      if (t.status === 'cancelled') return [];
       if (t.status === 'finished') throw conflict('tournament_finished', 'A finished tournament can’t be cancelled');
       const withdrawn = await tx.tournamentEntry.updateMany({
         where: { tournamentId: id, status: { in: ['submitted', 'approved'] } },
@@ -352,7 +359,12 @@ export class AdminTournamentsService {
       });
       await tx.tournament.update({ where: { id }, data: { status: 'cancelled', cancelledAt: this.clock.now() } });
       await this.log(tx, adminId, ACTIONS.TOURNAMENT_CANCELLED, id, `from=${t.status} entriesWithdrawn=${withdrawn.count}`);
+      // TRN-3D1: the places are lost, so every player of the tournament is released in this same transaction (one
+      // updateMany, not a loop): emergency contact, guardian phone, both consent links, the age-proof key.
+      return (await releaseTournamentPlayers(tx, { tournamentId: id })).ageProofKeys;
     });
+    // Best effort, AFTER the commit; a file a set-aside record protects is kept.
+    await deleteAgeProofObjects(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
     return this.detail(id);
   }
 
@@ -417,7 +429,8 @@ export class AdminTournamentsService {
   // Guarded updateMany from 'submitted' only, so two admins deciding at once cannot both win. Allowed while the
   // tournament is a draft or open; never after it is running. Not capped by area: who is approved is the admin's job.
   private async decide(adminId: string, id: string, entryId: string, to: 'approved' | 'rejected', note: string | null) {
-    return this.prisma.$transaction(async (tx) => {
+    let keys: string[] = [];
+    const result = await this.prisma.$transaction(async (tx) => {
       await lockTournament(tx, id);
       const t = await this.load(tx, id);
       this.assertIn(t.status, ENTRY_DECISION_STATUSES, 'tournament_entries_locked', 'Entries can only be decided while the tournament is a draft or open', {
@@ -441,8 +454,14 @@ export class AdminTournamentsService {
         id,
         `entry=${entryId} team=${entry.teamId} area=${entry.areaId}`,
       );
+      // TRN-3D1: a rejected entry has lost its place, so its players are released in this same transaction. An
+      // approval releases nothing, and an entry that stays pending is not touched at all.
+      if (to === 'rejected') keys = (await releaseTournamentPlayers(tx, { entryId })).ageProofKeys;
       return { id: entryId, status: to, decidedAt: now, decisionNote: note };
     });
+    // Best effort, AFTER the commit; a file a set-aside record protects is kept.
+    await deleteAgeProofObjects(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
+    return result;
   }
 
   // ---------- Reads ----------
