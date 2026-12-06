@@ -322,7 +322,8 @@ describe("shell, rows and the switch", () => {
     expect(prop(toggle, ".setting-toggle", "--toggle-height")).toContain("24px");
     expect(prop(toggle, ".setting-toggle", "--toggle-knob")).toContain("20px");
     expect(prop(toggle, ".setting-toggle__knob", "transition")[0]).toMatch(/^transform var\(--social-fast\)/);
-    expect(prop(toggle, ".setting-toggle::before", "inset")).toContain("-10px 0");
+    // The 1px border is outside the ::before's containing (padding) box: 22 high + 2 x 11 = 44, 42 wide + 2 x 1 = 44.
+    expect(prop(toggle, ".setting-toggle::before", "inset")).toContain("-11px -1px");
     expect(prop(toggle, ".setting-toggle__knob::after", "border")).toContain("solid var(--sn-text-on-navy)");
     expect(prop(toggle, ".setting-toggle--on .setting-toggle__knob::after", "opacity")).toContain("1");
     expect(prop(toggle, ".setting-toggle", "border")).toContain("1px solid var(--social-border)");

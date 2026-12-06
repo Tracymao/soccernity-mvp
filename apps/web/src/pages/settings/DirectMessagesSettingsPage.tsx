@@ -27,6 +27,7 @@
 import { Link } from "react-router";
 import type { DmPermission } from "../../api/userSettings";
 import { useUserSettings } from "./useUserSettings";
+import SettingToggle from "./SettingToggle";
 import "../../styles/socialControls.css";
 import "./PrivacyLeaves.css";
 
@@ -99,18 +100,13 @@ export default function DirectMessagesSettingsPage() {
             </p>
           )}
         </div>
-        <button
-          type="button"
-          role="switch"
-          className="pvl-switch"
-          aria-checked={receiptsOn}
-          aria-labelledby="read-receipts-label"
-          aria-describedby="read-receipts-desc"
-          disabled={saving}
-          onClick={() => save({ readReceipts: !receiptsOn })}
-        >
-          <span className="pvl-switch__knob" />
-        </button>
+        <SettingToggle
+          labelledBy="read-receipts-label"
+          describedBy="read-receipts-desc"
+          checked={receiptsOn}
+          busy={saving}
+          onChange={() => save({ readReceipts: !receiptsOn })}
+        />
       </div>
     );
 
@@ -134,7 +130,8 @@ export default function DirectMessagesSettingsPage() {
         {readReceipts}
         <fieldset
           className={saving && savingKey === "dmPermission" ? "pvl-group pvl-group--busy" : "pvl-group"}
-          disabled={view === "loading" || saving}
+          disabled={view === "loading"}
+          aria-busy={saving}
           aria-describedby="dm-stricter"
         >
           <legend className="pvl-group__title">Who can message me</legend>
@@ -157,7 +154,10 @@ export default function DirectMessagesSettingsPage() {
                     className="pvl-option__input"
                     value={option.value}
                     checked={selected}
-                    onChange={() => save({ dmPermission: option.value })}
+                    onChange={() => {
+                      // A save is running: ignore it (the group stays focusable, see SettingToggle `busy`).
+                      if (!saving) save({ dmPermission: option.value });
+                    }}
                   />
                   <span className="pvl-option__radio" aria-hidden="true" />
                   <span className="pvl-option__label">

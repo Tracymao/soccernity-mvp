@@ -136,3 +136,130 @@ describe("BlockedUsersPage", () => {
     await screen.findByText("No blocked users");
   });
 });
+
+describe("BlockedUsersPage: the Unblock dialog keeps focus (Decision Log #772)", () => {
+  function deferred<T>() {
+    let resolve!: (v: T) => void;
+    let reject!: (e: unknown) => void;
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  }
+
+  const TWO = {
+    items: [
+      { id: "u2", publicName: "tobi_9", reason: null },
+      { id: "u3", publicName: "kai_t", reason: null },
+    ],
+    nextCursor: null,
+  };
+
+  async function openFor(name: string) {
+    const opener = await screen.findByRole("button", { name: `Unblock ${name}` });
+    opener.focus();
+    fireEvent.click(opener);
+    return opener;
+  }
+
+  it("has role=dialog, aria-modal, aria-labelledby (its title) and aria-describedby (its sentence)", async () => {
+    vi.mocked(getBlockedUsers).mockResolvedValue(TWO);
+    renderPage();
+    await openFor("tobi_9");
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(document.getElementById(dialog.getAttribute("aria-labelledby") as string)?.textContent).toBe("Unblock tobi_9?");
+    expect(document.getElementById(dialog.getAttribute("aria-describedby") as string)?.textContent).toMatch(/not restored/);
+  });
+
+  it("moves focus to Cancel on open, and Tab and Shift+Tab stay inside the dialog", async () => {
+    vi.mocked(getBlockedUsers).mockResolvedValue(TWO);
+    renderPage();
+    await openFor("tobi_9");
+    const dialog = screen.getByRole("dialog");
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    const confirm = within(dialog).getByRole("button", { name: "Unblock" });
+    expect(document.activeElement).toBe(cancel);
+
+    // The trap only acts at the edges (the browser moves focus between the two on its own, which jsdom
+    // does not do): Tab on the last wraps to the first, Shift+Tab on the first wraps to the last.
+    confirm.focus();
+    expect(fireEvent.keyDown(confirm, { key: "Tab" })).toBe(false); // default prevented, focus moved by the trap
+    expect(document.activeElement).toBe(cancel);
+    expect(fireEvent.keyDown(cancel, { key: "Tab", shiftKey: true })).toBe(false);
+    expect(document.activeElement).toBe(confirm);
+    // Focus that has strayed outside (behind the scrim) is pulled back in.
+    (document.querySelector(".blocked-users__back") as HTMLElement).focus();
+    fireEvent.keyDown(document.activeElement as Element, { key: "Tab" });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+
+  it("Escape closes it and focus returns to the Unblock button that opened it", async () => {
+    vi.mocked(getBlockedUsers).mockResolvedValue(TWO);
+    renderPage();
+    const opener = await openFor("kai_t");
+    fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(opener);
+    expect(unblockUser).not.toHaveBeenCalled();
+  });
+
+  it("Cancel also returns focus to the opener", async () => {
+    vi.mocked(getBlockedUsers).mockResolvedValue(TWO);
+    renderPage();
+    const opener = await openFor("tobi_9");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("while the request runs: Escape and the scrim do nothing, Cancel is disabled, focus stays in the dialog", async () => {
+    vi.mocked(getBlockedUsers).mockResolvedValue(TWO);
+    const d = deferred<undefined>();
+    vi.mocked(unblockUser).mockReturnValueOnce(d.promise);
+    renderPage();
+    await openFor("tobi_9");
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Unblock" }));
+    await within(dialog).findByRole("button", { name: "Unblocking…" });
+
+    expect((within(dialog).getByRole("button", { name: "Cancel" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(document.activeElement).toBe(dialog); // not dropped to the body behind the scrim
+    fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
+    expect(screen.getByRole("dialog")).not.toBeNull();
+    fireEvent.click(document.querySelector(".blocked-users__scrim") as Element);
+    expect(screen.getByRole("dialog")).not.toBeNull();
+    fireEvent.keyDown(document.activeElement as Element, { key: "Tab" });
+    expect(document.activeElement).toBe(dialog);
+
+    d.resolve(undefined);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("after a successful unblock the row is gone, so focus goes to the page heading (tabIndex -1)", async () => {
+    vi.mocked(getBlockedUsers).mockResolvedValue(TWO);
+    vi.mocked(unblockUser).mockResolvedValue(undefined);
+    renderPage();
+    await openFor("tobi_9");
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Unblock" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const heading = screen.getByRole("heading", { name: "Blocked users" });
+    expect(heading.getAttribute("tabindex")).toBe("-1");
+    expect(document.activeElement).toBe(heading);
+    expect(screen.queryByText("tobi_9")).toBeNull();
+    expect(screen.getByText("kai_t")).not.toBeNull();
+  });
+
+  it("a failed unblock keeps the dialog open, shows the error, and puts focus back on Cancel", async () => {
+    vi.mocked(getBlockedUsers).mockResolvedValue(TWO);
+    vi.mocked(unblockUser).mockRejectedValue(new UsersApiError("Couldn't unblock that user."));
+    renderPage();
+    await openFor("tobi_9");
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Unblock" }));
+    await within(dialog).findByRole("alert");
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" })));
+  });
+});
+

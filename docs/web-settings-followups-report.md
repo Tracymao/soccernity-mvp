@@ -1,0 +1,78 @@
+# Settings and profile follow-ups (Dev half) — report
+
+Decision Log #772, build register Section 320. Web only. Branch: the brief named `sprint-6/web-settings-followups`; this session was told to develop on `claude/gallant-hypatia-4vz0nl`, so the work is on that branch (branched from fresh `origin/main` `f6b280d`). Not merged; a PR is opened.
+
+**Numbering.** The brief pre-assigned Decision Log #744 and register Section 311. Both were already used on `main` (#744 = TRN-2D1, Section 311 = TRN-2D1; `main` was at #771 and Section 319). This pass uses **#772** and **Section 320**. Other pairs run in parallel and may renumber after merging.
+
+## Items: what was found and what was done
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | Unblock dialog: Escape, focus in, trap, focus back, aria | Done. New `useFocusTrap.ts` (none existed on `main`). |
+| 2 | Focus after a keyboard toggle | Done. `SettingToggle` has `busy`; no page passes `disabled={saving}` to a switch any more. |
+| 3 | Switch hit area exactly 44 x 44 | Done. Measured 44 x 44 in all five states. |
+| 4 | One switch | Done. Direct Messages and Your posts use `SettingToggle`; every `.pvl-switch` rule deleted (none left in `apps/web/src`). |
+| 5 | Static switches | Done. Email, Accessibility, Data usage use `SettingToggle disabled`; the page-local pills (`.notif-toggle`, `.display-toggle`) deleted. |
+| 6 | Rail in forced colours | **Already fixed on `main`, no change.** See below. |
+| 7 | Profile `.profile-load-more` | Done. |
+| 8 | Settings title and lead | **Already fixed on `main`, no change.** See below. |
+| 9 | Layout checks | Done at 1280, 1024, 820, 768, 390, 320: 60 page/width runs, no horizontal scroll, no clipped focus rings. |
+
+### Items found already fixed
+- **Item 6.** `SettingsLayout.css` already had `@media (forced-colors: active) { .settings-rail__row--active::before { background: Highlight } }` (3px bar) and the rail focus ring is `outline: 2px solid var(--sn-brand-navy)` on `.settings-rail__row:focus-visible` (an outline, which forced colours keeps; no box-shadow). Checked in Chromium with `forcedColors: 'active'`: the media query matches, the active bar computes to a non-transparent system colour at 3px, and a focused rail row has `outline: solid 2px`. The area test now guards both.
+- **Item 8.** `.settings-page__lead` is already `400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui)` (Inter, 14px on the scale) in `var(--sn-text-secondary)`, measured in the browser as Inter 14px 400 `rgba(40,46,101,0.7)`. The page title (`h1`) stays Montserrat 600 32px. Skipped. Contrast, computed: navy at 70% on white is **5.01:1** (the brief said 5.2:1; my arithmetic gives 5.01, which still passes 4.5:1).
+
+## Values set
+
+**1. Unblock dialog** (`BlockedUsersPage.tsx`, `useFocusTrap.ts`, CSS).
+- On open focus goes to Cancel. Tab and Shift+Tab wrap inside; focus that strayed outside is pulled back in.
+- Escape closes it, but not while the request runs. While busy Cancel and Unblock stay disabled as before and the scrim does not close it. So focus does not fall to the page behind, it rests on the dialog box itself (`tabIndex={-1}`); a navy 2px `:focus-visible` ring is drawn on it for keyboard users. Choice made by me: when a request **fails**, focus goes back to Cancel (the safer default), with the error `role="alert"` shown.
+- On close focus returns to the "Unblock" button that opened it; if that row is gone because the unblock worked, to the page heading (`h2`, `tabIndex={-1}`, navy 2px `:focus-visible` ring).
+- `role="dialog"`, `aria-modal="true"`, `aria-labelledby="unblock-title"` already existed; added `aria-describedby="unblock-desc"` (the sentence). Hover, ring and motion rules unchanged.
+- Measured in Chromium with real keys: opens on Cancel; Tab/Shift+Tab cycle Cancel/Unblock; Escape closes and focus is on the opening button; while busy Escape, Tab and a scrim click leave the dialog open with focus on the dialog box; after success focus is on the `H2`, two rows remain; after a failure focus is on Cancel. At 320, 390 and 768 the dialog and Cancel's ring are inside the dialog and the viewport.
+
+**2. Busy switch** (`SettingToggle.tsx/.css`). `busy?: boolean` sets `aria-busy`, makes `onChange` a no-op, and adds `.setting-toggle--busy` (`cursor: progress` only; hover border change switched off). No opacity, no colour change, the knob does not move. Pages: `PublicProfileRow`, `NotificationToggleRows` (per-row `saving.has(key)`, so Muted accounts and Filters), `DirectMessagesSettingsPage` (read receipts `busy={saving}`; and the "Who can message me" fieldset, which was `disabled` while saving and would have dropped focus from a radio the same way, is now `disabled` only while loading, `aria-busy` while saving, and its `onChange` ignores a choice made during a save; the dim and not-allowed cursor still apply only while that group is the one saving), `YourPostsSettingsPage`. Measured in Chromium with real Space and Enter on all four live switches: focus stays on the switch while saving (`aria-busy="true"`, cursor `progress`, opacity 1, knob where the optimistic state puts it) and after the save resolves; a second press while saving changes nothing; the saved and error messages still appear (existing tests).
+
+**3. Hit area.** `.setting-toggle::before` was `inset: -10px 0` from the padding box (track 44 x 24 less its 1px border = 42 x 22 → 42 x 42). Now `inset: -11px -1px` → **44 x 44**. Measured with `getComputedStyle(el, '::before')`: **44 x 44 for off, on, busy, disabled-off and disabled-on**; track 44 x 24 in all; `elementFromPoint` hits the button 21px from the centre on all four sides and misses at 23px.
+
+**4. One switch.** Both pages render `<SettingToggle labelledBy describedBy checked busy>`; `SettingToggle` has `describedBy?: string` (sets `aria-describedby`; Direct Messages passes its description id). Markup and `role="switch"` unchanged. A `.pvl__row .setting-toggle { align-self: center }` keeps it centred in the row as before. Deleted from `PrivacyLeaves.css`: the main `.pvl-switch` block, its entry in the fade-in list, the forced-colours block and the reduced-motion entries, plus the header comment. Searched first: only these two pages used it. **Visible change beyond the brief's "check mark and exact size":** the off state is now `SettingToggle`'s (white track, 1px control border, grey-navy knob) rather than the old grey rail with a navy knob, and the old 150ms fade-in on the switch is gone. On is the same green track with a navy knob, now with the check mark.
+
+**5. Static switches.** `EmailNotificationsPage` (4), `AccessibilityPage` (Reduce motion, Increase contrast: 2), `DataUsagePage` (Data saver off, Autoplay videos on: 2) now render `<SettingToggle ... disabled onChange={noop}>`, named by the row title (new ids) and described by the row's "Not adjustable yet" note. Words and notes unchanged. Reduce motion and Increase contrast stay inert: nothing is built behind them. Deleted the now-unused `.notif-toggle*` rules (and their forced-colours copy) from `SettingsNotificationsPage.css` and `.display-toggle*` from `SettingsDisplayPage.css` (searched: only these three pages used them; those two sheets are the named pages' own sheets). Added `.display-row .setting-toggle { align-self: center }`. **Visible changes:** Autoplay videos (on) now shows the check mark and a **grey** disabled track (it was green; `SettingToggle`'s disabled look is grey and I did not add an "on and disabled" green rule); the rest is the same disabled look. **Accessibility-tree change:** these were `role="img"` with a name like "Data saver: off (not adjustable yet)"; they are now disabled `role="switch"` with `aria-checked`, so a screen reader announces the real state and the note as its description. Three assertions in `SettingsShell.test.tsx` were updated for that.
+
+**7. Profile `.profile-load-more`.** Navy `--sn-brand-navy` 600 13px (`--sn-text-body-sm`) Inter, `text-decoration` underline in `--sn-brand-green`, 2px thick, 4px offset; 40px tall (`var(--social-control-compact, 40px)`); `::before { inset: -2px 0 }` for the 44px hit area; navy 2px `:focus-visible` ring; hover (green-tint 12% fill) inside `@media (hover: hover)`; a `prefers-reduced-motion` block for the one transition; disabled keeps words and underline with a `progress` cursor. `margin-inline: -4px` + `padding: 0 4px` keeps the text on the card edge. Measured: 74 x 40 at 1280 (hit area 74 x 44); at 390 an existing `max-width: 768px` rule (`min-height: 44px`, CH-H33) makes it 44 tall (hit area 48). Computed colour `rgb(40, 46, 101)`, underline `rgb(123, 185, 41) 2px`, offset 4px. **Wider than the Posts tab:** the rule is shared, so the same text button changes everywhere it is used: Saved tab and error retries, the Followers/Following "Close" button on `ProfilePage`, and "Unblock" on `OtherProfilePage`. They had the same green-text problem. `ProfilePage.tsx` does not import `socialControls.css`, so `--social-control-compact` has a `40px` fallback.
+
+## Contrast (computed)
+- Navy on white 12.58:1; navy on the 12% green tint (the hover fill) 11.42:1.
+- Green `#7BB929` on white 2.38:1 — which is why the green is only the underline now, never text.
+- Secondary text (navy 70%) on white 5.01:1. Switch off-track border (navy 60%) on white 3.76:1 (a graphical object, 3:1 needed). White check on the navy knob 12.58:1; navy knob on the green track 5.28:1.
+
+## Measured vs. not
+Measured in a throwaway headless Chromium (mocked API via `page.route`, reduced motion on): the hit areas, the focus behaviour of the four live switches with real Space and Enter, the whole Unblock-dialog keyboard flow, the profile button, 60 layout runs (10 pages x 6 widths: horizontal scroll and a 4px ring margin against every `overflow` ancestor outside the header and footer), forced-colours emulation of the rail. Chrome killed afterwards; the harness is not committed.
+
+## States restyled / affected
+Blocked users list; Unblock dialog closed, open, focused Cancel, busy, error; Direct Messages (each of the three options, receipts on, off, saving); Your posts (off, on, saving); Public profile row (on, off, saving); Notification toggle rows (all, one saving); Email notifications; Accessibility; Data usage; profile Posts tab Load more, and its focus ring.
+
+## Screenshots
+`docs/screens/web-settings-followups/`: 23 states x before/after x 1280/390 = **92 files**, named `<state>-before-1280.png` etc. Before shots were taken from unmodified `main` before any change. After shots were retaken after the last CSS edit. **How I read them:** I opened before|after composites of every state, not the 92 single files. At 390 I read six contact sheets (four states, before and after, at 62%) covering all 23 states. At 1280 I read panel-cropped pairs for all states except the unfocused profile Load more (`profile-posts-load-more-*-1280`; its focused twin, cropped to the button, and the 390 pair were read): about 60% of them as three six-state grids (each pair at 50%), and Unblock focused-Cancel, Unblock busy, Direct Messages saving, Your posts on, Data usage, Email notifications and the profile focus pair at close to full panel size. So **0 of the 92 were opened as a single file at its own full size**; about 14 pairs at near full panel size and the rest on contact sheets. A 1px detail (for example a ring colour) could be missed at that scale; the ring and sizes were measured in the browser instead. 1024, 820, 768 and 320 were checked by measurement, not screenshots.
+
+## Code only (the Figma frames never drew these; for the Figma builder)
+- Unblock dialog with focus parked on the dialog box during the request, keyboard ring on the dialog (`unblock-dialog-busy-after-1280.png`; the ring shows only for keyboard focus and is not in a screenshot) and a navy ring on the Blocked users page heading after a successful unblock (not captured: appears only after keyboard use).
+- A busy switch (progress cursor, nothing else changes): `dm-receipts-saving-after-*`, `posts-saving-after-*`, `public-profile-saving-after-*`, `notif-rows-saving-after-*` (the cursor is not visible in a screenshot).
+- Disabled switch drawn On, with check mark and grey track: `data-usage-after-1280.png` (Autoplay videos).
+- Static switches as real disabled switches described by their notes: `email-notifications-after-*`, `accessibility-after-*`, `data-usage-after-*`.
+- Profile text button: navy 600 with green underline, hover tint, ring: `profile-posts-load-more-after-*`, `profile-load-more-focus-after-*`.
+
+## Tests
+New: `settingsFollowupsPremium.test.ts` (59 tests: tokens only, radius scale, nothing under 12px, reduced-motion blocks, `:focus-visible` rules, hover inside `(hover: hover)`, load order of `socialControls.css`, no `.pvl-switch` anywhere, the static pills gone, every named page renders `SettingToggle`, no `disabled={saving}`, hit area equals 44 x 44 computed from the CSS values, rail forced-colours rule and outline ring, the lead is Inter on the scale, the profile rule has no green `color`); `SettingToggle.test.tsx` (5: busy, `describedBy`, disabled, Space keeps focus through a save); seven tests in `BlockedUsersPage.test.tsx` for item 1; one Space test in `PublicProfileRow.test.tsx`. Updated (they pinned the old markup): `settingsPrivacyPremium.test.ts` (the `.pvl-switch` pins), `settingsAccountPremium.test.ts` (inset `-11px -1px`), `settingsNotificationsPremium.test.ts` (radius count floor), `NotificationSettingsLeaves`, `PrivacyLeaves`, `PublicProfileRow`, `SettingsShell` tests (busy not disabled; static switches). jsdom does not turn Space into a click, so the Space tests send keydown, keyup and the click a browser would send; the real keys were checked in Chromium (above).
+Run (one process): `tsc --noEmit` for `apps/web`, eslint on every touched `.ts/.tsx`, and vitest on `src/pages/settings`, `PrivacySettingsPage`, `ProfilePage`, `OtherProfilePage`, `src/pages/profile`: 31 files, 771 tests, all passed. Not run: full suites, API tests, a build, e2e.
+
+## Not checked
+A real phone; Firefox; Safari; a screen reader (the announcement of a busy or disabled switch is inferred from the attributes, not heard); a keyboard-only pass by a person (the key flows were driven by script); forced colours as a person sees it (the emulation matches but the harness cannot recolour the page, so the rail check is of the CSS and computed styles, not a picture); real API responses and real data volumes (every call was mocked); 1024, 820, 768 and 320 by eye; dark mode.
+
+## Noted but left out
+- `PushNotificationsPage` still passes `disabled={blocked || busy}` to its `SettingToggle`; while a push subscription change runs the switch loses keyboard focus the same way. Not on this brief's file list.
+- The Marketing emails row on `PrivacySettingsPage` is a third page-local static switch (`.privacy-toggle`, no check mark) and `SecurityOverview`/Two-factor have similar status pills. Not on the list.
+- `PrivacySettingsPage.css` still has `.privacy-row .setting-toggle` alignment; fine, untouched.
+- A static switch drawn On is grey; if the founder wants green for "on and unavailable" that is a one-rule decision.
+- The Build Plan docx has no #772 row (same as #727).
+- Safeguarding behaviour (block and report, sensitive-media setting and its blur, who-can-message rules, private-profile gating) is unchanged: no logic, route, API call or copy was touched; the sensitive-media and who-can-message controls changed only the switch component and focus handling, and a "Who can message me" choice made while a save runs is ignored (the hook already refused it).

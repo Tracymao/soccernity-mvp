@@ -88,7 +88,7 @@ describe("Filters leaf", () => {
     expect((await sw("Quality filter")).getAttribute("aria-checked")).toBe("true");
   });
 
-  it("saves on change: flips at once, is locked while saving, then keeps the server answer", async () => {
+  it("saves on change: flips at once, stays focusable and busy while saving, then keeps the server answer", async () => {
     vi.mocked(getNotificationSettings).mockResolvedValue(OFF);
     let resolve!: (s: NotificationSettings) => void;
     vi.mocked(updateNotificationSettings).mockReturnValue(
@@ -102,14 +102,16 @@ describe("Filters leaf", () => {
     // Sent with the new value, for this one option only.
     expect(updateNotificationSettings).toHaveBeenCalledWith(expect.any(String), { qualityFilter: true });
     expect(toggle.getAttribute("aria-checked")).toBe("true");
-    expect((toggle as HTMLButtonElement).disabled).toBe(true);
+    // Busy, not disabled: a disabled button would drop keyboard focus to the body (Decision Log #772).
+    expect((toggle as HTMLButtonElement).disabled).toBe(false);
+    expect(toggle.getAttribute("aria-busy")).toBe("true");
     expect(screen.getByText(/Saving/).textContent).toContain("Saving");
     // A second press while saving is ignored.
     fireEvent.click(toggle);
     expect(updateNotificationSettings).toHaveBeenCalledTimes(1);
 
     await act(async () => resolve({ ...OFF, qualityFilter: true }));
-    await waitFor(() => expect((toggle as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(toggle.getAttribute("aria-busy")).toBeNull());
     expect(toggle.getAttribute("aria-checked")).toBe("true");
     expect(screen.queryByText(/Saving/)).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();

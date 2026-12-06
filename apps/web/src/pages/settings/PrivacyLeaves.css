@@ -14,9 +14,9 @@
  * off-white card would vanish). The error banner's accent bar uses --sn-semantic-alert, never
  * the text colour (Decision Log #408 item 4).
  *
- * The switch (.pvl-switch) is the one this page had before the pass: same size, same colours, same
- * aria. It is not a new switch; it keeps aria-describedby, which SettingToggle (the Account
- * builder's file) does not take, so it was not swapped for it. See the report. */
+ * The switch is SettingToggle (SettingToggle.css), the one live switch every Settings page uses (Decision
+ * Log #772 moved Direct Messages and Your Posts onto it; it takes aria-describedby since then). The
+ * page-local switch rules are gone. */
 
 .pvl {
   display: flex;
@@ -24,6 +24,11 @@
   align-items: flex-start;
   gap: 24px;
   max-width: 536px;
+}
+
+/* The switch (SettingToggle) sits centred in its row, as the page-local switch it replaced did. */
+.pvl__row .setting-toggle {
+  align-self: center;
 }
 
 /* The desktop back arrow: a 44px target with the arrow centred and pulled back by its own padding. */
@@ -103,55 +108,6 @@
   animation: pvl-fade-in var(--social-fast) ease both;
 }
 
-/* The switch: Figma "Settings Toggle" (5694:8219). Rail inactive/green, navy knob; the state is
- * signalled by colour AND knob position (the knob slides 150ms). 44px hit area from ::before. */
-.pvl-switch {
-  flex-shrink: 0;
-  position: relative;
-  width: 44px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--sn-radius-full);
-  background: var(--sn-icon-inactive);
-  cursor: pointer;
-}
-
-.pvl-switch::before {
-  content: "";
-  position: absolute;
-  inset: -10px 0;
-}
-
-.pvl-switch[aria-checked="true"] {
-  background: var(--sn-brand-green);
-}
-
-.pvl-switch__knob {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--sn-brand-navy);
-  transition: transform var(--social-fast) ease;
-}
-
-.pvl-switch[aria-checked="true"] .pvl-switch__knob {
-  transform: translateX(20px);
-}
-
-.pvl-switch:focus-visible {
-  outline: 2px solid var(--sn-brand-navy);
-  outline-offset: 2px;
-}
-
-/* Disabled (a save is running): same rail and knob, not-allowed, no opacity. */
-.pvl-switch:disabled {
-  cursor: not-allowed;
-}
-
 /* Who can message me */
 .pvl-group {
   display: flex;
@@ -201,7 +157,8 @@
   box-shadow: inset 0 0 0 1px var(--sn-brand-navy);
 }
 
-/* While a save runs the whole group is disabled (the fieldset): not-allowed, no opacity. */
+/* While the options load (the fieldset is disabled) or a save runs (--busy, still focusable): not-allowed, no
+ * opacity. */
 .pvl-group:disabled .pvl-option,
 .pvl-group--busy .pvl-option {
   cursor: not-allowed;
@@ -298,8 +255,7 @@
 
 #read-receipts-label,
 #read-receipts-desc,
-.pvl-option,
-.pvl-switch {
+.pvl-option {
   animation: pvl-fade-in var(--social-fast) ease both;
 }
 
@@ -363,12 +319,12 @@
     box-shadow: var(--sn-elevation-1);
   }
 
-  .pvl-group:not(:disabled) .pvl-option:hover {
+  .pvl-group:not(:disabled):not(.pvl-group--busy) .pvl-option:hover {
     border-color: var(--social-border-hover);
     box-shadow: var(--sn-elevation-1);
   }
 
-  .pvl-group:not(:disabled) .pvl-option--selected:hover {
+  .pvl-group:not(:disabled):not(.pvl-group--busy) .pvl-option--selected:hover {
     border-color: var(--sn-brand-navy);
     box-shadow:
       inset 0 0 0 1px var(--sn-brand-navy),
@@ -404,27 +360,10 @@
 }
 
 /* --- forced colours -----------------------------------------------
-   The switch rail, the knob and the radio dot are backgrounds: in forced colours they would vanish.
-   Rail gets a border; on is Highlight; the knob and dot are text colours. The selected row keeps its
-   ring (a border, which forced colours keeps). */
+   The radio dot is a background: in forced colours it would vanish, so it is a system colour. The
+   selected row keeps its ring (a border, which forced colours keeps). The switch has its own rules in
+   SettingToggle.css. */
 @media (forced-colors: active) {
-  .pvl-switch {
-    border: 1px solid ButtonText;
-    background: ButtonFace;
-  }
-
-  .pvl-switch[aria-checked="true"] {
-    background: Highlight;
-  }
-
-  .pvl-switch__knob {
-    background: ButtonText;
-  }
-
-  .pvl-switch[aria-checked="true"] .pvl-switch__knob {
-    background: HighlightText;
-  }
-
   .pvl-option__radio {
     border-color: ButtonText;
   }
@@ -464,7 +403,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pvl__back,
-  .pvl-switch__knob,
   .pvl-option,
   .pvl__retry {
     transition: none;
@@ -474,7 +412,6 @@
   #read-receipts-desc,
   .pvl__note[role="status"],
   .pvl-option,
-  .pvl-switch,
   .pvl-skeleton,
   .pvl-banner {
     animation: none;

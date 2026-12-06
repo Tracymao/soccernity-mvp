@@ -233,14 +233,57 @@
   color: var(--sn-brand-navy);
 }
 
+/* The text button under a profile list ("Load more", "Close", "Unblock"): navy 600 text with the 2px green
+ * underline (the auth links' pattern; green is the mark, never the text colour). 40px tall, with a 44px hit
+ * area from ::before; the navy focus ring; a green-tint hover on devices that hover. Decision Log #772. */
 .profile-load-more {
+  position: relative;
   align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--social-control-compact, 40px);
+  padding: 0 4px;
+  margin-inline: -4px;
   background: none;
   border: none;
-  color: var(--sn-brand-green);
-  font: 600 13px "Inter", sans-serif;
+  border-radius: var(--sn-radius-sm);
+  color: var(--sn-brand-navy);
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
+  text-decoration: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
   cursor: pointer;
-  padding: 4px 0;
+  transition: background-color var(--social-fast, 150ms) ease-out;
+}
+
+.profile-load-more::before {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
+}
+
+@media (hover: hover) {
+  .profile-load-more:hover:not(:disabled) {
+    background: var(--sn-green-tint-12);
+  }
+}
+
+.profile-load-more:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* Loading or busy: the same words and underline, a progress cursor, no colour change. */
+.profile-load-more:disabled {
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-load-more {
+    transition: none;
+  }
 }
 
 /* FC4 (B-178): no horizontal scroll at 390px. The 120px avatar, 32px padding and a long

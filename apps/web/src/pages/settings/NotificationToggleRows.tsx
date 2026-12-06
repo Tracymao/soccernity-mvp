@@ -49,7 +49,7 @@ export default function NotificationToggleRows({ rows, footnote }: { rows: Toggl
             <SettingToggle
               labelledBy={`notif-${row.key}`}
               checked={settings[row.key]}
-              disabled={saving.has(row.key)}
+              busy={saving.has(row.key)}
               onChange={() => toggle(row.key)}
             />
           </li>

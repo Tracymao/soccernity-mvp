@@ -30,16 +30,14 @@
 // gated behind the master toggle's — nonexistent — "on" state).
 import { Link } from "react-router";
 import { getStoredAccessToken } from "../../lib/session";
+import SettingToggle from "./SettingToggle";
 import "../../styles/socialControls.css";
 import "./SettingsNotificationsPage.css";
 
-function DisabledToggle({ label }: { label: string }) {
-  return (
-    <span className="notif-toggle" role="img" aria-label={`${label}: off (not adjustable yet)`}>
-      <span className="notif-toggle__knob" />
-    </span>
-  );
-}
+// Decision Log #772: the static switches are the live SettingToggle, disabled, so on and off differ by more
+// than colour here too and the page has one switch. Named by the row title, described by the row's note
+// where it has one ("Not adjustable yet"). They do nothing: there is no backend behind them.
+function noop() {}
 
 interface SubRow {
   id: string;
@@ -72,16 +70,18 @@ export default function EmailNotificationsPage() {
       <ul className="notif-rows">
         <li className="notif-setting">
           <div className="notif-setting__body">
-            <p className="notif-setting__title">Turn on email notifications</p>
+            <p className="notif-setting__title" id="email-master-label">
+              Turn on email notifications
+            </p>
             <p className="notif-setting__desc">
               Get email notifications to find out what&rsquo;s going on when you&rsquo;re not on
               Soccernity. You can turn them off anytime.
             </p>
-            <p className="notif-setting__note">
+            <p className="notif-setting__note" id="email-master-note">
               Not adjustable yet. Email notification preferences aren&rsquo;t available yet.
             </p>
           </div>
-          <DisabledToggle label="Turn on email notifications" />
+          <SettingToggle labelledBy="email-master-label" describedBy="email-master-note" checked={false} disabled onChange={noop} />
         </li>
       </ul>
 
@@ -89,10 +89,12 @@ export default function EmailNotificationsPage() {
         {SUB_ROWS.map((r) => (
           <li key={r.id} className="notif-setting">
             <div className="notif-setting__body">
-              <p className="notif-setting__title">{r.label}</p>
+              <p className="notif-setting__title" id={`email-${r.id}-label`}>
+                {r.label}
+              </p>
               {r.desc ? <p className="notif-setting__desc">{r.desc}</p> : null}
             </div>
-            <DisabledToggle label={r.label} />
+            <SettingToggle labelledBy={`email-${r.id}-label`} checked={false} disabled onChange={noop} />
           </li>
         ))}
       </ul>

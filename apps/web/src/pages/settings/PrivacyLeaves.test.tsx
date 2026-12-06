@@ -102,7 +102,9 @@ describe("Direct Messages leaf", () => {
     expect(updateUserSettings).toHaveBeenCalledWith("token", { dmPermission: "none" });
     expect(radio("no one").checked).toBe(true);
     expect(document.querySelector(".pvl-group--busy")).not.toBeNull();
-    expect(radio("everyone the rules allow").matches(":disabled")).toBe(true);
+    // The group stays focusable while it saves (Decision Log #772): busy, not disabled.
+    expect(radio("everyone the rules allow").matches(":disabled")).toBe(false);
+    expect(document.querySelector("fieldset.pvl-group")?.getAttribute("aria-busy")).toBe("true");
 
     d.resolve({ dmPermission: "none", mediaSensitive: false, readReceipts: true, isProfilePublic: true });
     await waitFor(() => expect(document.querySelector(".pvl-group--busy")).toBeNull());
@@ -226,7 +228,8 @@ describe("Direct Messages leaf: Read receipts row", () => {
     expect(updateUserSettings).toHaveBeenCalledTimes(1);
     expect(updateUserSettings).toHaveBeenCalledWith("token", { readReceipts: false });
     expect(receiptsSwitch().getAttribute("aria-checked")).toBe("false");
-    expect(receiptsSwitch().matches(":disabled")).toBe(true);
+    expect(receiptsSwitch().matches(":disabled")).toBe(false);
+    expect(receiptsSwitch().getAttribute("aria-busy")).toBe("true");
     expect(screen.getByText(DM_MESSAGES.saving)).not.toBeNull();
     // The Who can message me options are not dimmed by this save, and keep their choice.
     expect(document.querySelector(".pvl-group--busy")).toBeNull();
@@ -234,7 +237,7 @@ describe("Direct Messages leaf: Read receipts row", () => {
 
     d.resolve(settings(false, "following"));
     await waitFor(() => expect(screen.queryByText(DM_MESSAGES.saving)).toBeNull());
-    expect(receiptsSwitch().matches(":disabled")).toBe(false);
+    expect(receiptsSwitch().getAttribute("aria-busy")).toBeNull();
     expect(receiptsSwitch().getAttribute("aria-checked")).toBe("false");
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -348,7 +351,7 @@ describe("Your Posts leaf", () => {
     expect(screen.getByRole("heading", { name: "Your Posts" })).not.toBeNull();
   });
 
-  it("saves on toggle: the new state shows at once and the switch locks while saving (F2 / F6)", async () => {
+  it("saves on toggle: the new state shows at once and the switch stays focusable and busy while saving (F2 / F6)", async () => {
     seedSession("token");
     vi.mocked(getUserSettings).mockResolvedValueOnce({ dmPermission: "everyone", mediaSensitive: false, readReceipts: true, isProfilePublic: true });
     const d = deferred<{ dmPermission: "everyone"; mediaSensitive: boolean; readReceipts: boolean; isProfilePublic: boolean }>();
@@ -361,10 +364,11 @@ describe("Your Posts leaf", () => {
 
     expect(updateUserSettings).toHaveBeenCalledWith("token", { mediaSensitive: true });
     expect(sw.getAttribute("aria-checked")).toBe("true");
-    expect((sw as HTMLButtonElement).disabled).toBe(true);
+    expect((sw as HTMLButtonElement).disabled).toBe(false);
+    expect(sw.getAttribute("aria-busy")).toBe("true");
 
     d.resolve({ dmPermission: "everyone", mediaSensitive: true, readReceipts: true, isProfilePublic: true });
-    await waitFor(() => expect((sw as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(sw.getAttribute("aria-busy")).toBeNull());
     expect(sw.getAttribute("aria-checked")).toBe("true");
   });
 
