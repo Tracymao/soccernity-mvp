@@ -37,12 +37,48 @@ import {
   unsubscribeThisBrowser,
 } from "../../lib/pushBrowser";
 import SettingToggle from "./SettingToggle";
+import "../../styles/socialControls.css";
 import "./SettingsNotificationsPage.css";
 import LoadingState from "../../components/loading/LoadingState";
 
 type View = "loading" | "load-error" | "unsupported" | "blocked" | "off" | "on";
 
 const ROW_TITLE_ID = "push-row-title";
+
+// Decorative icons for the three callouts (information, notifications off on this device, blocked).
+// The words next to them carry the meaning, so they are hidden from assistive technology.
+function CalloutIcon({ kind }: { kind: "info" | "off" | "alert" }) {
+  return (
+    <svg
+      className="push-callout__icon"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {kind === "info" ? (
+        <>
+          <circle cx="10" cy="10" r="8" />
+          <path d="M10 9v5M10 6.25v.01" />
+        </>
+      ) : kind === "off" ? (
+        <>
+          <path d="M5 8a5 5 0 0 1 10 0c0 4 1.5 5 1.5 5h-13S5 12 5 8" />
+          <path d="M8.5 16.5a1.6 1.6 0 0 0 3 0M3 3l14 14" />
+        </>
+      ) : (
+        <>
+          <path d="M10 2.5 18 16.5H2z" />
+          <path d="M10 8v4M10 14.25v.01" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 // Tagged exactly as the Figma frame tags it (Push On and Off): a promise about what a lock screen shows.
 const PUSH_CONTENT_NOTE =
@@ -203,6 +239,7 @@ export default function PushNotificationsPage() {
         {header}
         <div className="push-callout">
           <span className="push-callout__bar" aria-hidden="true" />
+          <CalloutIcon kind="off" />
           <p className="push-callout__text">
             This browser or device can&rsquo;t receive push notifications. You&rsquo;ll still see your notifications
             in Soccernity.
@@ -220,12 +257,12 @@ export default function PushNotificationsPage() {
       {header}
 
       <ul className="notif-rows notif-rows--live">
-        <li className="notif-row">
-          <div className="notif-row__body">
-            <p className="notif-row__title" id={ROW_TITLE_ID}>
+        <li className="notif-setting">
+          <div className="notif-setting__body">
+            <p className="notif-setting__title" id={ROW_TITLE_ID}>
               Turn on push notifications
             </p>
-            <p className="notif-row__desc">
+            <p className="notif-setting__desc">
               Get push notifications to find out what&rsquo;s going on when you&rsquo;re not on Soccernity. You can
               turn them off anytime.
             </p>
@@ -243,6 +280,7 @@ export default function PushNotificationsPage() {
         <>
           <div className="push-callout push-callout--alert" role="status">
             <span className="push-callout__bar" aria-hidden="true" />
+            <CalloutIcon kind="alert" />
             <p className="push-callout__text">
               Notifications are blocked in this browser. To turn push on, allow notifications for Soccernity in your
               browser&rsquo;s site settings, then come back and try again.
@@ -258,6 +296,7 @@ export default function PushNotificationsPage() {
         <>
           <div className="push-callout">
             <span className="push-callout__bar" aria-hidden="true" />
+            <CalloutIcon kind="info" />
             <p className="push-callout__text">{PUSH_CONTENT_NOTE}</p>
           </div>
           <p className="notif-footnote">

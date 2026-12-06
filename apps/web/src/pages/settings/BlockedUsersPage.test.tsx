@@ -76,6 +76,35 @@ describe("BlockedUsersPage", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(/blocked users/);
   });
 
+  it("the load error has a Try again button that requests the list again (Decision Log #727)", async () => {
+    vi.mocked(getBlockedUsers)
+      .mockRejectedValueOnce(new UsersApiError("Couldn't load your blocked users (500)."))
+      .mockResolvedValueOnce({ items: [{ id: "u2", publicName: "tobi_9", reason: null }], nextCursor: null });
+    renderPage();
+    await screen.findByRole("alert");
+    expect(getBlockedUsers).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText("tobi_9");
+    expect(getBlockedUsers).toHaveBeenCalledTimes(2);
+    expect(getBlockedUsers).toHaveBeenLastCalledWith(expect.any(String), "me", undefined);
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("Try again after a failed Load more repeats that page's request, not the first page", async () => {
+    vi.mocked(getBlockedUsers)
+      .mockResolvedValueOnce({ items: [{ id: "u2", publicName: "one", reason: null }], nextCursor: "c1" })
+      .mockRejectedValueOnce(new UsersApiError("Couldn't load your blocked users (500)."))
+      .mockResolvedValueOnce({ items: [{ id: "u3", publicName: "two", reason: null }], nextCursor: null });
+    renderPage();
+    await screen.findByText("one");
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText("two");
+    expect(getBlockedUsers).toHaveBeenLastCalledWith(expect.any(String), "me", "c1");
+    expect(screen.getByText("one")).not.toBeNull();
+  });
+
   it("Load more appends the next page by cursor", async () => {
     vi.mocked(getBlockedUsers)
       .mockResolvedValueOnce({ items: [{ id: "u2", publicName: "one", reason: null }], nextCursor: "c1" })

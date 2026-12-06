@@ -39,6 +39,7 @@ import {
 import { getUser } from "../../api/users";
 import { decodeAccessToken, getStoredAccessToken } from "../../lib/session";
 import mailIcon from "../../assets/icons/email-change-mail.svg";
+import "../../styles/socialControls.css";
 import "./EmailChange.css";
 
 export const MESSAGES = {
@@ -418,7 +419,7 @@ export default function ChangeEmailPage() {
       <Callout>{OLD_ADDRESS_NOTICE}</Callout>
       {isMinor && <Callout>{GUARDIAN_NOTICE}</Callout>}
       {sentAgain && (
-        <p className="ec__note ec__note--md" role="status">
+        <p className="ec__note ec__note--md ec__ok" role="status">
           {MESSAGES.sentAgain}
         </p>
       )}
