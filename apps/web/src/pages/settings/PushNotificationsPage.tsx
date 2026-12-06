@@ -270,7 +270,8 @@ export default function PushNotificationsPage() {
           <SettingToggle
             labelledBy={ROW_TITLE_ID}
             checked={on}
-            disabled={blocked || busy}
+            disabled={blocked}
+            busy={busy}
             onChange={() => void (on ? turnOff() : turnOn())}
           />
         </li>

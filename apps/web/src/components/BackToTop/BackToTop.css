@@ -30,7 +30,11 @@
   border-radius: var(--sn-radius-full);
   background-color: var(--sn-brand-navy);
   color: var(--sn-text-on-navy);
-  box-shadow: var(--sn-elevation-2);
+  /* A permanent 2px white ring (Decision Log no. 795): invisible on the white page, a clear edge where the navy
+   * button sits on the navy footer or a dark photo. The focus rule below uses the same ring plus the navy outline. */
+  box-shadow:
+    0 0 0 2px var(--sn-background-surface),
+    var(--sn-elevation-2);
   cursor: pointer;
   opacity: 0;
   visibility: hidden;
@@ -73,14 +77,16 @@
   transform: scale(0.96);
 }
 
-/* Two-tone: the white ring sits in the offset gap (a box-shadow spread of 2px, drawn under the outline), then the
- * navy ring. On the white page the white band is invisible and the navy ring floats off the navy button; over a
- * dark photo the white band is the part that reads. */
+/* Two-tone on any ground (Decision Log no. 795): one white spread of 6px sits under the 2px navy outline that is
+ * drawn 2px out, so the bands read white (the offset gap), navy (the outline), white (2px outside it). On a white
+ * page the white bands vanish and the navy ring floats off the navy button; over a dark photo the white bands are
+ * the part that reads; over the navy footer the navy outline stays a visible band between the two white ones,
+ * where a bare navy outline on navy was invisible and focus looked the same as rest. */
 .sn-back-to-top:focus-visible {
   outline: 2px solid var(--sn-brand-navy);
   outline-offset: 2px;
   box-shadow:
-    0 0 0 2px var(--sn-background-surface),
+    0 0 0 6px var(--sn-background-surface),
     var(--sn-elevation-2);
 }
 

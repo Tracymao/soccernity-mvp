@@ -10,7 +10,7 @@
 // APPSHELL (Decision Log #772): it behaves like the dialog it declares itself to be.
 //   - Focus moves into it on open (the identity link, or Login when logged out), Tab and Shift+Tab stay inside
 //     it (the scrim button counts as a stop), and focus returns to the button that opened it on close
-//     (useFocusTrap.ts).
+//     (lib/useFocusTrap.ts).
 //   - Escape closes it: one keydown listener on the document, only while the drawer is mounted.
 //   - The page behind does not scroll: the sn-scroll-locked class (AppShell.css) is on <html> while it is open
 //     and comes off on close, so the previous overflow comes back by itself.
@@ -46,7 +46,7 @@ import logoMark from "../assets/icons/soccernity-logo-mark.svg";
 import type { UserProfile } from "../api/users";
 import { initialsFor } from "../lib/initials";
 import { drawerNavItems, loggedOutDrawerNavItems } from "./navigation";
-import { useFocusTrap } from "./useFocusTrap";
+import { useFocusTrap } from "../lib/useFocusTrap";
 import "../styles/socialControls.css";
 import "./wordmark.css";
 import "./NavDrawer.css";
@@ -92,7 +92,7 @@ export default function NavDrawer({
   const closingRef = useRef(false);
   const finished = useRef(false);
 
-  useFocusTrap(dialogRef, ".sn-drawer__identity, .sn-drawer__auth-button");
+  useFocusTrap({ containerRef: dialogRef, initialFocus: ".sn-drawer__identity, .sn-drawer__auth-button" });
 
   // The page behind does not scroll while the drawer is open.
   useEffect(() => {

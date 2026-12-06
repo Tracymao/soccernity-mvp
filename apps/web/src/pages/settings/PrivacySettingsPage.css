@@ -257,39 +257,6 @@
   color: var(--sn-text-on-green);
 }
 
-/* --- visual (non-functional) toggle: Marketing emails ----------- */
-
-/* Disabled and not adjustable: the inactive rail with the navy knob, not-allowed, no opacity. */
-.privacy-toggle {
-  flex-shrink: 0;
-  width: 44px;
-  height: 24px;
-  border-radius: var(--sn-radius-full);
-  background: var(--sn-icon-inactive);
-  position: relative;
-  align-self: center;
-  cursor: not-allowed;
-}
-
-.privacy-toggle--on {
-  background: var(--sn-brand-green);
-}
-
-.privacy-toggle__knob {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--sn-brand-navy);
-}
-
-.privacy-toggle--on .privacy-toggle__knob {
-  left: auto;
-  right: 2px;
-}
-
 /* --- focus, hover, press ----------------------------------------- */
 
 .privacy-row--link:focus-visible,
@@ -334,28 +301,11 @@
 }
 
 /* --- forced colours ----------------------------------------------
-   Background-only marks vanish in forced colours: give the pills and the visual toggle a border and
+   Background-only marks vanish in forced colours: give the pills a border and
    system colours so the on state and the state words are still drawn. */
 @media (forced-colors: active) {
   .privacy-pill {
     border: 1px solid CanvasText;
-  }
-
-  .privacy-toggle {
-    border: 1px solid ButtonText;
-    background: ButtonFace;
-  }
-
-  .privacy-toggle__knob {
-    background: ButtonText;
-  }
-
-  .privacy-toggle--on {
-    background: Highlight;
-  }
-
-  .privacy-toggle--on .privacy-toggle__knob {
-    background: HighlightText;
   }
 
   .privacy-row__link--disabled {
