@@ -53,7 +53,7 @@ describe("GuardianDetailsStep", () => {
   // CH-H41: "Other" reveals a text box for the minor's own words.
   describe("relationship \"Other\" text box (CH-H41)", () => {
     const select = () => screen.getByRole("combobox", { name: /relationship to you/i });
-    const box = () => screen.queryByRole("textbox", { name: /relationship to you/i }) as HTMLInputElement | null;
+    const box = () => screen.queryByRole("textbox", { name: /in your words/i }) as HTMLInputElement | null;
     const pick = (value: string) => fireEvent.change(select(), { target: { value } });
     const submit = () => fireEvent.click(screen.getByRole("button", { name: "Send approval request" }));
     function fillRest() {

@@ -10,7 +10,7 @@ vi.mock("../../api/auth", async () => {
   return { ...actual, registerUser: vi.fn() };
 });
 vi.mock("./ClubPickerStep", () => ({ default: () => <div>club picker</div> }));
-import { registerUser } from "../../api/auth";
+import { AuthApiError, registerUser } from "../../api/auth";
 import { clearSession } from "../../test/session";
 
 beforeEach(() => {
@@ -79,5 +79,59 @@ describe("SignupFlow", () => {
       countryCode: "US",
       guardian: { name: "Ada Okafor", relationship: "Parent" },
     });
+  });
+  // CH-H45: the API refuses the typed relationship at registration; Guardian details comes back.
+  it("returns to Guardian details with the values kept and the refusal on the box", async () => {
+    const NOT_ALLOWED = "That wording is not available for their relationship to you. Please try something else.";
+    vi.mocked(registerUser).mockRejectedValue(new AuthApiError(NOT_ALLOWED, { status: 400, messages: [NOT_ALLOWED] }));
+    renderFlow();
+    fillAgeGate(12, "US");
+
+    fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: "Ada Okafor" } });
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: "ada@example.com" } });
+    fireEvent.change(screen.getByLabelText(/relationship to you/i), { target: { value: "Other" } });
+    fireEvent.change(screen.getByLabelText(/in your words/i), { target: { value: "family friend" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send approval request" }));
+
+    fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Tobi" } });
+    fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Ade" } });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "tobi@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "longenough1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    // Back on the details step: values kept, box shown, focused and invalid, message in the error line.
+    const box = (await screen.findByLabelText(/in your words/i)) as HTMLInputElement;
+    expect(screen.queryByRole("button", { name: "Create account" })).toBeNull();
+    expect((screen.getByLabelText(/full name/i) as HTMLInputElement).value).toBe("Ada Okafor");
+    expect((screen.getByLabelText(/email address/i) as HTMLInputElement).value).toBe("ada@example.com");
+    expect((screen.getByLabelText(/relationship to you/i) as HTMLSelectElement).value).toBe("Other");
+    expect(box.value).toBe("family friend");
+    expect(box.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(box);
+    expect(screen.getByRole("alert").textContent).toBe(NOT_ALLOWED);
+
+    // Editing the box clears only the error and the invalid mark.
+    fireEvent.change(box, { target: { value: "family friend " } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(box.getAttribute("aria-invalid")).toBeNull();
+    expect((screen.getByLabelText(/full name/i) as HTMLInputElement).value).toBe("Ada Okafor");
+  });
+
+  it("keeps any other registration error on the Register step", async () => {
+    vi.mocked(registerUser).mockRejectedValue(new AuthApiError("Email already in use", { status: 409, messages: ["Email already in use"] }));
+    renderFlow();
+    fillAgeGate(12, "US");
+    fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: "Ada Okafor" } });
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: "ada@example.com" } });
+    fireEvent.change(screen.getByLabelText(/relationship to you/i), { target: { value: "Parent" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send approval request" }));
+    fireEvent.change(screen.getByLabelText("First name"), { target: { value: "Tobi" } });
+    fireEvent.change(screen.getByLabelText("Last name"), { target: { value: "Ade" } });
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "tobi@example.com" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "longenough1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/already in use/i));
+    expect(screen.getByRole("button", { name: "Create account" })).toBeTruthy();
   });
 });

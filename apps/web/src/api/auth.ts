@@ -12,6 +12,7 @@
 // reconciliation" note -- read those, not this comment, if either shape
 // changes again.
 import type { GuardianRelationship } from "../pages/signup/types";
+import { findRelationshipOtherRefusal } from "../pages/signup/guardianRelationshipOther";
 import { COOKIE_MODE_HEADERS } from "../lib/cookieMode";
 import {
   TWO_FACTOR_CODE_LOCKED,
@@ -169,13 +170,20 @@ export interface RegisterResponse {
 export class AuthApiError extends Error {
   readonly status?: number;
   readonly code?: string;
+  /**
+   * CH-H45: every message the API sent. A class-validator refusal (the global ValidationPipe)
+   * answers `{ statusCode: 400, message: string[], error: "Bad Request" }`, so `message` is an
+   * array there, not a string.
+   */
+  readonly messages?: readonly string[];
   readonly cause?: unknown;
 
-  constructor(message: string, options?: { status?: number; code?: string; cause?: unknown }) {
+  constructor(message: string, options?: { status?: number; code?: string; messages?: readonly string[]; cause?: unknown }) {
     super(message);
     this.name = "AuthApiError";
     this.status = options?.status;
     this.code = options?.code;
+    this.messages = options?.messages;
     this.cause = options?.cause;
   }
 }
@@ -884,10 +892,21 @@ export async function registerUser(payload: RegisterRequest): Promise<RegisterRe
   const body = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new AuthApiError(
-      (body && typeof body.message === "string" && body.message) || `Registration failed (${response.status}).`,
-      { status: response.status, cause: body },
-    );
+    // CH-H45: `message` is a string for an ordinary error and an array of strings for a DTO refusal.
+    const messages: string[] = Array.isArray(body?.message)
+      ? body.message.filter((m: unknown): m is string => typeof m === "string")
+      : typeof body?.message === "string"
+        ? [body.message]
+        : [];
+    // A refusal of the typed guardian relationship reaches the screen as written. Any other array
+    // (raw validator text) stays the generic line, as before.
+    const refusal = findRelationshipOtherRefusal(messages);
+    const text = refusal ?? (typeof body?.message === "string" && body.message ? body.message : null);
+    throw new AuthApiError(text ?? `Registration failed (${response.status}).`, {
+      status: response.status,
+      messages,
+      cause: body,
+    });
   }
 
   return body as RegisterResponse;

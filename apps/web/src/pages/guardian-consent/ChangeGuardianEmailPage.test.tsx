@@ -100,7 +100,7 @@ describe("ChangeGuardianEmailPage", () => {
       renderPage();
       await waitFor(() => screen.getByTestId("change-guardian-email"));
     }
-    const box = () => screen.queryByRole("textbox", { name: /relationship to you/i }) as HTMLInputElement | null;
+    const box = () => screen.queryByRole("textbox", { name: /in your words/i }) as HTMLInputElement | null;
     const submit = () => fireEvent.click(screen.getByRole("button", { name: /send new request/i }));
 
     it("appears only when Other is chosen, is labelled, required, limited to 40 and has no autofill, and takes focus", async () => {

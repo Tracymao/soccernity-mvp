@@ -116,6 +116,63 @@ describe("RegisterStep", () => {
     });
   });
 
+  // CH-H45: the API refuses the typed relationship; the person is sent back to the field.
+  describe("refusal of the typed relationship (CH-H45)", () => {
+    const NOT_ALLOWED = "That wording is not available for their relationship to you. Please try something else.";
+    const other = {
+      isMinor: true,
+      guardianDetails: { name: "Ada Okafor", email: "ada@example.com", relationship: "Other" as const, relationshipOther: "aunt" },
+    };
+    const refusal = (messages: string[]) =>
+      new AuthApiError(messages[0], { status: 400, messages });
+
+    it("calls onGuardianRefusal with the API's message and shows no error here", async () => {
+      vi.mocked(registerUser).mockRejectedValue(refusal([NOT_ALLOWED]));
+      const onGuardianRefusal = vi.fn();
+      renderStep({ ...other, onGuardianRefusal });
+      fillAndSubmit();
+
+      await waitFor(() => expect(onGuardianRefusal).toHaveBeenCalledWith(NOT_ALLOWED));
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(heldAccessToken()).toBeNull();
+    });
+
+    it("also hands back the shape and required refusals, matched whole", async () => {
+      vi.mocked(registerUser).mockRejectedValue(refusal(["Use letters, spaces, hyphens and apostrophes only."]));
+      const onGuardianRefusal = vi.fn();
+      renderStep({ ...other, onGuardianRefusal });
+      fillAndSubmit();
+      await waitFor(() => expect(onGuardianRefusal).toHaveBeenCalledWith("Use letters, spaces, hyphens and apostrophes only."));
+    });
+
+    it("keeps any other registration error on this step", async () => {
+      vi.mocked(registerUser).mockRejectedValue(new AuthApiError("Email already in use", { status: 409, messages: ["Email already in use"] }));
+      const onGuardianRefusal = vi.fn();
+      renderStep({ ...other, onGuardianRefusal });
+      fillAndSubmit();
+
+      await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/already in use/i));
+      expect(onGuardianRefusal).not.toHaveBeenCalled();
+    });
+
+    it("does not match a message that only contains the refusal text", async () => {
+      vi.mocked(registerUser).mockRejectedValue(refusal([`Error: ${NOT_ALLOWED}`]));
+      const onGuardianRefusal = vi.fn();
+      renderStep({ ...other, onGuardianRefusal });
+      fillAndSubmit();
+
+      await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+      expect(onGuardianRefusal).not.toHaveBeenCalled();
+    });
+
+    it("shows the message here when no handler is given", async () => {
+      vi.mocked(registerUser).mockRejectedValue(refusal([NOT_ALLOWED]));
+      renderStep(other);
+      fillAndSubmit();
+      await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(NOT_ALLOWED));
+    });
+  });
+
   it("does not store a session when registration fails", async () => {
     vi.mocked(registerUser).mockRejectedValue(new AuthApiError("Email already in use", { status: 409 }));
     renderStep();
