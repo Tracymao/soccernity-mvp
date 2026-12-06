@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { NotificationSettingKey } from "../../api/notificationSettings";
 import { useNotificationSettings } from "./useNotificationSettings";
 import SettingToggle from "./SettingToggle";
+import "../../styles/socialControls.css";
 import "./SettingsNotificationsPage.css";
 import LoadingState from "../../components/loading/LoadingState";
 
@@ -38,12 +39,12 @@ export default function NotificationToggleRows({ rows, footnote }: { rows: Toggl
     <>
       <ul className="notif-rows notif-rows--live">
         {rows.map((row) => (
-          <li key={row.key} className="notif-row">
-            <div className="notif-row__body">
-              <p className="notif-row__title" id={`notif-${row.key}`}>
+          <li key={row.key} className="notif-setting">
+            <div className="notif-setting__body">
+              <p className="notif-setting__title" id={`notif-${row.key}`}>
                 {row.label}
               </p>
-              {row.desc ? <p className="notif-row__desc">{row.desc}</p> : null}
+              {row.desc ? <p className="notif-setting__desc">{row.desc}</p> : null}
             </div>
             <SettingToggle
               labelledBy={`notif-${row.key}`}

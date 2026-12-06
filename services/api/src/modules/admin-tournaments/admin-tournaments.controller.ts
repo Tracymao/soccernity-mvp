@@ -1,0 +1,161 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { AdminJwtAuthGuard } from '../admin/guards/admin-jwt-auth.guard';
+import { AdminRoles } from '../admin/guards/admin-roles.decorator';
+import { AdminRolesGuard } from '../admin/guards/admin-roles.guard';
+import { CurrentAdmin } from '../admin/guards/current-admin.decorator';
+import { AdminAccessTokenPayload } from '../admin/token/admin-token.types';
+import { AdminTournamentsService } from './admin-tournaments.service';
+import {
+  AddAreasDto,
+  CreateStageDto,
+  CreateTournamentDto,
+  ListEntriesQueryDto,
+  ListTournamentsQueryDto,
+  RejectEntryDto,
+  UpdateAreaDto,
+  UpdateStageDto,
+  UpdateTournamentDto,
+} from './dto/tournament.dto';
+
+// TRN-2A. Editor and superadmin manage; a moderator can only view (the same split as admin/competitions). Every
+// route names its roles, because AdminRolesGuard lets through a route that names none. There is no route to move a
+// tournament to running or finished: phases 4 and 5 own those.
+const VIEWERS = ['editor', 'moderator', 'superadmin'] as const;
+const MANAGERS = ['editor', 'superadmin'] as const;
+
+@Controller('admin/tournaments')
+@UseGuards(AdminJwtAuthGuard, AdminRolesGuard)
+export class AdminTournamentsController {
+  constructor(private readonly service: AdminTournamentsService) {}
+
+  @Get()
+  @AdminRoles(...VIEWERS)
+  list(@Query() query: ListTournamentsQueryDto) {
+    return this.service.list(query);
+  }
+
+  @Post()
+  @AdminRoles(...MANAGERS)
+  create(@CurrentAdmin() admin: AdminAccessTokenPayload, @Body() dto: CreateTournamentDto) {
+    return this.service.create(admin.sub, dto);
+  }
+
+  @Get(':id')
+  @AdminRoles(...VIEWERS)
+  detail(@Param('id') id: string) {
+    return this.service.detail(id);
+  }
+
+  @Patch(':id')
+  @AdminRoles(...MANAGERS)
+  update(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string, @Body() dto: UpdateTournamentDto) {
+    return this.service.update(admin.sub, id, dto);
+  }
+
+  // ---- areas ----
+
+  @Post(':id/areas')
+  @AdminRoles(...MANAGERS)
+  addAreas(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string, @Body() dto: AddAreasDto) {
+    return this.service.addAreas(admin.sub, id, dto);
+  }
+
+  @Patch(':id/areas/:areaId')
+  @AdminRoles(...MANAGERS)
+  updateArea(
+    @CurrentAdmin() admin: AdminAccessTokenPayload,
+    @Param('id') id: string,
+    @Param('areaId') areaId: string,
+    @Body() dto: UpdateAreaDto,
+  ) {
+    return this.service.updateArea(admin.sub, id, areaId, dto);
+  }
+
+  @Delete(':id/areas/:areaId')
+  @AdminRoles(...MANAGERS)
+  deleteArea(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string, @Param('areaId') areaId: string) {
+    return this.service.deleteArea(admin.sub, id, areaId);
+  }
+
+  // ---- stages ----
+
+  @Post(':id/stages')
+  @AdminRoles(...MANAGERS)
+  addStage(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string, @Body() dto: CreateStageDto) {
+    return this.service.addStage(admin.sub, id, dto);
+  }
+
+  @Patch(':id/stages/:stageId')
+  @AdminRoles(...MANAGERS)
+  updateStage(
+    @CurrentAdmin() admin: AdminAccessTokenPayload,
+    @Param('id') id: string,
+    @Param('stageId') stageId: string,
+    @Body() dto: UpdateStageDto,
+  ) {
+    return this.service.updateStage(admin.sub, id, stageId, dto);
+  }
+
+  @Delete(':id/stages/:stageId')
+  @AdminRoles(...MANAGERS)
+  deleteStage(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string, @Param('stageId') stageId: string) {
+    return this.service.deleteStage(admin.sub, id, stageId);
+  }
+
+  // ---- status ----
+
+  @Post(':id/open')
+  @HttpCode(200)
+  @AdminRoles(...MANAGERS)
+  open(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string) {
+    return this.service.open(admin.sub, id);
+  }
+
+  @Post(':id/close-registration')
+  @HttpCode(200)
+  @AdminRoles(...MANAGERS)
+  closeRegistration(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string) {
+    return this.service.closeRegistration(admin.sub, id);
+  }
+
+  @Post(':id/reopen-registration')
+  @HttpCode(200)
+  @AdminRoles(...MANAGERS)
+  reopenRegistration(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string) {
+    return this.service.reopenRegistration(admin.sub, id);
+  }
+
+  @Post(':id/cancel')
+  @HttpCode(200)
+  @AdminRoles(...MANAGERS)
+  cancel(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string) {
+    return this.service.cancel(admin.sub, id);
+  }
+
+  // ---- entries ----
+
+  @Get(':id/entries')
+  @AdminRoles(...VIEWERS)
+  entries(@Param('id') id: string, @Query() query: ListEntriesQueryDto) {
+    return this.service.listEntries(id, query);
+  }
+
+  @Post(':id/entries/:entryId/approve')
+  @HttpCode(200)
+  @AdminRoles(...MANAGERS)
+  approve(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string, @Param('entryId') entryId: string) {
+    return this.service.approveEntry(admin.sub, id, entryId);
+  }
+
+  @Post(':id/entries/:entryId/reject')
+  @HttpCode(200)
+  @AdminRoles(...MANAGERS)
+  reject(
+    @CurrentAdmin() admin: AdminAccessTokenPayload,
+    @Param('id') id: string,
+    @Param('entryId') entryId: string,
+    @Body() dto: RejectEntryDto,
+  ) {
+    return this.service.rejectEntry(admin.sub, id, entryId, dto.decisionNote);
+  }
+}

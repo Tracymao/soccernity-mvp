@@ -131,6 +131,23 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   TALENTS_WEEK_ENDED: 'talents.week_ended',
   TALENTS_WEEK_DISCARDED: 'talents.week_discarded',
   TALENTS_PERMISSION_ASKED: 'talents.permission_asked',
+  // TRN-2A grassroots tournaments (Decision Log #731 to #735). targetType 'tournament', targetId the tournament id. Every
+  // admin write on a tournament, its areas, its stages and its team entries, written in the SAME transaction as the
+  // change. Notes carry ids, counts and field NAMES only: never a person, and never the decision note's text.
+  TOURNAMENT_CREATED: 'tournament.created',
+  TOURNAMENT_UPDATED: 'tournament.updated',
+  TOURNAMENT_AREAS_ADDED: 'tournament.areas_added',
+  TOURNAMENT_AREA_UPDATED: 'tournament.area_updated',
+  TOURNAMENT_AREA_DELETED: 'tournament.area_deleted',
+  TOURNAMENT_STAGE_ADDED: 'tournament.stage_added',
+  TOURNAMENT_STAGE_UPDATED: 'tournament.stage_updated',
+  TOURNAMENT_STAGE_DELETED: 'tournament.stage_deleted',
+  TOURNAMENT_OPENED: 'tournament.opened',
+  TOURNAMENT_REGISTRATION_CLOSED: 'tournament.registration_closed',
+  TOURNAMENT_REGISTRATION_REOPENED: 'tournament.registration_reopened',
+  TOURNAMENT_CANCELLED: 'tournament.cancelled',
+  TOURNAMENT_ENTRY_APPROVED: 'tournament.entry_approved',
+  TOURNAMENT_ENTRY_REJECTED: 'tournament.entry_rejected',
 } as const;
 
 export type AdminActionLogAction = (typeof ADMIN_ACTION_LOG_ACTIONS)[keyof typeof ADMIN_ACTION_LOG_ACTIONS];
@@ -155,6 +172,7 @@ export const ADMIN_ACTION_LOG_TARGET_TYPES = {
   SEARCH: 'search',
   BANTER_ROOM: 'banter_room',
   TALENT_WEEK: 'talent_week',
+  TOURNAMENT: 'tournament',
 } as const;
 
 export type AdminActionLogTargetType =

@@ -97,6 +97,7 @@ export default function ReportAction({
   const dialogRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const reportedRef = useRef<HTMLSpanElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   // Opened by another control: that control, not a trigger here, gets focus back.
   const handedOver = startOpen && Boolean(onCancel);
 
@@ -116,6 +117,8 @@ export default function ReportAction({
     }
     if (stage === "done") dialogRef.current?.querySelector<HTMLElement>("button")?.focus();
     if (stage === "reported") reportedRef.current?.focus();
+    // The target menu replaces the trigger that had focus: its first item takes it, so the keyboard keeps its place.
+    if (stage === "menu") menuRef.current?.querySelector<HTMLElement>("button")?.focus();
   }, [stage]);
 
   if (targets.length === 0) return null;
@@ -223,7 +226,18 @@ export default function ReportAction({
 
   if (stage === "menu") {
     return (
-      <div className="report-action report-action__menu" role="menu">
+      <div
+        className="report-action report-action__menu"
+        role="menu"
+        ref={menuRef}
+        onKeyDown={(e) => {
+          // Escape closes the menu and focus goes back to the trigger (cancel does both).
+          if (e.key === "Escape") {
+            e.preventDefault();
+            cancel();
+          }
+        }}
+      >
         {targets.map((t, index) => (
           <button
             key={t.targetType + t.targetId}

@@ -42,7 +42,16 @@ import { classifyWriteRefusal, WriteRefusalNotice, type WriteRefusal } from "./w
 import RemovedPlaceholder from "../../components/removed/RemovedPlaceholder";
 import { REMOVED_COMMENT_TEXT } from "../../components/removed/removedContent";
 import LoadingState from "../../components/loading/LoadingState";
+import { usePopoverFlip } from "./usePopoverFlip";
 import "../../styles/socialControls.css";
+
+// How long the comments section stays mounted after you close it so its exit (opacity to 0, a 4px drop) can play.
+// Matches --social-fast (150ms) in styles/socialControls.css. With reduced motion it closes at once.
+const COMMENTS_EXIT_MS = 150;
+
+function prefersReducedMotion(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 function initialsFor(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -119,6 +128,12 @@ export default function PostCard({
   const [followPending, setFollowPending] = useState(false);
 
   const [commentsOpen, setCommentsOpen] = useState(false);
+  // The section is closing: still mounted for COMMENTS_EXIT_MS so it can fade out, then it unmounts.
+  const [commentsExiting, setCommentsExiting] = useState(false);
+  const exitTimer = useRef<number | null>(null);
+  const commentsButtonRef = useRef<HTMLButtonElement | null>(null);
+  const reportWrapRef = useRef<HTMLDivElement | null>(null);
+  const flipPopover = usePopoverFlip(reportWrapRef);
   const autoOpened = useRef(false);
   const articleRef = useRef<HTMLElement | null>(null);
   const [comments, setComments] = useState<CommentThreadItem[]>([]);
@@ -128,6 +143,9 @@ export default function PostCard({
   const [commentText, setCommentText] = useState("");
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [commentError, setCommentError] = useState<string | null>(null);
+  // The first page of comments failed to load (so "Try again" is offered under the error), and a retry is running.
+  const [commentsLoadFailed, setCommentsLoadFailed] = useState(false);
+  const [commentsRetrying, setCommentsRetrying] = useState(false);
   const [commentRefusal, setCommentRefusal] = useState<WriteRefusal | null>(null);
   // Comments the viewer added in this session: they enter with the fade and rise; the ones that were
   // already there do not.
@@ -195,7 +213,34 @@ export default function PostCard({
     }
   }
 
+  function clearExitTimer() {
+    if (exitTimer.current !== null) {
+      window.clearTimeout(exitTimer.current);
+      exitTimer.current = null;
+    }
+  }
+
+  // Closing keeps the section mounted for COMMENTS_EXIT_MS with the exit state, then unmounts it. Closing and
+  // opening again quickly never stacks timers: every change clears the pending one first. Reduced motion closes
+  // at once. Focus goes back to the comments button.
+  function closeComments() {
+    clearExitTimer();
+    setCommentsOpen(false);
+    if (!prefersReducedMotion()) {
+      setCommentsExiting(true);
+      exitTimer.current = window.setTimeout(() => {
+        exitTimer.current = null;
+        setCommentsExiting(false);
+      }, COMMENTS_EXIT_MS);
+    }
+    commentsButtonRef.current?.focus();
+  }
+
+  useEffect(() => clearExitTimer, []);
+
   async function openComments() {
+    clearExitTimer();
+    setCommentsExiting(false);
     setCommentsOpen(true);
     if (comments.length > 0 || commentsLoading) return;
     setCommentsLoading(true);
@@ -205,8 +250,27 @@ export default function PostCard({
       setCommentCursor(page.nextCursor);
     } catch (err) {
       setCommentError(err instanceof FeedApiError ? err.message : "Couldn't load comments.");
+      setCommentsLoadFailed(true);
     } finally {
       setCommentsLoading(false);
+    }
+  }
+
+  // "Try again" under the comments load error: the same request. The error text stays (no loading state is shown)
+  // until it succeeds; a second failure leaves it as it was.
+  async function retryComments() {
+    if (commentsRetrying) return;
+    setCommentsRetrying(true);
+    try {
+      const page = await getComments(accessToken, post.id);
+      setComments(page.items);
+      setCommentCursor(page.nextCursor);
+      setCommentError(null);
+      setCommentsLoadFailed(false);
+    } catch {
+      /* the error text stays and the button can be pressed again */
+    } finally {
+      setCommentsRetrying(false);
     }
   }
 
@@ -230,6 +294,7 @@ export default function PostCard({
     if (!body || commentSubmitting) return;
     setCommentSubmitting(true);
     setCommentError(null);
+    setCommentsLoadFailed(false);
     setCommentRefusal(null);
     try {
       const created = await addComment(accessToken, post.id, body);
@@ -307,7 +372,7 @@ export default function PostCard({
           </button>
         )}
         {isOwnPost && (
-          <div className="post__report">
+          <div className={flipPopover ? "post__report post__report--flip" : "post__report"} ref={reportWrapRef}>
             <OwnPostMenu
               accessToken={accessToken}
               postId={post.id}
@@ -322,7 +387,7 @@ export default function PostCard({
           </div>
         )}
         {!isOwnPost && (
-          <div className="post__report">
+          <div className={flipPopover ? "post__report post__report--flip" : "post__report"} ref={reportWrapRef}>
             <ReportAction
               accessToken={accessToken}
               triggerLabel="Report"
@@ -388,8 +453,9 @@ export default function PostCard({
           <button
             type="button"
             className="post__action"
-            onClick={() => (commentsOpen ? setCommentsOpen(false) : openComments())}
+            onClick={() => (commentsOpen ? closeComments() : openComments())}
             aria-expanded={commentsOpen}
+            ref={commentsButtonRef}
           >
             &#128172; {commentCount} {commentCount === 1 ? "comment" : "comments"}
           </button>
@@ -414,8 +480,8 @@ export default function PostCard({
         </p>
       )}
 
-      {commentsOpen && (
-        <div className="comments">
+      {(commentsOpen || commentsExiting) && (
+        <div className={commentsOpen ? "comments" : "comments comments--exit"}>
           {comments.map((c) =>
             isRemovedComment(c) ? (
               // B-289: a comment a moderator removed. No author, no text, nothing to hide or report.
@@ -473,6 +539,16 @@ export default function PostCard({
             <p className="post__error" role="alert">
               {commentError}
             </p>
+          )}
+          {commentError && commentsLoadFailed && (
+            <button
+              type="button"
+              className="community-retry community-retry--card"
+              onClick={retryComments}
+              disabled={commentsRetrying}
+            >
+              Try again
+            </button>
           )}
 
           <form className="comment-form" onSubmit={submitComment}>

@@ -106,6 +106,7 @@ export const ANONYMISER_DELETES_RELATIONS: readonly RelationKey[] = [
   'Guardian.minorUser', // snapshotted into ConsentAuditRecord, then deleted
   'GrassrootsTeam.createdBy', // nulled
   'GrassrootsTeamMember.user', // CH-H35: roster rows; deleted
+  'TournamentEntry.submittedBy', // TRN-2A: the entry stays with its team; the reference is nulled
   'BanterRoomMember.user', // CASCADE; deleted
   'CommunityGroupMember.user', // CASCADE; deleted
   'Notification.user',

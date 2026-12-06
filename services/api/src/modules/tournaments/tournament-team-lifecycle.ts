@@ -1,0 +1,51 @@
+import { ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { TEAM_IN_TOURNAMENT_MESSAGE } from './tournament.constants';
+
+// What happens to a team's tournament entries when the team itself is deleted or taken over. Called from
+// GrassrootsService inside its own transaction (the same place the roster rows are handled), so a refusal rolls
+// the whole thing back. Plain functions on a transaction client, so grassroots needs no import of the tournament
+// module's providers.
+//
+// A "live" entry is one still in play: submitted or approved. A withdrawn or rejected entry is history and does not
+// stop a team being deleted.
+
+type Tx = Prisma.TransactionClient;
+
+const LIVE_ENTRY_STATUSES = ['submitted', 'approved'];
+const IN_PLAY_TOURNAMENT_STATUSES = ['open', 'running'];
+
+/** Deleting a team that is entered in an open or running tournament is refused (409, plain message). */
+export async function assertTeamNotInPlay(tx: Tx, teamId: string): Promise<void> {
+  const live = await tx.tournamentEntry.findFirst({
+    where: {
+      teamId,
+      status: { in: LIVE_ENTRY_STATUSES },
+      tournament: { is: { status: { in: IN_PLAY_TOURNAMENT_STATUSES } } },
+    },
+    select: { id: true },
+  });
+  if (live) throw new ConflictException(TEAM_IN_TOURNAMENT_MESSAGE);
+}
+
+/** The team is being deleted: its entries (all history) go first, because the foreign key is RESTRICT. */
+export async function deleteTeamEntries(tx: Tx, teamId: string): Promise<void> {
+  await tx.tournamentEntry.deleteMany({ where: { teamId } });
+}
+
+/**
+ * A new organiser takes over a team nobody runs. An entry that has not started playing (the tournament is a draft
+ * or open) was submitted, and in a later phase prepared, by the previous organiser, so it is withdrawn: the new
+ * organiser enters again if they want to. An entry in a tournament that is already running is left as it is (the
+ * tournament is under way and the team is part of it), and so is any entry in a finished or cancelled one.
+ */
+export async function withdrawEntriesOnReclaim(tx: Tx, teamId: string): Promise<void> {
+  await tx.tournamentEntry.updateMany({
+    where: {
+      teamId,
+      status: { in: LIVE_ENTRY_STATUSES },
+      tournament: { is: { status: { in: ['draft', 'open'] } } },
+    },
+    data: { status: 'withdrawn' },
+  });
+}

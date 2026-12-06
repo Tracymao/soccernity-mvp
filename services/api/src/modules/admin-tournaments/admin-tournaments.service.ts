@@ -1,0 +1,639 @@
+import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { APP_CLOCK, Clock } from '../../clock/clock';
+import { PrismaService } from '../../prisma/prisma.service';
+import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
+import { decodeAdminContentCursor, encodeAdminContentCursor } from '../admin-content/cursor.util';
+import { PROFILE_COUNTRY_CODES } from '../users/profile-country.constants';
+import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
+import { lockTournament } from '../tournaments/tournament-lock';
+import {
+  ADMIN_ENTRIES_PAGE_SIZE,
+  ADMIN_TOURNAMENTS_PAGE_SIZE,
+  AREA_ADD_DELETE_STATUSES,
+  BEFORE_RUNNING_STATUSES,
+  DEFAULT_AREA_LABEL,
+  ENTRY_DECISION_STATUSES,
+  MAX_AREAS_PER_TOURNAMENT,
+  MAX_STAGES_PER_TOURNAMENT,
+  TOURNAMENT_ENTRY_STATUSES,
+  TOURNAMENT_NOT_FOUND_MESSAGE,
+  TournamentEntryStatus,
+} from '../tournaments/tournament.constants';
+import { assertValidTimezone, dateToDay, dayToDate, isFutureDay } from '../tournaments/tournament-time.util';
+import {
+  AddAreasDto,
+  CreateStageDto,
+  CreateTournamentDto,
+  ListEntriesQueryDto,
+  ListTournamentsQueryDto,
+  UpdateAreaDto,
+  UpdateStageDto,
+  UpdateTournamentDto,
+} from './dto/tournament.dto';
+
+// TRN-2A. Admin side of the tournament shell. Rules every write here keeps:
+//   - one transaction per write, holding the tournament lock (lockTournament), with the AdminActionLog row written in
+//     that same transaction, so a log row exists exactly when the change committed;
+//   - nothing place-specific is in this file: the country, the area label, the areas, the age limit and the stages
+//     all come from the request;
+//   - nothing returned names a person except an entry's organiser, by public name and username only (the fields the
+//     roster shows): no email, no age, no id of a user.
+
+type Tx = Prisma.TransactionClient;
+
+const ACTIONS = ADMIN_ACTION_LOG_ACTIONS;
+
+// Same body shape the other admin modules send: { statusCode, error, code, message }.
+function problem(status: HttpStatus, label: string, code: string, message: string, extra: object = {}) {
+  return new HttpException({ statusCode: status, error: label, code, message, ...extra }, status);
+}
+const badRequest = (code: string, message: string, extra?: object) =>
+  problem(HttpStatus.BAD_REQUEST, 'Bad Request', code, message, extra);
+const conflict = (code: string, message: string, extra?: object) =>
+  problem(HttpStatus.CONFLICT, 'Conflict', code, message, extra);
+const notFound = (message = TOURNAMENT_NOT_FOUND_MESSAGE, code = 'tournament_not_found') =>
+  problem(HttpStatus.NOT_FOUND, 'Not Found', code, message);
+
+const lower = (s: string) => s.trim().toLowerCase();
+
+// The organiser shown on an entry is whoever runs the team NOW. Public name and username only.
+const ORGANISER_SELECT = { select: PUBLIC_NAME_SELECT } as const;
+
+@Injectable()
+export class AdminTournamentsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(APP_CLOCK) private readonly clock: Clock,
+  ) {}
+
+  // ---------- Tournament ----------
+
+  async create(adminId: string, dto: CreateTournamentDto) {
+    const country = this.country(dto.country);
+    assertValidTimezone(dto.timezone);
+    const startDate = dto.startDate === undefined ? null : this.futureDay(dto.startDate, dto.timezone);
+    const areaNames = this.freshNames(dto.areas ?? [], []);
+    const stages = dto.stages ?? [];
+
+    const id = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.tournament.create({
+        data: {
+          name: dto.name,
+          country,
+          regionName: dto.regionName?.trim() || null,
+          timezone: dto.timezone,
+          areaLabel: dto.areaLabel ?? DEFAULT_AREA_LABEL,
+          maxAgeYears: dto.maxAgeYears,
+          startDate,
+          createdByAdminId: adminId,
+          areas: { create: areaNames.map((name, position) => ({ name, position })) },
+          stages: { create: stages.map((s, position) => ({ name: s.name, scope: s.scope, format: s.format, position })) },
+        },
+        select: { id: true },
+      });
+      await this.log(tx, adminId, ACTIONS.TOURNAMENT_CREATED, created.id, `areas=${areaNames.length} stages=${stages.length}`);
+      return created.id;
+    });
+    return this.detail(id);
+  }
+
+  async update(adminId: string, id: string, dto: UpdateTournamentDto) {
+    const fields = Object.entries(dto)
+      .filter(([, value]) => value !== undefined)
+      .map(([key]) => key);
+    if (fields.length === 0) throw badRequest('tournament_nothing_to_update', 'No field to update');
+
+    await this.prisma.$transaction(async (tx) => {
+      await lockTournament(tx, id);
+      const t = await this.load(tx, id);
+      if (t.status === 'finished' || t.status === 'cancelled') {
+        throw conflict('tournament_not_editable', 'A finished or cancelled tournament can’t be changed', { from: t.status });
+      }
+      const beforeRunning = BEFORE_RUNNING_STATUSES.includes(t.status as never);
+      const locked = fields.filter((f) => ['startDate', 'maxAgeYears', 'timezone'].includes(f));
+      if (locked.length > 0 && !beforeRunning) {
+        throw conflict('tournament_locked', 'The start date, age limit and timezone can only change before the tournament is running', {
+          fields: locked,
+        });
+      }
+
+      const data: Prisma.TournamentUpdateInput = {};
+      if (dto.name !== undefined) data.name = dto.name;
+      if (dto.areaLabel !== undefined) data.areaLabel = dto.areaLabel;
+      if (dto.regionName !== undefined) data.regionName = dto.regionName?.trim() || null;
+      if (dto.maxAgeYears !== undefined) data.maxAgeYears = dto.maxAgeYears;
+      if (dto.timezone !== undefined) {
+        assertValidTimezone(dto.timezone);
+        data.timezone = dto.timezone;
+      }
+      if (dto.country !== undefined) {
+        const country = this.country(dto.country);
+        if (country !== t.country) {
+          const entries = await tx.tournamentEntry.count({ where: { tournamentId: id } });
+          if (t.status !== 'draft' || entries > 0) {
+            throw conflict('tournament_country_locked', 'The country can only change while the tournament is a draft with no entries');
+          }
+          data.country = country;
+        }
+      }
+      if (dto.startDate !== undefined) {
+        // Re-sending the date it already has is not a change, so it is not asked to be in the future again.
+        const unchanged = t.startDate !== null && dateToDay(t.startDate) === dto.startDate;
+        data.startDate = unchanged ? t.startDate : this.futureDay(dto.startDate, dto.timezone ?? t.timezone);
+      }
+
+      await tx.tournament.update({ where: { id }, data });
+      await this.log(tx, adminId, ACTIONS.TOURNAMENT_UPDATED, id, `fields=${fields.join(',')}`);
+    });
+    return this.detail(id);
+  }
+
+  // ---------- Areas ----------
+
+  async addAreas(adminId: string, id: string, dto: AddAreasDto) {
+    await this.prisma.$transaction(async (tx) => {
+      await lockTournament(tx, id);
+      const t = await this.load(tx, id);
+      this.assertIn(t.status, AREA_ADD_DELETE_STATUSES, 'tournament_areas_locked', 'Areas can only be added while the tournament is a draft or open');
+      const existing = await tx.tournamentArea.findMany({ where: { tournamentId: id }, select: { name: true, position: true } });
+      const names = this.freshNames(dto.names, existing.map((a) => a.name));
+      if (existing.length + names.length > MAX_AREAS_PER_TOURNAMENT) {
+        throw badRequest('tournament_too_many_areas', `A tournament can have at most ${MAX_AREAS_PER_TOURNAMENT} areas`);
+      }
+      const next = existing.reduce((max, a) => Math.max(max, a.position + 1), 0);
+      await tx.tournamentArea.createMany({ data: names.map((name, i) => ({ tournamentId: id, name, position: next + i })) });
+      await this.log(tx, adminId, ACTIONS.TOURNAMENT_AREAS_ADDED, id, `added=${names.length}`);
+    });
+    return this.detail(id);
+  }
+
+  async updateArea(adminId: string, id: string, areaId: string, dto: UpdateAreaDto) {
+    const fields = Object.entries(dto)
+      .filter(([, v]) => v !== undefined)
+      .map(([k]) => k);
+    if (fields.length === 0) throw badRequest('tournament_nothing_to_update', 'No field to update');
+
+    await this.prisma.$transaction(async (tx) => {
+      await lockTournament(tx, id);
+      const t = await this.load(tx, id);
+      this.assertIn(t.status, BEFORE_RUNNING_STATUSES, 'tournament_areas_locked', 'Areas can only be changed before the tournament is running');
+      const areas = await tx.tournamentArea.findMany({
+        where: { tournamentId: id },
+        orderBy: [{ position: 'asc' }, { id: 'asc' }],
+        select: { id: true, name: true },
+      });
+      const area = areas.find((a) => a.id === areaId);
+      if (!area) throw notFound('Area not found', 'tournament_area_not_found');
+
+      if (dto.name !== undefined && lower(dto.name) !== lower(area.name)) {
+        if (areas.some((a) => a.id !== areaId && lower(a.name) === lower(dto.name!))) {
+          throw conflict('tournament_area_duplicate', `There is already an area called “${dto.name}”`);
+        }
+      }
+      if (dto.name !== undefined) await tx.tournamentArea.update({ where: { id: areaId }, data: { name: dto.name } });
+      if (dto.position !== undefined) {
+        await this.renumber(tx.tournamentArea, this.moved(areas.map((a) => a.id), areaId, dto.position));
+      }
+      await this.log(tx, adminId, ACTIONS.TOURNAMENT_AREA_UPDATED, id, `area=${areaId} fields=${fields.join(',')}`);
+    });
+    return this.detail(id);
+  }
+
+  async deleteArea(adminId: string, id: string, areaId: string) {
+    await this.prisma.$transaction(async (tx) => {
+      await lockTournament(tx, id);
+      const t = await this.load(tx, id);
+      this.assertIn(t.status, AREA_ADD_DELETE_STATUSES, 'tournament_areas_locked', 'Areas can only be deleted while the tournament is a draft or open');
+      const area = await tx.tournamentArea.findFirst({ where: { id: areaId, tournamentId: id }, select: { id: true } });
+      if (!area) throw notFound('Area not found', 'tournament_area_not_found');
+      const entries = await tx.tournamentEntry.count({ where: { areaId } });
+      if (entries > 0) {
+        throw conflict('tournament_area_has_entries', 'This area has entries, so it can’t be deleted');
+      }
+      await tx.tournamentArea.delete({ where: { id: areaId } });
+      const rest = await tx.tournamentArea.findMany({
+        where: { tournamentId: id },
+        orderBy: [{ position: 'asc' }, { id: 'asc' }],
+        select: { id: true },
+      });
+      await this.renumber(tx.tournamentArea, rest.map((a) => a.id));
+      await this.log(tx, adminId, ACTIONS.TOURNAMENT_AREA_DELETED, id, `area=${areaId}`);
+    });
+    return this.detail(id);
+  }
+
+  // ---------- Stages (draft only) ----------
+
+  async addStage(adminId: string, id: string, dto: CreateStageDto) {
+    await this.prisma.$transaction(async (tx) => {
+      await lockTournament(tx, id);
+      const t = await this.load(tx, id);
+      this.assertStagesOpen(t.status);
+      const stages = await this.stageIds(tx, id);
+      if (stages.length >= MAX_STAGES_PER_TOURNAMENT) {
+        throw badRequest('tournament_too_many_stages', `A tournament can have at most ${MAX_STAGES_PER_TOURNAMENT} stages`);
+      }
+      const created = await tx.tournamentStage.create({
+        data: { tournamentId: id, name: dto.name, scope: dto.scope, format: dto.format, position: stages.length },
+        select: { id: true },
+      });
+      if (dto.position !== undefined) {
+        await this.renumber(tx.tournamentStage, this.moved([...stages, created.id], created.id, dto.position));
+      }
+      await this.log(tx, adminId, ACTIONS.TOURNAMENT_STAGE_ADDED, id, `stage=${created.id}`);
+    });
+    return this.detail(id);
+  }
+
+  async updateStage(adminId: string, id: string, stageId: string, dto: UpdateStageDto) {
+    const fields = Object.entries(dto)
+      .filter(([, v]) => v !== undefined)
+      .map(([k]) => k);
+    if (fields.length === 0) throw badRequest('tournament_nothing_to_update', 'No field to update');
+
+    await this.prisma.$transaction(async (tx) => {
+      await lockTournament(tx, id);
+      const t = await this.load(tx, id);
+      this.assertStagesOpen(t.status);
+      const stages = await this.stageIds(tx, id);
+      if (!stages.includes(stageId)) throw notFound('Stage not found', 'tournament_stage_not_found');
+      const { position, ...rest } = dto;
+      if (Object.values(rest).some((v) => v !== undefined)) await tx.tournamentStage.update({ where: { id: stageId }, data: rest });
+      if (position !== undefined) await this.renumber(tx.tournamentStage, this.moved(stages, stageId, position));
+      await this.log(tx, adminId, ACTIONS.TOURNAMENT_STAGE_UPDATED, id, `stage=${stageId} fields=${fields.join(',')}`);
+    });
+    return this.detail(id);
+  }
+
+  async deleteStage(adminId: string, id: string, stageId: string) {
+    await this.prisma.$transaction(async (tx) => {
+      await lockTournament(tx, id);
+      const t = await this.load(tx, id);
+      this.assertStagesOpen(t.status);
+      const stages = await this.stageIds(tx, id);
+      if (!stages.includes(stageId)) throw notFound('Stage not found', 'tournament_stage_not_found');
+      await tx.tournamentStage.delete({ where: { id: stageId } });
+      await this.renumber(tx.tournamentStage, stages.filter((s) => s !== stageId));
+      await this.log(tx, adminId, ACTIONS.TOURNAMENT_STAGE_DELETED, id, `stage=${stageId}`);
+    });
+    return this.detail(id);
+  }
+
+  // ---------- Status ----------
+
+  /**
+   * draft -> open. Team entries (and, in phase 3, player registration) are only possible while open, and a player's
+   * eligibility date comes from the start date, so it must be set first. Phases 4 and 5 own running and finished.
+   */
+  async open(adminId: string, id: string) {
+    await this.prisma.$transaction(async (tx) => {
+      await lockTournament(tx, id);
+      const t = await this.load(tx, id);
+      if (t.status !== 'draft') throw conflict('tournament_not_draft', 'Only a draft tournament can be opened', { from: t.status });
+      const [areas, stages] = await Promise.all([
+        tx.tournamentArea.count({ where: { tournamentId: id } }),
+        tx.tournamentStage.count({ where: { tournamentId: id } }),
+      ]);
+      const missing: string[] = [];
+      if (!t.startDate) missing.push('start_date');
+      else if (!isFutureDay(dateToDay(t.startDate), t.timezone, this.clock.now())) missing.push('start_date_in_future');
+      if (areas === 0) missing.push('area');
+      if (stages === 0) missing.push('stage');
+      if (missing.length > 0) {
+        throw conflict(
+          'tournament_not_ready',
+          'Before opening, the tournament needs a start date in the future, at least one area and at least one stage',
+          { missing },
+        );
+      }
+      await tx.tournament.update({ where: { id }, data: { status: 'open' } });
+      await this.log(tx, adminId, ACTIONS.TOURNAMENT_OPENED, id);
+    });
+    return this.detail(id);
+  }
+
+  async closeRegistration(adminId: string, id: string) {
+    return this.setRegistration(adminId, id, true);
+  }
+
+  async reopenRegistration(adminId: string, id: string) {
+    return this.setRegistration(adminId, id, false);
+  }
+
+  private async setRegistration(adminId: string, id: string, close: boolean) {
+    await this.prisma.$transaction(async (tx) => {
+      await lockTournament(tx, id);
+      const t = await this.load(tx, id);
+      if (t.status !== 'open') throw conflict('tournament_not_open', 'Registration can only be changed while the tournament is open', { from: t.status });
+      // A repeat that changes nothing writes no audit row.
+      if (close === (t.registrationClosedAt !== null)) return;
+      await tx.tournament.update({ where: { id }, data: { registrationClosedAt: close ? this.clock.now() : null } });
+      await this.log(
+        tx,
+        adminId,
+        close ? ACTIONS.TOURNAMENT_REGISTRATION_CLOSED : ACTIONS.TOURNAMENT_REGISTRATION_REOPENED,
+        id,
+      );
+    });
+    return this.detail(id);
+  }
+
+  /** Any status except finished. Every entry still in play becomes withdrawn, in the same transaction. */
+  async cancel(adminId: string, id: string) {
+    await this.prisma.$transaction(async (tx) => {
+      await lockTournament(tx, id);
+      const t = await this.load(tx, id);
+      if (t.status === 'cancelled') return;
+      if (t.status === 'finished') throw conflict('tournament_finished', 'A finished tournament can’t be cancelled');
+      const withdrawn = await tx.tournamentEntry.updateMany({
+        where: { tournamentId: id, status: { in: ['submitted', 'approved'] } },
+        data: { status: 'withdrawn' },
+      });
+      await tx.tournament.update({ where: { id }, data: { status: 'cancelled', cancelledAt: this.clock.now() } });
+      await this.log(tx, adminId, ACTIONS.TOURNAMENT_CANCELLED, id, `from=${t.status} entriesWithdrawn=${withdrawn.count}`);
+    });
+    return this.detail(id);
+  }
+
+  // ---------- Entries ----------
+
+  async listEntries(id: string, query: ListEntriesQueryDto) {
+    await this.load(this.prisma, id);
+    const limit = query.limit ?? ADMIN_ENTRIES_PAGE_SIZE;
+    const cursor = query.cursor ? decodeAdminContentCursor(query.cursor) : null;
+    const rows = await this.prisma.tournamentEntry.findMany({
+      where: {
+        tournamentId: id,
+        areaId: query.areaId,
+        status: query.status,
+        ...(cursor && {
+          OR: [{ createdAt: { lt: cursor.createdAt } }, { createdAt: cursor.createdAt, id: { lt: cursor.id } }],
+        }),
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      select: {
+        id: true,
+        status: true,
+        decisionNote: true,
+        decidedAt: true,
+        createdAt: true,
+        updatedAt: true,
+        area: { select: { id: true, name: true } },
+        team: { select: { id: true, name: true, city: true, createdBy: ORGANISER_SELECT } },
+      },
+    });
+    const page = rows.slice(0, limit);
+    const last = page[page.length - 1];
+    return {
+      items: page.map((r) => ({
+        id: r.id,
+        status: r.status,
+        teamId: r.team.id,
+        teamName: r.team.name,
+        city: r.team.city,
+        organiserPublicName: r.team.createdBy ? resolvePublicName(r.team.createdBy) : null,
+        organiserUsername: r.team.createdBy?.username ?? null,
+        areaId: r.area.id,
+        areaName: r.area.name,
+        decisionNote: r.decisionNote,
+        decidedAt: r.decidedAt,
+        createdAt: r.createdAt,
+        updatedAt: r.updatedAt,
+      })),
+      nextCursor: rows.length > limit && last ? encodeAdminContentCursor({ createdAt: last.createdAt, id: last.id }) : null,
+    };
+  }
+
+  approveEntry(adminId: string, id: string, entryId: string) {
+    return this.decide(adminId, id, entryId, 'approved', null);
+  }
+
+  rejectEntry(adminId: string, id: string, entryId: string, note?: string) {
+    return this.decide(adminId, id, entryId, 'rejected', note?.trim() || null);
+  }
+
+  // Guarded updateMany from 'submitted' only, so two admins deciding at once cannot both win. Allowed while the
+  // tournament is a draft or open; never after it is running. Not capped by area: who is approved is the admin's job.
+  private async decide(adminId: string, id: string, entryId: string, to: 'approved' | 'rejected', note: string | null) {
+    return this.prisma.$transaction(async (tx) => {
+      await lockTournament(tx, id);
+      const t = await this.load(tx, id);
+      this.assertIn(t.status, ENTRY_DECISION_STATUSES, 'tournament_entries_locked', 'Entries can only be decided while the tournament is a draft or open', {
+        from: t.status,
+      });
+      const entry = await tx.tournamentEntry.findFirst({
+        where: { id: entryId, tournamentId: id },
+        select: { id: true, teamId: true, areaId: true },
+      });
+      if (!entry) throw notFound('Entry not found', 'tournament_entry_not_found');
+      const now = this.clock.now();
+      const moved = await tx.tournamentEntry.updateMany({
+        where: { id: entryId, tournamentId: id, status: 'submitted' },
+        data: { status: to, decidedByAdminId: adminId, decidedAt: now, decisionNote: note },
+      });
+      if (moved.count === 0) throw conflict('tournament_entry_already_decided', 'This entry has already been decided or withdrawn');
+      await this.log(
+        tx,
+        adminId,
+        to === 'approved' ? ACTIONS.TOURNAMENT_ENTRY_APPROVED : ACTIONS.TOURNAMENT_ENTRY_REJECTED,
+        id,
+        `entry=${entryId} team=${entry.teamId} area=${entry.areaId}`,
+      );
+      return { id: entryId, status: to, decidedAt: now, decisionNote: note };
+    });
+  }
+
+  // ---------- Reads ----------
+
+  async list(query: ListTournamentsQueryDto) {
+    const limit = query.limit ?? ADMIN_TOURNAMENTS_PAGE_SIZE;
+    const cursor = query.cursor ? decodeAdminContentCursor(query.cursor) : null;
+    const rows = await this.prisma.tournament.findMany({
+      where: {
+        status: query.status,
+        country: query.country,
+        ...(cursor && {
+          OR: [{ createdAt: { lt: cursor.createdAt } }, { createdAt: cursor.createdAt, id: { lt: cursor.id } }],
+        }),
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      include: { _count: { select: { areas: true, stages: true, entries: true } } },
+    });
+    const page = rows.slice(0, limit);
+    const last = page[page.length - 1];
+    return {
+      items: page.map(({ _count, ...t }) => ({
+        ...this.shape(t),
+        areaCount: _count.areas,
+        stageCount: _count.stages,
+        entryCount: _count.entries,
+      })),
+      nextCursor: rows.length > limit && last ? encodeAdminContentCursor({ createdAt: last.createdAt, id: last.id }) : null,
+    };
+  }
+
+  async detail(id: string) {
+    const t = await this.prisma.tournament.findUnique({
+      where: { id },
+      include: {
+        areas: { orderBy: [{ position: 'asc' }, { id: 'asc' }] },
+        stages: { orderBy: [{ position: 'asc' }, { id: 'asc' }] },
+      },
+    });
+    if (!t) throw notFound();
+    const grouped = await this.prisma.tournamentEntry.groupBy({
+      by: ['areaId', 'status'],
+      where: { tournamentId: id },
+      _count: { _all: true },
+    });
+    const blank = () => Object.fromEntries(TOURNAMENT_ENTRY_STATUSES.map((s) => [s, 0])) as Record<TournamentEntryStatus, number>;
+    const byArea = new Map<string, Record<TournamentEntryStatus, number>>();
+    const totals = blank();
+    for (const g of grouped) {
+      const counts = byArea.get(g.areaId) ?? blank();
+      counts[g.status as TournamentEntryStatus] += g._count._all;
+      totals[g.status as TournamentEntryStatus] += g._count._all;
+      byArea.set(g.areaId, counts);
+    }
+    const { areas, stages, ...rest } = t;
+    return {
+      ...this.shape(rest),
+      areas: areas.map((a) => ({
+        id: a.id,
+        name: a.name,
+        position: a.position,
+        createdAt: a.createdAt,
+        entryCounts: byArea.get(a.id) ?? blank(),
+      })),
+      stages: stages.map((s) => ({ id: s.id, name: s.name, scope: s.scope, format: s.format, status: s.status, position: s.position })),
+      entryCounts: totals,
+    };
+  }
+
+  // ---------- Helpers ----------
+
+  private shape(t: {
+    id: string;
+    name: string;
+    country: string;
+    regionName: string | null;
+    timezone: string;
+    areaLabel: string;
+    maxAgeYears: number;
+    status: string;
+    startDate: Date | null;
+    registrationClosedAt: Date | null;
+    createdByAdminId: string;
+    createdAt: Date;
+    updatedAt: Date;
+    cancelledAt: Date | null;
+  }) {
+    return {
+      id: t.id,
+      name: t.name,
+      country: t.country,
+      regionName: t.regionName,
+      timezone: t.timezone,
+      areaLabel: t.areaLabel,
+      maxAgeYears: t.maxAgeYears,
+      status: t.status,
+      startDate: t.startDate ? dateToDay(t.startDate) : null,
+      registrationClosedAt: t.registrationClosedAt,
+      registrationOpen: t.status === 'open' && t.registrationClosedAt === null,
+      createdByAdminId: t.createdByAdminId,
+      createdAt: t.createdAt,
+      updatedAt: t.updatedAt,
+      cancelledAt: t.cancelledAt,
+    };
+  }
+
+  private async load(db: Tx | PrismaService, id: string) {
+    const t = await db.tournament.findUnique({ where: { id } });
+    if (!t) throw notFound();
+    return t;
+  }
+
+  private assertIn(status: string, allowed: readonly string[], code: string, message: string, extra: object = { from: status }): void {
+    if (!allowed.includes(status)) throw conflict(code, message, extra);
+  }
+
+  private assertStagesOpen(status: string): void {
+    this.assertIn(status, ['draft'], 'tournament_stages_locked', 'Stages can only be changed while the tournament is a draft');
+  }
+
+  private country(raw: string): string {
+    const code = raw.trim().toUpperCase();
+    if (!PROFILE_COUNTRY_CODES.has(code)) {
+      throw badRequest('tournament_country_invalid', 'The country must be a valid two-letter country code');
+    }
+    return code;
+  }
+
+  /** A start date has to be a real calendar day, and after today in the tournament's own timezone. */
+  private futureDay(day: string, timezone: string): Date {
+    const date = dayToDate(day);
+    if (Number.isNaN(date.getTime()) || dateToDay(date) !== day) {
+      throw badRequest('tournament_start_date_invalid', 'The start date is not a real date');
+    }
+    if (!isFutureDay(day, timezone, this.clock.now())) {
+      throw badRequest('tournament_start_date_not_future', 'The start date must be in the future');
+    }
+    return date;
+  }
+
+  /**
+   * The names to add: trimmed, none empty, none repeated in the request (ignoring case; 400) and none already in
+   * `existing` (409).
+   */
+  private freshNames(names: string[], existing: string[]): string[] {
+    const stored = new Set(existing.map(lower));
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const raw of names) {
+      const name = raw.trim();
+      if (!name) throw badRequest('tournament_area_name_empty', 'An area name can’t be empty');
+      if (stored.has(lower(name))) throw conflict('tournament_area_duplicate', `There is already an area called “${name}”`);
+      if (seen.has(lower(name))) throw badRequest('tournament_area_duplicate', `“${name}” is listed twice`);
+      seen.add(lower(name));
+      out.push(name);
+    }
+    if (out.length > MAX_AREAS_PER_TOURNAMENT) {
+      throw badRequest('tournament_too_many_areas', `A tournament can have at most ${MAX_AREAS_PER_TOURNAMENT} areas`);
+    }
+    return out;
+  }
+
+  private async stageIds(tx: Tx, tournamentId: string): Promise<string[]> {
+    const rows = await tx.tournamentStage.findMany({
+      where: { tournamentId },
+      orderBy: [{ position: 'asc' }, { id: 'asc' }],
+      select: { id: true },
+    });
+    return rows.map((r) => r.id);
+  }
+
+  /** `ids` with `id` taken out and put back at `position` (counted from 0, clamped to the list). */
+  private moved(ids: string[], id: string, position: number): string[] {
+    const rest = ids.filter((i) => i !== id);
+    rest.splice(Math.min(position, rest.length), 0, id);
+    return rest;
+  }
+
+  /** Positions 0..n-1 in the order given. */
+  private async renumber(
+    table: { update(args: { where: { id: string }; data: { position: number } }): Promise<unknown> },
+    ids: string[],
+  ): Promise<void> {
+    for (const [position, id] of ids.entries()) await table.update({ where: { id }, data: { position } });
+  }
+
+  private log(tx: Tx, adminId: string, action: string, tournamentId: string, notes?: string) {
+    return tx.adminActionLog.create({
+      data: { adminId, action, targetType: ADMIN_ACTION_LOG_TARGET_TYPES.TOURNAMENT, targetId: tournamentId, notes: notes ?? null },
+    });
+  }
+}
+

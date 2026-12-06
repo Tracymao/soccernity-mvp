@@ -80,6 +80,65 @@
   text-underline-offset: 2px;
 }
 
+/* "Try again" under a load error (Decision Log #721; the app's existing wording): an outline button, 48 tall on
+ * a page (the feed and the Post page) and 40 inside a card (the comments), 44px hit area, navy 600 text, the
+ * control border, the navy focus ring. While the request runs it is disabled (the grey fill, navy text 9.54:1,
+ * not-allowed, no opacity) and the error text above it stays until the request succeeds or fails again. */
+.community-retry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: var(--social-control-height);
+  margin: 16px auto 0;
+  padding: 0 24px;
+  background: none;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+  color: var(--sn-text-primary);
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  cursor: pointer;
+  transition:
+    background-color var(--social-fast) var(--sn-ease-standard),
+    border-color var(--social-fast) var(--sn-ease-standard),
+    transform var(--social-fast) var(--sn-ease-standard);
+}
+
+.community-retry--card {
+  align-self: flex-start;
+  min-height: var(--social-control-compact);
+  margin: 0;
+  padding: 0 16px;
+  font-size: var(--sn-text-body-sm-size);
+  line-height: var(--sn-text-body-sm-line);
+}
+
+/* The 40px card button has a 1px border: the hit area runs from the padding box. */
+.community-retry--card::before {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
+}
+
+@media (hover: hover) {
+  .community-retry:hover:not(:disabled) {
+    background: var(--sn-green-tint-12);
+    border-color: var(--social-border-hover);
+  }
+}
+
+.community-retry:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.community-retry:disabled {
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
+  border-color: var(--sn-icon-inactive);
+  cursor: not-allowed;
+}
+
 /* --- side rails ------------------------------------------------- */
 
 .community-aside {
@@ -122,8 +181,10 @@
   transition: background-color var(--social-fast) var(--sn-ease-standard);
 }
 
-.community-trend:hover {
-  background: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .community-trend:hover {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .community-trend:last-child {
@@ -246,8 +307,10 @@
   inset: -2px 0;
 }
 
-.composer__tab:hover {
-  background: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .composer__tab:hover {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .composer__tab--active {
@@ -273,10 +336,12 @@
 }
 
 .composer__contest-done a {
-  color: var(--sn-brand-green);
+  color: var(--sn-text-primary);
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-line: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
 .composer__row {
@@ -319,11 +384,16 @@
   transition: border-color var(--social-fast) var(--sn-ease-standard);
 }
 
-.composer__textarea:hover,
 .composer__textarea:focus,
-.comment-form__input:hover,
 .comment-form__input:focus {
   border-color: var(--social-border-hover);
+}
+
+@media (hover: hover) {
+  .composer__textarea:hover,
+  .comment-form__input:hover {
+    border-color: var(--social-border-hover);
+  }
 }
 
 .composer__foot {
@@ -379,9 +449,11 @@
     box-shadow var(--social-fast) var(--sn-ease-standard);
 }
 
-.composer__submit:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: var(--sn-elevation-1);
+@media (hover: hover) {
+  .composer__submit:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--sn-elevation-1);
+  }
 }
 
 .composer__submit:active:not(:disabled) {
@@ -389,11 +461,13 @@
   box-shadow: none;
 }
 
-/* Disabled reads as disabled by its fill and text, not by opacity alone. */
+/* Disabled is told by the grey fill, the not-allowed cursor and the disabled attribute, not by faint text: the
+ * text is navy on the --sn-icon-inactive fill (9.54:1, computed; secondary text on it was 4.35:1) and nothing
+ * fades. */
 .composer__submit:disabled,
 .comment-form__submit:disabled {
   background: var(--sn-icon-inactive);
-  color: var(--sn-text-secondary);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -440,6 +514,7 @@
 }
 
 .post__head {
+  position: relative; /* the anchor of the Report and Post options popovers (see .post__report) */
   display: flex;
   gap: 12px;
   align-items: center;
@@ -509,9 +584,11 @@
   inset: -7px 0;
 }
 
-.post__follow:hover:not(:disabled) {
-  background: var(--sn-green-tint-12);
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .post__follow:hover:not(:disabled) {
+    background: var(--sn-green-tint-12);
+    border-color: var(--social-border-hover);
+  }
 }
 
 .post__follow:active:not(:disabled) {
@@ -527,20 +604,25 @@
 }
 
 .post__report {
-  position: relative;
   flex-shrink: 0;
 }
 
-/* Float the expanded menu/reason form over the header rather than
- * stretching the flex row's height — only in the post-head context; the
- * per-comment usage stays inline (see ReportAction.css). */
+/* Float the expanded menu/reason form over the post rather than stretching the flex row's height: only in the
+ * post-head context; the per-comment usage stays inline (see ReportAction.css).
+ * Placement (Decision Log #721): the popover hangs from the bottom edge of the whole header, not of the trigger
+ * (the trigger is vertically centred, so when the author line wraps at a narrow width its bottom edge is
+ * half-way down the header and the popover covered the name and the time), and its right edge is the trigger's
+ * right edge, which is the header's. It opens downward; PostCard adds .post__report--flip when it would run
+ * off the bottom of the window and there is room above, and then it opens upward from the header's top edge.
+ * The max-width keeps it inside the window at 320. Menu items, order and behaviour are unchanged. */
 .post__report .report-action,
 .post__report .report-action__menu {
   position: absolute;
   right: 0;
-  top: 100%;
+  top: calc(100% + 4px);
   z-index: 1;
   width: 220px;
+  max-width: 100%;
   box-sizing: border-box;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
@@ -548,6 +630,12 @@
   padding: 8px;
   box-shadow: var(--sn-elevation-2);
   animation: community-rise var(--social-fast) var(--sn-ease-out) both;
+}
+
+.post__report--flip .report-action,
+.post__report--flip .report-action__menu {
+  top: auto;
+  bottom: calc(100% + 4px);
 }
 
 .post__body {
@@ -566,9 +654,11 @@
 
 .post__media a {
   font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
-  color: var(--sn-brand-green);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  color: var(--sn-text-primary);
+  text-decoration-line: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
   word-break: break-all;
 }
 
@@ -607,16 +697,21 @@
     transform var(--social-fast) var(--sn-ease-standard);
 }
 
-.post__action:hover:not(:disabled) {
-  background: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .post__action:hover:not(:disabled) {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .post__action:active:not(:disabled) {
   transform: translateY(1px);
 }
 
+/* Green is never text (2.38:1 on white): the label and count of a liked or saved post are navy 600. The green
+ * stays as a mark: the filled heart (below). Save's glyph is an emoji, which takes no stroke or fill, so a saved
+ * post is told by the word "Saved", the 600 weight and aria-pressed. */
 .post__action--active {
-  color: var(--sn-brand-green);
+  color: var(--sn-text-primary);
   font-weight: 600;
 }
 
@@ -633,14 +728,23 @@
   -webkit-text-stroke-color: var(--sn-text-secondary);
 }
 
+/* A liked heart is the green fill with a navy 1.5px stroke (navy on white and on the tint is 12.58:1 and 11.42:1,
+ * well over the 3:1 an icon needs), so the filled shape reads without the green being text or the only cue. */
+.post__action[aria-pressed="true"] .post__action-icon--like {
+  color: var(--sn-text-primary);
+  -webkit-text-fill-color: var(--sn-brand-green);
+  -webkit-text-stroke: 1.5px var(--sn-brand-navy);
+}
+
 /* 150ms scale pop on your own like or save tap. */
 .post__action-icon--pop {
   animation: community-pop var(--social-fast) var(--sn-ease-out);
 }
 
+/* While a like or save is in flight nothing changes colour or opacity (Decision Log #721: no opacity on a disabled
+ * control); only the cursor says it is busy. */
 .post__action:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+  cursor: progress;
 }
 
 /* Like, comment and save fit on one row of a 390px card: 16px card padding, tighter button padding and gaps on a
@@ -674,7 +778,9 @@
 
 /* --- comments ---------------------------------------------- */
 
-/* The section opens with a 150ms fade and a 4px rise. */
+/* The section opens with a 150ms fade and a 4px rise and closes the other way: PostCard keeps it mounted for
+ * 150ms with .comments--exit (opacity to 0, 4px down), then unmounts it. Under reduced motion it closes at once
+ * (PostCard does not add the class, and the rule below switches the animation off anyway). */
 .comments {
   border-top: 1px solid var(--sn-icon-inactive);
   padding-top: 16px;
@@ -682,6 +788,11 @@
   flex-direction: column;
   gap: 12px;
   animation: community-rise var(--social-fast) var(--sn-ease-out) both;
+}
+
+.comments--exit {
+  pointer-events: none;
+  animation: community-exit var(--social-fast) ease-in both;
 }
 
 .comment {
@@ -777,9 +888,11 @@
     box-shadow var(--social-fast) var(--sn-ease-standard);
 }
 
-.comment-form__submit:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: var(--sn-elevation-1);
+@media (hover: hover) {
+  .comment-form__submit:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--sn-elevation-1);
+  }
 }
 
 .comment-form__submit:active:not(:disabled) {
@@ -797,7 +910,7 @@
   background: none;
   border: 1px solid var(--social-border);
   border-radius: var(--sn-radius-md);
-  color: var(--sn-brand-green);
+  color: var(--sn-text-primary);
   font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   cursor: pointer;
   padding: 0 16px;
@@ -822,9 +935,11 @@
   inset: 0;
 }
 
-.comments__more:hover:not(:disabled) {
-  background: var(--sn-green-tint-12);
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .comments__more:hover:not(:disabled) {
+    background: var(--sn-green-tint-12);
+    border-color: var(--social-border-hover);
+  }
 }
 
 .comments__more:active:not(:disabled) {
@@ -832,9 +947,10 @@
 }
 
 .comments__more:disabled {
-  color: var(--sn-text-secondary);
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   border-color: var(--sn-icon-inactive);
-  cursor: progress;
+  cursor: not-allowed;
 }
 
 @media (max-width: 560px) {
@@ -857,8 +973,10 @@
   inset: -11px 0;
 }
 
-.post__author--link:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .post__author--link:hover {
+    text-decoration: underline;
+  }
 }
 
 
@@ -917,8 +1035,9 @@
 }
 
 .post__actions--locked .post__action:disabled {
-  opacity: 0.4;
-  cursor: default;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
+  cursor: not-allowed;
 }
 
 .post__video {
@@ -940,6 +1059,7 @@
 .comment-form__input:focus-visible,
 .comment-form__submit:focus-visible,
 .comments__more:focus-visible,
+.community-retry:focus-visible,
 .community-status a:focus-visible,
 .composer__contest-done a:focus-visible,
 .post__media a:focus-visible {
@@ -968,6 +1088,17 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+
+@keyframes community-exit {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(4px);
   }
 }
 
@@ -1000,6 +1131,7 @@
   .post--enter-own,
   .comment--enter-own,
   .comments,
+  .comments--exit,
   .post__report .report-action,
   .post__report .report-action__menu,
   .post__action-icon--pop {
@@ -1014,16 +1146,56 @@
   .post__action,
   .comment-form__input,
   .comment-form__submit,
-  .comments__more {
+  .comments__more,
+  .community-retry {
     transition: none;
   }
-  .composer__submit:hover:not(:disabled),
   .composer__submit:active:not(:disabled),
-  .comment-form__submit:hover:not(:disabled),
   .comment-form__submit:active:not(:disabled),
   .post__follow:active:not(:disabled),
   .post__action:active:not(:disabled),
-  .comments__more:active:not(:disabled) {
+  .comments__more:active:not(:disabled),
+  .community-retry:active:not(:disabled) {
     transform: none;
+  }
+
+  @media (hover: hover) {
+    .composer__submit:hover:not(:disabled),
+    .comment-form__submit:hover:not(:disabled) {
+      transform: none;
+    }
+  }
+}
+
+/* Forced colours (Windows high contrast; Decision Log #721). The system replaces every background, so a mark that is
+ * only a background would vanish: the sliding tab underline is drawn in the system Highlight colour, the heart keeps
+ * its outline-or-solid difference with the system colours, and the filled buttons and the count pill get a border so
+ * they still read as controls. System colour keywords are not brand colours. */
+@media (forced-colors: active) {
+  .composer__tabs::after {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .post__action[aria-pressed="false"] .post__action-icon--like {
+    forced-color-adjust: none;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    -webkit-text-stroke: 1.25px CanvasText;
+  }
+
+  .post__action[aria-pressed="true"] .post__action-icon--like {
+    forced-color-adjust: none;
+    -webkit-text-fill-color: Highlight;
+    -webkit-text-stroke: 1.5px CanvasText;
+  }
+
+  .composer__submit,
+  .comment-form__submit {
+    border: 1px solid ButtonText;
+  }
+
+  .composer__tab-badge {
+    border: 1px solid CanvasText;
   }
 }

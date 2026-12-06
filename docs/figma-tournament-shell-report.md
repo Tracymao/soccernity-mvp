@@ -2,7 +2,7 @@
 
 Date: 2026-12-05. Branch `trn-2b-tournament-shell-figma`. Figma file "Soccernity-MVP" (`weZWWqggy9j13eX8bhFgs6`), page `0:1`. Figma and docs only: no application code, test or migration.
 
-Decision Log #736, register row B-393, Section 305. See "Numbering" at the end.
+Decision Log #738, register row B-391 (updated in place), Section 307. See "Numbering" at the end.
 
 ## 1. What was drawn
 
@@ -156,6 +156,6 @@ None of the copy is safeguarding copy, so no counsel tag was drawn. Worth a look
 
 ## 6. Numbering
 
-`origin/main` was `d630eb1` when this was written. Taken: Decision Log #736, register row B-393, Section 305. Already claimed by open pull requests and avoided: Decision Log #722 to #724, #729, #730 and #731 to #735, Sections 295 to 297, 302 to 304, B-390 to B-392.
+`origin/main` was `067afd1` when this was last merged. Taken: Decision Log #738 and Section 307. No new B-ID and no counter change: TRN-2A (now merged) registered B-391 as the planned Figma pass for this feature and B-392 as the web follow-up, so B-391 is updated in place to Built and the register size stays 368. B-392 is the follow-up the brief asked a row for.
 
-Open pull request 1114 (TRN-2A) already registered B-391 as the planned Figma pass for this feature and B-392 as the planned web follow-up. This pass is that work, so it has one register row (B-393) that points at B-391, and no second row for the follow-up, because B-392 already is that follow-up. After TRN-2A merges, B-391 should be marked "Done by B-393 (Decision Log #736, Section 305)". The size line here goes 365 to 366 on top of `main`; once TRN-2A (368) is also merged the combined size is 369.
+The first draft of this pass took #736, B-393 and Section 305 because TRN-2A was still an open pull request. It merged first and other passes took #737 and Section 306, so everything was renumbered and B-393 was dropped as a duplicate of B-391.

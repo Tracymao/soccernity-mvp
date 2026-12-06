@@ -34,8 +34,10 @@
   inset: -12px -8px;
 }
 
-.banter-room-page__back:hover {
-  text-decoration-thickness: 3px;
+@media (hover: hover) {
+  .banter-room-page__back:hover {
+    text-decoration-thickness: 3px;
+  }
 }
 
 .banter-room-page__back:focus-visible {
@@ -176,8 +178,10 @@
   transition: border-color var(--social-fast) ease-out;
 }
 
-.banter-room-composer__input:hover {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .banter-room-composer__input:hover {
+    border-color: var(--social-border-hover);
+  }
 }
 
 .banter-room-composer__input:focus-visible {
@@ -192,34 +196,43 @@
   gap: 12px;
 }
 
+/* The Post button matches the Community composer's submit (CommunityPage.css .composer__submit) in every state:
+ * navy fill with on-navy text, 40 tall with a 44px hit area, radius 8, a 1px lift and elevation 1 on hover, a 1px
+ * press, and a grey fill with navy text when disabled (nothing to post, or sending). The declarations are copied,
+ * not imported, so this page does not depend on that sheet. */
 .banter-room-composer__submit {
   position: relative;
-  height: var(--social-control-compact);
+  box-sizing: border-box;
+  min-height: var(--social-control-compact);
   padding: 0 24px;
   border: none;
   border-radius: var(--sn-radius-md);
-  background: var(--sn-brand-green);
-  color: var(--sn-text-on-green);
-  font: 600 var(--sn-text-body-size) / 1 var(--sn-font-ui);
+  background: var(--sn-brand-navy);
+  color: var(--sn-text-on-navy);
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   cursor: pointer;
   transition:
-    transform var(--social-fast) ease-out,
-    opacity var(--social-fast) ease-out;
+    transform var(--social-fast) var(--sn-ease-standard),
+    box-shadow var(--social-fast) var(--sn-ease-standard);
 }
 
 /* 44px hit area on a 40px button. */
-.banter-room-composer__submit::after {
+.banter-room-composer__submit::before {
   content: "";
   position: absolute;
-  inset: -2px;
+  inset: -2px 0;
 }
 
-.banter-room-composer__submit:hover:not(:disabled) {
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .banter-room-composer__submit:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--sn-elevation-1);
+  }
 }
 
 .banter-room-composer__submit:active:not(:disabled) {
   transform: translateY(1px);
+  box-shadow: none;
 }
 
 .banter-room-composer__submit:focus-visible {
@@ -227,8 +240,10 @@
   outline-offset: 2px;
 }
 
+/* Disabled reads as disabled by its fill and the cursor, not by faint text: navy on the grey is 9.54:1. */
 .banter-room-composer__submit:disabled {
-  opacity: 0.6;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -308,8 +323,34 @@
     transition: none !important;
   }
 
-  .banter-room-composer__submit:hover:not(:disabled),
   .banter-room-composer__submit:active:not(:disabled) {
     transform: none;
+    box-shadow: none;
+  }
+
+  @media (hover: hover) {
+    .banter-room-composer__submit:hover:not(:disabled) {
+      transform: none;
+      box-shadow: none;
+    }
+  }
+}
+
+/* Forced colours: the navy fill is replaced by the system, so the button keeps a border; the chips and the
+ * inactive pill, which are background-only shapes, get one too. */
+@media (forced-colors: active) {
+  .banter-room-composer__submit {
+    border: 1px solid ButtonText;
+  }
+
+  .banter-room-composer__submit:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .banter-room-page__topic,
+  .banter-room-page__inactive-pill,
+  .banter-room-composer__error {
+    border: 1px solid CanvasText;
   }
 }
