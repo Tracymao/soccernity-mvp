@@ -38,6 +38,7 @@ vi.mock("../../api/tournaments", async (original) => ({
   getAgeProof: vi.fn(),
   approveAgeProof: vi.fn(),
   rejectAgeProof: vi.fn(),
+  setAsideAgeProof: vi.fn(),
   listEntryPlayers: vi.fn(),
   setPlayerNames: vi.fn(),
   listTournaments: vi.fn(),
@@ -63,6 +64,7 @@ const proof = (over: Partial<AgeProofDetail> = {}, maxAgeYears = 17): AgeProofDe
   playerId: "p1",
   publicName: "kai_9",
   username: "kai_9",
+  accountName: "Jamie Carter",
   dateOfBirth: "2010-07-03",
   tournament: { id: "t1", name: "Riverside Community Cup", startDate: "2027-03-14", maxAgeYears },
   teamName: "Millside United",
@@ -225,7 +227,8 @@ describe("Review", () => {
     local.mockRestore();
   });
 
-  it("does not draw the account's real name even when the response carries it", async () => {
+  // TRN-3D3: the detail route's accountName is now read (the Name on the account row); no other person field is.
+  it("copies the account's name from the detail response and no other person field", async () => {
     const { getAgeProof: real } = await vi.importActual<typeof import("../../api/tournaments")>("../../api/tournaments");
     const adminClient = await vi.importActual<typeof import("../../api/adminClient")>("../../api/adminClient");
     const fetchMock = vi.fn().mockResolvedValue(
@@ -248,7 +251,8 @@ describe("Review", () => {
     vi.stubGlobal("fetch", fetchMock);
     void adminClient;
     const detail = await real("p1");
-    expect(JSON.stringify(detail)).not.toMatch(/Kai Adeyemi|7700|accountName|guardianPhone/);
+    expect(detail.accountName).toBe("Kai Adeyemi");
+    expect(JSON.stringify(detail)).not.toMatch(/7700|guardianPhone/);
   });
 
   it("approves with one press and goes back to the queue", async () => {

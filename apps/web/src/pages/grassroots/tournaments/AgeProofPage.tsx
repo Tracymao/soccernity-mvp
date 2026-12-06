@@ -64,7 +64,8 @@ function WhatWeAccept() {
       </h2>
       <ul className="tp-bullets">
         <li>
-          A photo or PDF of an official document that shows your date of birth, such as a birth certificate, passport or school record.
+          A photo or PDF of any legal document that shows your name and date of birth, for example a passport, a birth certificate or a
+          school ID.
         </li>
         <li>JPEG, PNG, WebP or PDF, up to 5 MB.</li>
         <li>Only Soccernity staff see it, and it is deleted once it has been checked.</li>

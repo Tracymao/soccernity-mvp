@@ -134,7 +134,7 @@ describe("PrivacySettingsPage", () => {
     );
   });
 
-  it("does not render any other live control: Marketing emails is not a real input; Public profile is the one switch (B-060)", async () => {
+  it("does not render any other live control: Marketing emails is a disabled switch; Public profile is the one live switch (B-060)", async () => {
     seedSession(fakeAccessToken("user-1"));
     vi.mocked(getUser).mockResolvedValueOnce(ADULT);
 
@@ -142,12 +142,19 @@ describe("PrivacySettingsPage", () => {
     await screen.findByText("Public profile");
 
     // Nothing that looks interactive but silently does nothing (task brief: flag, don't fake): the
-    // only live control is the Public profile switch (B-060); Marketing emails stays a disabled image.
+    // only live control is the Public profile switch (B-060). Marketing emails is the shared switch,
+    // disabled (Decision Log #795: it used to be an image role with a "not adjustable yet" label).
     expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(await screen.findByRole("switch", { name: "Public profile" })).not.toBeNull();
-    expect(screen.getAllByRole("switch")).toHaveLength(1);
-    // Marketing emails is still the one visibly disabled visual toggle.
-    expect(screen.getByRole("img", { name: /marketing emails: off \(not adjustable yet\)/i })).not.toBeNull();
+    const publicProfile = await screen.findByRole("switch", { name: "Public profile" });
+    expect((publicProfile as HTMLButtonElement).disabled).toBe(false);
+    const all = screen.getAllByRole("switch") as HTMLButtonElement[];
+    expect(all).toHaveLength(2);
+    expect(all.filter((sw) => !sw.disabled)).toEqual([publicProfile]);
+    const marketing = screen.getByRole("switch", { name: "Marketing emails" }) as HTMLButtonElement;
+    expect(marketing.disabled).toBe(true);
+    expect(marketing.getAttribute("aria-checked")).toBe("false");
+    expect(marketing.getAttribute("aria-describedby")).toBe("marketing-emails-desc");
+    expect(document.getElementById("marketing-emails-desc")?.textContent).toContain("essential account emails");
   });
 
   it("shows the guardian approval row with an 'Approved' pill for a minor with confirmed consent", async () => {

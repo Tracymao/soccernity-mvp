@@ -41,6 +41,7 @@ vi.mock("../../../api/tournamentPlayers", async () => {
     approveGuardianConsent: vi.fn(),
     declineGuardianConsent: vi.fn(),
     withdrawGuardianConsent: vi.fn(),
+    getGuardianWithdraw: vi.fn(),
     getPublicSquad: vi.fn(),
   };
 });
@@ -59,6 +60,7 @@ import {
   approveGuardianConsent,
   declineGuardianConsent,
   withdrawGuardianConsent,
+  getGuardianWithdraw,
   getPublicSquad,
 } from "../../../api/tournamentPlayers";
 
@@ -295,6 +297,15 @@ describe("Age proof upload (player)", () => {
     vi.mocked(getMyTournamentPlayers).mockResolvedValue([mine()]);
   });
 
+  it("says any legal document showing the player's name and date of birth is accepted", async () => {
+    open();
+    await screen.findByText("Upload your age proof");
+    expect(
+      screen.getByText("A photo or PDF of any legal document that shows your name and date of birth, for example a passport, a birth certificate or a school ID."),
+    ).not.toBeNull();
+    expect(document.body.textContent).not.toMatch(/choose a document type|COPY PENDING/i);
+  });
+
   it("uploads the chosen file and then says it is waiting for staff, keeping no copy of the document", async () => {
     const setItem = vi.spyOn(Storage.prototype, "setItem");
     const createUrl = vi.fn();
@@ -483,22 +494,92 @@ describe("Guardian pages (public, no sign-in)", () => {
       expect(screen.getByText(part).textContent).not.toContain("COPY PENDING");
     }
   });
+});
 
-  it("the withdraw page makes no request on open and posts only on the button", async () => {
-    vi.mocked(withdrawGuardianConsent).mockResolvedValue(undefined);
-    at("/guardian-consent/tournament/withdraw?token=pid.w", "/guardian-consent/tournament/withdraw", <GuardianTournamentWithdrawPage />);
-    expect(await screen.findByText(/Withdraw your child from this tournament\?/)).not.toBeNull();
+describe("Guardian withdraw page (TRN-3D3)", () => {
+  const WITHDRAW = { tournamentName: "Riverside Community Cup", teamName: "Millside United", playerName: "@kai_9" };
+  const open = (token = "pid.w") => at(`/guardian-consent/tournament/withdraw?token=${token}`, "/guardian-consent/tournament/withdraw", <GuardianTournamentWithdrawPage />);
+  const dead = () => new TournamentsApiError("This link has expired or has already been used.", { status: 404 });
+
+  it("reads the link on open (tournament, team, child's username) and changes nothing", async () => {
+    vi.mocked(getGuardianWithdraw).mockResolvedValue(WITHDRAW);
+    open();
+    expect(await screen.findByText("Withdraw your approval?")).not.toBeNull();
+    expect(getGuardianWithdraw).toHaveBeenCalledWith("pid.w");
+    expect(screen.getByText("Riverside Community Cup")).not.toBeNull();
+    expect(screen.getByText("Millside United")).not.toBeNull();
+    expect(screen.getAllByText(/@kai_9/).length).toBeGreaterThan(0);
     expect(withdrawGuardianConsent).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Withdraw" }));
-    await waitFor(() => expect(withdrawGuardianConsent).toHaveBeenCalledWith("pid.w"));
-    expect(await screen.findByText(/Your child has been withdrawn/)).not.toBeNull();
   });
 
-  it("the withdraw page says a dead link can't be used", async () => {
-    vi.mocked(withdrawGuardianConsent).mockRejectedValue(new TournamentsApiError("This link has expired or has already been used.", { status: 404 }));
-    at("/guardian-consent/tournament/withdraw?token=old", "/guardian-consent/tournament/withdraw", <GuardianTournamentWithdrawPage />);
-    fireEvent.click(await screen.findByRole("button", { name: "Withdraw" }));
+  it("shows a loading state while the read is in flight", () => {
+    vi.mocked(getGuardianWithdraw).mockReturnValue(new Promise(() => {}));
+    open();
+    expect(screen.getByText(/Loading the request/)).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Withdraw approval" })).toBeNull();
+  });
+
+  it("withdraws only on the button press, then says so", async () => {
+    vi.mocked(getGuardianWithdraw).mockResolvedValue(WITHDRAW);
+    vi.mocked(withdrawGuardianConsent).mockResolvedValue(undefined);
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Withdraw approval" }));
+    await waitFor(() => expect(withdrawGuardianConsent).toHaveBeenCalledWith("pid.w"));
+    expect(withdrawGuardianConsent).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText(/@kai_9 has been withdrawn/)).not.toBeNull();
+  });
+
+  it("says the link can't be used when the read answers 404 (unknown, used, replaced or already withdrawn)", async () => {
+    vi.mocked(getGuardianWithdraw).mockRejectedValue(dead());
+    open("old");
     expect(await screen.findByText(/This link can’t be used/)).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Withdraw approval" })).toBeNull();
+    expect(withdrawGuardianConsent).not.toHaveBeenCalled();
+  });
+
+  it("says consent was already withdrawn when a press is answered 404 after a good read", async () => {
+    vi.mocked(getGuardianWithdraw).mockResolvedValue(WITHDRAW);
+    vi.mocked(withdrawGuardianConsent).mockRejectedValue(dead());
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Withdraw approval" }));
+    expect(await screen.findByText("Consent was already withdrawn.")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Withdraw approval" })).toBeNull();
+  });
+
+  it("shows a retryable error, not the dead-link page, for a failed read, and does not loop", async () => {
+    vi.mocked(getGuardianWithdraw).mockRejectedValue(new TournamentsApiError("boom", { status: 500 }));
+    open();
+    expect(await screen.findByText(/Couldn’t load the request/)).not.toBeNull();
+    expect(screen.queryByText(/This link can’t be used/)).toBeNull();
+    expect(getGuardianWithdraw).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the page and the button when the press fails for another reason", async () => {
+    vi.mocked(getGuardianWithdraw).mockResolvedValue(WITHDRAW);
+    vi.mocked(withdrawGuardianConsent).mockRejectedValue(new TournamentsApiError("Couldn't save your answer.", { status: 500 }));
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Withdraw approval" }));
+    expect(await screen.findByRole("alert")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Withdraw approval" })).not.toBeNull();
+  });
+
+  it("never lets the token reach storage, the page title or the page text", async () => {
+    const local = vi.spyOn(Storage.prototype, "setItem");
+    vi.mocked(getGuardianWithdraw).mockResolvedValue(WITHDRAW);
+    vi.mocked(withdrawGuardianConsent).mockResolvedValue(undefined);
+    open("pid.verysecret");
+    fireEvent.click(await screen.findByRole("button", { name: "Withdraw approval" }));
+    await screen.findByText(/has been withdrawn/);
+    for (const call of local.mock.calls) expect(String(call[0]) + String(call[1])).not.toContain("verysecret");
+    for (const store of [window.localStorage, window.sessionStorage]) {
+      for (let i = 0; i < store.length; i++) {
+        const key = store.key(i) ?? "";
+        expect(key + (store.getItem(key) ?? "")).not.toContain("verysecret");
+      }
+    }
+    expect(document.title).not.toContain("verysecret");
+    expect(document.body.textContent).not.toContain("verysecret");
+    local.mockRestore();
   });
 });
 
