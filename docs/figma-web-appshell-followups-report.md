@@ -1,14 +1,16 @@
 # Web app shell follow-ups (Figma half): States frames, header widths, search overrides, 90-tall auth bars, Back to top over the footer, motion variables
 
-Figma and docs only. No application code, test or colour changed. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Decision Log **#792**, register Section **332** (the numbers pre-assigned in the brief; `origin/main` was at #790 and Section 330 when this was written). The Dev half (`sprint-6/web-appshell-followups`) runs in parallel.
+Figma and docs only. No application code, test or colour changed. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Decision Log **#796**, register Section **333** (the brief said #792 and Section 332; `origin/main` already had #795 and Section 332 for the Dev half A6-A when this was re-checked, so these are the next free numbers). The Dev half landed after the first version of this report; every comparison below was redone against its screenshots in `docs/screens/web-appshell-followups/`.
 
 ## Read this first
 
-**The Dev half had not landed when this was drawn, and again when this was finished.** `docs/screens/web-appshell-followups/` does not exist on `origin/main`, and there is no `sprint-6/web-appshell-followups` branch on `origin`. So:
+The Dev half (Decision Log #795, Section 332) landed on `main` while this was open, so the work was re-checked against its screenshots. What that changed:
 
-- Nothing here was compared with an A6-A screenshot. Where the brief gives a value ("the active bar is now navy", "search 342", "compact layout at 1200: search 240, gap 4") I drew the brief's value and said so on the frame or here.
-- The only code screenshots I opened are the ones from the earlier shell pass in `docs/screens/web-appshell-premium/` (named in "Screenshots opened"). Those predate the follow-up, and one of them contradicts the brief: **they show the active nav bar green, and `Header.css` on `main` still sets `background-color: var(--sn-brand-green)`.** The brief says the Dev half changes it to navy. I drew navy (the brief's value) and wrote on the frame that those screenshots, taken before the change, still show green. When the A6-A screenshots land, re-check this one first.
-- The brief asks for a comparison of the header 4 master with the Dev 1440 header screenshot and a "largest difference in px". **That was not possible and is not reported as a number.** No 1440 header screenshot exists on `main` (the shell folder has 1280, 1024, 820 and 390 only).
+- **The active bar is navy in the code now** (`Header.css`, Decision Log #795). The frames draw navy; the earlier caveat about a green bar is closed.
+- **The header 4 master was measured against `header-signedin-after-1440.png`** and fixed where it was more than 4px off (side padding 20 to 32, gap logo to search 32 to 24); the numbers are in "Item 2" below. The nine nav glyphs are still up to 11px off the code's box centres and were not fixed (reason there).
+- **The 1100 to 1360 frame was compared with `header-signedin-after-1200.png`**; Community is now drawn active with the navy bar and the other icons at 70% as in the screenshot.
+- **The Over the footer frame was compared with `backtotop-navy-rest-after-1280.png` and `backtotop-navy-focus-after-1280.png`**; the focused specimen had a single white ring and now shows white, navy, white bands (6px) as the code does after #795's focus-ring change.
+- Not compared to a screenshot: anything outside the list above; see "Not matched or not checked".
 
 ## Standing checks
 
@@ -26,7 +28,7 @@ The pre-existing containment: `7799:171778` (Signup / Guardian details — relat
 
 ## The one risk: Navbar instances (set `2824:4309`)
 
-Fingerprint = instance id, width, height for every instance of every variant, sorted, hashed per variant with djb2-xor over `id:w:h` joined by `|`. (This is not the same hash definition as the earlier report, so the numbers differ from the previous report's; before and after below use the same one.) Taken before the first edit and again after the last. **Every count and hash is identical.** The file held 1,618 instances at the start (1,561 in the earlier pass; other sessions added 57, none by me).
+Fingerprint = instance id, width, height for every instance of every variant, sorted, hashed per variant with djb2-xor over `id:w:h` joined by `|`. (This is not the same hash definition as the earlier report, so the numbers differ from the previous report's; before and after below use the same one.) Taken before the first edit, again after the last, and again around the header 4 master change in item 2 (the script threw and rolled back if any hash had moved). **Every count and hash is identical.** The file held 1,618 instances at the start (1,561 in the earlier pass; other sessions added 57, none by me).
 
 | Variant | Before = after (count) | Hash before = after |
 |---|---|---|
@@ -40,6 +42,25 @@ Fingerprint = instance id, width, height for every instance of every variant, so
 | Total | 1,618 | |
 
 Instances added by me: none. Instances detached: none. I did not detach anything. The two new frames contain new instances of the **Avatar - Initials** component set (`6959:45993`, `6959:45996`) and of the Back to top variants, none of them Navbar instances. The 1200 and 1024 headers are built from clones of the existing drawn header pieces (groups and frames), not from Navbar instances.
+
+## Item 2: the header 4 master against the Dev 1440 header, and the 1100 to 1360 frame
+
+**Method.** Screenshot of the initials variant `6961:45993` at 1440 x 90 from Figma, and `header-signedin-after-1440.png` from the Dev half, both opened. I measured the left and right edges of every group of marks (logo, wordmark, search, nine nav glyphs, Messages, avatar) along the row. The two images draw different artwork for the nav glyphs (the code's are 20px muted icons in 44px boxes, the master's are the original 31 to 49px glyph groups), so for the glyphs I compared centres.
+
+| Element | Before (master minus Dev, px) | After |
+|---|---|---|
+| Logo mark left edge | -12 | 0 |
+| Wordmark | -10 / -11 | +2 / +1 |
+| Search box left and right edge | -2 / -2 | +2 / +2 |
+| Messages | +13 / +14 | +1 / +2 |
+| Avatar | +12 / +12 | 0 / 0 |
+| Nine nav glyph centres | 0 to 13 | -11 to +9.5 (not fixed) |
+
+**Fixed in the masters** `2838:3502` (header 4) and `6961:45993` (header 4 initials): side padding 20 to 32, and the gap between logo, search and icon row (frame `2841:4420` / `6961:45994`) 32 to 24, which is what `Header.css` has. These are property changes only; no layer was added, removed or renamed. The script computed the Navbar fingerprint before and after and was written to throw (rolling back) on any difference; it did not throw: 1,618 instances, every per-variant hash identical, so no instance changed width or height and none was detached. 748 instances (741 + 7) follow the master; those that had overridden the padding or gap keep their override.
+
+**Largest difference left in px: 11** (the Academy glyph centre; the Bants centre is 9.5 and the Community centre 5.5). **Not fixed.** The master draws nine glyph groups of different widths (31 to 49) on a 30px gap; the code draws uniform 44px boxes with a 23px gap at 1440, so the centres cannot be brought within 4px by changing the gap: the best single gap and start I could find leaves 8.7px. Getting there means wrapping each glyph in a 44px box inside the master, which adds layers and would orphan the nested overrides on the 741 instances (the fingerprint rule forbids that risk). That is a decision for the founder; it is in "Not matched".
+
+**The 1100 to 1360 frame** `7866:184499` (frame `7866:184505`, 1200 x 90) was compared with `header-signedin-after-1200.png`: logo, search (224 to 463 in both), the boxes, Messages and avatar within 3px. Two differences found and fixed: the screenshot has Community active (full opacity, 16 x 3 navy bar) and the other icons at 70%; the frame drew all nine alike. The frame's note now says so. The glyph artwork itself differs (the frame reuses the master's art, which is larger and darker than the code's 20px icons); that is the same difference as in the 1440 master and was not changed.
 
 ## Item 3: stale overrides on the search field
 
@@ -90,7 +111,9 @@ None of the bars sits inside a component or instance.
 
 ## Item 5: Back to top over the footer
 
-**Beside the set, not inside it** (new frame `7866:184481` "Back to top — Over the footer", at x 114970, y 8400, 200px to the right of the last frame of the family; the set `7761:154598` was not extended, so no existing instance of it can change). Two specimens on a footer-navy ground (`brand/navy`): rest (an instance of State=Default plus a white 2px ring, 48px across) and focused (an instance of State=Focus: white ring, then navy ring). Drawn from the Dev screenshot `btt-focus-white-after-1280` (button over the navy footer). The focused specimen reads almost the same as the rest one, because a navy ring on a navy ground is invisible; that is what the code draws. The set's description line "Focus: 2px brand/green ring" was stale after the earlier pass and now says white ring then navy ring.
+**Beside the set, not inside it** (new frame `7866:184481` "Back to top — Over the footer", at x 114970, y 8400, 200px to the right of the last frame of the family; the set `7761:154598` was not extended, so no existing instance of it can change). Two specimens on a footer-navy ground (`brand/navy`): rest (an instance of State=Default plus a white 2px ring, 48px across) and focused (an instance of State=Focus plus a second white 2px ring, 56px across: white, navy, white bands, 6px in all). Compared with `backtotop-navy-rest-after-1280.png` (one white ring) and `backtotop-navy-focus-after-1280.png` (two white rings with a gap, because the navy band is invisible on navy). **The first version of the focused specimen had a single white ring and did not match the focus screenshot; it was corrected after opening it.** The hover state over the footer (green fill, navy chevron, white ring, `backtotop-navy-hover-after-1280.png`) is not drawn: the brief asked for rest and focus.
+
+**Not changed, noted:** the Focus variant master in the set `7761:154598` still has two bands (white 2px, navy 2px at a 2px offset). The code now has a third, outer white band; it is invisible on a white page and shows only over a dark ground, which is why it is drawn on the footer frame only. Changing the master was outside this brief.
 
 **Code only** (the footer frames do not draw it and I did not change their layout): the footer adds bottom padding, 76px on phones and 92px from 821px wide, so the last line clears the button. It is also written on the new frame.
 
@@ -115,8 +138,8 @@ Added to `Soccernity Motion` (`VariableCollectionId:7188:2`): `motion/fast` = 15
 
 | Frame | Id | Follows |
 |---|---|---|
-| Header — Widths 1100 to 1360 | `7866:184499` (x 15917, y 10497, 1480 x 421; 200px above the Skip link frame, the nearest free slot in the family's column; the other three sides were occupied) | **`Header.css` and the 1280 screenshot `header-signedin-unread0-after-1280`, not a Dev 1200 screenshot (none exists)**: search 240, nine 44px boxes with 4px gap from x 492, Messages and avatar at the right padding, side padding 32, gap 24. |
-| Back to top — Over the footer | `7866:184481` | `btt-focus-white-after-1280` |
+| Header — Widths 1100 to 1360 | `7866:184499` (x 15917, y 10497, 1480 x 421; 200px above the Skip link frame, the nearest free slot in the family's column; the other three sides were occupied) | `header-signedin-after-1200.png` (A6-A), checked after drawing; geometry from `Header.css` and `header-signedin-unread0-after-1280`: search 240, nine 44px boxes with 4px gap from x 492, Messages and avatar at the right padding, side padding 32, gap 24; Community active. |
+| Back to top — Over the footer | `7866:184481` | `backtotop-navy-rest-after-1280.png` and `backtotop-navy-focus-after-1280.png` (A6-A) |
 
 ## Archived layers (hidden, never deleted)
 
@@ -136,7 +159,7 @@ In the Drawer States frame `7833:176348`, compared with `drawer-open-signedin-af
 ## Copy fixes (code wins)
 
 Frame `7831:177161` (Header States Desktop):
-- `7831:177164` intro: "…Values follow the Dev brief; the Dev screenshots were not on main when this was drawn, so nothing here has been compared to one." → names the three screenshots opened and the navy/green caveat.
+- `7831:177164` intro: "…Values follow the Dev brief; the Dev screenshots were not on main when this was drawn, so nothing here has been compared to one." → names the screenshots opened (including A6-A `header-signedin-after-1440`) and says the bar is navy as in the code, older screenshots show green.
 - `7831:177167`: "3px green bar" → "3px navy bar". `7831:177655`: "green bar under the icon" → "navy bar under the icon". `7831:178123`: "3px green bar" → "3px navy bar".
 - `7831:178124`: "…bound to semantic/alert with a white ring. The shipped code on main still fills it brand/green; the Dev half changes it." → "…semantic/alert red, 9px, with a white 1.5px ring at the top right of the circle. The avatar shows initials (here CO) on brand/green-tint." (The code on `main` already draws the red dot with the ring: `.sn-header__avatar-dot`.)
 - `7831:177858`: "Hover — no separate hover style in the shipped code, so it draws as default" → the search border hover with the colour caveat and 150ms.
@@ -149,22 +172,21 @@ Account menu `7831:178441`, Drawer `7833:176350` and `7833:176431`, Footer `7833
 
 ## Screenshots opened and compared
 
-All from `docs/screens/web-appshell-premium/`: `header-signedin-unread0-after-1024`, `header-signedin-unread0-after-1280`, `header-signedin-unread3-after-1280`, `header-active-composite-after-1280`, `focus-avatar-after-1280`, `header-signedin-unread0-after-390`, `menu-open-rest-after-1280`, `drawer-open-signedin-after-390`, `footer-home-after-390`, `btt-focus-white-after-1280`, `btt-focus-dark-after-390`. Compared by eye at 1x; not pixel matched. From the Figma side I viewed each edited frame after the change.
+A6-A (`docs/screens/web-appshell-followups/`): `header-signedin-after-1440.png` (beside the Figma master screenshot, and measured), `header-signedin-after-1200.png` (beside the Figma 1200 frame, and measured), `backtotop-navy-rest-after-1280.png`, `backtotop-navy-hover-after-1280.png`, `backtotop-navy-focus-after-1280.png`, `backtotop-navy-rest-after-390.png` and `backtotop-navy-focus-after-390.png` (3x contact sheet, 84px crops). From the earlier pass (`docs/screens/web-appshell-premium/`): `header-signedin-unread0-after-1024`, `header-signedin-unread0-after-1280`, `header-signedin-unread3-after-1280`, `header-active-composite-after-1280`, `focus-avatar-after-1280`, `header-signedin-unread0-after-390`, `menu-open-rest-after-1280`, `drawer-open-signedin-after-390`, `footer-home-after-390`, `btt-focus-white-after-1280`, `btt-focus-dark-after-390`. Compared by eye at 1x, plus the edge measurements in item 2; not a pixel diff. From the Figma side I viewed each edited frame after the change.
 
 ## Not matched or not checked
 
-1. **All A6-A screenshots** (`docs/screens/web-appshell-followups/`): none existed. The active bar colour, the search width at wide widths and the compact layout at 1200 follow the brief's values only.
-2. **Header 4 master vs the Dev 1440 header (largest difference in px): not measured.** No 1440 screenshot exists. For what it is worth the master draws the search at 342 from x 222 and the icon list 566 wide; the 1280 code draws 240 from x 224 and the icons from x 492. That is a difference of the A6-A decision, not a measurement.
-3. **Decision 2's other values** (the breakpoint, "the roomier icon row", the gap before Messages) are not known to me: the Dev report does not exist yet. The 1100 to 1360 frame uses 1100 and 1360 as the brief names them.
-4. The hover colour for the search border is the nearest variable, not the exact mix.
-5. The Drawer frame still differs from the code (see "Figma only"), the Skip link frame and "Header — States and Rules — Mobile" `7831:178144` were not in this brief's list: the Mobile one still says "the Dev screenshots were not on main" and probably draws a photo avatar. I did not open its Figma frame beside `header-signedin-unread0-after-390`.
-6. Copy of the 11 grown frames was not re-compared with the code (only the bar and the positions changed).
-7. Tablet frames of this family (700 to 999 wide) were not searched for or restyled (the earlier report also left them). I found no tablet frame in the family while looking for the States frames; I did not run a search for one. There is no Dev screenshot at 820 that I opened (`header-signedin-unread0-after-820` exists and was not opened).
-8. The Back to top focused specimen looks the same as the rest one (navy on navy); it does not show what the navy ring would do over a page.
-9. Footer frames: the code's extra bottom padding (76 / 92px) is not drawn ("code only").
-10. Not run: pixel diff, Dark mode, the Build Plan docx (no #792 row added; it is a binary file).
-11. The branch name: the brief names `figma/web-appshell-followups`; this session's required development branch was `claude/elegant-gates-x3o0lc`, so the work is on that one.
+1. **A6-A screenshots not opened:** `header-signedin-after-1280`, `-1360`, `-1600`, `-390`, the signed-out headers, the footer shots (`footer-home-end-*`, `footer-shortpage-end-*`), the Back to top white and dark grounds, the Push and Privacy shots. The States frames for header, footer, drawer and account menu were checked against the earlier pass's screenshots plus the Dev report's text, not against these. The wide layout above 1360 (search 342 and the 23px icon gap) is checked only through the 1440 master measurement.
+2. **Header 4 master vs the Dev 1440 header: largest difference 11px, not fixed** (the nine nav glyph centres; see item 2 for why). Logo, search, Messages and avatar are within 2px.
+3. The hover colour for the search border is the nearest variable, not the exact mix.
+4. The Drawer frame still differs from the code (see "Figma only"); the Skip link frame and "Header — States and Rules — Mobile" `7831:178144` were not in this brief's list: the Mobile one still says "the Dev screenshots were not on main" and probably draws a photo avatar. I did not open its Figma frame beside `header-signedin-unread0-after-390`.
+5. Copy of the 11 grown frames was not re-compared with the code (only the bar and the positions changed).
+6. Tablet frames of this family (700 to 999 wide) were not searched for or restyled. I found no tablet frame in the family while looking for the States frames; I did not run a search for one. `header-signedin-unread0-after-820` exists and was not opened.
+7. The Back to top Focus variant master has two bands, not three (see item 5); the hover state over the footer is not drawn.
+8. Footer frames: the code's extra bottom padding (76 / 92px) is not drawn ("code only").
+9. Not run: pixel diff, Dark mode, the Build Plan docx (no #796 row added; it is a binary file).
+10. The branch name: the brief names `figma/web-appshell-followups`; this session's required development branch was `claude/elegant-gates-x3o0lc`, so the work is on that one.
 
 ## Ids touched
 
-Edited in place (ids unchanged): `7831:177161`, `7840:176666`, `7831:178439`, `7833:176348`, `7833:176434`, `7761:154598` (description only), the 11 grown frames and their bars and panels listed in item 4, and the 13 Navbar instances listed in item 3. Variables: `VariableID:7865:184437`, `VariableID:7865:184438`.
+Edited in place (ids unchanged): `7831:177161`, `7840:176666`, `7831:178439`, `7833:176348`, `7833:176434`, `7761:154598` (description only), the header 4 masters `2838:3502` and `6961:45993` (padding and gap), the 1200 frame's nav boxes and its note (`7866:184613`, `7866:184503`) and the Over the footer frame's focused specimen (`7866:184491`, one ring added), the 11 grown frames and their bars and panels listed in item 4, and the 13 Navbar instances listed in item 3. Variables: `VariableID:7865:184437`, `VariableID:7865:184438`.
