@@ -1,10 +1,25 @@
 // AdminUser.role's real value set (schema.prisma's own comment: "editor |
-// moderator | superadmin"). Plain Postgres String, not a Prisma/Postgres
+// moderator | superadmin | tournament_coordinator"). Plain Postgres String, not a Prisma/Postgres
 // enum — same extensibility choice already made for User.accountStatus,
 // Report.status/.actionTaken/.appealStatus, GrassrootsTeam.leagueType,
 // etc. throughout this codebase.
-export const ADMIN_USER_ROLES = ['editor', 'moderator', 'superadmin'] as const;
+export const ADMIN_USER_ROLES = ['editor', 'moderator', 'superadmin', 'tournament_coordinator'] as const;
 export type AdminUserRole = (typeof ADMIN_USER_ROLES)[number];
+
+// TRN-4A (Decision Log #791). The temporary staff who enter tournament results (API value `tournament_coordinator`).
+// ACCESS IS DENY BY DEFAULT: AdminRolesGuard lets a route that names no roles through to ANY admin, so every route that
+// used to name none now names this list instead, and the role matrix spec (admin-role-matrix.spec.ts) fails if a route
+// is open to the coordinator that is not on its one named list. A coordinator is never child-safety vetted and never
+// reads anything about a child.
+export const TOURNAMENT_COORDINATOR_ROLE = 'tournament_coordinator' as const;
+
+// The three roles that existed before TRN-4A. Used where a route had NO role restriction (dashboard, search, the audit
+// log read, the Contest admin) and so would have let the new role in: naming exactly these three keeps every existing
+// admin's access identical and shuts the coordinator out.
+export const ESTABLISHED_ADMIN_ROLES = ['editor', 'moderator', 'superadmin'] as const;
+
+// The routes of the matches module, and the admin tournament routes a coordinator may also read, name these.
+export const COORDINATOR_AND_SUPERADMIN = [TOURNAMENT_COORDINATOR_ROLE, 'superadmin'] as const;
 
 // backend/b069-transactional-emails (B-069). What the "account created" email says about each role: the label
 // the email uses and ONE sentence of what that role can do, read from the role gates in the admin controllers
@@ -24,6 +39,11 @@ export const ADMIN_ROLE_EMAIL_DETAILS: Record<AdminUserRole, { label: string; se
   superadmin: {
     label: 'super admin',
     sentence: 'As a super admin you can do everything an editor and a moderator can, and also manage admin accounts and roles.',
+  },
+  // TRN-4A. DEFAULT, founder-veto-able.
+  tournament_coordinator: {
+    label: 'tournament coordinator',
+    sentence: 'As a tournament coordinator you can enter and correct match results and manage fixtures for tournaments.',
   },
 };
 

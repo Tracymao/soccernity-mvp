@@ -1,22 +1,27 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { AdminJwtAuthGuard } from '../admin/guards/admin-jwt-auth.guard';
+import { AdminRoles } from '../admin/guards/admin-roles.decorator';
+import { AdminRolesGuard } from '../admin/guards/admin-roles.guard';
 import { CurrentAdmin } from '../admin/guards/current-admin.decorator';
 import { AdminAccessTokenPayload } from '../admin/token/admin-token.types';
+import { ESTABLISHED_ADMIN_ROLES } from '../admin-staff-roles/admin-staff-roles.constants';
 import { ContestAdminService } from './contest-admin.service';
 import { ContestExposureService } from './contest-exposure.service';
 import { CreateCycleDto } from './dto/create-cycle.dto';
 import { UpdateCycleDto } from './dto/update-cycle.dto';
 
 // The Admin Console's Contest endpoints (backend/w7-contest, B-091; docs/contest-spec.md section 4).
-// All AdminJwtAuthGuard-only (the separate Admin Console auth path, ADMIN_JWT_SECRET -- see
-// modules/admin/README.md); a User access token cannot reach any of these.
+// TRN-4A (Decision Log #791): the routes name the three ESTABLISHED admin roles, so the tournament coordinator is
+// refused (a route that names no role lets in every admin). The routes sit behind AdminJwtAuthGuard (the separate Admin
+// Console auth path, ADMIN_JWT_SECRET -- see modules/admin/README.md); a User access token cannot reach any of these.
 //
 // An admin CREATES and EDITS a contest. That is all: there is no judging, no "open the final", no
 // "crown". Those endpoints (POST .../rounds/:week/results, .../final/open, .../crown) were the
 // admin-judged model of Decision Log #218/#241, which was never the founder's design (spec section 3)
 // and are REMOVED. The self-running schedule is ContestLifecycleService.
 @Controller('admin/contest')
-@UseGuards(AdminJwtAuthGuard)
+@UseGuards(AdminJwtAuthGuard, AdminRolesGuard)
+@AdminRoles(...ESTABLISHED_ADMIN_ROLES)
 export class ContestAdminController {
   constructor(
     private readonly contestAdminService: ContestAdminService,
