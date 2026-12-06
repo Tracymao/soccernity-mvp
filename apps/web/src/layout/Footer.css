@@ -17,7 +17,11 @@
    * Detail); on HomePage its -32px root margin collapses that to a small
    * seamless overlap into the navy closing section. */
   margin: 24px -32px -32px;
-  padding: 48px clamp(20px, 7vw, 100px) 40px;
+  /* The bottom padding keeps the last line of legal text clear of the back-to-top button at the very end of the
+   * page (Decision Log #791). The button is 44 tall and floats 16px (phones, bottom-left) or 24px (from 821px,
+   * bottom-right) above the viewport bottom, so the footer reserves 16 + 44 + 16 = 76px, or 24 + 44 + 24 = 92px
+   * from 821px, plus the same safe-area inset and shell offset the button adds (components/BackToTop). */
+  padding: 48px clamp(20px, 7vw, 100px) calc(76px + var(--sn-shell-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
   background: var(--sn-brand-navy);
   color: var(--sn-text-on-navy);
   display: flex;
@@ -178,6 +182,12 @@
 .sn-footer__report a:focus-visible {
   outline: 2px solid var(--sn-brand-green);
   outline-offset: 4px;
+}
+
+@media (min-width: 821px) {
+  .sn-footer {
+    padding-bottom: calc(92px + var(--sn-shell-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (max-width: 640px) {

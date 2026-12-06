@@ -5,7 +5,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import AuthChrome from "./AuthChrome";
-import { focusableIn } from "./useFocusTrap";
+import { focusableIn } from "../lib/useFocusTrap";
 
 afterEach(cleanup);
 

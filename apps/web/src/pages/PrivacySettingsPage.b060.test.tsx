@@ -93,11 +93,15 @@ describe("Adult variant", () => {
     await screen.findByText("Public profile");
     expect(await screen.findByRole("switch", { name: "Public profile" })).not.toBeNull();
     expect(screen.queryByRole("img", { name: /public profile/i })).toBeNull();
-    expect(screen.getByRole("img", { name: /marketing emails: off \(not adjustable yet\)/i })).not.toBeNull();
+    // Marketing emails is the shared switch, disabled and off (Decision Log #791); it was an image role.
+    const marketing = screen.getByRole("switch", { name: "Marketing emails" }) as HTMLButtonElement;
+    expect(marketing.disabled).toBe(true);
+    expect(marketing.getAttribute("aria-checked")).toBe("false");
+    expect(screen.queryByRole("img", { name: /marketing emails/i })).toBeNull();
     expect(screen.getByText("Coming soon")).not.toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
-    // The only live switch is Public profile: Marketing emails is not one.
-    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    // The only live (enabled) switch is Public profile: Marketing emails is not one.
+    expect((screen.getAllByRole("switch") as HTMLButtonElement[]).filter((sw) => !sw.disabled)).toHaveLength(1);
   });
 
   it("makes Your Post and Direct Message real links (B-061)", async () => {

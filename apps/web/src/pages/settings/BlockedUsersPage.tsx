@@ -17,7 +17,7 @@
 // inside until it closes, Escape closes it (not while the request runs), and focus returns to the
 // "Unblock" button that opened it, or to the page heading when that row is gone because the unblock
 // worked. While the request runs both buttons are disabled, so focus rests on the dialog itself and
-// comes back to Cancel if the request fails. The trap is useFocusTrap.ts.
+// comes back to Cancel if the request fails. The trap is lib/useFocusTrap.ts.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { UsersApiError, getBlockedUsers, unblockUser, type BlockedUserEntry } from "../../api/users";
@@ -26,7 +26,7 @@ import { initialsFor } from "../profile/profileFields";
 import "../../styles/socialControls.css";
 import "./BlockedUsersPage.css";
 import LoadingState from "../../components/loading/LoadingState";
-import { useFocusTrap } from "./useFocusTrap";
+import { useFocusTrap } from "../../lib/useFocusTrap";
 
 export default function BlockedUsersPage() {
   const token = getStoredAccessToken();
@@ -80,6 +80,8 @@ export default function BlockedUsersPage() {
     },
     returnTarget: () => openerRef.current,
     fallbackTarget: () => headingRef.current,
+    // This dialog never scrolled focus into place with preventScroll; the shared hook defaults to it, so it opts out.
+    preventScroll: false,
   });
 
   // Both buttons are disabled while the request runs, which would drop focus to the page behind the
