@@ -1,0 +1,397 @@
+/* Grassroots tournaments (TRN-2C). Frames: section "TOURNAMENT (phase 2)" (7775:161943) in Soccernity-MVP
+ * (weZWWqggy9j13eX8bhFgs6). Pages, forms and cards reuse the Grassroots classes (GrassrootsPage.css); this file adds
+ * only what they do not have. Tokens only (--sn-*), no new colour. Mobile first: 44px tap targets, text never
+ * under 12px. No animation is added; the only transition is the roster button's, which already honours
+ * reduced motion. */
+
+.tn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tn-heading {
+  font: 600 18px/1.3 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+  margin: 0;
+}
+
+.tn-heading-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tn-count {
+  font: 400 13px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+}
+
+.tn-meta {
+  font: 400 14px/1.5 "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+  margin: 0;
+}
+
+.tn-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  align-self: flex-start;
+  font: 600 14px "Inter", sans-serif;
+  color: var(--sn-text-primary);
+  text-decoration: none;
+}
+
+/* status pills */
+
+.tn-pill {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  flex: none;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: 700 12px/1.3 "Inter", sans-serif;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tn-pill--open,
+.tn-pill--entry-approved {
+  background: var(--sn-brand-green);
+  color: var(--sn-text-on-green);
+}
+
+.tn-pill--closed,
+.tn-pill--cancelled,
+.tn-pill--draft,
+.tn-pill--entry-submitted,
+.tn-pill--entry-rejected {
+  background: var(--sn-background-surface);
+  border-color: var(--sn-icon-inactive);
+  color: var(--sn-text-secondary);
+}
+
+.tn-pill--running {
+  background: var(--sn-brand-navy);
+  color: var(--sn-text-on-navy);
+}
+
+.tn-pill--finished,
+.tn-pill--entry-withdrawn {
+  background: var(--sn-green-tint-12);
+  color: var(--sn-text-primary);
+}
+
+/* list */
+
+.tn-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 20px;
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 12px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.tn-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tn-card__name {
+  font: 600 17px/1.35 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* tournament page */
+
+.tn-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tn-title {
+  font: 700 34px/1.25 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tn-note {
+  margin: 0;
+  padding: 14px 16px;
+  border-left: 3px solid var(--sn-brand-navy);
+  border-radius: 4px;
+  background: var(--sn-green-tint-12);
+  font: 400 14px/1.5 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.tn-stages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.tn-stage {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 10px;
+}
+
+.tn-stage__number {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--sn-green-tint-12);
+  font: 600 14px "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.tn-stage__name {
+  font: 600 15px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.tn-stage__sub {
+  display: block;
+  font: 400 12px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+}
+
+.tn-areas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.tn-area {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 10px;
+  text-decoration: none;
+}
+
+.tn-area__name {
+  font: 600 15px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.tn-area__count {
+  font: 400 13px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+}
+
+.tn-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 16px;
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 8px;
+}
+
+.tn-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: none;
+  background: transparent;
+  outline: none;
+  font: 400 16px "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.tn-search input::placeholder {
+  color: var(--sn-text-secondary);
+}
+
+/* enter-your-team form */
+
+.tn-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tn-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.tn-choice--on {
+  background: var(--sn-green-tint-12);
+  border-color: var(--sn-brand-navy);
+}
+
+.tn-choice input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--sn-brand-navy);
+}
+
+.tn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tn-actions .grassroots-btn {
+  width: auto;
+  min-height: 44px;
+}
+
+.tn-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 32px 20px;
+  text-align: center;
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 12px;
+}
+
+.tn-panel .grassroots-btn {
+  width: auto;
+}
+
+.tn-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-left: 3px solid var(--sn-semantic-alert);
+  border-radius: 8px;
+  font: 400 14px/1.5 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+/* My entries */
+
+.tn-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--sn-icon-inactive);
+}
+
+.tn-entry:first-child {
+  border-top: none;
+}
+
+.tn-entry__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tn-entry__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tn-entry__name {
+  font: 600 15px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.tn-entry__right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tn-withdraw {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background: var(--sn-green-tint-12);
+  border: 1px solid var(--sn-brand-navy);
+  border-radius: 10px;
+}
+
+@media (max-width: 560px) {
+  .tn-title {
+    font-size: 28px;
+  }
+
+  .tn-stages {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tn-areas {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  }
+
+  .tn-actions .grassroots-btn {
+    flex: 1 1 auto;
+  }
+}
+
+.grassroots-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

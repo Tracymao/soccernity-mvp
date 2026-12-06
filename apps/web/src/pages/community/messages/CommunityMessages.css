@@ -80,9 +80,14 @@
   inset: calc((var(--social-control-compact) - var(--social-hit)) / 2 - 1px);
 }
 
-.msg-panel__compose:hover,
 .msg-panel__compose:focus-visible {
   background: var(--sn-green-tint-12);
+}
+
+@media (hover: hover) {
+  .msg-panel__compose:hover {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 /* The search is a compact (40) 8px field with the control border; it was a 27px pill. */
@@ -99,8 +104,10 @@
   transition: border-color var(--social-fast) ease;
 }
 
-.msg-panel__search:hover {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .msg-panel__search:hover {
+    border-color: var(--social-border-hover);
+  }
 }
 
 .msg-panel__search::placeholder {
@@ -134,15 +141,52 @@
   color: var(--sn-brand-navy);
 }
 
-.msg-panel__link-button {
+/* "Try again" under a tray load error (it already existed as an inline link; Decision Log #721 makes it the
+ * same 40px outline button as every other retry: radius 8, the control border, navy 600 text, a 44px hit area
+ * from the pseudo-element, which runs from the padding box so it is inset one more pixel for the border). */
+.msg-panel__link-button,
+.chat-window__status .chat-window__retry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: var(--social-control-compact);
+  margin: 12px auto 0;
+  padding: 0 16px;
   background: none;
-  border: 0;
-  padding: 0;
-  border-radius: var(--sn-radius-sm);
-  font: inherit;
-  color: var(--sn-brand-navy);
-  text-decoration: underline;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
+  color: var(--sn-text-primary);
+  text-decoration: none;
   cursor: pointer;
+  transition:
+    background-color var(--social-fast) ease,
+    border-color var(--social-fast) ease;
+}
+
+.msg-panel__link-button::after,
+.chat-window__status .chat-window__retry::after {
+  content: "";
+  position: absolute;
+  inset: calc((var(--social-control-compact) - var(--social-hit)) / 2 - 1px) 0;
+}
+
+@media (hover: hover) {
+  .msg-panel__link-button:hover:not(:disabled),
+  .chat-window__status .chat-window__retry:hover:not(:disabled) {
+    background: var(--sn-green-tint-12);
+    border-color: var(--social-border-hover);
+  }
+}
+
+.msg-panel__link-button:disabled,
+.chat-window__status .chat-window__retry:disabled {
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
+  border-color: var(--sn-icon-inactive);
+  cursor: not-allowed;
 }
 
 .msg-panel__empty {
@@ -182,9 +226,11 @@
   transition: transform var(--social-fast) ease;
 }
 
-.msg-panel__empty-cta:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--sn-elevation-1);
+@media (hover: hover) {
+  .msg-panel__empty-cta:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--sn-elevation-1);
+  }
 }
 
 .msg-panel__empty-cta:active {
@@ -235,8 +281,10 @@
     transform var(--social-fast) ease;
 }
 
-.msg-panel__more:hover:not(:disabled) {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .msg-panel__more:hover:not(:disabled) {
+    border-color: var(--social-border-hover);
+  }
 }
 
 .msg-panel__more:active:not(:disabled) {
@@ -244,7 +292,9 @@
 }
 
 .msg-panel__more:disabled {
-  opacity: 0.75;
+  border-color: var(--sn-icon-inactive);
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -269,15 +319,22 @@
     background-color var(--social-fast) ease;
 }
 
-.msg-row:hover,
 .msg-row:focus-visible,
 .msg-row--open {
   background: var(--sn-green-tint-12);
 }
 
-.msg-row:hover {
-  border-color: var(--social-border-hover);
-  box-shadow: var(--sn-elevation-1);
+@media (hover: hover) {
+  .msg-row:hover {
+    background: var(--sn-green-tint-12);
+  }
+}
+
+@media (hover: hover) {
+  .msg-row:hover {
+    border-color: var(--social-border-hover);
+    box-shadow: var(--sn-elevation-1);
+  }
 }
 
 .msg-row__avatar,
@@ -442,9 +499,14 @@
   transition: background-color var(--social-fast) ease;
 }
 
-.chat-window__control:hover,
 .chat-window__control:focus-visible {
   background: var(--sn-green-tint-12);
+}
+
+@media (hover: hover) {
+  .chat-window__control:hover {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .chat-window__list {
@@ -487,19 +549,10 @@
 }
 
 /* Inside a sentence ("... shortly. Try again") the retry link stays inline. */
-.chat-window__status .chat-window__retry {
-  display: inline;
-  height: auto;
-  padding: 0;
-  border-radius: var(--sn-radius-sm);
-}
-
-.chat-window__status .chat-window__retry::after {
-  content: none;
-}
-
 .chat-window__older:disabled {
-  opacity: 0.75;
+  border-color: var(--sn-icon-inactive);
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -595,8 +648,10 @@
   transition: border-color var(--social-fast) ease;
 }
 
-.chat-window__input:hover:not(:disabled) {
-  border-color: var(--social-border-hover);
+@media (hover: hover) {
+  .chat-window__input:hover:not(:disabled) {
+    border-color: var(--social-border-hover);
+  }
 }
 
 .chat-window__input::placeholder {
@@ -617,9 +672,11 @@
   transition: transform var(--social-fast) ease;
 }
 
-.chat-window__send:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: var(--sn-elevation-1);
+@media (hover: hover) {
+  .chat-window__send:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--sn-elevation-1);
+  }
 }
 
 .chat-window__send:active:not(:disabled) {
@@ -629,7 +686,8 @@
 
 .chat-window__send:disabled,
 .chat-window__input:disabled {
-  opacity: 0.75;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -650,8 +708,10 @@
   transition: background-color var(--social-fast) ease;
 }
 
-.chat-minimised:hover {
-  background: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .chat-minimised:hover {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .chat-minimised .chat-avatar {
@@ -774,16 +834,23 @@
   .chat-window__control,
   .chat-window__input,
   .chat-window__send,
-  .chat-minimised {
+  .chat-minimised,
+  .msg-panel__link-button,
+  .chat-window__status .chat-window__retry {
     transition: none;
   }
 
-  .msg-panel__empty-cta:hover,
   .msg-panel__empty-cta:active,
   .msg-panel__more:active:not(:disabled),
-  .chat-window__send:hover:not(:disabled),
   .chat-window__send:active:not(:disabled) {
     transform: none;
+  }
+
+  @media (hover: hover) {
+    .msg-panel__empty-cta:hover,
+    .chat-window__send:hover:not(:disabled) {
+      transform: none;
+    }
   }
 
   .chat-window,
@@ -793,5 +860,18 @@
   .chat-message__bubble--enter-live,
   .chat-message__bubble--swap {
     animation: none;
+  }
+}
+
+/* Forced colours (Decision Log #721): the filled send button, the empty-state button and the message bubbles keep an
+ * outline once the system drops their backgrounds. */
+@media (forced-colors: active) {
+  .chat-window__send,
+  .msg-panel__empty-cta {
+    border: 1px solid ButtonText;
+  }
+
+  .chat-message__bubble {
+    border: 1px solid CanvasText;
   }
 }

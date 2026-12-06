@@ -40,8 +40,10 @@
   inset: -2px;
 }
 
-.create-topic__close:hover {
-  background: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .create-topic__close:hover {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .create-topic__close:focus-visible,
@@ -51,7 +53,8 @@
 }
 
 .create-topic__close:disabled {
-  opacity: 0.6;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
 }
 
@@ -112,9 +115,14 @@
   transition: background-color var(--social-fast) ease-out;
 }
 
-.create-topic__emoji:hover,
 .create-topic__emoji[aria-expanded="true"] {
   background: var(--sn-green-tint-12);
+}
+
+@media (hover: hover) {
+  .create-topic__emoji:hover {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .create-topic__counter {
@@ -139,5 +147,13 @@
   .create-topic__close,
   .create-topic__emoji {
     transition: none !important;
+  }
+}
+
+/* Forced colours: the buttons keep a border the system paints in ButtonText. */
+@media (forced-colors: active) {
+  .create-topic__close,
+  .create-topic__emoji {
+    border: 1px solid ButtonText;
   }
 }

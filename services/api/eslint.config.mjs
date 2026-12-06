@@ -38,7 +38,7 @@ export default [
     // test-username-policy.ts is a test helper (not *.spec.ts) that declared
     // `/* eslint-env jest */`; flat config ignores that comment, so its Jest
     // globals are declared here instead of editing application code.
-    files: ["**/*.spec.ts", "**/users/test-username-policy.ts"],
+    files: ["**/*.spec.ts", "**/users/test-username-policy.ts", "**/test-support/*.ts"],
     languageOptions: { globals: globals.jest },
   },
 ];

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import PostPage from "./PostPage";
 import { FeedApiError, type FeedPost } from "../api/feed";
@@ -111,5 +111,39 @@ describe("PostPage (where a Final week tile opens)", () => {
     renderAt();
     expect(screen.getByText(/Log in to see this post/)).not.toBeNull();
     expect(getPostById).not.toHaveBeenCalled();
+  });
+});
+
+describe("PostPage load error: Try again (Decision Log #721)", () => {
+  it("repeats GET /posts/:id, keeps the error while it runs, and shows the post when it succeeds", async () => {
+    vi.mocked(getPostById).mockRejectedValueOnce(new FeedApiError("boom", { status: 500 }));
+    let release: (v: FeedPost) => void = () => {};
+    vi.mocked(getPostById).mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+    renderAt();
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Couldn.t load this post/);
+    expect(getPostById).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(getPostById).toHaveBeenCalledTimes(2));
+    expect(getPostById).toHaveBeenLastCalledWith(TOKEN, "post-7");
+    expect(screen.getByRole("alert").textContent).toMatch(/Couldn.t load this post/);
+    expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(true);
+
+    release(entry());
+    expect(await screen.findByText("My final-week entry: first-touch passing drill.")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.queryByText(/Couldn.t load this post/)).toBeNull();
+  });
+
+  it("keeps the error and the button when the second try fails too", async () => {
+    vi.mocked(getPostById).mockRejectedValue(new FeedApiError("boom", { status: 500 }));
+    renderAt();
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(getPostById).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(false),
+    );
+    expect(screen.getByRole("alert").textContent).toMatch(/Couldn.t load this post/);
   });
 });

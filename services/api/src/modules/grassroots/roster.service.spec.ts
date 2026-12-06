@@ -145,6 +145,8 @@ class World {
         (r) => ({ ...r, _count: { fixturesHome: 0, fixturesAway: 0 } }),
         () => this.teams,
       ),
+      // TRN-2A: team deletion also looks at, and clears, the team's tournament entries. None exist in these specs.
+      tournamentEntry: { findFirst: jest.fn(async () => null), deleteMany: jest.fn(async () => ({ count: 0 })) },
       grassrootsTeamMember: table(
         () => this.members,
         (r) => this.member(r),

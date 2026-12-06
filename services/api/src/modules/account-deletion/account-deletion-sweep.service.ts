@@ -540,6 +540,9 @@ export class AccountDeletionSweepService {
       // Teams they organised go dormant: no organiser, so every
       // createdById-based authorization check fails closed (403).
       await tx.grassrootsTeam.updateMany({ where: { createdById: userId }, data: { createdById: null } });
+      // TRN-2A: a tournament entry they submitted belongs to the team and stays; only the reference to the person is
+      // cleared (submittedById is nullable, RESTRICT, like GrassrootsTeam.createdById), so it never blocks the purge.
+      await tx.tournamentEntry.updateMany({ where: { submittedById: userId }, data: { submittedById: null } });
 
       // B-139 (founder decision 2026-10-30): a RevokedUsername record lives while its user's account exists
       // and is deleted once the account is anonymised AND its hold has passed. So: delete this user's

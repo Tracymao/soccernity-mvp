@@ -100,6 +100,15 @@ describe('purge reference classification', () => {
   });
 });
 
+describe('tournament entries (TRN-2A)', () => {
+  it('the submitter reference is one the anonymiser clears, and it is a nullable RESTRICT key like GrassrootsTeam.createdBy', () => {
+    expect(ANONYMISER_DELETES_RELATIONS).toContain('TournamentEntry.submittedBy');
+    const field = (model: string, name: string) => models.find((m) => m.name === model)!.fields.find((f) => f.name === name)!;
+    expect(field('TournamentEntry', 'submittedBy').relationOnDelete).toBe('Restrict');
+    expect(field('TournamentEntry', 'submittedById').isRequired).toBe(false);
+  });
+});
+
 describe('report evidence models (backend/b286-message-report-context)', () => {
   it('ReportContextMessage is classified, exists in the schema, and has no relation to User of its own', () => {
     expect(REPORT_EVIDENCE_MODELS).toEqual(['ReportContextMessage']);

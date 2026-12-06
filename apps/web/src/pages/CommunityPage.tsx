@@ -93,6 +93,8 @@ export default function CommunityPage() {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  // A "Try again" press on the feed error is running (the error text stays until it succeeds or fails again).
+  const [retrying, setRetrying] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [contest, setContest] = useState<CurrentContestResponse | null>(null);
   // post id -> how it enters. Only ever holds the first-load posts and the posts you just published.
@@ -116,6 +118,21 @@ export default function CommunityPage() {
     }
   }, [token]);
 
+  // The first page of the feed arrived (on load, or after "Try again"): show it, and play the first-load
+  // entrance if this tab has not yet.
+  function applyFirstPage(page: { items: FeedPost[]; nextCursor: string | null }) {
+    setPosts(page.items);
+    setCursor(page.nextCursor);
+    setLoadState("loaded");
+    if (page.items.length > 0 && claimFeedIntro()) {
+      const first: Record<string, { kind: "first" | "own"; index: number }> = {};
+      page.items.slice(0, INTRO_COUNT).forEach((p, index) => {
+        first[p.id] = { kind: "first", index };
+      });
+      setEntering(first);
+    }
+  }
+
   const loadFeed = useCallback(async () => {
     if (!token || !decoded) {
       setLoadState("no-session");
@@ -123,17 +140,7 @@ export default function CommunityPage() {
     }
     setLoadState("loading");
     try {
-      const page = await getFeed(token);
-      setPosts(page.items);
-      setCursor(page.nextCursor);
-      setLoadState("loaded");
-      if (page.items.length > 0 && claimFeedIntro()) {
-        const first: Record<string, { kind: "first" | "own"; index: number }> = {};
-        page.items.slice(0, INTRO_COUNT).forEach((p, index) => {
-          first[p.id] = { kind: "first", index };
-        });
-        setEntering(first);
-      }
+      applyFirstPage(await getFeed(token));
     } catch {
       setLoadState("error");
     }
@@ -151,6 +158,20 @@ export default function CommunityPage() {
   useEffect(() => {
     loadFeed();
   }, [loadFeed]);
+
+  // "Try again" under the feed error: the same request (GET /posts/feed). No loading state is shown, so the error
+  // text stays until it succeeds; if it fails again nothing changes.
+  async function retryFeed() {
+    if (!token || retrying) return;
+    setRetrying(true);
+    try {
+      applyFirstPage(await getFeed(token));
+    } catch {
+      /* the error text stays and the button can be pressed again */
+    } finally {
+      setRetrying(false);
+    }
+  }
 
   async function loadMore() {
     if (!token || !cursor || loadingMore) return;
@@ -236,6 +257,9 @@ export default function CommunityPage() {
         {loadState === "error" && (
           <div className="community-status community-status--error" role="alert">
             Couldn&rsquo;t load your feed. Please try again shortly.
+            <button type="button" className="community-retry" onClick={retryFeed} disabled={retrying}>
+              Try again
+            </button>
           </div>
         )}
 

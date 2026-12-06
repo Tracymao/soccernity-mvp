@@ -68,6 +68,10 @@ import UsernameReviewsPage from "../pages/username-reviews/UsernameReviewsPage";
 import UsernameReviewDetailPage from "../pages/username-reviews/UsernameReviewDetailPage";
 import SearchPage from "../pages/search/SearchPage";
 import AuditLogPage from "../pages/activity/AuditLogPage";
+import TournamentListPage from "../pages/tournaments/TournamentListPage";
+import CreateTournamentPage from "../pages/tournaments/CreateTournamentPage";
+import TournamentDetailPage from "../pages/tournaments/TournamentDetailPage";
+import TournamentEntriesPage from "../pages/tournaments/TournamentEntriesPage";
 import AdminNotFound from "../pages/AdminNotFound";
 
 export const adminRoutes: RouteObject[] = [
@@ -154,6 +158,12 @@ export const adminRoutes: RouteObject[] = [
           { path: "competitions/new", element: <CreateCompetitionPage /> },
           { path: "competitions/created", element: <Navigate to="/competitions" replace /> },
           { path: "competitions/:id", element: <CompetitionManagePage /> },
+          // Tournaments (TRN-2C): its own top-level tab, wired to /admin/tournaments* (TRN-2A). `new` is a static
+          // segment and outranks `:id`. Editor and superadmin write; a moderator only views.
+          { path: "tournaments", element: <TournamentListPage /> },
+          { path: "tournaments/new", element: <CreateTournamentPage /> },
+          { path: "tournaments/:id", element: <TournamentDetailPage /> },
+          { path: "tournaments/:id/entries", element: <TournamentEntriesPage /> },
           // Real screens (sprint-5/admin-media-storage-frontend) — wired
           // to GET/POST /admin/media*. media/preview gained a real :id
           // param (was a bare stub route with no identity concept) —

@@ -35,8 +35,10 @@
     transform var(--social-fast) var(--sn-ease-standard);
 }
 
-.post-page__back:hover {
-  background: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .post-page__back:hover {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .post-page__back:active {

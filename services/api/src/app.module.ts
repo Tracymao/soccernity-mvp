@@ -19,6 +19,8 @@ import { ContestNotificationsModule } from './modules/contest-notifications/cont
 import { AdminModule } from './modules/admin/admin.module';
 import { ContestModule } from './modules/contest/contest.module';
 import { AdminCompetitionsModule } from './modules/admin-competitions/admin-competitions.module';
+import { AdminTournamentsModule } from './modules/admin-tournaments/admin-tournaments.module';
+import { TournamentsModule } from './modules/tournaments/tournaments.module';
 import { CompetitionPlayerModule } from './modules/competition-player/competition-player.module';
 import { CompetitionSchedulerModule } from './modules/competition-scheduler/competition-scheduler.module';
 import { GrassrootsModule } from './modules/grassroots/grassroots.module';
@@ -267,6 +269,8 @@ import { GlobalRateLimitModule } from './rate-limit/global-rate-limit.module';
     ContestModule,
     // R115 (B-100): the Competition umbrella's admin API and lifecycle.
     AdminCompetitionsModule,
+    AdminTournamentsModule,
+    TournamentsModule,
     // R116 (B-100 / B-052): the player's Competition API.
     CompetitionPlayerModule,
     // R117 (B-100): close, score, judge and notify on time.

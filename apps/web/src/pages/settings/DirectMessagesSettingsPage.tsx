@@ -27,6 +27,7 @@
 import { Link } from "react-router";
 import type { DmPermission } from "../../api/userSettings";
 import { useUserSettings } from "./useUserSettings";
+import "../../styles/socialControls.css";
 import "./PrivacyLeaves.css";
 
 export const DM_OPTIONS: ReadonlyArray<{ value: DmPermission; name: string; desc: string }> = [

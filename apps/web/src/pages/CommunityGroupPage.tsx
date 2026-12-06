@@ -76,48 +76,83 @@ export default function CommunityGroupPage() {
   const [members, setMembers] = useState<CommunityGroupMember[]>([]);
   const [membersCursor, setMembersCursor] = useState<string | null>(null);
   const [membersLoadingMore, setMembersLoadingMore] = useState(false);
+  // "Try again" on the group error and on the members error: true while the repeat request runs.
+  const [retryingGroup, setRetryingGroup] = useState(false);
+  const [retryingMembers, setRetryingMembers] = useState(false);
   const [rosterIntro, setRosterIntro] = useState<Intro>(rosterIntroPlayed ? "done" : "idle");
 
   useEffect(() => {
     if (rosterIntro === "play") rosterIntroPlayed = true;
   }, [rosterIntro]);
 
-  const load = useCallback(async () => {
-    if (!token) {
-      setLoadState("no-session");
-      return;
-    }
-    if (!groupId) {
-      setLoadState("not-found");
-      return;
-    }
-    setLoadState("loading");
+  // The roster. Kept apart from the group read so "Try again" under a members error repeats only this request.
+  const loadMembers = useCallback(
+    async (keepError = false) => {
+      if (!token || !groupId) return;
+      if (!keepError) setMembersState("loading");
+      try {
+        const page = await getCommunityGroupMembers(token, groupId);
+        setMembers(page.items);
+        setMembersCursor(page.nextCursor);
+        setRosterIntro((prev) => (prev === "idle" ? "play" : "done"));
+        setMembersState("loaded");
+      } catch {
+        setMembersState("error");
+      }
+    },
+    [token, groupId],
+  );
 
-    let groupResult: CommunityGroup;
-    try {
-      groupResult = await getCommunityGroupById(token, groupId);
-    } catch (err) {
-      setLoadState(err instanceof CommunityGroupsApiError && err.status === 404 ? "not-found" : "error");
-      return;
-    }
-    setGroup(groupResult);
-    setLoadState("loaded");
+  const load = useCallback(
+    async (keepError = false) => {
+      if (!token) {
+        setLoadState("no-session");
+        return;
+      }
+      if (!groupId) {
+        setLoadState("not-found");
+        return;
+      }
+      if (!keepError) setLoadState("loading");
 
-    setMembersState("loading");
-    try {
-      const page = await getCommunityGroupMembers(token, groupId);
-      setMembers(page.items);
-      setMembersCursor(page.nextCursor);
-      setRosterIntro((prev) => (prev === "idle" ? "play" : "done"));
-      setMembersState("loaded");
-    } catch {
-      setMembersState("error");
-    }
-  }, [token, groupId]);
+      let groupResult: CommunityGroup;
+      try {
+        groupResult = await getCommunityGroupById(token, groupId);
+      } catch (err) {
+        setLoadState(err instanceof CommunityGroupsApiError && err.status === 404 ? "not-found" : "error");
+        return;
+      }
+      setGroup(groupResult);
+      setLoadState("loaded");
+
+      await loadMembers();
+    },
+    [token, groupId, loadMembers],
+  );
 
   useEffect(() => {
     load();
   }, [load]);
+
+  async function retryGroup() {
+    if (retryingGroup) return;
+    setRetryingGroup(true);
+    try {
+      await load(true);
+    } finally {
+      setRetryingGroup(false);
+    }
+  }
+
+  async function retryMembers() {
+    if (retryingMembers) return;
+    setRetryingMembers(true);
+    try {
+      await loadMembers(true);
+    } finally {
+      setRetryingMembers(false);
+    }
+  }
 
   async function loadMoreMembers() {
     if (!token || !groupId || !membersCursor || membersLoadingMore) return;
@@ -167,9 +202,14 @@ export default function CommunityGroupPage() {
         <Link to="/groups" className="groups-back">
           ← Community Groups
         </Link>
-        <p className="groups-status groups-status--error" role="alert">
-          Couldn&rsquo;t load this group. Please try again shortly.
-        </p>
+        <div className="groups-status groups-status--error">
+          <p className="groups-status__text" role="alert">
+            Couldn&rsquo;t load this group. Please try again shortly.
+          </p>
+          <button type="button" className="groups-retry groups-retry--page" onClick={retryGroup} disabled={retryingGroup}>
+            Try again
+          </button>
+        </div>
       </div>
     );
   }
@@ -224,9 +264,14 @@ export default function CommunityGroupPage() {
           <LoadingState variant="section" className="groups-status" label="Loading members…" />
         )}
         {membersState === "error" && (
-          <p className="groups-status groups-status--error" role="alert">
-            Couldn&rsquo;t load this group&rsquo;s members.
-          </p>
+          <div className="groups-status groups-status--error">
+            <p className="groups-status__text" role="alert">
+              Couldn&rsquo;t load this group&rsquo;s members.
+            </p>
+            <button type="button" className="groups-retry groups-retry--panel" onClick={retryMembers} disabled={retryingMembers}>
+              Try again
+            </button>
+          </div>
         )}
         {membersState === "loaded" && members.length === 0 && (
           <p className="groups-status" role="status">

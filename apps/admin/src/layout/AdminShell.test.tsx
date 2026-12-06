@@ -42,7 +42,7 @@ describe("AdminShell", () => {
   beforeEach(() => logout.mockReset());
   afterEach(cleanup);
 
-  it("renders all 12 nav items for a moderator, and the routed outlet", () => {
+  it("renders all 13 nav items for a moderator, and the routed outlet", () => {
     renderShell({ fullName: "Ada Lovelace", role: "moderator" });
     for (const item of ADMIN_NAV_ALL) {
       expect(screen.getByRole("link", { name: new RegExp(item.label) })).not.toBeNull();
@@ -87,6 +87,19 @@ describe("AdminShell", () => {
       .map((link) => link.textContent)
       .filter((text) => text === "Moderation" || text === "Username reviews" || text === "Categories");
     expect(labels).toEqual(["Moderation", "Username reviews", "Categories"]);
+  });
+
+  // TRN-2C: the Tournaments row sits directly after Competitions, for every admin role, and has the trophy glyph.
+  it.each(["editor", "moderator", "superadmin"])("shows the Tournaments row to a %s, after Competitions", (role) => {
+    renderShell({ fullName: "Ada Lovelace", role });
+    const labels = screen
+      .getAllByRole("link")
+      .map((link) => link.textContent)
+      .filter((text) => text === "Competitions" || text === "Tournaments" || text === "Media");
+    expect(labels).toEqual(["Competitions", "Tournaments", "Media"]);
+    expect(screen.getByRole("link", { name: "Tournaments" }).getAttribute("href")).toBe("/tournaments");
+    const icon = ADMIN_NAV_ALL.find((item) => item.key === "tournaments")?.icon ?? "";
+    expect(decodeURIComponent(icon)).toContain("carbon:trophy");
   });
 
   it("shows the signed-in admin's name and title-cased role", () => {

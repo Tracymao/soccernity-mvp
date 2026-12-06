@@ -38,6 +38,33 @@ export default function PostPage() {
 
   const [state, setState] = useState<LoadState>("loading");
   const [post, setPost] = useState<FeedPost | null>(null);
+  // A "Try again" press on the load error is running (the error text stays until it succeeds or fails again).
+  const [retrying, setRetrying] = useState(false);
+
+  // B-289: a post a moderator removed. Only its AUTHOR gets this stub (everyone else is the 404 below).
+  function show(result: Awaited<ReturnType<typeof getPostById>>) {
+    if (isRemovedPost(result)) {
+      setPost(null);
+      setState("removed");
+      return;
+    }
+    setPost(result);
+    setState("loaded");
+  }
+
+  // "Try again" under the load error: the same request (GET /posts/:id) with no loading state, so the error text
+  // stays until it succeeds. A 404 on the second try is the same not-found page as on the first.
+  async function retry() {
+    if (!token || !postId || retrying) return;
+    setRetrying(true);
+    try {
+      show(await getPostById(token, postId));
+    } catch (err) {
+      if (err instanceof FeedApiError && err.status === 404) setState("not-found");
+    } finally {
+      setRetrying(false);
+    }
+  }
 
   useEffect(() => {
     if (!token || !postId) return;
@@ -46,14 +73,7 @@ export default function PostPage() {
     getPostById(token, postId)
       .then((result) => {
         if (cancelled) return;
-        // B-289: a post a moderator removed. Only its AUTHOR gets this stub (everyone else is the 404 below).
-        if (isRemovedPost(result)) {
-          setPost(null);
-          setState("removed");
-          return;
-        }
-        setPost(result);
-        setState("loaded");
+        show(result);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -96,6 +116,9 @@ export default function PostPage() {
       {state === "error" && (
         <div className="community-status community-status--error" role="alert">
           Couldn&rsquo;t load this post. Please try again shortly.
+          <button type="button" className="community-retry" onClick={retry} disabled={retrying}>
+            Try again
+          </button>
         </div>
       )}
       {state === "loaded" && post && (

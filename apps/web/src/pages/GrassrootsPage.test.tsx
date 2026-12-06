@@ -10,6 +10,10 @@ import GrassrootsPage from "./GrassrootsPage";
 import { GrassrootsApiError, type GrassrootsTeam } from "../api/grassroots";
 
 vi.mock("./grassroots/MyTeamsSection", () => ({ default: () => null }));
+// TRN-2C: "My entries" has its own specs (grassroots/tournaments/EnterAndEntries.test.tsx).
+vi.mock("./grassroots/tournaments/MyEntriesSection", () => ({
+  default: () => <div data-testid="my-entries" />,
+}));
 vi.mock("../api/grassroots", async () => {
   const actual = await vi.importActual<typeof import("../api/grassroots")>("../api/grassroots");
   return { ...actual, listTeams: vi.fn() };
@@ -51,6 +55,14 @@ function renderPage() {
 }
 
 describe("GrassrootsPage", () => {
+  it("links to the tournaments and shows My entries to a signed-in visitor (TRN-2C)", async () => {
+    seedSession("tok");
+    vi.mocked(listTeams).mockResolvedValue({ items: [], nextCursor: null });
+    renderPage();
+    expect(await screen.findByTestId("my-entries")).not.toBeNull();
+    expect(screen.getByRole("link", { name: "Tournaments" }).getAttribute("href")).toBe("/grassroots/tournaments");
+  });
+
   it("shows a log-in prompt and never calls GET /teams with no session", () => {
     renderPage();
     expect(screen.getByText(/log in to browse grassroots teams/i)).not.toBeNull();

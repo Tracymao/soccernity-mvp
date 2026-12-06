@@ -40,6 +40,14 @@ export default function RoomStatusControls({ accessToken, roomId, status, onChan
   const kebabRef = useRef<HTMLButtonElement | null>(null);
   const titleId = useId();
 
+  // When the Deactivate dialog closes (Cancel, Escape, or a successful deactivate), focus goes back to the room menu
+  // button. The menu item that opened the dialog is gone by then, so the dialog's own focus return finds nothing.
+  const wasConfirmingRef = useRef(false);
+  useEffect(() => {
+    if (wasConfirmingRef.current && !confirming) kebabRef.current?.focus({ preventScroll: true });
+    wasConfirmingRef.current = confirming;
+  }, [confirming]);
+
   useEffect(() => {
     if (!menuOpen) return;
     function onKey(e: KeyboardEvent) {

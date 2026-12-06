@@ -1,0 +1,264 @@
+/* Tournament screens (TRN-2C): only what the Contest styles (contest.css) do not already give. Tokens only
+ * (--sn-*), no new colour. Admin is a desktop console; the rows scroll sideways rather than wrap on a narrow
+ * window, and nothing is under 12px. No animation. */
+
+.tn-list .ct-table__row {
+  grid-template-columns: minmax(0, 1fr) 130px 150px 150px 130px 70px 70px 64px;
+}
+
+.tn-areas .ct-table__row {
+  grid-template-columns: minmax(0, 1fr) 100px 100px 110px;
+}
+
+.tn-entries .ct-table__row {
+  grid-template-columns: minmax(0, 1fr) 140px 140px minmax(0, 220px) 170px;
+}
+
+.tn-list,
+.tn-areas,
+.tn-entries {
+  overflow-x: auto;
+}
+
+.tn-num {
+  text-align: right;
+}
+
+.tn-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.tn-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tn-head__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.tn-head__title h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--sn-text-primary);
+}
+
+.tn-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px 8px;
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.tn-facts dt {
+  color: var(--sn-text-secondary);
+}
+
+.tn-facts dd {
+  margin: 0;
+  color: var(--sn-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.tn-blocked {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.tn-blocked strong {
+  display: block;
+  margin-left: -18px;
+}
+
+.tn-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.tn-stage-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.tn-stage-row__number {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--sn-brand-navy);
+  color: var(--sn-text-on-navy);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tn-stage-row__meta {
+  margin-left: auto;
+  color: var(--sn-text-secondary);
+  font-size: 13px;
+}
+
+.tn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* the editors on Create */
+
+.tn-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.tn-edit-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.tn-edit-row__index {
+  flex: none;
+  width: 22px;
+  padding-top: 10px;
+  font-size: 12px;
+  color: var(--sn-text-secondary);
+  text-align: right;
+}
+
+.tn-edit-row .ct-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.tn-icon-btn {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 6px;
+  background: var(--sn-background-surface);
+  color: var(--sn-text-primary);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tn-icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tn-stage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 8px;
+}
+
+.tn-stage-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tn-stage-card__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 200px);
+  align-items: start;
+  gap: 12px;
+}
+
+.tn-segmented {
+  display: flex;
+}
+
+.tn-segmented button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--sn-brand-navy);
+  background: var(--sn-background-surface);
+  color: var(--sn-brand-navy);
+  font: 600 13px inherit;
+  cursor: pointer;
+}
+
+.tn-segmented button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.tn-segmented button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.tn-segmented button[aria-pressed="true"] {
+  background: var(--sn-brand-navy);
+  color: var(--sn-text-on-navy);
+}
+
+.tn-paste {
+  width: 100%;
+  min-height: 180px;
+  box-sizing: border-box;
+}
+
+.tn-counter {
+  text-align: right;
+  font-size: 12px;
+  color: var(--sn-text-secondary);
+}
+
+.tn-note-text {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--sn-text-secondary);
+}
+
+@media (max-width: 700px) {
+  .tn-two,
+  .tn-stage-card__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tn-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
