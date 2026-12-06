@@ -32,6 +32,7 @@
 // note.
 import { Link } from "react-router";
 import { getStoredAccessToken } from "../../lib/session";
+import "../../styles/socialControls.css";
 import "./SettingsDisplayPage.css";
 
 export default function DisplayDensityPage() {

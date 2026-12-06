@@ -1,6 +1,6 @@
 # Social fixes round, prompt 1A: Community, Posts, Messages and the chat tray
 
-Decision Log #721, register Section 294, 2026-12-05. Code and docs only. No copy, route, API, schema or colour change; no new hex; light mode only.
+Decision Log #737, register Section 306, 2026-12-05 (the brief said #721 and Section 294; `main` took both, so the numbers moved). Code and docs only. No copy, route, API, schema or colour change; no new hex; light mode only.
 
 **Branch.** The brief named `sprint-6/web-social-fixes-community-messages`. The harness assigned `claude/keen-mccarthy-x1tuie`, so the work is there. Nothing merged, no pull request opened.
 
@@ -161,7 +161,7 @@ Not drawn in Figma and now real in code: the disabled grey recipe (grey fill, na
 - At 320 the Following pill squeezes the author name and overlaps the time (existing).
 - The floating chat covers feed cards at 1024 (existing design).
 - Header Report and comment Report share one accessible name; the Report "menu" is plain buttons.
-- The Build Plan docx has no #721 row (and none for #703 or #711).
+- The Build Plan docx has no #737 row (and none for #703 or #711).
 
 ---
 

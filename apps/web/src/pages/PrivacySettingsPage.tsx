@@ -69,6 +69,7 @@ import { AuthApiError, getGuardianConsentStatus, type GuardianConsentStatus } fr
 import { getUser, type UserProfile } from "../api/users";
 import { getStoredAccessToken, decodeAccessToken } from "../lib/session";
 import PublicProfileRow from "./settings/PublicProfileRow";
+import "../styles/socialControls.css";
 import "./settings/PrivacySettingsPage.css";
 import LoadingState from "../components/loading/LoadingState";
 

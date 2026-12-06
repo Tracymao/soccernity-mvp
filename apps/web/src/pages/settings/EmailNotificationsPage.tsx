@@ -30,6 +30,7 @@
 // gated behind the master toggle's — nonexistent — "on" state).
 import { Link } from "react-router";
 import { getStoredAccessToken } from "../../lib/session";
+import "../../styles/socialControls.css";
 import "./SettingsNotificationsPage.css";
 
 function DisabledToggle({ label }: { label: string }) {
@@ -69,14 +70,14 @@ export default function EmailNotificationsPage() {
       </div>
 
       <ul className="notif-rows">
-        <li className="notif-row">
-          <div className="notif-row__body">
-            <p className="notif-row__title">Turn on email notifications</p>
-            <p className="notif-row__desc">
+        <li className="notif-setting">
+          <div className="notif-setting__body">
+            <p className="notif-setting__title">Turn on email notifications</p>
+            <p className="notif-setting__desc">
               Get email notifications to find out what&rsquo;s going on when you&rsquo;re not on
               Soccernity. You can turn them off anytime.
             </p>
-            <p className="notif-row__note">
+            <p className="notif-setting__note">
               Not adjustable yet. Email notification preferences aren&rsquo;t available yet.
             </p>
           </div>
@@ -86,10 +87,10 @@ export default function EmailNotificationsPage() {
 
       <ul className="notif-subrows">
         {SUB_ROWS.map((r) => (
-          <li key={r.id} className="notif-row">
-            <div className="notif-row__body">
-              <p className="notif-row__title">{r.label}</p>
-              {r.desc ? <p className="notif-row__desc">{r.desc}</p> : null}
+          <li key={r.id} className="notif-setting">
+            <div className="notif-setting__body">
+              <p className="notif-setting__title">{r.label}</p>
+              {r.desc ? <p className="notif-setting__desc">{r.desc}</p> : null}
             </div>
             <DisabledToggle label={r.label} />
           </li>

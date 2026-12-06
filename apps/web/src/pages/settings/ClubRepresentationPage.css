@@ -1,7 +1,13 @@
 /* Which Club Do I Represent — Selector (ClubRepresentationPage.tsx).
  * Figma: 5570:7813 (desktop) / 5570:7887 (mobile), Decision Log #74.
  * Colours reference the app-wide --sn-* properties (src/theme/applyTheme.ts),
- * never hex. Light theme, the app's single active mode. */
+ * never hex. Light theme, the app's single active mode.
+ *
+ * Premium pass (Decision Log #725): rows are at least 56px with a 12px radius, the selected row has
+ * a 2px navy border, navy 600 text and a check on its radio (not colour alone), the save button is
+ * a 48px 8px-radius control, links are navy 600 with a green underline and a 44px hit, messages
+ * fade in over 150ms. The control variables come from styles/socialControls.css, imported by the
+ * page component before this sheet. */
 
 .club-rep {
   max-width: 760px;
@@ -12,7 +18,7 @@
 }
 
 .club-rep__status {
-  font: 400 15px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   padding: 48px 0;
   text-align: center;
@@ -23,21 +29,59 @@
   color: var(--sn-brand-navy);
 }
 
+.club-rep__status a,
 .club-rep__retry {
-  background: none;
-  border: none;
+  position: relative;
   padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--sn-radius-sm);
   font: inherit;
+  font-weight: 600;
   color: var(--sn-brand-navy);
   text-decoration: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
   cursor: pointer;
 }
 
+.club-rep__status a::before,
+.club-rep__retry::before {
+  content: "";
+  position: absolute;
+  inset: -12px -4px;
+}
+
+.club-rep__status a:focus-visible,
+.club-rep__retry:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
 .club-rep__back {
-  font: 500 14px/1.4 "Inter", sans-serif;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
   text-decoration: none;
-  align-self: flex-start;
+  border-radius: var(--sn-radius-md);
+}
+
+@media (hover: hover) {
+  .club-rep__back:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--sn-brand-green);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+}
+
+.club-rep__back:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .club-rep__header {
@@ -47,13 +91,13 @@
 }
 
 .club-rep__title {
-  font: 600 32px/1.3 "Inter", sans-serif;
+  font: 600 var(--sn-text-headline-size) / var(--sn-text-headline-line) var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
 .club-rep__lead {
-  font: 400 16px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -62,10 +106,10 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 16px 18px;
-  border-radius: 12px;
+  padding: 16px;
+  border-radius: var(--sn-radius-lg);
   background: var(--sn-green-tint-12);
-  font: 400 14px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -73,7 +117,7 @@
   flex: 0 0 8px;
   width: 8px;
   height: 8px;
-  margin-top: 8px;
+  margin-top: 7px;
   border-radius: 50%;
   background: var(--sn-brand-green);
 }
@@ -84,19 +128,43 @@
   gap: 12px;
 }
 
+/* A club row: a label around a radio, so the whole row is the hit area. */
 .club-rep__card {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 16px 20px;
-  border-radius: 12px;
+  min-height: 56px;
+  padding: 16px;
   border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
   background: var(--sn-background-surface);
   cursor: pointer;
+  transition:
+    border-color var(--social-fast) ease-out,
+    box-shadow var(--social-fast) ease-out;
 }
 
+@media (hover: hover) {
+  .club-rep__card:hover {
+    border-color: var(--social-border-hover);
+    box-shadow: var(--sn-elevation-1);
+  }
+
+  .club-rep__card--selected:hover {
+    border-color: var(--sn-brand-navy);
+  }
+}
+
+/* The selected row: a 2px navy border (the padding gives the 1px back, so nothing shifts). */
 .club-rep__card--selected {
   border: 2px solid var(--sn-brand-navy);
+  padding: 15px;
+}
+
+.club-rep__card:has(.club-rep__radio:focus-visible) {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .club-rep__logo {
@@ -108,7 +176,7 @@
   align-items: center;
   justify-content: center;
   background: var(--sn-green-tint-12);
-  font: 600 16px/1 "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) / 1 var(--sn-font-ui);
   color: var(--sn-brand-navy);
 }
 
@@ -116,32 +184,76 @@
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
 }
 
 .club-rep__name {
-  font: 600 16px/1.3 "Inter", sans-serif;
+  font: 500 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.club-rep__card--selected .club-rep__name {
+  font-weight: 600;
+  color: var(--sn-brand-navy);
 }
 
 .club-rep__current {
-  font: 500 13px/1.3 "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
 }
 
 .club-rep__meta {
-  font: 400 13px/1.4 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
+/* The radio is drawn here so a selected row carries a check mark, not only a colour. It stays a
+   native radio input (same name, value and checked state). */
 .club-rep__radio {
-  flex: 0 0 22px;
-  width: 22px;
-  height: 22px;
+  position: relative;
+  flex: 0 0 24px;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
   margin: 0;
-  accent-color: var(--sn-brand-navy);
+  appearance: none;
+  border: 2px solid var(--social-border);
+  border-radius: 50%;
+  background: var(--sn-background-surface);
   cursor: pointer;
+  transition:
+    background-color var(--social-fast) ease-out,
+    border-color var(--social-fast) ease-out;
+}
+
+.club-rep__radio::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 3px;
+  width: 5px;
+  height: 10px;
+  border: solid var(--sn-text-on-navy);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  opacity: 0;
+  transition: opacity var(--social-fast) ease-out;
+}
+
+.club-rep__radio:checked {
+  border-color: var(--sn-brand-navy);
+  background: var(--sn-brand-navy);
+}
+
+.club-rep__radio:checked::after {
+  opacity: 1;
+}
+
+.club-rep__radio:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .club-rep__footer {
@@ -151,33 +263,193 @@
   align-items: flex-start;
 }
 
+/* The page button: 48 tall, 8px radius, navy fill. */
 .club-rep__cta {
-  height: 52px;
-  padding: 0 28px;
-  border-radius: 12px;
-  border: none;
+  box-sizing: border-box;
+  min-height: var(--social-control-height);
+  padding: 0 24px;
+  border-radius: var(--sn-radius-md);
+  border: 1px solid var(--sn-brand-navy);
   background: var(--sn-brand-navy);
-  color: #fff;
-  font: 600 16px/1 "Inter", sans-serif;
+  color: var(--sn-text-on-navy);
+  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   cursor: pointer;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   align-self: flex-start;
+  transition:
+    box-shadow var(--social-fast) ease-out,
+    transform var(--social-fast) ease-out;
+}
+
+@media (hover: hover) {
+  .club-rep__cta:hover:not(:disabled) {
+    box-shadow: var(--sn-elevation-1);
+    transform: translateY(-1px);
+  }
+}
+
+.club-rep__cta:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.club-rep__cta:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .club-rep__cta:disabled {
-  opacity: 0.45;
+  border-color: var(--sn-icon-inactive);
+  background: var(--sn-icon-inactive);
+  color: var(--sn-brand-navy);
   cursor: not-allowed;
 }
 
 .club-rep__feedback {
+  position: relative;
   margin: 0;
-  font: 400 14px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
+  animation: club-rep-fade var(--social-fast) ease-out both;
 }
 
+/* Saved: a green dot with a navy check, then the existing words. */
+.club-rep__feedback:not(.club-rep__feedback--error) {
+  padding-left: 28px;
+}
+
+.club-rep__feedback:not(.club-rep__feedback--error)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--sn-brand-green);
+}
+
+.club-rep__feedback:not(.club-rep__feedback--error)::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: 3px;
+  height: 7px;
+  border: solid var(--sn-brand-navy);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* Error: navy text with a 3px alert bar on the left, never red text. */
 .club-rep__feedback--error {
+  padding-left: 13px;
   color: var(--sn-brand-navy);
   font-weight: 500;
+}
+
+.club-rep__feedback--error::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: var(--sn-radius-full);
+  background: var(--sn-semantic-alert);
+}
+
+@keyframes club-rep-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 560px) {
+  .club-rep__title {
+    font-size: var(--sn-text-title-size);
+    line-height: var(--sn-text-title-line);
+  }
+
+  .club-rep__cta {
+    align-self: stretch;
+  }
+
+  .club-rep__footer {
+    align-items: stretch;
+  }
+}
+
+/* Forced colours: the dot, the bar and the check are backgrounds or borders, so they need system
+   colours. The selected row keeps its 2px border and a filled radio. */
+@media (forced-colors: active) {
+  .club-rep__card {
+    border-color: CanvasText;
+  }
+
+  .club-rep__card--selected {
+    border-color: Highlight;
+  }
+
+  .club-rep__radio {
+    border-color: ButtonText;
+  }
+
+  .club-rep__radio:checked {
+    border-color: Highlight;
+    background: Highlight;
+  }
+
+  .club-rep__radio::after {
+    border-color: HighlightText;
+  }
+
+  .club-rep__feedback--error::before {
+    background: CanvasText;
+  }
+
+  .club-rep__feedback:not(.club-rep__feedback--error)::before {
+    background: Highlight;
+  }
+
+  .club-rep__feedback:not(.club-rep__feedback--error)::after {
+    border-color: HighlightText;
+  }
+
+  .club-rep__cta {
+    border-color: Highlight;
+  }
+
+  .club-rep__status a,
+  .club-rep__retry {
+    text-decoration-color: LinkText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .club-rep__card,
+  .club-rep__radio,
+  .club-rep__radio::after,
+  .club-rep__cta {
+    transition: none;
+  }
+
+  .club-rep__feedback {
+    animation: none;
+  }
+
+  .club-rep__cta:active:not(:disabled) {
+    transform: none;
+  }
+
+  @media (hover: hover) {
+    .club-rep__cta:hover:not(:disabled) {
+      transform: none;
+    }
+  }
 }
