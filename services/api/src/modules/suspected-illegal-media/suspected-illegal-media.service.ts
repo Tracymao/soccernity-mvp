@@ -13,6 +13,7 @@ import { PostMediaDecisionService } from '../post-media/post-media-decision.serv
 import { currentObjectKey } from '../post-media/post-media.service';
 import { AUTO_REJECTION_REASON } from '../post-media/media-moderation-decision.util';
 import { UserImageReviewService } from '../users/user-image-review.service';
+import { createTournamentNotice } from '../tournaments/tournament-notice';
 import { OTHER_BODY_KEY, suggestedBodiesFor, SuggestedBody } from './receiving-bodies.constants';
 import {
   SUSPECTED_MEDIA_CODES,
@@ -84,6 +85,17 @@ export interface SuspectedIllegalPage {
 const PROFILE_KINDS = ['profile_avatar', 'profile_cover'];
 function isProfileKind(kind: string): boolean {
   return PROFILE_KINDS.includes(kind);
+}
+
+/**
+ * TRN-3D1 (B-206 extended): the record kind of a tournament age-proof document. `kind` is a free string, so this needed
+ * no migration. mediaId is the TournamentPlayer id and objectKey the private "tournament-age-proof/..." key.
+ */
+export const TOURNAMENT_AGE_PROOF_KIND = 'tournament_age_proof';
+
+/** A record whose file is named by its own objectKey, not by a PostMedia row (a profile picture, an age proof). */
+function hasOwnObjectKey(kind: string): boolean {
+  return isProfileKind(kind) || kind === TOURNAMENT_AGE_PROOF_KIND;
 }
 
 function encodeCursor(row: { setAsideAt: Date; id: string }): string {
@@ -294,6 +306,106 @@ export class SuspectedIllegalMediaService {
     }
   }
 
+  // ---- POST /admin/tournaments/age-proofs/:playerId/suspected-illegal (TRN-3D1) --------------------
+
+  /**
+   * A tournament age-proof document (founder decision 2026-12-06, extending B-206). Same outcome as for any other file:
+   * the proof is rejected through the generic rejection, a record is written, and the stored file is PROTECTED from every
+   * deletion path (the same rule: set_aside, or now < preserveUntil). Nothing is sent to an authority.
+   *
+   * ONE transaction: the proof moves from `submitted` to `rejected` with the reason code `other` (the player reads the
+   * generic sentence and learns nothing about why), the record is written with kind `tournament_age_proof`, mediaId the
+   * registration id, postId null, uploaderId the player's user id, objectKey the private key, and the audit row
+   * `media.suspected_illegal_set_aside` (targetType tournament_player, targetId the registration id, notes
+   * `record=<id>; kind=tournament_age_proof`, never the reason). The row's own key is nulled (the record now holds it)
+   * and the file is NOT deleted. The player gets the in-app notice a normal rejection gives, and nothing else: no extra
+   * notice, no account hold, no mention of imagery, nothing to the manager and nothing to the guardian.
+   *
+   * 404 when there is no such registration; 409 when its proof is not waiting (a decided proof has no file left to set
+   * aside) or the registration already has a record.
+   */
+  async setAsideTournamentAgeProof(
+    playerId: string,
+    adminId: string,
+    dto: { reason: string },
+  ): Promise<SuspectedIllegalRecord> {
+    await assertAdminChildSafetyVetted(this.prisma, adminId);
+    const now = this.clock.now();
+    const preserveUntil = new Date(now.getTime() + this.config.suspectedMediaPreserveDays * 24 * 3600 * 1000);
+    try {
+      const record = await this.prisma.$transaction(async (tx) => {
+        const player = await tx.tournamentPlayer.findUnique({
+          where: { id: playerId },
+          select: {
+            id: true,
+            userId: true,
+            removedAt: true,
+            ageProofStatus: true,
+            ageProofKey: true,
+            user: { select: { isMinor: true, derivedCountry: true, declaredCountry: true } },
+          },
+        });
+        if (!player || player.removedAt !== null) throw this.ageProofNotFound();
+        if (player.ageProofStatus !== 'submitted' || !player.ageProofKey) throw this.ageProofNotWaiting();
+        if (await tx.suspectedIllegalMedia.findUnique({ where: { mediaId: playerId }, select: { id: true } })) {
+          throw this.alreadyRecorded();
+        }
+        // Guarded on the very file that was read: a player who replaced it a moment ago is not set aside blind.
+        const moved = await tx.tournamentPlayer.updateMany({
+          where: { id: playerId, removedAt: null, ageProofStatus: 'submitted', ageProofKey: player.ageProofKey },
+          data: {
+            ageProofStatus: 'rejected',
+            ageProofDecidedAt: now,
+            ageProofDecidedByAdminId: adminId,
+            ageProofRejectReason: 'other',
+            ageProofKey: null,
+          },
+        });
+        if (moved.count === 0) throw this.ageProofNotWaiting();
+        const created = await tx.suspectedIllegalMedia.create({
+          data: {
+            mediaId: playerId,
+            uploaderId: player.userId,
+            postId: null,
+            reportId: null,
+            objectKey: player.ageProofKey,
+            kind: TOURNAMENT_AGE_PROOF_KIND,
+            reason: dto.reason,
+            uploaderCountry: player.user.derivedCountry ?? player.user.declaredCountry ?? null,
+            uploaderIsMinor: player.user.isMinor,
+            status: 'set_aside',
+            setAsideByAdminId: adminId,
+            setAsideAt: now,
+            preserveUntil,
+          },
+          select: RECORD_SELECT,
+        });
+        await tx.adminActionLog.create({
+          data: {
+            adminId,
+            action: ADMIN_ACTION_LOG_ACTIONS.MEDIA_SUSPECTED_ILLEGAL_SET_ASIDE,
+            targetType: ADMIN_ACTION_LOG_TARGET_TYPES.TOURNAMENT_PLAYER,
+            targetId: playerId,
+            notes: `record=${created.id}; kind=${TOURNAMENT_AGE_PROOF_KIND}`,
+          },
+        });
+        // Exactly the notice a normal rejection gives (same type, same ref shape as AdminTournamentAgeProofsService.decide).
+        await createTournamentNotice(tx, {
+          userId: player.userId,
+          actorId: null,
+          type: 'tournament_age_proof_rejected',
+          refId: `${playerId}:other`,
+        });
+        return created;
+      });
+      return this.withSuggestions(record);
+    } catch (err) {
+      // Two simultaneous set-asides: mediaId is unique, the loser is the same 409.
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') throw this.alreadyRecorded();
+      throw err;
+    }
+  }
+
   // ---- GET /admin/suspected-illegal-media --------------------------------------------------------
 
   async list(query: ListSuspectedIllegalQueryDto, adminId: string): Promise<SuspectedIllegalPage> {
@@ -326,9 +438,10 @@ export class SuspectedIllegalMediaService {
     if (!row) throw this.notFound();
     // The file may be gone (its row is deleted with the post): then there is simply no link.
     let key: string | null;
-    if (isProfileKind(row.kind)) {
-      // A profile picture has no PostMedia row: the record itself names the private file it ended at, and that file
-      // is what the evidence rule protects (it survives the person replacing the picture or deleting the account).
+    if (hasOwnObjectKey(row.kind)) {
+      // A profile picture or an age proof has no PostMedia row: the record itself names the private file it ended at,
+      // and that file is what the evidence rule protects (it survives the person replacing the picture, or the
+      // registration or the account being deleted).
       const stored = await this.prisma.suspectedIllegalMedia.findUnique({ where: { id }, select: { objectKey: true } });
       key = stored?.objectKey ?? null;
     } else {
@@ -404,9 +517,13 @@ export class SuspectedIllegalMediaService {
           adminId,
           action: change.action,
           // A profile picture's audit row is about the PERSON (so the audit log reader applies its child-safety rule).
+          // An age proof's is about the registration (targetType tournament_player, targetId the player row id, the
+          // same as when it was set aside); the action itself is a child-safety row, hidden from an unvetted reader.
           targetType: isProfileKind(record.kind)
             ? ADMIN_ACTION_LOG_TARGET_TYPES.PROFILE_IMAGE
-            : ADMIN_ACTION_LOG_TARGET_TYPES.POST_MEDIA,
+            : record.kind === TOURNAMENT_AGE_PROOF_KIND
+              ? ADMIN_ACTION_LOG_TARGET_TYPES.TOURNAMENT_PLAYER
+              : ADMIN_ACTION_LOG_TARGET_TYPES.POST_MEDIA,
           targetId: isProfileKind(record.kind) ? record.uploaderId : record.mediaId,
           notes: `record=${id}; ${change.notes}`,
         },
@@ -442,5 +559,14 @@ export class SuspectedIllegalMediaService {
 
   private notFound() {
     return postMediaError(404, SUSPECTED_MEDIA_CODES.notFound, 'Record not found');
+  }
+
+  // The age-proof set-aside speaks the same codes the age-proof review already uses.
+  private ageProofNotFound() {
+    return postMediaError(404, 'age_proof_not_found', 'Age proof not found');
+  }
+
+  private ageProofNotWaiting() {
+    return postMediaError(409, 'age_proof_already_decided', 'This age proof is no longer waiting for a decision.');
   }
 }

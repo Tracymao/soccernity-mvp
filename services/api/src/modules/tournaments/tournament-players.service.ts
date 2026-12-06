@@ -198,7 +198,7 @@ export class TournamentPlayersService {
     });
 
     if (outcome.mail) await this.email.sendTournamentGuardianConsentEmail(outcome.mail.to, outcome.mail.token, outcome.mail);
-    await deleteAgeProofObjects(this.storage, this.logger, [outcome.oldKey]);
+    await deleteAgeProofObjects(this.storage, this.logger, [outcome.oldKey], { db: this.prisma, now: this.clock.now() });
     return {
       id: outcome.id,
       publicName: outcome.publicName,
@@ -243,7 +243,7 @@ export class TournamentPlayersService {
       if (moved.count === 0) throw notFound();
       return player.ageProofKey;
     });
-    await deleteAgeProofObjects(this.storage, this.logger, [key]);
+    await deleteAgeProofObjects(this.storage, this.logger, [key], { db: this.prisma, now: this.clock.now() });
   }
 
   // ---------- Resend ----------

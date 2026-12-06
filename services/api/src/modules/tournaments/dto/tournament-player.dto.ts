@@ -3,6 +3,7 @@ import { IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, Max
 import {
   AGE_PROOF_NOTE_MAX_LENGTH,
   AGE_PROOF_REJECT_REASONS,
+  AGE_PROOF_SUSPECTED_REASON_MAX_LENGTH,
   AgeProofRejectReason,
   EMERGENCY_NAME_MAX_LENGTH,
   EMERGENCY_PHONE_MAX_LENGTH,
@@ -76,6 +77,15 @@ export class RejectAgeProofDto {
   @IsString()
   @MaxLength(AGE_PROOF_NOTE_MAX_LENGTH)
   note?: string;
+}
+
+/** POST /admin/tournaments/age-proofs/:playerId/suspected-illegal. Staff only: never shown to the player, never in an audit note. */
+export class SuspectedIllegalAgeProofDto {
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(AGE_PROOF_SUSPECTED_REASON_MAX_LENGTH)
+  reason!: string;
 }
 
 export class SetPlayerNamesDto {
