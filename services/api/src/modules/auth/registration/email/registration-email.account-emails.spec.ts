@@ -146,7 +146,7 @@ describe('RegistrationEmailService, B-069 account emails', () => {
     });
 
     it('has a description for every shipped role', () => {
-      expect(Object.keys(ADMIN_ROLE_EMAIL_DETAILS).sort()).toEqual(['editor', 'moderator', 'superadmin']);
+      expect(Object.keys(ADMIN_ROLE_EMAIL_DETAILS).sort()).toEqual(['editor', 'moderator', 'superadmin', 'tournament_coordinator']);
     });
   });
 

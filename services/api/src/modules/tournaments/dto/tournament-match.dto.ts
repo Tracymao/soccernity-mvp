@@ -12,7 +12,6 @@ import {
   Max,
   MaxLength,
   Min,
-  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import {
@@ -37,8 +36,6 @@ import {
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 /** An empty or whitespace-only string means "clear it". */
 const blankToNull = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() || null : value);
-/** Optional, but an explicit null is rejected (unlike @IsOptional). */
-const Omittable = () => ValidateIf((_object, value) => value !== undefined);
 /** Optional and null is allowed (null clears the value). */
 const Nullable = () => IsOptional();
 
