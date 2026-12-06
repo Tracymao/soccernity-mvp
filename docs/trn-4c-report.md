@@ -1,6 +1,6 @@
 # TRN-4C: tournament coordinator, fixtures, results, tables and bracket frames (Figma and docs only)
 
-Branch `trn-4c-tournament-matches-figma`, from `origin/main` `fc69ce4` (TRN-3D1). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, new section `TOURNAMENT (phase 4)` (`7843:177126`, x 133000, y 0, 5940 x 81052). Decision Log #789, register rows B-409 (this pass, built) and B-410 (TRN-4D, the code follow-up, planned), Section 329.
+Branch `trn-4c-tournament-matches-figma`, from `origin/main` `fc69ce4` (TRN-3D1). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, new section `TOURNAMENT (phase 4)` (`7843:177126`, x 133000, y 0, 5940 x 81052). Decision Log #790, register rows B-411 (this pass, built) and B-412 (TRN-4D, the code follow-up, planned), Section 330. First numbered #789, B-409, B-410 and Section 329; renumbered after TRN-3D2 merged first.
 
 No application code, test, migration, route or copy in the app was changed. Only files under `docs/` changed. The frames use the shipped tokens (every fill and stroke is bound to a "Soccernity Theme" variable; the palette is still green `#7BB929` and navy `#282E65` and nothing derived is new) and the shipped components. The API of TRN-4A and TRN-4B does not exist yet; the frames draw the vocabulary of the brief and TRN-4D lists every place the API differs.
 
