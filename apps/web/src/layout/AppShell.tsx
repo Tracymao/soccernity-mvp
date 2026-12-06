@@ -8,6 +8,7 @@ import BackToTop from "../components/BackToTop/BackToTop";
 import { BackToTopScrollProvider } from "../components/BackToTop/scrollTarget";
 import { usePageArrival } from "../components/loading/usePageArrival";
 import Header from "./Header";
+import SkipLink from "./SkipLink";
 import "./AppShell.css";
 
 export default function AppShell() {
@@ -16,8 +17,10 @@ export default function AppShell() {
   return (
     <BackToTopScrollProvider>
       <div className="sn-app-shell">
+        {/* Decision Log #772: first focusable element on every page; its target is the <main> below. */}
+        <SkipLink />
         <Header />
-        <main id="main" className="sn-app-shell__content" {...arrival}>
+        <main id="main" tabIndex={-1} className="sn-app-shell__content" {...arrival}>
           <Outlet />
         </main>
         {/* CH-H43: back-to-top arrow; route opt-outs live in components/BackToTop/backToTopRoutes.ts */}
