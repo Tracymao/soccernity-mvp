@@ -267,12 +267,17 @@
   flex: 1;
 }
 
-/* --- focus, hover, press ----------------------------------------- */
+/* --- focus, hover, press -----------------------------------------
+   The page heading (tabIndex -1) takes focus after a successful unblock, and the dialog itself (tabIndex -1)
+   while a request runs and both buttons are disabled: both get the same navy ring, drawn only when the
+   browser treats the focus as keyboard focus. */
 
 .blocked-users__back:focus-visible,
 .blocked-users__unblock:focus-visible,
 .blocked-users__more:focus-visible,
-.blocked-users__retry:focus-visible {
+.blocked-users__retry:focus-visible,
+.blocked-users .settings-page__title:focus-visible,
+.blocked-users__dialog:focus-visible {
   outline: 2px solid var(--sn-brand-navy);
   outline-offset: 2px;
 }

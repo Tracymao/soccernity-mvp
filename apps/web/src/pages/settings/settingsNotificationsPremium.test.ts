@@ -120,7 +120,7 @@ describe.each(AREAS)("$name stylesheet", (area) => {
 
   it("keeps to the radius scale: tokens and 50% only", () => {
     const radii = decls().filter((d) => d.prop === "border-radius");
-    expect(radii.length).toBeGreaterThan(4);
+    expect(radii.length).toBeGreaterThan(2);
     for (const radius of radii) expect(ALLOWED_RADIUS.has(radius.value), radius.value).toBe(true);
   });
 

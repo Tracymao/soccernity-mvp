@@ -106,33 +106,6 @@
   gap: 8px;
 }
 
-/* --- visual (non-functional) toggle: no backend drives these yet. Same pill as the live
-   switch, disabled treatment (not-allowed, no opacity trick), the state is the knob
-   position. A 1px control border gives the pill its edge. --- */
-
-.notif-toggle {
-  box-sizing: border-box;
-  flex-shrink: 0;
-  width: 44px;
-  height: 24px;
-  border: 1px solid var(--social-border);
-  border-radius: var(--sn-radius-full);
-  background: var(--sn-icon-inactive);
-  position: relative;
-  align-self: center;
-  cursor: not-allowed;
-}
-
-.notif-toggle__knob {
-  position: absolute;
-  top: 1px;
-  left: 1px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--sn-brand-navy);
-}
-
 .notif-footnote {
   font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
@@ -312,15 +285,6 @@
 
   .notif-state__line--error {
     border-left: 3px solid CanvasText;
-  }
-
-  .notif-toggle {
-    border-color: GrayText;
-    background: Canvas;
-  }
-
-  .notif-toggle__knob {
-    background: GrayText;
   }
 
   .notif-state__retry {
