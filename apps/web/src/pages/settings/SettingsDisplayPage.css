@@ -84,7 +84,7 @@
 }
 
 /* The static switches on Accessibility and Data usage are the live SettingToggle, disabled (Decision Log
-   #772), centred in the row like the pill they replace. Their size, check mark, disabled treatment and
+   #776), centred in the row like the pill they replace. Their size, check mark, disabled treatment and
    forced-colours rules live in SettingToggle.css. */
 .display-row .setting-toggle {
   align-self: center;

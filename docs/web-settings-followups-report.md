@@ -1,8 +1,8 @@
 # Settings and profile follow-ups (Dev half) — report
 
-Decision Log #772, build register Section 320. Web only. Branch: the brief named `sprint-6/web-settings-followups`; this session was told to develop on `claude/gallant-hypatia-4vz0nl`, so the work is on that branch (branched from fresh `origin/main` `f6b280d`). Not merged; a PR is opened.
+Decision Log #776, build register Section 324. Web only. Branch: the brief named `sprint-6/web-settings-followups`; this session was told to develop on `claude/gallant-hypatia-4vz0nl`, so the work is on that branch (branched from fresh `origin/main` `f6b280d`). Not merged; a PR is opened.
 
-**Numbering.** The brief pre-assigned Decision Log #744 and register Section 311. Both were already used on `main` (#744 = TRN-2D1, Section 311 = TRN-2D1; `main` was at #771 and Section 319). This pass uses **#772** and **Section 320**. Other pairs run in parallel and may renumber after merging.
+**Numbering.** The brief pre-assigned Decision Log #744 and register Section 311. Both were already used on `main` (#744 = TRN-2D1, Section 311 = TRN-2D1; `main` was at #771 and Section 319). The pass was first written as #772 and Section 320; `main` then gained #772 to #775 and Sections 320 to 323 (CH-H48, the AppShell Dev and Figma halves, CH-F14), so after merging `main` in it is **#776** and **Section 324**. Other pairs run in parallel and may renumber after merging.
 
 ## Items: what was found and what was done
 
@@ -74,5 +74,5 @@ A real phone; Firefox; Safari; a screen reader (the announcement of a busy or di
 - The Marketing emails row on `PrivacySettingsPage` is a third page-local static switch (`.privacy-toggle`, no check mark) and `SecurityOverview`/Two-factor have similar status pills. Not on the list.
 - `PrivacySettingsPage.css` still has `.privacy-row .setting-toggle` alignment; fine, untouched.
 - A static switch drawn On is grey; if the founder wants green for "on and unavailable" that is a one-rule decision.
-- The Build Plan docx has no #772 row (same as #727).
+- The Build Plan docx has no #776 row (same as #727).
 - Safeguarding behaviour (block and report, sensitive-media setting and its blur, who-can-message rules, private-profile gating) is unchanged: no logic, route, API call or copy was touched; the sensitive-media and who-can-message controls changed only the switch component and focus handling, and a "Who can message me" choice made while a save runs is ignored (the hook already refused it).

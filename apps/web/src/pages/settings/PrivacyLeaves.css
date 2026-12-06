@@ -15,7 +15,7 @@
  * the text colour (Decision Log #408 item 4).
  *
  * The switch is SettingToggle (SettingToggle.css), the one live switch every Settings page uses (Decision
- * Log #772 moved Direct Messages and Your Posts onto it; it takes aria-describedby since then). The
+ * Log #776 moved Direct Messages and Your Posts onto it; it takes aria-describedby since then). The
  * page-local switch rules are gone. */
 
 .pvl {

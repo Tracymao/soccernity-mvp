@@ -102,7 +102,7 @@ describe("Direct Messages leaf", () => {
     expect(updateUserSettings).toHaveBeenCalledWith("token", { dmPermission: "none" });
     expect(radio("no one").checked).toBe(true);
     expect(document.querySelector(".pvl-group--busy")).not.toBeNull();
-    // The group stays focusable while it saves (Decision Log #772): busy, not disabled.
+    // The group stays focusable while it saves (Decision Log #776): busy, not disabled.
     expect(radio("everyone the rules allow").matches(":disabled")).toBe(false);
     expect(document.querySelector("fieldset.pvl-group")?.getAttribute("aria-busy")).toBe("true");
 

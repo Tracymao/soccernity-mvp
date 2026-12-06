@@ -1,4 +1,4 @@
-// A small modal focus trap, written for the Blocked users "Unblock" dialog (Decision Log #772).
+// A small modal focus trap, written for the Blocked users "Unblock" dialog (Decision Log #776).
 // While `active`:
 //   - focus moves into the container on open: to `initialFocus()` if it returns an element, else the first
 //     focusable one, else the container itself (give it tabIndex={-1});

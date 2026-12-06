@@ -3,7 +3,7 @@
 // State is shown by colour, knob position and the check, never colour alone. Premium pass
 // (Decision Log #725): classes and CSS only, the markup and role="switch" are unchanged.
 //
-// Follow-ups (Decision Log #772):
+// Follow-ups (Decision Log #776):
 //   busy       a change is saving. The button stays focusable (a `disabled` button drops keyboard focus to
 //              the body), sets aria-busy, and onChange does nothing until the save ends. The knob and track
 //              do not move or change colour; the page's own "Saving" message is the visible cue.

@@ -13,7 +13,7 @@
 // The Figma rows also show an @handle; the endpoint returns only the public
 // name (username, else display name), so no second line is drawn.
 //
-// The Unblock dialog (Decision Log #772): focus moves to Cancel (the safer default) on open and stays
+// The Unblock dialog (Decision Log #776): focus moves to Cancel (the safer default) on open and stays
 // inside until it closes, Escape closes it (not while the request runs), and focus returns to the
 // "Unblock" button that opened it, or to the page heading when that row is gone because the unblock
 // worked. While the request runs both buttons are disabled, so focus rests on the dialog itself and

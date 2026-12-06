@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import postcss, { type AtRule, type Declaration, type Root, type Rule } from "postcss";
 
-// Settings and profile follow-ups (Decision Log #772, register Section 320). jsdom lays nothing out, so this
+// Settings and profile follow-ups (Decision Log #776, register Section 324). jsdom lays nothing out, so this
 // reads the stylesheet text: for the sheets this pass changed, tokens only, the radius scale, no font under
 // 12px, a prefers-reduced-motion block wherever there is a transition or animation, a :focus-visible rule
 // for each interactive class, every :hover inside (hover: hover), and the load order of the shared sheet.

@@ -268,7 +268,7 @@ describe("geometry the pass sets", () => {
     expect(reduced).toContain(".data-export .dex__spinner");
   });
 
-  it("the empty-state icon is 48px (the switch is SettingToggle's since Decision Log #772)", () => {
+  it("the empty-state icon is 48px (the switch is SettingToggle's since Decision Log #776)", () => {
     expect(declValue(ruleFor("BlockedUsersPage.css", ".blocked-users__empty-icon"), "width")).toBe("48px");
     expect(declValue(ruleFor("BlockedUsersPage.css", ".blocked-users__empty"), "border-radius")).toBe("var(--sn-radius-lg)");
   });

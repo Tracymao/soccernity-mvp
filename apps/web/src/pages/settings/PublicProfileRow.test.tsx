@@ -112,7 +112,7 @@ describe("Public profile row", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("Space on the switch leaves keyboard focus on the switch while it saves and after (Decision Log #772)", async () => {
+  it("Space on the switch leaves keyboard focus on the switch while it saves and after (Decision Log #776)", async () => {
     seedSession("token");
     vi.mocked(getUserSettings).mockResolvedValueOnce(settings(true));
     const d = deferred<UserSettings>();

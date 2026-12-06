@@ -137,7 +137,7 @@ describe("BlockedUsersPage", () => {
   });
 });
 
-describe("BlockedUsersPage: the Unblock dialog keeps focus (Decision Log #772)", () => {
+describe("BlockedUsersPage: the Unblock dialog keeps focus (Decision Log #776)", () => {
   function deferred<T>() {
     let resolve!: (v: T) => void;
     let reject!: (e: unknown) => void;

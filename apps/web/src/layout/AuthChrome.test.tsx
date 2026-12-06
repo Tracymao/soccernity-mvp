@@ -2,9 +2,10 @@
 // logo-only Top Bar, NOT the full site Header. Plain DOM assertions only,
 // following AgeGateStep.test.tsx's established pattern.
 import { describe, it, expect, afterEach } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import AuthChrome from "./AuthChrome";
+import { focusableIn } from "./useFocusTrap";
 
 afterEach(cleanup);
 
@@ -41,5 +42,23 @@ describe("AuthChrome", () => {
     renderAt("/signup");
     expect(screen.getByTestId("stub-signup")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Soccernity home" })).toBeTruthy();
+  });
+
+  // Decision Log #772
+  it("starts with the skip link, ahead of the logo, and its target <main id=main> exists", () => {
+    renderAt("/login");
+    const first = focusableIn(document.body)[0];
+    expect(first.textContent).toBe("Skip to main content");
+    expect(first.getAttribute("href")).toBe("#main");
+    const main = document.getElementById("main");
+    expect(main?.tagName).toBe("MAIN");
+    expect(main?.getAttribute("tabindex")).toBe("-1");
+  });
+
+  it("moves focus to the main landmark when the skip link is activated", () => {
+    Element.prototype.scrollIntoView = () => {};
+    renderAt("/login");
+    fireEvent.click(screen.getByRole("link", { name: "Skip to main content" }));
+    expect(document.activeElement).toBe(document.getElementById("main"));
   });
 });

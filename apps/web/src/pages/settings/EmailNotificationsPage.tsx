@@ -34,7 +34,7 @@ import SettingToggle from "./SettingToggle";
 import "../../styles/socialControls.css";
 import "./SettingsNotificationsPage.css";
 
-// Decision Log #772: the static switches are the live SettingToggle, disabled, so on and off differ by more
+// Decision Log #776: the static switches are the live SettingToggle, disabled, so on and off differ by more
 // than colour here too and the page has one switch. Named by the row title, described by the row's note
 // where it has one ("Not adjustable yet"). They do nothing: there is no backend behind them.
 function noop() {}

@@ -235,7 +235,7 @@
 
 /* The text button under a profile list ("Load more", "Close", "Unblock"): navy 600 text with the 2px green
  * underline (the auth links' pattern; green is the mark, never the text colour). 40px tall, with a 44px hit
- * area from ::before; the navy focus ring; a green-tint hover on devices that hover. Decision Log #772. */
+ * area from ::before; the navy focus ring; a green-tint hover on devices that hover. Decision Log #776. */
 .profile-load-more {
   position: relative;
   align-self: flex-start;

@@ -323,7 +323,7 @@ describe("Notification Preferences section", () => {
     for (const label of ["New notifications", "Direct messages", "Posts emailed to you"]) {
       expect(screen.getByText(label)).not.toBeNull();
     }
-    // Static switches are the live SettingToggle, disabled and off (Decision Log #772).
+    // Static switches are the live SettingToggle, disabled and off (Decision Log #776).
     const toggles = screen.getAllByRole("switch");
     expect(toggles).toHaveLength(4);
     for (const toggle of toggles) {

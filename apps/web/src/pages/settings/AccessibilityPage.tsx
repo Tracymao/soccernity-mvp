@@ -22,7 +22,7 @@ import SettingToggle from "./SettingToggle";
 import "../../styles/socialControls.css";
 import "./SettingsDisplayPage.css";
 
-// Decision Log #772: the static switches are the live SettingToggle, disabled (see EmailNotificationsPage).
+// Decision Log #776: the static switches are the live SettingToggle, disabled (see EmailNotificationsPage).
 // "Reduce motion" and "Increase contrast" stay inert labels: nothing is built behind them.
 function noop() {}
 

@@ -13,9 +13,18 @@
 //   the same way it already passes `profile` to NavDrawer.
 import { Link } from "react-router";
 import { accountMenuItems } from "./navigation";
+import "../styles/socialControls.css";
 import "./AccountDropdown.css";
 
+// APPSHELL (Decision Log #772): this is no longer an ARIA menu. It declared role="menu" and role="menuitem" but
+// had no arrow keys, no Escape and no focus handling, which is what a menu promises. It is now what it always
+// was: a short list of links and one button, in a labelled navigation region, opened by the avatar button.
+// Plain links and a button need no arrow-key handling: Tab moves through them. Escape, an outside press and
+// moving focus away are handled by Header, which owns the open state and the avatar button.
+
 interface AccountDropdownProps {
+  /** The id the avatar button's aria-controls points at. */
+  id?: string;
   /** Called after an item is chosen (to close the menu). */
   onNavigate: () => void;
   /** Clears the session and redirects -- owned by Header. */
@@ -24,43 +33,36 @@ interface AccountDropdownProps {
   unreadCount: number;
 }
 
-export default function AccountDropdown({ onNavigate, onLogout, unreadCount }: AccountDropdownProps) {
+export default function AccountDropdown({ id, onNavigate, onLogout, unreadCount }: AccountDropdownProps) {
   return (
-    <div className="sn-account-dropdown" role="menu" aria-label="Account">
-      {accountMenuItems.map((item) =>
-        item.available === false ? (
-          <span
-            key={item.to}
-            className="sn-account-dropdown__item sn-account-dropdown__item--disabled"
-            role="menuitem"
-            aria-disabled="true"
-            title="Not available yet"
-          >
-            {item.label}
-          </span>
-        ) : (
-          <Link
-            key={item.to}
-            to={item.to}
-            className="sn-account-dropdown__item"
-            role="menuitem"
-            onClick={onNavigate}
-          >
-            {item.label}
-            {item.to === "/notifications" && unreadCount > 0 && (
-              <span className="sn-account-dropdown__badge">{unreadCount}</span>
+    <nav id={id} className="sn-account-dropdown" aria-label="Account">
+      <ul className="sn-account-dropdown__list">
+        {accountMenuItems.map((item) => (
+          <li key={item.to}>
+            {item.available === false ? (
+              <span
+                className="sn-account-dropdown__item sn-account-dropdown__item--disabled"
+                aria-disabled="true"
+                title="Not available yet"
+              >
+                {item.label}
+              </span>
+            ) : (
+              <Link to={item.to} className="sn-account-dropdown__item" onClick={onNavigate}>
+                {item.label}
+                {item.to === "/notifications" && unreadCount > 0 && (
+                  <span className="sn-account-dropdown__badge">{unreadCount}</span>
+                )}
+              </Link>
             )}
-          </Link>
-        ),
-      )}
-      <button
-        type="button"
-        className="sn-account-dropdown__item sn-account-dropdown__logout"
-        role="menuitem"
-        onClick={onLogout}
-      >
-        Log out
-      </button>
-    </div>
+          </li>
+        ))}
+        <li>
+          <button type="button" className="sn-account-dropdown__item sn-account-dropdown__logout" onClick={onLogout}>
+            Log out
+          </button>
+        </li>
+      </ul>
+    </nav>
   );
 }

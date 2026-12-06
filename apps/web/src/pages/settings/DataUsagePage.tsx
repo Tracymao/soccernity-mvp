@@ -27,7 +27,7 @@ import SettingToggle from "./SettingToggle";
 import "../../styles/socialControls.css";
 import "./SettingsDisplayPage.css";
 
-// Decision Log #772: the static switches are the live SettingToggle, disabled (see EmailNotificationsPage).
+// Decision Log #776: the static switches are the live SettingToggle, disabled (see EmailNotificationsPage).
 // "Autoplay videos" is drawn On, so it shows the check mark on the knob as well as the knob position.
 function noop() {}
 

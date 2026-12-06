@@ -1,4 +1,4 @@
-// SettingToggle: busy, describedBy, disabled and the kept markup (Decision Log #772).
+// SettingToggle: busy, describedBy, disabled and the kept markup (Decision Log #776).
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";

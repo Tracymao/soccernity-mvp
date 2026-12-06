@@ -102,7 +102,7 @@ describe("Filters leaf", () => {
     // Sent with the new value, for this one option only.
     expect(updateNotificationSettings).toHaveBeenCalledWith(expect.any(String), { qualityFilter: true });
     expect(toggle.getAttribute("aria-checked")).toBe("true");
-    // Busy, not disabled: a disabled button would drop keyboard focus to the body (Decision Log #772).
+    // Busy, not disabled: a disabled button would drop keyboard focus to the body (Decision Log #776).
     expect((toggle as HTMLButtonElement).disabled).toBe(false);
     expect(toggle.getAttribute("aria-busy")).toBe("true");
     expect(screen.getByText(/Saving/).textContent).toContain("Saving");
