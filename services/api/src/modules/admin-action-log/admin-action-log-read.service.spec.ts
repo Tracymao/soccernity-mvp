@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ADMIN_ACTION_LOG_ACTIONS } from './admin-action-log.constants';
@@ -125,6 +127,32 @@ describe('AdminActionLogReadService', () => {
       expect(q.values).toContain('profile_image');
       expect(q.sql).toContain('"concernsMinor" = false');
       expect(q.sql).toContain('"concernsMinor" = true');
+    });
+
+    // TRN-3D1: age-proof review is child-safety work; its rows are hidden from an unvetted reader, THEIR OWN included.
+    it.each(['tournament.age_proof_viewed', 'tournament.age_proof_file_viewed', 'tournament.age_proof_approved', 'tournament.age_proof_rejected', 'user.dob_viewed', 'media.suspected_illegal_set_aside'])(
+      'an unvetted reader’s query excludes %s even when it is scoped to their own rows',
+      async (action) => {
+        const { service, queryRaw } = build({ vetted: false });
+        await service.list({}, EDITOR); // a role that reads only its own rows: the scope AND the exclusion both apply
+        const q = sqlOf(queryRaw);
+        expect(q.sql).toContain('l."adminId" =');
+        expect(q.sql).toContain('l."action" <> ALL');
+        const excluded = q.values.find((v) => Array.isArray(v) && v.includes('user.dob_viewed')) as string[];
+        expect(excluded).toContain(action);
+      },
+    );
+
+    it('the same query for a vetted reader has no exclusion, so the rows are returned to them', async () => {
+      const { service, queryRaw } = build({ vetted: true });
+      await service.list({}, SUPER);
+      expect(sqlOf(queryRaw).sql).not.toContain('<> ALL');
+    });
+
+    it('every child-safety action still has a label in the admin’s action list (the log screen resolves them)', () => {
+      const labelled = (readFileSync(join(__dirname, '..', '..', '..', '..', '..', 'apps', 'admin', 'src', 'api', 'adminActionLog.ts'), 'utf8').match(/value: "([a-z_.]+)"/g) ?? []).map((m) => m.slice(8, -1));
+      const missing = ADMIN_ACTION_LOG_CHILD_SAFETY_ACTIONS.filter((a) => !labelled.includes(a));
+      expect(missing).toEqual([]);
     });
 
     it('the vetting read is fresh, by the token subject, regardless of role', async () => {

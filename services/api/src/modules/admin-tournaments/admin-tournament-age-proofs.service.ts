@@ -11,6 +11,8 @@ import { DirectUploadStorageService } from '../../storage/direct-upload-storage.
 import { StorageService } from '../../storage/storage.service';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
 import { decodeAdminContentCursor, encodeAdminContentCursor } from '../admin-content/cursor.util';
+import { assertAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
+import { SuspectedIllegalMediaService } from '../suspected-illegal-media/suspected-illegal-media.service';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
 import { deleteAgeProofObjects, servedTypeOf } from '../tournaments/tournament-age-proof-file.util';
 import { readDateOfBirth } from '../tournaments/tournament-eligibility.util';
@@ -32,8 +34,16 @@ import { ListAgeProofsQueryDto } from './dto/tournament.dto';
 //     player is told the outcome in plain words; a rejection carries only the reason CODE, which the player reads as a
 //     fixed sentence. The reviewer's optional note is staff-only: it goes into the audit row and nowhere else;
 //   - there is NO way here to correct a wrong date of birth. A reviewer rejects with `dob_mismatch` and the player
-//     writes to Contact Us.
-// Nothing here is logged with a name, a date of birth, a file name or the file's bytes.
+//     writes to Contact Us;
+//   - TRN-3D1: every method below starts with assertAdminChildSafetyVetted (coded 403 child_safety_vetting_required,
+//     read fresh from Postgres, an unvetted superadmin blocked like an unvetted moderator). It is the FIRST line of
+//     each method, so a route added later cannot forget it. Every audit action this file writes is in
+//     ADMIN_ACTION_LOG_CHILD_SAFETY_ACTIONS (a spec fails if one is missing), so an unvetted reader never sees the rows;
+//   - TRN-3D1: SUSPECTED ILLEGAL IMAGERY (B-206 extended). The reviewer may set a waiting proof aside; the work is
+//     SuspectedIllegalMediaService.setAsideTournamentAgeProof (one transaction, one record, the file held, not deleted).
+// Nothing here is logged with a name, a date of birth, a file name or the file's bytes. The account's name
+// (`accountName`, as the account holder typed it) is returned by the DETAIL route only, to compare with the document.
+// It is in no list, no other admin route, and no manager, guardian, player or public route, and in no audit note.
 
 type Tx = Prisma.TransactionClient;
 const ACTIONS = ADMIN_ACTION_LOG_ACTIONS;
@@ -69,10 +79,12 @@ export class AdminTournamentAgeProofsService {
     private readonly storage: StorageService,
     private readonly files: DirectUploadStorageService,
     @Inject(APP_CLOCK) private readonly clock: Clock,
+    private readonly suspected: SuspectedIllegalMediaService,
   ) {}
 
   /** The queue, oldest first. No date of birth, no age, no file name. */
-  async list(query: ListAgeProofsQueryDto) {
+  async list(adminId: string, query: ListAgeProofsQueryDto) {
+    await assertAdminChildSafetyVetted(this.prisma, adminId);
     const status = query.status ?? 'submitted';
     const limit = query.limit ?? ADMIN_AGE_PROOFS_PAGE_SIZE;
     const cursor = query.cursor ? decodeAdminContentCursor(query.cursor) : null;
@@ -129,6 +141,7 @@ export class AdminTournamentAgeProofsService {
    * failure to write them fails the request with nothing returned.
    */
   async detail(adminId: string, playerId: string) {
+    await assertAdminChildSafetyVetted(this.prisma, adminId);
     const row = await this.waiting(this.prisma, playerId);
     const dob = readDateOfBirth(row.user.dateOfBirth, this.dobEncryption);
     await this.prisma.$transaction(async (tx) => {
@@ -145,7 +158,8 @@ export class AdminTournamentAgeProofsService {
       playerId: row.id,
       publicName: resolvePublicName(row.user),
       username: row.user.username ?? null,
-      // The account's own name, so the reviewer can compare it with the document. Staff only.
+      // The account's own name, AS THE ACCOUNT HOLDER TYPED IT (User.displayName, not the public name), so the reviewer
+      // can compare it with the document. Returned here and nowhere else; never copied into an audit note.
       accountName: row.user.displayName,
       dateOfBirth: dob ? dob.toISOString().slice(0, 10) : null,
       tournament: {
@@ -166,6 +180,7 @@ export class AdminTournamentAgeProofsService {
    * The type comes from the extension WE wrote when the signature was checked, never from a client value.
    */
   async file(adminId: string, playerId: string): Promise<{ stream: Readable; contentType: string }> {
+    await assertAdminChildSafetyVetted(this.prisma, adminId);
     const row = await this.waiting(this.prisma, playerId);
     const key = row.ageProofKey;
     const contentType = key ? servedTypeOf(key) : null;
@@ -190,6 +205,7 @@ export class AdminTournamentAgeProofsService {
   }
 
   async approve(adminId: string, playerId: string): Promise<{ ageProofStatus: 'approved' }> {
+    await assertAdminChildSafetyVetted(this.prisma, adminId);
     await this.decide(adminId, playerId, { outcome: 'approved' });
     return { ageProofStatus: 'approved' };
   }
@@ -199,8 +215,19 @@ export class AdminTournamentAgeProofsService {
     playerId: string,
     dto: { reason: AgeProofRejectReason; note?: string },
   ): Promise<{ ageProofStatus: 'rejected' }> {
+    await assertAdminChildSafetyVetted(this.prisma, adminId);
     await this.decide(adminId, playerId, { outcome: 'rejected', reason: dto.reason, note: dto.note?.trim() || undefined });
     return { ageProofStatus: 'rejected' };
+  }
+
+  /**
+   * "Suspected illegal imagery". Vetted admins only. From `submitted` only (a decided proof has no file left): 409
+   * otherwise. The file is HELD, not deleted, and the player sees only the generic rejection. The reason is staff-only
+   * and goes on the record, never into an audit note. See SuspectedIllegalMediaService.setAsideTournamentAgeProof.
+   */
+  async setAsideSuspectedIllegal(adminId: string, playerId: string, dto: { reason: string }) {
+    await assertAdminChildSafetyVetted(this.prisma, adminId);
+    return this.suspected.setAsideTournamentAgeProof(playerId, adminId, dto);
   }
 
   // ---------- Helpers ----------
@@ -245,7 +272,8 @@ export class AdminTournamentAgeProofsService {
       return row.ageProofKey;
     });
     // The decision stands even if the store is down; the row no longer points at the file.
-    await deleteAgeProofObjects(this.storage, this.logger, [key]);
+    // Asks the evidence rule first: a file set aside as suspected illegal imagery is kept, not deleted.
+    await deleteAgeProofObjects(this.storage, this.logger, [key], { db: this.prisma, now: this.clock.now() });
   }
 
   /** A registration whose proof is waiting for a decision, for a person who is still in play. Anything else is a 404. */

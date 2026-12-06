@@ -48,6 +48,7 @@ describe('Admin tournament player routes (HTTP layer)', () => {
     file: jest.fn(),
     approve: jest.fn().mockResolvedValue({ ageProofStatus: 'approved' }),
     reject: jest.fn().mockResolvedValue({ ageProofStatus: 'rejected' }),
+    setAsideSuspectedIllegal: jest.fn().mockResolvedValue({ id: 'rec-1', kind: 'tournament_age_proof' }),
   };
   const players: Record<string, jest.Mock> = {
     listEntryPlayers: jest.fn().mockResolvedValue({ players: [], counts: {} }),
@@ -122,6 +123,8 @@ describe('Admin tournament player routes (HTTP layer)', () => {
   });
 
   it('hands the admin’s own id (from the token) to the review routes', async () => {
+    await call('get', '/admin/tournaments/age-proofs', 'moderator').expect(200);
+    expect(proofs.list).toHaveBeenCalledWith('a-mod', {});
     await call('get', '/admin/tournaments/age-proofs/p1', 'moderator').expect(200);
     expect(proofs.detail).toHaveBeenCalledWith('a-mod', 'p1');
     await call('post', '/admin/tournaments/age-proofs/p1/approve', 'superadmin').expect(200);
@@ -139,6 +142,36 @@ describe('Admin tournament player routes (HTTP layer)', () => {
       expect(res.headers['x-content-type-options']).toBe('nosniff');
       expect(res.body.toString()).toBe('%PDF-1.7 bytes');
       expect(proofs.file).toHaveBeenCalledWith('a-mod', 'p1');
+    });
+  });
+
+  // TRN-3D1 (B-206 extended): 201 like the media route, moderator and superadmin only (the service adds the vetting gate).
+  describe('suspected-illegal', () => {
+    const path = '/admin/tournaments/age-proofs/p1/suspected-illegal';
+    it.each(['moderator', 'superadmin'] as Caller[])('allows %s with a reason, answers 201 and hands over the admin’s own id', async (caller) => {
+      await call('post', path, caller, { reason: '  looks wrong  ' }).expect(201);
+      expect(proofs.setAsideSuspectedIllegal).toHaveBeenCalledWith(caller === 'moderator' ? 'a-mod' : 'a-super', 'p1', { reason: 'looks wrong' });
+    });
+    it('refuses an editor, a signed-out caller and a plain user, before the service', async () => {
+      await call('post', path, 'editor', { reason: 'x' }).expect(403);
+      await call('post', path, null, { reason: 'x' }).expect(401);
+      await call('post', path, 'user', { reason: 'x' }).expect(401);
+      expect(proofs.setAsideSuspectedIllegal).not.toHaveBeenCalled();
+    });
+    it.each([
+      ['no reason', {}],
+      ['an empty reason', { reason: '' }],
+      ['a blank reason', { reason: '   ' }],
+      ['a reason over 500 characters', { reason: 'x'.repeat(501) }],
+      ['a reason that is not text', { reason: 12 }],
+      ['an extra field', { reason: 'x', reportId: 'r1' }],
+    ])('refuses %s with 400 before the service is reached', async (_l, body) => {
+      await call('post', path, 'moderator', body).expect(400);
+      expect(proofs.setAsideSuspectedIllegal).not.toHaveBeenCalled();
+    });
+    it('accepts a reason of exactly 1 and exactly 500 characters', async () => {
+      await call('post', path, 'moderator', { reason: 'x' }).expect(201);
+      await call('post', path, 'moderator', { reason: 'x'.repeat(500) }).expect(201);
     });
   });
 
@@ -162,7 +195,7 @@ describe('Admin tournament player routes (HTTP layer)', () => {
     await call('get', '/admin/tournaments/age-proofs?status=none', 'moderator').expect(400);
     await call('get', '/admin/tournaments/age-proofs?tournamentId=x', 'moderator').expect(400);
     await call('get', '/admin/tournaments/age-proofs?status=rejected&limit=50', 'moderator').expect(200);
-    expect(proofs.list).toHaveBeenCalledWith({ status: 'rejected', limit: 50 });
+    expect(proofs.list).toHaveBeenCalledWith('a-mod', { status: 'rejected', limit: 50 });
   });
 
   it('the player-names switch needs a real boolean', async () => {
