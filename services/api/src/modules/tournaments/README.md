@@ -1,6 +1,6 @@
 # Tournaments (TRN-2A: the shell, areas, stages and team entries; TRN-3A: players, consent and clearance)
 
-Backend only. TRN-2B (Figma) is built; no web code exists for TRN-2A (B-392). No Figma frames and no web code exist for TRN-3A (B-396 and B-397). Decision Log #731 to #735 (TRN-2A) and #744 to #756 (TRN-3A).
+Backend only. TRN-2B (Figma) is built; no web code exists for TRN-2A (B-392). No Figma frames and no web code exist for TRN-3A (B-396 and B-397). Decision Log #731 to #735 (TRN-2A) and #744 to #755 (TRN-3A).
 
 This is the container for a grassroots tournament: the tournament itself, the areas teams qualify in, the stages it will run through, and which teams have entered. It does not run anything. There is no clearance, no fixtures, no results and no later-stage logic here (later phases).
 
