@@ -6,14 +6,14 @@
 export const ADMIN_USER_ROLES = ['editor', 'moderator', 'superadmin', 'tournament_coordinator', 'admin'] as const;
 export type AdminUserRole = (typeof ADMIN_USER_ROLES)[number];
 
-// TRN-4A (Decision Log #791). The temporary staff who enter tournament results (API value `tournament_coordinator`).
+// TRN-4A (Decision Log #798). The temporary staff who enter tournament results (API value `tournament_coordinator`).
 // ACCESS IS DENY BY DEFAULT: AdminRolesGuard lets a route that names no roles through to ANY admin, so every route that
 // used to name none now names this list instead, and the role matrix spec (admin-role-matrix.spec.ts) fails if a route
 // is open to the coordinator that is not on its one named list. A coordinator is never child-safety vetted and never
 // reads anything about a child.
 export const TOURNAMENT_COORDINATOR_ROLE = 'tournament_coordinator' as const;
 
-// TRN-4A follow-up (Decision Log #791 line 19, founder-decided 2026-12-06): a fifth role, `admin`, separate from `superadmin` and
+// TRN-4A follow-up (Decision Log #798 line 19, founder-decided 2026-12-06): a fifth role, `admin`, separate from `superadmin` and
 // ranked next to it, above every other role. It passes every gate a superadmin passes (see admin/guards/admin-role-access.ts),
 // including tournaments (settings, start, reopen), users, age proofs and media review, and manages staff EXCEPT superadmin
 // accounts (it cannot create, change, deactivate or reset a superadmin, or make anyone one: the staff service refuses). The

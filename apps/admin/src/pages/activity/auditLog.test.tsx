@@ -333,6 +333,12 @@ describe("Audit log (superadmin)", () => {
     await screen.findByRole("table");
     const options = Array.from((screen.getByLabelText("Action kind") as HTMLSelectElement).options).map((o) => o.value);
     for (const hidden of [
+      // TRN-3D1: the age-proof actions are child-safety rows too.
+      "tournament.age_proof_viewed",
+      "tournament.age_proof_file_viewed",
+      "tournament.age_proof_approved",
+      "tournament.age_proof_rejected",
+      "tournament.player_names_set",
       "user.dob_viewed",
       "user.dob_corrected",
       "user.guardian_notices_withheld",
@@ -343,6 +349,36 @@ describe("Audit log (superadmin)", () => {
       expect(options).not.toContain(hidden);
     }
     expect(options).toContain("report.actioned");
+  });
+});
+
+describe("Audit log, age-proof rows (TRN-3D3)", () => {
+  it("a vetted superadmin sees an age-proof row with its words and a 'Tournament player' target, never a raw key", async () => {
+    signInAs("superadmin", { childSafetyVetted: true });
+    list.mockResolvedValue(
+      page([
+        row({ action: "tournament.age_proof_rejected", targetType: "tournament_player", targetId: "abcdef12-0000-4000-8000-000000000000", notes: "reason=unreadable" }),
+        row({ action: "media.suspected_illegal_set_aside", targetType: "tournament_player", targetId: "abcdef34-0000-4000-8000-000000000000", notes: "record=r1; kind=tournament_age_proof" }),
+      ]),
+    );
+    renderPage();
+    const table = within(await screen.findByRole("table"));
+    // The same words are also options in the Action filter, so the rows are read inside the table.
+    expect(table.getByText("Tournament age proof rejected")).not.toBeNull();
+    expect(table.getByText("File set aside as suspected illegal")).not.toBeNull();
+    expect(table.getAllByText("Tournament player").length).toBe(2);
+    expect(table.getByText("Tournament player #abcdef12")).not.toBeNull();
+    expect(document.body.textContent).not.toContain("tournament_player");
+    expect(document.body.textContent).not.toContain("tournament.age_proof_rejected");
+  });
+
+  it("an unvetted admin's log, which the server returns without those rows, draws as any other log", async () => {
+    signInAs("moderator", { childSafetyVetted: false });
+    list.mockResolvedValue(page([row({ action: "tournament.opened", targetType: "tournament", notes: null })]));
+    renderPage();
+    const table = within(await screen.findByRole("table"));
+    expect(table.getByText("Tournament opened")).not.toBeNull();
+    expect(table.queryByText(/age proof/i)).toBeNull();
   });
 });
 

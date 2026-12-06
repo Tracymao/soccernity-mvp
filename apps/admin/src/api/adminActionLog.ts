@@ -159,8 +159,10 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
 ];
 
 // The actions the server never returns to an admin who is not child-safety vetted (guardian notices, date of
-// birth, incorrect-details resolution). Used ONLY to leave them out of the Action dropdown for such an admin, so
-// the list does not offer a kind that can never have rows. It filters nothing the server returns.
+// birth, incorrect-details resolution, and since TRN-3D1 the five age-proof actions). Used ONLY to leave them out of
+// the Action dropdown for such an admin, so the list does not offer a kind that can never have rows. It filters
+// nothing the server returns: an unvetted admin's log simply has no such rows, and nothing here assumes they are there
+// (a row, a label or a filter for one is optional, and the empty state does not mention them).
 export const CHILD_SAFETY_ACTION_KINDS: readonly string[] = [
   "media.suspected_illegal_set_aside",
   "media.suspected_illegal_filed",
@@ -195,6 +197,10 @@ export const TARGET_TYPE_LABELS: Record<string, string> = {
   search: "Search",
   banter_room: "Bants room",
   talent_week: "Talents week",
+  // TRN-3D3: the tournament actions' targets. Without these a row said the raw key ("tournament_player"). The age-proof
+  // actions' target is the registration (the player's row), not a person, so the label says so.
+  tournament: "Tournament",
+  tournament_player: "Tournament player",
 };
 
 export function targetTypeLabel(targetType: string): string {

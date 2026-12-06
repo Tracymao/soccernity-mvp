@@ -25,7 +25,7 @@ import { LatestPostsQueryDto } from './dto/latest-posts-query.dto';
 // this module calls for per-role dashboard content. A stated decision,
 // not a silent default.
 //
-// TRN-4A (Decision Log #791): every ESTABLISHED role (editor, moderator, superadmin) still lands here, but the route now
+// TRN-4A (Decision Log #798): every ESTABLISHED role (editor, moderator, superadmin) still lands here, but the route now
 // NAMES them, because a route that names no role lets in the new tournament coordinator too, and the coordinator has no
 // business reading platform-wide user counts.
 @Controller('admin/dashboard')

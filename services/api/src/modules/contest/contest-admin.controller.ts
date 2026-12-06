@@ -11,7 +11,7 @@ import { CreateCycleDto } from './dto/create-cycle.dto';
 import { UpdateCycleDto } from './dto/update-cycle.dto';
 
 // The Admin Console's Contest endpoints (backend/w7-contest, B-091; docs/contest-spec.md section 4).
-// TRN-4A (Decision Log #791): the routes name the three ESTABLISHED admin roles, so the tournament coordinator is
+// TRN-4A (Decision Log #798): the routes name the three ESTABLISHED admin roles, so the tournament coordinator is
 // refused (a route that names no role lets in every admin). The routes sit behind AdminJwtAuthGuard (the separate Admin
 // Console auth path, ADMIN_JWT_SECRET -- see modules/admin/README.md); a User access token cannot reach any of these.
 //

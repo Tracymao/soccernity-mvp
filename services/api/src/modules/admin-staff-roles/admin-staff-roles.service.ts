@@ -462,7 +462,7 @@ export class AdminStaffRolesService {
   }
 
   /**
-   * TRN-4A follow-up (Decision Log #791 line 19): the `admin` role manages staff EXCEPT the superadmin. It cannot create a
+   * TRN-4A follow-up (Decision Log #798 line 19): the `admin` role manages staff EXCEPT the superadmin. It cannot create a
    * superadmin, make anyone a superadmin, or change, deactivate or reset the two-factor of an existing superadmin. A superadmin
    * can do all of it. Nobody else reaches this service (the controller is superadmin-gated, which the admin inherits).
    */

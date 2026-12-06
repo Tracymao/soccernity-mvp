@@ -3522,7 +3522,7 @@ model Tournament {
   // TRN-3A: whether public pages may list the CLEARED players of an approved entry, by public name. Off by default;
   // only a superadmin can turn it on (POST admin/tournaments/:id/player-names).
   showPlayerNames      Boolean           @default(false)
-  // TRN-4A (Decision Log #791, DEFAULT, founder-veto-able). Three optional match settings; null means "no limit" or
+  // TRN-4A (Decision Log #798, DEFAULT, founder-veto-able). Three optional match settings; null means "no limit" or
   // "feature off". Only a superadmin sets them (the tournament edit route); not editable once the tournament is finished.
   //   teamSheetMax                  the most players that may be named for one side of a match; null = no maximum.
   //   teamSheetClosesMinutesBefore  a manager's team sheet closes this many minutes before kick-off; null = open until a result.
@@ -3672,7 +3672,7 @@ model TournamentPlayer {
   @@index([ageProofStatus, ageProofSubmittedAt, id])
 }
 
-// TRN-4A (Decision Log #791 to #801): a tournament match. ITS OWN RECORD: it has no relation to the grassroots Fixture
+// TRN-4A (Decision Log #798): a tournament match. ITS OWN RECORD: it has no relation to the grassroots Fixture
 // and none to Competition* (founder decision, 2026-12-06). String columns and no Postgres enums, the repo convention.
 // Nothing here names a country, a place, an age band, a number of teams, a number of groups, a match length or a points
 // system: those are the tournament's or the stage's own data.

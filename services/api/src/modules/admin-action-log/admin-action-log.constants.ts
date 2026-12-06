@@ -160,7 +160,7 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   TOURNAMENT_AGE_PROOF_APPROVED: 'tournament.age_proof_approved',
   TOURNAMENT_AGE_PROOF_REJECTED: 'tournament.age_proof_rejected',
   TOURNAMENT_PLAYER_NAMES_SET: 'tournament.player_names_set',
-  // TRN-4A tournament matches (Decision Log #791 to #801). targetType 'tournament_match', targetId the match id (the stage
+  // TRN-4A tournament matches (Decision Log #798). targetType 'tournament_match', targetId the match id (the stage
   // publish writes one row per match it published). NOT child-safety rows: they carry no child data. Notes carry scores,
   // codes, field NAMES and ids only, never a username or a name, and never the text of a note a person typed. A result
   // correction records the old and the new score. Written in the SAME transaction as the change.

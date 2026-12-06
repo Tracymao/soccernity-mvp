@@ -36,7 +36,7 @@ import { decodeMatchCursor, encodeMatchCursor } from '../tournaments/tournament.
 import { TOURNAMENT_NOT_FOUND_MESSAGE } from '../tournaments/tournament.constants';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
 
-// TRN-4A (Decision Log #791 to #801). The coordinator's and the superadmin's side of a tournament match.
+// TRN-4A (Decision Log #798). The coordinator's and the superadmin's side of a tournament match.
 //
 // Rules every path here keeps:
 //   - one transaction per write, holding the tournament lock, with the AdminActionLog row written in that same

@@ -9,7 +9,7 @@ import { AdminActionLogReadService } from './admin-action-log-read.service';
 import { ListActionLogQueryDto } from './dto/list-action-log-query.dto';
 
 // GET /admin/action-log (Decision Log #464, option B). Every ESTABLISHED admin role may call it (editor, moderator,
-// superadmin). TRN-4A (Decision Log #791): the route used to name no role, which lets ANY admin through, so it now names
+// superadmin). TRN-4A (Decision Log #798): the route used to name no role, which lets ANY admin through, so it now names
 // the three established roles and the tournament coordinator is refused. What a caller GETS is decided in the service: a superadmin reads every row, any other role only
 // its own, and child-safety rows only reach a child-safety-vetted admin. The caller's id and role come from the
 // verified token, never from the request.

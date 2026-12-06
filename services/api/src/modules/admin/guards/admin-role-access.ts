@@ -1,6 +1,6 @@
 import { SetMetadata } from '@nestjs/common';
 
-// TRN-4A follow-up (Decision Log #791 line 19, founder-decided 2026-12-06): THE ONE RULE for whether an admin role passes a
+// TRN-4A follow-up (Decision Log #798 line 19, founder-decided 2026-12-06): THE ONE RULE for whether an admin role passes a
 // role gate. Every place that asks "may this role open this route" (AdminRolesGuard, the admin search groups) calls it.
 //
 // The `admin` role sits next to `superadmin` and above every other role: it passes every gate that names `superadmin`, which

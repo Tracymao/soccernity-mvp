@@ -9,7 +9,7 @@ import { TokenService } from '../src/modules/auth/token/token.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 
-// TRN-4A (Decision Log #791): the match module against the REAL app, real Postgres and the real guards.
+// TRN-4A (Decision Log #798): the match module against the REAL app, real Postgres and the real guards.
 //
 // PROVEN HERE THAT A MOCK CANNOT SHOW
 //   - the role gates over real admin tokens (a coordinator in, an editor and a moderator out; the admin ranks next to the superadmin)

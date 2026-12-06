@@ -128,3 +128,12 @@
   gap: 16px;
   flex-wrap: wrap;
 }
+
+/* TRN-3D3: the "n / max" counter under the reason field when a dialog asks for one (a tournament age proof). */
+.si-counter {
+  margin: 0;
+  text-align: right;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--sn-text-secondary);
+}

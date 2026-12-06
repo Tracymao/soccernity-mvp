@@ -7,7 +7,7 @@ import { conflict, notFound } from '../tournaments/tournament-problem';
 import { TOURNAMENT_NOT_FOUND_MESSAGE } from '../tournaments/tournament.constants';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
 
-// TRN-4A follow-up (Decision Log #791 line 17, founder-decided 2026-12-06): THE ONLY PLACE a tournament coordinator can
+// TRN-4A follow-up (Decision Log #798 line 17, founder-decided 2026-12-06): THE ONLY PLACE a tournament coordinator can
 // reach a person's contact detail, and the only contact detail it can reach. A match-day injury needs a designated person to
 // ring the player's emergency contact, so a coordinator or superadmin may ask for it, once per request, with a reason.
 //

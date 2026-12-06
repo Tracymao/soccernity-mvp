@@ -86,15 +86,32 @@ export interface GuardianConsentView {
   statements: string[];
 }
 
+/**
+ * GET /public/tournament-consent/withdraw?token= (TRN-3D1). Changes nothing. It names what the guardian is withdrawing; it
+ * carries no date of birth, no contact detail and no real name. The route cannot tell a withdrawn link from a made-up one:
+ * both are the one 404.
+ */
+export interface GuardianWithdrawView {
+  tournamentName: string;
+  teamName: string;
+  /** The child's username as the API writes it. Never a real name. */
+  playerName: string;
+}
+
 export interface SquadMember {
   publicName: string;
 }
 
-async function call(path: string, accessToken: string | null, init?: { method?: string; body?: unknown }): Promise<Response> {
+async function call(
+  path: string,
+  accessToken: string | null,
+  init?: { method?: string; body?: unknown; cache?: "no-store" },
+): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       method: init?.method,
+      ...(init?.cache ? { cache: init.cache } : {}),
       body: init?.body === undefined ? undefined : JSON.stringify(init.body),
       headers: {
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
@@ -301,6 +318,18 @@ export async function approveGuardianConsent(token: string, contact: EmergencyCo
 export async function declineGuardianConsent(token: string): Promise<void> {
   const response = await call("/public/tournament-consent/decline", null, { method: "POST", body: { token } });
   await ok(response, `Couldn't save your answer (${response.status}).`, () => undefined);
+}
+
+/**
+ * Opening the withdraw link (TRN-3D3). A read only: the API answers `Cache-Control: no-store` and the request is made with
+ * `cache: "no-store"` too. The token is passed back untouched and is held nowhere but this call's URL.
+ */
+export async function getGuardianWithdraw(token: string): Promise<GuardianWithdrawView> {
+  const response = await call(`/public/tournament-consent/withdraw?token=${part(token)}`, null, { cache: "no-store" });
+  return ok(response, `Couldn't load this request (${response.status}).`, (body) => {
+    const r = isObject(body) ? body : {};
+    return { tournamentName: text(r.tournamentName), teamName: text(r.teamName), playerName: text(r.playerName) };
+  });
 }
 
 export async function withdrawGuardianConsent(token: string): Promise<void> {

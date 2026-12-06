@@ -16,7 +16,7 @@ import { ADMIN_ROLE, ADMIN_USER_ROLES, TOURNAMENT_COORDINATOR_ROLE } from './adm
 // the superadmin: it passes every gate a superadmin passes except the routes marked @SuperadminOnly().
 const TOURNAMENT_WORK_ROLES = [TOURNAMENT_COORDINATOR_ROLE] as const;
 
-// TRN-4A (Decision Log #791): THE ROLE MATRIX. Access is deny by default for the tournament coordinator: AdminRolesGuard
+// TRN-4A (Decision Log #798): THE ROLE MATRIX. Access is deny by default for the tournament coordinator: AdminRolesGuard
 // lets a route that names NO role through to any admin, so this spec walks every controller in the API, reads the real
 // guard and role metadata off every admin route, and fails if the coordinator can reach any route that is not on the
 // two lists below. A new admin route with no role, or a role list that gains the coordinator by accident, fails here.

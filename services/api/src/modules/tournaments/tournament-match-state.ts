@@ -1,6 +1,6 @@
 import { TOURNAMENT_MATCH_STATUSES, TournamentMatchStatus } from './tournament-match.constants';
 
-// TRN-4A (Decision Log #791). THE WHOLE STATE MACHINE OF A TOURNAMENT MATCH, in one pure module. No route, service or
+// TRN-4A (Decision Log #798). THE WHOLE STATE MACHINE OF A TOURNAMENT MATCH, in one pure module. No route, service or
 // query re-implements it: they ask `transitionFor` which status an action leads to, and refuse when the answer is null.
 // A spec (tournament-match-state.spec.ts) walks the full table, so a transition cannot appear or disappear unnoticed.
 //

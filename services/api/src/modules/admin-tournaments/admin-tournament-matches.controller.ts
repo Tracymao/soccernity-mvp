@@ -21,7 +21,7 @@ import {
 import { AdminTournamentMatchContactService } from './admin-tournament-match-contact.service';
 import { AdminTournamentMatchesService } from './admin-tournament-matches.service';
 
-// TRN-4A, stage 4 and stage 6 (Decision Log #791 to #801). The coordinator's routes. ONLY a tournament coordinator and
+// TRN-4A, stage 4 and stage 6 (Decision Log #798). The coordinator's routes. ONLY a tournament coordinator and
 // a superadmin may call any of them; an editor and a moderator are refused (a moderator is refused here even though a
 // moderator may VIEW tournaments, because a result is not theirs to enter). `reopen` is the superadmin alone, and the
 // state machine says so a second time. A match is its own record: these routes never touch the grassroots Fixture.

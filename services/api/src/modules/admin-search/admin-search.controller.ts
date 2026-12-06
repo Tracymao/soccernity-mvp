@@ -11,7 +11,7 @@ import { ADMIN_SEARCH_RATE_LIMIT } from './admin-search.constants';
 import { AdminSearchService } from './admin-search.service';
 import { AdminSearchQueryDto } from './dto/admin-search-query.dto';
 
-// B-114 (Decision Log #463). Any ESTABLISHED admin role may CALL this route (TRN-4A, Decision Log #791: the tournament
+// B-114 (Decision Log #463). Any ESTABLISHED admin role may CALL this route (TRN-4A, Decision Log #798: the tournament
 // coordinator may not, see ESTABLISHED_ADMIN_ROLES); which groups come back depends on the
 // caller's role, decided inside the service from each section's own role rule (see admin-search.service.ts). So
 // there is deliberately no @AdminRoles(...) here: AdminRolesGuard is in the chain for consistency with every other

@@ -260,3 +260,35 @@ describe("PushNotificationsPage: turning off", () => {
     expect(deletePushSubscription).not.toHaveBeenCalled();
   });
 });
+
+describe("PushNotificationsPage: keyboard focus while saving (Decision Log #795)", () => {
+  it("Space on the switch starts the save and the switch keeps focus until, and after, the save resolves", async () => {
+    currentPermission.mockReturnValue("granted");
+    vi.stubGlobal("Notification", { requestPermission: vi.fn(), permission: "granted" });
+    let finishSave: () => void = () => undefined;
+    savePushSubscription.mockReturnValue(new Promise<void>((resolve) => (finishSave = resolve)));
+    subscribeThisBrowser.mockResolvedValue(fakeSubscription());
+    renderPage();
+
+    const sw = (await toggle()) as HTMLButtonElement;
+    sw.focus();
+    expect(document.activeElement).toBe(sw);
+    // A browser activates a focused button on Space (keyup) by dispatching a click.
+    fireEvent.keyDown(sw, { key: " ", code: "Space" });
+    fireEvent.keyUp(sw, { key: " ", code: "Space" });
+    fireEvent.click(sw);
+
+    // Saving: the switch is busy, not disabled (a disabled button would drop focus to the body).
+    await waitFor(() => expect(sw.getAttribute("aria-busy")).toBe("true"));
+    expect(sw.disabled).toBe(false);
+    expect(document.activeElement).toBe(sw);
+    // A second press while saving does nothing.
+    fireEvent.click(sw);
+    expect(subscribeThisBrowser).toHaveBeenCalledTimes(1);
+
+    finishSave();
+    await waitFor(() => expect(sw.getAttribute("aria-checked")).toBe("true"));
+    await waitFor(() => expect(sw.getAttribute("aria-busy")).toBeNull());
+    expect(document.activeElement).toBe(sw);
+  });
+});
