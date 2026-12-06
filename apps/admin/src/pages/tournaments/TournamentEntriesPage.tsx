@@ -4,9 +4,11 @@
 // and Reject on a submitted entry while the tournament is a draft or open (the API refuses later); a moderator only
 // reads, and the buttons are not rendered.
 //
-// Frame difference, on purpose: the frames draw an "Organiser" column (the organiser's name and @username). The API
-// returns those two fields, but this tournament work shows no person other than the signed-in admin, so the column
-// is not drawn and the fields are not even in the client's types. Team name and city identify the entry. Reported.
+// Organiser column (TRN-2D3; frames 8 above and 11, "Organiser missing and long names", 7807:168828): the organiser's
+// public name over their @username, as the API returns them (`organiserPublicName`, `organiserUsername`), and nothing
+// else about the person. Both are nullable: a team with no organiser reads "Not available" over "No organiser on
+// this team". Long values are cut with an ellipsis, and the full text is the cell's title. This replaces the TRN-2C
+// omission (Decision Log #739, superseded by #745).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
@@ -23,7 +25,7 @@ import {
 } from "../../api/tournaments";
 import TwoFactorDialog from "../two-factor/TwoFactorDialog";
 import "../two-factor/twoFactor.css";
-import { ENTRY_LABELS, ErrorCallout, StatusPill, lowerLabel, messageOf, useCanManageTournaments } from "./tournamentShared";
+import { ENTRY_LABELS, ErrorCallout, OrganiserCell, StatusPill, lowerLabel, messageOf, useCanManageTournaments } from "./tournamentShared";
 
 export default function TournamentEntriesPage() {
   const { id = "" } = useParams();
@@ -191,7 +193,7 @@ export default function TournamentEntriesPage() {
             </p>
             <div className="ct-table tn-entries" role="table" aria-label="Entries">
               <div className="ct-table__row ct-table__row--head" role="row">
-                {["Team", "City", tournament?.areaLabel ?? "Area", "Status"].map((heading) => (
+                {["Team", "City", "Organiser", tournament?.areaLabel ?? "Area", "Status"].map((heading) => (
                   <span key={heading} role="columnheader">
                     {heading}
                   </span>
@@ -205,6 +207,9 @@ export default function TournamentEntriesPage() {
                   </span>
                   <span className="ct-cell--secondary" role="cell">
                     {entry.city}
+                  </span>
+                  <span role="cell">
+                    <OrganiserCell name={entry.organiserPublicName} username={entry.organiserUsername} />
                   </span>
                   <span className="ct-cell--secondary" role="cell">
                     {entry.areaName}

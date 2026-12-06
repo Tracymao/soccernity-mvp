@@ -7,9 +7,11 @@
 // is NOT rendered (not disabled). Open is the one control drawn disabled, for everyone who may act, with the reasons
 // listed in a callout: the API refuses it until there is a start date after today, an area and a stage.
 //
-// What can be changed here is what the frames draw: the start date, and the status actions (Open, Close
-// registration, Reopen registration, Cancel). Areas and stages are set on Create; the API can add and edit them
-// later, but no frame draws that, so there is no control for it (reported in TRN-2C).
+// What can be changed here is what the frames draw: the start date, the status actions (Open, Close registration,
+// Reopen registration, Cancel) and, since TRN-2D3 (frames 9a to 10a, Decision Log #745, which supersedes the "not
+// editable after Create" limit of #741), the Areas and Stages panels (TournamentAreasPanel, TournamentStagesPanel).
+// Each panel shows its controls only where the API allows them for the tournament's status and only to an editor or
+// superadmin.
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
@@ -17,16 +19,15 @@ import { getTournament, transitionTournament, updateStartDate, type TournamentDe
 import { useAsyncData } from "../contest/contestShared";
 import TwoFactorDialog from "../two-factor/TwoFactorDialog";
 import "../two-factor/twoFactor.css";
+import TournamentAreasPanel from "./TournamentAreasPanel";
+import TournamentStagesPanel from "./TournamentStagesPanel";
 import {
   ErrorCallout,
-  FORMAT_LABELS,
   StatusPill,
   formatDay,
-  lowerLabel,
   messageOf,
   openBlockers,
   placeLine,
-  scopeLabel,
   useCanManageTournaments,
 } from "./tournamentShared";
 
@@ -96,7 +97,6 @@ export default function TournamentDetailPage() {
     );
   }
 
-  const label = lowerLabel(t.areaLabel);
   const editable = canManage && (t.status === "draft" || t.status === "open");
   const blockers = t.status === "draft" ? openBlockers(t) : [];
   const dateValue = dateDraft ?? t.startDate ?? "";
@@ -200,82 +200,9 @@ export default function TournamentDetailPage() {
           <p className="ct-note">The start date is when ages are counted from. A tournament cannot open without one.</p>
         </section>
 
-        <section className="ct-card" aria-labelledby="tn-stages-title">
-          <h2 className="ct-card__title" id="tn-stages-title">
-            Stages
-          </h2>
-          {t.stages.length === 0 ? (
-            <p className="ct-note">No stages yet. Add at least one stage to open the tournament.</p>
-          ) : (
-            <div className="tn-stack">
-              {t.stages.map((stage, index) => (
-                <div className="tn-stage-row" key={stage.id}>
-                  <span className="tn-stage-row__number" aria-hidden>
-                    {index + 1}
-                  </span>
-                  <strong>{stage.name}</strong>
-                  <span className="tn-stage-row__meta">
-                    {scopeLabel(stage.scope, t.areaLabel)} · {FORMAT_LABELS[stage.format]}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+        <TournamentStagesPanel tournament={t} canManage={canManage} onUpdated={setFresh} />
 
-        <section className="ct-card" aria-labelledby="tn-areas-title">
-          <h2 className="ct-card__title" id="tn-areas-title">
-            Teams by {label}
-          </h2>
-          {t.areas.length === 0 ? (
-            <p className="ct-note">{`Nothing here yet. Add at least one ${label} to open the tournament.`}</p>
-          ) : (
-            <>
-              <p className="ct-note">
-                {t.entryCounts.submitted} submitted · {t.entryCounts.approved} approved
-              </p>
-              <div className="ct-table tn-areas" role="table" aria-label={`Teams by ${label}`}>
-                <div className="ct-table__row ct-table__row--head" role="row">
-                  <span role="columnheader">{t.areaLabel}</span>
-                  <span role="columnheader" className="tn-num">
-                    Submitted
-                  </span>
-                  <span role="columnheader" className="tn-num">
-                    Approved
-                  </span>
-                  <span aria-hidden />
-                </div>
-                {t.areas.map((area) => (
-                  <div className="ct-table__row" role="row" key={area.id}>
-                    <span className="ct-cell--primary" role="cell">
-                      {area.name}
-                    </span>
-                    <span className="ct-cell--secondary tn-num" role="cell">
-                      {area.entryCounts.submitted}
-                    </span>
-                    <span className="ct-cell--secondary tn-num" role="cell">
-                      {area.entryCounts.approved}
-                    </span>
-                    <span role="cell">
-                      <Link
-                        className="ct-link"
-                        to={`/tournaments/${t.id}/entries?area=${encodeURIComponent(area.id)}`}
-                        aria-label={`View entries for ${area.name}`}
-                      >
-                        View entries ›
-                      </Link>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-          <div className="ct-action-row">
-            <Link className="ct-btn ct-btn--outline" to={`/tournaments/${t.id}/entries`}>
-              All entries
-            </Link>
-          </div>
-        </section>
+        <TournamentAreasPanel tournament={t} canManage={canManage} onUpdated={setFresh} />
       </div>
 
       {confirmCancel ? (
