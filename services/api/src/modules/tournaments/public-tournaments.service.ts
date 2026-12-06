@@ -1,8 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { PublicTournamentsQueryDto } from './dto/public-tournaments-query.dto';
+import { PublicAreaTeamsQueryDto, PublicTournamentsQueryDto } from './dto/public-tournaments-query.dto';
 import { PUBLIC_AREA_TEAMS_MAX, PUBLIC_TOURNAMENT_STATUSES, PUBLIC_TOURNAMENTS_MAX } from './tournament.constants';
+import {
+  decodePublicAreaTeamCursor,
+  decodePublicTournamentCursor,
+  encodePublicAreaTeamCursor,
+  encodePublicTournamentCursor,
+} from './tournament.cursor';
 import { dateToDay } from './tournament-time.util';
 
 // TRN-2A. What a signed-out visitor may read. Allow-rules, the public-talents precedent: a field or a row is shown
@@ -14,6 +20,8 @@ import { dateToDay } from './tournament-time.util';
 //     a number never disagrees with the list.
 //   - A team is its name and its city. Nothing about any person: no organiser, no member, no age, no id of a user.
 //   - maxAgeYears is a rule of the tournament, not a fact about anyone, and is shown.
+//   - TRN-2D1: both lists page with a keyset cursor. With no `limit` a page is as long as the server cap (so a client
+//     that sends nothing sees what it always saw); a `limit` above the cap is clamped, never refused.
 
 const TOURNAMENT_NOT_FOUND = 'Tournament not found';
 
@@ -52,6 +60,11 @@ function shape(t: PublicTournamentRow) {
   };
 }
 
+// No `limit` gives a full page of `max`; a limit above `max` is clamped to it.
+function pageSize(requested: number | undefined, max: number): number {
+  return Math.min(requested ?? max, max);
+}
+
 @Injectable()
 export class PublicTournamentsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -60,17 +73,27 @@ export class PublicTournamentsService {
     // The route's validation already refuses a draft or cancelled status; this is the second lock. A status that is
     // not public is never queried at all.
     const isPublic = (s: string) => (PUBLIC_TOURNAMENT_STATUSES as readonly string[]).includes(s);
-    if (query.status !== undefined && !isPublic(query.status)) return { items: [] };
+    if (query.status !== undefined && !isPublic(query.status)) return { items: [], nextCursor: null };
+    const limit = pageSize(query.limit, PUBLIC_TOURNAMENTS_MAX);
+    const cursor = query.cursor ? decodePublicTournamentCursor(query.cursor) : null;
     const rows = await this.prisma.tournament.findMany({
       where: {
         status: query.status ?? { in: [...PUBLIC_TOURNAMENT_STATUSES] },
         country: query.country,
+        ...(cursor && {
+          OR: [{ createdAt: { lt: cursor.createdAt } }, { createdAt: cursor.createdAt, id: { lt: cursor.id } }],
+        }),
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      take: PUBLIC_TOURNAMENTS_MAX,
-      select: PUBLIC_TOURNAMENT_SELECT,
+      take: limit + 1,
+      select: { ...PUBLIC_TOURNAMENT_SELECT, createdAt: true },
     });
-    return { items: rows.map(shape) };
+    const page = rows.slice(0, limit);
+    const last = page[page.length - 1];
+    return {
+      items: page.map(shape),
+      nextCursor: rows.length > limit && last ? encodePublicTournamentCursor({ createdAt: last.createdAt, id: last.id }) : null,
+    };
   }
 
   async detail(id: string) {
@@ -91,17 +114,36 @@ export class PublicTournamentsService {
     };
   }
 
-  async areaTeams(id: string, areaId: string) {
+  async areaTeams(id: string, areaId: string, query: PublicAreaTeamsQueryDto = {}) {
     await this.visible(id, { id: true });
     const area = await this.prisma.tournamentArea.findFirst({ where: { id: areaId, tournamentId: id }, select: { id: true, name: true } });
     if (!area) throw new NotFoundException('Area not found');
+    // Read after the two lookups above, so a hidden tournament answers the same whatever the cursor says.
+    const limit = pageSize(query.limit, PUBLIC_AREA_TEAMS_MAX);
+    const cursor = query.cursor ? decodePublicAreaTeamCursor(query.cursor) : null;
     const rows = await this.prisma.tournamentEntry.findMany({
-      where: { tournamentId: id, areaId, ...SHOWN_ENTRY },
+      where: {
+        tournamentId: id,
+        areaId,
+        AND: [
+          SHOWN_ENTRY,
+          ...(cursor
+            ? [{ OR: [{ team: { is: { name: { gt: cursor.name } } } }, { team: { is: { name: cursor.name } }, id: { gt: cursor.id } }] }]
+            : []),
+        ],
+      },
       orderBy: [{ team: { name: 'asc' } }, { id: 'asc' }],
-      take: PUBLIC_AREA_TEAMS_MAX,
-      select: { team: { select: { name: true, city: true } } },
+      take: limit + 1,
+      // The entry id is read only to build the next cursor. It is never put in the answer.
+      select: { id: true, team: { select: { name: true, city: true } } },
     });
-    return { areaName: area.name, teams: rows.map((r) => ({ name: r.team.name, city: r.team.city })) };
+    const page = rows.slice(0, limit);
+    const last = page[page.length - 1];
+    return {
+      areaName: area.name,
+      teams: page.map((r) => ({ name: r.team.name, city: r.team.city })),
+      nextCursor: rows.length > limit && last ? encodePublicAreaTeamCursor({ name: last.team.name, id: last.id }) : null,
+    };
   }
 
   // A tournament that is not public answers exactly like one that does not exist.

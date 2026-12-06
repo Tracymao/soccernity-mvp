@@ -1,6 +1,6 @@
 # TRN-2D2: tournament admin gaps and a unique Tournaments icon (Figma and docs only)
 
-Branch `trn-2d2-tournament-admin-gaps-figma`, from `origin/main` `e959dcb`. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, section `TOURNAMENT (phase 2)` (`7775:161943`). Decision Log #744, register rows B-395 (this pass) and B-396 (the code follow-up, TRN-2D3), Section 311.
+Branch `trn-2d2-tournament-admin-gaps-figma`, from `origin/main` `e959dcb`. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, section `TOURNAMENT (phase 2)` (`7775:161943`). Decision Log #745, register rows B-396 (this pass) and B-397 (the code follow-up, TRN-2D3), Section 312.
 
 No application code, migration, route or copy in the app was changed. Two files sit outside `docs/`: the exported icon, `apps/admin/src/assets/icons/nav-tournaments.svg`, which the brief asks for, and one assertion in `apps/admin/src/layout/AdminShell.test.tsx`. That test checked the Tournaments icon for the string `carbon:trophy`, so CI went red on the icon swap; it now checks for `carbon:decision-tree` (the brief says no tests, so this is the one exception, forced by the icon change).
 
@@ -118,7 +118,7 @@ The one difference is expected. Block 400 holds the Admin Shell set: the old `ca
 
 No tournament editing code exists yet, so nothing was compared pixel by pixel. The visual language is the TRN-2B and TRN-2C frames and the shipped Grassroots page.
 
-1. **The public lists have no way to page.** The public API has no cursor: it takes a cap (`take`) of 100 tournaments and 1000 teams per area. "Show more" on the web is drawn as a button the way the shipped Grassroots lists do it, but the server cannot serve page 2. TRN-2D3 needs an API change first (a cursor or an offset and a total) or must fetch the capped list and reveal it in steps. Registered as B-396.
+1. **Show more now has an API to use, but the web does not call it yet.** When these frames were drawn the public API had no cursor (caps of 100 tournaments and 1000 teams per area). TRN-2D1 (Decision Log #744, merged after this branch was cut) added `limit`, `cursor` and `nextCursor` to both public lists, so the frames can be built as drawn. The web still sends no `limit` or `cursor`; that is part of B-397 (TRN-2D3). The end line ("That’s all the tournaments.") appears when `nextCursor` is null.
 2. **Area changes are one call each.** The API renames, reorders, adds and deletes one area at a time (and edits one stage at a time). The frames therefore have inline Save and Cancel and a Save changes button per stage, not one page-wide Save.
 3. **"Removed" or "deleted".** The brief's text says "can't be removed"; the API says "deleted". The frame uses the brief's wording. If the API message is shown as it is, one of them has to change.
 4. **The area label has no plural.** Copy such as "3 of 200 added" and "nothing here can be changed" avoids it, as #740 requires.
@@ -128,7 +128,7 @@ No tournament editing code exists yet, so nothing was compared pixel by pixel. T
 8. **Ready for dev could not be set** (see Section 3).
 9. **Dark mode was not checked.** All fills are bound to variables, so Dark follows by switching the mode, as in TRN-2B.
 10. **Contest and Competitions share an icon file in code** (Section 2), and the comment above the Tournaments nav entry is out of date.
-11. **The Build Plan docx has no #744 row** (the docx is not edited here), and the Decision Log rows for #739 and #741 got forward pointers in `docs/build-register.md` only.
+11. **The Build Plan docx has no #745 row** (the docx is not edited here), and the Decision Log rows for #739 and #741 got forward pointers in `docs/build-register.md` only.
 
 ## 5. Figma gotchas found
 
@@ -140,4 +140,4 @@ No tournament editing code exists yet, so nothing was compared pixel by pixel. T
 
 ## 6. Numbering
 
-`origin/main` had last used Decision Log #743, B-394 and Section 310 (CH-F12) when this was written, so this pass takes #744, B-395, B-396 and Section 311. If another PR merges first with the same numbers, renumber.
+This pass was first written as #744, B-395, B-396 and Section 311 (`origin/main` `e959dcb` had last used #743, B-394 and Section 310). TRN-2D1 merged first with #744, B-395 and Section 311, so after merging `main` this pass is #745, B-396, B-397 and Section 312. If another PR merges first with the same numbers, renumber.
