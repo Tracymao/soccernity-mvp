@@ -2,7 +2,7 @@
 
 Figma and docs only. No application code changed. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Decision Log **#775**, register Section **323** (the brief said #743 and Section 310; both were already used by CH-F12, and `origin/main` was at #771 and Section 319, so the next free numbers were taken).
 
-**Read this first.** The Dev half (`sprint-6/web-appshell-premium`) and its screenshots in `docs/screens/web-appshell-premium/` were **not on `main`** when this pass started or ended (there is no such branch on the remote and the folder does not exist). So nothing in this report was compared to a code screenshot. Every value comes from the brief and from the shell code that is on `main` today (`apps/web/src/layout/*.css`, `components/BackToTop/BackToTop.css`), which is the code *before* the Dev half. Where the two disagree the brief's value was applied and the difference is listed. Re-run the compare when the Dev half lands.
+**Read this first.** The work was done in two passes. **Pass 1** was drawn before the Dev half (`sprint-6/web-appshell-premium`, PR #1135, Decision Log #773) existed, from the brief and the pre-Dev shell code. **Pass 2** (after the Dev half merged into this branch) opened 19 of the Dev screenshots in `docs/screens/web-appshell-premium/`, read `docs/web-appshell-premium-report.md`, compared them with the Figma frames, and drew the two frames pass 1 had to leave out ("Skip link — States", "Header — Widths 821 to 1100"). It was a visual comparison by eye plus a few property reads, **not** a pixel match, and the Dev screenshots are 1x renders. Opened screenshots: header-signedin-unread0-after-1280, header-signedin-unread0-after-1024, skiplink-page-after-1280, skiplink-login-after-1280, skiplink-login-after-390, drawer-open-signedin-after-390, menu-open-rest-after-1280, footer-home-after-1280, authbar-after-390, btt-focus-white-after-1280. (10 files; the other 80 Dev screenshots were not opened, so the claims about those states come from the Dev report's text only.)
 
 ## Standing checks
 
@@ -10,7 +10,7 @@ Figma and docs only. No application code changed. File `weZWWqggy9j13eX8bhFgs6`,
 |---|---|---|
 | Hash (djb2-xor, ids without `7230:71662`, first 2027, no separator) | 1857274486 | 1857274486 |
 | Queue content `5794:8710` | 1100 x 620 | 1100 x 620 |
-| Top-level count | 3393 | 3399 (six new frames, nothing else) |
+| Top-level count | 3393 | 3399 after pass 1 (six new frames). 3409 now: two more new frames from pass 2, and eight frames added by other sessions (CH-F14 Grassroots frames, ids 7835 and 7836) which I did not touch |
 | Text under 12px, text outside its frame, overlapping text | n/a | 0 under 12 in 358 touched frames and 6 new frames; see "Not matched" for the 2 flags |
 
 ## The one risk: Navbar instances (set `2824:4309`)
@@ -77,6 +77,8 @@ None of these follows a code screenshot (see the first section). All were drawn 
 | Navigation Drawer — Mobile — States | `7833:176348` | 14591, 14153 | 940 x 1228 | Signed in with a focused row; signed out with a focused Sign up button; the slide described in text. |
 | Footer — States and Rules | `7833:176434` | 15751, 13105 | 1520 x 1284 | Desktop (1440) and mobile (390) copies of the restyled footer with a legal link and a social link focused (green 2px, radius 8). |
 | Back to top / Focus over a dark photo / Mobile | `7831:176671` | 113880, 19200 | 390 x 844 | The focused arrow (two-tone ring) over a dark rectangle standing in for a video poster (`brand/navy`, no new colour). |
+| Skip link — States | `7839:176663` | 15917, 11118 | 1480 x 753 | Pass 2. Label "Skip to main content", 44px, radius 8, navy, on-navy text Inter Semi Bold 14, two-tone ring; drawn over the signed-in header (1440), the auth top bar (1440) and the 390 header, at 16 / 16 as in the Dev screenshots. Rest state is described in text only (it is hidden above the page). |
+| Header — Widths 821 to 1100 | `7840:176666` | 15917, 12071 | 1480 x 421 | Pass 2. Signed-in header at 1024: no search field, a 44 x 44 search icon link, Messages, avatar. The nav list keeps the master's spacing (566px; code is 428px), the 821–860 gap-0 rule is text only. |
 
 Placement: the five States frames sit to the right of and below the Navbar set, each at least 200 from every other top-level node (scripted: zero overlaps; minimum gap 200). The Back to top frame sits in its own family row, 1,490 right of `7761:156035` because the nearer slots are occupied, also 200 clear.
 
@@ -101,17 +103,31 @@ None. I did not open or archive any older-named duplicate frame; the work was on
 
 ## Code screenshots opened and compared
 
-**None.** `docs/screens/web-appshell-premium/` does not exist on `main`. What I did open: `apps/web/src/layout/Header.css`, `Footer.css`, `NavDrawer.css`, `AccountDropdown.css`, `AuthTopBar.css`, `AuthChrome.css`, `Header.tsx`, `Footer.tsx`, `AccountDropdown.tsx`, `navigation.ts`, and `components/BackToTop/BackToTop.css`. Those are the pre-Dev-half code.
+Pass 1: none (the folder was not on `main`). Pass 2: the 10 files named at the top. What differed and what was done:
+
+| Thing | Dev code | Figma | Result |
+|---|---|---|---|
+| Wordmark | Inter 700 24 everywhere, drawer 24 | Inter Bold 24 everywhere incl. drawer, footer wordmark white on navy | match |
+| Drawer rows and buttons | rows 48 radius 8, buttons 48 | rows 48 radius 8 (read from `5870:10689`), buttons as pass 1 | match on rows; button height not re-read |
+| Account menu | radius 12, 44px rows, navy count pill, item label "Notification" | same | match by eye |
+| Skip link | navy pill, 44 tall, radius 8, two-tone ring at 16 / 16 | drawn in pass 2 | new frame |
+| 821–1100 header | search icon link, gap 16, padding 24 | drawn at 1024 in pass 2 | new frame; nav spacing differs, see below |
+| Search field | 40 tall, 240 wide | 342 x 40 | **differs**, kept (master content; see below) |
+| Nav icon list | 44 boxes, 4px gap, 428px wide | master draws 566px | **differs**, not changed (would alter master content for 1,400+ instances) |
+| Unread dot ring | 1.5px | 2px | **differs**, not changed |
+| Drawer slide | 240ms in, 150ms out, scrim 150 | text in Drawer States says the brief's 240 / 150 | match; the file's Motion variables are still 120 / 200 / 320 |
+| Auth top bar 390 | 90 tall | 125 of 137 are 90, 12 are 64 | **differs** on those 12 (ids below), not changed |
+| Footer wordmark | white, 24 | white, 24 | match |
 
 ## Not matched or not checked
 
-1. **The skip link frame ("Skip link — States") is not drawn.** There is no skip link anywhere in `apps/web/src` on `main`, its label text is unknown and the Dev screenshots are missing; drawing it would mean inventing copy and a look. Nothing in the file draws one.
-2. **"Header — Widths 821 to 1100" is not drawn.** The brief says draw it only if the Dev report says the header changed in that range; there is no Dev report, so I could not tell.
-3. **No code screenshot was compared** for any frame (above). The hover state of search and Login is drawn as the default; the shipped code has none, and the Dev half may add one.
+1. **Skip link frame:** drawn in pass 2 (`7839:176663`). The rest state is text only. Not drawn: the hidden-at-rest position, the first-Tab behaviour (motion and focus order are code).
+2. **Header — Widths 821 to 1100:** drawn in pass 2 at 1024 only (`7840:176666`). 840 and 1100 are not drawn separately; the 821–860 nav gap of 0 is described in text. The 820 and below header is the existing 390 mobile header.
+3. **Code screenshots:** 10 of 90 opened (above); the rest were not. Hover for search and Login is drawn as the default: the Dev report lists a hover border on the search field and a hover shadow on Login (only under `(hover: hover)`), which are **not drawn**.
 4. **Search width.** Brief and code say 240; the masters draw 342 and I kept 342. This will look different from the code until someone decides which is right.
 5. **Wordmark size.** Header 4 draws 24px; the shipped code draws 20px (header and footer), Montserrat 600 in the footer, 17.5 in the auth bar, Inter 600 18 in the drawer. I followed the brief ("read header 4") so every Figma wordmark is now Inter Bold 24; the code on `main` is not.
 6. **Auth top bar at 390.** The brief says the mobile flow frames draw it at 90. Of 137 live 390-wide bars, **125 are 90 tall and 12 are 64 tall** (ids below). The 12 that are 64 tall (bar id in frame): `5501:8331` in Guardian Consent 8, `5539:7303` in Guardian Consent 1, `5539:7343` in 1a, `5539:7400` in 2, `5841:9307` in Clubs — Browse — Mobile, `5841:9432` in Club — Fan Page — Mobile, `7761:150384`, `7761:150429`, `7761:150474`, `7761:150521`, `7761:150568` in the Signup guardian details "Other" frames, and `7799:171814` in Signup / Guardian details — relationship. Confirmed and reported, not resized, because resizing moves the content below them.
-7. **Motion.** The brief says the drawer slide is "240 / 150ms". The `Soccernity Motion` variables in this file are 120 / 200 / 320ms. The Drawer States frame states the brief's numbers and the mismatch; which is open and which is close was not decidable without the Dev report.
+7. **Motion.** The brief and the Dev code agree on 240ms in / 150ms out for the drawer and 150ms for the menu and scrim. The `Soccernity Motion` variables in this file are 120 / 200 / 320ms and were not changed; the Drawer States frame states the 240 / 150 numbers in text.
 8. **Archived footers.** 68 footers (and 72 wordmark texts) inside `ARCHIVED —` frames still show the old wordmark by design.
 9. **Overlap flag in every footer.** The "f" glyph text inside the facebook icon has a 29px text box that overlaps the label's box by 3px (not visible; the glyph is masked). It was there before and is not new; not changed.
 10. **Tablet frames (700 to 999 wide) in the family** were not searched for or restyled.
@@ -126,6 +142,7 @@ None. I did not open or archive any older-named duplicate frame; the work was on
 - Instance-size check before and after: counts and sizes identical (above).
 - Footer copies: found 60 live, changed 60 live (68 archived left alone, listed).
 - Page-frame header sample: 24 read, 2 viewed, 0 before-screenshots (above).
+- Pass 2 re-check: hash 1857274486 unchanged, queue `5794:8710` 1100 x 620, no frame within 200 of either new frame, no text under 12px in them. Instance fingerprints: four variants identical to pass 1 (`2841:4104` 91, `5386:6575` 60, `6961:45993` 7, `6961:46102` 7). Three counts are higher only because of CH-F14 frames from another session: `2838:3502` 716 (was 715, 1 in `7835:176419`), `5386:6576` 683 (was 677, 6 in `7835:176646` and five ARCHIVED `7836:*` frames), `6793:29280` 5 (was 4, 1 in `7836:176548`); all new instances are the standard sizes (1440x90, 390x64). `7835` and `7836` ids are not mine. Per-variant hashes are not comparable to pass 1 (a different hashing was used in pass 2) apart from the four identical ones.
 
 ## Ids of the 275 restyled auth top bars
 
