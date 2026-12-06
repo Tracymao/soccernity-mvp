@@ -33,6 +33,10 @@ interface GuardianDetailsStepProps {
   dob: AgeGateValues;
   age: number;
   initialValues: GuardianDetailsValues;
+  // CH-H45: set when Register came back because the API refused the typed relationship. The "Other" box is shown
+  // (it takes focus as it mounts), marked invalid, and the message sits in the form's error line until the person
+  // edits the box.
+  refusalMessage?: string | null;
   onBack: () => void;
   // eslint-disable-next-line no-unused-vars -- named param in a function-
   // type signature, not a real function body; see AgeGateStep.tsx for why.
@@ -43,7 +47,7 @@ function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
-export default function GuardianDetailsStep({ dob, age, initialValues, onBack, onContinue }: GuardianDetailsStepProps) {
+export default function GuardianDetailsStep({ dob, age, initialValues, refusalMessage, onBack, onContinue }: GuardianDetailsStepProps) {
   const [name, setName] = useState(initialValues.name);
   const [email, setEmail] = useState(initialValues.email);
   const [relationship, setRelationship] = useState(initialValues.relationship);
@@ -51,14 +55,30 @@ export default function GuardianDetailsStep({ dob, age, initialValues, onBack, o
   const [relationshipOther, setRelationshipOther] = useState(
     initialValues.relationship === OTHER_RELATIONSHIP ? (initialValues.relationshipOther ?? "") : "",
   );
-  const [otherInvalid, setOtherInvalid] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const showRefusal = Boolean(refusalMessage) && initialValues.relationship === OTHER_RELATIONSHIP;
+  const [otherInvalid, setOtherInvalid] = useState(showRefusal);
+  const [error, setError] = useState<string | null>(showRefusal ? (refusalMessage ?? null) : null);
+  // True while the error line holds the API's refusal; editing the box (or leaving "Other") clears just that.
+  const [refusalShown, setRefusalShown] = useState(showRefusal);
+
+  function handleOtherChange(next: string) {
+    setRelationshipOther(next);
+    if (refusalShown) {
+      setRefusalShown(false);
+      setOtherInvalid(false);
+      setError(null);
+    }
+  }
 
   function handleRelationshipChange(next: GuardianDetailsValues["relationship"]) {
     setRelationship(next);
     if (next !== OTHER_RELATIONSHIP) {
       setRelationshipOther("");
       setOtherInvalid(false);
+      if (refusalShown) {
+        setRefusalShown(false);
+        setError(null);
+      }
     }
   }
 
@@ -180,7 +200,7 @@ export default function GuardianDetailsStep({ dob, age, initialValues, onBack, o
           <RelationshipOtherField
             id="guardian-relationship-other"
             value={relationshipOther}
-            onChange={setRelationshipOther}
+            onChange={handleOtherChange}
             invalid={otherInvalid}
             classes={{
               group: "signup-form__group",

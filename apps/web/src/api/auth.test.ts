@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { AuthApiError, login } from "./auth";
+import { AuthApiError, login, registerUser } from "./auth";
+import type { RegisterRequest } from "./auth";
 
 // login()'s deactivated-account detection previously regex-matched the
 // backend's `message` string (/deactivat/i) -- fragile against any future
@@ -124,5 +125,53 @@ describe("login()", () => {
 
     expect(caught).toBeInstanceOf(AuthApiError);
     expect(caught!.cause).toBeInstanceOf(Error);
+  });
+});
+
+// CH-H45: what the web receives when the API's global ValidationPipe refuses the typed guardian relationship.
+// Nest answers 400 `{ statusCode, message: string[], error: "Bad Request" }`: `message` is an ARRAY, which the
+// client used to turn into the generic "Registration failed (400)." line.
+describe("registerUser() refusals", () => {
+  const NOT_ALLOWED = "That wording is not available for their relationship to you. Please try something else.";
+  const payload = { email: "a@example.com", password: "longenough1" } as unknown as RegisterRequest;
+
+  async function refusedWith(body: unknown, status = 400): Promise<AuthApiError> {
+    mockFetch(status, body);
+    try {
+      await registerUser(payload);
+    } catch (error) {
+      return error as AuthApiError;
+    }
+    throw new Error("registerUser did not throw");
+  }
+
+  it("shows the API's not-allowed text when it arrives in an array, and keeps every message", async () => {
+    const error = await refusedWith({ statusCode: 400, message: [NOT_ALLOWED], error: "Bad Request" });
+    expect(error).toBeInstanceOf(AuthApiError);
+    expect(error.message).toBe(NOT_ALLOWED);
+    expect(error.status).toBe(400);
+    expect(error.messages).toEqual([NOT_ALLOWED]);
+  });
+
+  it("finds the refusal among other messages in the array", async () => {
+    const error = await refusedWith({ statusCode: 400, message: ["email must be an email", NOT_ALLOWED], error: "Bad Request" });
+    expect(error.message).toBe(NOT_ALLOWED);
+    expect(error.messages).toEqual(["email must be an email", NOT_ALLOWED]);
+  });
+
+  it("keeps the generic line for an array that holds no refusal of the relationship", async () => {
+    const error = await refusedWith({ statusCode: 400, message: ["email must be an email"], error: "Bad Request" });
+    expect(error.message).toBe("Registration failed (400).");
+    expect(error.messages).toEqual(["email must be an email"]);
+  });
+
+  it("still shows a plain string message as before", async () => {
+    const error = await refusedWith({ statusCode: 409, message: "An account with that email already exists." }, 409);
+    expect(error.message).toBe("An account with that email already exists.");
+  });
+
+  it("does not match a message that merely contains the refusal", async () => {
+    const error = await refusedWith({ statusCode: 400, message: [`Note: ${NOT_ALLOWED}`], error: "Bad Request" });
+    expect(error.message).toBe("Registration failed (400).");
   });
 });

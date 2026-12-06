@@ -3,13 +3,17 @@
  * Stacking: above page content (sticky bits use 1), below the account menu (40), the nav drawer
  * (50) and every dialog (100 and up), so an open modal or drawer always covers it.
  *
- * Placement: bottom-right. --sn-shell-bottom-offset is the hook for anything fixed along the bottom
+ * Placement: bottom-LEFT below 821px, bottom-right (24px) from 821px up. CH-H45: on a phone a video's mute
+ * button (CH-H44, 44px) sits at the bottom-right of the video, and a bottom-right arrow covered it for the 88px
+ * of scroll in which a video's bottom edge passes the screen bottom. No fixed control sits at the bottom-left on
+ * a phone (the chat tray is desktop only), so the left corner is clear. --sn-shell-bottom-offset is the hook for anything fixed along the bottom
  * edge (a future mobile bottom nav, a sticky primary button): set it on .sn-app-shell to that
  * element's height and the arrow sits above it. Nothing sets it today, so it is 0. */
 .sn-back-to-top {
   --back-to-top-fade: 150ms;
   position: fixed;
-  right: 16px;
+  left: 16px;
+  right: auto;
   bottom: calc(16px + var(--sn-shell-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
   z-index: 30;
   display: inline-flex;
@@ -53,6 +57,7 @@
 
 @media (min-width: 821px) {
   .sn-back-to-top {
+    left: auto;
     right: 24px;
     bottom: calc(24px + var(--sn-shell-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
   }

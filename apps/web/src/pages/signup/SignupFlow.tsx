@@ -9,6 +9,9 @@
 // Register for every signup (RegisterDto.countryCode). B-075: Guardian
 // Details no longer asks for a country.
 //
+// CH-H45: if the API refuses the typed guardian relationship at registration, Register hands the message back and
+// the flow returns to Guardian Details with the values kept, the box focused and marked invalid.
+//
 // All three steps live under the single /signup route wired by F1
 // (src/app/router.tsx: "F3 (age gate + signup)") -- this is deliberate,
 // matching how Register (407:1051) has no dedicated Figma screen of its
@@ -37,6 +40,8 @@ export default function SignupFlow() {
   const [age, setAge] = useState(0);
   const [isMinor, setIsMinor] = useState(false);
   const [guardianDetails, setGuardianDetails] = useState<GuardianDetailsValues>(EMPTY_GUARDIAN);
+  // CH-H45: the API's refusal of the typed relationship, shown on Guardian details when Register sends the person back.
+  const [guardianRefusal, setGuardianRefusal] = useState<string | null>(null);
 
   switch (step) {
     case "age-gate":
@@ -66,9 +71,14 @@ export default function SignupFlow() {
           dob={dob}
           age={age}
           initialValues={guardianDetails}
-          onBack={() => setStep("age-gate")}
+          refusalMessage={guardianRefusal}
+          onBack={() => {
+            setGuardianRefusal(null);
+            setStep("age-gate");
+          }}
           onContinue={(values) => {
             setGuardianDetails(values);
+            setGuardianRefusal(null);
             setStep("register");
           }}
         />
@@ -76,7 +86,17 @@ export default function SignupFlow() {
 
     case "register":
       return (
-        <RegisterStep dob={dob} country={country} isMinor={isMinor} guardianDetails={isMinor ? guardianDetails : null} />
+        <RegisterStep
+          dob={dob}
+          country={country}
+          isMinor={isMinor}
+          guardianDetails={isMinor ? guardianDetails : null}
+          onGuardianRefusal={(message) => {
+            // CH-H45: the guardian values stay in state; only the message is added.
+            setGuardianRefusal(message);
+            setStep("guardian-details");
+          }}
+        />
       );
 
     default:
