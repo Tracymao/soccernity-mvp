@@ -217,3 +217,14 @@ describe('findFirstBlocker', () => {
     });
   });
 });
+
+describe('tournament players (TRN-3A)', () => {
+  it('the player reference is deleted by the anonymiser, and the adder reference is a nullable RESTRICT key that it clears', () => {
+    expect(ANONYMISER_DELETES_RELATIONS).toContain('TournamentPlayer.user');
+    expect(ANONYMISER_DELETES_RELATIONS).toContain('TournamentPlayer.addedBy');
+    const field = (model: string, name: string) => models.find((m) => m.name === model)!.fields.find((f) => f.name === name)!;
+    expect(field('TournamentPlayer', 'user').relationOnDelete).toBe('Restrict');
+    expect(field('TournamentPlayer', 'addedBy').relationOnDelete).toBe('Restrict');
+    expect(field('TournamentPlayer', 'addedById').isRequired).toBe(false);
+  });
+});
