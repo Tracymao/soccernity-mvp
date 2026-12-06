@@ -1,6 +1,6 @@
 # Tablet review of Community and Messages (prompt A4)
 
-Decision Log #772, register Section 320, 2026-12-06 (the brief said #746 and Section 313; `main` had taken both, and the last used on `origin/main` `f6b280d` were #771 and Section 319, so the numbers moved). CSS and docs only. No copy, route, API, schema, colour or dependency change; no new breakpoint; light mode (plus forced colours for the one fix).
+Decision Log #778, register Section 326, 2026-12-06 (the brief said #746 and Section 313; `main` had taken both, and the last used on `origin/main` `828cd0f` were #777 and Section 325, so the numbers moved). CSS and docs only. No copy, route, API, schema, colour or dependency change; no new breakpoint; light mode (plus forced colours for the one fix).
 
 **Branch.** The brief named `sprint-6/web-social-tablet-community-messages`. The harness assigned `claude/jolly-hawking-aesvgr`, so the work is there. A pull request is opened; it is not merged.
 
@@ -161,4 +161,4 @@ Files changed: `CommunityMessages.css`, `messageActions.css`, the new test, this
 
 ## 9. Numbering
 
-The brief asked for Decision Log #746 and register Section 313. On `origin/main` `f6b280d` the last used were #771 and Section 319 (TRN-3C), so this entry is #772 and Section 320. No register row was added, so the counters (379 B-IDs) are as CH-H47 left them. The Build Plan docx has no row for #772, like #766 to #771.
+The brief asked for Decision Log #746 and register Section 313. On `origin/main` `828cd0f` the last used were #777 and Section 325; the entry was first written as #772 and Section 320 on `f6b280d` and renumbered when `main` was merged in. No register row was added, so the counters (379 B-IDs) are as CH-H47 left them. The Build Plan docx has no row for #772, like #766 to #777.

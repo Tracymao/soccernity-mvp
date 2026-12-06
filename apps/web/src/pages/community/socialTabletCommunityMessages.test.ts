@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import postcss, { type AtRule, type Declaration, type Rule } from "postcss";
 import { MOBILE_MAX_WIDTH } from "../../layout/useIsMobile";
 
-// The tablet review of Community and Messages (Decision Log #772): 178 screenshots at 768, 820 and 1024 were
+// The tablet review of Community and Messages (Decision Log #778): 178 screenshots at 768, 820 and 1024 were
 // each opened. The layout needed no change; the one defect found (a menu, a dialog and the chat window that lose
 // their shadow, and so their edge, in forced colours) is fixed in the forced-colors block of two sheets. These
 // tests keep what those screenshots showed from drifting:

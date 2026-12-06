@@ -1,0 +1,15 @@
+/* APPSHELL (Decision Log #772): the one "Soccernity" wordmark style. Read from the Figma Web app Navbar
+ * component (header 4, node 2838:3502, text node 2838:3512; the mobile header frames 6784:29454 and
+ * 6784:29476 draw the same): Inter Bold (700), 24px, letter spacing 0, fill color/text/primary.
+ * The header, the footer, the navigation drawer and the auth top bar each used a different font, size and
+ * weight before this; they all take this class now. A place that needs another colour (the footer sits on
+ * navy) sets only `color` next to it. Imported by each of the four components so the order never matters. */
+.sn-wordmark {
+  font-family: var(--sn-font-ui);
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--sn-text-primary);
+}

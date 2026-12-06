@@ -74,8 +74,10 @@ function renderHeader() {
   );
 }
 
+// The avatar's name is "Account menu", or "Account menu, N unread notification(s)" when there are unread ones
+// (Decision Log #772), so the helper matches the start of the name.
 function accountButton(): HTMLElement {
-  return screen.getByRole("button", { name: "Account menu" });
+  return screen.getByRole("button", { name: /^Account menu/ });
 }
 
 // Waits until the avatar button's visible text is `text`.
@@ -234,7 +236,7 @@ describe.each([
   it("logged out: there is no avatar and no initials", () => {
     clearSession();
     renderHeader();
-    expect(screen.queryByRole("button", { name: "Account menu" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Account menu/ })).toBeNull();
     expect(document.querySelector(".sn-header__avatar-initials")).toBeNull();
     expect(getUser).not.toHaveBeenCalled();
   });
@@ -276,7 +278,7 @@ describe("the drawer and the dropdown are unchanged by B-230", () => {
     renderHeader();
     await expectInitials("AC");
     fireEvent.click(accountButton());
-    const menu = screen.getByRole("menu");
+    const menu = screen.getByRole("navigation", { name: "Account" });
     expect(within(menu).queryByText("AC")).toBeNull();
     expect(within(menu).queryByText("Adeniyi Christiana")).toBeNull();
   });
