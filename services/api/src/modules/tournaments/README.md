@@ -23,7 +23,7 @@ Tournament: `draft` → `open` → `running` (TRN-4A follow-up), or `cancelled`.
 |---|---|---|
 | draft → open | `POST admin/tournaments/:id/open` | Needs a start date that has not passed (in the tournament's own timezone), at least one area and at least one stage. |
 | open: close or reopen registration | `POST .../close-registration`, `POST .../reopen-registration` | Idempotent. |
-| open → running | `POST admin/tournaments/:id/start` | Editor or superadmin (a coordinator cannot). Only an open tournament can be started; anything else is a 409 (`tournament_not_open`). Registration is closed by the status itself, matches stay writable, one `tournament.started` audit row. No way back to `open`. |
+| open → running | `POST admin/tournaments/:id/start` | Editor, admin or superadmin (a coordinator cannot). Only an open tournament can be started; anything else is a 409 (`tournament_not_open`). Registration is closed by the status itself, matches stay writable, one `tournament.started` audit row. No way back to `open`. |
 | draft, open or running → cancelled | `POST .../cancel` | Final. Live entries are set to withdrawn in the same transaction. |
 
 **Deliberately not built:** `finished`. It is listed in the constants so the whole life of a tournament is visible in one place, but no route writes it. Phase 5 owns it. There is no way to move a tournament back to `draft`.
@@ -37,7 +37,7 @@ Entry: `submitted` → `approved` or `rejected` (admin); `submitted` or `approve
 
 ## Who can do what
 
-- Admin (`admin/tournaments`): editor and superadmin manage; moderator can only view. Every change is written to the admin action log in the same transaction.
+- Admin (`admin/tournaments`): editor, admin and superadmin manage; moderator can only view. Every change is written to the admin action log in the same transaction.
 - Organiser (`POST/DELETE /teams/:teamId/tournament-entries`, `GET /users/me/tournament-entries`): the team's own organiser only, an active adult account (this is a new default rule: under-18 organisers cannot enter a team; the founder may veto it), consent and email-verified guards on the write. One plain refusal message covers every case where entry is not allowed, so the route does not say why. Twenty entries per user per hour.
 - Public (`GET /public/tournaments`, `/:id`, `/:id/areas/:areaId/teams`): only `open`, `running` and `finished` tournaments (never a draft or a cancelled one). It shows approved entries from active organisers: team name and area only. It never returns a name, age, date of birth or anything else about a person.
 - Paging (TRN-2D1, Decision Log #744): the tournament list and an area's team list take `limit` and `cursor` and answer `nextCursor` (null on the last page). With no `limit` a page is as long as the server cap (`PUBLIC_TOURNAMENTS_MAX`, `PUBLIC_AREA_TEAMS_MAX`); a larger `limit` is clamped, a bad one or a bad cursor is a 400. Tournaments are newest first, teams by name then entry id. A cursor is only a position, so it carries no filter.
@@ -88,11 +88,11 @@ Computed on every read from current data; never stored (`tournament-player-clear
 | The player | Their own registrations, status, what is missing, "born on or after X", the fixed sentence for a rejection | Another person's data; the reviewer's note |
 | The organiser | Their players: public name (username) and clearance | Date of birth, age, the guardian's phone, the emergency contact, the age-proof file |
 | The guardian (consent page) | The child's username, the tournament, the team, the statements they approve | Date of birth, age |
-| Admin list (`admin/tournaments/:id/entries/:entryId/players`; editor, moderator, superadmin) | Public name, status, clearance | Date of birth, age, contacts |
-| Age-proof reviewer (`admin/tournaments/age-proofs`; moderator, superadmin only, child-safety-vetted) | The file, the account name as typed (detail route only), the date of birth (only here, to compare with the document) | The emergency contact |
+| Admin list (`admin/tournaments/:id/entries/:entryId/players`; editor, moderator, admin, superadmin) | Public name, status, clearance | Date of birth, age, contacts |
+| Age-proof reviewer (`admin/tournaments/age-proofs`; moderator, admin and superadmin only, child-safety-vetted) | The file, the account name as typed (detail route only), the date of birth (only here, to compare with the document) | The emergency contact |
 | Public (`/public/tournaments/:id/teams/:teamId/players`) | Usernames of cleared players, only when the tournament shows names | Everything else |
 
-`POST admin/tournaments/:id/player-names` (superadmin only) turns `showPlayerNames` on or off. It is off by default.
+`POST admin/tournaments/:id/player-names` (admin and superadmin only) turns `showPlayerNames` on or off. It is off by default.
 
 ### Where the files live
 
@@ -128,7 +128,7 @@ Age-proof files are **never scanned automatically**, at launch or after: no IWF,
 
 ### A suspected-illegal age proof (B-206 extended, TRN-3D1)
 
-`POST /admin/tournaments/age-proofs/:playerId/suspected-illegal` `{ reason }` (moderator, superadmin, vetted only). The reason is required, 1 to 500 characters, admin-only, and never written to an audit note. Allowed only from `submitted` (409 otherwise). In one transaction: the proof moves to `rejected` with reason code `other` (the same generic sentence as any rejection); a `SuspectedIllegalMedia` record is created through `SuspectedIllegalMediaService.setAsideTournamentAgeProof` with `kind: 'tournament_age_proof'`, `mediaId` = the registration id, `postId` null, `uploaderId` = the player's user id and `objectKey` = the private key; and one audit row `media.suspected_illegal_set_aside` (target `tournament_player`) is written. **The file is not deleted**: every delete path for the prefix defers while the record is `set_aside` or inside `preserveUntil` (see Age-proof storage). The player and guardian get only the generic rejection: no extra notice, no account hold, no mention of imagery, nothing to the manager. The existing suspected-illegal list, detail (signed link from `objectKey`), filed and not-filed routes work on these records unchanged.
+`POST /admin/tournaments/age-proofs/:playerId/suspected-illegal` `{ reason }` (moderator, admin, superadmin, vetted only). The reason is required, 1 to 500 characters, admin-only, and never written to an audit note. Allowed only from `submitted` (409 otherwise). In one transaction: the proof moves to `rejected` with reason code `other` (the same generic sentence as any rejection); a `SuspectedIllegalMedia` record is created through `SuspectedIllegalMediaService.setAsideTournamentAgeProof` with `kind: 'tournament_age_proof'`, `mediaId` = the registration id, `postId` null, `uploaderId` = the player's user id and `objectKey` = the private key; and one audit row `media.suspected_illegal_set_aside` (target `tournament_player`) is written. **The file is not deleted**: every delete path for the prefix defers while the record is `set_aside` or inside `preserveUntil` (see Age-proof storage). The player and guardian get only the generic rejection: no extra notice, no account hold, no mention of imagery, nothing to the manager. The existing suspected-illegal list, detail (signed link from `objectKey`), filed and not-filed routes work on these records unchanged.
 
 ### The guardian withdraw page (TRN-3D1)
 
@@ -148,11 +148,11 @@ API only (no web, no Figma code yet: TRN-4D). Migration `20261209090000_add_tour
 
 ### The Tournament Coordinator role
 
-`tournament_coordinator` is a staff role (Decision Log #791, founder-decided). A fifth role, **`admin`** (founder-decided 2026-12-06, separate from `superadmin`), does exactly the same tournament work and reaches exactly the same routes; everything below that says "the coordinator" applies to the admin too. The admin is not one of the three established roles, so it is refused everywhere else, cannot manage staff, set the three tournament settings, start a tournament or reopen a match (those stay with superadmin or editor), and, like the coordinator, sees a tournament without its organiser, creator or decision note. It is in `ADMIN_USER_ROLES`, with its own wording in `ADMIN_ROLE_EMAIL_DETAILS`, so a superadmin can invite, change and list it like any other role (changing it is logged as `admin_user.role_changed`). **Access is deny by default.** `AdminRolesGuard` lets a route with no named role through to every admin, so every admin route that named no role was given the three established roles (`editor`, `moderator`, `superadmin`): the action-log read, the dashboard, search and the contest admin routes. Only the self-service routes (own password, own profile, own two-factor) stay open to every admin, with the same two-factor, password and session rules for everyone. `src/modules/admin-staff-roles/admin-role-matrix.spec.ts` walks every controller in the API and fails if the coordinator can reach any route that is not listed in it.
+`tournament_coordinator` is a staff role (Decision Log #791, founder-decided). A fifth role, **`admin`** (founder-decided 2026-12-06, separate from `superadmin`), ranks next to the superadmin and above every other role: it does the same match work and contact reveal as the coordinator, and also sets the three tournament settings, starts a tournament, reopens a match, manages staff and reaches users, age proofs, media review and the rest of the admin console. One rule (`roleMeetsGate`) lets an admin through every gate that names `superadmin`, except a route marked `@SuperadminOnly()` (today only recording child-safety vetting), and the staff service refuses an admin who tries to create, promote to, change, deactivate or reset the two-factor of a superadmin account (403 `superadmin_only`). The child-safety vetting check is per person, so an unvetted admin is still refused an age proof. Unlike the coordinator, the admin sees a tournament with its organiser, creator and decision note. It is in `ADMIN_USER_ROLES`, with its own wording in `ADMIN_ROLE_EMAIL_DETAILS`, so a superadmin can invite, change and list it like any other role (changing it is logged as `admin_user.role_changed`). **Access is deny by default.** `AdminRolesGuard` lets a route with no named role through to every admin, so every admin route that named no role was given the three established roles (`editor`, `moderator`, `superadmin`): the action-log read, the dashboard, search and the contest admin routes. Only the self-service routes (own password, own profile, own two-factor) stay open to every admin, with the same two-factor, password and session rules for everyone. `src/modules/admin-staff-roles/admin-role-matrix.spec.ts` walks every controller in the API and fails if the coordinator can reach any route that is not listed in it.
 
 The coordinator can reach exactly:
 
-- Everything under `admin/tournaments/:id/matches` (below), except `reopen`, which is superadmin only.
+- Everything under `admin/tournaments/:id/matches` (below), except `reopen`, which is for the admin and superadmin only.
 - Three **read-only** routes that already existed, so the coordinator can pick a tournament and see which teams are approved: `GET admin/tournaments`, `GET admin/tournaments/:id` and `GET admin/tournaments/:id/entries`. For the coordinator these omit the organiser's name and username, the admin who created the tournament and the decision note.
 - The self-service routes above.
 
@@ -180,7 +180,7 @@ One pure module, `tournament-match-state.ts`, with a spec that walks the whole t
 
 | Action | From | To | Who |
 |---|---|---|---|
-| postpone | scheduled | postponed | coordinator, superadmin |
+| postpone | scheduled | postponed | coordinator, superadmin (an admin acts as a superadmin) |
 | cancel | scheduled, postponed | cancelled | coordinator, superadmin |
 | reschedule (a new time) | postponed | scheduled | coordinator, superadmin |
 | enter result | scheduled | result_entered | coordinator, superadmin |
@@ -189,8 +189,8 @@ One pure module, `tournament-match-state.ts`, with a spec that walks the whole t
 | resolve (with a corrected or the same result) | disputed | result_entered | coordinator, superadmin |
 | confirm | result_entered | confirmed | coordinator, superadmin |
 | confirm after review | disputed | confirmed | coordinator, superadmin |
-| reopen result | confirmed | result_entered | superadmin only |
-| reopen cancelled | cancelled | scheduled | superadmin only |
+| reopen result | confirmed | result_entered | admin or superadmin |
+| reopen cancelled | cancelled | scheduled | admin or superadmin |
 
 A postponed match cannot take a result (reschedule it first). A confirmed match is never edited in place. A match may be written only while its tournament is `open` or `running`; `POST admin/tournaments/:id/start` moves an open tournament to `running`. Every write is one transaction holding the tournament lock, with the admin action log row in the same transaction, and a status change is a guarded update on the status.
 

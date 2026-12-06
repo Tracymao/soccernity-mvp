@@ -9,7 +9,8 @@ import { ADMIN_ACTION_LOG_ACTIONS } from './admin-action-log.constants';
 export const ADMIN_ACTION_LOG_DEFAULT_PAGE_SIZE = ADMIN_USERS_DEFAULT_PAGE_SIZE;
 export const ADMIN_ACTION_LOG_MAX_PAGE_SIZE = ADMIN_USERS_MAX_PAGE_SIZE;
 
-// The one role that reads EVERY row. Any other admin role (editor, moderator, or any value this code does not know)
+// The role that reads EVERY row, plus (TRN-4A follow-up, founder-decided) the `admin` role, which ranks next to it (see
+// hasSuperadminRank in admin/guards/admin-role-access.ts). Any other admin role (editor, moderator, or any value this code does not know)
 // reads only the rows where they are the acting admin. Compared against the token's role, so an unknown value is
 // scoped, never widened.
 export const ADMIN_ACTION_LOG_READ_ALL_ROLE = 'superadmin';

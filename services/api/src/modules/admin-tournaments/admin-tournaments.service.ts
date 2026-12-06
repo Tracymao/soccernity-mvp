@@ -4,6 +4,7 @@ import { APP_CLOCK, Clock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../../storage/storage.service';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
+import { hasSuperadminRank } from '../admin/guards/admin-role-access';
 import { TOURNAMENT_WORK_ROLES } from '../admin-staff-roles/admin-staff-roles.constants';
 import { decodeAdminContentCursor, encodeAdminContentCursor } from '../admin-content/cursor.util';
 import { PROFILE_COUNTRY_CODES } from '../users/profile-country.constants';
@@ -115,7 +116,7 @@ export class AdminTournamentsService {
       .map(([key]) => key);
     if (fields.length === 0) throw badRequest('tournament_nothing_to_update', 'No field to update');
     // TRN-4A: the three match settings are the superadmin's alone (an editor may change everything else on this route).
-    if (fields.some((f) => MATCH_SETTING_FIELDS.includes(f)) && role !== 'superadmin') {
+    if (fields.some((f) => MATCH_SETTING_FIELDS.includes(f)) && !hasSuperadminRank(role)) {
       throw problem(HttpStatus.FORBIDDEN, 'Forbidden', 'tournament_match_settings_superadmin_only', 'Only a super admin can change the match settings.');
     }
 

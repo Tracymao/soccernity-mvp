@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { roleMeetsGate, SUPERADMIN_ONLY_KEY } from './admin-role-access';
 import { ADMIN_ROLES_KEY } from './admin-roles.decorator';
 import { AuthenticatedAdminRequest } from './authenticated-admin-request';
 
@@ -43,8 +44,10 @@ export class AdminRolesGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<AuthenticatedAdminRequest>();
     const role = request.admin?.role;
+    const superadminOnly = this.reflector.getAllAndOverride<boolean | undefined>(SUPERADMIN_ONLY_KEY, [context.getHandler(), context.getClass()]) === true;
 
-    if (!role || !requiredRoles.includes(role)) {
+    // TRN-4A follow-up: the `admin` role passes every gate that names `superadmin` unless the route is @SuperadminOnly().
+    if (!roleMeetsGate(role, requiredRoles, superadminOnly)) {
       throw new ForbiddenException('You do not have permission to access this resource');
     }
 

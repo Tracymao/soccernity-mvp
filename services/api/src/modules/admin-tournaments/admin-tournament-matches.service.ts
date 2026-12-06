@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock } from '../../clock/clock';
+import { hasSuperadminRank } from '../admin/guards/admin-role-access';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
 import {
@@ -97,7 +98,7 @@ const MATCH_SELECT = {
 type MatchRow = Prisma.TournamentMatchGetPayload<{ select: typeof MATCH_SELECT }>;
 
 /** What the state machine needs to know of the caller. A superadmin is a coordinator who can also reopen. */
-export const actorOf = (role: string): MatchActor => (role === 'superadmin' ? 'superadmin' : 'coordinator');
+export const actorOf = (role: string): MatchActor => (hasSuperadminRank(role) ? 'superadmin' : 'coordinator');
 
 @Injectable()
 export class AdminTournamentMatchesService {

@@ -6,13 +6,15 @@ import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/
 import { RequestMethod } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AdminJwtAuthGuard } from '../admin/guards/admin-jwt-auth.guard';
+import { roleMeetsGate, SUPERADMIN_ONLY_KEY } from '../admin/guards/admin-role-access';
 import { ADMIN_ROLES_KEY } from '../admin/guards/admin-roles.decorator';
 import { AdminRolesGuard } from '../admin/guards/admin-roles.guard';
 import { assertAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
 import { ADMIN_ROLE, ADMIN_USER_ROLES, TOURNAMENT_COORDINATOR_ROLE } from './admin-staff-roles.constants';
 
-// The two roles that do tournament work and nothing else: the tournament coordinator and (founder-decided 2026-12-06) the admin.
-const TOURNAMENT_WORK_ROLES = [TOURNAMENT_COORDINATOR_ROLE, ADMIN_ROLE] as const;
+// The tournament coordinator does tournament match work and nothing else. The `admin` role (founder-decided 2026-12-06) ranks next to
+// the superadmin: it passes every gate a superadmin passes except the routes marked @SuperadminOnly().
+const TOURNAMENT_WORK_ROLES = [TOURNAMENT_COORDINATOR_ROLE] as const;
 
 // TRN-4A (Decision Log #791): THE ROLE MATRIX. Access is deny by default for the tournament coordinator: AdminRolesGuard
 // lets a route that names NO role through to any admin, so this spec walks every controller in the API, reads the real
@@ -24,6 +26,7 @@ interface AdminRoute {
   controller: string;
   handlerName: string;
   roles: string[] | undefined; // effective: the handler's, else the class's
+  superadminOnly: boolean; // marked @SuperadminOnly(): the admin role does not inherit it
   handler: (...args: never[]) => unknown;
   cls: new (...args: never[]) => unknown;
 }
@@ -69,7 +72,8 @@ function discover(): { admin: AdminRoute[]; unguardedAdminPaths: string[] } {
         const key = `${VERBS[method] ?? method} ${full}`;
         if (guards.includes(AdminJwtAuthGuard)) {
           const roles = (Reflect.getMetadata(ADMIN_ROLES_KEY, handler) ?? Reflect.getMetadata(ADMIN_ROLES_KEY, cls)) as string[] | undefined;
-          admin.push({ key, controller: cls.name, handlerName: name, roles, handler, cls: cls as AdminRoute['cls'] });
+          const superadminOnly = (Reflect.getMetadata(SUPERADMIN_ONLY_KEY, handler) ?? Reflect.getMetadata(SUPERADMIN_ONLY_KEY, cls)) === true;
+          admin.push({ key, controller: cls.name, handlerName: name, roles, superadminOnly, handler, cls: cls as AdminRoute['cls'] });
         } else if (full.startsWith('admin')) {
           unguardedAdminPaths.push(key);
         }
@@ -81,7 +85,7 @@ function discover(): { admin: AdminRoute[]; unguardedAdminPaths: string[] } {
 
 const { admin: ROUTES, unguardedAdminPaths } = discover();
 const named = (r: AdminRoute) => (r.roles ?? []).length > 0;
-const allows = (r: AdminRoute, role: string) => !named(r) || (r.roles as string[]).includes(role);
+const allows = (r: AdminRoute, role: string) => roleMeetsGate(role, r.roles, r.superadminOnly);
 
 // The self-service routes every admin needs whatever the role: their own password, their own profile, their own
 // two-factor. The rules are the same for every admin (a coordinator gets no weaker path).
@@ -150,7 +154,7 @@ describe('the admin role matrix', () => {
     expect(unguardedAdminPaths.every((p) => p.includes('admin/auth/'))).toBe(true);
   });
 
-  it.each(TOURNAMENT_WORK_ROLES)('the %s role can reach EXACTLY the routes TRN-4A names, and no other', (role) => {
+  it.each(TOURNAMENT_WORK_ROLES)('the %s role can reach EXACTLY the routes TRN-4A names, and no other (default deny)', (role) => {
     const reachable = ROUTES.filter((r) => allows(r, role)).map((r) => r.key).sort();
     expect(reachable).toEqual(COORDINATOR_ROUTES);
   });
@@ -163,6 +167,23 @@ describe('the admin role matrix', () => {
     const blocked = ROUTES.filter((r) => !allows(r, 'superadmin')).map((r) => r.key);
     expect(blocked).toEqual([]);
     expect(ROUTES.find((r) => r.key === SUPERADMIN_ONLY_MATCH_ROUTE)?.roles).toEqual(['superadmin']);
+  });
+
+  it('the admin role (next to the superadmin) passes every gate a superadmin passes, except the routes marked @SuperadminOnly()', () => {
+    const refused = ROUTES.filter((r) => !allows(r, ADMIN_ROLE)).map((r) => r.key);
+    const marked = ROUTES.filter((r) => r.superadminOnly).map((r) => r.key);
+    expect(refused).toEqual(marked);
+    // The only such route is recording child-safety vetting.
+    expect(marked).toEqual(['PATCH admin/users/:id/child-safety-vetting']);
+    // And the real guard agrees: through everywhere else (staff, tournaments, users, age proofs, media review), refused on that one.
+    for (const route of ROUTES) {
+      if (marked.includes(route.key)) expect(() => guardFor(route)(ADMIN_ROLE)).toThrow(ForbiddenException);
+      else expect(guardFor(route)(ADMIN_ROLE)).toBe(true);
+    }
+    for (const must of ['POST admin/staff', 'PATCH admin/staff/:id/role', 'PATCH admin/tournaments/:id', 'POST admin/tournaments/:id/start', 'POST admin/tournaments/:id/matches/:matchId/reopen', 'GET admin/users', 'GET admin/tournaments/age-proofs', 'GET admin/media-review']) {
+      const route = ROUTES.find((r) => r.key.startsWith(must.split(' ')[0] + ' ') && r.key === must || r.key === must);
+      expect({ must, found: Boolean(route), allowed: route ? allows(route, ADMIN_ROLE) : false }).toEqual({ must, found: true, allowed: true });
+    }
   });
 
   it('every route of the matches controller names the coordinator and the superadmin, and never an editor or a moderator', () => {
@@ -188,8 +209,12 @@ describe('the admin role matrix', () => {
     expect(refused.map((r) => r.key)).toContain(SUPERADMIN_ONLY_MATCH_ROUTE);
   });
 
-  it('the coordinator and the admin are refused the staff-management routes (a superadmin alone manages every role)', () => {
-    for (const r of ROUTES.filter((x) => x.controller === 'AdminStaffRolesController')) expect(r.roles).toEqual(['superadmin']);
+  it('the staff routes name superadmin only (the admin inherits it; the coordinator is refused)', () => {
+    for (const r of ROUTES.filter((x) => x.controller === 'AdminStaffRolesController')) {
+      expect(r.roles).toEqual(['superadmin']);
+      expect(allows(r, TOURNAMENT_COORDINATOR_ROLE)).toBe(false);
+      expect(allows(r, ADMIN_ROLE)).toBe(true);
+    }
   });
 
   it('knows every role there is: the matrix is rebuilt when a role is added', () => {
@@ -237,6 +262,14 @@ describe('the coordinator never reaches child-safety data or anyone else’s per
         expect(status).toBe(403);
       }
     }
+  });
+
+  it('the admin role passes the age-proof role gate like a superadmin, and then meets the SAME child-safety vetting check (role never replaces vetting)', async () => {
+    const ageProofRoutes = ROUTES.filter((r) => /admin\/tournaments\/age-proofs/.test(r.key));
+    for (const route of ageProofRoutes) expect(guardFor(route)(ADMIN_ROLE)).toBe(true);
+    await expect(
+      assertAdminChildSafetyVetted({ adminUser: { findUnique: async () => ({ childSafetyVetted: false }) } } as never, 'an-unvetted-admin'),
+    ).rejects.toMatchObject({ status: 403 });
   });
 
   it('the coordinator does not need to be child-safety vetted, and is not asked to be: the matches routes call no vetting check', () => {

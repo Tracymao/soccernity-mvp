@@ -13,10 +13,11 @@ export type AdminUserRole = (typeof ADMIN_USER_ROLES)[number];
 // reads anything about a child.
 export const TOURNAMENT_COORDINATOR_ROLE = 'tournament_coordinator' as const;
 
-// TRN-4A follow-up (Decision Log #791 line 18, founder-decided 2026-12-06): a fifth role, `admin`, separate from `superadmin`.
-// It does the tournament match work (the same routes as a coordinator, including the logged emergency-contact reveal) and
-// NOTHING else: it is not one of the ESTABLISHED_ADMIN_ROLES, so every route that names those three refuses it, and it cannot
-// manage staff, set the three tournament settings, start a tournament, reopen a match, or reach any child-safety data.
+// TRN-4A follow-up (Decision Log #791 line 19, founder-decided 2026-12-06): a fifth role, `admin`, separate from `superadmin` and
+// ranked next to it, above every other role. It passes every gate a superadmin passes (see admin/guards/admin-role-access.ts),
+// including tournaments (settings, start, reopen), users, age proofs and media review, and manages staff EXCEPT superadmin
+// accounts (it cannot create, change, deactivate or reset a superadmin, or make anyone one: the staff service refuses). The
+// few routes marked @SuperadminOnly() (recording child-safety vetting) stay with the superadmin alone.
 export const ADMIN_ROLE = 'admin' as const;
 
 // The three roles that existed before TRN-4A. Used where a route had NO role restriction (dashboard, search, the audit
@@ -27,9 +28,9 @@ export const ESTABLISHED_ADMIN_ROLES = ['editor', 'moderator', 'superadmin'] as 
 // The routes of the matches module, and the admin tournament routes a coordinator may also read, name these.
 export const MATCH_STAFF_ROLES = [TOURNAMENT_COORDINATOR_ROLE, ADMIN_ROLE, 'superadmin'] as const;
 
-// The two roles that do tournament work but are not trusted with staff detail: they see a tournament without its organiser,
-// its creating admin or its decision note.
-export const TOURNAMENT_WORK_ROLES: readonly string[] = [TOURNAMENT_COORDINATOR_ROLE, ADMIN_ROLE];
+// The roles that see a tournament WITHOUT its organiser, its creating admin or its decision note. Only the coordinator: the
+// admin ranks next to the superadmin and sees what an editor sees.
+export const TOURNAMENT_WORK_ROLES: readonly string[] = [TOURNAMENT_COORDINATOR_ROLE];
 
 // backend/b069-transactional-emails (B-069). What the "account created" email says about each role: the label
 // the email uses and ONE sentence of what that role can do, read from the role gates in the admin controllers
@@ -58,7 +59,8 @@ export const ADMIN_ROLE_EMAIL_DETAILS: Record<AdminUserRole, { label: string; se
   // TRN-4A follow-up. DEFAULT, founder-veto-able.
   admin: {
     label: 'admin',
-    sentence: 'As an admin you can enter and correct match results, manage fixtures for tournaments, and see a player’s emergency contact on match day.',
+    sentence:
+      'As an admin you can do everything an editor and a moderator can, run tournaments (including results, fixtures and a player’s emergency contact on match day), and manage staff accounts other than super admins.',
   },
 };
 

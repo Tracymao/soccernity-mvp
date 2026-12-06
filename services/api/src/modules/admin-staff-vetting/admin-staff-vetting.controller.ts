@@ -1,5 +1,6 @@
 import { Body, Controller, Param, Patch, UseGuards } from '@nestjs/common';
 import { AdminJwtAuthGuard } from '../admin/guards/admin-jwt-auth.guard';
+import { SuperadminOnly } from '../admin/guards/admin-role-access';
 import { AdminRoles } from '../admin/guards/admin-roles.decorator';
 import { AdminRolesGuard } from '../admin/guards/admin-roles.guard';
 import { CurrentAdmin } from '../admin/guards/current-admin.decorator';
@@ -29,6 +30,9 @@ import { SetChildSafetyVettingDto } from './dto/set-child-safety-vetting.dto';
 @Controller('admin/users')
 @UseGuards(AdminJwtAuthGuard, AdminRolesGuard)
 @AdminRoles('superadmin')
+// TRN-4A follow-up: the `admin` role inherits every superadmin gate EXCEPT this one. Who is trusted with child-safety vetting stays with
+// the superadmin alone (a default, founder-veto-able).
+@SuperadminOnly()
 export class AdminStaffVettingController {
   constructor(private readonly adminStaffVettingService: AdminStaffVettingService) {}
 

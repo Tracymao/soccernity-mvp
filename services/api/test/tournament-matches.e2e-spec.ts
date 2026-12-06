@@ -12,7 +12,7 @@ import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from '
 // TRN-4A (Decision Log #791): the match module against the REAL app, real Postgres and the real guards.
 //
 // PROVEN HERE THAT A MOCK CANNOT SHOW
-//   - the role gates over real admin tokens (a coordinator in, an editor and a moderator out)
+//   - the role gates over real admin tokens (a coordinator in, an editor and a moderator out; the admin ranks next to the superadmin)
 //   - the whole life of a match: create, publish, team sheets from both sides, result, notices, dispute, resolve, confirm
 //   - the two CHECK constraints and the unique match number in the real database
 //   - that no response to a manager or the public carries an admin id, a note, a date of birth or a private field
@@ -62,9 +62,9 @@ describe('tournament matches (real Postgres)', () => {
     await disconnectTestPrismaClient();
   });
 
-  async function admin(role: string) {
+  async function admin(role: string, vetted = false) {
     const a = await prisma().adminUser.create({
-      data: { email: `e2e-tm-${role}-${rand()}@example.com`, passwordHash: 'unused', fullName: `TM ${role}`, role, childSafetyVetted: false },
+      data: { email: `e2e-tm-${role}-${rand()}@example.com`, passwordHash: 'unused', fullName: `TM ${role}`, role, childSafetyVetted: vetted },
     });
     return { id: a.id, token: (await app.get(AdminTokenService).issueTokenPair(a.id, a.role)).accessToken.token };
   }
@@ -162,9 +162,9 @@ describe('tournament matches (real Postgres)', () => {
       expect(JSON.stringify(entries.body)).not.toContain('private decision note');
     });
 
-    it('the admin role (separate from superadmin) does the same match work, the contact reveal included, and nothing else', async () => {
+    it('the admin role ranks next to superadmin: match work, contact reveal, settings, start, reopen, staff, users, age proofs, media review', async () => {
       const w = await world();
-      const adm = await admin('admin');
+      const adm = await admin('admin', true);
       await http().get(adminMatches(w)).set(bearer(adm.token)).expect(200);
       const m = await createMatch(w);
       await http().post(adminMatches(w, `/${m.id}/publish`)).set(bearer(adm.token)).expect(200);
@@ -176,19 +176,56 @@ describe('tournament matches (real Postgres)', () => {
         .expect(200);
       expect(res.body.emergencyContact.phone).toBe('+10000000000');
       expect(await prisma().adminActionLog.count({ where: { action: 'tournament.match_contact_revealed', adminId: adm.id } })).toBe(1);
-      // Not a superadmin: no settings, no start, no reopen, no staff, no users, no age proofs.
-      await http().patch(`/admin/tournaments/${w.t.id}`).set(bearer(adm.token)).send({ disputeWindowHours: 48 }).expect(403);
-      await http().post(`/admin/tournaments/${w.t.id}/start`).set(bearer(adm.token)).expect(403);
-      await http().post(adminMatches(w, `/${m.id}/reopen`)).set(bearer(adm.token)).expect(403);
+      // The three settings, reopen and start are open to the admin.
+      await http().patch(`/admin/tournaments/${w.t.id}`).set(bearer(adm.token)).send({ disputeWindowHours: 48 }).expect(200);
+      await http().post(adminMatches(w, `/${m.id}/reopen`)).set(bearer(adm.token)).expect(409); // reachable; the match is not closed, so the state rule answers
+      await http().post(`/admin/tournaments/${w.t.id}/start`).set(bearer(adm.token)).expect(200);
+      // Staff, users, age proofs and media review are reachable (no 403).
       for (const p of ['/admin/staff', '/admin/users', '/admin/tournaments/age-proofs', '/admin/media-review']) {
-        expect((await http().get(p).set(bearer(adm.token))).status).toBe(403);
+        const r = await http().get(p).set(bearer(adm.token));
+        expect([r.status, p]).toEqual([expect.any(Number), p]);
+        expect(r.status).not.toBe(403);
+        expect(r.status).not.toBe(401);
       }
-      // Reads the tournament without its organiser or decision note.
+      // Sees the whole tournament, unlike a coordinator.
       const entries = await http().get(`/admin/tournaments/${w.t.id}/entries`).set(bearer(adm.token)).expect(200);
-      expect(JSON.stringify(entries.body)).not.toContain('private decision note');
-      // A superadmin can give a person the role through the staff routes.
-      const created = await http().post('/admin/staff').set(bearer(w.superadmin.token)).send({ email: `new-admin-${Date.now()}@example.com`, fullName: 'New Admin', role: 'admin' });
-      expect([201, 200]).toContain(created.status);
+      expect(JSON.stringify(entries.body)).toContain('private decision note');
+    });
+
+    it('an admin who has not been vetted for child safety is still stopped from opening an age proof (the vetting check is by person, not role)', async () => {
+      const w = await world();
+      const adm = await admin('admin', false);
+      const res = await http().get(`/admin/tournaments/age-proofs/${w.home.players[0].id}`).set(bearer(adm.token)).expect(403);
+      expect(JSON.stringify(res.body)).toContain('child_safety_vetting_required');
+      const vetted = await admin('admin', true);
+      expect((await http().get(`/admin/tournaments/age-proofs/${w.home.players[0].id}`).set(bearer(vetted.token))).status).not.toBe(403);
+      // Not a vetting matter: staff stays open.
+      await http().get('/admin/staff').set(bearer(adm.token)).expect(200);
+    });
+
+    it('an admin manages staff but never a superadmin; a superadmin can; the vetting route stays superadmin-only', async () => {
+      const w = await world();
+      const adm = await admin('admin', true);
+      const other = await admin('moderator');
+      const email = () => `new-staff-${rand()}@example.com`;
+      // Creates a coordinator and another admin.
+      expect((await http().post('/admin/staff').set(bearer(adm.token)).send({ email: email(), fullName: 'New Coordinator', role: 'tournament_coordinator' })).status).toBe(201);
+      expect((await http().post('/admin/staff').set(bearer(adm.token)).send({ email: email(), fullName: 'New Admin', role: 'admin' })).status).toBe(201);
+      // Changes and deactivates a moderator.
+      await http().patch(`/admin/staff/${other.id}/role`).set(bearer(adm.token)).send({ role: 'editor' }).expect(200);
+      await http().patch(`/admin/staff/${other.id}/status`).set(bearer(adm.token)).send({ status: 'deactivated' }).expect(200);
+      // Never touches a superadmin, nor makes one.
+      const refused = await http().post('/admin/staff').set(bearer(adm.token)).send({ email: email(), fullName: 'Nope', role: 'superadmin' }).expect(403);
+      expect(refused.body.code).toBe('superadmin_only');
+      await http().patch(`/admin/staff/${w.superadmin.id}/role`).set(bearer(adm.token)).send({ role: 'editor' }).expect(403);
+      await http().patch(`/admin/staff/${w.superadmin.id}/status`).set(bearer(adm.token)).send({ status: 'deactivated' }).expect(403);
+      await http().patch(`/admin/staff/${other.id}/role`).set(bearer(adm.token)).send({ role: 'superadmin' }).expect(403);
+      expect((await prisma().adminUser.findUniqueOrThrow({ where: { id: w.superadmin.id } })).role).toBe('superadmin');
+      // The vetting route (who is cleared to see children's material) is a superadmin matter.
+      await http().patch(`/admin/users/${other.id}/child-safety-vetting`).set(bearer(adm.token)).send({ vetted: true }).expect(403);
+      expect((await http().patch(`/admin/users/${other.id}/child-safety-vetting`).set(bearer(w.superadmin.token)).send({ vetted: true })).status).not.toBe(403);
+      // A superadmin can give a person the admin role.
+      expect((await http().post('/admin/staff').set(bearer(w.superadmin.token)).send({ email: email(), fullName: 'Another Admin', role: 'admin' })).status).toBe(201);
     });
 
     it('only a superadmin can change the three match settings or reopen', async () => {

@@ -371,7 +371,7 @@ describe('B-069 send points', () => {
     it('sends the account-created email once, with the role text, the admin sign-in link and the 2FA flag', async () => {
       const send = jest.fn().mockResolvedValue(undefined);
       const { svc } = buildStaff({ sendStaffAccountCreatedEmail: send });
-      const result = await svc.createStaff('boss', DTO);
+      const result = await svc.createStaff('boss', 'superadmin', DTO);
       expect(send).toHaveBeenCalledTimes(1);
       const [to, first, label, sentence, link, twoFactor] = send.mock.calls[0];
       expect(to).toBe('new@soccernity.com');
@@ -388,7 +388,7 @@ describe('B-069 send points', () => {
     it('a failing send does not fail the creation', async () => {
       const send = jest.fn().mockRejectedValue(new Error('postmark down'));
       const { svc } = buildStaff({ sendStaffAccountCreatedEmail: send });
-      await expect(svc.createStaff('boss', DTO)).resolves.toBeDefined();
+      await expect(svc.createStaff('boss', 'superadmin', DTO)).resolves.toBeDefined();
       await flush();
       expect(send).toHaveBeenCalledTimes(1);
     });
@@ -398,13 +398,13 @@ describe('B-069 send points', () => {
         throw new Error('sync');
       });
       const { svc } = buildStaff({ sendStaffAccountCreatedEmail: send });
-      await expect(svc.createStaff('boss', DTO)).resolves.toBeDefined();
+      await expect(svc.createStaff('boss', 'superadmin', DTO)).resolves.toBeDefined();
     });
 
     it('an unusable ADMIN_APP_BASE_URL still sends the email, without a link', async () => {
       const send = jest.fn().mockResolvedValue(undefined);
       const { svc } = buildStaff({ sendStaffAccountCreatedEmail: send }, 'replace-me');
-      await svc.createStaff('boss', DTO);
+      await svc.createStaff('boss', 'superadmin', DTO);
       expect(send.mock.calls[0][4]).toBeNull();
     });
 
@@ -412,13 +412,13 @@ describe('B-069 send points', () => {
       const send = jest.fn();
       const { svc } = buildStaff({ sendStaffAccountCreatedEmail: send });
       (svc as unknown as { prisma: { adminUser: { findUnique: jest.Mock } } }).prisma.adminUser.findUnique.mockResolvedValueOnce({ id: 'x' });
-      await expect(svc.createStaff('boss', DTO)).rejects.toThrow();
+      await expect(svc.createStaff('boss', 'superadmin', DTO)).rejects.toThrow();
       expect(send).not.toHaveBeenCalled();
     });
 
     it('works without the email service', async () => {
       const { svc } = buildStaff(undefined);
-      await expect(svc.createStaff('boss', DTO)).resolves.toBeDefined();
+      await expect(svc.createStaff('boss', 'superadmin', DTO)).resolves.toBeDefined();
     });
   });
 });
