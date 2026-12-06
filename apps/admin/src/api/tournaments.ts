@@ -60,6 +60,8 @@ export interface TournamentRecord {
   startDate: string | null;
   registrationClosedAt: string | null;
   registrationOpen: boolean;
+  /** TRN-3A. Whether the public pages list cleared players' usernames. Off by default; only a superadmin changes it. */
+  showPlayerNames: boolean;
   createdAt: string;
   updatedAt: string;
   cancelledAt: string | null;
@@ -214,4 +216,185 @@ export function updateStage(id: string, stageId: string, patch: StagePatch) {
 
 export function deleteStage(id: string, stageId: string) {
   return adminFetch<TournamentDetail>(`${base(id)}/stages/${encodeURIComponent(stageId)}`, { method: "DELETE" });
+}
+
+// ---------- players and age proofs (TRN-3C; API TRN-3A, services/api src/modules/admin-tournaments) ----------
+//
+// WHAT STAFF SEE OF A PERSON. A players list returns a public name, a username and a clearance, plus counts. The age-proof
+// detail also returns `accountName` (the account's real display name, so a reviewer can compare it with the document).
+// THIS CLIENT DOES NOT TYPE OR RETURN IT: the parser below copies only the named fields, so it can never reach a screen.
+// The one place a date of birth is shown is the Review page, beside the document.
+
+export type AgeProofStatus = "submitted" | "approved" | "rejected";
+
+/** The five reasons a proof can be rejected for (tournament-player.constants.ts), and the staff-facing label for each. */
+export const AGE_PROOF_REJECT_REASONS = ["unreadable", "name_mismatch", "dob_mismatch", "not_a_document", "other"] as const;
+export type AgeProofRejectReason = (typeof AGE_PROOF_REJECT_REASONS)[number];
+export const AGE_PROOF_REJECT_LABELS: Record<AgeProofRejectReason, string> = {
+  unreadable: "Document is unreadable",
+  name_mismatch: "Name does not match",
+  dob_mismatch: "Date of birth does not match",
+  not_a_document: "Not a document that shows a date of birth",
+  other: "Other",
+};
+/** The most characters the staff note takes (AGE_PROOF_NOTE_MAX_LENGTH). */
+export const AGE_PROOF_NOTE_MAX = 200;
+
+export interface AgeProofListItem {
+  playerId: string;
+  publicName: string | null;
+  username: string | null;
+  tournamentId: string;
+  tournamentName: string;
+  teamName: string;
+  status: AgeProofStatus;
+  submittedAt: string | null;
+  removed: boolean;
+}
+
+export interface AgeProofDetail {
+  playerId: string;
+  publicName: string | null;
+  username: string | null;
+  /** YYYY-MM-DD, or null when the account has none on record. */
+  dateOfBirth: string | null;
+  tournament: { id: string; name: string; startDate: string | null; maxAgeYears: number };
+  teamName: string;
+  submittedAt: string | null;
+  /** The type the server recorded and will serve the file as; null when there is no file. */
+  fileType: string | null;
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+const str = (v: unknown): string => (typeof v === "string" ? v : "");
+const strOrNull = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
+
+function parseListItem(raw: unknown): AgeProofListItem | null {
+  if (!isObject(raw) || typeof raw.playerId !== "string") return null;
+  return {
+    playerId: raw.playerId,
+    publicName: strOrNull(raw.publicName),
+    username: strOrNull(raw.username),
+    tournamentId: str(raw.tournamentId),
+    tournamentName: str(raw.tournamentName),
+    teamName: str(raw.teamName),
+    status: raw.status === "approved" || raw.status === "rejected" ? raw.status : "submitted",
+    submittedAt: strOrNull(raw.submittedAt),
+    removed: raw.removed === true,
+  };
+}
+
+const proofBase = "/admin/tournaments/age-proofs";
+
+/** The queue, oldest first. Only proofs waiting for a decision are asked for. */
+export async function listAgeProofs(q: { tournamentId?: string; cursor?: string } = {}) {
+  const raw = await adminFetch<unknown>(
+    `${proofBase}${query({ status: "submitted", tournamentId: q.tournamentId, cursor: q.cursor })}`,
+  );
+  const body = isObject(raw) ? raw : {};
+  const items = Array.isArray(body.items) ? body.items.map(parseListItem).filter((i): i is AgeProofListItem => i !== null) : [];
+  return { items, nextCursor: typeof body.nextCursor === "string" ? body.nextCursor : null };
+}
+
+export async function getAgeProof(playerId: string): Promise<AgeProofDetail> {
+  const raw = await adminFetch<unknown>(`${proofBase}/${encodeURIComponent(playerId)}`);
+  const r = isObject(raw) ? raw : {};
+  const t = isObject(r.tournament) ? r.tournament : {};
+  // Only these fields are copied. `accountName` is in the response and is deliberately not read.
+  return {
+    playerId: str(r.playerId) || playerId,
+    publicName: strOrNull(r.publicName),
+    username: strOrNull(r.username),
+    dateOfBirth: strOrNull(r.dateOfBirth),
+    tournament: {
+      id: str(t.id),
+      name: str(t.name),
+      startDate: strOrNull(t.startDate),
+      maxAgeYears: typeof t.maxAgeYears === "number" ? t.maxAgeYears : 0,
+    },
+    teamName: str(r.teamName),
+    submittedAt: strOrNull(r.submittedAt),
+    fileType: strOrNull(r.fileType),
+  };
+}
+
+/** The route the document is read from. Never a stored URL: the file is streamed through the API with the bearer header. */
+export const ageProofFilePath = (playerId: string) => `${proofBase}/${encodeURIComponent(playerId)}/file`;
+
+export function approveAgeProof(playerId: string) {
+  return adminFetch<{ ageProofStatus: "approved" }>(`${proofBase}/${encodeURIComponent(playerId)}/approve`, { method: "POST" });
+}
+
+export function rejectAgeProof(playerId: string, reason: AgeProofRejectReason, note?: string) {
+  return adminFetch<{ ageProofStatus: "rejected" }>(`${proofBase}/${encodeURIComponent(playerId)}/reject`, {
+    method: "POST",
+    body: note ? { reason, note } : { reason },
+  });
+}
+
+/** The clearance values the API computes (first match wins) and the words for each, as the player lists draw them. */
+export const CLEARANCE_ORDER = [
+  "cleared",
+  "awaiting_age_proof",
+  "awaiting_guardian",
+  "awaiting_player_consent",
+  "consent_withdrawn",
+  "not_eligible",
+  "removed",
+] as const;
+export type Clearance = (typeof CLEARANCE_ORDER)[number];
+export const CLEARANCE_LABELS: Record<Clearance, string> = {
+  cleared: "Cleared",
+  awaiting_age_proof: "Awaiting age proof",
+  awaiting_guardian: "Awaiting guardian",
+  awaiting_player_consent: "Awaiting player",
+  consent_withdrawn: "Consent withdrawn",
+  not_eligible: "Can’t play in this tournament",
+  removed: "Removed",
+};
+
+export interface EntryPlayer {
+  playerId: string;
+  publicName: string | null;
+  username: string | null;
+  clearance: Clearance;
+}
+
+export interface EntryPlayers {
+  players: EntryPlayer[];
+  counts: { total: number; cleared: number; byClearance: Record<Clearance, number> };
+}
+
+const isClearance = (v: unknown): v is Clearance => typeof v === "string" && (CLEARANCE_ORDER as readonly string[]).includes(v);
+
+/** GET /admin/tournaments/:id/entries/:entryId/players. Usernames and statuses only; no date, no contact, no reason. */
+export async function listEntryPlayers(tournamentId: string, entryId: string): Promise<EntryPlayers> {
+  const raw = await adminFetch<unknown>(`${base(tournamentId)}/entries/${encodeURIComponent(entryId)}/players`);
+  const body = isObject(raw) ? raw : {};
+  const players = (Array.isArray(body.players) ? body.players : [])
+    .filter(isObject)
+    // A clearance this client does not know (a newer server) is left out rather than drawn as something else.
+    .filter((p) => typeof p.playerId === "string" && isClearance(p.clearance))
+    .map((p) => ({
+      playerId: p.playerId as string,
+      publicName: strOrNull(p.publicName),
+      username: strOrNull(p.username),
+      clearance: p.clearance as Clearance,
+    }));
+  const counts = isObject(body.counts) ? body.counts : {};
+  const by = isObject(counts.byClearance) ? counts.byClearance : {};
+  const byClearance = Object.fromEntries(CLEARANCE_ORDER.map((c) => [c, typeof by[c] === "number" ? by[c] : 0])) as Record<Clearance, number>;
+  return {
+    players,
+    counts: {
+      total: typeof counts.total === "number" ? counts.total : players.length,
+      cleared: typeof counts.cleared === "number" ? counts.cleared : byClearance.cleared,
+      byClearance,
+    },
+  };
+}
+
+/** POST /admin/tournaments/:id/player-names. Superadmin only (the API answers 403 to anyone else). */
+export function setPlayerNames(id: string, enabled: boolean) {
+  return adminFetch<{ showPlayerNames: boolean }>(`${base(id)}/player-names`, { method: "POST", body: { enabled } });
 }

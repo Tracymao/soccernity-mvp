@@ -72,6 +72,9 @@ import TournamentListPage from "../pages/tournaments/TournamentListPage";
 import CreateTournamentPage from "../pages/tournaments/CreateTournamentPage";
 import TournamentDetailPage from "../pages/tournaments/TournamentDetailPage";
 import TournamentEntriesPage from "../pages/tournaments/TournamentEntriesPage";
+import AgeProofsQueuePage from "../pages/tournaments/AgeProofsQueuePage";
+import AgeProofReviewPage from "../pages/tournaments/AgeProofReviewPage";
+import EntryPlayersPage from "../pages/tournaments/EntryPlayersPage";
 import AdminNotFound from "../pages/AdminNotFound";
 
 export const adminRoutes: RouteObject[] = [
@@ -162,8 +165,13 @@ export const adminRoutes: RouteObject[] = [
           // segment and outranks `:id`. Editor and superadmin write; a moderator only views.
           { path: "tournaments", element: <TournamentListPage /> },
           { path: "tournaments/new", element: <CreateTournamentPage /> },
+          // TRN-3C: the Age proofs queue and Review (moderator and superadmin; the pages show a "not allowed" card to an
+          // editor). `age-proofs` is a static segment and outranks `:id`.
+          { path: "tournaments/age-proofs", element: <AgeProofsQueuePage /> },
+          { path: "tournaments/age-proofs/:playerId", element: <AgeProofReviewPage /> },
           { path: "tournaments/:id", element: <TournamentDetailPage /> },
           { path: "tournaments/:id/entries", element: <TournamentEntriesPage /> },
+          { path: "tournaments/:id/entries/:entryId/players", element: <EntryPlayersPage /> },
           // Real screens (sprint-5/admin-media-storage-frontend) — wired
           // to GET/POST /admin/media*. media/preview gained a real :id
           // param (was a bare stub route with no identity concept) —

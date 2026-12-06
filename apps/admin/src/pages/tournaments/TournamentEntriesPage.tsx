@@ -249,6 +249,16 @@ export default function TournamentEntriesPage() {
                         </button>
                       </>
                     ) : null}
+                    {entry.status === "approved" ? (
+                      <Link
+                        className="ct-btn ct-btn--outline ct-btn--sm"
+                        to={`/tournaments/${encodeURIComponent(id)}/entries/${encodeURIComponent(entry.id)}/players`}
+                        state={{ teamName: entry.teamName }}
+                        aria-label={`Players on the ${entry.teamName} entry`}
+                      >
+                        Players
+                      </Link>
+                    ) : null}
                   </span>
                 </div>
               ))}

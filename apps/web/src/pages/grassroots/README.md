@@ -44,3 +44,40 @@ Rules these pages keep:
 The Admin Console side (a top-level Tournaments tab, with the Areas and Stages panels and the Organiser column added in
 TRN-2D3) is in `apps/admin/src/pages/tournaments/`. The Organiser column is admin-only; nothing on these web pages shows
 a person other than the signed-in organiser's own name.
+
+## Tournament players and clearance (TRN-3C)
+
+Built on the TRN-3A API (`services/api/src/modules/tournaments/README.md`) and drawn in the Figma section
+`TOURNAMENT (phase 3)` (TRN-3B, `docs/figma-tournament-player-clearance-report.md`). The client is
+`src/api/tournamentPlayers.ts`; the pages are in `tournaments/`.
+
+| Route | Page | Who |
+|---|---|---|
+| Under each approved entry in My entries | `TournamentPlayersPanel` | signed-in organiser |
+| `/grassroots/tournaments/entries/:entryId/players/add` | `AddTournamentPlayersPage` | signed-in organiser |
+| `/grassroots/my-tournaments` | `MyTournamentsPage` | signed-in player |
+| `/grassroots/my-tournaments/:playerId/age-proof` | `AgeProofPage` | signed-in player |
+| `/grassroots/my-tournaments/:playerId/consent` | `AdultConsentPage` | signed-in adult player |
+| `/guardian-consent/tournament?token=` | `GuardianTournamentConsentPage` | public (no sign-in) |
+| `/guardian-consent/tournament/withdraw?token=` | `GuardianTournamentWithdrawPage` | public (no sign-in) |
+| Show squad on an area team row | `TournamentAreaPage` (`TeamRow`) | public, only when the API says `playersShown` |
+
+Rules these pages keep:
+
+- **No age and no eligibility date is computed in the browser.** "Born on or after" is the API's `bornOnOrAfter`, formatted
+  as a day. The manager is never told who is a minor; the optional guardian phone is on every roster row, the same on
+  each, and the API ignores it for an adult. Nothing is hard-coded to a place, a count, a maximum age or "Under-18".
+- **Clients copy only the fields they name** (`tournamentPlayers.ts`, `getPublicAreaTeams`), so an unexpected person
+  field in a response is never rendered. The squad draws usernames only.
+- **The server's refusals are shown as it words them** (the one 403 on Add, the rate limit on resend, the 409 on a
+  finished tournament). A refusal on a child or guardian screen is drawn with the pending-copy tag after it.
+- **Opening a guardian link changes nothing.** The approve page reads the request on open; only a button POSTs. The
+  withdraw page makes no request on open. Every dead link is the one "can't be used" state.
+- **The age-proof document is never kept.** The upload page holds the file in memory until it is sent or removed: no
+  preview, no object URL, no storage of any kind.
+- **Pending copy.** Every string a guardian or child reads carries `[COPY PENDING LEGAL REVIEW]` inline and has a row in
+  `docs/pending-copy-manifest.md`; the release check fails a build until counsel clears them. The API's own consent
+  statements and rejection sentences are drawn with the tag appended.
+- Where the API differs from a frame the page follows the API: no Decline for an adult (no route), the guardian Withdraw
+  page cannot name the child (no read route for the withdraw token), no "Added" status. Decision Log #765 to #770.
+

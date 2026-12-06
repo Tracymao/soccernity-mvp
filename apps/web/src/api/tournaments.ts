@@ -53,7 +53,11 @@ export interface PublicTournamentDetail extends PublicTournament {
  */
 export interface PublicAreaTeams {
   areaName: string;
-  teams: { name: string; city: string }[];
+  /**
+   * `teamId` lets the page ask for the squad and `playersShown` says whether the tournament shows player names at all
+   * (TRN-3A; neither is a fact about a person). Both are optional here: a response without them draws no squad control.
+   */
+  teams: { teamId?: string; name: string; city: string; playersShown?: boolean }[];
   nextCursor: string | null;
 }
 
@@ -163,7 +167,17 @@ export async function getPublicAreaTeams(id: string, areaId: string, page: PageR
   const response = await send(`/public/tournaments/${part(id)}/areas/${part(areaId)}/teams${pageQuery(page)}`, null);
   if (!response.ok) throw await failure(response, `Couldn't load that list (${response.status}).`);
   const body = (await response.json()) as PublicAreaTeams;
-  return { areaName: body.areaName, teams: body.teams, nextCursor: body.nextCursor ?? null };
+  // Copy the four named fields only: any other field on a team (a person, an id) is dropped here, never rendered.
+  return {
+    areaName: body.areaName,
+    teams: body.teams.map((team) => ({
+      name: team.name,
+      city: team.city,
+      ...(typeof team.teamId === "string" ? { teamId: team.teamId } : {}),
+      ...(typeof team.playersShown === "boolean" ? { playersShown: team.playersShown } : {}),
+    })),
+    nextCursor: body.nextCursor ?? null,
+  };
 }
 
 // ---------- organiser ----------

@@ -92,6 +92,12 @@ import TournamentsListPage from "../pages/grassroots/tournaments/TournamentsList
 import TournamentPage from "../pages/grassroots/tournaments/TournamentPage";
 import TournamentAreaPage from "../pages/grassroots/tournaments/TournamentAreaPage";
 import EnterTeamPage from "../pages/grassroots/tournaments/EnterTeamPage";
+import AddTournamentPlayersPage from "../pages/grassroots/tournaments/AddTournamentPlayersPage";
+import MyTournamentsPage from "../pages/grassroots/tournaments/MyTournamentsPage";
+import AgeProofPage from "../pages/grassroots/tournaments/AgeProofPage";
+import AdultConsentPage from "../pages/grassroots/tournaments/AdultConsentPage";
+import GuardianTournamentConsentPage from "../pages/grassroots/tournaments/GuardianTournamentConsentPage";
+import GuardianTournamentWithdrawPage from "../pages/grassroots/tournaments/GuardianTournamentWithdrawPage";
 import PrivacySettingsPage from "../pages/PrivacySettingsPage";
 import DirectMessagesSettingsPage from "../pages/settings/DirectMessagesSettingsPage";
 import YourPostsSettingsPage from "../pages/settings/YourPostsSettingsPage";
@@ -171,6 +177,10 @@ const pageRoutes: RouteObject[] = [
       { path: "guardian-consent/feature", element: <GuardianFeaturePage /> },
       // CH-H35: a guardian's answer about one grassroots team membership.
       { path: "guardian-consent/team", element: <GuardianTeamPage /> },
+      // TRN-3C: a guardian's answer about one tournament registration (approve or decline), and the separate,
+      // persistent withdraw link. Public, no sign-in; opening a link changes nothing, only a button press does.
+      { path: "guardian-consent/tournament", element: <GuardianTournamentConsentPage /> },
+      { path: "guardian-consent/tournament/withdraw", element: <GuardianTournamentWithdrawPage /> },
       // User two-factor recovery (B-278; backend B-276, Decision Log #455, #456): the pages the lost-device
       // recovery emails link to. Nobody is signed in here (the person cannot sign in; a guardian has no
       // account), so they sit under the logo-only Top Bar like the guardian pages. `?token=` selects the
@@ -331,6 +341,12 @@ const pageRoutes: RouteObject[] = [
       { path: "grassroots/tournaments/:id", element: <TournamentPage /> },
       { path: "grassroots/tournaments/:id/areas/:areaId", element: <TournamentAreaPage /> },
       { path: "grassroots/tournaments/:id/enter", element: <EnterTeamPage /> },
+      // TRN-3C: the manager's Add players page (signed in) and the player's own pages (signed in): My tournaments,
+      // the age-proof upload and an adult's consent. Static segments, so none of them reach `grassroots/:teamId`.
+      { path: "grassroots/tournaments/entries/:entryId/players/add", element: <AddTournamentPlayersPage /> },
+      { path: "grassroots/my-tournaments", element: <MyTournamentsPage /> },
+      { path: "grassroots/my-tournaments/:playerId/age-proof", element: <AgeProofPage /> },
+      { path: "grassroots/my-tournaments/:playerId/consent", element: <AdultConsentPage /> },
       { path: "grassroots/fixtures/:fixtureId", element: <GrassrootsFixturePage /> },
       { path: "grassroots/:teamId", element: <GrassrootsTeamPage /> },
       { path: "grassroots/:teamId/fixtures/new", element: <GrassrootsScheduleFixturePage /> },

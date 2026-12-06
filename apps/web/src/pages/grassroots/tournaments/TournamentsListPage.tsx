@@ -14,6 +14,7 @@
 // after at least one Show more.
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
+import { getStoredAccessToken } from "../../../lib/session";
 import { listPublicTournaments, type PublicTournament } from "../../../api/tournaments";
 import LoadingState from "../../../components/loading/LoadingState";
 import "../GrassrootsPage.css";
@@ -67,6 +68,14 @@ export default function TournamentsListPage() {
       <header className="grassroots-page__header">
         <h1 className="grassroots-page__title">Tournaments</h1>
         <p className="grassroots-page__subtitle">See each tournament, its areas and the teams taking part.</p>
+        {/* TRN-3C: the way in to a player's own tournaments. Only a signed-in visitor can have any. */}
+        {getStoredAccessToken() && (
+          <div>
+            <Link to="/grassroots/my-tournaments" className="grassroots-btn grassroots-btn--secondary grassroots-btn--inline">
+              My tournaments
+            </Link>
+          </div>
+        )}
       </header>
 
       {loadState === "loading" && (

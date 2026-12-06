@@ -1,6 +1,7 @@
 // Labels and small pieces shared by the Tournament screens (TRN-2C). Layout and styles are the Contest admin's (ct-*)
 // plus tournaments.css; the dialog is the existing TwoFactorDialog. Nothing here names a place, a count or a format:
 // the word for an area is each tournament's own `areaLabel`.
+import { Link } from "react-router";
 import { useAdminAuth } from "../../auth/AdminAuthContext";
 import { AdminApiError } from "../../api/adminClient";
 import { countryName } from "../../lib/countries";
@@ -90,6 +91,49 @@ export function StatusPill({ tournament }: { tournament: Pick<TournamentRecord, 
 export function useCanManageTournaments(): boolean {
   const { admin } = useAdminAuth();
   return admin?.role === "editor" || admin?.role === "superadmin";
+}
+
+/**
+ * Moderators and superadmins review age proofs (the file is a personal document and the detail shows a date of birth);
+ * an editor does not, and an unknown role is treated as not allowed. The API refuses every route to anyone else too.
+ */
+export function useCanReviewAgeProofs(): boolean {
+  const { admin } = useAdminAuth();
+  return admin?.role === "moderator" || admin?.role === "superadmin";
+}
+
+/** Only a superadmin turns the public player names on or off. */
+export function useIsSuperadmin(): boolean {
+  const { admin } = useAdminAuth();
+  return admin?.role === "superadmin";
+}
+
+/**
+ * The tab row of the Tournaments content (frames 7827:174974 moderator and 7827:175217 editor): "Tournaments" for
+ * everyone and "Age proofs" for a moderator or superadmin. An editor's row has no Age proofs tab at all (not drawn,
+ * not disabled), and with one tab left the row is not drawn.
+ */
+export function TournamentTabs({ active }: { active: "tournaments" | "age-proofs" }) {
+  const canReview = useCanReviewAgeProofs();
+  if (!canReview) return null;
+  return (
+    <nav className="tn-tabs" aria-label="Tournaments sections">
+      <Link to="/tournaments" className="tn-tab" aria-current={active === "tournaments" ? "page" : undefined}>
+        Tournaments
+      </Link>
+      <Link to="/tournaments/age-proofs" className="tn-tab" aria-current={active === "age-proofs" ? "page" : undefined}>
+        Age proofs
+      </Link>
+    </nav>
+  );
+}
+
+/** "14 Mar 2027, 09:05" in the viewer's own zone. */
+export function formatWhen(iso: string | null): string {
+  if (!iso) return "Not set";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 export function ErrorCallout({ message }: { message: string }) {

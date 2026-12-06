@@ -21,6 +21,7 @@ import TwoFactorDialog from "../two-factor/TwoFactorDialog";
 import "../two-factor/twoFactor.css";
 import TournamentAreasPanel from "./TournamentAreasPanel";
 import TournamentStagesPanel from "./TournamentStagesPanel";
+import ShowPlayerNamesPanel from "./ShowPlayerNamesPanel";
 import {
   ErrorCallout,
   StatusPill,
@@ -201,6 +202,8 @@ export default function TournamentDetailPage() {
         </section>
 
         <TournamentStagesPanel tournament={t} canManage={canManage} onUpdated={setFresh} />
+
+        <ShowPlayerNamesPanel tournament={t} onUpdated={setFresh} />
 
         <TournamentAreasPanel tournament={t} canManage={canManage} onUpdated={setFresh} />
       </div>
