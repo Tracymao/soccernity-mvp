@@ -1,4 +1,5 @@
 import { createReadStream, promises as fs } from 'node:fs';
+import type { Readable } from 'node:stream';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
@@ -164,7 +165,7 @@ export class AdminTournamentAgeProofsService {
    * The document, streamed through the API from the private store. The caller (controller) sets no-store and inline.
    * The type comes from the extension WE wrote when the signature was checked, never from a client value.
    */
-  async file(adminId: string, playerId: string): Promise<{ stream: NodeJS.ReadableStream; contentType: string }> {
+  async file(adminId: string, playerId: string): Promise<{ stream: Readable; contentType: string }> {
     const row = await this.waiting(this.prisma, playerId);
     const key = row.ageProofKey;
     const contentType = key ? servedTypeOf(key) : null;

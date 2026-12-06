@@ -1,5 +1,7 @@
 import { PublicTournamentsService } from './public-tournaments.service';
 import { TournamentPlayerClearanceService } from './tournament-player-clearance.service';
+import { PUBLIC_AREA_TEAMS_MAX, PUBLIC_TOURNAMENTS_MAX } from './tournament.constants';
+import { INVALID_CURSOR_MESSAGE } from './tournament.cursor';
 import { TournamentWorld } from './test-support/in-memory-tournament-db';
 
 // TRN-2A. What a signed-out visitor may read, against an in-memory database. Allow-rules: anything unclear is out.
@@ -110,6 +112,7 @@ describe('PublicTournamentsService.detail and areaTeams', () => {
         { teamId: 'team-a', name: 'Team a', city: 'City a', playersShown: false },
         { teamId: 'team-b', name: 'Team b', city: 'City b', playersShown: false },
       ],
+      nextCursor: null,
     });
   });
 
@@ -127,7 +130,8 @@ describe('PublicTournamentsService.detail and areaTeams', () => {
     world.addEntry('t1', team(world, 'a'), a, 'approved');
     await service.areaTeams('t1', a);
     const args = (service as any).prisma.tournamentEntry.findMany.mock.calls[0][0];
-    expect(args.select).toEqual({ team: { select: { id: true, name: true, city: true } } });
+    // The entry id is read only to build the next cursor; the team is its id, name and city only.
+    expect(args.select).toEqual({ id: true, team: { select: { id: true, name: true, city: true } } });
   });
 
   it.each(['draft', 'cancelled', 'missing'])('answers a %s tournament exactly like one that does not exist', async (status) => {
@@ -144,5 +148,287 @@ describe('PublicTournamentsService.detail and areaTeams', () => {
     world.seed('a', 'open', SMALL, 1);
     const [other] = world.seed('b', 'open', LARGE, 2);
     expect((await notFound(service.areaTeams('a', other))).status).toBe(404);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// TRN-2D1: paging. Two differently shaped data sets: a handful of rows (every page edge is a few rows away) and many
+// (more than the server cap, so the default page is itself cut short). Expectations come from the data, not from a
+// number written into the spec.
+// ---------------------------------------------------------------------------------------------------------------
+
+const MANY = 120;
+const STATUSES = ['open', 'running', 'finished', 'draft', 'cancelled'];
+
+async function walkTournaments(service: PublicTournamentsService, query: Record<string, unknown>) {
+  const pages: Awaited<ReturnType<PublicTournamentsService['list']>>[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await service.list({ ...query, cursor } as never);
+    pages.push(page);
+    cursor = page.nextCursor ?? undefined;
+    if (pages.length > 500) throw new Error('paging did not finish');
+  } while (cursor);
+  return pages;
+}
+
+describe('PublicTournamentsService.list paging', () => {
+  it('pages a short list: first page has a cursor, the last page has none, nothing is repeated or skipped', async () => {
+    const { world, service } = setup();
+    for (const id of ['a', 'b', 'c']) world.seed(id, 'open', SMALL, 1);
+    const first = await service.list({ limit: 2 });
+    expect(first.items.map((t) => t.id)).toEqual(['c', 'b']);
+    expect(first.nextCursor).toEqual(expect.any(String));
+    const last = await service.list({ limit: 2, cursor: first.nextCursor! });
+    expect(last.items.map((t) => t.id)).toEqual(['a']);
+    expect(last.nextCursor).toBeNull();
+  });
+
+  it('gives no cursor when the page ends exactly where the list does', async () => {
+    const { world, service } = setup();
+    for (const id of ['a', 'b', 'c']) world.seed(id, 'open', SMALL, 1);
+    const all = await service.list({ limit: 3 });
+    expect(all.items).toHaveLength(3);
+    expect(all.nextCursor).toBeNull();
+  });
+
+  it('pages a long list: the middle page is exactly its slice, every page is newest first, the walk covers each public tournament once', async () => {
+    const { world, service } = setup();
+    for (let i = 0; i < MANY; i++) world.seed(`t${String(i).padStart(3, '0')}`, STATUSES[i % STATUSES.length], i % 2 ? SMALL : LARGE, 1);
+    const publicIds = world.tournaments
+      .filter((t) => ['open', 'running', 'finished'].includes(t.status))
+      .sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime())
+      .map((t) => t.id);
+
+    const pages = await walkTournaments(service, { limit: 7 });
+    expect(pages.slice(0, -1).every((p) => p.items.length === 7 && p.nextCursor !== null)).toBe(true);
+    expect(pages[pages.length - 1].nextCursor).toBeNull();
+    expect(pages.flatMap((p) => p.items.map((t) => t.id))).toEqual(publicIds);
+    // a middle page, asked for directly with the cursor of the page before it
+    const middle = await service.list({ limit: 7, cursor: pages[1].nextCursor! });
+    expect(middle.items.map((t) => t.id)).toEqual(publicIds.slice(14, 21));
+  });
+
+  it('without a limit the page is as long as the server cap, and the cap leaves the rest reachable', async () => {
+    const { world, service } = setup();
+    for (let i = 0; i < MANY; i++) world.seed(`t${i}`, 'open', SMALL, 1);
+    const first = await service.list({});
+    expect(first.items).toHaveLength(Math.min(MANY, PUBLIC_TOURNAMENTS_MAX));
+    if (MANY > PUBLIC_TOURNAMENTS_MAX) {
+      expect(first.nextCursor).not.toBeNull();
+      const rest = await service.list({ cursor: first.nextCursor! });
+      expect(first.items.length + rest.items.length).toBe(MANY);
+      expect(rest.nextCursor).toBeNull();
+    }
+  });
+
+  it('a short list with no limit is one page with no cursor', async () => {
+    const { world, service } = setup();
+    world.seed('a', 'open', SMALL, 1);
+    world.seed('b', 'finished', SMALL, 1);
+    expect(await service.list({})).toEqual({ items: expect.any(Array), nextCursor: null });
+  });
+
+  it('clamps a limit above the cap instead of refusing it', async () => {
+    const { world, service } = setup();
+    for (let i = 0; i < MANY; i++) world.seed(`t${i}`, 'open', SMALL, 1);
+    const page = await service.list({ limit: PUBLIC_TOURNAMENTS_MAX * 1000 });
+    expect(page.items).toHaveLength(Math.min(MANY, PUBLIC_TOURNAMENTS_MAX));
+    const args = (service as any).prisma.tournament.findMany.mock.calls[0][0];
+    expect(args.take).toBe(PUBLIC_TOURNAMENTS_MAX + 1);
+  });
+
+  it('orders tournaments created at the same moment by id, and pages across the tie', async () => {
+    const { world, service } = setup();
+    const same = new Date('2026-12-01T00:00:00Z');
+    for (const id of ['a', 'b', 'c', 'd']) world.seed(id, 'open', SMALL, 1, { createdAt: same });
+    const pages = await walkTournaments(service, { limit: 1 });
+    expect(pages.flatMap((p) => p.items.map((t) => t.id))).toEqual(['d', 'c', 'b', 'a']);
+  });
+
+  it('keeps the country and status filters on every page, and never lets a draft or a cancelled tournament into any of them', async () => {
+    const { world, service } = setup();
+    for (let i = 0; i < MANY; i++) {
+      world.seed(`t${i}`, STATUSES[i % STATUSES.length], i % 3 ? SMALL : LARGE, 1, { country: i % 2 ? 'KE' : 'GB' });
+    }
+    const wanted = (pred: (t: any) => boolean) =>
+      world.tournaments.filter(pred).sort((x, y) => y.createdAt.getTime() - x.createdAt.getTime()).map((t) => t.id);
+
+    const byCountry = await walkTournaments(service, { limit: 5, country: 'KE' });
+    expect(byCountry.flatMap((p) => p.items.map((t) => t.id))).toEqual(
+      wanted((t) => t.country === 'KE' && ['open', 'running', 'finished'].includes(t.status)),
+    );
+    const byStatus = await walkTournaments(service, { limit: 5, status: 'running' });
+    expect(byStatus.flatMap((p) => p.items.map((t) => t.id))).toEqual(wanted((t) => t.status === 'running'));
+    const both = await walkTournaments(service, { limit: 4, status: 'finished', country: 'GB' });
+    expect(both.flatMap((p) => p.items.map((t) => t.id))).toEqual(wanted((t) => t.status === 'finished' && t.country === 'GB'));
+    const unfiltered = await walkTournaments(service, { limit: 9 });
+    const statuses = new Set(unfiltered.flatMap((p) => p.items.map((t) => t.status)));
+    expect([...statuses].sort()).toEqual(['finished', 'open', 'running']);
+  });
+
+  it('a draft or cancelled status still answers an empty last page, with the new field', async () => {
+    const { world, service } = setup();
+    world.seed('a', 'open', SMALL, 1);
+    expect(await service.list({ status: 'cancelled' as never, limit: 3 })).toEqual({ items: [], nextCursor: null });
+  });
+
+  it('a cursor taken under one filter and used under another only moves the start point', async () => {
+    const { world, service } = setup();
+    for (let i = 0; i < 30; i++) world.seed(`t${i}`, STATUSES[i % STATUSES.length], SMALL, 1, { country: i % 2 ? 'KE' : 'GB' });
+    const ke = await service.list({ limit: 3, country: 'KE' });
+    const position = world.tournaments.find((t) => t.id === ke.items[ke.items.length - 1].id)!;
+    const gb = await service.list({ limit: 100, country: 'GB', cursor: ke.nextCursor! });
+    expect(gb.items.length).toBeGreaterThan(0);
+    for (const t of gb.items) {
+      const row = world.tournaments.find((r) => r.id === t.id)!;
+      expect(row.country).toBe('GB');
+      expect(['open', 'running', 'finished']).toContain(row.status);
+      expect(row.createdAt.getTime()).toBeLessThan(position.createdAt.getTime());
+    }
+  });
+
+  it.each([
+    ['not base64 json', 'not-a-cursor!!'],
+    ['json that is not an object', Buffer.from('"x"').toString('base64url')],
+    ['an array', Buffer.from('[]').toString('base64url')],
+    ['a missing id', Buffer.from(JSON.stringify({ createdAt: '2026-12-01T00:00:00Z' })).toString('base64url')],
+    ['a date that is not a date', Buffer.from(JSON.stringify({ createdAt: 'nope', id: 'x' })).toString('base64url')],
+    ['a cursor of the other list', Buffer.from(JSON.stringify({ name: 'x', id: 'y' })).toString('base64url')],
+  ])('refuses %s with 400 and the plain cursor message', async (_label, cursor) => {
+    const { world, service } = setup();
+    world.seed('a', 'open', SMALL, 1);
+    const e = await notFound(service.list({ cursor }));
+    expect(e).toEqual({ status: 400, message: INVALID_CURSOR_MESSAGE });
+  });
+
+  it('adds nothing but nextCursor: the old fields are the same and the paging position is not shown', async () => {
+    const { world, service } = setup();
+    world.seed('a', 'open', SMALL, 1);
+    const page = await service.list({});
+    expect(Object.keys(page).sort()).toEqual(['items', 'nextCursor']);
+    expect(Object.keys(page.items[0]).sort()).toEqual(
+      ['areaLabel', 'country', 'id', 'maxAgeYears', 'name', 'regionName', 'registrationOpen', 'stages', 'startDate', 'status'],
+    );
+  });
+});
+
+function manyTeams(world: TournamentWorld, area: string, names: string[], status = 'approved') {
+  names.forEach((name, i) => {
+    world.addUser(`o${i}-${name}`);
+    world.addTeam(`tm${i}-${name}`, `o${i}-${name}`, { name, city: `City ${i}` });
+    world.addEntry('t1', `tm${i}-${name}`, area, status);
+  });
+}
+
+async function walkTeams(service: PublicTournamentsService, area: string, limit: number) {
+  const pages: Awaited<ReturnType<PublicTournamentsService['areaTeams']>>[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await service.areaTeams('t1', area, { limit, cursor });
+    pages.push(page);
+    cursor = page.nextCursor ?? undefined;
+    if (pages.length > 500) throw new Error('paging did not finish');
+  } while (cursor);
+  return pages;
+}
+
+describe('PublicTournamentsService.areaTeams paging', () => {
+  it('pages a short list by team name: first, last, and no cursor on the last', async () => {
+    const { world, service } = setup();
+    const [a] = world.seed('t1', 'open', SMALL, 1);
+    manyTeams(world, a, ['Cobras', 'Ajax', 'Bulls']);
+    const first = await service.areaTeams('t1', a, { limit: 2 });
+    expect(first.teams.map((t) => t.name)).toEqual(['Ajax', 'Bulls']);
+    expect(first.areaName).toBe('Zone 1');
+    expect(first.nextCursor).toEqual(expect.any(String));
+    const last = await service.areaTeams('t1', a, { limit: 2, cursor: first.nextCursor! });
+    expect(last.teams.map((t) => t.name)).toEqual(['Cobras']);
+    expect(last.nextCursor).toBeNull();
+  });
+
+  it('pages a long list: the middle page is exactly its slice and the walk covers each shown team once, ties by entry id', async () => {
+    const { world, service } = setup();
+    const [a, b] = world.seed('t1', 'running', SMALL, 1);
+    // Few distinct names for many rows, so many teams share a name and the entry id has to break the tie.
+    const names = Array.from({ length: MANY }, (_, i) => `Club ${String.fromCharCode(65 + (i % 9))}`);
+    manyTeams(world, a, names);
+    manyTeams(world, b, ['Elsewhere']);
+    world.addEntry('t1', team(world, 'sub'), a, 'submitted');
+    world.addEntry('t1', team(world, 'gone', { accountStatus: 'suspended' }), a, 'approved');
+    const expected = world.entries
+      .filter((e) => e.areaId === a && e.status === 'approved' && world.users.find((u) => u.id === world.teams.find((t) => t.id === e.teamId)!.createdById)!.accountStatus === 'active')
+      .sort((x, y) => {
+        const nx = world.teams.find((t) => t.id === x.teamId)!.name;
+        const ny = world.teams.find((t) => t.id === y.teamId)!.name;
+        return nx < ny ? -1 : nx > ny ? 1 : x.id < y.id ? -1 : 1;
+      })
+      .map((e) => world.teams.find((t) => t.id === e.teamId)!.city);
+
+    const pages = await walkTeams(service, a, 11);
+    expect(pages.slice(0, -1).every((p) => p.teams.length === 11 && p.nextCursor !== null)).toBe(true);
+    expect(pages[pages.length - 1].nextCursor).toBeNull();
+    expect(pages.flatMap((p) => p.teams.map((t) => t.city))).toEqual(expected);
+    const middle = await service.areaTeams('t1', a, { limit: 11, cursor: pages[2].nextCursor! });
+    expect(middle.teams.map((t) => t.city)).toEqual(expected.slice(33, 44));
+  });
+
+  it('an area with no entries, or none shown, is an empty page with no cursor', async () => {
+    const { world, service } = setup();
+    const [a, b] = world.seed('t1', 'open', SMALL, 1);
+    world.addEntry('t1', team(world, 'a'), b, 'submitted');
+    expect(await service.areaTeams('t1', a, { limit: 5 })).toEqual({ areaName: 'Zone 1', teams: [], nextCursor: null });
+    expect(await service.areaTeams('t1', b)).toEqual({ areaName: 'Zone 2', teams: [], nextCursor: null });
+  });
+
+  it('a tournament with no entries at all pages cleanly', async () => {
+    const { world, service } = setup();
+    const [a] = world.seed('t1', 'open', LARGE, 2);
+    expect(await service.areaTeams('t1', a, { limit: 1 })).toEqual({ areaName: 'Ward 1', teams: [], nextCursor: null });
+  });
+
+  it('without a limit the page is as long as the server cap; a limit above the cap is clamped, not refused', async () => {
+    const { world, service } = setup();
+    const [a] = world.seed('t1', 'open', SMALL, 1);
+    manyTeams(world, a, Array.from({ length: MANY }, (_, i) => `Team ${String(i).padStart(3, '0')}`));
+    const dflt = await service.areaTeams('t1', a);
+    expect(dflt.teams).toHaveLength(Math.min(MANY, PUBLIC_AREA_TEAMS_MAX));
+    await service.areaTeams('t1', a, { limit: PUBLIC_AREA_TEAMS_MAX * 1000 });
+    const calls = (service as any).prisma.tournamentEntry.findMany.mock.calls;
+    expect(calls[0][0].take).toBe(PUBLIC_AREA_TEAMS_MAX + 1);
+    expect(calls[1][0].take).toBe(PUBLIC_AREA_TEAMS_MAX + 1);
+  });
+
+  it('a cursor from another area only moves the start point and never shows a team that is not in this area', async () => {
+    const { world, service } = setup();
+    const [a, b] = world.seed('t1', 'open', SMALL, 1);
+    manyTeams(world, a, ['Ajax', 'Bulls', 'Cobras', 'Dingos']);
+    manyTeams(world, b, ['Bats', 'Crows', 'Eagles']);
+    const first = await service.areaTeams('t1', a, { limit: 2 });
+    const other = await service.areaTeams('t1', b, { cursor: first.nextCursor! });
+    expect(other.teams.map((t) => t.name)).toEqual(['Crows', 'Eagles']);
+  });
+
+  it.each([
+    ['not base64 json', '%%%'],
+    ['a missing name', Buffer.from(JSON.stringify({ id: 'x' })).toString('base64url')],
+    ['a cursor of the tournament list', Buffer.from(JSON.stringify({ createdAt: '2026-12-01T00:00:00Z', id: 'x' })).toString('base64url')],
+  ])('refuses %s with 400 and the plain cursor message', async (_label, cursor) => {
+    const { world, service } = setup();
+    const [a] = world.seed('t1', 'open', SMALL, 1);
+    expect(await notFound(service.areaTeams('t1', a, { cursor }))).toEqual({ status: 400, message: INVALID_CURSOR_MESSAGE });
+  });
+
+  it('a hidden or unknown tournament or area still answers 404 whatever the cursor, and nothing about the entry ids is returned', async () => {
+    const { world, service } = setup();
+    const [a] = world.seed('hidden', 'draft', SMALL, 1);
+    const unknown = await notFound(service.areaTeams('never', 'never', { cursor: 'bad' }));
+    expect(unknown.status).toBe(404);
+    expect(await notFound(service.areaTeams('hidden', a, { cursor: 'bad' }))).toEqual(unknown);
+    const [b] = world.seed('t1', 'open', SMALL, 1);
+    world.addEntry('t1', team(world, 'a'), b, 'approved');
+    const page = await service.areaTeams('t1', b);
+    expect(Object.keys(page).sort()).toEqual(['areaName', 'nextCursor', 'teams']);
+    expect(Object.keys(page.teams[0]).sort()).toEqual(['city', 'name', 'playersShown', 'teamId']);
   });
 });

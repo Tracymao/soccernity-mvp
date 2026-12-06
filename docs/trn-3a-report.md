@@ -1,6 +1,6 @@
 # TRN-3A report: tournament players, consent and clearance (API only)
 
-Branch `trn-3a-tournament-player-clearance-backend`. Decision Log #744 to #755. Register rows B-395 (built), B-396 (TRN-3B Figma, planned), B-397 (TRN-3C web, planned). Section 311 of `docs/build-register.md`. Backend only: **no Figma frames and no web code exist for this phase.**
+Branch `trn-3a-tournament-player-clearance-backend`. Decision Log #746 to #757. Register rows B-398 (built), B-399 (TRN-3B Figma, planned), B-400 (TRN-3C web, planned). Section 313 of `docs/build-register.md`. Backend only: **no Figma frames and no web code exist for this phase.**
 
 ## What was built
 
@@ -14,20 +14,20 @@ Branch `trn-3a-tournament-player-clearance-backend`. Decision Log #744 to #755. 
 
 | # | Decision |
 |---|---|
-| 744 | New table and column |
-| 745 | Clearance computed on read; resolves the TRN-2A open item in #733 |
-| 746 | Guardian consents for a minor, the player for an adult |
-| 747 | Emergency contact typed by whoever consents, not the manager |
-| 748 | Guardian phone stored, never returned |
-| 749 | Public names are usernames; no date of birth or age to a manager, guardian page, public route or admin list |
-| 750 | `showPlayerNames` off by default, superadmin only |
-| 751 | Age proof reviewed by moderator and superadmin, file deleted on decision |
-| 752 | 14-day consent link, persistent withdraw link |
-| 753 | One team per player per tournament |
-| 754 | Players addable and removable until the tournament runs |
-| 755 | No way to fix a wrong date of birth here |
+| 746 | New table and column |
+| 747 | Clearance computed on read; resolves the TRN-2A open item in #733 |
+| 748 | Guardian consents for a minor, the player for an adult |
+| 749 | Emergency contact typed by whoever consents, not the manager |
+| 750 | Guardian phone stored, never returned |
+| 751 | Public names are usernames; no date of birth or age to a manager, guardian page, public route or admin list |
+| 752 | `showPlayerNames` off by default, superadmin only |
+| 753 | Age proof reviewed by moderator and superadmin, file deleted on decision |
+| 754 | 14-day consent link, persistent withdraw link |
+| 755 | One team per player per tournament |
+| 756 | Players addable and removable until the tournament runs |
+| 757 | No way to fix a wrong date of birth here |
 
-Defaults flagged for the founder to veto: #750, #752, the 14-day length, the full reset of a proof when a removed player is added again, the age-proof upload sitting behind the media-uploads switch, and the in-app-only notices.
+Defaults flagged for the founder to veto: #752, #754, the 14-day length, the full reset of a proof when a removed player is added again, the age-proof upload sitting behind the media-uploads switch, and the in-app-only notices.
 
 ## Age-proof storage and deletion
 

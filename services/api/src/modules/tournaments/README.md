@@ -1,6 +1,6 @@
 # Tournaments (TRN-2A: the shell, areas, stages and team entries; TRN-3A: players, consent and clearance)
 
-Backend only. TRN-2B (Figma) is built; no web code exists for TRN-2A (B-392). No Figma frames and no web code exist for TRN-3A (B-396 and B-397). Decision Log #731 to #735 (TRN-2A) and #744 to #755 (TRN-3A).
+Backend only. TRN-2B (Figma) is built; no web code exists for TRN-2A (B-392). No Figma frames and no web code exist for TRN-3A (B-399 and B-400). Decision Log #731 to #735 (TRN-2A) and #746 to #757 (TRN-3A).
 
 This is the container for a grassroots tournament: the tournament itself, the areas teams qualify in, the stages it will run through, and which teams have entered. It does not run anything. There is no clearance, no fixtures, no results and no later-stage logic here (later phases).
 
@@ -39,6 +39,7 @@ Entry: `submitted` → `approved` or `rejected` (admin); `submitted` or `approve
 - Admin (`admin/tournaments`): editor and superadmin manage; moderator can only view. Every change is written to the admin action log in the same transaction.
 - Organiser (`POST/DELETE /teams/:teamId/tournament-entries`, `GET /users/me/tournament-entries`): the team's own organiser only, an active adult account (this is a new default rule: under-18 organisers cannot enter a team; the founder may veto it), consent and email-verified guards on the write. One plain refusal message covers every case where entry is not allowed, so the route does not say why. Twenty entries per user per hour.
 - Public (`GET /public/tournaments`, `/:id`, `/:id/areas/:areaId/teams`): only `open`, `running` and `finished` tournaments (never a draft or a cancelled one). It shows approved entries from active organisers: team name and area only. It never returns a name, age, date of birth or anything else about a person.
+- Paging (TRN-2D1, Decision Log #744): the tournament list and an area's team list take `limit` and `cursor` and answer `nextCursor` (null on the last page). With no `limit` a page is as long as the server cap (`PUBLIC_TOURNAMENTS_MAX`, `PUBLIC_AREA_TEAMS_MAX`); a larger `limit` is clamped, a bad one or a bad cursor is a 400. Tournaments are newest first, teams by name then entry id. A cursor is only a position, so it carries no filter.
 
 ## Teams and accounts
 

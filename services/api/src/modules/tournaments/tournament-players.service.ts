@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
 import { ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock } from '../../clock/clock';
 import { DobEncryptionService } from '../../crypto/dob-encryption.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -39,8 +38,6 @@ import { createTournamentNotice } from './tournament-notice';
 //     no date of birth, no contact detail, no guardian detail, no reject reason, no phone;
 //   - the guardian phone the organiser may type for a minor is stored and returned by NO route in this phase;
 //   - the guardian email is sent after the commit, so a link never goes out for a change that was rolled back.
-
-type Tx = Prisma.TransactionClient;
 
 const ADD_STATUSES = ['draft', 'open'];
 const CHANGE_STATUSES = ['draft', 'open', 'running'];
@@ -146,8 +143,6 @@ export class TournamentPlayersService {
       const id = existing?.id ?? randomUUID();
       const guardian = person.isMinor ? guardianWeMayAsk(person) : null;
       const link = guardian ? this.newLink(id, guardian.email) : null;
-      const now = this.clock.now();
-
       // A fresh row, or the removed row reset: consent is asked again and nothing from the earlier registration carries
       // over (the proof, the consent, the contact, the tokens, the phone).
       const fresh = {

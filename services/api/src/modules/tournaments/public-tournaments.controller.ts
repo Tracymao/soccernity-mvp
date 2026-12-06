@@ -1,7 +1,7 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { SkipGlobalWriteLimit } from '../../rate-limit/global-rate-limit.decorators';
 import { AuthRateLimit } from '../auth/rate-limit/auth-rate-limit.decorator';
-import { PublicTournamentsQueryDto } from './dto/public-tournaments-query.dto';
+import { PublicAreaTeamsQueryDto, PublicTournamentsQueryDto } from './dto/public-tournaments-query.dto';
 import { PublicTournamentsService } from './public-tournaments.service';
 import { PUBLIC_TOURNAMENT_RATE_LIMIT } from './tournament.constants';
 
@@ -28,8 +28,8 @@ export class PublicTournamentsController {
   @SkipGlobalWriteLimit()
   @AuthRateLimit(PUBLIC_TOURNAMENT_RATE_LIMIT)
   @Get(':id/areas/:areaId/teams')
-  areaTeams(@Param('id') id: string, @Param('areaId') areaId: string) {
-    return this.tournaments.areaTeams(id, areaId);
+  areaTeams(@Param('id') id: string, @Param('areaId') areaId: string, @Query() query: PublicAreaTeamsQueryDto) {
+    return this.tournaments.areaTeams(id, areaId, query);
   }
 
   // TRN-3A: a team's cleared players by public name, only when the tournament shows player names.
