@@ -264,21 +264,21 @@ function bodyFor(n: Notification): { subject: string; rest: string } {
       const t = data && "tournamentPlayer" in data ? data.tournamentPlayer : null;
       return {
         subject: t?.teamName ?? "A team",
-        rest: ` put you forward for ${t?.tournamentName ?? "a tournament"} [COPY PENDING LEGAL REVIEW]`,
+        rest: ` put you forward for ${t?.tournamentName ?? "a tournament"}`,
       };
     }
     case "tournament_age_proof_approved": {
       const t = data && "tournamentPlayer" in data ? data.tournamentPlayer : null;
       return {
         subject: "Your age proof",
-        rest: ` for ${t?.tournamentName ?? "a tournament"} was approved [COPY PENDING LEGAL REVIEW]`,
+        rest: ` for ${t?.tournamentName ?? "a tournament"} was approved`,
       };
     }
     case "tournament_age_proof_rejected": {
       const t = data && "tournamentPlayer" in data ? data.tournamentPlayer : null;
       return {
         subject: "Your age proof",
-        rest: ` for ${t?.tournamentName ?? "a tournament"} wasn’t accepted${t?.reason ? `. ${t.reason.sentence}` : ""} [COPY PENDING LEGAL REVIEW]`,
+        rest: ` for ${t?.tournamentName ?? "a tournament"} wasn’t accepted${t?.reason ? `. ${t.reason.sentence}` : ""}`,
       };
     }
     case "tournament_consent_withdrawn": {
@@ -287,7 +287,7 @@ function bodyFor(n: Notification): { subject: string; rest: string } {
       const t = data && "tournamentPlayer" in data ? data.tournamentPlayer : null;
       return {
         subject: t?.publicName ?? "A player",
-        rest: `’s consent to play in ${t?.tournamentName ?? "a tournament"} was withdrawn [COPY PENDING LEGAL REVIEW]`,
+        rest: `’s consent to play in ${t?.tournamentName ?? "a tournament"} was withdrawn`,
       };
     }
     case "age_milestone":

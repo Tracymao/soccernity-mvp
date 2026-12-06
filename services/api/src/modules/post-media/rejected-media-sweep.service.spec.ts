@@ -7,7 +7,7 @@ import {
   StorageListNotPermittedError,
 } from '../../storage/direct-upload-storage.service';
 import { PostMediaConfig } from './post-media.config';
-import { RejectedMediaSweepService, parseMediaKey } from './rejected-media-sweep.service';
+import { RejectedMediaSweepService, STRAY_SCAN_PREFIXES, parseMediaKey } from './rejected-media-sweep.service';
 
 // backend/b283-delete-rejected-media (B-283; Decision Log #462 (g), #464). The deferred-deletion retry, the
 // list-based stray sweep, and the purged-account cleanup.
@@ -423,5 +423,45 @@ describe('runDaily', () => {
     t.store.listNotPermitted = true;
     await expect(t.service.runDaily()).resolves.toBeUndefined();
     expect(t.deferrals).toHaveLength(0); // the deferred step still ran
+  });
+});
+
+// TRN-3D1 (B-206 extended to tournament age proofs; founder decision 2026-12-06). An age-proof file is never scanned
+// and never listed by the stray sweep: it lives under tournament-age-proof/, which is NOT one of the swept prefixes. A
+// set-aside file's deletion is deferred like any other and finishes through the same job once the record allows it.
+describe('tournament age proofs and the media sweeps (TRN-3D1)', () => {
+  const PLAYER = '9b2f0c1e-1111-4222-8333-444455556666';
+  const KEY = `tournament-age-proof/${PLAYER}/abc.pdf`;
+
+  it('the stray sweep and the purged-account cleanup never list the age-proof prefix, so they can never delete a file there', async () => {
+    const t = build();
+    t.store.add(KEY, OLD);
+    t.store.add('private-media/u1/stray.jpg', OLD);
+    const r = await t.service.sweepStrays(NOW);
+    await t.service.deleteUploaderObjects('u1');
+    await t.service.deleteUploaderObjects(PLAYER);
+    expect(t.store.listCalls.some((p) => p.startsWith('tournament-age-proof'))).toBe(false);
+    expect(t.store.objects.has(KEY)).toBe(true);
+    expect(t.store.deleted).toEqual(['private-media/u1/stray.jpg']);
+    expect(r.scanned).toBe(1);
+  });
+
+  it('the prefix is in no swept prefix list, so a future detection job built on it cannot include this folder by accident', () => {
+    for (const p of STRAY_SCAN_PREFIXES) expect(p.startsWith('tournament-age-proof')).toBe(false);
+  });
+
+  it('a deferred age-proof deletion stays recorded while the record protects, and finishes once it is decided and past preserveUntil', async () => {
+    const t = build();
+    const state = { active: true };
+    t.prisma.suspectedIllegalMedia.findMany.mockImplementation(async (args: { where: { mediaId: { in: string[] } } }) =>
+      state.active && args.where.mediaId.in.includes(PLAYER) ? [{ mediaId: PLAYER }] : [],
+    );
+    t.store.add(KEY);
+    t.defer(PLAYER, KEY, { mediaId: PLAYER, uploaderId: 'u1', postId: null });
+    expect(await t.service.processDeferred(NOW)).toEqual({ deleted: 0, stillProtected: 1, failed: 0, capped: false });
+    expect(t.store.deleted).toEqual([]);
+    state.active = false;
+    expect(await t.service.processDeferred(NOW)).toEqual({ deleted: 1, stillProtected: 0, failed: 0, capped: false });
+    expect(t.store.deleted).toEqual([KEY]);
   });
 });

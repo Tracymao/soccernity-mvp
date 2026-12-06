@@ -86,6 +86,9 @@ export class TournamentWorld {
   memberships: Row[] = [];
   blocks: Row[] = [];
   notifications: Row[] = [];
+  // TRN-3D1: the evidence rule's two tables (a set-aside record, a deferred deletion).
+  suspected: Row[] = [];
+  deferred: Row[] = [];
   now = new Date('2026-12-05T12:00:00Z');
   private ids = 0;
   private tick = 0;
@@ -100,8 +103,9 @@ export class TournamentWorld {
   }
 
   // ---- fixtures ----
-  addAdmin(id = 'admin-1') {
-    this.admins.push({ id });
+  // TRN-3D1: an admin is child-safety vetted unless a spec says otherwise (AdminUser.childSafetyVetted, read fresh).
+  addAdmin(id = 'admin-1', extra: Row = {}) {
+    this.admins.push({ id, role: 'moderator', childSafetyVetted: true, ...extra });
     return id;
   }
   addUser(id: string, extra: Row = {}) {
@@ -288,6 +292,9 @@ export class TournamentWorld {
       teams: this.teams,
       players: this.players,
       notifications: this.notifications,
+      admins: this.admins,
+      suspected: this.suspected,
+      deferred: this.deferred,
     });
   }
   private restore(s: ReturnType<TournamentWorld['snapshot']>) {
@@ -393,7 +400,10 @@ export class TournamentWorld {
         decisionNote: null,
         submittedById: null,
       })),
+      adminUser: table('admins', (a) => a, 'admin'),
       adminActionLog: table('logs', (l) => l, 'log'),
+      suspectedIllegalMedia: table('suspected', (r) => r, 'record', () => ({ status: 'set_aside' })),
+      postMediaDeferredDeletion: table('deferred', (r) => r, 'deferral'),
       $executeRaw: jest.fn().mockResolvedValue(1),
     };
     prisma.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => {

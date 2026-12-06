@@ -62,8 +62,6 @@ import {
   getPublicSquad,
 } from "../../../api/tournamentPlayers";
 
-const TAG = "[COPY PENDING LEGAL REVIEW]";
-
 const ENTRY: MyTournamentEntry = {
   id: "entry-1",
   status: "approved",
@@ -309,7 +307,7 @@ describe("Age proof upload (player)", () => {
     expect(await screen.findByText("birth-certificate.png")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Upload" }));
     await waitFor(() => expect(uploadAgeProof).toHaveBeenCalledWith("tok", "p1", expect.any(File), expect.any(Function)));
-    expect(await screen.findByText(new RegExp(`We’ve got your document ${TAG.replace(/[\\[\]]/g, "\\$&")}`))).not.toBeNull();
+    expect(await screen.findByText(/We’ve got your document/)).not.toBeNull();
     expect(setItem).not.toHaveBeenCalled();
     expect(createUrl).not.toHaveBeenCalled();
     setItem.mockRestore();
@@ -476,13 +474,13 @@ describe("Guardian pages (public, no sign-in)", () => {
     expect(await screen.findByText(/This link can’t be used/)).not.toBeNull();
   });
 
-  it("tags every string a guardian reads", async () => {
+  it("shows no draft-copy tag on any string a guardian reads", async () => {
     vi.mocked(getGuardianConsent).mockResolvedValue(view);
     open();
     await screen.findByText(/If you approve/);
     // The heading, the lede, each statement, the emergency-contact question and the line above the buttons.
     for (const part of [/Can @kai_9 play/, /has been put forward by Millside United/, /Your child may play in this tournament/, /Who should we call in an emergency/, /Nothing changes unless you approve/]) {
-      expect(screen.getByText(part).textContent).toContain(TAG);
+      expect(screen.getByText(part).textContent).not.toContain("COPY PENDING");
     }
   });
 

@@ -158,6 +158,12 @@ export const CHILD_SAFETY_ACTION_KINDS: readonly string[] = [
   "user.dob_viewed",
   "user.dob_corrected",
   "guardian.incorrect_details_resolved",
+  // TRN-3D1: age-proof review is child-safety work; these rows are hidden from an admin who is not vetted.
+  "tournament.age_proof_viewed",
+  "tournament.age_proof_file_viewed",
+  "tournament.age_proof_approved",
+  "tournament.age_proof_rejected",
+  "tournament.player_names_set",
 ];
 
 export function actionLabel(action: string): string {

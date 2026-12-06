@@ -1,4 +1,5 @@
 import { TournamentConsentService } from './tournament-consent.service';
+import { releaseTournamentPlayers } from './tournament-player-release';
 import { TournamentPlayersService } from './tournament-players.service';
 import { CONTACT, lastConsentToken, playerWorld } from './test-support/player-world';
 import { DEAD_CONSENT_LINK_MESSAGE, GUARDIAN_APPROVAL_STATEMENTS } from './tournament-player.constants';
@@ -214,6 +215,94 @@ describe('guardian withdraw link', () => {
     Object.assign(row, { ageProofStatus: 'submitted', ageProofKey: 'tournament-age-proof/p/f.pdf' });
     await s.consent.guardianWithdraw(withdrawToken);
     expect(row).toMatchObject({ ageProofStatus: 'none', ageProofKey: null });
+  });
+});
+
+// TRN-3D1: opening the persistent withdraw link (GET). Reads only, 200 exactly when the POST would work today.
+describe('guardian withdraw link: opening it (GET)', () => {
+  async function approved(s: ReturnType<typeof setup>) {
+    const kid = await addedKid(s);
+    await s.consent.guardianApprove({ token: kid.token, ...CONTACT });
+    return { ...kid, withdrawToken: s.email.sendTournamentConsentGivenEmail.mock.calls[0][1] as string };
+  }
+
+  it('names the child and the tournament, says the consent is given, and changes nothing', async () => {
+    const s = setup();
+    const { withdrawToken, row } = await approved(s);
+    const before = JSON.stringify(row);
+    const logs = s.world.logs.length;
+    const view = await s.consent.guardianWithdrawView(withdrawToken);
+    expect(view).toEqual({ tournamentName: 'Youth Cup', teamName: 'Invented FC', playerName: '@kid_one', consent: 'given' });
+    expect(JSON.stringify(row)).toBe(before);
+    expect(s.world.logs).toHaveLength(logs);
+    expect(s.email.sendTournamentConsentWithdrawnEmail).not.toHaveBeenCalled();
+    // And it can be opened again: nothing is used up by looking.
+    await expect(s.consent.guardianWithdrawView(withdrawToken)).resolves.toEqual(view);
+  });
+
+  it('returns nothing but those four fields: no contact, phone, date of birth, address, name, id or link', async () => {
+    const s = setup();
+    const { withdrawToken, id, row } = await approved(s);
+    Object.assign(row, { guardianPhone: '+44 7000 111111' });
+    const view = await s.consent.guardianWithdrawView(withdrawToken);
+    expect(Object.keys(view).sort()).toEqual(['consent', 'playerName', 'teamName', 'tournamentName']);
+    const text = JSON.stringify(view);
+    for (const secret of [CONTACT.emergencyName, CONTACT.emergencyPhone, '111111', 'Parent@Example.test', 'example.test', '2012', 'Real Kid Name', id, withdrawToken.split('.')[1]]) {
+      expect(text).not.toContain(secret);
+    }
+    expect(text).not.toMatch(/dateOfBirth|statements|emergency|guardian/i);
+  });
+
+  it('every link that does not work is the same 404', async () => {
+    const s = setup();
+    const { withdrawToken, token, id, row } = await approved(s);
+    const [, secret] = withdrawToken.split('.');
+    const dead = async (t: string) => expect(await refusal(s.consent.guardianWithdrawView(t))).toEqual(DEAD);
+    await dead(token); // the consent link is a different token
+    await dead(`${id}.wrong-secret`); // a wrong secret for a real player
+    await dead(`no-such-player.${secret}`); // an unknown player
+    for (const bad of ['', 'nodot', `${id}.`, `.${secret}`, `${id}.${secret}.extra`]) await dead(bad);
+    // The guardian has been replaced.
+    const guardian = s.world.users.find((u) => u.id === 'kid')!.guardian;
+    s.world.users.find((u) => u.id === 'kid')!.guardian = { email: 'replacement@example.test', consentStatus: 'confirmed' };
+    await dead(withdrawToken);
+    s.world.users.find((u) => u.id === 'kid')!.guardian = guardian;
+    await expect(s.consent.guardianWithdrawView(withdrawToken)).resolves.toMatchObject({ consent: 'given' });
+    // The guardian has no address at all.
+    s.world.users.find((u) => u.id === 'kid')!.guardian = { email: ' ', consentStatus: 'confirmed' };
+    await dead(withdrawToken);
+    s.world.users.find((u) => u.id === 'kid')!.guardian = guardian;
+    // The link was replaced: a new approval gives a new link and the old one is dead.
+    Object.assign(row, { withdrawTokenHash: 'something-else' });
+    await dead(withdrawToken);
+  });
+
+  it('is dead once consent is withdrawn (the withdraw hash is cleared, exactly as the POST leaves it), once the player is removed, and once the entry has ended', async () => {
+    const withdrawn = setup();
+    const a = await approved(withdrawn);
+    await withdrawn.consent.guardianWithdraw(a.withdrawToken);
+    expect(await refusal(withdrawn.consent.guardianWithdrawView(a.withdrawToken))).toEqual(DEAD);
+
+    const removed = setup();
+    const b = await approved(removed);
+    await removed.players.remove('org', 'team-1', removed.e17, b.id);
+    expect(await refusal(removed.consent.guardianWithdrawView(b.withdrawToken))).toEqual(DEAD);
+
+    const ended = setup();
+    const c = await approved(ended);
+    // The entry ends: its players are released (the same helper every entry-ending path calls), which clears the link.
+    ended.world.entries.find((e) => e.id === ended.e17)!.status = 'withdrawn';
+    await releaseTournamentPlayers(ended.prisma, { entryId: ended.e17 });
+    expect(c.row.withdrawTokenHash).toBeNull();
+    expect(await refusal(ended.consent.guardianWithdrawView(c.withdrawToken))).toEqual(DEAD);
+  });
+
+  it('answers the same 404 whether or not the registration exists (no way to tell a real id from an invented one)', async () => {
+    const s = setup();
+    const { id, withdrawToken } = await approved(s);
+    const real = await refusal(s.consent.guardianWithdrawView(`${id}.wrong`));
+    const unknown = await refusal(s.consent.guardianWithdrawView(`${withdrawToken.split('.')[0]}x.wrong`));
+    expect(real).toEqual(unknown);
   });
 });
 

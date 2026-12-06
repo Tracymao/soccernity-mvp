@@ -75,9 +75,9 @@ Rules these pages keep:
   withdraw page makes no request on open. Every dead link is the one "can't be used" state.
 - **The age-proof document is never kept.** The upload page holds the file in memory until it is sent or removed: no
   preview, no object URL, no storage of any kind.
-- **Pending copy.** Every string a guardian or child reads carries `[COPY PENDING LEGAL REVIEW]` inline and has a row in
-  `docs/pending-copy-manifest.md`; the release check fails a build until counsel clears them. The API's own consent
-  statements and rejection sentences are drawn with the tag appended.
+- **No draft-copy tag.** The tag `[COPY PENDING LEGAL REVIEW]` was cleared from every phase 3 string by founder decision
+  (TRN-3D1); the legal drafts and the per-country counsel check for a new tournament country are tracked separately in
+  the build register. The API's own consent statements and rejection sentences are drawn as the server words them.
 - Where the API differs from a frame the page follows the API: no Decline for an adult (no route), the guardian Withdraw
-  page cannot name the child (no read route for the withdraw token), no "Added" status. Decision Log #766 to #771.
+  page cannot name the child yet (TRN-3D1 added `GET /public/tournament-consent/withdraw`; the page will use it in TRN-3D3), no "Added" status. Decision Log #766 to #771.
 

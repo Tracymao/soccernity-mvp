@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query, Res, StreamableFile, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
-import { RejectAgeProofDto } from '../tournaments/dto/tournament-player.dto';
+import { RejectAgeProofDto, SuspectedIllegalAgeProofDto } from '../tournaments/dto/tournament-player.dto';
 import { AdminJwtAuthGuard } from '../admin/guards/admin-jwt-auth.guard';
 import { AdminRoles } from '../admin/guards/admin-roles.decorator';
 import { AdminRolesGuard } from '../admin/guards/admin-roles.guard';
@@ -12,6 +12,10 @@ import { ListAgeProofsQueryDto } from './dto/tournament.dto';
 // TRN-3A, stage 6. Age-proof review. Moderator and superadmin ONLY: an editor gets 403 on every route, because the
 // detail shows a date of birth and the file is a personal document. Registered BEFORE AdminTournamentsController so
 // "age-proofs" is never read as a tournament id.
+//
+// TRN-3D1: and a CHILD-SAFETY-VETTED admin on every route (coded 403 child_safety_vetting_required, read fresh from
+// Postgres, a superadmin included). The check is the first line of every service method, not a guard here, so a route
+// added later cannot forget it.
 const REVIEWERS = ['moderator', 'superadmin'] as const;
 
 @Controller('admin/tournaments/age-proofs')
@@ -21,8 +25,8 @@ export class AdminTournamentAgeProofsController {
 
   @Get()
   @AdminRoles(...REVIEWERS)
-  list(@Query() query: ListAgeProofsQueryDto) {
-    return this.service.list(query);
+  list(@CurrentAdmin() admin: AdminAccessTokenPayload, @Query() query: ListAgeProofsQueryDto) {
+    return this.service.list(admin.sub, query);
   }
 
   @Get(':playerId')
@@ -59,5 +63,19 @@ export class AdminTournamentAgeProofsController {
   @AdminRoles(...REVIEWERS)
   reject(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('playerId') playerId: string, @Body() dto: RejectAgeProofDto) {
     return this.service.reject(admin.sub, playerId, dto);
+  }
+
+  // TRN-3D1 (B-206 extended). "Suspected illegal imagery": the file is set aside and HELD (kept, not deleted), the proof
+  // is rejected with the generic reason, and a record is written for a human to file with a receiving body later. 201
+  // like the media route. The reason is staff-only and never in an audit note.
+  @Post(':playerId/suspected-illegal')
+  @HttpCode(201)
+  @AdminRoles(...REVIEWERS)
+  suspectedIllegal(
+    @CurrentAdmin() admin: AdminAccessTokenPayload,
+    @Param('playerId') playerId: string,
+    @Body() dto: SuspectedIllegalAgeProofDto,
+  ) {
+    return this.service.setAsideSuspectedIllegal(admin.sub, playerId, dto);
   }
 }

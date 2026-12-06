@@ -399,6 +399,39 @@ describe('AccountDeletionSweepService', () => {
       expect(storage.delete.mock.calls.map((c) => c[0])).toEqual(['tournament-age-proof/p1/a.pdf', 'tournament-age-proof/p2/b.png']);
     });
 
+    // TRN-3D1 (B-206 extended): a file a vetted admin set aside as suspected illegal imagery is kept, even though the
+    // account and its registration rows are deleted. The rule is the SuspectedIllegalMedia record keyed by the
+    // registration id, which is the middle part of the key.
+    it.each([
+      ['anonymizeUser', (svc: AccountDeletionSweepService) => svc.anonymizeUser('user-1', false)],
+      ['minimiseHeldUser', (svc: AccountDeletionSweepService) => svc.minimiseHeldUser('user-1')],
+    ])('%s keeps a set-aside age-proof file (and defers its deletion) while deleting the others', async (_n, run) => {
+      const prisma = buildPrismaMock();
+      withProofs(prisma);
+      (prisma.suspectedIllegalMedia.findMany as jest.Mock).mockImplementation(async ({ where }: any) => {
+        const ids: string[] = where.mediaId.in;
+        return ids.includes('p1') ? [{ mediaId: 'p1', uploaderId: 'user-1' }] : [];
+      });
+      const storage = { upload: jest.fn(), delete: jest.fn().mockResolvedValue(undefined) };
+      await run(new AccountDeletionSweepService(prisma, storage));
+      expect(prisma.tournamentPlayer.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+      expect(storage.delete.mock.calls.map((c) => c[0])).toEqual(['tournament-age-proof/p2/b.png']);
+      expect(prisma.postMediaDeferredDeletion.createMany).toHaveBeenCalledWith({
+        data: [{ objectKey: 'tournament-age-proof/p1/a.pdf', mediaId: 'p1', uploaderId: 'user-1', postId: null }],
+        skipDuplicates: true,
+      });
+    });
+
+    it('fails closed: if the evidence rule cannot be read, no age-proof file is deleted and the anonymisation still stands', async () => {
+      const prisma = buildPrismaMock();
+      withProofs(prisma);
+      (prisma.suspectedIllegalMedia.findMany as jest.Mock).mockRejectedValue(new Error('db read failed'));
+      const storage = { upload: jest.fn(), delete: jest.fn().mockResolvedValue(undefined) };
+      await expect(new AccountDeletionSweepService(prisma, storage).anonymizeUser('user-1', false)).resolves.toBe(true);
+      const ageProofDeletes = storage.delete.mock.calls.map((c) => c[0]).filter((k) => String(k).startsWith('tournament-age-proof/'));
+      expect(ageProofDeletes).toEqual([]);
+    });
+
     it('a storage failure removing a document never fails the anonymisation (the row is already gone)', async () => {
       const prisma = buildPrismaMock();
       withProofs(prisma);

@@ -72,14 +72,14 @@ export default function GuardianTournamentConsentPage() {
     }
   }
 
-  const failure = error ? <>{error} [COPY PENDING LEGAL REVIEW]</> : <>Couldn’t save your answer. Please try again. [COPY PENDING LEGAL REVIEW]</>;
+  const failure = error ? <>{error}</> : <>Couldn’t save your answer. Please try again.</>;
 
   return (
     <div className="consent-page guardian roster-guardian">
       <div className="consent-page__column">
         {state === "loading" && (
           <p className="consent-page__subheading" role="status">
-            Loading the request… [COPY PENDING LEGAL REVIEW]
+            Loading the request…
           </p>
         )}
 
@@ -87,11 +87,11 @@ export default function GuardianTournamentConsentPage() {
           <>
             <div className="consent-page__header">
               <h1 className="consent-page__heading">
-                Can {view.playerName} play in {view.tournamentName}? [COPY PENDING LEGAL REVIEW]
+                Can {view.playerName} play in {view.tournamentName}?
               </h1>
               <p className="consent-page__subheading">
                 {view.playerName} has been put forward by {view.teamName} to play in {view.tournamentName}, a grassroots tournament on
-                Soccernity. It is up to you to say yes. [COPY PENDING LEGAL REVIEW]
+                Soccernity. It is up to you to say yes.
               </p>
             </div>
 
@@ -99,15 +99,15 @@ export default function GuardianTournamentConsentPage() {
               <h2 className="consent-card__title">If you approve</h2>
               <ul className="tp-bullets">
                 {view.statements.map((statement) => (
-                  <li key={statement}>{statement} [COPY PENDING LEGAL REVIEW]</li>
+                  <li key={statement}>{statement}</li>
                 ))}
               </ul>
             </div>
 
             <EmergencyContactForm
-              prompt={<>Who should we call in an emergency while {view.playerName} is playing in this tournament? [COPY PENDING LEGAL REVIEW]</>}
+              prompt={<>Who should we call in an emergency while {view.playerName} is playing in this tournament?</>}
               relationshipLabel="Relationship to your child"
-              footnote={<>Nothing changes unless you approve. You can withdraw at any time. [COPY PENDING LEGAL REVIEW]</>}
+              footnote={<>Nothing changes unless you approve. You can withdraw at any time.</>}
               submitLabel="Approve"
               busy={busy}
               error={error === null ? null : failure}
@@ -128,36 +128,35 @@ export default function GuardianTournamentConsentPage() {
 
         {state === "approved" && view && (
           <div className="consent-page__header">
-            <h1 className="consent-page__heading">Thank you. You approved this [COPY PENDING LEGAL REVIEW]</h1>
+            <h1 className="consent-page__heading">Thank you. You approved this</h1>
             <p className="consent-page__subheading" role="status">
               {view.playerName} can play for {view.teamName} in {view.tournamentName}. We’ve emailed you a link in case you want to withdraw
-              later. [COPY PENDING LEGAL REVIEW]
+              later.
             </p>
           </div>
         )}
 
         {state === "declined" && view && (
           <div className="consent-page__header">
-            <h1 className="consent-page__heading">You did not approve this [COPY PENDING LEGAL REVIEW]</h1>
+            <h1 className="consent-page__heading">You did not approve this</h1>
             <p className="consent-page__subheading" role="status">
-              {view.playerName} will not play in this tournament for this team. Nothing else changes on their account. [COPY PENDING LEGAL
-              REVIEW]
+              {view.playerName} will not play in this tournament for this team. Nothing else changes on their account.
             </p>
           </div>
         )}
 
         {state === "dead" && (
           <div className="consent-page__header">
-            <h1 className="consent-page__heading">This link can’t be used [COPY PENDING LEGAL REVIEW]</h1>
+            <h1 className="consent-page__heading">This link can’t be used</h1>
             <p className="consent-page__subheading" role="status">
-              This link has expired or has already been used. [COPY PENDING LEGAL REVIEW]
+              This link has expired or has already been used.
             </p>
           </div>
         )}
 
         {state === "error" && (
           <p className="consent-status-message consent-status-message--error" role="alert">
-            Couldn’t load the request. Please try the link again shortly. [COPY PENDING LEGAL REVIEW]
+            Couldn’t load the request. Please try the link again shortly.
           </p>
         )}
       </div>

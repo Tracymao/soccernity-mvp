@@ -1,5 +1,6 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../../storage/storage.service';
 import { CLEARANCE_SELECT, TournamentPlayerClearanceService } from './tournament-player-clearance.service';
@@ -61,6 +62,7 @@ export class MyTournamentPlayersService {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly clearance: TournamentPlayerClearanceService,
+    @Optional() @Inject(APP_CLOCK) private readonly clock: Clock = systemClock,
   ) {}
 
   async list(userId: string) {
@@ -143,14 +145,14 @@ export class MyTournamentPlayersService {
         },
       });
     } catch (err) {
-      await deleteAgeProofObjects(this.storage, this.logger, [key]);
+      await deleteAgeProofObjects(this.storage, this.logger, [key], { db: this.prisma, now: this.clock.now() });
       throw err;
     }
     if (moved.count === 0) {
-      await deleteAgeProofObjects(this.storage, this.logger, [key]);
+      await deleteAgeProofObjects(this.storage, this.logger, [key], { db: this.prisma, now: this.clock.now() });
       throw new ConflictException(AGE_PROOF_NOT_ALLOWED_MESSAGE);
     }
-    await deleteAgeProofObjects(this.storage, this.logger, [row.ageProofKey]);
+    await deleteAgeProofObjects(this.storage, this.logger, [row.ageProofKey], { db: this.prisma, now: this.clock.now() });
     return { ageProofStatus: 'submitted' };
   }
 }

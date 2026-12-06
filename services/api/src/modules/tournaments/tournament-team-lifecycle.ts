@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { TEAM_IN_TOURNAMENT_MESSAGE } from './tournament.constants';
+import { releaseTournamentPlayers } from './tournament-player-release';
 
 // What happens to a team's tournament entries when the team itself is deleted or taken over. Called from
 // GrassrootsService inside its own transaction (the same place the roster rows are handled), so a refusal rolls
@@ -49,14 +50,20 @@ export async function deleteTeamEntries(tx: Tx, teamId: string): Promise<string[
  * or open) was submitted, and in a later phase prepared, by the previous organiser, so it is withdrawn: the new
  * organiser enters again if they want to. An entry in a tournament that is already running is left as it is (the
  * tournament is under way and the team is part of it), and so is any entry in a finished or cancelled one.
+ *
+ * TRN-3D1: the place is lost, so every player of a withdrawn entry is released in the same transaction (emergency
+ * contact, guardian phone, both consent link hashes, the age-proof key). Returns the age-proof keys; the caller removes
+ * the stored documents after its transaction commits, through deleteAgeProofObjects.
  */
-export async function withdrawEntriesOnReclaim(tx: Tx, teamId: string): Promise<void> {
-  await tx.tournamentEntry.updateMany({
-    where: {
-      teamId,
-      status: { in: LIVE_ENTRY_STATUSES },
-      tournament: { is: { status: { in: ['draft', 'open'] } } },
-    },
-    data: { status: 'withdrawn' },
-  });
+export async function withdrawEntriesOnReclaim(tx: Tx, teamId: string): Promise<string[]> {
+  const where = {
+    teamId,
+    status: { in: LIVE_ENTRY_STATUSES },
+    tournament: { is: { status: { in: ['draft', 'open'] } } },
+  };
+  const entries = await tx.tournamentEntry.findMany({ where, select: { id: true } });
+  if (entries.length === 0) return [];
+  const ids = entries.map((e) => e.id);
+  await tx.tournamentEntry.updateMany({ where: { id: { in: ids }, status: { in: LIVE_ENTRY_STATUSES } }, data: { status: 'withdrawn' } });
+  return (await releaseTournamentPlayers(tx, { entryId: { in: ids } })).ageProofKeys;
 }

@@ -51,10 +51,10 @@ export default function GuardianTournamentWithdrawPage() {
         {state === "confirm" && (
           <>
             <div className="consent-page__header">
-              <h1 className="consent-page__heading">Withdraw your child from this tournament? [COPY PENDING LEGAL REVIEW]</h1>
+              <h1 className="consent-page__heading">Withdraw your child from this tournament?</h1>
               <p className="consent-page__subheading">
                 If you withdraw, your child’s name comes down from the tournament pages straight away and the emergency contact you gave is
-                deleted. Results stay as “player withdrawn”. [COPY PENDING LEGAL REVIEW]
+                deleted. Results stay as “player withdrawn”.
               </p>
             </div>
             <div className="tp-actions">
@@ -64,7 +64,7 @@ export default function GuardianTournamentWithdrawPage() {
             </div>
             {error !== null && (
               <p className="tn-error" role="alert">
-                {error ? <>{error} [COPY PENDING LEGAL REVIEW]</> : <>Couldn’t save your answer. Please try again. [COPY PENDING LEGAL REVIEW]</>}
+                {error ? <>{error}</> : <>Couldn’t save your answer. Please try again.</>}
               </p>
             )}
           </>
@@ -72,18 +72,18 @@ export default function GuardianTournamentWithdrawPage() {
 
         {state === "done" && (
           <div className="consent-page__header">
-            <h1 className="consent-page__heading">Your child has been withdrawn [COPY PENDING LEGAL REVIEW]</h1>
+            <h1 className="consent-page__heading">Your child has been withdrawn</h1>
             <p className="consent-page__subheading" role="status">
-              Their name has come down from the tournament pages. We’ve emailed you to confirm. [COPY PENDING LEGAL REVIEW]
+              Their name has come down from the tournament pages. We’ve emailed you to confirm.
             </p>
           </div>
         )}
 
         {state === "dead" && (
           <div className="consent-page__header">
-            <h1 className="consent-page__heading">This link can’t be used [COPY PENDING LEGAL REVIEW]</h1>
+            <h1 className="consent-page__heading">This link can’t be used</h1>
             <p className="consent-page__subheading" role="status">
-              This link has expired or has already been used. [COPY PENDING LEGAL REVIEW]
+              This link has expired or has already been used.
             </p>
           </div>
         )}

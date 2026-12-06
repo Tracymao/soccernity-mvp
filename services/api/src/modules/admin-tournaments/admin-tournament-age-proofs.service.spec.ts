@@ -1,5 +1,6 @@
 import { promises as fs } from 'node:fs';
 import { AdminTournamentAgeProofsService } from './admin-tournament-age-proofs.service';
+import { SuspectedIllegalMediaService } from '../suspected-illegal-media/suspected-illegal-media.service';
 import { playerWorld } from '../tournaments/test-support/player-world';
 import { AGE_PROOF_REASON_SENTENCES } from '../tournaments/tournament-player.constants';
 
@@ -12,7 +13,9 @@ function setup() {
   const files = {
     downloadToFile: jest.fn(async (_key: string, dest: string) => fs.writeFile(dest, 'pdf bytes')),
   };
-  const service = new AdminTournamentAgeProofsService(w.prisma, w.world.dobEncryption() as never, w.storage as never, files as never, w.world.clock);
+  // The set-aside is the real SuspectedIllegalMediaService (one transaction, one record): only what it reads is wired.
+  const suspected = new SuspectedIllegalMediaService(w.prisma, {} as never, {} as never, { suspectedMediaPreserveDays: 365 } as never, w.world.clock);
+  const service = new AdminTournamentAgeProofsService(w.prisma, w.world.dobEncryption() as never, w.storage as never, files as never, w.world.clock, suspected);
   /** A registration with a submitted proof. */
   const submitted = (userId: string, entryId: string, tournamentId: string, extra: Record<string, unknown> = {}) =>
     w.world.addPlayer(tournamentId, entryId, userId, {
@@ -40,7 +43,7 @@ describe('AdminTournamentAgeProofsService.list', () => {
     s.submitted('kid', s.e17, 't17', { ageProofSubmittedAt: new Date('2026-12-02T10:00:00Z') });
     s.submitted('ad', s.e30, 't30', { ageProofSubmittedAt: new Date('2026-12-01T10:00:00Z') });
     s.world.addPlayer('t17', s.e17, 'edge'); // nothing submitted: not in the queue
-    const { items, nextCursor } = await s.service.list({});
+    const { items, nextCursor } = await s.service.list('admin-1', {});
     expect(items.map((i) => i.username)).toEqual(['adult_one', 'kid_one']);
     expect(items[0]).toMatchObject({ publicName: 'adult_one', tournamentName: 'Open Cup', teamName: 'Invented FC', status: 'submitted' });
     expect(nextCursor).toBeNull();
@@ -52,8 +55,8 @@ describe('AdminTournamentAgeProofsService.list', () => {
     s.submitted('kid', s.e17, 't17');
     s.submitted('ad', s.e30, 't30');
     s.submitted('thirty', s.e30, 't30', { ageProofStatus: 'approved', ageProofKey: null, ageProofDecidedAt: s.world.now });
-    expect((await s.service.list({ tournamentId: 't30' })).items.map((i) => i.username)).toEqual(['adult_one']);
-    expect((await s.service.list({ status: 'approved' })).items.map((i) => [i.username, i.status])).toEqual([['thirty_one', 'approved']]);
+    expect((await s.service.list('admin-1', { tournamentId: 't30' })).items.map((i) => i.username)).toEqual(['adult_one']);
+    expect((await s.service.list('admin-1', { status: 'approved' })).items.map((i) => [i.username, i.status])).toEqual([['thirty_one', 'approved']]);
   });
 
   it('pages by keyset without skipping or repeating anyone', async () => {
@@ -66,7 +69,7 @@ describe('AdminTournamentAgeProofsService.list', () => {
     const seen: string[] = [];
     let cursor: string | undefined;
     for (let page = 0; page < 5; page++) {
-      const result = await s.service.list({ limit: 2, cursor });
+      const result = await s.service.list('admin-1', { limit: 2, cursor });
       seen.push(...result.items.map((i) => i.playerId));
       if (!result.nextCursor) break;
       cursor = result.nextCursor;
@@ -77,7 +80,7 @@ describe('AdminTournamentAgeProofsService.list', () => {
 
   it('refuses a cursor that is not one', async () => {
     const s = setup();
-    expect((await refusal(s.service.list({ cursor: 'nonsense' }))).status).toBe(400);
+    expect((await refusal(s.service.list('admin-1', { cursor: 'nonsense' }))).status).toBe(400);
   });
 });
 

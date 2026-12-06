@@ -101,17 +101,16 @@ export default function AdultConsentPage() {
   }
 
   // The server's own words when it answered, the frame's sentence when it did not (an empty message).
-  const failure = error ? <>{error} [COPY PENDING LEGAL REVIEW]</> : <>Couldn’t save your answer. Please try again. [COPY PENDING LEGAL REVIEW]</>;
+  const failure = error ? <>{error}</> : <>Couldn’t save your answer. Please try again.</>;
 
   if (withdrawn) {
     return (
       <div className="grassroots-form">
         {back}
         <header className="grassroots-form__header">
-          <h1 className="grassroots-form__title">You’ve withdrawn your consent [COPY PENDING LEGAL REVIEW]</h1>
+          <h1 className="grassroots-form__title">You’ve withdrawn your consent</h1>
           <p className="grassroots-form__lede" role="status">
-            Your username has come down from this tournament’s pages. Ask your team’s manager if you want to play again. [COPY PENDING
-            LEGAL REVIEW]
+            Your username has come down from this tournament’s pages. Ask your team’s manager if you want to play again.
           </p>
         </header>
       </div>
@@ -123,15 +122,15 @@ export default function AdultConsentPage() {
       <div className="grassroots-form">
         {back}
         <header className="grassroots-form__header">
-          <h1 className="grassroots-form__title">You said yes to playing in {player.tournamentName} [COPY PENDING LEGAL REVIEW]</h1>
+          <h1 className="grassroots-form__title">You said yes to playing in {player.tournamentName}</h1>
         </header>
         <section className="tp-card tp-card--static">
           {step === "confirm-withdraw" ? (
             <>
-              <h2 className="tn-heading">Withdraw your consent? [COPY PENDING LEGAL REVIEW]</h2>
+              <h2 className="tn-heading">Withdraw your consent?</h2>
               <p className="tn-meta">
                 Your username comes down from this tournament’s pages straight away, and the emergency contact you gave is deleted. Results
-                stay as “player withdrawn”. [COPY PENDING LEGAL REVIEW]
+                stay as “player withdrawn”.
               </p>
               <div className="tp-actions">
                 <button type="button" className="tp-btn tp-btn--primary" disabled={busy} onClick={() => void withdraw()}>
@@ -145,8 +144,7 @@ export default function AdultConsentPage() {
           ) : (
             <>
               <p className="tn-meta">
-                You can withdraw at any time. Your name comes down straight away, and results stay as “player withdrawn”. [COPY PENDING LEGAL
-                REVIEW]
+                You can withdraw at any time. Your name comes down straight away, and results stay as “player withdrawn”.
               </p>
               <div>
                 <button type="button" className="tp-btn tp-btn--secondary" onClick={() => setStep("confirm-withdraw")}>
@@ -169,10 +167,10 @@ export default function AdultConsentPage() {
     <div className="grassroots-form">
       {back}
       <header className="grassroots-form__header">
-        <h1 className="grassroots-form__title">Say yes to playing in {player.tournamentName} [COPY PENDING LEGAL REVIEW]</h1>
+        <h1 className="grassroots-form__title">Say yes to playing in {player.tournamentName}</h1>
         <p className="grassroots-form__lede">
           {player.teamName} has put you forward to play in {player.tournamentName}, a grassroots tournament on Soccernity. It is up to you to
-          say yes. [COPY PENDING LEGAL REVIEW]
+          say yes.
         </p>
       </header>
 
@@ -182,15 +180,15 @@ export default function AdultConsentPage() {
         </h2>
         <ul className="tp-bullets">
           {player.consentStatements.map((statement) => (
-            <li key={statement}>{statement} [COPY PENDING LEGAL REVIEW]</li>
+            <li key={statement}>{statement}</li>
           ))}
         </ul>
       </section>
 
       <EmergencyContactForm
-        prompt={<>Who should we call in an emergency while you are playing in this tournament? [COPY PENDING LEGAL REVIEW]</>}
+        prompt={<>Who should we call in an emergency while you are playing in this tournament?</>}
         relationshipLabel="Relationship to you"
-        footnote={<>Nothing changes unless you approve. You can withdraw at any time. [COPY PENDING LEGAL REVIEW]</>}
+        footnote={<>Nothing changes unless you approve. You can withdraw at any time.</>}
         submitLabel="Approve"
         busy={busy}
         error={error === null ? null : failure}

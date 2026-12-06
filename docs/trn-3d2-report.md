@@ -1,8 +1,8 @@
 # TRN-3D2: tournament player follow-up frames (Figma and docs only)
 
-Branch `trn-3d2-tournament-player-followups-figma`, from `main` `0342de3d`. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, section `TOURNAMENT (phase 3)` (`7820:169720`, resized to 68700 high). Decision Log #780, register B-408 (this pass) and B-409 (TRN-3D3, the code), Section 328.
+Branch `trn-3d2-tournament-player-followups-figma`, from `main` `0342de3d`, then merged with `main` `fc69ce4d` (TRN-3D1). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, section `TOURNAMENT (phase 3)` (`7820:169720`, resized to 68700 high). Decision Log #789, register B-409 (this pass) and B-410 (TRN-3D3, the code), Section 329.
 
-No application code, test, migration, route or copy in the app was changed. Only files under `docs/` changed. The API half of these follow-ups is TRN-3D1 and runs alongside this pass; the code half is TRN-3D3.
+No application code, test, migration, route or copy in the app was changed. Only files under `docs/` changed. The API half of these follow-ups is TRN-3D1 (Decision Log #780 to #788, register B-408, merged while this pass was open; it took the numbers this pass first used, so this pass was renumbered); the code half is TRN-3D3.
 
 ## 1. What was drawn
 
@@ -91,4 +91,5 @@ No application code, test, migration, route or copy in the app was changed. Only
 8. The page heading says "Withdraw approval" where the shipped code button says "Withdraw"; the button styling is kept.
 9. The shipped "Uploader under 18" row is kept on the record.
 10. Light mode only; no full Admin Shell sweep.
-11. The shipped withdraw page cannot name the child or tournament until the read route of TRN-3D1 exists (Decision Log #766).
+11. The withdraw read route of TRN-3D1 (`GET /public/tournament-consent/withdraw`, #786) returns the names but cannot say a link was already withdrawn. The "already withdrawn" frames therefore need a decision in TRN-3D3: draw it only as the result after the button, or add it to the API.
+12. TRN-3D1 also says any legal document is accepted as age proof and the web age-proof page still lists "birth certificate, passport or school record"; that wording is TRN-3D3's, and these frames do not draw the upload page.

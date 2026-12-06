@@ -88,7 +88,7 @@ Computed on every read from current data; never stored (`tournament-player-clear
 | The organiser | Their players: public name (username) and clearance | Date of birth, age, the guardian's phone, the emergency contact, the age-proof file |
 | The guardian (consent page) | The child's username, the tournament, the team, the statements they approve | Date of birth, age |
 | Admin list (`admin/tournaments/:id/entries/:entryId/players`; editor, moderator, superadmin) | Public name, status, clearance | Date of birth, age, contacts |
-| Age-proof reviewer (`admin/tournaments/age-proofs`; moderator, superadmin only) | The file, the account name, the date of birth (only here, to compare with the document) | The emergency contact |
+| Age-proof reviewer (`admin/tournaments/age-proofs`; moderator, superadmin only, child-safety-vetted) | The file, the account name as typed (detail route only), the date of birth (only here, to compare with the document) | The emergency contact |
 | Public (`/public/tournaments/:id/teams/:teamId/players`) | Usernames of cleared players, only when the tournament shows names | Everything else |
 
 `POST admin/tournaments/:id/player-names` (superadmin only) turns `showPlayerNames` on or off. It is off by default.
@@ -102,13 +102,36 @@ Computed on every read from current data; never stored (`tournament-player-clear
 ### Age-proof storage and deletion
 
 - Stored under the private prefix `tournament-age-proof/<playerId>/<uuid>.<ext>` in the private bucket. The type is decided by the file's first bytes, never by its name; 5 MB; JPEG, PNG, WebP or PDF. It has no public URL and never goes through post media or the image check. A reviewer reads it through the API (`GET admin/tournaments/age-proofs/:playerId/file`, streamed, `no-store`, inline).
-- The file is deleted when a reviewer decides, when the player replaces it, when the registration is released and when an account is anonymised. Only the outcome, who decided and when are kept.
+- The file is deleted when a reviewer decides, when the player replaces it, when the registration is released and when an account is anonymised. Only the outcome, who decided and when are kept. **Every one of those deletions asks the one evidence rule first** (`suspectedMediaUnderProtection`, via `deleteAgeProofObjects` in `tournament-age-proof-file.util.ts`, keyed by the registration id taken from the key): a file under a suspected-illegal set-aside is kept and recorded in `PostMediaDeferredDeletion`, and `RejectedMediaSweepService.processDeferred` finishes it only once protection ends. If the lookup fails, nothing is deleted (fail closed). The stray-object sweep never looks in this prefix.
 - Production needs the two-bucket setup (`S3_PRIVATE_BUCKET` set), like every other private prefix.
 
 ### Retention
 
-- Released (removed, withdrawn, anonymised) rows lose the emergency contact, the guardian phone, the link hashes and the proof file (`tournament-player-release.ts`). The row, the removal time, the consent timestamps, who decided a proof and the outcome stay for the audit.
-- An entry withdrawn, a reclaimed team or a cancelled tournament does not by itself release the contact (team deletion, account anonymisation and consent withdrawal do). Recorded as an open question in the Decision Log.
+- Released rows lose the emergency contact, the guardian phone, the link hashes and the proof file (`tournament-player-release.ts`). The row, the removal time, the consent timestamps (the `consentStatus` history), who decided a proof, when, and the outcome stay for the audit.
+- **TRN-3D1: a lost place releases the contact details.** When an entry is **withdrawn** (organiser route in `tournament-entries`, or a reclaimed/deleted team), **rejected** by a tournament admin (`admin-tournaments.service.ts` `decide`, `to === 'rejected'`), or the tournament is **cancelled**, every player of that entry is released **in the same transaction** by `releaseTournamentPlayers` (`tournament-player-release.ts`): `emergencyName`, `emergencyRelationship`, `emergencyPhone` and `guardianPhone` are set to null, both consent link hashes are killed, and a proof still `submitted` goes back to `none`. It is one `findMany` for the file keys and two `updateMany` calls, never a loop of single updates, so a large entry costs the same few statements. The files are deleted **after** the commit through `deleteAgeProofObjects`, which asks the evidence rule first (below). A merely pending entry releases nothing. A minor and an adult are treated the same.
+- **Nothing is restored if the entry is reopened.** The contact details, the guardian phone and the file are gone; the person and the guardian must be asked again, and the proof uploaded again.
+
+### Age-proof review is child-safety work (TRN-3D1)
+
+- Every route in `admin-tournament-age-proofs.controller.ts` (list, detail, file, approve, reject, set-aside) needs a **child-safety-vetted** admin: `assertAdminChildSafetyVetted` is the first call of each service method and answers a coded 403 `child_safety_vetting_required`. It reads the flag fresh from the database and ignores the role, so an unvetted superadmin is blocked exactly like an unvetted moderator. Roles stay moderator and superadmin.
+- The audit actions this module writes (`tournament.age_proof_viewed`, `..._file_viewed`, `..._approved`, `..._rejected`, `tournament.player_names_set` and `media.suspected_illegal_set_aside`) are all in `ADMIN_ACTION_LOG_CHILD_SAFETY_ACTIONS`, so the admin action log hides them from a reader who is not vetted, including that reader's own rows. A spec fails if an action the service writes is missing from that list. `USER_DOB_VIEWED` is unchanged.
+- `accountName` is the account's name **as the holder typed it**. It is returned by the age-proof **detail** route only, to let the reviewer compare it with the document. It is not in the list, the entry-players routes, any other admin route, or any manager, guardian, player or public route, and it is never copied into an audit note.
+
+### Any legal document is accepted as age proof (founder decision, 2026-12-06)
+
+A passport, a birth certificate, a school ID or any other legal document that shows the person's name and date of birth is accepted. There is **no document-type field and no list of types**. `not_a_document` stays as a rejection reason, and any text that tells a player what to upload says this.
+
+### Age-proof files are never scanned (founder decision, 2026-12-06)
+
+Age-proof files are **never scanned automatically**, at launch or after: no IWF, no Hive, no other vendor. There is no scan hook, vendor call or queue for them, and the `tournament-age-proof/` prefix must not be put in any future detection job. A reviewer who sees something that looks like illegal imagery sets it aside by hand.
+
+### A suspected-illegal age proof (B-206 extended, TRN-3D1)
+
+`POST /admin/tournaments/age-proofs/:playerId/suspected-illegal` `{ reason }` (moderator, superadmin, vetted only). The reason is required, 1 to 500 characters, admin-only, and never written to an audit note. Allowed only from `submitted` (409 otherwise). In one transaction: the proof moves to `rejected` with reason code `other` (the same generic sentence as any rejection); a `SuspectedIllegalMedia` record is created through `SuspectedIllegalMediaService.setAsideTournamentAgeProof` with `kind: 'tournament_age_proof'`, `mediaId` = the registration id, `postId` null, `uploaderId` = the player's user id and `objectKey` = the private key; and one audit row `media.suspected_illegal_set_aside` (target `tournament_player`) is written. **The file is not deleted**: every delete path for the prefix defers while the record is `set_aside` or inside `preserveUntil` (see Age-proof storage). The player and guardian get only the generic rejection: no extra notice, no account hold, no mention of imagery, nothing to the manager. The existing suspected-illegal list, detail (signed link from `objectKey`), filed and not-filed routes work on these records unchanged.
+
+### The guardian withdraw page (TRN-3D1)
+
+`GET /public/tournament-consent/withdraw?token=` reads what the withdraw page needs and changes nothing. Same throttle as the consent read route, `Cache-Control: no-store`. It returns only `tournamentName`, `teamName`, `playerName` (the public name) and `consent: 'given'`. The same 404 answers an unknown, used, replaced or dead link. **Open point:** the withdraw `POST` is unchanged and clears the withdraw hash, so after a withdrawal the link is dead and answers the same 404; the page cannot say "already withdrawn" without changing the POST. The consent email says "Decline", the same word as the page button.
 
 ### No way to fix a wrong date of birth here
 

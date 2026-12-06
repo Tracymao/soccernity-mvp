@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Post, Query } from '@nestjs/common';
 import { SkipGlobalWriteLimit } from '../../rate-limit/global-rate-limit.decorators';
 import { AuthRateLimit } from '../auth/rate-limit/auth-rate-limit.decorator';
 import { ConsentTokenDto, GuardianApproveDto } from './dto/tournament-player.dto';
@@ -33,6 +33,16 @@ export class PublicTournamentConsentController {
   @HttpCode(200)
   decline(@Body() dto: ConsentTokenDto) {
     return this.consent.guardianDecline(dto.token);
+  }
+
+  // TRN-3D1: opening the persistent withdraw link. Reads only: names the child and the tournament so the page can say
+  // what is being withdrawn. Never cached.
+  @SkipGlobalWriteLimit()
+  @AuthRateLimit(TOURNAMENT_CONSENT_RATE_LIMIT)
+  @Get('withdraw')
+  @Header('Cache-Control', 'no-store')
+  viewWithdraw(@Query('token') token: string) {
+    return this.consent.guardianWithdrawView(String(token ?? ''));
   }
 
   // The guardian's separate, persistent link: withdraws an approval that was given.

@@ -34,7 +34,10 @@ export const AGE_PROOF_REASON_SENTENCES: Record<AgeProofRejectReason, string> = 
   name_mismatch: 'The name on your document does not match your account. Please send a document that does.',
   dob_mismatch:
     'The date of birth on your document does not match your account. If your account’s date of birth is wrong, please contact us through the Contact Us page.',
-  not_a_document: 'The file you sent is not a document that shows your date of birth. Please send one that does.',
+  // Founder decision 2026-12-06: ANY legal document that shows the person's name and date of birth is accepted. The code
+  // never checks which kind; the reviewer decides, and this code is for a file that is not a document at all.
+  not_a_document:
+    'The file you sent is not a legal document that shows your name and date of birth. Please send one that does, such as a passport, a birth certificate, a school ID or any other legal document.',
   other: 'We could not accept your document. Please send it again, or contact us through the Contact Us page.',
 };
 
@@ -63,6 +66,8 @@ export const EMERGENCY_PHONE_MAX_LENGTH = 30;
 // is assumed, so no country rule is applied.
 export const PHONE_SHAPE = /^\+?[0-9][0-9 ()./-]{4,28}[0-9]$/;
 export const AGE_PROOF_NOTE_MAX_LENGTH = 200;
+// TRN-3D1: the staff-only reason a vetted admin gives when setting an age proof aside as suspected illegal imagery (1 to 500).
+export const AGE_PROOF_SUSPECTED_REASON_MAX_LENGTH = 500;
 
 // Public consent routes: per client IP per minute, the same as the roster guardian link.
 export const TOURNAMENT_CONSENT_RATE_LIMIT = { limit: 20, windowMs: 60_000 };

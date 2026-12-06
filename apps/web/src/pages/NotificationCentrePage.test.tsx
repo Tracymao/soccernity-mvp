@@ -121,11 +121,11 @@ describe("NotificationCentrePage tournament player rows (TRN-3C)", () => {
     renderPage();
 
     expect(await screen.findByText(/put you forward for Riverside Community Cup/)).not.toBeNull();
-    expect(screen.getByText(/was approved \[COPY PENDING LEGAL REVIEW\]/)).not.toBeNull();
+    expect(screen.getByText(/was approved/)).not.toBeNull();
     expect(screen.getByText(/wasn’t accepted\. We could not read your document\./)).not.toBeNull();
     expect(screen.getByText(/consent to play in Riverside Community Cup was withdrawn/)).not.toBeNull();
     const body = document.body.textContent ?? "";
-    expect(body.split("[COPY PENDING LEGAL REVIEW]").length - 1).toBe(4);
+    expect(body).not.toContain("COPY PENDING");
     // Never a date of birth, an age or an email in a notice row.
     expect(body).not.toMatch(/@|years old|born/i);
   });
