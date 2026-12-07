@@ -71,7 +71,7 @@ TRN-3C rules:
 - **Specs** are named for what they cover: `*ByRole.test.tsx` run the same screen as each of the five roles; `navByRole` and
   `coordinatorFence` fail if a nav item or route is reachable by a coordinator that the API would refuse.
 
-## Finish tournament and the narrow shell (TRN-4F3, Decision Log #811)
+## Finish tournament and the narrow shell (TRN-4F3, Decision Log #814)
 
 - **Finish tournament** (`matches/FinishTournament.tsx`) is on the Matches tab header. It is offered by `can.finishTournament` (admin and
   super admin only, the API's `FINISHERS`) and only while the tournament is running. It never runs by itself: opening the panel calls
@@ -82,7 +82,7 @@ TRN-3C rules:
   does not draw Set order or Progression. The match reopen is the one write that stays (admin and super admin). The API still refuses
   every other write with "This tournament is finished."
 - **Narrow shell.** Below 1024 wide (`layout/useNarrowShell.ts`, `max-width: 1023px`) the sidebar becomes a Menu button in a top bar and
-  the search box is not drawn (a DEFAULT the founder may veto, #811 line 3). Where `matchMedia` does not exist the full shell is drawn.
+  the search box is not drawn (a DEFAULT the founder may veto, #814 line 3). Where `matchMedia` does not exist the full shell is drawn.
   At that width the Matches table is a card per match and the Standings table drops Form (below 1024) and GF and GA (700 and under).
 - **Not matched to the frames**: see `docs/trn-4f3-report.md`.
 

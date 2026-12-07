@@ -1,6 +1,6 @@
 # TRN-4F3: Finish tournament, narrow layouts and missing states (code)
 
-Branch `claude/gifted-feynman-o2ee8z` (the brief names `trn-4f3-finish-and-layout-gaps-code`; the session harness fixes the branch, as for TRN-4F1 and TRN-4F2). **Branched from `main` `43a53fe` after TRN-4F1 (#1157), TRN-4F2 (#1158) and TRN-4E (#1156) had all merged**; `main` had not moved when this was committed, so no renumbering was needed. Decision Log **#811**, register **B-419** built, Section **348**.
+Branch `claude/gifted-feynman-o2ee8z` (the brief names `trn-4f3-finish-and-layout-gaps-code`; the session harness fixes the branch, as for TRN-4F1 and TRN-4F2). **Branched from `main` `43a53fe` after TRN-4F1 (#1157), TRN-4F2 (#1158) and TRN-4E (#1156) had all merged**; While the pull request was open, `main` moved to `6129c4a` (A9-A, A9-B and A9-C took Decision Log #811, #812 and #813 and Sections 348, 349 and 350). Main was merged in and this pass renumbered to the next free ones: **#814** and Section **351** (was #811 and Section 348). No B-ID moved. Decision Log **#814**, register **B-419** built, Section **351**.
 
 Code and specs in `apps/admin` and `apps/web` only. **No backend change, no migration, no new route.** The pull request is not merged.
 
@@ -28,7 +28,7 @@ Code and specs in `apps/admin` and `apps/web` only. **No backend change, no migr
 
 ### Records
 
-`docs/build-register.md` (B-419 built, #810 forward pointer, #811, Section 348), `docs/project-status-log.md` (bullet), this report.
+`docs/build-register.md` (B-419 built, #810 forward pointer, #814, Section 351), `docs/project-status-log.md` (bullet), this report.
 
 ## 2. Which frame each page came from
 
@@ -70,12 +70,12 @@ Read against `docs/trn-4f1-report.md`.
 2. **Matches desktop table** differs from the frame 21a table; desktop was out of scope and was not touched.
 3. **Narrow Matches** frame has a "Filters" button and a "Page N of M" pager; the code keeps its wrapped filters and "Load more". The score is not placed between the teams in the card.
 4. **Page header** of the narrow frames has no "Tournaments" title or back link; the code keeps its header.
-5. **Finish button is on the Matches tab only**, not on Details (#811 line 4).
+5. **Finish button is on the Matches tab only**, not on Details (#814 line 4).
 6. **Standings** hides Set order and the Progression link after a finish instead of drawing them disabled.
 7. **Tablet frames 23b (Enter a result) and 23d (Staff roles list)** were not checked against the code or changed.
 8. The **search box** is left out at narrow width, as in the frames.
-9. **The narrow shell is an unconfirmed founder proposal** (the brief said the pages were already responsive; TRN-4F2 found a fixed 260px sidebar and no media query). It is built and recorded as a DEFAULT with veto instructions (#811 line 3). If the founder vetoes it, remove `useNarrowShell` and the narrow branch of `AdminShell.tsx`; nothing else depends on it.
-10. **The Build Plan docx** has no #810 or #811 row; it was not edited (open debt, carried from TRN-4F2).
+9. **The narrow shell is an unconfirmed founder proposal** (the brief said the pages were already responsive; TRN-4F2 found a fixed 260px sidebar and no media query). It is built and recorded as a DEFAULT with veto instructions (#814 line 3). If the founder vetoes it, remove `useNarrowShell` and the narrow branch of `AdminShell.tsx`; nothing else depends on it.
+10. **The Build Plan docx** has no #810 or #814 row; it was not edited (open debt, carried from TRN-4F2).
 11. **"Ready for dev" marks** do not exist on the frames (TRN-4F2 could not set them). I took TRN-4F2's statement that every new frame is checked and finished as the "complete" mark.
 
 ## 6. What was run, and what was not
@@ -91,6 +91,6 @@ Not run: the whole suite, e2e, a signed-in browser against the real API, dark mo
 
 ## 7. Open items
 
-- Founder: veto or keep the narrow shell and the Finish-on-Matches-only placement (#811 lines 3 and 4).
+- Founder: veto or keep the narrow shell and the Finish-on-Matches-only placement (#814 lines 3 and 4).
 - Founder: what the match reopen should do after a finish (#809, carried).
-- The Build Plan docx rows for #810 and #811.
+- The Build Plan docx rows for #810 and #814.
