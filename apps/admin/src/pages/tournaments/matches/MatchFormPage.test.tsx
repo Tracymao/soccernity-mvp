@@ -138,7 +138,8 @@ describe("Edit a match", () => {
     vi.mocked(getMatch).mockResolvedValue(detail({ home: { entryId: null, teamId: null, teamName: null, areaName: null, slot: "Winner of match 1" } }));
     edit();
     expect(((await screen.findByLabelText("Home waiting slot text")) as HTMLInputElement).value).toBe("Winner of match 1");
-    expect((screen.getByLabelText("Away team or waiting slot") as HTMLSelectElement).value).toBe("e2");
+    // The entries (the select's options) load separately from the match, so wait for the value instead of reading it at once.
+    await waitFor(() => expect((screen.getByLabelText("Away team or waiting slot") as HTMLSelectElement).value).toBe("e2"));
   });
 
   it("says when the match already has a result", async () => {
