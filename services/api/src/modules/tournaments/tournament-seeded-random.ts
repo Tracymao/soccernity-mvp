@@ -2,8 +2,11 @@
 // teams always give the same order. (xmur3 turns the seed text into a number, mulberry32 turns that into a stream.) It is not
 // for anything secret: a seed is stored in the audit note on purpose.
 import { randomBytes } from 'crypto';
+import { SEED_MAX_LENGTH } from './tournament-stage.constants';
 
-function xmur3(text: string): () => number {
+function xmur3(rawText: string): () => number {
+  // The routes already cap a seed (SEED_MAX_LENGTH); the cap is repeated here so the loop below is bounded whoever calls it.
+  const text = rawText.slice(0, SEED_MAX_LENGTH);
   let h = 1779033703 ^ text.length;
   for (let i = 0; i < text.length; i++) {
     h = Math.imul(h ^ text.charCodeAt(i), 3432918353);
