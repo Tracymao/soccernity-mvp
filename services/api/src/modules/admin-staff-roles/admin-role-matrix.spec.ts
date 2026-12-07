@@ -219,6 +219,42 @@ describe('the admin role matrix', () => {
     expect(refused.map((r) => r.key)).toContain(SUPERADMIN_ONLY_MATCH_ROUTE);
   });
 
+  // TRN-4F1 (Decision Log #808, founder-decided 2026-12-07): only an admin and a superadmin may press "Finish tournament".
+  describe('the finish routes', () => {
+    const FINISH_ROUTES = ['GET admin/tournaments/:id/finish-check', 'POST admin/tournaments/:id/finish'];
+    const routeOf = (key: string) => ROUTES.find((r) => r.key === key) as AdminRoute;
+
+    it('exist, and name the admin and the superadmin and nobody else', () => {
+      for (const key of FINISH_ROUTES) expect(routeOf(key)?.roles).toEqual([ADMIN_ROLE, 'superadmin']);
+    });
+
+    it.each(['admin', 'superadmin'])('lets %s through, by the real guard', (role) => {
+      for (const key of FINISH_ROUTES) expect(guardFor(routeOf(key))(role)).toBe(true);
+    });
+
+    it.each(['editor', 'moderator', TOURNAMENT_COORDINATOR_ROLE])('refuses %s with the role 403, by the real guard', (role) => {
+      for (const key of FINISH_ROUTES) {
+        expect(allows(routeOf(key), role)).toBe(false);
+        expect(() => guardFor(routeOf(key))(role)).toThrow(ForbiddenException);
+      }
+    });
+
+    it('are not marked @SuperadminOnly() (an admin may press the button) and are not on the coordinator list', () => {
+      for (const key of FINISH_ROUTES) {
+        expect(routeOf(key).superadminOnly).toBe(false);
+        expect(COORDINATOR_ROUTES).not.toContain(key);
+      }
+    });
+
+    it('the match reopen, the one match write that still works on a finished tournament, is still admin and superadmin only', () => {
+      const reopen = routeOf(SUPERADMIN_ONLY_MATCH_ROUTE);
+      expect(reopen.roles).toEqual(['superadmin']);
+      expect(guardFor(reopen)('admin')).toBe(true);
+      expect(guardFor(reopen)('superadmin')).toBe(true);
+      for (const role of ['editor', 'moderator', TOURNAMENT_COORDINATOR_ROLE]) expect(() => guardFor(reopen)(role)).toThrow(ForbiddenException);
+    });
+  });
+
   it('the staff routes name superadmin only (the admin inherits it; the coordinator is refused)', () => {
     for (const r of ROUTES.filter((x) => x.controller === 'AdminStaffRolesController')) {
       expect(r.roles).toEqual(['superadmin']);

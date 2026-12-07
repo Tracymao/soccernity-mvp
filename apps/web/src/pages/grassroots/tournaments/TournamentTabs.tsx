@@ -2,8 +2,8 @@
 // 7858:183550 mobile) and its Results, Tables and Bracket twins: Fixtures | Results | Tables | Bracket under the title.
 //
 // Tables and Bracket read one STAGE of the tournament, by its id. The public tournament read (GET /public/tournaments/:id)
-// carries a stage's name and status only, no id, so today those two tabs are not drawn: they appear as soon as the
-// response carries a stage id (see README.md in this folder, "API gap"). Nothing here makes up an id.
+// carries each stage's id since TRN-4E, so those two tabs are drawn; a response with no stage id draws neither (see
+// README.md in this folder). Nothing here makes up an id.
 import { NavLink } from "react-router";
 import type { PublicTournamentDetail } from "../../../api/tournaments";
 import { StatusPill, placeLine, whenLine } from "./tournamentShared";
@@ -12,7 +12,7 @@ import "./matches.css";
 export const tournamentPath = (id: string) => `/grassroots/tournaments/${encodeURIComponent(id)}`;
 export const matchPath = (id: string, matchId: string) => `${tournamentPath(id)}/matches/${encodeURIComponent(matchId)}`;
 
-/** The stages the public read gave an id for. Empty with today's API. */
+/** The stages the public read gave an id for. */
 export function stagesWithId(tournament: Pick<PublicTournamentDetail, "stages">): { id: string; name: string }[] {
   return tournament.stages.flatMap((s) => (typeof s.id === "string" && s.id !== "" ? [{ id: s.id, name: s.name }] : []));
 }

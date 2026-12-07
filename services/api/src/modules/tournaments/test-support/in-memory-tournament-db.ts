@@ -34,7 +34,7 @@ export function matches(row: any, where: any): boolean {
     if (key === 'AND') return [cond].flat().every((c) => matches(row, c));
     if (key === 'OR') return cond.some((c: any) => matches(row, c));
     if (key === 'NOT') return ![cond].flat().some((c) => matches(row, c));
-    if (key === 'tournamentId_teamId' || key === 'tournamentId_userId') return matches(row, cond);
+    if (key === 'tournamentId_teamId' || key === 'tournamentId_userId' || key === 'matchId_tournamentPlayerId') return matches(row, cond);
     const value = row?.[key];
     if (cond === null) return value === null || value === undefined;
     if (cond instanceof Date || typeof cond !== 'object') return same(value, cond);
@@ -156,6 +156,8 @@ export class TournamentWorld {
       createdAt: this.stamp(),
       updatedAt: this.stamp(),
       cancelledAt: null,
+      finishedAt: null,
+      finishedByAdminId: null,
       showPlayerNames: false,
       ...extra,
     });
@@ -297,6 +299,7 @@ export class TournamentWorld {
     return {
       ...m,
       stage: this.stages.find((x) => x.id === m.stageId) ?? null,
+      tournament: this.tournaments.find((x) => x.id === m.tournamentId) ?? null,
       area: this.areas.find((x) => x.id === m.areaId) ?? null,
       homeEntry: entry(m.homeEntryId),
       awayEntry: entry(m.awayEntryId),
@@ -435,6 +438,8 @@ export class TournamentWorld {
         startDate: null,
         registrationClosedAt: null,
         cancelledAt: null,
+        finishedAt: null,
+        finishedByAdminId: null,
         showPlayerNames: false,
       })),
       tournamentArea: table('areas', (a) => a, 'area'),

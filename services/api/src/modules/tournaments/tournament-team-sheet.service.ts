@@ -14,6 +14,7 @@ import {
   TEAM_SHEET_TOO_MANY_MESSAGE,
   TournamentMatchStatus,
 } from './tournament-match.constants';
+import { assertNotFinished } from './tournament-finished';
 import { lockTournament } from './tournament-lock';
 import { badRequest, conflict, notFound } from './tournament-problem';
 import { CLEARANCE_SELECT, TournamentPlayerClearanceService } from './tournament-player-clearance.service';
@@ -123,6 +124,7 @@ export class TournamentTeamSheetService {
       if (!match || (match.homeEntryId !== entryId && match.awayEntryId !== entryId)) {
         throw notFound('tournament_match_not_found', MATCH_NOT_FOUND_MESSAGE);
       }
+      assertNotFinished(match.tournament.status); // TRN-4F1: the same plain 409 as every other match write.
       if (!['open', 'running'].includes(match.tournament.status)) {
         throw conflict('team_sheet_not_available', TEAM_SHEET_NOT_AVAILABLE_MESSAGE);
       }

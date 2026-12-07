@@ -6,8 +6,8 @@
 // bounds on what an admin may type (so a form cannot post a million areas), not facts about any tournament.
 export const TOURNAMENT_STATUSES = ['draft', 'open', 'running', 'finished', 'cancelled'] as const;
 export type TournamentStatus = (typeof TOURNAMENT_STATUSES)[number];
-// 'running' is set by POST admin/tournaments/:id/start (TRN-4A follow-up). 'finished' is still written by nothing (phase 5);
-// it is listed so the whole life of a tournament is visible in one place.
+// 'running' is set by POST admin/tournaments/:id/start (TRN-4A follow-up). 'finished' is set by POST admin/tournaments/:id/finish
+// (TRN-4F1) and by nothing else: tournament-finished-only-one-writer.spec.ts fails if any other code path writes it.
 
 export const TOURNAMENT_STAGE_SCOPES = ['per_area', 'overall'] as const;
 export type TournamentStageScope = (typeof TOURNAMENT_STAGE_SCOPES)[number];

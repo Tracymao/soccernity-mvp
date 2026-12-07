@@ -1,6 +1,6 @@
 # Figma: Settings comparison, Two-Factor (A9-A)
 
-Date 2026-12-07. Branch `claude/settings-comparison-round-4-ifmbue` (the brief names `figma/web-settings-compare-twofactor`; the session harness fixes the branch). Decision Log #808, build-register Section 345. The pull request is not merged.
+Date 2026-12-07. Branch `claude/settings-comparison-round-4-ifmbue` (the brief names `figma/web-settings-compare-twofactor`; the session harness fixes the branch). Decision Log #811, build-register Section 348. The pull request is not merged.
 
 **States not reached: none.** The twelve states in scope were all compared or ruled. Two were not compared against a Dev picture at both widths: **Loading** has no Dev screenshot at either width (rule only, taken from the code), and **Load error** at 1280 was measured from the pixel bands of the Dev picture but not opened as an image (the 390 one was opened). The tablet shots (`two-factor-status-*-820`) have no frame in Figma by the brief and were not drawn. No interaction shot (focus-, hover-, forced-, progress-) exists in the Two-Factor folders, so none is listed as a state; the focus, hover and busy looks of the buttons, the code boxes and the switch are **code only**.
 
@@ -89,4 +89,4 @@ Two of the three added top-level nodes are mine (`7899:193641`, `7903:879`). The
 - Dark mode was not checked in any of the 24 frames.
 - Nothing was compared in a live browser.
 - `docs/counsel-review-pack.md` S55 still names the Copy Tag chip; not edited here.
-- The Build Plan Section 9 row for #808 is not added (the `.docx` is not editable here).
+- The Build Plan Section 9 row for #811 is not added (the `.docx` is not editable here).

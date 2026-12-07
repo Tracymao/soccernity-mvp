@@ -13,6 +13,7 @@ import {
 import { FIXTURE_MESSAGES } from '../tournaments/tournament-fixture.constants';
 import { FixtureError, GenerateOutput, generateFixtures } from '../tournaments/tournament-fixtures';
 import { lockTournament } from '../tournaments/tournament-lock';
+import { assertNotFinished } from '../tournaments/tournament-finished';
 import { MATCH_TOURNAMENT_CLOSED_MESSAGE, MATCH_WRITE_TOURNAMENT_STATUSES, RESULT_STATUSES } from '../tournaments/tournament-match.constants';
 import { badRequest, conflict, notFound } from '../tournaments/tournament-problem';
 import { selectGroupsKnockout, selectRoundRobin, Qualifier, Selection } from '../tournaments/tournament-progression';
@@ -470,6 +471,7 @@ export class AdminTournamentFixturesService {
   /** The tournament, if it is taking match changes (open or running: the same rule as the TRN-4A matches routes). */
   private async writable(db: Db, id: string) {
     const t = await this.tournament(db, id);
+    assertNotFinished(t.status); // TRN-4F1: a finished tournament refuses every fixture write with one plain 409.
     if (!(MATCH_WRITE_TOURNAMENT_STATUSES as readonly string[]).includes(t.status)) {
       throw conflict('tournament_matches_closed', MATCH_TOURNAMENT_CLOSED_MESSAGE, { tournamentStatus: t.status });
     }

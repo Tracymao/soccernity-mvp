@@ -20,7 +20,8 @@ import { isEligibleByAge, readDateOfBirth } from './tournament-eligibility.util'
 //   not_eligible        too old on the tournament's start date, or the date of birth cannot be read
 //   consent_withdrawn   consent was declined or withdrawn
 //   awaiting_age_proof  no approved age proof
-//   awaiting_guardian   a minor whose guardian has not (validly) consented, or the emergency contact is missing
+//   awaiting_guardian   a minor whose guardian has not (validly) consented, or the emergency contact is missing (not asked once the
+//                       tournament is finished: the contact is released then, TRN-4F1)
 //   awaiting_player_consent   the same for an adult, who consents for themselves
 //   cleared             everything above passes
 //
@@ -89,7 +90,11 @@ export function evaluateClearance(player: ClearancePlayer, dob: Date | null): Cl
 
   if (player.ageProofStatus !== 'approved') return 'awaiting_age_proof';
 
-  const contactOnFile = filled(player.emergencyName) && filled(player.emergencyPhone);
+  // TRN-4F1 (Decision Log #808, DEFAULT): the emergency contact is released when a tournament is finished ("kept for this
+  // tournament only"), so on a finished tournament the contact is no longer a condition: without this every player of a
+  // finished tournament would drop off the public squad, the public team sheets and the scorers. Everything else above and
+  // below still has to hold (consent given and not withdrawn, an approved age proof, age, the roster place, the account).
+  const contactOnFile = tournament.status === 'finished' || (filled(player.emergencyName) && filled(player.emergencyPhone));
 
   if (user.isMinor) {
     const guardian = user.guardian;
@@ -120,8 +125,15 @@ export function clearedPlayerWhere(): Prisma.TournamentPlayerWhereInput {
     removedAt: null,
     ageProofStatus: 'approved',
     consentStatus: 'given',
-    emergencyName: { not: null },
-    emergencyPhone: { not: null },
+    // The contact is a condition until the tournament is finished (TRN-4F1: it is released then).
+    AND: [
+      {
+        OR: [
+          { emergencyName: { not: null }, emergencyPhone: { not: null } },
+          { entry: { is: { tournament: { is: { status: 'finished' } } } } },
+        ],
+      },
+    ],
     entry: { is: { status: 'approved', tournament: { is: { status: { not: 'cancelled' } } } } },
     OR: [
       { consentBy: 'self', user: { is: { accountStatus: 'active', isMinor: false } } },
