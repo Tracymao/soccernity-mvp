@@ -36,6 +36,7 @@ import {
 } from "../api/moderation";
 import { ReportCategoryField, ReportDetailsField } from "../components/report/ReportFields";
 import { canSubmitReport, detailsToSend } from "../lib/reportReasons";
+import "../styles/socialControls.css";
 import "./ReportPage.css";
 
 const TARGET_TYPE_LABELS: Record<PublicReportTargetType, string> = {
