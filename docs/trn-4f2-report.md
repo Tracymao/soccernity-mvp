@@ -1,12 +1,12 @@
 # TRN-4F2: finish tournament, narrow Admin Shell, tablet widths and missing states (Figma and docs only)
 
-Branch `claude/trn-4f2-tournament-layout-n1r5vk` (the brief names `trn-4f2-finish-and-layout-gaps-figma`; the session harness fixes the branch), from `main` `e8e74df`, then merged with `main` `aea633e` (TRN-4E). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, section `TOURNAMENT (phase 4)` (`7843:177126`, resized from 5940 x 107378 to 7400 x 123518). Decision Log **#810**, register **B-418** (this pass) and **B-419** (TRN-4F3, the code), Section **347**.
+Branch `claude/trn-4f2-tournament-layout-n1r5vk` (the brief names `trn-4f2-finish-and-layout-gaps-figma`; the session harness fixes the branch), from `main` `e8e74df`, then merged with `main` `aea633e` (TRN-4E) and `d54e644` (TRN-4F1). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, section `TOURNAMENT (phase 4)` (`7843:177126`, resized from 5940 x 107378 to 7400 x 123518). Decision Log **#810**, register **B-418** (this pass) and **B-419** (TRN-4F3, the code), Section **347**.
 
 No application code, test, migration, route or app copy was changed. Only files under `docs/` changed. The pull request is not merged.
 
-**Numbers.** TRN-4E (pull request #1156) merged while this pass was open and took #808 and Section 345; TRN-4F1 (branch `claude/trn-4f1-finish-tournament-x3x96w`, not merged) claims #809, B-417 and Section 346. This pass takes the next free ones. Renumber on merge if any of them moves.
+**Numbers.** TRN-4E (pull request #1156) merged while this pass was open and took #808 and Section 345; TRN-4F1 (pull request #1157) merged too and took #809, B-417 and Section 346. This pass takes the next free ones. No renumbering was needed.
 
-**TRN-4F1's report exists, on its open branch.** The brief said it might not exist yet, so the Finish tournament frames were drawn from the founder default. They were checked against the branch's `docs/trn-4f1-report.md` afterwards; the differences are in section 7. `main` does not have the API yet.
+**TRN-4F1's report did not exist when the frames were drawn** (the brief said it might not), so the Finish tournament frames follow the founder default. TRN-4F1 has since merged; the frames were checked against `docs/trn-4f1-report.md` and the differences are in section 7.
 
 ## 1. What was drawn
 

@@ -12,6 +12,7 @@ import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util
 import { deleteAgeProofObjects } from '../tournaments/tournament-age-proof-file.util';
 import { lockTournament } from '../tournaments/tournament-lock';
 import { releaseTournamentPlayers } from '../tournaments/tournament-player-release';
+import { assessFinish, countsFromGroups, finishNote, FinishAssessment } from '../tournaments/tournament-finished';
 import {
   ADMIN_ENTRIES_PAGE_SIZE,
   ADMIN_TOURNAMENTS_PAGE_SIZE,
@@ -32,6 +33,7 @@ import {
   AddAreasDto,
   CreateStageDto,
   CreateTournamentDto,
+  FinishTournamentDto,
   ListEntriesQueryDto,
   ListTournamentsQueryDto,
   UpdateAreaDto,
@@ -392,6 +394,72 @@ export class AdminTournamentsService {
     return this.detail(id);
   }
 
+  /**
+   * TRN-4F1 (Decision Log #808). What "Finish tournament" would do, so the button can say so first. Changes nothing, writes no
+   * audit row. The same rule (`assessFinish`) the finish route applies, so the two cannot disagree.
+   */
+  async finishCheck(id: string): Promise<FinishAssessment> {
+    const t = await this.load(this.prisma, id);
+    return assessFinish(t.status, await this.matchCounts(this.prisma, id));
+  }
+
+  /**
+   * TRN-4F1 (Decision Log #808, founder-decided 2026-12-07): running to finished, by an admin or a superadmin, and by nothing
+   * else: a tournament never finishes by itself. ONE transaction under the tournament lock, with a guarded `updateMany` on the
+   * status:
+   *   - only a running tournament (any other status: 409);
+   *   - a disputed match refuses (409, names the count);
+   *   - a scheduled, postponed or result-entered match refuses (409, names the counts) unless `acknowledgeOpenMatches` is true;
+   *     those matches are then left exactly as they are, not cancelled and not confirmed;
+   *   - every stage that is not finished becomes finished;
+   *   - DEFAULT (founder-veto-able): every player of every entry is released exactly as a cancel releases them
+   *     (releaseTournamentPlayers: emergency contact, guardian phone, consent and withdraw links, age-proof key; the consent
+   *     status and history stay), because guardians are told the contact is kept for this tournament only;
+   *   - one `tournament.finished` audit row, counts only.
+   * The age-proof files are deleted after the commit, honouring a set-aside hold, as for a cancel.
+   */
+  async finish(adminId: string, id: string, dto: FinishTournamentDto = {}) {
+    const acknowledged = dto.acknowledgeOpenMatches === true;
+    const keys = await this.prisma.$transaction(async (tx) => {
+      await lockTournament(tx, id);
+      const t = await this.load(tx, id);
+      if (t.status !== 'running') {
+        throw conflict('tournament_not_running', 'Only a running tournament can be finished.', { from: t.status });
+      }
+      const counts = await this.matchCounts(tx, id);
+      const verdict = assessFinish(t.status, counts);
+      const disputed = verdict.blockers.find((b) => b.code === 'tournament_disputed_matches');
+      if (disputed) throw conflict(disputed.code, disputed.message, { disputed: counts.disputed });
+      if (verdict.needsAcknowledgement && !acknowledged) {
+        throw conflict(
+          'tournament_open_matches',
+          `${verdict.openMatches} ${verdict.openMatches === 1 ? 'match has' : 'matches have'} no confirmed result yet ` +
+            `(${counts.scheduled} scheduled, ${counts.postponed} postponed, ${counts.resultEntered} with a result not yet confirmed). ` +
+            'Finishing leaves them as they are. Confirm that to finish anyway.',
+          { scheduled: counts.scheduled, postponed: counts.postponed, resultEntered: counts.resultEntered, acknowledgeOpenMatches: false },
+        );
+      }
+      const moved = await tx.tournament.updateMany({
+        where: { id, status: 'running' },
+        data: { status: 'finished', finishedAt: this.clock.now(), finishedByAdminId: adminId },
+      });
+      if (moved.count === 0) throw conflict('tournament_changed', 'This tournament was changed by someone else. Reload it and try again.');
+      await tx.tournamentStage.updateMany({ where: { tournamentId: id, status: { not: 'finished' } }, data: { status: 'finished' } });
+      // DEFAULT: the emergency contact was kept "for this tournament only", so it goes now (one updateMany, not a loop).
+      const released = await releaseTournamentPlayers(tx, { tournamentId: id });
+      await this.log(tx, adminId, ACTIONS.TOURNAMENT_FINISHED, id, finishNote(counts, acknowledged, released.released));
+      return released.ageProofKeys;
+    });
+    // Best effort, AFTER the commit; a file a set-aside record protects is kept.
+    await deleteAgeProofObjects(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
+    return this.detail(id);
+  }
+
+  private async matchCounts(db: Tx | PrismaService, tournamentId: string) {
+    const rows = await db.tournamentMatch.groupBy({ by: ['status'], where: { tournamentId }, _count: { _all: true } });
+    return countsFromGroups(rows);
+  }
+
   async closeRegistration(adminId: string, id: string) {
     return this.setRegistration(adminId, id, true);
   }
@@ -648,6 +716,8 @@ export class AdminTournamentsService {
     createdAt: Date;
     updatedAt: Date;
     cancelledAt: Date | null;
+    finishedAt: Date | null;
+    finishedByAdminId: string | null;
     showPlayerNames: boolean;
     teamSheetMax: number | null;
     teamSheetClosesMinutesBefore: number | null;
@@ -670,6 +740,9 @@ export class AdminTournamentsService {
       createdAt: t.createdAt,
       updatedAt: t.updatedAt,
       cancelledAt: t.cancelledAt,
+      // TRN-4F1: both null until an admin or superadmin finishes the tournament. The admin id is hidden from a coordinator, like the creator.
+      finishedAt: t.finishedAt,
+      finishedByAdminId: t.finishedByAdminId,
       // TRN-3A: whether the public pages may list this tournament's cleared players by public name (superadmin's switch).
       showPlayerNames: t.showPlayerNames,
       // TRN-4A: the three optional match settings (null = no limit or feature off).
@@ -682,8 +755,11 @@ export class AdminTournamentsService {
   }
 
   /** A tournament coordinator or admin gets no admin id (a staff detail); everyone else gets the full shape. */
-  private forRole<T extends { createdByAdminId: string }>(shaped: T, role?: string): Omit<T, 'createdByAdminId'> & { createdByAdminId: string | null } {
-    return role !== undefined && TOURNAMENT_WORK_ROLES.includes(role) ? { ...shaped, createdByAdminId: null } : shaped;
+  private forRole<T extends { createdByAdminId: string; finishedByAdminId: string | null }>(
+    shaped: T,
+    role?: string,
+  ): Omit<T, 'createdByAdminId' | 'finishedByAdminId'> & { createdByAdminId: string | null; finishedByAdminId: string | null } {
+    return role !== undefined && TOURNAMENT_WORK_ROLES.includes(role) ? { ...shaped, createdByAdminId: null, finishedByAdminId: null } : shaped;
   }
 
   private async load(db: Tx | PrismaService, id: string) {

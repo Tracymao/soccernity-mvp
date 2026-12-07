@@ -99,9 +99,9 @@ describe('AdminTournamentsController (HTTP layer)', () => {
     });
   });
 
-  it('has no route that finishes a tournament or sets its status directly (start, open to running, is the only one since TRN-4A; finish is phase 5)', async () => {
+  it('has no route that sets a tournament status directly (start and finish are the named actions; finish is in admin-tournament-finish.controller.http.spec.ts)', async () => {
     for (const verb of ['post', 'patch'] as const) {
-      for (const action of ['finish', 'run', 'close', 'status']) {
+      for (const action of ['run', 'close', 'status']) {
         await call(verb, `/admin/tournaments/t1/${action}`, 'superadmin', { status: 'running' }).expect(404);
       }
     }
