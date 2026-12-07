@@ -65,6 +65,9 @@ export default function TournamentsListPage() {
 
   return (
     <div className="grassroots-page">
+      <Link to="/grassroots" className="tn-back">
+        ← Grassroots
+      </Link>
       <header className="grassroots-page__header">
         <h1 className="grassroots-page__title">Tournaments</h1>
         <p className="grassroots-page__subtitle">See each tournament, its areas and the teams taking part.</p>
