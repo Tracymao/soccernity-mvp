@@ -1,6 +1,6 @@
 # Figma: Settings comparison, Privacy family (A8-B)
 
-Decision Log #799, register Section 336. Branch `claude/compassionate-ramanujan-nfj6qh` (the brief names `figma/web-settings-compare-privacy`; the session harness fixes the branch). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. No application code, test, copy string, route or colour changed; only files under `docs/` and the Figma page.
+Decision Log #806, register Section 343 (the brief names #799 and Section 336; A8-A merged first and took both, so this pass was renumbered). Branch `claude/compassionate-ramanujan-nfj6qh` (the brief names `figma/web-settings-compare-privacy`; the session harness fixes the branch). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. No application code, test, copy string, route or colour changed; only files under `docs/` and the Figma page.
 
 **Pages not reached and limits (read first).** All five pages (Download my data, Blocked Users, Direct Messages, Your Posts, Privacy with its Public profile row) were restyled to the shipped CSS and every state with a Dev shot and no frame was drawn. But the comparison with the Dev pictures is thin: only **7 of 52 states were opened on both sides** (a Dev shot and a render of the Figma frame, side by side), 26 were measured (Dev numbers read with PIL or taken from the CSS, Figma values read in script) and 19 were restyled by the CSS rule only (their Dev shots were at most seen in a contact sheet). The 390 shots were opened for 5 states only (Direct Messages default, saving, failed, loading, and the shared back-bar crop of Blocked, Posts, Download); every other mobile frame follows the same rule as its desktop twin and the CSS. No tablet (`-820`) shot was opened and no tablet frame exists. The Privacy page has two known mismatches left (icons, one row height), listed under "Not matched or not checked". The standing hash **does not equal 1857274486** any more; the cause is outside this branch (see the standing check).
 
@@ -199,5 +199,5 @@ Direct Messages 4: `focus-radio`, `focus-switch`, `forced-dm-default`, `forced-d
 ## 15. Lists for the register
 
 - Frames restyled: 78. Frames drawn: 18 (section 4). Whole frames archived: 6 (section 5).
-- Decision Log #799 supersedes nothing; it extends #797 (A7, the earlier Settings comparison). The Build Plan docx has no #799 row.
+- Decision Log #806 supersedes nothing; it extends #797 (A7, the earlier Settings comparison). The Build Plan docx has no #806 row.
 - Open: the hash cause; the Privacy icons and Download row; the weaker ledger entries; a pass that opens the rest of the 390 shots.

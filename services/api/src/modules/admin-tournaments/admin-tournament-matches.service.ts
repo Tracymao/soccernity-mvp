@@ -22,9 +22,15 @@ import {
   MATCH_WRITE_TOURNAMENT_STATUSES,
   OPEN_STATUSES,
   PLAYER_WITHDRAWN_LABEL,
+  RESULT_STATUSES,
 } from '../tournaments/tournament-match.constants';
+import { STAGE_DEFAULTS } from '../tournaments/tournament-stage.constants';
 import { MATCH_ORDER, matchKeyset, nextMatchCursor } from '../tournaments/tournament-match.query';
 import { evaluateResult, describeResult, StoredResult } from '../tournaments/tournament-match-result';
+import { afterConfirm, beforeReopen, markRunning } from '../tournaments/tournament-bracket-progress';
+import { FIXTURE_MESSAGES } from '../tournaments/tournament-fixture.constants';
+import { TIE_MATCH_SELECT } from '../tournaments/tournament-stage.query';
+import { priorGoalsFor, toTieLeg } from '../tournaments/tournament-tie';
 import { SIDE_ENTRY_SELECT, shapeResult, shapeSide } from '../tournaments/tournament-match.shape';
 import { MatchAction, MatchActor, refusalFor, transitionFor } from '../tournaments/tournament-match-state';
 import { createTournamentNotice } from '../tournaments/tournament-notice';
@@ -65,6 +71,8 @@ const MATCH_SELECT = {
   round: true,
   roundLabel: true,
   matchNumber: true,
+  tieNumber: true,
+  leg: true,
   homeEntryId: true,
   awayEntryId: true,
   homeSlot: true,
@@ -89,7 +97,7 @@ const MATCH_SELECT = {
   resolutionNote: true,
   createdAt: true,
   updatedAt: true,
-  stage: { select: { id: true, name: true, scope: true } },
+  stage: { select: { id: true, name: true, scope: true, walkoverScore: true } },
   area: { select: { id: true, name: true } },
   homeEntry: SIDE_ENTRY_SELECT,
   awayEntry: SIDE_ENTRY_SELECT,
@@ -292,6 +300,7 @@ export class AdminTournamentMatchesService {
       const to = this.target(action, m.status, role);
       const stored = await this.checkedResult(tx, m, dto);
       await this.writeResult(tx, adminId, m, to, stored, {});
+      await markRunning(tx, m.stageId);
       const before = m.status === 'result_entered' ? describeResult({ resultType: (m.resultType as 'played' | 'walkover') ?? 'played', homeScore: m.homeScore, awayScore: m.awayScore, homePenalties: m.homePenalties, awayPenalties: m.awayPenalties }) : null;
       await this.log(
         tx,
@@ -313,6 +322,8 @@ export class AdminTournamentMatchesService {
       const to = this.target('confirm', m.status, role);
       await this.guarded(tx, matchId, m.status, { status: to, confirmedAt: this.clock.now(), confirmedByAdminId: adminId });
       await this.log(tx, adminId, ACTIONS.TOURNAMENT_MATCH_CONFIRMED, matchId, `result=${this.describe(m)}`);
+      // TRN-4B: a confirmed knockout tie puts its winner into the next round, in this same transaction (idempotent).
+      await afterConfirm(tx, m);
     });
     return this.detail(tournamentId, matchId);
   }
@@ -344,6 +355,7 @@ export class AdminTournamentMatchesService {
           confirmedByAdminId: adminId,
         });
         await this.log(tx, adminId, ACTIONS.TOURNAMENT_MATCH_DISPUTE_RESOLVED, matchId, `outcome=confirmed result=${this.describe(m)}`);
+        await afterConfirm(tx, m);
       }
     });
     return this.detail(tournamentId, matchId);
@@ -357,6 +369,8 @@ export class AdminTournamentMatchesService {
       const m = await this.lockedMatch(tx, tournamentId, matchId);
       const action: MatchAction = m.status === 'cancelled' ? 'reopen_cancelled' : 'reopen_result';
       const to = this.target(action, m.status, role);
+      // TRN-4B: reopening a confirmed knockout result takes its winner back out of the next round (or is refused if that match has a result).
+      if (action === 'reopen_result') await beforeReopen(tx, m);
       const data: Prisma.TournamentMatchUncheckedUpdateInput =
         action === 'reopen_result' ? { status: to, confirmedAt: null, confirmedByAdminId: null } : { status: to, resolutionNote: null };
       await this.guarded(tx, matchId, m.status, data);
@@ -536,6 +550,7 @@ export class AdminTournamentMatchesService {
 
   /** The pure rule first, then the checks that need the database: whose scorer is it, and is she on the sheet or cleared. */
   private async checkedResult(tx: Tx, m: MatchRow, dto: MatchResultDto): Promise<StoredResult> {
+    const priorGoals = await this.priorGoals(tx, m);
     const checked = evaluateResult(
       {
         resultType: dto.resultType,
@@ -546,11 +561,21 @@ export class AdminTournamentMatchesService {
         walkoverWinnerEntryId: dto.walkoverWinnerEntryId,
         goals: dto.goals,
       },
-      { homeEntryId: m.homeEntryId, awayEntryId: m.awayEntryId, mustHaveWinner: m.mustHaveWinner },
+      { homeEntryId: m.homeEntryId, awayEntryId: m.awayEntryId, mustHaveWinner: m.mustHaveWinner, priorGoals },
     );
     if (!checked.ok) throw badRequest(checked.code, checked.message);
     await this.checkScorers(tx, m, checked.value);
     return checked.value;
+  }
+
+  /** TRN-4B: for the second leg of a tie, what each side scored in the first, so penalties are asked for when the TIE is level. */
+  private async priorGoals(tx: Tx, m: MatchRow) {
+    if (m.tieNumber === null || m.leg === null || m.leg < 2) return null;
+    const siblings = await tx.tournamentMatch.findMany({ where: { stageId: m.stageId, areaId: m.areaId, tieNumber: m.tieNumber }, select: TIE_MATCH_SELECT });
+    const missing = siblings.find((s) => (s.leg ?? 1) < (m.leg as number) && s.status !== 'cancelled' && !(RESULT_STATUSES as readonly string[]).includes(s.status));
+    if (missing) throw conflict('tie_first_leg_missing', FIXTURE_MESSAGES.firstLegMissing);
+    const self = toTieLeg({ ...m, winnerEntryId: null });
+    return priorGoalsFor(self, siblings.map(toTieLeg), m.stage.walkoverScore ?? STAGE_DEFAULTS.walkoverScore);
   }
 
   /**
@@ -635,6 +660,8 @@ export class AdminTournamentMatchesService {
       round: m.round,
       roundLabel: m.roundLabel,
       matchNumber: m.matchNumber,
+      tieNumber: m.tieNumber,
+      leg: m.leg,
       home: shapeSide(m.homeEntry, m.homeSlot, true),
       away: shapeSide(m.awayEntry, m.awaySlot, true),
       scheduledAt: m.scheduledAt,

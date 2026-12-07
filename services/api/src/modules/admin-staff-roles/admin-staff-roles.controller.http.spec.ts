@@ -137,8 +137,20 @@ describe('AdminStaffRolesController (HTTP layer)', () => {
         .query({ role: 'moderator', limit: 10 })
         .expect(200);
 
-      expect(adminStaffRolesService.listStaff).toHaveBeenCalledWith({ role: 'moderator', limit: 10 });
+      expect(adminStaffRolesService.listStaff).toHaveBeenCalledWith(
+        { role: 'moderator', limit: 10 },
+        { id: expect.any(String), role: 'superadmin' },
+      );
       expect(res.body.items).toHaveLength(1);
+    });
+
+    it('lets an admin read the list and tells the service who is asking, so each row can carry its actionsAllowed hint (TRN-4A2)', async () => {
+      currentAdmin = { sub: 'admin-9', role: 'admin', aud: 'admin-console' };
+      adminStaffRolesService.listStaff.mockResolvedValue({ items: [], nextCursor: null });
+
+      await request(app.getHttpServer()).get('/admin/staff').expect(200);
+
+      expect(adminStaffRolesService.listStaff).toHaveBeenCalledWith({}, { id: 'admin-9', role: 'admin' });
     });
 
     it('rejects an invalid role filter', async () => {

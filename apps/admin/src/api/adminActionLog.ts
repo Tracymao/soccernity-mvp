@@ -156,6 +156,10 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "tournament.match_reopened", label: "Tournament match reopened" },
   { value: "tournament.match_team_sheet_set", label: "Tournament match team sheet set" },
   { value: "tournament.match_contact_revealed", label: "Tournament player emergency contact shown" },
+  { value: "tournament.fixtures_generated", label: "Tournament fixtures generated" },
+  { value: "tournament.fixtures_scheduled", label: "Tournament fixtures scheduled" },
+  { value: "tournament.standings_order_set", label: "Tournament standings order set" },
+  { value: "tournament.progression_applied", label: "Tournament progression applied" },
 ];
 
 // The actions the server never returns to an admin who is not child-safety vetted (guardian notices, date of
