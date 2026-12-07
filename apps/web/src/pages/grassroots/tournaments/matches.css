@@ -6,16 +6,26 @@
 
 .tm-tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
+  flex-wrap: nowrap;
+  gap: 0 20px;
   border-bottom: 1px solid var(--sn-icon-inactive);
+  /* TRN-4H: one row that scrolls sideways when the tabs are wider than the page, never a second line. The scroll bar is
+   * hidden because the bar is only ever a few pixels to a few tens of pixels too wide; touch, keyboard focus and the
+   * active-tab scroll in TournamentTabs.tsx all still reach every tab. */
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
+
+.tm-tabs::-webkit-scrollbar { display: none; }
 
 .tm-tab {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   padding: 0 2px;
+  flex: none;
+  white-space: nowrap;
   border-bottom: 3px solid transparent;
   font: 600 14px "Inter", sans-serif;
   color: var(--sn-text-secondary);
@@ -28,11 +38,22 @@
 }
 
 /* TRN-4G: five tabs (Overview, Fixtures, Results, Tables, Bracket) are about 366px wide with a 20px gap and the page gives a
- * phone 326px, so Bracket dropped to a second row. At phone width the gap is 8px and the label 13px (still above the 12px floor),
- * which keeps all five on one row from 375px up (a 360px phone is 2px short and still wraps, as before). */
+ * phone 326px. At phone width the gap is 8px and the label 13px (still above the 12px floor), which fits all five from 375px
+ * up. Below that (TRN-4H) the row scrolls sideways instead of wrapping. */
 @media (max-width: 480px) {
-  .tm-tabs { gap: 4px 8px; }
+  .tm-tabs { gap: 0 8px; }
   .tm-tab { font-size: 13px; }
+}
+
+/* At 360 the five tabs are 299px in a 296px bar, so a 6px gap (2px less) lets them all fit without a scroll of 3px. */
+@media (max-width: 380px) {
+  .tm-tabs { column-gap: 6px; }
+}
+
+/* The bar scrolls, so an outline drawn outside a tab would be clipped by it: draw the tab's own ring inside its box. */
+.tm-tabs .tm-tab:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: -2px;
 }
 
 .tm-tab:focus-visible,

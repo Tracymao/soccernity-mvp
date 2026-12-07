@@ -48,6 +48,13 @@ Standings and bracket are read by stage id, so `stagesWithId` in `TournamentTabs
 **Bracket** tabs are drawn. A response with no stage id (an older API) still draws neither tab, and those two URLs say the page is
 not available. No change to the web app was needed (`api/tournaments.ts` already took an optional `stages[].id`).
 
+## The public tab bar at a narrow width (TRN-4H, Decision Log #816)
+
+`TournamentTabs` is one row that never wraps. When the tabs are wider than the page (at 320px; five tabs fit from 360px up) the
+bar scrolls sideways, and the current tab, or a tab the keyboard lands on, is scrolled into view (the bar only, never the page).
+No frame draws this: the design side has none for the public tab bar below 390px. Labels, order, `nav` landmark, `aria-current`
+and the focus style are unchanged (the ring is drawn inside the tab so the scrolling bar cannot clip it).
+
 ## Differences from the frames (the API does not return the data)
 
 The main ones: no "of N allowed" on the team sheet (no maximum is returned,
