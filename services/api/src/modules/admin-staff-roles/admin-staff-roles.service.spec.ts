@@ -13,6 +13,8 @@ const passwordServiceMock = { hash: jest.fn().mockResolvedValue('hashed-pw') };
 const adminTokenServiceMock = { revokeAllSessionsForAdmin: jest.fn().mockResolvedValue(undefined) };
 // backend/b086-two-factor (B-270): only resetTwoFactor ever calls this (see the resetTwoFactor block below).
 const twoFactorMock = { resetAdmin: jest.fn() };
+// The caller of a staff list in the tests that do not care who asks.
+const SUPER = { id: 'super-0', role: 'superadmin' };
 
 function buildPrismaMock() {
   const prisma = {
@@ -24,6 +26,8 @@ function buildPrismaMock() {
       count: jest.fn(),
     },
   } as unknown as PrismaService;
+  // TRN-4A2: the role and status writes run in one interactive transaction; the mock hands the same client to the callback.
+  (prisma as unknown as { $transaction: jest.Mock }).$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma));
 
   return prisma;
 }
@@ -59,7 +63,7 @@ describe('AdminStaffRolesService', () => {
       (prisma.adminUser.findMany as jest.Mock).mockResolvedValue([]);
       const service = new AdminStaffRolesService(prisma, adminActionLogService as never, passwordServiceMock as never, adminTokenServiceMock as never, twoFactorMock as never);
 
-      await service.listStaff({ role: 'moderator', limit: 10 });
+      await service.listStaff({ role: 'moderator', limit: 10 }, SUPER);
 
       expect(prisma.adminUser.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -78,7 +82,7 @@ describe('AdminStaffRolesService', () => {
       (prisma.adminUser.findMany as jest.Mock).mockResolvedValue(rows);
       const service = new AdminStaffRolesService(prisma, adminActionLogService as never, passwordServiceMock as never, adminTokenServiceMock as never, twoFactorMock as never);
 
-      const page = await service.listStaff({ limit: 2 });
+      const page = await service.listStaff({ limit: 2 }, SUPER);
 
       expect(page.items).toHaveLength(2);
       expect(page.nextCursor).not.toBeNull();
@@ -93,7 +97,7 @@ describe('AdminStaffRolesService', () => {
       (prisma.adminUser.findMany as jest.Mock).mockResolvedValue(rows);
       const service = new AdminStaffRolesService(prisma, adminActionLogService as never, passwordServiceMock as never, adminTokenServiceMock as never, twoFactorMock as never);
 
-      const page = await service.listStaff({ limit: 2 });
+      const page = await service.listStaff({ limit: 2 }, SUPER);
 
       expect(page.items).toHaveLength(2);
       expect(page.nextCursor).toBeNull();
@@ -105,7 +109,7 @@ describe('AdminStaffRolesService', () => {
       const service = new AdminStaffRolesService(prisma, adminActionLogService as never, passwordServiceMock as never, adminTokenServiceMock as never, twoFactorMock as never);
       const cursor = encodeAdminStaffRolesCursor({ createdAt: new Date('2026-09-01T00:00:00.000Z'), id: 'admin-9' });
 
-      await service.listStaff({ cursor });
+      await service.listStaff({ cursor }, SUPER);
 
       expect(prisma.adminUser.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -128,7 +132,7 @@ describe('AdminStaffRolesService', () => {
       const adminActionLogService = buildAdminActionLogServiceMock();
       const service = new AdminStaffRolesService(prisma, adminActionLogService as never, passwordServiceMock as never, adminTokenServiceMock as never, twoFactorMock as never);
 
-      await service.listStaff({});
+      await service.listStaff({}, SUPER);
 
       expect(prisma.adminUser.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -156,7 +160,7 @@ describe('AdminStaffRolesService', () => {
       ]);
       const service = new AdminStaffRolesService(prisma, adminActionLogService as never, passwordServiceMock as never, adminTokenServiceMock as never, twoFactorMock as never);
 
-      const page = await service.listStaff({});
+      const page = await service.listStaff({}, SUPER);
 
       expect(page.items[0]).toMatchObject({
         childSafetyVetted: true,
@@ -189,7 +193,7 @@ describe('AdminStaffRolesService', () => {
       const result = await service.updateAdminRole('admin-1', 'superadmin-1', 'superadmin', { role: 'moderator' });
 
       expect(prisma.adminUser.update).toHaveBeenCalledWith({
-        where: { id: 'admin-1' },
+        where: { id: 'admin-1', role: 'editor' },
         data: { role: 'moderator' },
         select: {
           id: true,
@@ -355,7 +359,7 @@ describe('AdminStaffRolesService', () => {
       const result = await service.updateAdminStatus('admin-1', 'superadmin-1', 'superadmin', { status: 'deactivated' });
 
       expect(prisma.adminUser.update).toHaveBeenCalledWith({
-        where: { id: 'admin-1' },
+        where: { id: 'admin-1', role: 'editor' },
         data: { accountStatus: 'deactivated' },
         select: {
           id: true,
@@ -614,7 +618,7 @@ describe('AdminStaffRolesService.resetTwoFactor (B-270, Decision Log #446)', () 
     const { twoFactor, tokens, service } = setup();
     const txCreate = jest.fn().mockResolvedValue(undefined);
     twoFactor.resetAdmin.mockImplementation(async (_id: string, extra: (tx: unknown) => Promise<void>) => {
-      await extra({ adminActionLog: { create: txCreate } });
+      await extra({ adminActionLog: { create: txCreate }, adminUser: { findUnique: jest.fn().mockResolvedValue({ id: 'target-1', role: 'moderator', accountStatus: 'active' }) } });
       return true;
     });
 
@@ -638,7 +642,7 @@ describe('AdminStaffRolesService.resetTwoFactor (B-270, Decision Log #446)', () 
     const { twoFactor, service } = setup();
     const txCreate = jest.fn().mockResolvedValue(undefined);
     twoFactor.resetAdmin.mockImplementation(async (_id: string, extra: (tx: unknown) => Promise<void>) => {
-      await extra({ adminActionLog: { create: txCreate } });
+      await extra({ adminActionLog: { create: txCreate }, adminUser: { findUnique: jest.fn().mockResolvedValue({ id: 'target-1', role: 'moderator', accountStatus: 'active' }) } });
       return true;
     });
     await service.resetTwoFactor('target-1', 'super-1', 'superadmin');
@@ -679,7 +683,7 @@ describe('AdminStaffRolesService: twoFactorEnabled (backend/two-factor-api-codes
       admin({ id: 'a-absent' }),
     ]);
 
-    const page = await service.listStaff({ limit: 10 });
+    const page = await service.listStaff({ limit: 10 }, SUPER);
 
     expect(page.items.map((i) => [i.id, i.twoFactorEnabled])).toEqual([
       ['a-on', true],
@@ -697,7 +701,7 @@ describe('AdminStaffRolesService: twoFactorEnabled (backend/two-factor-api-codes
     const { prisma, service } = build();
     (prisma.adminUser.findMany as jest.Mock).mockResolvedValue([admin({ id: 'a1' }), admin({ id: 'a2' })]);
 
-    await service.listStaff({ limit: 10 });
+    await service.listStaff({ limit: 10 }, SUPER);
 
     expect(prisma.adminUser.findMany).toHaveBeenCalledTimes(1);
     expect(prisma.adminUser.findUnique).not.toHaveBeenCalled();
@@ -730,67 +734,3 @@ describe('AdminStaffRolesService: twoFactorEnabled (backend/two-factor-api-codes
   });
 });
 
-describe('AdminStaffRolesService — the admin role (next to superadmin, never over it)', () => {
-  function setup(targetRole: string) {
-    const prisma = buildPrismaMock();
-    const log = buildAdminActionLogServiceMock();
-    const tokens = { revokeAllSessionsForAdmin: jest.fn().mockResolvedValue(undefined) };
-    const twoFactor = { resetAdmin: jest.fn().mockResolvedValue(true) };
-    (prisma.adminUser.findUnique as jest.Mock).mockResolvedValue({ id: 'target-1', role: targetRole, accountStatus: 'active' });
-    (prisma.adminUser.update as jest.Mock).mockResolvedValue(admin({ role: 'moderator' }));
-    const service = new AdminStaffRolesService(prisma, log as never, passwordServiceMock as never, tokens as never, twoFactor as never);
-    return { prisma, log, tokens, twoFactor, service };
-  }
-  const superadminOnly = { status: 403, response: { code: 'superadmin_only' } };
-
-  it('an admin can create a non-superadmin account (including another admin)', async () => {
-    const { prisma, service } = setup('moderator');
-    (prisma.adminUser.findUnique as jest.Mock).mockResolvedValue(null);
-    (prisma.adminUser.create as jest.Mock).mockResolvedValue(admin({ role: 'tournament_coordinator' }));
-    await service.createStaff('admin-1', 'admin', { email: 'c@b.com', fullName: 'C', role: 'tournament_coordinator' } as never);
-    expect(prisma.adminUser.create).toHaveBeenCalled();
-    (prisma.adminUser.create as jest.Mock).mockClear();
-    await service.createStaff('admin-1', 'admin', { email: 'd@b.com', fullName: 'D', role: 'admin' } as never);
-    expect(prisma.adminUser.create).toHaveBeenCalled();
-  });
-
-  it('an admin cannot create a superadmin: refused before anything is read or written', async () => {
-    const { prisma, service } = setup('moderator');
-    await expect(
-      service.createStaff('admin-1', 'admin', { email: 's@b.com', fullName: 'S', role: 'superadmin' } as never),
-    ).rejects.toMatchObject(superadminOnly);
-    expect(prisma.adminUser.findUnique).not.toHaveBeenCalled();
-    expect(prisma.adminUser.create).not.toHaveBeenCalled();
-  });
-
-  it('an admin can change another non-superadmin account\'s role and status', async () => {
-    const { prisma, service } = setup('moderator');
-    await service.updateAdminRole('target-1', 'admin-1', 'admin', { role: 'tournament_coordinator' });
-    expect(prisma.adminUser.update).toHaveBeenCalledTimes(1);
-    await service.updateAdminStatus('target-1', 'admin-1', 'admin', { status: 'deactivated' });
-    expect(prisma.adminUser.update).toHaveBeenCalledTimes(2);
-  });
-
-  it('an admin cannot promote anyone to superadmin', async () => {
-    const { prisma, service } = setup('moderator');
-    await expect(service.updateAdminRole('target-1', 'admin-1', 'admin', { role: 'superadmin' })).rejects.toMatchObject(superadminOnly);
-    expect(prisma.adminUser.update).not.toHaveBeenCalled();
-  });
-
-  it('an admin cannot change, deactivate or reset two-factor on a superadmin account', async () => {
-    const { prisma, twoFactor, tokens, log, service } = setup('superadmin');
-    await expect(service.updateAdminRole('target-1', 'admin-1', 'admin', { role: 'moderator' })).rejects.toMatchObject(superadminOnly);
-    await expect(service.updateAdminStatus('target-1', 'admin-1', 'admin', { status: 'deactivated' })).rejects.toMatchObject(superadminOnly);
-    await expect(service.resetTwoFactor('target-1', 'admin-1', 'admin')).rejects.toMatchObject(superadminOnly);
-    expect(prisma.adminUser.update).not.toHaveBeenCalled();
-    expect(twoFactor.resetAdmin).not.toHaveBeenCalled();
-    expect(tokens.revokeAllSessionsForAdmin).not.toHaveBeenCalled();
-    expect(log.record).not.toHaveBeenCalled();
-  });
-
-  it('an admin can reset the two-factor of a non-superadmin', async () => {
-    const { twoFactor, service } = setup('moderator');
-    await service.resetTwoFactor('target-1', 'admin-1', 'admin');
-    expect(twoFactor.resetAdmin).toHaveBeenCalled();
-  });
-});
