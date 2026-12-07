@@ -3522,6 +3522,8 @@ model Tournament {
   // TRN-3A: whether public pages may list the CLEARED players of an approved entry, by public name. Off by default;
   // only a superadmin can turn it on (POST admin/tournaments/:id/player-names).
   showPlayerNames      Boolean           @default(false)
+  // TRN-4B: when true, a team that withdrew is left out of every table (and its results with it). Default false: it stays with its played results.
+  excludeWithdrawnFromTables Boolean     @default(false)
   // TRN-4A (Decision Log #798, DEFAULT, founder-veto-able). Three optional match settings; null means "no limit" or
   // "feature off". Only a superadmin sets them (the tournament edit route); not editable once the tournament is finished.
   //   teamSheetMax                  the most players that may be named for one side of a match; null = no maximum.
@@ -3551,6 +3553,8 @@ model TournamentArea {
   createdAt    DateTime          @default(now())
   entries      TournamentEntry[]
   matches      TournamentMatch[]
+  standingOrders TournamentStandingOrder[]
+  stageAdvances  TournamentStageAdvance[]
 
   @@unique([tournamentId, name])
   @@index([tournamentId, position])
@@ -3569,6 +3573,24 @@ model TournamentStage {
   status       String     @default("pending")
   position     Int
   matches      TournamentMatch[]
+  // TRN-4B (Decision Log #799): the per-stage settings. ALL NULLABLE: null means "the default in tournament-stage.constants.ts",
+  // so a default lives in one place and a superadmin changes a stage by setting a value. Nothing here is a rule about any
+  // country, age band, number of teams or groups, points system or tie-break order.
+  groupCount         Int?
+  groupSize          Int?
+  qualifiersPerGroup Int?
+  bestRunnersUp      Int?
+  qualifiersPerArea  Int?
+  legs               Int?
+  pointsWin          Int?
+  pointsDraw         Int?
+  pointsLoss         Int?
+  tieBreakers        Json?
+  walkoverScore      Int?
+  matchLengthMinutes Int?
+  seedingMode        String?
+  standingOrders     TournamentStandingOrder[]
+  advances           TournamentStageAdvance[]
 
   @@index([tournamentId, position])
 }
@@ -3606,6 +3628,9 @@ model TournamentEntry {
   walkoverMatches  TournamentMatch[]       @relation("TournamentMatchWalkoverWinner")
   matchPlayers     TournamentMatchPlayer[]
   matchGoals       TournamentMatchGoal[]
+  // TRN-4B: derived, personal-data-free rows that never block a delete (CASCADE).
+  standingOrders   TournamentStandingOrder[]
+  stageAdvances    TournamentStageAdvance[]
 
   @@unique([tournamentId, teamId])
   @@index([tournamentId, areaId, status])
@@ -3700,6 +3725,9 @@ model TournamentMatch {
   round                  Int?
   roundLabel             String?
   matchNumber            Int?
+  // TRN-4B: a knockout match belongs to a tie (tieNumber, numbered in the stage) and is leg 1 or 2 of it. Both null for a group or round-robin match.
+  tieNumber              Int?
+  leg                    Int?
   homeEntryId            String?
   homeEntry              TournamentEntry?        @relation("TournamentMatchHome", fields: [homeEntryId], references: [id], onDelete: Restrict)
   awayEntryId            String?
@@ -3736,6 +3764,7 @@ model TournamentMatch {
   goals                  TournamentMatchGoal[]
 
   @@unique([stageId, matchNumber])
+  @@index([stageId, areaId, tieNumber])
   @@index([tournamentId, stageId, areaId, scheduledAt])
   @@index([homeEntryId])
   @@index([awayEntryId])
@@ -3778,4 +3807,42 @@ model TournamentMatchGoal {
 
   @@index([matchId])
   @@index([tournamentPlayerId])
+}
+
+// TRN-4B: a coordinator's manual order for a group of teams that are still level after every tie-break (the lots are drawn on
+// paper and typed here). Used only to order a currently tied group; ignored the moment that tie no longer exists. No
+// personal data. areaId and groupLabel are null for an overall stage / a stage with no groups. One row per entry per stage.
+model TournamentStandingOrder {
+  id         String           @id @default(uuid())
+  stageId    String
+  stage      TournamentStage  @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  areaId     String?
+  area       TournamentArea?  @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  groupLabel String?
+  position   Int
+  entryId    String
+  entry      TournamentEntry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  createdAt  DateTime         @default(now())
+
+  @@unique([stageId, entryId])
+  @@index([stageId, areaId])
+}
+
+// TRN-4B: who progression has put through from a stage (explicit, by a coordinator; never automatic). The next overall stage
+// reads these rows. fromPosition is the place the entry finished in its group or table (1 = first); groupLabel is null when
+// there were no groups. No personal data. Unique per stage and entry.
+model TournamentStageAdvance {
+  id           String           @id @default(uuid())
+  stageId      String
+  stage        TournamentStage  @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  areaId       String?
+  area         TournamentArea?  @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  entryId      String
+  entry        TournamentEntry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  fromPosition Int
+  groupLabel   String?
+  createdAt    DateTime         @default(now())
+
+  @@unique([stageId, entryId])
+  @@index([stageId, areaId])
 }

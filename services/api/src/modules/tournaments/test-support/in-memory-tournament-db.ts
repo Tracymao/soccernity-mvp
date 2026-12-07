@@ -6,6 +6,23 @@
 
 type Row = Record<string, any>;
 
+/** A new stage has none of the TRN-4B settings set (the database column is null). */
+const STAGE_SETTINGS_UNSET = {
+  groupCount: null,
+  groupSize: null,
+  qualifiersPerGroup: null,
+  bestRunnersUp: null,
+  qualifiersPerArea: null,
+  legs: null,
+  pointsWin: null,
+  pointsDraw: null,
+  pointsLoss: null,
+  tieBreakers: null,
+  walkoverScore: null,
+  matchLengthMinutes: null,
+  seedingMode: null,
+};
+
 const getPath = (row: any, path: string[]) => path.reduce((v, k) => (v == null ? v : v[k]), row);
 const same = (a: any, b: any) => (a instanceof Date && b instanceof Date ? a.getTime() === b.getTime() : a === b);
 const asNumber = (v: any) => (v instanceof Date ? v.getTime() : v);
@@ -93,6 +110,9 @@ export class TournamentWorld {
   tournamentMatches: Row[] = [];
   matchPlayers: Row[] = [];
   matchGoals: Row[] = [];
+  // TRN-4B: a recorded order for a tied group, and the entries a stage has advanced.
+  standingOrders: Row[] = [];
+  stageAdvances: Row[] = [];
   now = new Date('2026-12-05T12:00:00Z');
   private ids = 0;
   private tick = 0;
@@ -149,7 +169,7 @@ export class TournamentWorld {
   addStage(tournamentId: string, name = 'Stage', position?: number, extra: Row = {}) {
     const p = position ?? this.stages.filter((s) => s.tournamentId === tournamentId).length;
     const id = this.id('stage');
-    this.stages.push({ id, tournamentId, name, scope: 'per_area', format: 'knockout', status: 'pending', position: p, ...extra });
+    this.stages.push({ id, tournamentId, name, scope: 'per_area', format: 'knockout', status: 'pending', position: p, ...STAGE_SETTINGS_UNSET, ...extra });
     return id;
   }
   addEntry(tournamentId: string, teamId: string, areaId: string, status = 'submitted', extra: Row = {}) {
@@ -274,7 +294,13 @@ export class TournamentWorld {
       const row = id ? this.entries.find((e) => e.id === id) : undefined;
       return row ? this.entry(row) : null;
     };
-    return { ...m, homeEntry: entry(m.homeEntryId), awayEntry: entry(m.awayEntryId) };
+    return {
+      ...m,
+      stage: this.stages.find((x) => x.id === m.stageId) ?? null,
+      area: this.areas.find((x) => x.id === m.areaId) ?? null,
+      homeEntry: entry(m.homeEntryId),
+      awayEntry: entry(m.awayEntryId),
+    };
   }
 
   private user(u: Row) {
@@ -312,6 +338,8 @@ export class TournamentWorld {
       tournamentMatches: this.tournamentMatches,
       matchPlayers: this.matchPlayers,
       matchGoals: this.matchGoals,
+      standingOrders: this.standingOrders,
+      stageAdvances: this.stageAdvances,
     });
   }
   private restore(s: ReturnType<TournamentWorld['snapshot']>) {
@@ -347,7 +375,7 @@ export class TournamentWorld {
           const row = { id: this.id(prefix), createdAt: this.stamp(), updatedAt: this.stamp(), ...defaults(), ...rest };
           raw().push(row);
           for (const a of areas?.create ?? []) this.areas.push({ id: this.id('area'), tournamentId: row.id, createdAt: this.stamp(), ...a });
-          for (const s of stages?.create ?? []) this.stages.push({ id: this.id('stage'), tournamentId: row.id, status: 'pending', ...s });
+          for (const s of stages?.create ?? []) this.stages.push({ id: this.id('stage'), tournamentId: row.id, status: 'pending', ...STAGE_SETTINGS_UNSET, ...s });
           return hydrate(row);
         }),
         createMany: jest.fn(async ({ data }: any) => {
@@ -417,9 +445,42 @@ export class TournamentWorld {
         decisionNote: null,
         submittedById: null,
       })),
-      tournamentMatch: table('tournamentMatches', (m) => this.match(m), 'match', () => ({ status: 'scheduled' })),
+      tournamentMatch: table('tournamentMatches', (m) => this.match(m), 'match', () => ({
+        // What the database gives a new row (every nullable column is null, not missing).
+        status: 'scheduled',
+        areaId: null,
+        groupLabel: null,
+        round: null,
+        roundLabel: null,
+        matchNumber: null,
+        tieNumber: null,
+        leg: null,
+        homeEntryId: null,
+        awayEntryId: null,
+        homeSlot: null,
+        awaySlot: null,
+        scheduledAt: null,
+        venueName: null,
+        publishedAt: null,
+        mustHaveWinner: false,
+        resultType: null,
+        homeScore: null,
+        awayScore: null,
+        homePenalties: null,
+        awayPenalties: null,
+        winnerEntryId: null,
+        walkoverWinnerEntryId: null,
+        resultEnteredAt: null,
+        confirmedAt: null,
+        disputedAt: null,
+        disputeNote: null,
+        disputeResolvedAt: null,
+        resolutionNote: null,
+      })),
       tournamentMatchPlayer: table('matchPlayers', (r) => r, 'matchPlayer'),
       tournamentMatchGoal: table('matchGoals', (r) => r, 'matchGoal'),
+      tournamentStandingOrder: table('standingOrders', (r) => r, 'order'),
+      tournamentStageAdvance: table('stageAdvances', (r) => r, 'advance'),
       adminUser: table('admins', (a) => a, 'admin'),
       adminActionLog: table('logs', (l) => l, 'log'),
       suspectedIllegalMedia: table('suspected', (r) => r, 'record', () => ({ status: 'set_aside' })),
