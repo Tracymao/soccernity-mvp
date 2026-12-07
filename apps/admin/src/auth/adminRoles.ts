@@ -1,4 +1,4 @@
-// THE ONE PLACE the Admin Console decides what a staff role may reach (TRN-4D, Decision Log #806). It mirrors the API's
+// THE ONE PLACE the Admin Console decides what a staff role may reach (TRN-4D, Decision Log #807). It mirrors the API's
 // rule, services/api src/modules/admin/guards/admin-role-access.ts (`roleMeetsGate`, `hasSuperadminRank`, the
 // `@SuperadminOnly()` marker) and admin-staff-roles.rules.ts (`mayActOnStaffRole`, `mayAssignStaffRole`), so a screen asks
 // "does this role pass the gate the route behind me names?" and never compares a role to the word "superadmin" itself.

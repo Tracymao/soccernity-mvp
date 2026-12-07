@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { formatZoned, isKnownZone, toZonedInput, zonedInputToIso, zonedInputToMs, zoneName } from "./zonedTime";
 
 describe("zonedTime", () => {
@@ -15,12 +15,12 @@ describe("zonedTime", () => {
   });
 
   it("does not depend on the browser's zone", () => {
-    const original = process.env.TZ;
     for (const tz of ["Pacific/Auckland", "America/Los_Angeles"]) {
-      process.env.TZ = tz;
+      vi.stubEnv("TZ", tz);
       expect(zonedInputToIso("2027-03-14T10:00", "Africa/Nairobi")).toBe("2027-03-14T07:00:00.000Z");
+      expect(formatZoned("2027-03-14T10:00:00.000Z", "Africa/Nairobi")).toBe("14 Mar 2027, 13:00");
     }
-    process.env.TZ = original;
+    vi.unstubAllEnvs();
   });
 
   it("reads the hour skipped when clocks go forward as the same reading after the change", () => {
