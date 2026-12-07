@@ -1,6 +1,6 @@
 # TRN-4G: Quality check of the tournament feature, phases 2 to 4
 
-Agent: `qa-reviewer` (read-only). Date: 2026-12-07. Code under test: `main` at `72d3ccd` (TRN-4E, TRN-4F1, TRN-4F2 and TRN-4F3 all merged). Nothing in the code was changed. This file is the only thing added.
+Agent: `qa-reviewer` (read-only). Date: 2026-12-07. Code under test: `main` at `72d3ccd` (TRN-4E, TRN-4F1, TRN-4F2 and TRN-4F3 all merged). The review itself changed nothing; the findings below are as they stood at that commit. The fixes were added to the same pull request afterwards, by a separate follow-up, and are listed in "Fixes added to this pull request" at the end.
 
 ## Verdict for the founder (plain words)
 
@@ -103,4 +103,23 @@ Severity: **B** blocks launch, **S** should fix, **m** minor.
 - The Finish dialog and the organiser pages as a signed-in browser user, and a throttled 3G run of the new pages (Build Plan Section 5.5): not done.
 - Migrations onto a database that already holds data: no seed script exists (finding for the team: none is needed for this feature, but the brief asked for it).
 - Concurrency (two coordinators entering a result at once) was not stressed live; the e2e and unit specs cover the lock.
-- No code, record or Figma file was changed by this review.
+- No code, record or Figma file was changed by this review (the fixes below came afterwards).
+
+## Fixes added to this pull request
+
+Added after the review above, on top of current `main`. The review's own text and counts are left as written. The fixes themselves are the second and third commits of this branch; the status-log bullet in `docs/project-status-log.md` has the detail.
+
+| # | Finding | Status | What was done |
+|---|---------|--------|---------------|
+| 1 | Public Tables and Bracket pages refuse a whole-tournament stage | **Fixed** | `TournamentStagePage.tsx` asks again without an area when the API says the stage has none, and no longer shows an area selector for it. 4 new web specs; checked in a real browser at 390 wide. |
+| 2 | Guardian consent read not `no-store` | **Fixed** | `@Header('Cache-Control', 'no-store')` on the read, with a new controller spec. |
+| 3 | No real-database spec for phases 2 and 3 | **Fixed** | New `services/api/test/tournament-lifecycle.e2e-spec.ts` (3 tests): create to finish including the purge, a whole-tournament knockout, a dead consent link. |
+| 4 | Build Plan Word file stops at #809 | **Fixed for #810 to #814** | Five rows added to Section 9. Decision Log #815 (A9-D, merged since) is in the register but not yet in the Word file; not part of this review. |
+| 5 | Decision Log #810 twice in the register | **Fixed** | The duplicate row removed (the one with "Built by #814" kept). |
+| 6 | No TRN-2D1 report | **Fixed** | `docs/trn-2d1-report.md`, labelled as written afterwards from the register, the status log and commit `59fc5a4`. |
+| 7 | Match e2e fixture age above the cap | **Fixed** | `maxAgeYears: 40` changed to `30`. |
+| 8 | Admin "Log Out" wraps at 390 | **Fixed** | `AdminShell.css`: single line, no overlap, checked in a browser. |
+| 9 | Public tab bar wraps at 390 | **Fixed from 375 wide** | `matches.css`. At 360 wide the tabs are still 2 px short and wrap. Open. |
+| leftover | Default stage on the Bracket tab | **Fixed** | With no stage chosen, the Bracket tab skips a stage that has no bracket and the Tables tab one that has no table. A stage the visitor chose is never moved. |
+
+Still not done: the staging pass for age-proof upload, the guardian email and the guardian pages (no object store or email service here), and the 360 px tab bar.
