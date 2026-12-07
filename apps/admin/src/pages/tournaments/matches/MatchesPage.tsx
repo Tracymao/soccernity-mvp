@@ -2,20 +2,25 @@
 // cursor paging and the disputed count (the badge on the Disputed filter). The coordinator, admin and superadmin work here; the
 // shell never draws this route for anyone else, and the API answers an editor or moderator with a 403 that is shown as it comes.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { listMatches, MATCH_STATUSES, type MatchStatus, type StaffMatch } from "../../../api/tournamentMatches";
 import type { TournamentDetail } from "../../../api/tournaments";
 import { ErrorCallout } from "../tournamentShared";
 import { formatZoned } from "../zonedTime";
-import { MATCH_STATUS_LABELS, MatchStatusPill, SideCell, TournamentFrame, isForbidden, refusalText, roundText, scoreText, useWorksMatches } from "./matchShared";
+import FinishTournament from "./FinishTournament";
+import { FinishedNotice, MATCH_STATUS_LABELS, MatchStatusPill, SideCell, TournamentFrame, WriteLink, isForbidden, isTournamentFinished, refusalText, roundText, scoreText, useWorksMatches } from "./matchShared";
 
 const PAGE = 25;
 
-function MatchesBody({ t }: { t: TournamentDetail }) {
+function MatchesBody({ t, reload }: { t: TournamentDetail; reload: () => void }) {
   const works = useWorksMatches();
+  const closed = isTournamentFinished(t);
+  // `?status=disputed` is how the Finish panel links to the disputed matches.
+  const [params] = useSearchParams();
+  const fromLink = params.get("status");
   const [stageId, setStageId] = useState("");
   const [areaId, setAreaId] = useState("");
-  const [status, setStatus] = useState<MatchStatus | "">("");
+  const [status, setStatus] = useState<MatchStatus | "">(MATCH_STATUSES.includes(fromLink as MatchStatus) ? (fromLink as MatchStatus) : "");
   const [items, setItems] = useState<StaffMatch[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [disputed, setDisputed] = useState(0);
@@ -59,18 +64,21 @@ function MatchesBody({ t }: { t: TournamentDetail }) {
         <h1 className="ct-title">Matches</h1>
         {works ? (
           <div className="tm-actions">
-            <Link className="ct-btn ct-btn--outline" to={`/tournaments/${t.id}/matches/new`}>
+            <FinishTournament tournament={t} onFinished={reload} />
+            <WriteLink closed={closed} className="ct-btn ct-btn--outline" to={`/tournaments/${t.id}/matches/new`}>
               Add a match
-            </Link>
-            <Link className="ct-btn ct-btn--outline" to={`/tournaments/${t.id}/schedule`}>
+            </WriteLink>
+            <WriteLink closed={closed} className="ct-btn ct-btn--outline" to={`/tournaments/${t.id}/schedule`}>
               Schedule matches
-            </Link>
-            <Link className="ct-btn ct-btn--primary" to={`/tournaments/${t.id}/generate`}>
+            </WriteLink>
+            <WriteLink closed={closed} className="ct-btn ct-btn--primary" to={`/tournaments/${t.id}/generate`}>
               Generate fixtures
-            </Link>
+            </WriteLink>
           </div>
         ) : null}
       </div>
+
+      {closed ? <FinishedNotice /> : null}
 
       <div className="tn-filters">
         <label className="ct-field">
@@ -133,7 +141,7 @@ function MatchesBody({ t }: { t: TournamentDetail }) {
           <p className="ct-note">
             {filtered
               ? "Try a different filter."
-              : works
+              : works && !closed
                 ? "Generate fixtures from the entries, or add a match by hand."
                 : "No match has been set up for this tournament."}
           </p>
@@ -192,5 +200,5 @@ function MatchesBody({ t }: { t: TournamentDetail }) {
 }
 
 export default function MatchesPage() {
-  return <TournamentFrame active="matches">{(t) => <MatchesBody t={t} />}</TournamentFrame>;
+  return <TournamentFrame active="matches">{(t, reload) => <MatchesBody t={t} reload={reload} />}</TournamentFrame>;
 }

@@ -8,7 +8,7 @@
 // contact is a person's contact detail: it is read by `revealEmergencyContact` only, and the caller keeps it in component state
 // only (never a URL, a title, storage, analytics, an error message or a log line). This file never logs or stores a response.
 import { adminFetch, AdminApiError } from "./adminClient";
-import type { Clearance } from "./tournaments";
+import type { Clearance, TournamentDetail } from "./tournaments";
 
 export type MatchStatus = "scheduled" | "postponed" | "cancelled" | "result_entered" | "confirmed" | "disputed";
 export const MATCH_STATUSES: MatchStatus[] = ["scheduled", "postponed", "cancelled", "result_entered", "confirmed", "disputed"];
@@ -489,4 +489,49 @@ export function updateStageSettings(tournamentId: string, stageId: string, patch
 /** POST admin/tournaments/:id/start: open to running. Editor, admin and superadmin (not a coordinator). 409 for any other status. */
 export function startTournament(tournamentId: string) {
   return adminFetch<unknown>(`${base(tournamentId)}/start`, { method: "POST", body: {} });
+}
+
+// ---------- finish (TRN-4F1; Decision Log #809, TRN-4F3) ----------
+
+/** The six counts GET admin/tournaments/:id/finish-check returns, in the API's camel-case keys. */
+export interface FinishCounts {
+  scheduled: number;
+  postponed: number;
+  resultEntered: number;
+  disputed: number;
+  confirmed: number;
+  cancelled: number;
+}
+
+/** One reason the finish is refused whatever is acknowledged: the API's code and its own sentence (and the disputed count). */
+export interface FinishBlocker {
+  code: string;
+  message: string;
+  count?: number;
+}
+
+export interface FinishCheck {
+  /** True when the finish would succeed if sent `acknowledgeOpenMatches: true`. */
+  canFinish: boolean;
+  status: string;
+  counts: FinishCounts;
+  blockers: FinishBlocker[];
+  /** Scheduled, postponed and result-entered matches: left exactly as they are by a finish. */
+  openMatches: number;
+  /** True when `openMatches` is above zero: the finish then needs `acknowledgeOpenMatches: true`. */
+  needsAcknowledgement: boolean;
+}
+
+/** GET admin/tournaments/:id/finish-check. Admin and superadmin only. Changes nothing. */
+export function getFinishCheck(tournamentId: string) {
+  return adminFetch<FinishCheck>(`${base(tournamentId)}/finish-check`);
+}
+
+/**
+ * POST admin/tournaments/:id/finish. Admin and superadmin only; never called by anything but the person pressing the button.
+ * Answers the tournament (status `finished`). 409 for a tournament that is not running, with a disputed match, or with open
+ * matches that were not acknowledged; the API's own sentence is the message.
+ */
+export function finishTournament(tournamentId: string, acknowledgeOpenMatches: boolean) {
+  return adminFetch<TournamentDetail>(`${base(tournamentId)}/finish`, { method: "POST", body: acknowledgeOpenMatches ? { acknowledgeOpenMatches: true } : {} });
 }

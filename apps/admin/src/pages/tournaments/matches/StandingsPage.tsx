@@ -9,7 +9,7 @@ import type { TournamentDetail } from "../../../api/tournaments";
 import TwoFactorDialog from "../../two-factor/TwoFactorDialog";
 import "../../two-factor/twoFactor.css";
 import { ErrorCallout } from "../tournamentShared";
-import { TournamentFrame, refusalText, useWorksMatches } from "./matchShared";
+import { TournamentFrame, isTournamentFinished, refusalText, useWorksMatches } from "./matchShared";
 
 const FORM_WORDS = { W: "Won", D: "Drawn", L: "Lost" } as const;
 
@@ -45,43 +45,61 @@ function TieDialog({ tie, rows, busy, error, onCancel, onSave }: { tie: Unresolv
   );
 }
 
+// Columns that give way on a narrower window (frames 22f and 23c): Form goes below 1024, GF and GA go at 700 and under. The classes
+// are what tournaments' matches.css hides; nothing is dropped from the page at a wide width.
+const NARROW_HIDDEN: Record<string, string> = { GF: "tm-col-gf", GA: "tm-col-ga", Form: "tm-col-form" };
+
 function TableView({ table, through, tieFor, canOrder, onSetOrder }: { table: StandingTable; through: number; tieFor: (row: StandingRow) => UnresolvedTie | null; canOrder: boolean; onSetOrder: (tie: UnresolvedTie) => void }) {
+  const tiedGroup = table.rows.some((r) => r.tiedUnresolved);
   return (
     <section className="ct-card" aria-label={table.groupLabel ?? "Table"}>
-      {table.groupLabel ? <h2 className="ct-card__title">{table.groupLabel}</h2> : null}
+      {table.groupLabel || tiedGroup ? (
+        <div className="tm-group-head">
+          {table.groupLabel ? <h2 className="ct-card__title">{table.groupLabel}</h2> : null}
+          <span className="ct-cell--secondary">{table.rows.length === 1 ? "1 team" : `${table.rows.length} teams`}</span>
+          {tiedGroup ? (
+            <span className="ct-pill ct-pill--outline" data-testid="tie-chip">
+              <span className="tn-chip--alert" aria-hidden />
+              Tie unresolved
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       <div className="ct-table tm-standings" role="table" aria-label={`${table.groupLabel ?? "League"} table`}>
         <div className="ct-table__row ct-table__row--head" role="row">
           {["#", "Team", "P", "W", "D", "L", "GF", "GA", "GD", "Pts", "Form"].map((h) => (
-            <span key={h} role="columnheader" className={h === "Team" || h === "#" || h === "Form" ? undefined : "tm-num"}>{h}</span>
+            <span key={h} role="columnheader" className={[h === "Team" || h === "#" || h === "Form" ? "" : "tm-num", NARROW_HIDDEN[h] ?? ""].filter(Boolean).join(" ") || undefined}>{h}</span>
           ))}
         </div>
         {table.rows.map((r) => {
           const tie = r.tiedUnresolved ? tieFor(r) : null;
           return (
             <div className={`ct-table__row${through > 0 && r.position <= through ? " tm-row--through" : ""}`} role="row" key={r.entryId}>
-              <span role="cell" className="tm-num">{r.position}</span>
+              <span role="cell" className="tm-num">{r.position}{r.tiedUnresolved ? "=" : ""}</span>
               <span role="cell" className="ct-cell--primary">
                 {r.teamName}
                 {r.withdrawn ? <span className="ct-cell--secondary"> (withdrawn)</span> : null}
-                {r.tiedUnresolved ? <span className="tn-chip tn-chip--waiting"> Level</span> : null}
                 {r.manualOrder ? <span className="ct-cell--secondary"> · set by hand</span> : null}
                 {tie && canOrder ? (
                   <button type="button" className="ct-link ct-link--button" onClick={() => onSetOrder(tie)} aria-label={`Set order for ${r.teamName}`}> Set order</button>
                 ) : null}
               </span>
-              {[r.played, r.won, r.drawn, r.lost, r.goalsFor, r.goalsAgainst, r.goalDifference].map((n, i) => (<span key={i} role="cell" className="tm-num">{n}</span>))}
+              {[r.played, r.won, r.drawn, r.lost, r.goalsFor, r.goalsAgainst, r.goalDifference].map((n, i) => (<span key={i} role="cell" className={`tm-num${i === 4 ? " tm-col-gf" : i === 5 ? " tm-col-ga" : ""}`}>{n}</span>))}
               <span role="cell" className="tm-num ct-cell--primary">{r.points}</span>
-              <span role="cell" aria-label={r.form.map((f) => FORM_WORDS[f]).join(", ") || "No matches played"}>{r.form.join(" ") || "–"}</span>
+              <span role="cell" className="tm-col-form" aria-label={r.form.map((f) => FORM_WORDS[f]).join(", ") || "No matches played"}>{r.form.join(" ") || "–"}</span>
             </div>
           );
         })}
       </div>
+      <p className="ct-note tm-wider-note tm-wider-note--narrow">GF, GA and Form show on a wider screen.</p>
+      <p className="ct-note tm-wider-note tm-wider-note--tablet">Form shows on a wider screen.</p>
     </section>
   );
 }
 
 function StandingsBody({ t }: { t: TournamentDetail }) {
-  const works = useWorksMatches();
+  // The standings order is a match write: refused once the tournament is finished, so the Set order control is not drawn then.
+  const works = useWorksMatches() && !isTournamentFinished(t);
   const tableStages = t.stages.filter((s) => s.format !== "knockout");
   const [stageId, setStageId] = useState(tableStages[0]?.id ?? "");
   const [areaId, setAreaId] = useState("");

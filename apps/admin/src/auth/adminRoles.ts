@@ -35,6 +35,8 @@ export const TOURNAMENT_VIEWER_GATE = [EDITOR_ROLE, MODERATOR_ROLE, SUPERADMIN_R
 export const MATCH_STAFF_GATE = [COORDINATOR_ROLE, ADMIN_ROLE, SUPERADMIN_ROLE] as const;
 /** The three tournament settings, stage settings, reopen a match: the API names `superadmin` (the admin passes it). */
 export const SUPERADMIN_GATE = [SUPERADMIN_ROLE] as const;
+/** admin-tournaments.controller.ts finish-check and finish (TRN-4F1): the API names `admin` and `superadmin` exactly, nothing else. */
+export const FINISH_TOURNAMENT_GATE = [ADMIN_ROLE, SUPERADMIN_ROLE] as const;
 /** The staff routes (GET and POST admin/staff, role, status, two-factor reset): `superadmin` (admin passes; the staff service refuses admin and superadmin rows). */
 export const STAFF_GATE = SUPERADMIN_GATE;
 
@@ -71,6 +73,8 @@ export const can = {
   revealEmergencyContact: (role: string | undefined | null) => roleMeetsGate(role, MATCH_STAFF_GATE),
   /** Reopen a confirmed or cancelled match: `@AdminRoles('superadmin')`, so the admin passes and the coordinator does not. */
   reopenMatch: (role: string | undefined | null) => roleMeetsGate(role, SUPERADMIN_GATE),
+  /** Finish a running tournament (GET finish-check, POST finish): `admin` and `superadmin` named exactly. Never an editor, moderator or coordinator. */
+  finishTournament: (role: string | undefined | null) => roleMeetsGate(role, FINISH_TOURNAMENT_GATE),
   /** The full tournament shape (organiser, creator, decision note): everyone but the coordinator. */
   seeFullTournamentShape: (role: string | undefined | null) => !!role && !isCoordinator(role),
   /** Age proofs: moderator and superadmin gates (TRN-3A routes), the admin passes. A vetted check is per person, the server's. */

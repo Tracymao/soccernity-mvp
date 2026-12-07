@@ -100,6 +100,59 @@ export function useWorksMatches(): boolean {
 }
 
 /**
+ * True once the tournament is finished (TRN-4F1: every match write then answers a plain 409 "This tournament is finished." for every
+ * role, except the match reopen). The Console draws the match write controls disabled so nobody finds out by pressing them; the API
+ * still refuses, and its words are shown if a stale page tries anyway.
+ */
+export const isTournamentFinished = (t: Pick<TournamentDetail, "status">): boolean => t.status === "finished";
+
+/** The plain sentence a finished tournament shows where its match controls were (frame 21i). */
+export function FinishedNotice({ title = "This tournament is finished" }: { title?: string }) {
+  return (
+    <div className="ct-callout tm-finished" role="note" data-testid="tournament-finished-notice">
+      <span className="ct-callout__bar" aria-hidden />
+      <div>
+        <strong className="tm-finish__lead">{title}</strong>
+        <p>Results can no longer be entered or changed, and the stages are marked finished.</p>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Wraps the controls of a match write page. Once the tournament is finished it shows the notice and puts the controls in a
+ * disabled fieldset (every field and button inside is disabled by the browser itself; nothing is hidden, so a person can still read
+ * what was entered).
+ */
+export function WritesClosed({ closed, children }: { closed: boolean; children: ReactNode }) {
+  if (!closed) return <>{children}</>;
+  return (
+    <>
+      <FinishedNotice />
+      <fieldset className="tm-closed" disabled>
+        {children}
+      </fieldset>
+    </>
+  );
+}
+
+/** A link that is a disabled button once the tournament is finished (a link cannot be disabled). Same look either way. */
+export function WriteLink({ closed, to, className, children }: { closed: boolean; to: string; className: string; children: ReactNode }) {
+  if (closed) {
+    return (
+      <button type="button" className={className} disabled>
+        {children}
+      </button>
+    );
+  }
+  return (
+    <Link className={className} to={to}>
+      {children}
+    </Link>
+  );
+}
+
+/**
  * Loads the tournament (name, zone, areas, stages) for a match screen and draws the page header, the back link and the loading,
  * not-found and error states. `children` receives the loaded tournament.
  */

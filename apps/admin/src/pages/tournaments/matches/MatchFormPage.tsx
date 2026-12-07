@@ -20,7 +20,7 @@ import { listTournamentEntries, type TournamentDetail, type TournamentEntry } fr
 import { useAsyncData } from "../../contest/contestShared";
 import { ErrorCallout } from "../tournamentShared";
 import { toZonedInput, zoneName, zonedInputToIso } from "../zonedTime";
-import { TournamentFrame, refusalText, useWorksMatches } from "./matchShared";
+import { TournamentFrame, WritesClosed, isTournamentFinished, refusalText, useWorksMatches } from "./matchShared";
 
 interface SideDraft { mode: "team" | "slot"; entryId: string; slot: string }
 const emptySide: SideDraft = { mode: "team", entryId: "", slot: "" };
@@ -57,6 +57,7 @@ function SideEditor({ label, side, entries, onChange, disabled }: { label: strin
 
 function FormBody({ t, existing }: { t: TournamentDetail; existing: MatchDetail | null }) {
   const works = useWorksMatches();
+  const closed = isTournamentFinished(t);
   const navigate = useNavigate();
   const editing = existing !== null;
   const { data: entryPage } = useAsyncData(() => listTournamentEntries(t.id, { status: "approved" }), [t.id]);
@@ -125,6 +126,7 @@ function FormBody({ t, existing }: { t: TournamentDetail; existing: MatchDetail 
       <div className="ct-top-row">
         <h1 className="ct-title">{editing ? "Edit match" : "Add a match"}</h1>
       </div>
+      <WritesClosed closed={closed}>
       <form className="ct-card ct-form-card" onSubmit={submit} noValidate>
         {!editing ? (
           <div className="tm-grid">
@@ -191,6 +193,7 @@ function FormBody({ t, existing }: { t: TournamentDetail; existing: MatchDetail 
           <button type="submit" className="ct-btn ct-btn--primary" disabled={busy}>{busy ? "Saving…" : editing ? "Save match" : "Add match"}</button>
         </div>
       </form>
+      </WritesClosed>
     </>
   );
 }

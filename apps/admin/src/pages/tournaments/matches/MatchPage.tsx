@@ -9,7 +9,7 @@
 // Reopen is drawn for the roles whose gate names `superadmin` (the admin passes); a coordinator never sees it. A refusal is shown as
 // the API says it.
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import {
   cancelMatch,
   confirmMatch,
@@ -35,7 +35,7 @@ import { ErrorCallout } from "../tournamentShared";
 import { formatZoned, zoneName, zonedInputToIso } from "../zonedTime";
 import EmergencyContactReveal from "./EmergencyContactReveal";
 import ResultForm from "./ResultForm";
-import { MatchStatusPill, TournamentFrame, matchTitle, refusalText, roundText, scoreText, sideText, useWorksMatches } from "./matchShared";
+import { FinishedNotice, MatchStatusPill, TournamentFrame, WriteLink, isTournamentFinished, matchTitle, refusalText, roundText, scoreText, sideText, useWorksMatches } from "./matchShared";
 
 type Dialog = null | "postpone" | "cancel" | "reschedule" | "confirm" | "reopen";
 type Mode = "view" | "enter" | "correct" | "resolve-keep" | "resolve-correct";
@@ -60,6 +60,8 @@ const historyWord = (action: string) => HISTORY_WORDS[action] ?? action.replace(
 function MatchBody({ t }: { t: TournamentDetail }) {
   const { matchId = "" } = useParams();
   const works = useWorksMatches();
+  // Finished tournament: every write below is drawn disabled (the API refuses each with "This tournament is finished."); the reopen alone stays.
+  const closed = isTournamentFinished(t);
   const mayReopen = useCan(can.reopenMatch);
   const { data, loading, error, reload } = useAsyncData(() => getMatch(t.id, matchId), [t.id, matchId]);
   const [fresh, setFresh] = useState<MatchDetail | null>(null);
@@ -139,21 +141,22 @@ function MatchBody({ t }: { t: TournamentDetail }) {
       </dl>
 
       {actionError ? <ErrorCallout message={actionError} /> : null}
+      {closed && works ? <FinishedNotice /> : null}
 
       {works && mode === "view" ? (
         <div className="tm-actions" aria-label="Match actions">
-          {canEnter ? <button type="button" className="ct-btn ct-btn--primary" onClick={() => setMode("enter")}>Enter result</button> : null}
-          {works && status === "result_entered" ? <button type="button" className="ct-btn ct-btn--outline" onClick={() => setMode("correct")}>Correct result</button> : null}
-          {works && status === "result_entered" ? <button type="button" className="ct-btn ct-btn--primary" onClick={() => setDialog("confirm")}>Confirm result</button> : null}
-          {works && status === "disputed" ? <button type="button" className="ct-btn ct-btn--primary" onClick={() => setMode("resolve-keep")}>Keep the result</button> : null}
-          {works && status === "disputed" ? <button type="button" className="ct-btn ct-btn--outline" onClick={() => setMode("resolve-correct")}>Correct the result</button> : null}
-          {works && status === "scheduled" ? <button type="button" className="ct-btn ct-btn--outline" onClick={() => setDialog("postpone")}>Postpone</button> : null}
-          {works && status === "postponed" ? <button type="button" className="ct-btn ct-btn--outline" onClick={() => setDialog("reschedule")}>Reschedule</button> : null}
-          {works && (status === "scheduled" || status === "postponed") ? <button type="button" className="ct-btn ct-btn--outline" onClick={() => setDialog("cancel")}>Cancel match</button> : null}
-          {works && status !== "confirmed" ? <Link className="ct-btn ct-btn--outline" to={`/tournaments/${t.id}/matches/${m.id}/edit`}>Edit</Link> : null}
+          {canEnter ? <button type="button" className="ct-btn ct-btn--primary" disabled={closed} onClick={() => setMode("enter")}>Enter result</button> : null}
+          {works && status === "result_entered" ? <button type="button" className="ct-btn ct-btn--outline" disabled={closed} onClick={() => setMode("correct")}>Correct result</button> : null}
+          {works && status === "result_entered" ? <button type="button" className="ct-btn ct-btn--primary" disabled={closed} onClick={() => setDialog("confirm")}>Confirm result</button> : null}
+          {works && status === "disputed" ? <button type="button" className="ct-btn ct-btn--primary" disabled={closed} onClick={() => setMode("resolve-keep")}>Keep the result</button> : null}
+          {works && status === "disputed" ? <button type="button" className="ct-btn ct-btn--outline" disabled={closed} onClick={() => setMode("resolve-correct")}>Correct the result</button> : null}
+          {works && status === "scheduled" ? <button type="button" className="ct-btn ct-btn--outline" disabled={closed} onClick={() => setDialog("postpone")}>Postpone</button> : null}
+          {works && status === "postponed" ? <button type="button" className="ct-btn ct-btn--outline" disabled={closed} onClick={() => setDialog("reschedule")}>Reschedule</button> : null}
+          {works && (status === "scheduled" || status === "postponed") ? <button type="button" className="ct-btn ct-btn--outline" disabled={closed} onClick={() => setDialog("cancel")}>Cancel match</button> : null}
+          {works && status !== "confirmed" ? <WriteLink closed={closed} className="ct-btn ct-btn--outline" to={`/tournaments/${t.id}/matches/${m.id}/edit`}>Edit</WriteLink> : null}
           {mayReopen && (status === "confirmed" || status === "cancelled") ? <button type="button" className="ct-btn ct-btn--outline" onClick={() => setDialog("reopen")}>Reopen</button> : null}
           {works ? (
-            <button type="button" className="ct-btn ct-btn--outline" disabled={busy} onClick={() => void act(() => (m.published ? unpublishMatch(t.id, m.id) : publishMatch(t.id, m.id)))}>
+            <button type="button" className="ct-btn ct-btn--outline" disabled={busy || closed} onClick={() => void act(() => (m.published ? unpublishMatch(t.id, m.id) : publishMatch(t.id, m.id)))}>
               {m.published ? "Unpublish" : "Publish"}
             </button>
           ) : null}

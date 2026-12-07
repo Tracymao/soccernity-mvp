@@ -256,6 +256,53 @@ describe("Match page", () => {
     expect(await screen.findByText("Walkover: Alder Park awarded the win")).toBeTruthy();
   });
 
+  // TRN-4F3, frames 24a to 24c (desktop and mobile are the same page; only the width differs): a match with no result is a "v", with
+  // the status chip the Fixtures list uses, and never a score, scorers or team sheets.
+  describe.each([
+    ["scheduled", "Scheduled", "tm-chip--scheduled"],
+    ["postponed", "Postponed", "tm-chip--postponed"],
+    ["cancelled", "Cancelled", "tm-chip--cancelled"],
+  ] as const)("a %s match with no result", (status, chipText, chipClass) => {
+    it("shows the two teams with a v between them, the status chip, and nothing a result would carry", async () => {
+      vi.mocked(getPublicMatch).mockResolvedValue({ ...publicMatch({ status, matchNumber: 4, groupLabel: "Group B" }), teamSheets: null, scorers: null });
+      at("/grassroots/tournaments/t-small/matches/m-1");
+      const heading = await screen.findByRole("heading", { level: 1 });
+      expect(within(heading).getByText("Alder Park")).toBeTruthy();
+      expect(within(heading).getByText("Beacon Town")).toBeTruthy();
+      expect(within(heading).getByText("v")).toBeTruthy();
+      expect(screen.queryByLabelText("Score")).toBeNull();
+      const chip = screen.getByText(chipText);
+      expect(chip.className).toContain(chipClass);
+      expect(screen.getByText(/Group B/)).toBeTruthy();
+      expect(screen.queryByText("Scorers")).toBeNull();
+      expect(screen.queryByText("Team sheets")).toBeNull();
+      expect(screen.queryByText(/Penalties|Walkover/)).toBeNull();
+      expect(screen.queryByText("Result in")).toBeNull();
+    });
+
+    it("keeps the time and place line when a kick-off time is held, in the tournament's zone", async () => {
+      vi.mocked(getPublicMatch).mockResolvedValue({ ...publicMatch({ status, scheduledAt: "2027-03-14T11:30:00.000Z", timezone: "Europe/London" }), teamSheets: null, scorers: null });
+      at("/grassroots/tournaments/t-small/matches/m-1");
+      expect((await screen.findByText(/Millbrook Pitch 2/)).textContent).toMatch(/14 Mar 2027/);
+      expect(screen.getByText(/Europe\/London/)).toBeTruthy();
+    });
+
+    it("draws no time line at all when none is held, and still shows the match", async () => {
+      vi.mocked(getPublicMatch).mockResolvedValue({ ...publicMatch({ status, scheduledAt: null, venueName: null }), teamSheets: null, scorers: null });
+      at("/grassroots/tournaments/t-small/matches/m-1");
+      await screen.findByText(chipText);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("v");
+      expect(screen.queryByText(/Europe\/London/)).toBeNull();
+    });
+  });
+
+  it("an undecided side on a scheduled match is its waiting slot text, with the v still between", async () => {
+    vi.mocked(getPublicMatch).mockResolvedValue({ ...publicMatch({ home: slot("Winner of match 3"), away: team("Beacon Town") }), teamSheets: null, scorers: null });
+    at("/grassroots/tournaments/t-small/matches/m-1");
+    const heading = await screen.findByRole("heading", { level: 1 });
+    expect(heading.textContent).toBe("Winner of match 3vBeacon Town");
+  });
+
   it("says the match was not found for a 404, and shows a retryable error otherwise", async () => {
     vi.mocked(getPublicMatch).mockRejectedValue(new TournamentsApiError("nope", { status: 404 }));
     at("/grassroots/tournaments/t-small/matches/x");
