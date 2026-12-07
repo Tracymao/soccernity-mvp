@@ -17,6 +17,7 @@ import { GrassrootsFixturesController } from './modules/grassroots/grassroots-fi
 import { GrassrootsTeamsController } from './modules/grassroots/grassroots-teams.controller';
 import { GuardianRosterController, MyTeamsController, RosterController } from './modules/grassroots/roster.controller';
 import { PublicTournamentMatchesController } from './modules/tournaments/public-tournament-matches.controller';
+import { PublicTournamentStandingsController } from './modules/tournaments/public-tournament-standings.controller';
 import { PublicTournamentsController } from './modules/tournaments/public-tournaments.controller';
 import { TournamentMatchesController } from './modules/tournaments/tournament-matches.controller';
 import {
@@ -279,6 +280,8 @@ const CONTROLLERS = [
   // Public and GET-only; listed so a write route added to it later fails the inventory.
   PublicTournamentsController,
   PublicTournamentMatchesController,
+  // TRN-4B: the public table and bracket, GET only.
+  PublicTournamentStandingsController,
   ReportsController,
   PublicReportsController,
   ContactController,
