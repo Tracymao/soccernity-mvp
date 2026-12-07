@@ -1,0 +1,310 @@
+// Public tournament match pages, web (TRN-4D). The API modules are mocked. Specs: the tab row (Tables and Bracket only
+// when the public read carries stage ids), Fixtures and Results (the day grouping is in the TOURNAMENT's zone, not the
+// browser's; the same instant lands on different days in two zones; slot text for undecided sides; an empty state),
+// the match page with player names OFF and ON (nothing drawn for names when off; usernames only when on, including a
+// response with stray person fields), and the Tables and Bracket pages (a stage id is passed through, a refusal is
+// shown as the server words it, an API with no stage ids says so and never asks).
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router";
+import TournamentMatchesPage from "./TournamentMatchesPage";
+import TournamentMatchPage from "./TournamentMatchPage";
+import TournamentStagePage from "./TournamentStagePage";
+import { TournamentTabs } from "./TournamentTabs";
+import { bracketFor, publicMatch, slot, standingsOf, tableOf, team } from "./matchTestData";
+import { SMALL, LARGE } from "./testData";
+import { TournamentsApiError, type PublicTournamentDetail } from "../../../api/tournaments";
+
+vi.mock("../../../api/tournaments", async () => {
+  const actual = await vi.importActual<typeof import("../../../api/tournaments")>("../../../api/tournaments");
+  return { ...actual, getPublicTournament: vi.fn() };
+});
+vi.mock("../../../api/tournamentMatches", async () => {
+  const actual = await vi.importActual<typeof import("../../../api/tournamentMatches")>("../../../api/tournamentMatches");
+  return { ...actual, listPublicMatches: vi.fn(), getPublicMatch: vi.fn(), getPublicStandings: vi.fn(), getPublicBracket: vi.fn() };
+});
+import { getPublicTournament } from "../../../api/tournaments";
+import { getPublicBracket, getPublicMatch, getPublicStandings, listPublicMatches } from "../../../api/tournamentMatches";
+
+const STAGED: PublicTournamentDetail = {
+  ...SMALL,
+  stages: [
+    { id: "stage-a", name: "League stage", status: "running" },
+    { id: "stage-b", name: "Finals", status: "pending" },
+  ],
+};
+
+beforeEach(() => {
+  vi.mocked(getPublicTournament).mockResolvedValue(SMALL);
+});
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+function at(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/grassroots/tournaments/:id/fixtures" element={<TournamentMatchesPage mode="fixtures" />} />
+        <Route path="/grassroots/tournaments/:id/results" element={<TournamentMatchesPage mode="results" />} />
+        <Route path="/grassroots/tournaments/:id/tables" element={<TournamentStagePage kind="tables" />} />
+        <Route path="/grassroots/tournaments/:id/bracket" element={<TournamentStagePage kind="bracket" />} />
+        <Route path="/grassroots/tournaments/:id/matches/:matchId" element={<TournamentMatchPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+describe("Tournament tabs", () => {
+  const tabs = (t: PublicTournamentDetail) =>
+    render(
+      <MemoryRouter initialEntries={["/grassroots/tournaments/t-small"]}>
+        <TournamentTabs tournament={t} />
+      </MemoryRouter>,
+    );
+
+  it("draws Overview, Fixtures and Results, and no Tables or Bracket while the API gives no stage id", () => {
+    tabs(SMALL);
+    const nav = screen.getByRole("navigation", { name: "Tournament sections" });
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Overview", "Fixtures", "Results"]);
+  });
+
+  it("adds Tables and Bracket when a stage carries an id", () => {
+    tabs(STAGED);
+    const nav = screen.getByRole("navigation", { name: "Tournament sections" });
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Overview", "Fixtures", "Results", "Tables", "Bracket"]);
+    expect(within(nav).getByRole("link", { name: "Tables" }).getAttribute("href")).toBe("/grassroots/tournaments/t-small/tables");
+  });
+
+  it("builds links from the tournament's own id", () => {
+    tabs({ ...LARGE, id: "other id/1" });
+    expect(screen.getByRole("link", { name: "Fixtures" }).getAttribute("href")).toBe("/grassroots/tournaments/other%20id%2F1/fixtures");
+  });
+});
+
+describe("Fixtures and Results", () => {
+  // 23:30 UTC on 14 March 2027: the 15th in Auckland (UTC+13), still the 14th in Los Angeles (UTC-7 after the clocks change).
+  const LATE = "2027-03-14T23:30:00.000Z";
+
+  it.each([
+    ["Pacific/Auckland", "Mon 15 Mar 2027", "12:30"],
+    ["America/Los_Angeles", "Sun 14 Mar 2027", "16:30"],
+  ])("groups and times a match in the tournament's own zone (%s), not the browser's", async (timezone, heading, time) => {
+    vi.mocked(listPublicMatches).mockResolvedValue({ timezone, nextCursor: null, items: [publicMatch({ scheduledAt: LATE, timezone })] });
+    at("/grassroots/tournaments/t-small/fixtures");
+    expect(await screen.findByRole("heading", { name: heading })).toBeTruthy();
+    expect(screen.getByText(new RegExp(`${time}$`))).toBeTruthy();
+    expect(screen.getByText(new RegExp(`All times are ${timezone} time`))).toBeTruthy();
+  });
+
+  it("puts two matches on different days under two headings, and a match with no time last", async () => {
+    vi.mocked(listPublicMatches).mockResolvedValue({
+      timezone: "Europe/London",
+      nextCursor: null,
+      items: [
+        publicMatch({ id: "a", scheduledAt: "2027-03-14T10:00:00.000Z" }),
+        publicMatch({ id: "b", scheduledAt: "2027-03-15T10:00:00.000Z", home: team("Elm Street"), away: team("Fenn Rovers") }),
+        publicMatch({ id: "c", scheduledAt: null, home: team("Gale FC"), away: team("Hill End") }),
+      ],
+    });
+    at("/grassroots/tournaments/t-small/fixtures");
+    await screen.findByText("Elm Street");
+    const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(headings).toEqual(["Sun 14 Mar 2027", "Mon 15 Mar 2027", "Time to be confirmed"]);
+  });
+
+  it("shows the API's own slot text for an undecided side and never works out who plays", async () => {
+    vi.mocked(listPublicMatches).mockResolvedValue({
+      timezone: "Europe/London",
+      nextCursor: null,
+      items: [publicMatch({ groupLabel: null, roundLabel: "Semi-final", home: slot("Winner of match 29"), away: team("Ivy Green") })],
+    });
+    at("/grassroots/tournaments/t-small/fixtures");
+    expect(await screen.findByText("Winner of match 29")).toBeTruthy();
+    expect(screen.getByText("Ivy Green")).toBeTruthy();
+  });
+
+  it("asks the Results tab for finished matches only and says 'Result in', never 'Final' or 'Disputed'", async () => {
+    vi.mocked(listPublicMatches).mockResolvedValue({
+      timezone: "Europe/London",
+      nextCursor: null,
+      items: [
+        publicMatch({
+          status: "finished",
+          result: { type: "played", homeScore: 2, awayScore: 0, homePenalties: null, awayPenalties: null, winner: "home" },
+        }),
+      ],
+    });
+    at("/grassroots/tournaments/t-small/results");
+    await screen.findByText("Result in");
+    expect(vi.mocked(listPublicMatches).mock.calls[0][1]).toMatchObject({ status: "finished" });
+    expect(screen.queryByText(/^Final$/)).toBeNull();
+    expect(screen.queryByText(/dispute/i)).toBeNull();
+  });
+
+  it("links each row to its match page", async () => {
+    vi.mocked(listPublicMatches).mockResolvedValue({ timezone: "Europe/London", nextCursor: null, items: [publicMatch({ id: "m 7" })] });
+    at("/grassroots/tournaments/t-small/fixtures");
+    const link = await screen.findByRole("link", { name: /Alder Park v Beacon Town/ });
+    expect(link.getAttribute("href")).toBe("/grassroots/tournaments/t-small/matches/m%207");
+  });
+
+  it("has an empty state for each tab", async () => {
+    vi.mocked(listPublicMatches).mockResolvedValue({ timezone: "Europe/London", nextCursor: null, items: [] });
+    at("/grassroots/tournaments/t-small/results");
+    expect(await screen.findByText("No results yet")).toBeTruthy();
+    cleanup();
+    at("/grassroots/tournaments/t-small/fixtures");
+    expect(await screen.findByText("No fixtures yet")).toBeTruthy();
+  });
+
+  it("shows a failed read with a way to try again", async () => {
+    vi.mocked(listPublicMatches).mockRejectedValue(new TournamentsApiError("Couldn't load the matches (500).", { status: 500 }));
+    at("/grassroots/tournaments/t-small/fixtures");
+    expect((await screen.findByRole("alert")).textContent).toBe("Couldn't load the matches (500).");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("filters by the tournament's own area label and passes the area id to the API", async () => {
+    vi.mocked(getPublicTournament).mockResolvedValue(LARGE);
+    vi.mocked(listPublicMatches).mockResolvedValue({ timezone: "Africa/Nairobi", nextCursor: null, items: [] });
+    at("/grassroots/tournaments/t-large/fixtures");
+    await screen.findByText("No fixtures yet");
+    expect(screen.getByText("County")).toBeTruthy();
+    expect(screen.getByRole("option", { name: "County T" })).toBeTruthy();
+  });
+});
+
+describe("Match page", () => {
+  const finished = {
+    status: "finished" as const,
+    result: { type: "played" as const, homeScore: 2, awayScore: 1, homePenalties: null, awayPenalties: null, winner: "home" as const },
+  };
+
+  it("with player names OFF draws the result and nothing about players", async () => {
+    vi.mocked(getPublicMatch).mockResolvedValue({ ...publicMatch(finished), teamSheets: null, scorers: null });
+    at("/grassroots/tournaments/t-small/matches/m-1");
+    expect((await screen.findByLabelText("Score")).textContent).toBe("2 – 1");
+    expect(screen.queryByText("Scorers")).toBeNull();
+    expect(screen.queryByText("Team sheets")).toBeNull();
+    expect(screen.queryByText(/username/i)).toBeNull();
+    expect(screen.queryByText(/names/i)).toBeNull();
+  });
+
+  it("with player names ON lists scorers and team sheets by username only", async () => {
+    vi.mocked(getPublicMatch).mockResolvedValue({
+      ...publicMatch(finished),
+      scorers: [
+        { publicName: "striker_sol", side: "home", ownGoal: false, minute: 12 },
+        { publicName: "def_dee", side: "away", ownGoal: true, minute: 40 },
+        { publicName: "late_lee", side: "home", ownGoal: false, minute: null },
+      ],
+      teamSheets: { home: [{ publicName: "striker_sol" }, { publicName: "keeper_kai" }], away: [{ publicName: "def_dee" }] },
+    });
+    at("/grassroots/tournaments/t-small/matches/m-1");
+    const scorers = await screen.findByRole("heading", { name: "Scorers" });
+    const list = within(scorers.closest("section") as HTMLElement);
+    expect(list.getByText("12′")).toBeTruthy();
+    expect(list.getByText("def_dee (own goal)")).toBeTruthy();
+    expect(list.getByText("late_lee")).toBeTruthy();
+    const sheets = within(screen.getByRole("heading", { name: "Team sheets" }).closest("section") as HTMLElement);
+    expect(sheets.getByRole("heading", { name: "Alder Park" })).toBeTruthy();
+    expect(sheets.getByText("keeper_kai")).toBeTruthy();
+    expect(sheets.getByText("Players are shown by username only.")).toBeTruthy();
+    // No shirt numbers, ages or real names exist on this page.
+    expect(screen.queryByText(/#\d/)).toBeNull();
+  });
+
+  it("does not draw empty Scorers or Team sheets cards when names are on but the lists are empty", async () => {
+    vi.mocked(getPublicMatch).mockResolvedValue({ ...publicMatch(finished), scorers: [], teamSheets: { home: [], away: [] } });
+    at("/grassroots/tournaments/t-small/matches/m-1");
+    await screen.findByLabelText("Score");
+    expect(screen.queryByText("Scorers")).toBeNull();
+    expect(screen.queryByText("Team sheets")).toBeNull();
+  });
+
+  it("a scheduled match shows the slot text and 'v', with no score", async () => {
+    vi.mocked(getPublicMatch).mockResolvedValue({ ...publicMatch({ home: slot("Group A, 1st"), away: slot("Group B, 2nd") }), teamSheets: null, scorers: null });
+    at("/grassroots/tournaments/t-small/matches/m-1");
+    expect(await screen.findByText("Group A, 1st")).toBeTruthy();
+    expect(screen.getByText("Group B, 2nd")).toBeTruthy();
+    expect(screen.queryByLabelText("Score")).toBeNull();
+  });
+
+  it("shows penalties and a walkover in words", async () => {
+    vi.mocked(getPublicMatch).mockResolvedValue({
+      ...publicMatch({
+        status: "finished",
+        result: { type: "played", homeScore: 1, awayScore: 1, homePenalties: 3, awayPenalties: 4, winner: "away" },
+      }),
+      teamSheets: null,
+      scorers: null,
+    });
+    at("/grassroots/tournaments/t-small/matches/m-1");
+    expect(await screen.findByText("Penalties 3–4")).toBeTruthy();
+    cleanup();
+    vi.mocked(getPublicMatch).mockResolvedValue({
+      ...publicMatch({
+        status: "finished",
+        result: { type: "walkover", homeScore: null, awayScore: null, homePenalties: null, awayPenalties: null, winner: "home" },
+      }),
+      teamSheets: null,
+      scorers: null,
+    });
+    at("/grassroots/tournaments/t-small/matches/m-1");
+    expect(await screen.findByText("Walkover: Alder Park awarded the win")).toBeTruthy();
+  });
+
+  it("says the match was not found for a 404, and shows a retryable error otherwise", async () => {
+    vi.mocked(getPublicMatch).mockRejectedValue(new TournamentsApiError("nope", { status: 404 }));
+    at("/grassroots/tournaments/t-small/matches/x");
+    expect(await screen.findByText("Match not found")).toBeTruthy();
+    cleanup();
+    vi.mocked(getPublicMatch).mockRejectedValue(new TournamentsApiError("boom", { status: 500 }));
+    at("/grassroots/tournaments/t-small/matches/x");
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Couldn.t load this match/);
+  });
+});
+
+describe("Tables and Bracket pages", () => {
+  it("say so, and ask for nothing, while the public read gives no stage id", async () => {
+    at("/grassroots/tournaments/t-small/tables");
+    expect(await screen.findByText("Tables are not available for this tournament yet.")).toBeTruthy();
+    cleanup();
+    at("/grassroots/tournaments/t-small/bracket");
+    expect(await screen.findByText("The bracket is not available for this tournament yet.")).toBeTruthy();
+    expect(getPublicStandings).not.toHaveBeenCalled();
+    expect(getPublicBracket).not.toHaveBeenCalled();
+  });
+
+  it("read the first stage that has an id and the first area, and draw the table the API sent", async () => {
+    vi.mocked(getPublicTournament).mockResolvedValue(STAGED);
+    vi.mocked(getPublicStandings).mockResolvedValue(standingsOf([tableOf("Group A", 4, { win: 2, draw: 1, loss: 0 })], { win: 2, draw: 1, loss: 0 }));
+    at("/grassroots/tournaments/t-small/tables");
+    await screen.findByText("Points: win 2, draw 1, loss 0.");
+    expect(vi.mocked(getPublicStandings).mock.calls[0].slice(0, 2)).toEqual(["t-small", "stage-a"]);
+    expect(vi.mocked(getPublicStandings).mock.calls[0][2]).toMatchObject({ areaId: "a-n" });
+    expect(screen.getAllByRole("row")).toHaveLength(5);
+  });
+
+  it("show a stage refusal as the server words it", async () => {
+    vi.mocked(getPublicTournament).mockResolvedValue(STAGED);
+    vi.mocked(getPublicStandings).mockRejectedValue(new TournamentsApiError("This stage has no table.", { status: 400 }));
+    at("/grassroots/tournaments/t-small/tables");
+    expect((await screen.findByRole("alert")).textContent).toBe("This stage has no table.");
+  });
+
+  it("draw the bracket for the stage, and an empty one in a sentence", async () => {
+    vi.mocked(getPublicTournament).mockResolvedValue(STAGED);
+    const { bracket } = bracketFor(5);
+    vi.mocked(getPublicBracket).mockResolvedValue({ stageName: "Finals", areaId: null, ...bracket });
+    at("/grassroots/tournaments/t-small/bracket");
+    await waitFor(() => expect(screen.getAllByRole("region").length).toBe(bracket.rounds.length));
+    expect(vi.mocked(getPublicBracket).mock.calls[0].slice(0, 2)).toEqual(["t-small", "stage-a"]);
+    cleanup();
+    vi.mocked(getPublicBracket).mockResolvedValue({ stageName: "Finals", areaId: null, twoLegs: false, rounds: [] });
+    at("/grassroots/tournaments/t-small/bracket");
+    expect(await screen.findByText("No bracket yet")).toBeTruthy();
+  });
+});

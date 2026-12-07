@@ -63,6 +63,14 @@ export interface TournamentRecord {
   registrationOpen: boolean;
   /** TRN-3A. Whether the public pages list cleared players' usernames. Off by default; only a superadmin changes it. */
   showPlayerNames: boolean;
+  /** TRN-4A. The three optional match settings. Null = no limit (sheet size), never closes (sheet), managers cannot dispute (window). */
+  teamSheetMax?: number | null;
+  teamSheetClosesMinutesBefore?: number | null;
+  disputeWindowHours?: number | null;
+  /** TRN-4B. Whether a withdrawn team is left out of the standings tables. */
+  excludeWithdrawnFromTables?: boolean;
+  /** The admin who created the tournament. Null for a tournament coordinator (the API leaves it out); absent in older fixtures. */
+  createdByAdminId?: string | null;
   createdAt: string;
   updatedAt: string;
   cancelledAt: string | null;
@@ -89,6 +97,23 @@ export interface TournamentStage {
   format: StageFormat;
   status: StageStatus;
   position: number;
+  /** TRN-4B. What a superadmin set (null = not set) and what the stage actually uses (nulls filled from the defaults). */
+  settings?: import("./tournamentMatches").StageSettingsValues;
+  resolvedSettings?: {
+    groupCount: number | null;
+    groupSize: number | null;
+    qualifiersPerGroup: number;
+    bestRunnersUp: number;
+    qualifiersPerArea: number;
+    legs: number;
+    pointsWin: number;
+    pointsDraw: number;
+    pointsLoss: number;
+    tieBreakers: string[];
+    walkoverScore: number;
+    matchLengthMinutes: number | null;
+    seedingMode: string;
+  };
 }
 
 export interface TournamentDetail extends TournamentRecord {

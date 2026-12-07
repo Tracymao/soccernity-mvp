@@ -16,7 +16,7 @@ import {
 import LoadingState from "../../../components/loading/LoadingState";
 import "../GrassrootsPage.css";
 import "../Roster.css";
-import TournamentPlayersPanel from "./TournamentPlayersPanel";
+import EntryMatchesPanel from "./EntryMatchesPanel";
 import { EntryPill, messageOf, type LoadState } from "./tournamentShared";
 
 export default function MyEntriesSection({ token }: { token: string }) {
@@ -157,7 +157,7 @@ export default function MyEntriesSection({ token }: { token: string }) {
                 )}
 
                 {/* TRN-3C: the players of an approved entry (frames 7821:169849 and its states). */}
-                {entry.status === "approved" && <TournamentPlayersPanel token={token} entry={entry} />}
+                {entry.status === "approved" && <EntryMatchesPanel token={token} entry={entry} />}
               </li>
             );
           })}

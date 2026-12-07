@@ -22,6 +22,13 @@ import navMedia from "../assets/icons/nav-media.svg";
 import navTalents from "../assets/icons/nav-talents.svg";
 import navActivity from "../assets/icons/nav-activity.svg";
 import navSettings from "../assets/icons/nav-settings.svg";
+import {
+  ESTABLISHED_ROLES,
+  MODERATOR_ROLE,
+  SUPERADMIN_ROLE,
+  TOURNAMENT_VIEWER_GATE,
+  roleMeetsGate,
+} from "../auth/adminRoles";
 
 export interface AdminNavItem {
   key: string;
@@ -29,10 +36,14 @@ export interface AdminNavItem {
   path: string;
   icon: string;
   /**
-   * When set, the row is shown only to an admin whose role is in the list. A display rule only: the server
-   * enforces the role on every route behind the row.
+   * The role list the API names on the routes behind this row. The row is shown to a role that passes this gate by the ONE
+   * rule in auth/adminRoles.ts (`roleMeetsGate`: the admin passes a gate that names `superadmin`, the coordinator passes only
+   * a gate that names it). A display rule only: the server enforces the role on every route behind the row, and
+   * adminNav.test.ts fails if a row is shown to a role the API would refuse.
    */
-  roles?: string[];
+  gate: readonly string[];
+  /** The API routes the row's own screen calls first, for the spec that checks the coordinator cannot reach a refused one. */
+  apiRoutes: readonly string[];
 }
 
 // carbon:chart-column (Competitions) is drawn as three CSS bars in the
@@ -42,10 +53,10 @@ export interface AdminNavItem {
 export const COMPETITIONS_KEY = "competitions";
 
 export const ADMIN_NAV_PRIMARY: AdminNavItem[] = [
-  { key: "dashboard", label: "Dashboard", path: "/dashboard", icon: navDashboard },
-  { key: "articles", label: "Articles", path: "/articles", icon: navArticles },
-  { key: "users", label: "Users", path: "/users", icon: navUsers },
-  { key: "moderation", label: "Moderation", path: "/moderation", icon: navModeration },
+  { key: "dashboard", label: "Dashboard", path: "/dashboard", icon: navDashboard, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/dashboard/stats"] },
+  { key: "articles", label: "Articles", path: "/articles", icon: navArticles, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/articles"] },
+  { key: "users", label: "Users", path: "/users", icon: navUsers, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/users"] },
+  { key: "moderation", label: "Moderation", path: "/moderation", icon: navModeration, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/moderation/reports"] },
   // Username reviews (B-139 part (c), Decision Log #467): the review route for a removed username. Moderator and
   // superadmin only, like the routes behind it (GET and POST /admin/username-reviews* answer an editor with a 403).
   {
@@ -53,21 +64,29 @@ export const ADMIN_NAV_PRIMARY: AdminNavItem[] = [
     label: "Username reviews",
     path: "/username-reviews",
     icon: navUsernameReviews,
-    roles: ["moderator", "superadmin"],
+    gate: [MODERATOR_ROLE, SUPERADMIN_ROLE],
+    apiRoutes: ["GET admin/username-reviews"],
   },
-  { key: "categories", label: "Categories", path: "/categories", icon: navCategories },
-  { key: "contest", label: "Contest", path: "/contest", icon: navContest },
+  { key: "categories", label: "Categories", path: "/categories", icon: navCategories, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/categories"] },
+  { key: "contest", label: "Contest", path: "/contest", icon: navContest, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/contest/cycles"] },
   // Talents weekly slate (Decision Log #649).
-  { key: "talents", label: "Talents", path: "/talents", icon: navTalents },
-  { key: COMPETITIONS_KEY, label: "Competitions", path: "/competitions", icon: navCompetitions },
+  { key: "talents", label: "Talents", path: "/talents", icon: navTalents, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/talents/weeks"] },
+  { key: COMPETITIONS_KEY, label: "Competitions", path: "/competitions", icon: navCompetitions, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/competitions"] },
   // Tournaments (TRN-2C, Figma shell row after Competitions, 6014:12948 / TRN-2B): its own carbon:decision-tree glyph
   // (TRN-2D2, Decision Log #745), no longer the trophy Contest uses. nav-icons.test.ts fails if any two nav icon files
-  // are byte-identical. In the nav for editor, moderator and superadmin (the three admin roles); a moderator only views.
-  { key: "tournaments", label: "Tournaments", path: "/tournaments", icon: navTournaments },
-  { key: "media", label: "Media", path: "/media", icon: navMedia },
+  // are byte-identical. In the nav for every role (TRN-4D: the coordinator's only row); a moderator only views, a coordinator works the matches.
+  {
+    key: "tournaments",
+    label: "Tournaments",
+    path: "/tournaments",
+    icon: navTournaments,
+    gate: TOURNAMENT_VIEWER_GATE,
+    apiRoutes: ["GET admin/tournaments"],
+  },
+  { key: "media", label: "Media", path: "/media", icon: navMedia, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/media"] },
   // Audit log / My activity (Decision Log #464): in the nav for EVERY role. One label because the shell has no role
   // variants; the page title differs by role.
-  { key: "activity", label: "Activity", path: "/activity", icon: navActivity },
+  { key: "activity", label: "Activity", path: "/activity", icon: navActivity, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/action-log"] },
 ];
 
 export const ADMIN_NAV_SETTINGS: AdminNavItem = {
@@ -75,6 +94,20 @@ export const ADMIN_NAV_SETTINGS: AdminNavItem = {
   label: "Settings",
   path: "/settings",
   icon: navSettings,
+  // The pinned Settings row is the one every established role has always seen (its Roles page tells an editor or a moderator
+  // plainly that it is not for them), so its gate stays the three established roles plus the admin, who passes `superadmin`.
+  // The routes behind it (GET admin/staff) name `superadmin`, which a tournament coordinator does not pass, so the coordinator
+  // is the one role the row is hidden from (TRN-4C frame 1a draws no Settings row).
+  gate: ESTABLISHED_ROLES,
+  apiRoutes: ["GET admin/staff"],
 };
 
 export const ADMIN_NAV_ALL: AdminNavItem[] = [...ADMIN_NAV_PRIMARY, ADMIN_NAV_SETTINGS];
+
+/** The rows of the sidebar a role sees (the same rule everywhere: roleMeetsGate). An unknown or missing role sees none. */
+export function navItemsFor(role: string | undefined | null): { primary: AdminNavItem[]; settings: AdminNavItem | null } {
+  return {
+    primary: ADMIN_NAV_PRIMARY.filter((item) => roleMeetsGate(role, item.gate)),
+    settings: roleMeetsGate(role, ADMIN_NAV_SETTINGS.gate) ? ADMIN_NAV_SETTINGS : null,
+  };
+}

@@ -33,7 +33,8 @@ export interface PublicTournament {
   /** A calendar day, YYYY-MM-DD, in the tournament's own timezone. */
   startDate: string | null;
   registrationOpen: boolean;
-  stages: { name: string; status: TournamentStageStatus }[];
+  /** `id` is optional on purpose: the public read carries a stage's name and status only today (see tournamentMatches README note). */
+  stages: { id?: string; name: string; status: TournamentStageStatus }[];
 }
 
 export interface PublicTournamentArea {

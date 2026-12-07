@@ -15,7 +15,10 @@
 // stays minimal.
 import { NavLink, Outlet, useNavigate } from "react-router";
 import { useAdminAuth } from "../auth/AdminAuthContext";
-import { ADMIN_NAV_PRIMARY, ADMIN_NAV_SETTINGS, COMPETITIONS_KEY, type AdminNavItem } from "./adminNav";
+import { COMPETITIONS_KEY, navItemsFor, type AdminNavItem } from "./adminNav";
+import { AdminChromeContext } from "./adminChrome";
+import { ESTABLISHED_ROLES, roleMeetsGate } from "../auth/adminRoles";
+import { roleLabel } from "../api/adminStaff";
 import logoMark from "../assets/icons/logo-mark.svg";
 import "./AdminShell.css";
 
@@ -67,9 +70,11 @@ export default function AdminShell() {
   };
 
   const name = admin?.fullName?.trim() || "Admin";
-  const roleLabel = admin?.role
-    ? admin.role.charAt(0).toUpperCase() + admin.role.slice(1)
-    : "Admin";
+  // The API's label ("Super admin", "Tournament coordinator"), capitalised; an unknown role is shown as it came.
+  const roleText = admin?.role ? roleLabel(admin.role) : "Admin";
+  // One rule for what the sidebar shows (auth/adminRoles.ts via navItemsFor). A tournament coordinator's shell is the
+  // Tournaments row alone: no Settings row, and nothing else (TRN-4C frame 1a).
+  const nav = navItemsFor(admin?.role);
 
   return (
     <div className="admin-shell">
@@ -85,21 +90,21 @@ export default function AdminShell() {
           </span>
           <span className="admin-shell__identity-text">
             <span className="admin-shell__identity-name">{name}</span>
-            <span className="admin-shell__identity-role">{roleLabel}</span>
+            <span className="admin-shell__identity-role">{roleText}</span>
           </span>
         </NavLink>
 
         <nav className="admin-nav" aria-label="Admin sections">
           <div className="admin-nav__group">
-            {ADMIN_NAV_PRIMARY.filter((item) => !item.roles || (admin?.role && item.roles.includes(admin.role))).map(
-              (item) => (
-                <NavItem key={item.key} item={item} />
-              ),
-            )}
+            {nav.primary.map((item) => (
+              <NavItem key={item.key} item={item} />
+            ))}
           </div>
-          <div className="admin-nav__group admin-nav__group--pinned">
-            <NavItem item={ADMIN_NAV_SETTINGS} />
-          </div>
+          {nav.settings ? (
+            <div className="admin-nav__group admin-nav__group--pinned">
+              <NavItem item={nav.settings} />
+            </div>
+          ) : null}
         </nav>
       </aside>
 
@@ -110,7 +115,9 @@ export default function AdminShell() {
           </button>
         </header>
         <main className="admin-shell__content">
-          <Outlet />
+          <AdminChromeContext.Provider value={{ showSearch: roleMeetsGate(admin?.role, ESTABLISHED_ROLES) || admin?.role === undefined }}>
+            <Outlet />
+          </AdminChromeContext.Provider>
         </main>
       </div>
     </div>

@@ -14,6 +14,7 @@ import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import LoadingState from "../../../components/loading/LoadingState";
 import "../GrassrootsPage.css";
+import { TournamentTabs } from "./TournamentTabs";
 import {
   NotFound,
   StatusPill,
@@ -75,6 +76,8 @@ export default function TournamentPage() {
         <p className="tn-meta">{placeLine(tournament)}</p>
         {when && <p className="tn-meta">{when}</p>}
       </header>
+
+      <TournamentTabs tournament={tournament} />
 
       <p className="tn-note">{stateNote(tournament)}</p>
 

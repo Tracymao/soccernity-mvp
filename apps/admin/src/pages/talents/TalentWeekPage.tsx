@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { AdminApiError } from "../../api/adminClient";
 import { useAdminAuth } from "../../auth/AdminAuthContext";
+import { EDITOR_ROLE, SUPERADMIN_ROLE, roleMeetsGate } from "../../auth/adminRoles";
 import {
   addSlot,
   askPermission,
@@ -212,7 +213,8 @@ export default function TalentWeekPage() {
   const { weekStart = "" } = useParams();
   const navigate = useNavigate();
   const { admin } = useAdminAuth();
-  const canEdit = admin?.role === "editor" || admin?.role === "superadmin";
+  // Editor and superadmin gate on the API; the admin passes a gate that names superadmin (auth/adminRoles.ts).
+  const canEdit = roleMeetsGate(admin?.role, [EDITOR_ROLE, SUPERADMIN_ROLE]);
 
   const [week, setWeek] = useState<TalentWeek | null>(null);
   const [shortlist, setShortlist] = useState<ShortlistEntry[] | null>(null);

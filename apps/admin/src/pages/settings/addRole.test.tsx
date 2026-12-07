@@ -126,7 +126,7 @@ describe("validateAddRole (mirrors CreateAdminStaffDto)", () => {
 });
 
 describe("AddRolePage — the form (Figma 1658:2456)", () => {
-  it("draws the frame's fields in order, with the three roles and a Submit button", () => {
+  it("draws the frame's fields in order, with the five roles and a Submit button", () => {
     renderPage();
     expect(screen.getByText("Add a New Role")).toBeTruthy();
     const labels = ["Email", "Name", "Role", "Create Password", "Confirm Password"];
@@ -140,7 +140,9 @@ describe("AddRolePage — the form (Figma 1658:2456)", () => {
       "Choose a role",
       "Editor",
       "Moderator",
-      "Super Admin",
+      "Tournament coordinator",
+      "Admin",
+      "Super admin",
     ]);
     expect(submit().disabled).toBe(false);
     expect(screen.getByRole("link", { name: "← Roles" }).getAttribute("href")).toBe("/settings");
@@ -200,10 +202,10 @@ describe("AddRolePage — who may grant roles", () => {
     expect(screen.queryByRole("button", { name: "Submit" })).toBeNull();
   });
 
-  it("a superadmin gets the form with all three roles", () => {
+  it("a superadmin gets the form with all five roles", () => {
     signInAs("superadmin");
     renderPage();
-    expect(roleField().options.length).toBe(4);
+    expect(roleField().options.length).toBe(6);
   });
 
   it("with no known role the form still shows (the server is the gate)", () => {

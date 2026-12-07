@@ -16,12 +16,17 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { getTournament, transitionTournament, updateStartDate, type TournamentDetail } from "../../api/tournaments";
+import { startTournament } from "../../api/tournamentMatches";
+import { can, useCan } from "../../auth/adminRoles";
 import { useAsyncData } from "../contest/contestShared";
 import TwoFactorDialog from "../two-factor/TwoFactorDialog";
 import "../two-factor/twoFactor.css";
 import TournamentAreasPanel from "./TournamentAreasPanel";
 import TournamentStagesPanel from "./TournamentStagesPanel";
 import ShowPlayerNamesPanel from "./ShowPlayerNamesPanel";
+import TournamentSettingsPanel from "./matches/TournamentSettingsPanel";
+import StageSettingsPanel from "./matches/StageSettingsPanel";
+import { TournamentTabsBar } from "./matches/matchShared";
 import {
   ErrorCallout,
   StatusPill,
@@ -32,17 +37,20 @@ import {
   useCanManageTournaments,
 } from "./tournamentShared";
 
-type Action = "open" | "close-registration" | "reopen-registration" | "cancel";
+type Action = "open" | "close-registration" | "reopen-registration" | "cancel" | "start";
 
 export default function TournamentDetailPage() {
   const { id = "" } = useParams();
   const canManage = useCanManageTournaments();
+  // Start (open -> running) names the same gate as the other lifecycle actions: editor, admin, superadmin. Never the coordinator.
+  const canStart = useCan(can.startTournament);
   const { data, loading, error, errorStatus, reload } = useAsyncData(() => getTournament(id), [id]);
   // What the last action returned; it replaces the loaded copy until the page is loaded again.
   const [fresh, setFresh] = useState<TournamentDetail | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmStart, setConfirmStart] = useState(false);
   const [dateDraft, setDateDraft] = useState<string | null>(null);
 
   useEffect(() => setFresh(null), [id]);
@@ -55,14 +63,23 @@ export default function TournamentDetailPage() {
       setFresh(await work());
       setDateDraft(null);
       setConfirmCancel(false);
+      setConfirmStart(false);
     } catch (err) {
       setActionError(messageOf(err));
       setConfirmCancel(false);
+      setConfirmStart(false);
     } finally {
       setBusy(false);
     }
   }
-  const act = (action: Action) => run(() => transitionTournament(id, action));
+  const act = (action: Action) =>
+    run(async () => {
+      if (action === "start") {
+        await startTournament(id);
+        return getTournament(id);
+      }
+      return transitionTournament(id, action);
+    });
 
   const back = (
     <div className="ct-back">
@@ -126,9 +143,9 @@ export default function TournamentDetailPage() {
               <dd>{t.maxAgeYears}</dd>
             </dl>
           </div>
-          {canManage ? (
+          {canManage || canStart ? (
             <div className="ct-form-actions">
-              {t.status === "draft" ? (
+              {canManage && t.status === "draft" ? (
                 <button
                   type="button"
                   className="ct-btn ct-btn--primary"
@@ -138,17 +155,22 @@ export default function TournamentDetailPage() {
                   Open
                 </button>
               ) : null}
-              {t.status === "open" && t.registrationOpen ? (
+              {canManage && t.status === "open" && t.registrationOpen ? (
                 <button type="button" className="ct-btn ct-btn--outline" disabled={busy} onClick={() => void act("close-registration")}>
                   Close registration
                 </button>
               ) : null}
-              {t.status === "open" && !t.registrationOpen ? (
+              {canManage && t.status === "open" && !t.registrationOpen ? (
                 <button type="button" className="ct-btn ct-btn--outline" disabled={busy} onClick={() => void act("reopen-registration")}>
                   Reopen registration
                 </button>
               ) : null}
-              {t.status === "draft" || t.status === "open" ? (
+              {canStart && t.status === "open" ? (
+                <button type="button" className="ct-btn ct-btn--primary" disabled={busy} onClick={() => setConfirmStart(true)}>
+                  Start tournament
+                </button>
+              ) : null}
+              {canManage && (t.status === "draft" || t.status === "open") ? (
                 <button type="button" className="ct-btn ct-btn--outline" disabled={busy} onClick={() => setConfirmCancel(true)}>
                   Cancel tournament
                 </button>
@@ -156,6 +178,8 @@ export default function TournamentDetailPage() {
             </div>
           ) : null}
         </div>
+
+        <TournamentTabsBar id={t.id} active="details" />
 
         {actionError ? <ErrorCallout message={actionError} /> : null}
 
@@ -203,10 +227,30 @@ export default function TournamentDetailPage() {
 
         <TournamentStagesPanel tournament={t} canManage={canManage} onUpdated={setFresh} />
 
+        <StageSettingsPanel tournament={t} onUpdated={setFresh} />
+
+        <TournamentSettingsPanel tournament={t} onUpdated={setFresh} />
+
         <ShowPlayerNamesPanel tournament={t} onUpdated={setFresh} />
 
         <TournamentAreasPanel tournament={t} canManage={canManage} onUpdated={setFresh} />
       </div>
+
+      {confirmStart ? (
+        <TwoFactorDialog titleId="tn-start-confirm" title="Start this tournament?" onClose={() => setConfirmStart(false)} locked={busy}>
+          <p className="ct-note">
+            {t.name} moves from Open to Running. Registration closes and fixtures can be drawn and played. It cannot go back to Open.
+          </p>
+          <div className="tf-actions">
+            <button type="button" className="tf-btn tf-btn--outline" disabled={busy} onClick={() => setConfirmStart(false)}>
+              Not yet
+            </button>
+            <button type="button" className="tf-btn tf-btn--primary" disabled={busy} onClick={() => void act("start")}>
+              {busy ? "Working…" : "Start tournament"}
+            </button>
+          </div>
+        </TwoFactorDialog>
+      ) : null}
 
       {confirmCancel ? (
         <TwoFactorDialog titleId="tn-cancel-title" title="Cancel this tournament?" onClose={() => setConfirmCancel(false)} locked={busy}>

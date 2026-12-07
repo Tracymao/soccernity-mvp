@@ -1,0 +1,628 @@
+/* Tournament matches (TRN-4D). Frames: section "TOURNAMENT (phase 4)" (7843:177126) in Soccernity-MVP
+ * (weZWWqggy9j13eX8bhFgs6), items 13 to 18. Tokens only (--sn-*), no new colour. Mobile first: 44px tap targets, text
+ * never under 12px. The only motion is none: nothing animates, so reduced motion is respected by having none to reduce. */
+
+/* tabs */
+
+.tm-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  border-bottom: 1px solid var(--sn-icon-inactive);
+}
+
+.tm-tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+  border-bottom: 3px solid transparent;
+  font: 600 14px "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+  text-decoration: none;
+}
+
+.tm-tab--on {
+  color: var(--sn-text-primary);
+  border-bottom-color: var(--sn-brand-green);
+}
+
+.tm-tab:focus-visible,
+.tm-row:focus-visible,
+.tm-link:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* filters */
+
+.tm-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+
+.tm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 180px;
+  flex: 1 1 180px;
+  max-width: 320px;
+}
+
+.tm-field__label {
+  font: 600 13px/1.3 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.tm-select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 8px;
+  background: var(--sn-green-tint-12);
+  font: 400 15px "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.tm-select:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* day groups and rows */
+
+.tm-day {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tm-day__heading {
+  margin: 0;
+  font: 600 14px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+}
+
+.tm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tm-row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) auto;
+  grid-template-areas: "when teams chip" "when venue chip";
+  gap: 4px 16px;
+  align-items: center;
+  min-height: 56px;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.tm-row__when {
+  grid-area: when;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tm-row__time {
+  font: 600 14px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.tm-row__meta {
+  font: 400 12px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+}
+
+.tm-row__teams {
+  grid-area: teams;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tm-team {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font: 600 15px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.tm-team__name {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.tm-team__name--slot {
+  font-weight: 400;
+  color: var(--sn-text-secondary);
+}
+
+.tm-team__score {
+  flex: none;
+  min-width: 24px;
+  text-align: right;
+  font-weight: 700;
+}
+
+.tm-row__venue {
+  grid-area: venue;
+  font: 400 13px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+}
+
+.tm-row__chip {
+  grid-area: chip;
+  justify-self: end;
+}
+
+.tm-note-line {
+  margin: 0;
+  font: 400 12px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+}
+
+/* chips: a word on every one, never colour alone */
+
+.tm-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: 700 12px/1.3 "Inter", sans-serif;
+  white-space: nowrap;
+}
+
+.tm-chip--scheduled {
+  background: var(--sn-green-tint-12);
+  border-color: var(--sn-icon-inactive);
+  color: var(--sn-text-secondary);
+}
+
+.tm-chip--postponed,
+.tm-chip--cancelled {
+  background: var(--sn-background-surface);
+  border-color: var(--sn-brand-navy);
+  color: var(--sn-text-primary);
+}
+
+.tm-chip--finished {
+  background: var(--sn-brand-green);
+  color: var(--sn-text-on-green);
+}
+
+/* match page */
+
+.tm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 12px;
+}
+
+.tm-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.tm-scoreline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 20px;
+  text-align: center;
+  font: 700 18px/1.3 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.tm-scoreline__score {
+  font: 700 28px/1.2 "Inter", sans-serif;
+}
+
+.tm-sheets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.tm-sheets h3,
+.tm-sheets h4 {
+  margin: 0 0 6px;
+  font: 600 14px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.tm-names {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 400 14px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.tm-scorers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: 400 14px/1.4 "Inter", sans-serif;
+}
+
+.tm-scorers li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.tm-scorers__minute {
+  min-width: 36px;
+  font-weight: 700;
+}
+
+.tm-scorers__side {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--sn-text-secondary);
+}
+
+/* standings */
+
+.tm-table-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 12px;
+}
+
+.tm-table-wrap {
+  overflow-x: auto;
+}
+
+.tm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 14px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.tm-table th {
+  padding: 6px 8px;
+  text-align: right;
+  font: 700 12px/1.3 "Inter", sans-serif;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--sn-text-secondary);
+  border-bottom: 1px solid var(--sn-icon-inactive);
+}
+
+.tm-table td {
+  padding: 10px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--sn-icon-inactive);
+}
+
+.tm-table th:first-child,
+.tm-table td:first-child {
+  text-align: left;
+  width: 32px;
+}
+
+.tm-table th.tm-table__team,
+.tm-table td.tm-table__team {
+  text-align: left;
+  min-width: 140px;
+  overflow-wrap: anywhere;
+}
+
+.tm-table td.tm-table__pts {
+  font-weight: 700;
+}
+
+.tm-form {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.tm-form__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  border: 1px solid var(--sn-icon-inactive);
+  font: 700 12px/1 "Inter", sans-serif;
+}
+
+.tm-form__item--W {
+  background: var(--sn-brand-navy);
+  color: var(--sn-text-on-navy);
+  border-color: var(--sn-brand-navy);
+}
+
+.tm-form__item--D {
+  background: var(--sn-green-tint-12);
+  color: var(--sn-text-primary);
+}
+
+.tm-form__item--L {
+  background: var(--sn-background-surface);
+  color: var(--sn-text-primary);
+}
+
+/* bracket: columns of rounds on a wide screen, a round-by-round list on a phone */
+
+.tm-bracket {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.tm-round {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tm-round__title {
+  margin: 0;
+  font: 600 16px/1.3 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.tm-ties {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tm-tie {
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 8px;
+  background: var(--sn-background-surface);
+  overflow: hidden;
+}
+
+.tm-tie__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 12px;
+  background: var(--sn-green-tint-12);
+  font: 600 12px/1.5 "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+}
+
+.tm-tie__side {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  align-items: center;
+  padding: 4px 12px;
+  border-top: 1px solid var(--sn-icon-inactive);
+  font: 400 14px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.tm-tie__side--slot {
+  color: var(--sn-text-secondary);
+}
+
+.tm-tie__side--winner {
+  font-weight: 700;
+}
+
+.tm-tie__winner {
+  font: 700 12px "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+}
+
+@media (min-width: 900px) {
+  .tm-bracket {
+    flex-direction: row;
+    overflow-x: auto;
+    align-items: flex-start;
+    padding-bottom: 8px;
+  }
+
+  .tm-round {
+    flex: 0 0 240px;
+  }
+}
+
+@media (max-width: 640px) {
+  .tm-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "when chip" "teams teams" "venue venue";
+  }
+}
+
+/* manager: fixtures, team sheet and the report form */
+
+.tm-subtabs {
+  display: flex;
+  gap: 4px 20px;
+  border-bottom: 1px solid var(--sn-icon-inactive);
+}
+
+.tm-subtab {
+  min-height: 44px;
+  padding: 0 2px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  font: 600 14px "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+  cursor: pointer;
+}
+
+.tm-subtab[aria-selected="true"] {
+  color: var(--sn-text-primary);
+  border-bottom-color: var(--sn-brand-green);
+}
+
+.tm-subtab:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+.tm-mrow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--sn-background-surface);
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 10px;
+}
+
+.tm-mrow__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tm-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  font: 600 14px "Inter", sans-serif;
+  color: var(--sn-text-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tm-sheet-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--sn-icon-inactive);
+}
+
+.tm-sheet-row input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  accent-color: var(--sn-brand-navy);
+}
+
+.tm-sheet-row__name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font: 600 15px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.tm-sheet-row__sub {
+  font: 400 12px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+}
+
+.tm-shirt {
+  width: 72px;
+  min-height: 44px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 8px;
+  background: var(--sn-green-tint-12);
+  font: 600 15px "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.tm-shirt:focus-visible,
+.tm-textarea:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+.tm-textarea {
+  width: 100%;
+  min-height: 112px;
+  padding: 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: 8px;
+  background: var(--sn-green-tint-12);
+  font: 400 15px/1.5 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+  resize: vertical;
+}
+
+.tm-textarea--error {
+  border-color: var(--sn-semantic-alert);
+}
+
+.tm-counter {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font: 400 12px/1.4 "Inter", sans-serif;
+  color: var(--sn-text-secondary);
+}
+
+.tm-note {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--sn-brand-navy);
+  border-radius: 4px;
+  background: var(--sn-green-tint-12);
+  font: 400 14px/1.5 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.tm-note--error {
+  border-left-color: var(--sn-semantic-alert);
+}
+
+.tm-withdrawn-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid var(--sn-brand-navy);
+  border-radius: 999px;
+  font: 700 12px/1.3 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}

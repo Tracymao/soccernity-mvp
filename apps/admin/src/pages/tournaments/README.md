@@ -45,3 +45,29 @@ TRN-3C rules:
   column is a date and time. Decision Log #770.
 - Nothing is hard-coded to a place, a count or a maximum age; the specs use a maximum age of 17 and of 30, a 3-area and
   a 20-area tournament, and responses that carry unexpected person fields.
+
+## Matches, standings and the coordinator (TRN-4D, Decision Log #807)
+
+- **One role helper.** `auth/adminRoles.ts` mirrors the API's `roleMeetsGate`, `mayActOnStaffRole` and `mayAssignStaffRole`. A screen
+  asks `can.<thing>(role)` (or `useCan`) and never compares a role to a word. Admin passes any gate that names `superadmin`, except
+  the vetting route (`@SuperadminOnly()`); the coordinator passes only a gate that names it. It is a display rule: the API answers
+  every route with its own 403, and where the two differ the API wins and this file changes.
+- **The coordinator.** The shell shows the Tournaments row alone. `auth/coordinatorFence.ts` lists what a coordinator may open (the
+  tournament list, one tournament, its entries, its matches, fixtures, schedule, standings, progression, and `/profile`); `/` and
+  `/dashboard` send them to `/tournaments`; any other path shows `NoAccessPage`. The coordinator never sees Settings, Start,
+  Reopen, the match settings, the player-names switch, the Organiser and decision-note columns, or the entry Players link.
+- **Where each thing lives.** `matches/` holds the Matches tab, Generate fixtures, Schedule, Add or edit a match, the match page
+  (result entry and correction are inline there, with confirm, dispute resolution and reopen), Standings with the tied-group order
+  dialog, Progression, the stage settings and the three tournament settings, and the emergency-contact reveal.
+- **Times** are typed and shown in the tournament's own zone (`zonedTime.ts`, `Intl.DateTimeFormat`), never the browser's. A match
+  time goes to the API as UTC; the scheduler takes a wall time with no offset and the API reads it in the same zone.
+- **The result form** checks only what the API checks (whole numbers in range, penalties only when the score is level on a match that
+  needs a winner, scorers no more than the score). A two-legged tie's aggregate is only known to the API, so the form leaves it to
+  the API; every refusal (409, 403, `match_result_*`) is shown as it comes.
+- **The emergency-contact reveal** keeps the value in component state only: never in the URL, the page title, any browser storage,
+  analytics, an error message or a log line. It is cleared on Hide, after 60 seconds, on a route change and on unmount.
+- **Tabs.** The frames' Stages and Areas tabs are the existing panels on Details; the tab bar is Details, Entries, Matches and
+  Standings, and Progression is a page reached from Standings.
+- **Specs** are named for what they cover: `*ByRole.test.tsx` run the same screen as each of the five roles; `navByRole` and
+  `coordinatorFence` fail if a nav item or route is reachable by a coordinator that the API would refuse.
+

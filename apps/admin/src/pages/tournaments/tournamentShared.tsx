@@ -2,7 +2,7 @@
 // plus tournaments.css; the dialog is the existing TwoFactorDialog. Nothing here names a place, a count or a format:
 // the word for an area is each tournament's own `areaLabel`.
 import { Link } from "react-router";
-import { useAdminAuth } from "../../auth/AdminAuthContext";
+import { can, useCan } from "../../auth/adminRoles";
 import { AdminApiError } from "../../api/adminClient";
 import { countryName } from "../../lib/countries";
 import type {
@@ -87,25 +87,31 @@ export function StatusPill({ tournament }: { tournament: Pick<TournamentRecord, 
   return <span className={`ct-pill ${strong ? "ct-pill--strong" : "ct-pill--soft"}`}>{text}</span>;
 }
 
-/** Editors and superadmins write; a moderator (or an unknown role) only reads. The server enforces it too. */
+/**
+ * Who writes (TRN-4D: ONE rule, auth/adminRoles.ts): editor, admin and superadmin pass the API's MANAGERS gate; a moderator and a
+ * tournament coordinator only read. The server enforces it too.
+ */
 export function useCanManageTournaments(): boolean {
-  const { admin } = useAdminAuth();
-  return admin?.role === "editor" || admin?.role === "superadmin";
+  return useCan(can.manageTournaments);
 }
 
 /**
- * Moderators and superadmins review age proofs (the file is a personal document and the detail shows a date of birth);
- * an editor does not, and an unknown role is treated as not allowed. The API refuses every route to anyone else too.
+ * Moderators, superadmins and the admin (who passes a gate that names `superadmin`) review age proofs (the file is a personal
+ * document and the detail shows a date of birth); an editor and a coordinator do not. The API refuses every route to anyone else
+ * too, and refuses an admin who is not child-safety vetted.
  */
 export function useCanReviewAgeProofs(): boolean {
-  const { admin } = useAdminAuth();
-  return admin?.role === "moderator" || admin?.role === "superadmin";
+  return useCan(can.reviewAgeProofs);
 }
 
-/** Only a superadmin turns the public player names on or off. */
-export function useIsSuperadmin(): boolean {
-  const { admin } = useAdminAuth();
-  return admin?.role === "superadmin";
+/** The player-names switch and the match settings name `superadmin` on the API, so the admin passes them too. */
+export function useCanSetTournamentSettings(): boolean {
+  return useCan(can.setTournamentSettings);
+}
+
+/** The organiser, creator and decision-note columns: everyone who gets the full shape (never the coordinator). */
+export function useSeesFullTournamentShape(): boolean {
+  return useCan(can.seeFullTournamentShape);
 }
 
 /**

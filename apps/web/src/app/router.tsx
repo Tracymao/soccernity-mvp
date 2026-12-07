@@ -91,6 +91,9 @@ import GuardianTeamPage from "../pages/grassroots/GuardianTeamPage";
 import TournamentsListPage from "../pages/grassroots/tournaments/TournamentsListPage";
 import TournamentPage from "../pages/grassroots/tournaments/TournamentPage";
 import TournamentAreaPage from "../pages/grassroots/tournaments/TournamentAreaPage";
+import TournamentMatchesPage from "../pages/grassroots/tournaments/TournamentMatchesPage";
+import TournamentMatchPage from "../pages/grassroots/tournaments/TournamentMatchPage";
+import TournamentStagePage from "../pages/grassroots/tournaments/TournamentStagePage";
 import EnterTeamPage from "../pages/grassroots/tournaments/EnterTeamPage";
 import AddTournamentPlayersPage from "../pages/grassroots/tournaments/AddTournamentPlayersPage";
 import MyTournamentsPage from "../pages/grassroots/tournaments/MyTournamentsPage";
@@ -340,6 +343,12 @@ const pageRoutes: RouteObject[] = [
       { path: "grassroots/tournaments", element: <TournamentsListPage /> },
       { path: "grassroots/tournaments/:id", element: <TournamentPage /> },
       { path: "grassroots/tournaments/:id/areas/:areaId", element: <TournamentAreaPage /> },
+      // TRN-4D: the public Fixtures, Results, Tables and Bracket tabs and one match. All PUBLIC (no sign-in, no token).
+      { path: "grassroots/tournaments/:id/fixtures", element: <TournamentMatchesPage mode="fixtures" /> },
+      { path: "grassroots/tournaments/:id/results", element: <TournamentMatchesPage mode="results" /> },
+      { path: "grassroots/tournaments/:id/tables", element: <TournamentStagePage kind="tables" /> },
+      { path: "grassroots/tournaments/:id/bracket", element: <TournamentStagePage kind="bracket" /> },
+      { path: "grassroots/tournaments/:id/matches/:matchId", element: <TournamentMatchPage /> },
       { path: "grassroots/tournaments/:id/enter", element: <EnterTeamPage /> },
       // TRN-3C: the manager's Add players page (signed in) and the player's own pages (signed in): My tournaments,
       // the age-proof upload and an adult's consent. Static segments, so none of them reach `grassroots/:teamId`.

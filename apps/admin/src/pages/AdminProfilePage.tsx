@@ -12,6 +12,8 @@
 //   "Admin - Profile - Change password - 1 to 7" (7073:63591 to 7073:64643). On success the backend revokes
 //   every other admin session for this account, which the success copy
 //   states.
+// The role label is the one in api/adminStaff.ts (the five staff roles, the API's own wording).
+import { roleLabel } from "../api/adminStaff";
 import { useState } from "react";
 import AdminPageHeader from "../layout/AdminPageHeader";
 import { useAdminAuth } from "../auth/AdminAuthContext";
@@ -30,26 +32,6 @@ function initialsFor(name: string): string {
   if (parts.length === 0) return "?";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
-
-// services/api AdminUser.role is a fixed enum: editor | moderator |
-// superadmin. Map to the display labels the Figma screen uses; fall back
-// to a plain title-case for any future value.
-const ROLE_LABELS: Record<string, string> = {
-  editor: "Editor",
-  moderator: "Moderator",
-  superadmin: "Super Admin",
-};
-
-function roleLabel(role: string): string {
-  return (
-    ROLE_LABELS[role] ??
-    role
-      .split(/[\s_-]+/)
-      .filter(Boolean)
-      .map((w) => w[0].toUpperCase() + w.slice(1))
-      .join(" ")
-  );
 }
 
 function ReadOnlyField({ label, value }: { label: string; value: string }) {
