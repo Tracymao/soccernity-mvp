@@ -13,10 +13,12 @@
 // chrome (Dashboard has no action; "Articles" has "Create Article";
 // etc.) — screens render <AdminPageHeader> for that. The shell itself
 // stays minimal.
-import { NavLink, Outlet, useNavigate } from "react-router";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useAdminAuth } from "../auth/AdminAuthContext";
 import { COMPETITIONS_KEY, navItemsFor, type AdminNavItem } from "./adminNav";
 import { AdminChromeContext } from "./adminChrome";
+import { useNarrowShell } from "./useNarrowShell";
 import { ESTABLISHED_ROLES, roleMeetsGate } from "../auth/adminRoles";
 import { roleLabel } from "../api/adminStaff";
 import logoMark from "../assets/icons/logo-mark.svg";
@@ -63,6 +65,20 @@ function NavItem({ item }: { item: AdminNavItem }) {
 export default function AdminShell() {
   const { admin, logout } = useAdminAuth();
   const navigate = useNavigate();
+  // Below 1024 wide the sidebar becomes a Menu button in a top bar (TRN-4F3, frames 22b to 22q). Same nav, same links, same rule for
+  // who sees what; only where they are drawn changes.
+  const narrow = useNarrowShell();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
+  useEffect(() => setMenuOpen(false), [location.pathname, narrow]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   const handleLogout = async () => {
     await logout();
@@ -76,6 +92,75 @@ export default function AdminShell() {
   // Tournaments row alone: no Settings row, and nothing else (TRN-4C frame 1a).
   const nav = navItemsFor(admin?.role);
 
+  const identity = (
+    <NavLink to="/profile" className="admin-shell__identity">
+      <span className="admin-shell__avatar" aria-hidden>
+        {initialsFor(name)}
+      </span>
+      <span className="admin-shell__identity-text">
+        <span className="admin-shell__identity-name">{name}</span>
+        <span className="admin-shell__identity-role">{roleText}</span>
+      </span>
+    </NavLink>
+  );
+  const navGroups = (
+    <>
+      <div className="admin-nav__group">
+        {nav.primary.map((item) => (
+          <NavItem key={item.key} item={item} />
+        ))}
+      </div>
+      {nav.settings ? (
+        <div className="admin-nav__group admin-nav__group--pinned">
+          <NavItem item={nav.settings} />
+        </div>
+      ) : null}
+    </>
+  );
+  // The search bar is left out of the narrow frames (a stated difference, #810 line 4).
+  const showSearch = !narrow && (roleMeetsGate(admin?.role, ESTABLISHED_ROLES) || admin?.role === undefined);
+
+  if (narrow) {
+    return (
+      <div className="admin-shell admin-shell--narrow">
+        <header className="admin-narrow__bar">
+          <button
+            type="button"
+            className="admin-narrow__menu"
+            aria-expanded={menuOpen}
+            aria-controls="admin-narrow-nav"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <span className="admin-narrow__burger" aria-hidden>
+              <i />
+              <i />
+              <i />
+            </span>
+            Menu
+          </button>
+          <span className="admin-narrow__brand">
+            <img src={logoMark} alt="" className="admin-narrow__logo" />
+            <span className="admin-narrow__wordmark">Soccernity</span>
+          </span>
+          <button type="button" className="admin-shell__logout" onClick={handleLogout}>
+            Log Out
+          </button>
+        </header>
+        <div className="admin-narrow__identity">{identity}</div>
+        {menuOpen ? (
+          <nav className="admin-narrow__panel" id="admin-narrow-nav" aria-label="Admin sections">
+            {navGroups}
+          </nav>
+        ) : null}
+        <main className="admin-shell__content">
+          <AdminChromeContext.Provider value={{ showSearch }}>
+            <Outlet />
+          </AdminChromeContext.Provider>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="admin-shell">
       <aside className="admin-shell__sidebar">
@@ -84,27 +169,10 @@ export default function AdminShell() {
           <span className="admin-shell__wordmark">Soccernity</span>
         </div>
 
-        <NavLink to="/profile" className="admin-shell__identity">
-          <span className="admin-shell__avatar" aria-hidden>
-            {initialsFor(name)}
-          </span>
-          <span className="admin-shell__identity-text">
-            <span className="admin-shell__identity-name">{name}</span>
-            <span className="admin-shell__identity-role">{roleText}</span>
-          </span>
-        </NavLink>
+        {identity}
 
         <nav className="admin-nav" aria-label="Admin sections">
-          <div className="admin-nav__group">
-            {nav.primary.map((item) => (
-              <NavItem key={item.key} item={item} />
-            ))}
-          </div>
-          {nav.settings ? (
-            <div className="admin-nav__group admin-nav__group--pinned">
-              <NavItem item={nav.settings} />
-            </div>
-          ) : null}
+          {navGroups}
         </nav>
       </aside>
 
@@ -115,7 +183,7 @@ export default function AdminShell() {
           </button>
         </header>
         <main className="admin-shell__content">
-          <AdminChromeContext.Provider value={{ showSearch: roleMeetsGate(admin?.role, ESTABLISHED_ROLES) || admin?.role === undefined }}>
+          <AdminChromeContext.Provider value={{ showSearch }}>
             <Outlet />
           </AdminChromeContext.Provider>
         </main>

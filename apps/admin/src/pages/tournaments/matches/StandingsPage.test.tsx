@@ -170,3 +170,80 @@ describe("the tied-group order dialog", () => {
     expect(screen.queryByRole("link", { name: "Progression" })).toBeNull();
   });
 });
+
+// TRN-4F3: the empty state, the tie-unresolved state and the columns that give way on a narrower window (frames 21j, 22f, 22p, 22q, 23c).
+describe("the empty, tie-unresolved and narrower states", () => {
+  it("empty Standings: 'No table yet' and the sentence that says when one appears, and nothing else is drawn as a table", async () => {
+    vi.mocked(getStandings).mockResolvedValue(standings([]));
+    open();
+    await pickArea();
+    const empty = await screen.findByTestId("standings-empty");
+    expect(within(empty).getByRole("heading", { name: "No table yet" })).not.toBeNull();
+    expect(within(empty).getByText("A table appears once fixtures exist for this stage.")).not.toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.queryByTestId("ties-note")).toBeNull();
+  });
+
+  it("empty Standings for a league (no area to choose) says the same", async () => {
+    vi.mocked(getTournament).mockResolvedValue(running({ stages: [stage({ format: "round_robin", scope: "overall" })] }));
+    vi.mocked(getStandings).mockResolvedValue(standings([]));
+    open();
+    expect(await screen.findByText("No table yet")).not.toBeNull();
+  });
+
+  const tied = () =>
+    standings(
+      [
+        { groupLabel: "Group B", rows: [row(1, { entryId: "e1", teamName: "Alders" }), row(2, { entryId: "e2", teamName: "Birches", tiedUnresolved: true }), row(2, { entryId: "e3", teamName: "Cedars", tiedUnresolved: true })] },
+        { groupLabel: "Group C", rows: [row(1, { entryId: "e4", teamName: "Dunes" }), row(2, { entryId: "e5", teamName: "Elms" })] },
+      ],
+      { unresolvedTies: [{ groupLabel: "Group B", fromPosition: 2, entryIds: ["e2", "e3"] }] },
+    );
+
+  it("a tied group says how many teams it has and carries the Tie unresolved chip; an untied group does not", async () => {
+    vi.mocked(getStandings).mockResolvedValue(tied());
+    open();
+    await pickArea();
+    const groupB = (await screen.findByRole("table", { name: "Group B table" })).closest("section")!;
+    expect(within(groupB).getByText("3 teams")).not.toBeNull();
+    expect(within(groupB).getByTestId("tie-chip").textContent).toBe("Tie unresolved");
+    const groupC = screen.getByRole("table", { name: "Group C table" }).closest("section")!;
+    expect(within(groupC).getByText("2 teams")).not.toBeNull();
+    expect(within(groupC).queryByTestId("tie-chip")).toBeNull();
+  });
+
+  it("level teams share a place marked with =, and the Set order control stays on them for the roles that may use it", async () => {
+    vi.mocked(getStandings).mockResolvedValue(tied());
+    open();
+    await pickArea();
+    const rows = within(await screen.findByRole("table", { name: "Group B table" })).getAllByRole("row");
+    expect(within(rows[1]).getAllByRole("cell")[0].textContent).toBe("1");
+    expect(within(rows[2]).getAllByRole("cell")[0].textContent).toBe("2=");
+    expect(within(rows[3]).getAllByRole("cell")[0].textContent).toBe("2=");
+    expect(screen.getAllByRole("button", { name: /Set order for/ })).toHaveLength(2);
+  });
+
+  it("GF, GA and Form keep a class each, so a narrower window can give them up without the page losing the data", async () => {
+    vi.mocked(getStandings).mockResolvedValue(standings(tables(1, 3)));
+    open();
+    await pickArea();
+    const table = await screen.findByRole("table", { name: "Group A table" });
+    const head = within(table).getAllByRole("columnheader");
+    const byName = (n: string) => head.find((h) => h.textContent === n)!;
+    expect(byName("GF").className).toContain("tm-col-gf");
+    expect(byName("GA").className).toContain("tm-col-ga");
+    expect(byName("Form").className).toContain("tm-col-form");
+    for (const n of ["P", "W", "D", "L", "GD", "Pts"]) expect(byName(n).className).not.toMatch(/tm-col-/);
+    const cells = within(within(table).getAllByRole("row")[1]).getAllByRole("cell");
+    expect(cells.filter((c) => c.className.includes("tm-col-"))).toHaveLength(3);
+  });
+
+  it("says which columns show on a wider screen (the narrow note and the tablet note; CSS shows one at a time)", async () => {
+    vi.mocked(getStandings).mockResolvedValue(standings(tables(1, 3)));
+    open();
+    await pickArea();
+    await screen.findByRole("table");
+    expect(screen.getByText("GF, GA and Form show on a wider screen.")).not.toBeNull();
+    expect(screen.getByText("Form shows on a wider screen.")).not.toBeNull();
+  });
+});

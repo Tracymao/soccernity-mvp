@@ -60,3 +60,10 @@ or "goes through" shading.
 `TeamSheetAndDispute.test.tsx`, `PublicMatchPages.test.tsx`, `BracketAndStandings.test.tsx` and `../../../api/tournamentMatches.test.ts`;
 fixtures in `matchTestData.ts` (invented teams, zones and counts; fields of 4, 5, 8, 13; tables of 3, 8, 20 teams; 2 and 6
 groups; points 3/1/0 and 2/1/0).
+
+## Match pages with no result (TRN-4F3)
+
+A scheduled, postponed or cancelled match with no result shows "v" between the teams, the Fixtures chip (Scheduled grey, Postponed and
+Cancelled outline), no scorers and no team sheets, and the date line only when a kick-off time is held. `TournamentMatchPage.tsx`
+already drew this; `PublicMatchPages.test.tsx` now pins it (TRN-4F2 frames 24a to 24c).
+

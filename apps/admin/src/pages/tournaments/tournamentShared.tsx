@@ -83,7 +83,8 @@ export function openBlockers(t: TournamentDetail, now = new Date()): string[] {
 export function StatusPill({ tournament }: { tournament: Pick<TournamentRecord, "status" | "registrationOpen"> }) {
   const closed = tournament.status === "open" && !tournament.registrationOpen;
   const text = closed ? "Registration closed" : STATUS_LABELS[tournament.status];
-  const strong = tournament.status === "open" && tournament.registrationOpen;
+  // Open for entries and Finished (frame 21i, TRN-4F2) are the two navy chips; every other state is the soft grey.
+  const strong = (tournament.status === "open" && tournament.registrationOpen) || tournament.status === "finished";
   return <span className={`ct-pill ${strong ? "ct-pill--strong" : "ct-pill--soft"}`}>{text}</span>;
 }
 

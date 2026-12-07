@@ -10,7 +10,7 @@ import type { TournamentDetail } from "../../../api/tournaments";
 import TwoFactorDialog from "../../two-factor/TwoFactorDialog";
 import "../../two-factor/twoFactor.css";
 import { ErrorCallout } from "../tournamentShared";
-import { TournamentFrame, refusalText, useWorksMatches } from "./matchShared";
+import { TournamentFrame, WritesClosed, isTournamentFinished, refusalText, useWorksMatches } from "./matchShared";
 
 interface Blocked { code: string | null; message: string; blockers: Array<{ groupLabel: string | null; fromPosition: number }> }
 
@@ -28,6 +28,7 @@ function blockedFrom(err: unknown): Blocked {
 
 function ProgressionBody({ t }: { t: TournamentDetail }) {
   const works = useWorksMatches();
+  const closed = isTournamentFinished(t);
   const [params] = useSearchParams();
   const first = t.stages.find((s) => s.id === params.get("stage")) ?? t.stages[0];
   const [stageId, setStageId] = useState(first?.id ?? "");
@@ -67,6 +68,7 @@ function ProgressionBody({ t }: { t: TournamentDetail }) {
   return (
     <>
       <div className="ct-top-row"><h1 className="ct-title">Progression</h1></div>
+      <WritesClosed closed={closed}>
       <div className="tn-filters">
         <label className="ct-field">
           <span className="ct-field__label">Stage</span>
@@ -86,6 +88,7 @@ function ProgressionBody({ t }: { t: TournamentDetail }) {
         <button type="button" className="ct-btn ct-btn--outline" disabled={busy || needsArea} onClick={() => void run(true)}>{busy && !applied ? "Working…" : "Preview"}</button>
         <button type="button" className="ct-btn ct-btn--primary" disabled={busy || !result || applied} onClick={() => setConfirm(true)}>Apply progression</button>
       </div>
+      </WritesClosed>
       {needsArea ? <p className="ct-note">Choose a {t.areaLabel.trim().toLowerCase() || "area"} first.</p> : null}
 
       {blocked ? (

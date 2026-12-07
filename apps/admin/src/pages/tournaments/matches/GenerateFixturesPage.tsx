@@ -9,7 +9,7 @@ import type { TournamentDetail } from "../../../api/tournaments";
 import TwoFactorDialog from "../../two-factor/TwoFactorDialog";
 import "../../two-factor/twoFactor.css";
 import { ErrorCallout } from "../tournamentShared";
-import { TournamentFrame, refusalText, useWorksMatches } from "./matchShared";
+import { TournamentFrame, WritesClosed, isTournamentFinished, refusalText, useWorksMatches } from "./matchShared";
 
 type Outcome =
   | { kind: "one"; result: GenerateResult }
@@ -52,6 +52,7 @@ function PreviewBody({ result }: { result: GenerateResult }) {
 
 function GenerateBody({ t }: { t: TournamentDetail }) {
   const works = useWorksMatches();
+  const closed = isTournamentFinished(t);
   const [params] = useSearchParams();
   const first = t.stages.find((s) => s.id === params.get("stage")) ?? t.stages[0];
   const [stageId, setStageId] = useState(first?.id ?? "");
@@ -119,6 +120,7 @@ function GenerateBody({ t }: { t: TournamentDetail }) {
       <div className="ct-top-row">
         <h1 className="ct-title">Generate fixtures</h1>
       </div>
+      <WritesClosed closed={closed}>
       <section className="ct-card" aria-labelledby="gen-title">
         <h2 className="ct-card__title" id="gen-title">
           Stage
@@ -163,6 +165,7 @@ function GenerateBody({ t }: { t: TournamentDetail }) {
         </div>
         <p className="ct-note">Preview shows the draw without saving it. Nothing is saved until you press Generate fixtures.</p>
       </section>
+      </WritesClosed>
 
       {error ? (
         <div role="alert" data-testid="generate-refused">

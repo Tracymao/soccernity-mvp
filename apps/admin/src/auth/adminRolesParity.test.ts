@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { ADMIN_ROLE_DETAILS, ADMIN_STAFF_ROLES, ADMIN_STAFF_ROLE_PICKER_ORDER, roleLabel } from "../api/adminStaff";
-import { COORDINATOR_ROLE, ESTABLISHED_ROLES, roleMeetsGate } from "./adminRoles";
+import { COORDINATOR_ROLE, ESTABLISHED_ROLES, FINISH_TOURNAMENT_GATE, roleMeetsGate } from "./adminRoles";
 import { ADMIN_NAV_PRIMARY, ADMIN_NAV_SETTINGS, navItemsFor } from "../layout/adminNav";
 
 const API = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "services", "api", "src", "modules");
@@ -91,5 +91,17 @@ describe("the nav never shows a coordinator a row whose screen the API would ref
       expect(roleMeetsGate(COORDINATOR_ROLE, row.gate), row.key).toBe(false);
     }
     expect(ESTABLISHED_ROLES).not.toContain(COORDINATOR_ROLE);
+  });
+});
+
+describe("the finish gate matches the API's FINISHERS (TRN-4F1)", () => {
+  it("names exactly the roles admin-tournaments.controller.ts gives finish-check and finish", () => {
+    const controller = fs.readFileSync(path.join(API, "admin-tournaments", "admin-tournaments.controller.ts"), "utf8");
+    const block = /const FINISHERS = \[([^\]]*)\]/.exec(controller);
+    expect(block).not.toBeNull();
+    const api = block![1].split(",").map((w) => w.trim().replace(/^ADMIN_ROLE$/, "'admin'").replace(/'/g, "")).filter(Boolean);
+    expect([...FINISH_TOURNAMENT_GATE].sort()).toEqual(api.sort());
+    expect(/@Post\(':id\/finish'\)[\s\S]{0,80}@AdminRoles\(\.\.\.FINISHERS\)/.test(controller)).toBe(true);
+    expect(/@Get\(':id\/finish-check'\)[\s\S]{0,60}@AdminRoles\(\.\.\.FINISHERS\)/.test(controller)).toBe(true);
   });
 });

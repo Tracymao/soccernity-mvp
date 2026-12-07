@@ -12,10 +12,11 @@ import {
 import type { TournamentDetail } from "../../../api/tournaments";
 import { ErrorCallout } from "../tournamentShared";
 import { formatZoned, zoneName, isKnownZone } from "../zonedTime";
-import { TournamentFrame, refusalText, useWorksMatches } from "./matchShared";
+import { TournamentFrame, WritesClosed, isTournamentFinished, refusalText, useWorksMatches } from "./matchShared";
 
 function ScheduleBody({ t }: { t: TournamentDetail }) {
   const works = useWorksMatches();
+  const closed = isTournamentFinished(t);
   const [stageId, setStageId] = useState(t.stages[0]?.id ?? "");
   const [areaId, setAreaId] = useState("");
   const [startsAt, setStartsAt] = useState("");
@@ -69,6 +70,7 @@ function ScheduleBody({ t }: { t: TournamentDetail }) {
       <div className="ct-top-row">
         <h1 className="ct-title">Schedule matches</h1>
       </div>
+      <WritesClosed closed={closed}>
       <section className="ct-card">
         <h2 className="ct-card__title">When and where</h2>
         <div className="tm-grid">
@@ -112,6 +114,7 @@ function ScheduleBody({ t }: { t: TournamentDetail }) {
           <button type="button" className="ct-btn ct-btn--primary" disabled={busy || !valid || !result || applied} onClick={() => void run(false)}>Apply schedule</button>
         </div>
       </section>
+      </WritesClosed>
 
       {error ? <ErrorCallout message={error} /> : null}
 
