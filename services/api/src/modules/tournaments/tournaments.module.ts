@@ -17,6 +17,9 @@ import { PublicTournamentsService } from './public-tournaments.service';
 import { MyTournamentEntriesController, TeamTournamentEntriesController } from './tournament-entries.controller';
 import { TournamentEntriesService } from './tournament-entries.service';
 import { TournamentEntryLimiter } from './tournament-entry.limiter';
+import { PublicTournamentStandingsController } from './public-tournament-standings.controller';
+import { PublicTournamentStandingsService } from './public-tournament-standings.service';
+import { TournamentStandingsService } from './tournament-standings.service';
 import { TournamentMatchesController } from './tournament-matches.controller';
 import { TournamentMatchesService } from './tournament-matches.service';
 import { TournamentTeamSheetService } from './tournament-team-sheet.service';
@@ -40,6 +43,8 @@ import { TournamentPlayersService } from './tournament-players.service';
     // TRN-4A: the organiser's match routes and the public match reads.
     TournamentMatchesController,
     PublicTournamentMatchesController,
+    // TRN-4B: a stage's table and its bracket.
+    PublicTournamentStandingsController,
   ],
   providers: [
     TournamentEntriesService,
@@ -53,7 +58,9 @@ import { TournamentPlayersService } from './tournament-players.service';
     TournamentMatchesService,
     PublicTournamentMatchesService,
     TournamentTeamSheetService,
+    TournamentStandingsService,
+    PublicTournamentStandingsService,
   ],
-  exports: [TournamentPlayerClearanceService, TournamentTeamSheetService],
+  exports: [TournamentPlayerClearanceService, TournamentTeamSheetService, TournamentStandingsService],
 })
 export class TournamentsModule {}

@@ -97,7 +97,7 @@ export class AdminTournamentsController {
     @Param('stageId') stageId: string,
     @Body() dto: UpdateStageDto,
   ) {
-    return this.service.updateStage(admin.sub, id, stageId, dto);
+    return this.service.updateStage(admin.sub, id, stageId, dto, admin.role);
   }
 
   @Delete(':id/stages/:stageId')
