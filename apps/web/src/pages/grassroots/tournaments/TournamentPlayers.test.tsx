@@ -270,6 +270,52 @@ describe("My tournaments (player)", () => {
     expect(screen.queryByRole("link", { name: "Review and say yes" })).toBeNull();
   });
 
+  // CH-H49: the way back to the tournaments list shows in every state.
+  describe("back link", () => {
+    const expectBack = () => {
+      const back = screen.getByRole("link", { name: "← Tournaments" });
+      expect(back.getAttribute("href")).toBe("/grassroots/tournaments");
+      expect(back.className).toContain("tn-back");
+    };
+
+    it("shows to a signed-out visitor", () => {
+      open();
+      expect(screen.getByText("Sign in to see your tournaments")).not.toBeNull();
+      expectBack();
+    });
+
+    it("shows while loading", () => {
+      seedSession("tok");
+      vi.mocked(getMyTournamentPlayers).mockReturnValue(new Promise(() => {}));
+      open();
+      expectBack();
+    });
+
+    it("shows when the read failed", async () => {
+      seedSession("tok");
+      vi.mocked(getMyTournamentPlayers).mockRejectedValue(new TournamentsApiError("down", { status: 500 }));
+      open();
+      await screen.findByRole("alert");
+      expectBack();
+    });
+
+    it("shows when there are no tournaments", async () => {
+      seedSession("tok");
+      vi.mocked(getMyTournamentPlayers).mockResolvedValue([]);
+      open();
+      await screen.findByText("No tournaments yet");
+      expectBack();
+    });
+
+    it("shows when tournaments are listed", async () => {
+      seedSession("tok");
+      vi.mocked(getMyTournamentPlayers).mockResolvedValue([mine()]);
+      open();
+      await screen.findByText("Riverside Community Cup");
+      expectBack();
+    });
+  });
+
   it("shows the empty state, and asks a signed-out visitor to sign in without any request", async () => {
     seedSession("tok");
     vi.mocked(getMyTournamentPlayers).mockResolvedValue([]);

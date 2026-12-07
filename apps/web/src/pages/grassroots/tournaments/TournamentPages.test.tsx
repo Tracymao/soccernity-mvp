@@ -71,6 +71,42 @@ describe("Tournaments list", () => {
     expect(await screen.findByText("No tournaments yet")).not.toBeNull();
   });
 
+  // CH-H49: the way back to Grassroots shows in every state.
+  describe("back link", () => {
+    const expectBack = () => {
+      const back = screen.getByRole("link", { name: "← Grassroots" });
+      expect(back.getAttribute("href")).toBe("/grassroots");
+      expect(back.className).toContain("tn-back");
+    };
+
+    it("shows while the list is loading", () => {
+      vi.mocked(listPublicTournaments).mockReturnValue(new Promise(() => {}));
+      at("/grassroots/tournaments", "/grassroots/tournaments", <TournamentsListPage />);
+      expectBack();
+    });
+
+    it("shows when the list failed to load", async () => {
+      vi.mocked(listPublicTournaments).mockRejectedValue(new TournamentsApiError("down", { status: 500 }));
+      at("/grassroots/tournaments", "/grassroots/tournaments", <TournamentsListPage />);
+      await screen.findByRole("alert");
+      expectBack();
+    });
+
+    it("shows when the list is empty", async () => {
+      vi.mocked(listPublicTournaments).mockResolvedValue(page([]));
+      at("/grassroots/tournaments", "/grassroots/tournaments", <TournamentsListPage />);
+      await screen.findByText("No tournaments yet");
+      expectBack();
+    });
+
+    it("shows when tournaments are listed", async () => {
+      vi.mocked(listPublicTournaments).mockResolvedValue(page([{ ...SMALL, stages: [] }]));
+      at("/grassroots/tournaments", "/grassroots/tournaments", <TournamentsListPage />);
+      await screen.findByText("Riverside Community Cup");
+      expectBack();
+    });
+  });
+
   it("shows an error and retries", async () => {
     vi.mocked(listPublicTournaments).mockRejectedValueOnce(new TournamentsApiError("down", { status: 500 }));
     vi.mocked(listPublicTournaments).mockResolvedValueOnce(page([{ ...SMALL, stages: [] }]));

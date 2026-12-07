@@ -1,12 +1,10 @@
-/* ReportPage.tsx — drawn as "Report - Public page" (6947:39713 to
- * 6947:40905, desktop and mobile, five states each, B-284; see
- * ReportPage.tsx's own header comment); built plainly, matching the visual vocabulary the
- * other organiser-style forms in this app already use (GrassrootsPage.css'
- * register-team form, accountActions.css) rather than reusing either
- * file directly, since this page belongs to neither of those domains.
- * Colours reference the app-wide --sn-* custom properties
- * (src/theme/applyTheme.ts) -- never hardcode hex. Light theme only,
- * the app's single active mode. */
+/* ReportPage.tsx — drawn as "Report - Public page" (6947:39713 to 6947:40905, desktop and mobile, five states
+ * each, B-284; see ReportPage.tsx's own header comment). Premium pass (Decision Log #822): tokens only, Inter
+ * from --sn-font-ui with the title in Montserrat (--sn-font-display), sizes from the type scale (none under
+ * 12px), radii from the radius scale. Fields are 48 tall on the shared control border (--social-border from
+ * src/styles/socialControls.css, imported by ReportPage.tsx before this sheet); the card keeps its 1px card
+ * border. Colours reference the app-wide --sn-* custom properties (src/theme/applyTheme.ts), never hex. Light
+ * theme only, the app's single active mode. */
 
 .report-page {
   max-width: 640px;
@@ -19,17 +17,17 @@
 .report-page__header {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .report-page__title {
-  font: 700 32px/1.25 "Inter", sans-serif;
+  font: 600 var(--sn-text-title-size) / var(--sn-text-title-line) var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
 .report-page__lede {
-  font: 400 15px/1.55 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -37,11 +35,11 @@
 .report-page__card {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 24px;
   padding: 28px;
-  background: var(--sn-background-surface);
+  background-color: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-xl);
 }
 
 .report-page__field {
@@ -51,7 +49,7 @@
 }
 
 .report-page__label {
-  font: 600 13px/1.3 "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -59,13 +57,18 @@
 .report-page__textarea {
   width: 100%;
   box-sizing: border-box;
-  padding: 14px 16px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: var(--sn-green-tint-12);
-  font: 400 15px "Inter", sans-serif;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+  background-color: var(--sn-background-page);
+  font: 400 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   outline: none;
+  transition: border-color var(--social-fast) ease;
+}
+
+.report-page__input {
+  height: var(--social-control-height);
+  padding: 0 16px;
 }
 
 .report-page__select {
@@ -74,6 +77,7 @@
 
 .report-page__textarea {
   min-height: 96px;
+  padding: 12px 16px;
   resize: vertical;
   font-family: inherit;
 }
@@ -85,12 +89,13 @@
 
 .report-page__input:focus-visible,
 .report-page__textarea:focus-visible {
+  border-color: var(--sn-brand-navy);
   outline: 2px solid var(--sn-brand-navy);
   outline-offset: 1px;
 }
 
 .report-page__hint {
-  font: 400 12px/1.4 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -99,23 +104,40 @@
   color: var(--sn-brand-navy);
 }
 
+.report-page__hint a:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+  border-radius: var(--sn-radius-sm);
+}
+
 .report-page__checkbox {
+  box-sizing: border-box;
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  min-height: 48px;
   padding: 14px 16px;
-  border-radius: 8px;
-  background: var(--sn-green-tint-12);
+  border-radius: var(--sn-radius-lg);
+  background-color: var(--sn-green-tint-12);
   cursor: pointer;
 }
 
 .report-page__checkbox input[type="checkbox"] {
-  margin-top: 3px;
-  width: 16px;
-  height: 16px;
+  margin: 2px 0 0;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
   accent-color: var(--sn-brand-navy);
   cursor: pointer;
+}
+
+.report-page__checkbox input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+.report-page__checkbox input[type="checkbox"]:disabled {
+  cursor: not-allowed;
 }
 
 .report-page__checkbox-text {
@@ -125,17 +147,18 @@
 }
 
 .report-page__checkbox-title {
-  font: 600 14px/1.3 "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .report-page__checkbox-hint {
-  font: 400 12px/1.4 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
+/* An error is navy text, never red. */
 .report-page__error {
-  font: 400 14px/1.5 "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
   margin: 0;
 }
@@ -143,25 +166,58 @@
 .report-page__btn {
   width: 100%;
   box-sizing: border-box;
-  padding: 16px 24px;
-  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--social-control-height);
+  padding: 0 24px;
+  border-radius: var(--sn-radius-md);
   border: 1px solid transparent;
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-ui);
   cursor: pointer;
   text-align: center;
   text-decoration: none;
-  display: block;
+  transition:
+    border-color var(--social-fast) ease,
+    box-shadow var(--social-fast) ease,
+    transform var(--social-fast) ease,
+    background-color var(--social-fast) ease;
 }
 
 .report-page__btn--primary {
-  background: var(--sn-brand-navy);
+  background-color: var(--sn-brand-navy);
   border-color: var(--sn-brand-navy);
-  color: #fff; /* no --sn-text-on-navy token -- disclosed exception, same as accountActions.css */
+  color: var(--sn-text-on-navy);
 }
 
+/* Disabled (an incomplete form, or a report on its way): navy text on the inactive fill, no opacity. */
 .report-page__btn:disabled {
-  opacity: 0.6;
+  border-color: var(--sn-icon-inactive);
+  background-color: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
   cursor: not-allowed;
+}
+
+.report-page__btn:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+.report-page__btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .report-page__input:hover:not(:disabled):not(:focus-visible),
+  .report-page__textarea:hover:not(:disabled):not(:focus-visible) {
+    border-color: var(--social-border-hover);
+  }
+
+  .report-page__btn--primary:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--sn-elevation-2);
+  }
 }
 
 /* --- success state -------------------------------------------------- */
@@ -173,17 +229,71 @@
   gap: 16px;
 }
 
+/* A green fill with the check on it: green is only ever a fill. */
 .report-page__success-disc {
   width: 56px;
   height: 56px;
-  border-radius: 50%;
-  background: var(--sn-brand-green);
+  border-radius: var(--sn-radius-full);
+  background-color: var(--sn-brand-green);
   color: var(--sn-text-on-green);
-  font: 700 26px/56px "Inter", sans-serif;
+  font: 700 var(--sn-text-title-size) / 56px var(--sn-font-ui);
   display: block;
 }
 
 .report-page--success .report-page__btn {
   width: auto;
-  padding: 14px 32px;
+  padding: 0 32px;
+}
+
+/* --- phones: the card pads 24 --------------------------------------- */
+@media (max-width: 560px) {
+  .report-page__card {
+    padding: 24px;
+  }
+}
+
+/* --- forced colours ------------------------------------------------- */
+@media (forced-colors: active) {
+  .report-page__card {
+    border-color: CanvasText;
+  }
+
+  .report-page__input,
+  .report-page__textarea {
+    border-color: CanvasText;
+  }
+
+  .report-page__btn--primary {
+    border-color: ButtonText;
+    background-color: ButtonFace;
+    color: ButtonText;
+  }
+
+  .report-page__btn:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  .report-page__success-disc {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* --- motion --------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .report-page__input,
+  .report-page__textarea,
+  .report-page__btn {
+    transition: none;
+  }
+
+  .report-page__btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .report-page__btn--primary:hover:not(:disabled) {
+    transform: none;
+  }
 }

@@ -83,7 +83,17 @@ export default function EnterTeamPage() {
   );
 
   if (state === "loading") return <LoadingState variant="page" label="Loading tournament…" />;
-  if (state === "not-found") return <div className="grassroots-form"><NotFound back={null} /></div>;
+  if (state === "not-found") {
+    // CH-H49: no tournament to name, so the back link goes to the list.
+    return (
+      <div className="grassroots-form">
+        <Link to="/grassroots/tournaments" className="tn-back">
+          ← Tournaments
+        </Link>
+        <NotFound back={null} />
+      </div>
+    );
+  }
   if (state === "error" || !tournament) {
     return shell(
       <div className="tn-stack">
