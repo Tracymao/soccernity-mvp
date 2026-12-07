@@ -27,6 +27,14 @@
   border-bottom-color: var(--sn-brand-green);
 }
 
+/* TRN-4G: five tabs (Overview, Fixtures, Results, Tables, Bracket) are about 366px wide with a 20px gap and the page gives a
+ * phone 326px, so Bracket dropped to a second row. At phone width the gap is 8px and the label 13px (still above the 12px floor),
+ * which keeps all five on one row from 375px up (a 360px phone is 2px short and still wraps, as before). */
+@media (max-width: 480px) {
+  .tm-tabs { gap: 4px 8px; }
+  .tm-tab { font-size: 13px; }
+}
+
 .tm-tab:focus-visible,
 .tm-row:focus-visible,
 .tm-link:focus-visible {

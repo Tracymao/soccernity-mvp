@@ -8,6 +8,17 @@
 // the areas in a second one. The server decides what is allowed: a knockout stage has no table, a round-robin stage has no
 // bracket, a stage that is "per area" needs an area and an "overall" one refuses one. Each refusal is shown as the server
 // words it. This page never computes a table, a pairing or a winner.
+//
+// Whole-tournament stages: the public read does not carry a stage's scope, so the page asks with the first area and, when the API
+// answers `stage_area_not_allowed`, asks again for that stage with no area, remembers that the stage is an overall one (the area
+// selector is then left out for it) and shows the real table or bracket. Found by the TRN-4G review: before this, a straight
+// knockout cup, or the Finals after group games, showed "This stage is for the whole tournament, so it has no area."
+// instead of its bracket.
+//
+// Default stage: until the visitor picks a stage, the page starts with the first one. If the API says that stage has no bracket
+// (a round-robin stage, `stage_has_no_bracket`) or no table (a knockout stage, `stage_has_no_table`), the page moves on to the next
+// stage by itself, so the Bracket tab opens on the Finals and the Tables tab on the League. Once every stage has been refused (the
+// last one tried stays on screen with its sentence), or once the visitor has chosen a stage, the server's own sentence is shown. Nothing here learns a stage's format any other way.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
@@ -17,6 +28,7 @@ import {
   type PublicStandings,
   type StandingsTable,
 } from "../../../api/tournamentMatches";
+import { TournamentsApiError } from "../../../api/tournaments";
 import LoadingState from "../../../components/loading/LoadingState";
 import "../GrassrootsPage.css";
 import BracketView from "./BracketView";
@@ -25,6 +37,12 @@ import { TournamentHeading, TournamentTabs, stagesWithId } from "./TournamentTab
 import { NotFound, messageOf, useShowMore, usePublicTournament, ShowMore } from "./tournamentShared";
 
 type Kind = "tables" | "bracket";
+
+/** The API's code for an area sent with a stage that covers the whole tournament. */
+const AREA_NOT_ALLOWED = "stage_area_not_allowed";
+/** The API's codes for a stage that cannot answer this tab at all. */
+const NO_BRACKET = "stage_has_no_bracket";
+const NO_TABLE = "stage_has_no_table";
 
 /** A page can end in the middle of a group: its remaining rows come back under the same label and join that card. */
 export function mergeTables(current: StandingsTable[], next: StandingsTable[]): StandingsTable[] {
@@ -42,6 +60,8 @@ export default function TournamentStagePage({ kind }: { kind: Kind }) {
   const { state: tState, tournament, reload } = usePublicTournament(id);
   const [stageId, setStageId] = useState("");
   const [areaId, setAreaId] = useState<string | null>(null);
+  const [overallStageIds, setOverallStageIds] = useState<string[]>([]);
+  const [skippedStageIds, setSkippedStageIds] = useState<string[]>([]);
   const [state, setState] = useState<"idle" | "loading" | "loaded" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
   const [standings, setStandings] = useState<PublicStandings | null>(null);
@@ -50,8 +70,10 @@ export default function TournamentStagePage({ kind }: { kind: Kind }) {
   const generation = useRef(0);
 
   const stages = tournament ? stagesWithId(tournament) : [];
-  const stage = stages.find((s) => s.id === stageId) ?? stages[0] ?? null;
-  const area = areaId ?? tournament?.areas[0]?.id ?? "";
+  // The visitor's own choice wins; otherwise the first stage this tab has not already been refused for.
+  const stage = stages.find((s) => s.id === stageId) ?? stages.find((s) => !skippedStageIds.includes(s.id)) ?? stages[0] ?? null;
+  const isOverall = stage !== null && overallStageIds.includes(stage.id);
+  const area = isOverall ? "" : areaId ?? tournament?.areas[0]?.id ?? "";
 
   const load = useCallback(async () => {
     if (!stage || tState !== "loaded") return;
@@ -72,10 +94,23 @@ export default function TournamentStagePage({ kind }: { kind: Kind }) {
       setState("loaded");
     } catch (err) {
       if (mine !== generation.current) return;
+      if (stageId === "" && err instanceof TournamentsApiError && err.code === (kind === "tables" ? NO_TABLE : NO_BRACKET)) {
+        // Not the visitor's choice, so try the next stage. If there is none left, the sentence below is shown.
+        const next = stages.find((s) => s.id !== stage.id && !skippedStageIds.includes(s.id));
+        if (next) {
+          setSkippedStageIds((ids) => (ids.includes(stage.id) ? ids : [...ids, stage.id]));
+          return;
+        }
+      }
+      if (area && err instanceof TournamentsApiError && err.code === AREA_NOT_ALLOWED) {
+        // A whole-tournament stage: remember it. `area` becomes "" for it, which runs this load again with no area.
+        setOverallStageIds((ids) => (ids.includes(stage.id) ? ids : [...ids, stage.id]));
+        return;
+      }
       setError(messageOf(err, kind === "tables" ? "Couldn’t load the table." : "Couldn’t load the bracket."));
       setState("error");
     }
-  }, [id, stage?.id, area, kind, tState]);
+  }, [id, stage?.id, area, kind, tState, stageId, skippedStageIds]);
 
   useEffect(() => {
     void load();
@@ -130,7 +165,7 @@ export default function TournamentStagePage({ kind }: { kind: Kind }) {
                 </select>
               </label>
             )}
-            {tournament.areas.length > 0 && (
+            {tournament.areas.length > 0 && !isOverall && (
               <label className="tm-field">
                 <span className="tm-field__label">{tournament.areaLabel}</span>
                 <select className="tm-select" value={area} onChange={(e) => setAreaId(e.target.value)}>

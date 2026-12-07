@@ -109,7 +109,7 @@ describe('tournament matches (real Postgres)', () => {
     const coordinator = await admin('tournament_coordinator');
     const t = await prisma().tournament.create({
       data: {
-        name: 'Test Cup', country: 'XX', timezone: 'UTC', maxAgeYears: 40, status: over.status ?? 'open', startDate: new Date('2027-01-01'),
+        name: 'Test Cup', country: 'XX', timezone: 'UTC', maxAgeYears: 30, status: over.status ?? 'open', startDate: new Date('2027-01-01'),
         createdByAdminId: superadmin.id, showPlayerNames: over.showPlayerNames ?? false,
         disputeWindowHours: over.disputeWindowHours === undefined ? 24 : over.disputeWindowHours, teamSheetMax: over.teamSheetMax ?? null,
       },

@@ -5,7 +5,7 @@
 // response with stray person fields), and the Tables and Bracket pages (a stage id is passed through, a refusal is
 // shown as the server words it, an API with no stage ids says so and never asks).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import TournamentMatchesPage from "./TournamentMatchesPage";
 import TournamentMatchPage from "./TournamentMatchPage";
@@ -353,5 +353,98 @@ describe("Tables and Bracket pages", () => {
     vi.mocked(getPublicBracket).mockResolvedValue({ stageName: "Finals", areaId: null, twoLegs: false, rounds: [] });
     at("/grassroots/tournaments/t-small/bracket");
     expect(await screen.findByText("No bracket yet")).toBeTruthy();
+  });
+
+  it("draw the bracket of a whole-tournament stage: the API refuses the area, so the page asks again with none and hides the area selector", async () => {
+    vi.mocked(getPublicTournament).mockResolvedValue(STAGED);
+    const { bracket } = bracketFor(4);
+    vi.mocked(getPublicBracket).mockImplementation(async (_id, _stage, request) => {
+      if (request?.areaId) throw new TournamentsApiError("This stage is for the whole tournament, so it has no area.", { status: 400, code: "stage_area_not_allowed" });
+      return { stageName: "Finals", areaId: null, ...bracket };
+    });
+    at("/grassroots/tournaments/t-small/bracket");
+    await waitFor(() => expect(screen.getAllByRole("region").length).toBe(bracket.rounds.length));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText("This stage is for the whole tournament, so it has no area.")).toBeNull();
+    expect(screen.queryByLabelText("Area")).toBeNull();
+    const calls = vi.mocked(getPublicBracket).mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[0][2]).toMatchObject({ areaId: "a-n" });
+    expect(calls[1][2]?.areaId).toBeUndefined();
+  });
+
+  it("read the table of a whole-tournament stage the same way, and page it with no area", async () => {
+    vi.mocked(getPublicTournament).mockResolvedValue(STAGED);
+    const table = standingsOf([tableOf("Group A", 4, { win: 2, draw: 1, loss: 0 })], { win: 2, draw: 1, loss: 0 });
+    vi.mocked(getPublicStandings).mockImplementation(async (_id, _stage, request) => {
+      if (request?.areaId) throw new TournamentsApiError("This stage is for the whole tournament, so it has no area.", { status: 400, code: "stage_area_not_allowed" });
+      return table;
+    });
+    at("/grassroots/tournaments/t-small/tables");
+    await screen.findByText("Points: win 2, draw 1, loss 0.");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByLabelText("Area")).toBeNull();
+  });
+
+  it("still shows any other refusal for a stage, and keeps the area selector", async () => {
+    vi.mocked(getPublicTournament).mockResolvedValue(STAGED);
+    vi.mocked(getPublicBracket).mockRejectedValue(new TournamentsApiError("This stage has no bracket.", { status: 400, code: "stage_format_mismatch" }));
+    at("/grassroots/tournaments/t-small/bracket");
+    expect((await screen.findByRole("alert")).textContent).toBe("This stage has no bracket.");
+    expect(screen.getByLabelText("Area")).toBeTruthy();
+    expect(vi.mocked(getPublicBracket)).toHaveBeenCalledTimes(1);
+  });
+
+  describe("the default stage", () => {
+    const refuse = (code: string, message: string) => new TournamentsApiError(message, { status: 409, code });
+
+    it("opens the Bracket tab on the next stage when the first has no bracket", async () => {
+      vi.mocked(getPublicTournament).mockResolvedValue(STAGED);
+      const { bracket } = bracketFor(4);
+      vi.mocked(getPublicBracket).mockImplementation(async (_id, stageId) => {
+        if (stageId === "stage-a") throw refuse("stage_has_no_bracket", "A round-robin stage has no bracket. Read its table instead.");
+        return { stageName: "Finals", areaId: null, ...bracket };
+      });
+      at("/grassroots/tournaments/t-small/bracket");
+      await waitFor(() => expect(screen.getAllByRole("region").length).toBe(bracket.rounds.length));
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(vi.mocked(getPublicBracket).mock.calls.map((c) => c[1])).toEqual(["stage-a", "stage-b"]);
+      expect((screen.getByLabelText("Stage") as HTMLSelectElement).value).toBe("stage-b");
+    });
+
+    it("opens the Tables tab on the next stage when the first has no table", async () => {
+      vi.mocked(getPublicTournament).mockResolvedValue(STAGED);
+      vi.mocked(getPublicStandings).mockImplementation(async (_id, stageId) => {
+        if (stageId === "stage-a") throw refuse("stage_has_no_table", "A knockout stage has no table. Read its bracket instead.");
+        return standingsOf([tableOf("Group A", 4, { win: 2, draw: 1, loss: 0 })], { win: 2, draw: 1, loss: 0 });
+      });
+      at("/grassroots/tournaments/t-small/tables");
+      await screen.findByText("Points: win 2, draw 1, loss 0.");
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect((screen.getByLabelText("Stage") as HTMLSelectElement).value).toBe("stage-b");
+    });
+
+    it("shows the server's sentence when every stage is refused, and does not loop", async () => {
+      vi.mocked(getPublicTournament).mockResolvedValue(STAGED);
+      vi.mocked(getPublicBracket).mockRejectedValue(refuse("stage_has_no_bracket", "A round-robin stage has no bracket. Read its table instead."));
+      at("/grassroots/tournaments/t-small/bracket");
+      expect((await screen.findByRole("alert")).textContent).toBe("A round-robin stage has no bracket. Read its table instead.");
+      expect(vi.mocked(getPublicBracket)).toHaveBeenCalledTimes(2);
+    });
+
+    it("never moves a stage the visitor chose", async () => {
+      vi.mocked(getPublicTournament).mockResolvedValue(STAGED);
+      const { bracket } = bracketFor(4);
+      vi.mocked(getPublicBracket).mockImplementation(async (_id, stageId) => {
+        if (stageId === "stage-a") throw refuse("stage_has_no_bracket", "A round-robin stage has no bracket. Read its table instead.");
+        return { stageName: "Finals", areaId: null, ...bracket };
+      });
+      at("/grassroots/tournaments/t-small/bracket");
+      await waitFor(() => expect(screen.getAllByRole("region").length).toBe(bracket.rounds.length));
+      vi.mocked(getPublicBracket).mockClear();
+      fireEvent.change(screen.getByLabelText("Stage"), { target: { value: "stage-a" } });
+      expect((await screen.findByRole("alert")).textContent).toBe("A round-robin stage has no bracket. Read its table instead.");
+      expect(vi.mocked(getPublicBracket).mock.calls.map((c) => c[1])).toEqual(["stage-a"]);
+    });
   });
 });
