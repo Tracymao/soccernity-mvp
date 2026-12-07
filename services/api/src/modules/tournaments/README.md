@@ -1,4 +1,4 @@
-# Tournaments (TRN-2A: the shell, areas, stages and team entries; TRN-3A: players, consent and clearance; TRN-4A: matches, team sheets and results)
+# Tournaments (TRN-2A: the shell, areas, stages and team entries; TRN-3A: players, consent and clearance; TRN-4A: matches, team sheets and results; TRN-4F1: finishing a tournament)
 
 Backend only. TRN-2B (Figma) is built; no web code exists for TRN-2A (B-392). No Figma frames and no web code exist for TRN-3A (B-399 and B-400). Decision Log #731 to #735 (TRN-2A) and #746 to #757 (TRN-3A).
 
@@ -17,16 +17,17 @@ This is the container for a grassroots tournament: the tournament itself, the ar
 
 ## Statuses
 
-Tournament: `draft` → `open` → `running` (TRN-4A follow-up), or `cancelled`. Registration can be closed and reopened while `open` (`registrationClosedAt`).
+Tournament: `draft` → `open` → `running` (TRN-4A follow-up) → `finished` (TRN-4F1, an admin or a superadmin only, never automatic), or `cancelled`. Registration can be closed and reopened while `open` (`registrationClosedAt`).
 
 | Transition | Route | Notes |
 |---|---|---|
 | draft → open | `POST admin/tournaments/:id/open` | Needs a start date that has not passed (in the tournament's own timezone), at least one area and at least one stage. |
 | open: close or reopen registration | `POST .../close-registration`, `POST .../reopen-registration` | Idempotent. |
 | open → running | `POST admin/tournaments/:id/start` | Editor, admin or superadmin (a coordinator cannot). Only an open tournament can be started; anything else is a 409 (`tournament_not_open`). Registration is closed by the status itself, matches stay writable, one `tournament.started` audit row. No way back to `open`. |
+| running → finished | `POST admin/tournaments/:id/finish` | **Admin and superadmin only** (founder-decided 2026-12-07). Never automatic. See "Finishing a tournament" below. |
 | draft, open or running → cancelled | `POST .../cancel` | Final. Live entries are set to withdrawn in the same transaction. |
 
-**Deliberately not built:** `finished`. It is listed in the constants so the whole life of a tournament is visible in one place, but no route writes it. Phase 5 owns it. There is no way to move a tournament back to `draft`.
+There is no way to move a tournament back to `draft`, and none to move a finished tournament back to `running` (not built, see "Finishing a tournament").
 
 Entry: `submitted` → `approved` or `rejected` (admin); `submitted` or `approved` → `withdrawn` (the organiser, until the tournament runs). A withdrawn entry may be submitted again. A rejected one may not.
 
@@ -164,7 +165,7 @@ Coordinators see all tournaments. **Per-tournament assignment is not built.**
 
 `POST admin/tournaments/:id/matches/:matchId/players/:playerId/emergency-contact`, body `{ "reason": "..." }` (5 to 300 characters, required). Coordinator, admin and superadmin only (an editor and a moderator are refused). It is the **only** way a coordinator reaches a person's contact detail, and the only detail it reaches: the emergency contact's name, relationship and phone, with the player's username. It never returns a guardian phone, a date of birth, an age proof, an email or an account name. Rules:
 
-- The player must be **named on this match's team sheet** and **cleared right now**; the match must not be cancelled; the tournament must be open or running. Anything else is the same plain 404 (a coordinator cannot probe other players), or a 409 once the tournament is closed.
+- The player must be **named on this match's team sheet** and **cleared right now**; the match must not be cancelled; the tournament must be open or running. Anything else is the same plain 404 (a coordinator cannot probe other players), or a 409 once the tournament is closed. **A finished tournament answers a plain 404 `tournament_match_contact_not_held` ("No emergency contact is held for this player.")**: the contact is released when the tournament is finished (TRN-4F1, DEFAULT), so there is nothing to show; it reads no contact field and writes no audit row.
 - The reason is required and written to the admin action log (`tournament.match_contact_revealed`, target `tournament_match`, notes `player=<id> reason=<reason>`) **before** anything is shown: if the row cannot be written, nothing is shown. The row never holds the contact detail or a name. A superadmin can read it in the action log.
 - The response is `Cache-Control: no-store`.
 - A team sheet is therefore needed for a reveal: if a team has not named its sheet, a coordinator can set it (`PUT .../team-sheet/:entryId`).
@@ -234,7 +235,7 @@ Matches, sheets and goals are kept for the life of the tournament. Nothing is de
 
 ### Not in this phase
 
-Web and admin screens (TRN-4D, from the TRN-4C frames). Fixture generation, standings and progression are built (TRN-4B, below). **Per-tournament coordinator assignment** (every coordinator sees every tournament). A route that sets a tournament `finished` (phase 5). Email for match notices (in-app only).
+Web and admin screens (TRN-4D, from the TRN-4C frames). Fixture generation, standings and progression are built (TRN-4B, below). **Per-tournament coordinator assignment** (every coordinator sees every tournament). Email for match notices (in-app only). (A route that sets a tournament `finished` is built: TRN-4F1, below.)
 
 ## Fixtures, standings and progression (TRN-4B, Decision Log #805)
 
@@ -308,6 +309,28 @@ Added to the TRN-4A result, confirm and reopen routes, **inside the same transac
 ### Not in this phase (TRN-4B)
 
 Third-place play-offs, away-goals rules, extra time and replays, referee assignment, live scores, photos, and tournament-wide statistics such as top scorers. A route to undo an applied progression. Per-leg publishing rules beyond the TRN-4A publish routes. The web and admin screens (TRN-4D).
+
+## Finishing a tournament (TRN-4F1, Decision Log #808)
+
+**Founder decision (2026-12-07):** only a superadmin and an admin can press a "Finish tournament" button. A tournament never finishes automatically, as a safety measure. `finished` is written by one place only: `AdminTournamentsService.finish`, called by `POST admin/tournaments/:id/finish` and by nothing else (`tournament-finished-only-one-writer.spec.ts` fails if any other code path writes `status: 'finished'` on a tournament, in code, SQL, a script or a migration).
+
+**Schema.** `Tournament.finishedAt` (nullable timestamp) and `Tournament.finishedByAdminId` (nullable, to `AdminUser`, `Restrict`: an admin is deactivated, never deleted). Migration `20261211090000_add_tournament_finished`, additive, no enum, no backfill. Both are null until a finish. The admin tournament read returns both (the admin id is hidden from a coordinator, like the creator); the public read returns neither.
+
+**Check** (`GET admin/tournaments/:id/finish-check`, admin and superadmin): changes nothing, writes nothing. Returns `{ canFinish, status, counts: { scheduled, postponed, resultEntered, disputed, confirmed, cancelled }, blockers: [{ code, message, count? }], openMatches, needsAcknowledgement }`. `canFinish` is true when the finish route would succeed if it were sent `acknowledgeOpenMatches: true`; `blockers` holds what refuses it whatever is acknowledged (not running, disputed matches); `needsAcknowledgement` is true when `openMatches` (scheduled, postponed and result-entered) is above zero. The same pure function (`assessFinish`) serves the check and the route, so the button and the action cannot disagree.
+
+**Finish** (`POST admin/tournaments/:id/finish`, body `{ acknowledgeOpenMatches?: boolean }`, admin and superadmin; an editor, a moderator and a tournament coordinator get the role 403). One transaction under the tournament lock, with a guarded `updateMany` on `status = 'running'`:
+
+- Only a **running** tournament; any other status is a plain 409 `tournament_not_running` (a draft, open, finished or cancelled tournament cannot be finished).
+- A **disputed** match refuses, even with the acknowledgement: 409 `tournament_disputed_matches`, the message names the count.
+- A **scheduled, postponed or result-entered** match refuses with 409 `tournament_open_matches` (the counts in the message and the body) unless `acknowledgeOpenMatches` is `true`. With it, those matches are **left exactly as they are** (not cancelled, not confirmed). DEFAULT (the founder may veto it).
+- Sets `status = finished`, `finishedAt`, `finishedByAdminId`, and every stage that is not already finished to `finished`.
+- **DEFAULT (founder-veto-able): contact release.** Guardians are told the emergency contact is "kept for this tournament only", so in the same transaction every player of every entry is released exactly as TRN-3D1 does on a cancel (`releaseTournamentPlayers`, one `updateMany`, not a loop): emergency name, relationship and phone, guardian phone, both consent links and the age-proof key go, a proof still waiting goes back to "none", and the files are deleted after the commit, honouring a B-206 set-aside hold. The consent status, the consent timestamps and a decided proof's outcome stay. Entries are not withdrawn (this is not a cancel). One line to change: drop the `releaseTournamentPlayers` call in `finish`.
+- Because the contact is gone, **clearance does not ask for a contact on a finished tournament** (`evaluateClearance` and `clearedPlayerWhere`): without that, every player would leave the public squad, the public team sheets and the scorers the moment a tournament finished. Everything else clearance checks (consent given and not withdrawn, an approved age proof, age, the roster place, an active account) still holds.
+- One `tournament.finished` audit row: counts only (`from=running scheduled=.. postponed=.. resultEntered=.. disputed=.. confirmed=.. cancelled=.. acknowledgedOpenMatches=.. playersReleased=..`), no name.
+
+**After a finish.** Every match write refuses with a plain 409 `tournament_matches_closed`, message "This tournament is finished.", `tournamentStatus: 'finished'`, for every role: create, edit, postpone, cancel, reschedule, result (enter or correct), confirm, resolve-dispute, publish and unpublish (one match or a stage), the staff team sheet, the manager's team sheet and dispute, generate fixtures (preview too), generate every area, schedule, progression and the standings order. **The one exception is the existing match reopen** (admin and superadmin, audited as `tournament.match_reopened`), which still works on a finished tournament. Read routes are unchanged, and the public squad, matches, match page, table and bracket still answer for a finished tournament (`tournament-finished-public.spec.ts`).
+
+**Not built:** reopening a finished tournament (there is no route back to `running`), finishing automatically (no job, no listener, no "last match confirmed" rule), and a notice to organisers when a tournament finishes. Open for the founder: a reopened match in a finished tournament cannot then be corrected or confirmed (those writes are refused), and reopening a confirmed knockout result sets its stage back to `running` while the tournament stays `finished`; see `docs/trn-4f1-report.md`.
 
 ## For later phases
 

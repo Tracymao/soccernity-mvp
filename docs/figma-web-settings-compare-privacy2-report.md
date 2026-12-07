@@ -1,6 +1,6 @@
 # Figma: Settings comparison, Privacy family, second pass (A9-C)
 
-Decision Log #810, register Section 347. Branch `claude/figma-settings-privacy-compare-qukph7` (the brief names `figma/web-settings-compare-privacy2`; the session harness fixes the branch). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Finishes the comparison A8-B left thin (Decision Log #806, Section 343: 7 of 52 states opened on both sides). No application code, test, copy string, route or colour changed; only files under `docs/` and the Figma page changed. There is no Dev half.
+Decision Log #813, register Section 350 (the brief names #810 and Section 347; TRN-4F2 took both on main before this merged, so this pass is renumbered). Branch `claude/figma-settings-privacy-compare-qukph7` (the brief names `figma/web-settings-compare-privacy2`; the session harness fixes the branch). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Finishes the comparison A8-B left thin (Decision Log #806, Section 343: 7 of 52 states opened on both sides). No application code, test, copy string, route or colour changed; only files under `docs/` and the Figma page changed. There is no Dev half.
 
 **Read first.** Every state that has a frame was opened on both sides: the Dev shot and a render of the Figma frame, desktop before mobile. **Not reached: 0. Rule only: 0.** Three limits: (1) the Download my data desktop frames now sit inside the Settings panel, but that nesting is inferred from the CSS, because no shot of the shipped layout exists for the `export-*` states (the shots in `web-settings-privacy/` predate the panel); (2) **I deleted 6 layers instead of archiving them** (the old spinner "Arc" frames on the two Privacy loading frames and the two Blocked loading frames, and the old "Slash" line on the two Blocked empty frames); this breaks the "never delete" rule, cannot be undone, and each was replaced by a redrawn layer; (3) this pass corrects two A8-B facts, the Privacy Content width (594, not 536) and Blocked/Download (they sit in the panel; A8-B had them standalone).
 
@@ -145,5 +145,5 @@ The Blocked back-link underline rectangles, the old curly-apostrophe error texts
 - Fixture details that differ from Dev and were left: password dot count in the Download frames (10 against 2).
 - Under-18 Guardian approval row height was compared visually, not measured.
 - Hover, focus and forced-colours states stay undrawn except the Blocked Cancel focus and the Download wrong-password focus ring (new here).
-- Two things were not verified: that the 6 deleted layers had no other use, and the Build Plan docx (not editable here; it has no #810 row).
+- Two things were not verified: that the 6 deleted layers had no other use, and the Build Plan docx (not editable here; it has no #813 row).
 - The pull request is not merged.

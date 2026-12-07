@@ -14,6 +14,7 @@ import {
 import { transitionFor } from './tournament-match-state';
 import { publicStatus } from './tournament-match.query';
 import { SIDE_ENTRY_SELECT, shapeResult, shapeSide } from './tournament-match.shape';
+import { assertNotFinished } from './tournament-finished';
 import { lockTournament } from './tournament-lock';
 import { TournamentTeamSheetService } from './tournament-team-sheet.service';
 import { conflict, notFound } from './tournament-problem';
@@ -99,6 +100,7 @@ export class TournamentMatchesService {
       });
       if (!match) throw NOT_FOUND();
       const window = match.tournament.disputeWindowHours;
+      assertNotFinished(match.tournament.status); // TRN-4F1: the same plain 409 as every other match write.
       if (window === null || !['open', 'running'].includes(match.tournament.status) || transitionFor('dispute', match.status, 'manager') === null) {
         throw conflict('match_dispute_not_available', DISPUTE_NOT_AVAILABLE_MESSAGE);
       }

@@ -126,6 +126,14 @@ export class CreateTournamentDto {
   stages?: TournamentStageInputDto[];
 }
 
+// TRN-4F1. The body of POST admin/tournaments/:id/finish. It may be empty. `acknowledgeOpenMatches` must be the boolean true
+// to finish while matches are still scheduled, postponed or waiting for a confirmation; anything else is a refusal.
+export class FinishTournamentDto {
+  @Omittable()
+  @IsBoolean()
+  acknowledgeOpenMatches?: boolean;
+}
+
 export class UpdateTournamentDto {
   @Omittable()
   @Transform(trim)
