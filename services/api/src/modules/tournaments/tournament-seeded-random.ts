@@ -4,9 +4,9 @@
 import { randomBytes } from 'crypto';
 import { SEED_MAX_LENGTH } from './tournament-stage.constants';
 
-function xmur3(rawText: string): () => number {
+function xmur3(text: string): () => number {
   // The routes already cap a seed (SEED_MAX_LENGTH); the cap is repeated here so the loop below is bounded whoever calls it.
-  const text = rawText.slice(0, SEED_MAX_LENGTH);
+  if (text.length > SEED_MAX_LENGTH) throw new RangeError(`A draw seed is at most ${SEED_MAX_LENGTH} characters`);
   let h = 1779033703 ^ text.length;
   for (let i = 0; i < text.length; i++) {
     h = Math.imul(h ^ text.charCodeAt(i), 3432918353);
