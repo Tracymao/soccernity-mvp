@@ -107,3 +107,7 @@ Real phone, Safari, Firefox (Chromium only), a screen reader reading the label (
 - The Build Plan Word file has no #816 row (it has no #815 either); not changed.
 - `docs/figma-web-settings-switch-unify-report.md` and the Section 352 text still say Two-Factor is open; they are history, and the Decision Log #815 row now carries a forward pointer to #816.
 - The status view's tab order passes through the Settings rail and top bar before the heading's content when starting from the document; I measured from the heading as the brief asked, so the full-document count was not reported.
+
+## Checks on the pull request
+
+For the first head (`0deb3cb`) CI (`build-and-test`, `dependency-audit`) ran and passed in about 24 minutes, but the required CodeQL check (`Analyze (javascript-typescript)`) never started: no run exists for that commit, and the PR stayed "blocked" on it. CodeQL on `staging` had failed at startup four minutes before the PR was opened (19:18 UTC), so I think the event was dropped by GitHub Actions; I could not confirm that. This note was added in a new commit so that the next push raises a fresh set of checks.
