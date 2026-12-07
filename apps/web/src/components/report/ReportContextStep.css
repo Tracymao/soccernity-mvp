@@ -1,13 +1,16 @@
-/* The "Add messages for context" step (B-286). Figma: docs/figma-message-report-context-report.md. Light-theme
- * --sn-* tokens only; the dialog shell, title, subtitle and buttons are the existing .report-dialog classes. */
+/* The "Add messages for context" step (B-286). Figma: docs/figma-message-report-context-report.md.
+ * Premium pass (Decision Log #821): tokens only, Inter from --sn-font-ui, sizes from the type scale (none under
+ * 12px), radii from the radius scale. The dialog shell, title, subtitle and buttons are the .report-dialog classes
+ * in pages/community/ReportAction.css. The rows come from the chat the page already loaded, so this step has no
+ * loading and no could-not-load state of its own (see the component header). */
 
 .report-context__callout {
   margin: 0;
   padding: 12px 14px;
   border-left: 3px solid var(--sn-brand-navy);
-  border-radius: 8px;
-  background: var(--sn-green-tint-12);
-  font: 400 13px/1.4 "Inter", sans-serif;
+  border-radius: var(--sn-radius-md);
+  background-color: var(--sn-green-tint-12);
+  font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -23,27 +26,57 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  font: 600 13px/1.3 "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
+/* A text button with a 44px reach (the ::before), underlined like a link. */
 .report-context__clear {
+  position: relative;
   background: none;
   border: none;
   padding: 0;
   cursor: pointer;
-  font: 500 12px/1.3 "Inter", sans-serif;
+  font: 500 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   text-decoration: underline;
+  border-radius: var(--sn-radius-sm);
 }
 
-.report-context__include {
-  flex-shrink: 0;
+.report-context__clear::before {
+  content: "";
+  position: absolute;
+  inset: -14px -10px;
+}
+
+.report-context__clear:disabled {
+  cursor: not-allowed;
+}
+
+/* "Include the messages shown" is the dialog's outline button, compact: 40 tall in the bar. */
+.report-dialog__cancel.report-context__include {
+  flex: none;
+  min-width: 0;
+  height: var(--social-control-compact);
+  padding: 0 16px;
+  font-size: var(--sn-text-body-sm-size);
+  line-height: var(--sn-text-body-sm-line);
+}
+
+/* On a phone the counter and "Include the messages shown" no longer fit side by side: the button takes its own row. */
+@media (max-width: 480px) {
+  .report-context__bar {
+    flex-wrap: wrap;
+  }
+
+  .report-dialog__cancel.report-context__include {
+    flex: 1 1 100%;
+  }
 }
 
 .report-context__limit {
   margin: 0;
-  font: 500 12px/1.3 "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -56,23 +89,34 @@
   min-height: 0;
 }
 
+/* A message row: a 48 tall tap row on the card border; a chosen row is a green tint on the control border. */
 .report-context__row {
+  box-sizing: border-box;
+  flex-shrink: 0;
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 10px 12px;
-  border-radius: 8px;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
   cursor: pointer;
+  transition:
+    background-color var(--social-fast) ease,
+    border-color var(--social-fast) ease;
 }
 
 .report-context__row--selected {
-  background: var(--sn-green-tint-12);
+  background-color: var(--sn-green-tint-12);
+  border-color: var(--social-border);
 }
 
+/* The reported message: not selectable, marked by its own pill and a navy edge. */
 .report-context__row--reported {
   cursor: default;
-  background: var(--sn-background-page);
+  background-color: var(--sn-background-page);
   border: 2px solid var(--sn-brand-navy);
+  padding: 11px;
 }
 
 .report-context__check {
@@ -109,37 +153,77 @@
 }
 
 .report-context__name {
-  font: 600 13px/1.3 "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .report-context__time {
-  font: 400 12px/1.3 "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .report-context__pill {
   align-self: flex-start;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--sn-green-tint-12);
-  font: 600 11px/16px "Inter", sans-serif;
+  padding: 2px 8px;
+  border-radius: var(--sn-radius-full);
+  background-color: var(--sn-green-tint-12);
+  font: 600 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .report-context__pill--reported {
-  background: var(--sn-brand-navy);
-  color: #fff; /* no --sn-text-on-navy token -- disclosed exception, same as accountActions.css */
+  background-color: var(--sn-brand-navy);
+  color: var(--sn-text-on-navy);
 }
 
 .report-context__text {
-  font: 400 14px/1.35 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
-.report-context__check:focus-visible {
+.report-context__check:focus-visible,
+.report-context__clear:focus-visible {
   outline: 2px solid var(--sn-brand-navy);
   outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .report-context__row:not(.report-context__row--reported):hover {
+    border-color: var(--social-border);
+  }
+
+  .report-context__clear:hover:not(:disabled) {
+    color: var(--sn-text-primary);
+  }
+}
+
+/* --- forced colours ------------------------------------------------------------------------------------- */
+@media (forced-colors: active) {
+  .report-context__row {
+    border-color: GrayText;
+  }
+
+  .report-context__row--selected {
+    border-color: Highlight;
+  }
+
+  .report-context__row--reported {
+    border-color: CanvasText;
+  }
+
+  .report-context__callout {
+    border: 1px solid CanvasText;
+  }
+
+  .report-context__pill {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-context__row {
+    transition: none;
+  }
 }

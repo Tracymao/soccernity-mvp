@@ -1,6 +1,8 @@
 /* Shared by ReportAction (dialog) and ReportPage. Figma: docs/figma-report-reason-categories.md.
- * Light-theme --sn-* tokens only. The app loads no Montserrat file; text uses the same Inter stack as the
- * files this replaces (ReportAction.css, ReportPage.css). */
+ * Premium pass (Decision Log #821): tokens only. Inter for the text (--sn-font-ui), sizes from the type scale
+ * (none under 12px), radii from the radius scale, the field border is the shared control border
+ * (--social-border, navy 60% on white, from src/styles/socialControls.css, imported by the component before
+ * this sheet loads in the page). A row is 48 tall; the chosen row is a green tint fill on that border. */
 
 .report-fields__category {
   border: none;
@@ -13,7 +15,7 @@
 
 .report-fields__legend {
   padding: 0;
-  font: 600 13px/1.2 "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   margin-bottom: 8px;
 }
@@ -25,24 +27,31 @@
 }
 
 .report-fields__option {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 11px 14px;
-  border-radius: 8px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-lg);
   cursor: pointer;
+  transition:
+    background-color var(--social-fast) ease,
+    border-color var(--social-fast) ease;
 }
 
 .report-fields__option--selected {
-  background: var(--sn-green-tint-12);
+  background-color: var(--sn-green-tint-12);
+  border-color: var(--social-border);
 }
 
 .report-fields__option-label {
-  font: 500 14px/1.25 "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
-/* A real radio input, drawn as the frame's 20px ring with a navy dot. */
+/* A real radio input, drawn as a 20px ring with a navy dot. */
 .report-fields__radio {
   appearance: none;
   -webkit-appearance: none;
@@ -65,6 +74,7 @@
   border-radius: 50%;
   background: var(--sn-brand-navy);
   transform: scale(0);
+  transition: transform var(--social-fast) var(--sn-ease-standard);
 }
 
 .report-fields__radio:checked::before {
@@ -76,10 +86,11 @@
   outline-offset: 2px;
 }
 
+/* While a report is on its way the list keeps its look (the chosen row stays tinted, so what is being sent
+   stays visible); the rows only stop answering. No opacity. */
 .report-fields__category:disabled .report-fields__option,
 .report-fields__category:disabled .report-fields__radio {
   cursor: not-allowed;
-  opacity: 0.7;
 }
 
 .report-fields__details {
@@ -89,22 +100,23 @@
 }
 
 .report-fields__label {
-  font: 600 13px/1.2 "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .report-fields__textarea {
   width: 100%;
   box-sizing: border-box;
-  min-height: 110px;
-  padding: 14px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: var(--sn-green-tint-12);
-  font: 500 14px/1.25 "Inter", sans-serif;
+  min-height: 96px;
+  padding: 12px 16px;
+  border: 1px solid var(--social-border);
+  border-radius: var(--sn-radius-md);
+  background-color: var(--sn-background-page);
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   resize: vertical;
   outline: none;
+  transition: border-color var(--social-fast) ease;
 }
 
 .report-fields__textarea::placeholder {
@@ -112,19 +124,75 @@
 }
 
 .report-fields__textarea:focus-visible {
+  border-color: var(--sn-brand-navy);
   outline: 2px solid var(--sn-brand-navy);
   outline-offset: 1px;
 }
 
+/* Disabled while sending: navy text on the inactive fill, like a disabled button. */
+.report-fields__textarea:disabled {
+  border-color: var(--sn-icon-inactive);
+  background-color: var(--sn-icon-inactive);
+  color: var(--sn-text-primary);
+  cursor: not-allowed;
+}
+
 .report-fields__hint {
   margin: 0;
-  font: 600 12px/1.25 "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .report-fields__counter {
   margin: 0;
   text-align: right;
-  font: 600 10px/1.2 "Inter", sans-serif;
+  font: 500 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
+}
+
+@media (hover: hover) {
+  .report-fields__option:hover {
+    border-color: var(--social-border);
+  }
+
+  .report-fields__textarea:hover:not(:disabled):not(:focus-visible) {
+    border-color: var(--social-border-hover);
+  }
+}
+
+/* --- forced colours: the ring, the dot and the chosen row survive --------------------------------------- */
+@media (forced-colors: active) {
+  .report-fields__option {
+    border-color: GrayText;
+  }
+
+  .report-fields__option--selected {
+    border-color: Highlight;
+  }
+
+  .report-fields__radio {
+    border-color: CanvasText;
+  }
+
+  .report-fields__radio::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .report-fields__textarea {
+    border-color: CanvasText;
+  }
+
+  .report-fields__textarea:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-fields__option,
+  .report-fields__radio::before,
+  .report-fields__textarea {
+    transition: none;
+  }
 }
