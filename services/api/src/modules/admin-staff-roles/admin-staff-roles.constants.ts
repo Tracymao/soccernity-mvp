@@ -15,9 +15,11 @@ export const TOURNAMENT_COORDINATOR_ROLE = 'tournament_coordinator' as const;
 
 // TRN-4A follow-up (Decision Log #798 line 19, founder-decided 2026-12-06): a fifth role, `admin`, separate from `superadmin` and
 // ranked next to it, above every other role. It passes every gate a superadmin passes (see admin/guards/admin-role-access.ts),
-// including tournaments (settings, start, reopen), users, age proofs and media review, and manages staff EXCEPT superadmin
-// accounts (it cannot create, change, deactivate or reset a superadmin, or make anyone one: the staff service refuses). The
-// few routes marked @SuperadminOnly() (recording child-safety vetting) stay with the superadmin alone.
+// including tournaments (settings, start, reopen), users, age proofs and media review. TRN-4A2 (Decision Log #799): it manages
+// staff accounts for editors, moderators and tournament coordinators ONLY. An admin and a superadmin are equals, so only a
+// superadmin may create, promote to, change, deactivate, reactivate or reset the two-factor of an admin or a superadmin
+// account (the staff service refuses with 403 `superadmin_only`; the rule is admin-staff-roles.rules.ts). The few routes
+// marked @SuperadminOnly() (recording child-safety vetting) stay with the superadmin alone.
 export const ADMIN_ROLE = 'admin' as const;
 
 // The three roles that existed before TRN-4A. Used where a route had NO role restriction (dashboard, search, the audit
@@ -36,7 +38,7 @@ export const TOURNAMENT_WORK_ROLES: readonly string[] = [TOURNAMENT_COORDINATOR_
 // the email uses and ONE sentence of what that role can do, read from the role gates in the admin controllers
 // (@AdminRoles(...)): editor = articles, categories, media; moderator = reports and appeals, platform user
 // accounts, uploaded-media review, Contact Us enquiries; superadmin passes every editor and moderator gate and
-// alone manages admin accounts (this module). Wording is DEFAULT, founder-veto-able.
+// alone manages admin and superadmin accounts (this module). TRN-4A2: an admin manages editor, moderator and tournament coordinator accounts only Wording is DEFAULT, founder-veto-able.
 export const ADMIN_ROLE_EMAIL_DETAILS: Record<AdminUserRole, { label: string; sentence: string }> = {
   editor: {
     label: 'editor',
@@ -49,7 +51,7 @@ export const ADMIN_ROLE_EMAIL_DETAILS: Record<AdminUserRole, { label: string; se
   },
   superadmin: {
     label: 'super admin',
-    sentence: 'As a super admin you can do everything an editor and a moderator can, and also manage admin accounts and roles.',
+    sentence: 'As a super admin you can do everything an editor and a moderator can, and also manage staff accounts and roles, including admins and other super admins.',
   },
   // TRN-4A. DEFAULT, founder-veto-able.
   tournament_coordinator: {
@@ -59,8 +61,9 @@ export const ADMIN_ROLE_EMAIL_DETAILS: Record<AdminUserRole, { label: string; se
   // TRN-4A follow-up. DEFAULT, founder-veto-able.
   admin: {
     label: 'admin',
+    // TRN-4A2: must NOT promise management of other admins or super admins: only a super admin does that.
     sentence:
-      'As an admin you can do everything an editor and a moderator can, run tournaments (including results, fixtures and a player’s emergency contact on match day), and manage staff accounts other than super admins.',
+      'As an admin you can do everything an editor and a moderator can, run tournaments (including results, fixtures and a player’s emergency contact on match day), and manage editor, moderator and tournament coordinator accounts.',
   },
 };
 
