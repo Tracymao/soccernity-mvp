@@ -36,6 +36,12 @@ export interface MatchFacts {
   homeEntryId: string | null;
   awayEntryId: string | null;
   mustHaveWinner: boolean;
+  /**
+   * TRN-4B, two-legged ties only: the goals this match's home and away side scored in the EARLIER leg. When given, penalties are
+   * for the TIE (the aggregate is level after this leg), not for this match alone. Absent for every other match, which keeps
+   * the rule exactly as TRN-4A wrote it.
+   */
+  priorGoals?: { home: number; away: number } | null;
 }
 
 export interface StoredResult {
@@ -70,6 +76,8 @@ export function evaluateResult(input: ResultInput, match: MatchFacts): ResultChe
   }
   const { homeScore, awayScore } = input;
   const drawn = homeScore === awayScore;
+  // Is a decider (penalties) needed? For one match, a draw; for the second leg of a tie, a level aggregate.
+  const needsDecider = match.priorGoals ? homeScore + match.priorGoals.home === awayScore + match.priorGoals.away : drawn;
   const hasPens = !absent(input.homePenalties) || !absent(input.awayPenalties);
 
   let homePenalties: number | null = null;
@@ -78,8 +86,11 @@ export function evaluateResult(input: ResultInput, match: MatchFacts): ResultChe
     if (!match.mustHaveWinner) {
       return refuse('match_result_penalties_not_allowed', 'This match does not need a winner, so penalties can’t be entered.');
     }
-    if (!drawn) {
-      return refuse('match_result_penalties_not_allowed', 'Penalties can only be entered when the match was drawn.');
+    if (!needsDecider) {
+      return refuse(
+        'match_result_penalties_not_allowed',
+        match.priorGoals ? 'Penalties can only be entered when the two legs are level on goals.' : 'Penalties can only be entered when the match was drawn.',
+      );
     }
     if (!isCount(input.homePenalties) || !isCount(input.awayPenalties)) {
       return refuse('match_result_penalties_invalid', `Each penalty count must be a whole number from 0 to ${MAX_MATCH_SCORE}.`);
@@ -89,8 +100,11 @@ export function evaluateResult(input: ResultInput, match: MatchFacts): ResultChe
     }
     homePenalties = input.homePenalties;
     awayPenalties = input.awayPenalties;
-  } else if (drawn && match.mustHaveWinner) {
-    return refuse('match_result_penalties_required', 'This match needs a winner, so a drawn score needs penalties.');
+  } else if (needsDecider && match.mustHaveWinner) {
+    return refuse(
+      'match_result_penalties_required',
+      match.priorGoals ? 'The two legs are level on goals, so penalties are needed.' : 'This match needs a winner, so a drawn score needs penalties.',
+    );
   }
 
   let winnerEntryId: string | null = null;

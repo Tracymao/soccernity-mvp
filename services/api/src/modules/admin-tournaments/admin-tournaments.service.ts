@@ -26,6 +26,8 @@ import {
   TournamentEntryStatus,
 } from '../tournaments/tournament.constants';
 import { assertValidTimezone, dateToDay, dayToDate, isFutureDay } from '../tournaments/tournament-time.util';
+import { checkStageSettings, resolveStageSettings } from '../tournaments/tournament-stage-settings';
+import { STAGE_FIXTURE_FIELDS, STAGE_SETTING_FIELDS } from '../tournaments/tournament-stage.constants';
 import {
   AddAreasDto,
   CreateStageDto,
@@ -48,7 +50,12 @@ import {
 type Tx = Prisma.TransactionClient;
 
 // TRN-4A: the tournament fields only a superadmin may set.
-const MATCH_SETTING_FIELDS = ['teamSheetMax', 'teamSheetClosesMinutesBefore', 'disputeWindowHours'];
+const MATCH_SETTING_FIELDS = ['teamSheetMax', 'teamSheetClosesMinutesBefore', 'disputeWindowHours', 'excludeWithdrawnFromTables'];
+
+// TRN-4B: a stage's settings are in tournament-stage.constants.ts (STAGE_SETTING_FIELDS, and STAGE_FIXTURE_FIELDS for the
+// ones that decide the shape of the fixtures: locked once the stage has a match).
+// What decides who goes through: it cannot change once teams have been advanced from the stage (undo that first).
+const PROGRESSION_STAGE_SETTINGS = ['qualifiersPerGroup', 'bestRunnersUp', 'qualifiersPerArea'];
 
 const ACTIONS = ADMIN_ACTION_LOG_ACTIONS;
 
@@ -142,6 +149,7 @@ export class AdminTournamentsService {
       if (dto.teamSheetMax !== undefined) data.teamSheetMax = dto.teamSheetMax;
       if (dto.teamSheetClosesMinutesBefore !== undefined) data.teamSheetClosesMinutesBefore = dto.teamSheetClosesMinutesBefore;
       if (dto.disputeWindowHours !== undefined) data.disputeWindowHours = dto.disputeWindowHours;
+      if (dto.excludeWithdrawnFromTables !== undefined) data.excludeWithdrawnFromTables = dto.excludeWithdrawnFromTables;
       if (dto.timezone !== undefined) {
         assertValidTimezone(dto.timezone);
         data.timezone = dto.timezone;
@@ -265,20 +273,57 @@ export class AdminTournamentsService {
     return this.detail(id);
   }
 
-  async updateStage(adminId: string, id: string, stageId: string, dto: UpdateStageDto) {
+  async updateStage(adminId: string, id: string, stageId: string, dto: UpdateStageDto, role?: string) {
     const fields = Object.entries(dto)
       .filter(([, v]) => v !== undefined)
       .map(([k]) => k);
     if (fields.length === 0) throw badRequest('tournament_nothing_to_update', 'No field to update');
+    const settingFields = fields.filter((f) => (STAGE_SETTING_FIELDS as readonly string[]).includes(f));
+    // TRN-4B: the stage settings are the superadmin's alone; name, scope, format and position stay with every manager.
+    if (settingFields.length > 0 && !hasSuperadminRank(role)) {
+      throw problem(HttpStatus.FORBIDDEN, 'Forbidden', 'tournament_stage_settings_superadmin_only', 'Only a super admin can change a stage’s settings.');
+    }
+    const { position, ...rest } = dto;
+    const structuralFields = fields.filter((f) => ['name', 'scope', 'format'].includes(f));
 
     await this.prisma.$transaction(async (tx) => {
       await lockTournament(tx, id);
       const t = await this.load(tx, id);
-      this.assertStagesOpen(t.status);
+      // Name, scope, format and position: draft only (TRN-2A, unchanged). Settings: until the tournament is finished or cancelled.
+      if (structuralFields.length > 0 || position !== undefined) this.assertStagesOpen(t.status);
+      else if (t.status === 'finished' || t.status === 'cancelled') {
+        throw conflict('tournament_not_editable', 'A finished or cancelled tournament can’t be changed', { from: t.status });
+      }
       const stages = await this.stageIds(tx, id);
       if (!stages.includes(stageId)) throw notFound('Stage not found', 'tournament_stage_not_found');
-      const { position, ...rest } = dto;
-      if (Object.values(rest).some((v) => v !== undefined)) await tx.tournamentStage.update({ where: { id: stageId }, data: rest });
+
+      if (settingFields.length > 0) {
+        const stage = await tx.tournamentStage.findUnique({ where: { id: stageId } });
+        if (!stage) throw notFound('Stage not found', 'tournament_stage_not_found');
+        const format = rest.format ?? stage.format;
+        const check = checkStageSettings(
+          Object.fromEntries(settingFields.map((f) => [f, (dto as Record<string, unknown>)[f]])),
+          format,
+        );
+        if (!check.ok) throw badRequest(check.code, check.message);
+        const changed = (f: string) => (dto as Record<string, unknown>)[f] !== undefined;
+        const fixtureFields = STAGE_FIXTURE_FIELDS.filter(changed);
+        if (fixtureFields.length > 0 && (await tx.tournamentMatch.count({ where: { stageId, status: { not: 'cancelled' } } })) > 0) {
+          throw conflict('stage_settings_locked_by_fixtures', 'This stage already has matches. Delete or regenerate them before changing how they are made.', {
+            fields: fixtureFields,
+          });
+        }
+        if (PROGRESSION_STAGE_SETTINGS.some(changed) && (await tx.tournamentStageAdvance.count({ where: { stageId } })) > 0) {
+          throw conflict('stage_settings_locked_by_progression', 'Teams have already been advanced from this stage. Undo that before changing who goes through.', {
+            fields: PROGRESSION_STAGE_SETTINGS.filter(changed),
+          });
+        }
+      }
+
+      const { tieBreakers, ...plain } = rest;
+      const data: Prisma.TournamentStageUpdateInput = { ...plain };
+      if (tieBreakers !== undefined) data.tieBreakers = tieBreakers === null ? Prisma.DbNull : tieBreakers;
+      if (Object.values(rest).some((v) => v !== undefined)) await tx.tournamentStage.update({ where: { id: stageId }, data });
       if (position !== undefined) await this.renumber(tx.tournamentStage, this.moved(stages, stageId, position));
       await this.log(tx, adminId, ACTIONS.TOURNAMENT_STAGE_UPDATED, id, `stage=${stageId} fields=${fields.join(',')}`);
     });
@@ -557,7 +602,31 @@ export class AdminTournamentsService {
         createdAt: a.createdAt,
         entryCounts: byArea.get(a.id) ?? blank(),
       })),
-      stages: stages.map((s) => ({ id: s.id, name: s.name, scope: s.scope, format: s.format, status: s.status, position: s.position })),
+      stages: stages.map((s) => ({
+        id: s.id,
+        name: s.name,
+        scope: s.scope,
+        format: s.format,
+        status: s.status,
+        position: s.position,
+        // TRN-4B: what the superadmin set (null = not set) and what the stage actually uses (null filled from the defaults).
+        settings: {
+          groupCount: s.groupCount,
+          groupSize: s.groupSize,
+          qualifiersPerGroup: s.qualifiersPerGroup,
+          bestRunnersUp: s.bestRunnersUp,
+          qualifiersPerArea: s.qualifiersPerArea,
+          legs: s.legs,
+          pointsWin: s.pointsWin,
+          pointsDraw: s.pointsDraw,
+          pointsLoss: s.pointsLoss,
+          tieBreakers: Array.isArray(s.tieBreakers) ? s.tieBreakers : null,
+          walkoverScore: s.walkoverScore,
+          matchLengthMinutes: s.matchLengthMinutes,
+          seedingMode: s.seedingMode,
+        },
+        resolvedSettings: resolveStageSettings(s),
+      })),
       entryCounts: totals,
     };
   }
@@ -583,6 +652,7 @@ export class AdminTournamentsService {
     teamSheetMax: number | null;
     teamSheetClosesMinutesBefore: number | null;
     disputeWindowHours: number | null;
+    excludeWithdrawnFromTables: boolean;
   }) {
     return {
       id: t.id,
@@ -606,6 +676,8 @@ export class AdminTournamentsService {
       teamSheetMax: t.teamSheetMax,
       teamSheetClosesMinutesBefore: t.teamSheetClosesMinutesBefore,
       disputeWindowHours: t.disputeWindowHours,
+      // TRN-4B: whether a withdrawn team is left out of the standings tables (false = it stays, with its results).
+      excludeWithdrawnFromTables: t.excludeWithdrawnFromTables,
     };
   }
 

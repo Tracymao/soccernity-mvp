@@ -35,8 +35,9 @@ export class AdminStaffRolesController {
   constructor(private readonly adminStaffRolesService: AdminStaffRolesService) {}
 
   @Get()
-  async list(@Query() query: ListStaffQueryDto) {
-    return this.adminStaffRolesService.listStaff(query);
+  async list(@Query() query: ListStaffQueryDto, @CurrentAdmin() admin: AdminAccessTokenPayload) {
+    // The caller is passed so each row can carry `actionsAllowed` (TRN-4A2, Decision Log #803).
+    return this.adminStaffRolesService.listStaff(query, { id: admin.sub, role: admin.role });
   }
 
   // POST /admin/staff � provision a new AdminUser (Decision Log #191).
