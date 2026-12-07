@@ -200,32 +200,46 @@ describe('tournament matches (real Postgres)', () => {
       const vetted = await admin('admin', true);
       expect((await http().get(`/admin/tournaments/age-proofs/${w.home.players[0].id}`).set(bearer(vetted.token))).status).not.toBe(403);
       // Not a vetting matter: staff stays open.
-      await http().get('/admin/staff').set(bearer(adm.token)).expect(200);
+      await http().get('/admin/staff?limit=50').set(bearer(adm.token)).expect(200);
     });
 
-    it('an admin manages staff but never a superadmin; a superadmin can; the vetting route stays superadmin-only', async () => {
+    it('an admin manages editors, moderators and coordinators but never an admin or a superadmin; a superadmin can; the vetting route stays superadmin-only', async () => {
       const w = await world();
       const adm = await admin('admin', true);
       const other = await admin('moderator');
+      const peerAdmin = await admin('admin');
       const email = () => `new-staff-${rand()}@example.com`;
-      // Creates a coordinator and another admin.
+      // Creates a coordinator.
       expect((await http().post('/admin/staff').set(bearer(adm.token)).send({ email: email(), fullName: 'New Coordinator', role: 'tournament_coordinator' })).status).toBe(201);
-      expect((await http().post('/admin/staff').set(bearer(adm.token)).send({ email: email(), fullName: 'New Admin', role: 'admin' })).status).toBe(201);
       // Changes and deactivates a moderator.
       await http().patch(`/admin/staff/${other.id}/role`).set(bearer(adm.token)).send({ role: 'editor' }).expect(200);
       await http().patch(`/admin/staff/${other.id}/status`).set(bearer(adm.token)).send({ status: 'deactivated' }).expect(200);
-      // Never touches a superadmin, nor makes one.
-      const refused = await http().post('/admin/staff').set(bearer(adm.token)).send({ email: email(), fullName: 'Nope', role: 'superadmin' }).expect(403);
-      expect(refused.body.code).toBe('superadmin_only');
-      await http().patch(`/admin/staff/${w.superadmin.id}/role`).set(bearer(adm.token)).send({ role: 'editor' }).expect(403);
-      await http().patch(`/admin/staff/${w.superadmin.id}/status`).set(bearer(adm.token)).send({ status: 'deactivated' }).expect(403);
-      await http().patch(`/admin/staff/${other.id}/role`).set(bearer(adm.token)).send({ role: 'superadmin' }).expect(403);
+      // TRN-4A2 (Decision Log #803): never creates, promotes to, changes, deactivates or resets an admin or a superadmin.
+      for (const role of ['admin', 'superadmin']) {
+        const refused = await http().post('/admin/staff').set(bearer(adm.token)).send({ email: email(), fullName: 'Nope', role }).expect(403);
+        expect(refused.body.code).toBe('superadmin_only');
+        await http().patch(`/admin/staff/${other.id}/role`).set(bearer(adm.token)).send({ role }).expect(403);
+      }
+      for (const target of [w.superadmin, peerAdmin]) {
+        await http().patch(`/admin/staff/${target.id}/role`).set(bearer(adm.token)).send({ role: 'editor' }).expect(403);
+        await http().patch(`/admin/staff/${target.id}/status`).set(bearer(adm.token)).send({ status: 'deactivated' }).expect(403);
+        await http().post(`/admin/staff/${target.id}/two-factor/reset`).set(bearer(adm.token)).expect(403);
+      }
+      await http().patch(`/admin/staff/${adm.id}/role`).set(bearer(adm.token)).send({ role: 'superadmin' }).expect(403);
       expect((await prisma().adminUser.findUniqueOrThrow({ where: { id: w.superadmin.id } })).role).toBe('superadmin');
+      expect((await prisma().adminUser.findUniqueOrThrow({ where: { id: peerAdmin.id } })).role).toBe('admin');
+      // The list still shows an admin every staff row, with what it may do to each.
+      const list = await http().get('/admin/staff?limit=50').set(bearer(adm.token)).expect(200);
+      const hint = (id: string) => list.body.items.find((i: { id: string }) => i.id === id)?.actionsAllowed;
+      expect(hint(w.superadmin.id)).toMatchObject({ changeRole: false, deactivate: false, resetTwoFactor: false });
+      expect(hint(peerAdmin.id)).toMatchObject({ changeRole: false, deactivate: false, resetTwoFactor: false });
+      expect(hint(other.id)).toMatchObject({ changeRole: true, deactivate: true, resetTwoFactor: true });
       // The vetting route (who is cleared to see children's material) is a superadmin matter.
       await http().patch(`/admin/users/${other.id}/child-safety-vetting`).set(bearer(adm.token)).send({ vetted: true }).expect(403);
       expect((await http().patch(`/admin/users/${other.id}/child-safety-vetting`).set(bearer(w.superadmin.token)).send({ vetted: true })).status).not.toBe(403);
-      // A superadmin can give a person the admin role.
+      // A superadmin can give a person the admin role, and change that admin.
       expect((await http().post('/admin/staff').set(bearer(w.superadmin.token)).send({ email: email(), fullName: 'Another Admin', role: 'admin' })).status).toBe(201);
+      await http().patch(`/admin/staff/${peerAdmin.id}/role`).set(bearer(w.superadmin.token)).send({ role: 'editor' }).expect(200);
     });
 
     it('only a superadmin can change the three match settings or reopen', async () => {
