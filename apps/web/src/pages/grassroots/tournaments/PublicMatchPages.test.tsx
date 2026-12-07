@@ -10,7 +10,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import TournamentMatchesPage from "./TournamentMatchesPage";
 import TournamentMatchPage from "./TournamentMatchPage";
 import TournamentStagePage from "./TournamentStagePage";
-import { TournamentTabs } from "./TournamentTabs";
+import { TournamentTabs, scrollCurrentTabIntoView } from "./TournamentTabs";
 import { bracketFor, publicMatch, slot, standingsOf, tableOf, team } from "./matchTestData";
 import { SMALL, LARGE } from "./testData";
 import { TournamentsApiError, type PublicTournamentDetail } from "../../../api/tournaments";
@@ -80,6 +80,66 @@ describe("Tournament tabs", () => {
   it("builds links from the tournament's own id", () => {
     tabs({ ...LARGE, id: "other id/1" });
     expect(screen.getByRole("link", { name: "Fixtures" }).getAttribute("href")).toBe("/grassroots/tournaments/other%20id%2F1/fixtures");
+  });
+
+  // TRN-4H: at a narrow width the bar is one row that scrolls sideways. jsdom has no layout, so the geometry is supplied: the
+  // bar is 0 to 300 on screen and each tab's on-screen left is its place in the row minus how far the bar has scrolled.
+  describe("narrow width", () => {
+    const rect = (left: number, right: number) => ({ left, right, top: 0, bottom: 44, width: right - left, height: 44, x: left, y: 0, toJSON: () => ({}) }) as DOMRect;
+    const current = (nav: HTMLElement, name: string, place: [number, number], scrolled: number) => {
+      for (const a of within(nav).getAllByRole("link")) a.removeAttribute("aria-current");
+      const link = within(nav).getByRole("link", { name });
+      link.setAttribute("aria-current", "page");
+      link.getBoundingClientRect = () => rect(place[0] - nav.scrollLeft, place[1] - nav.scrollLeft);
+      link.scrollIntoView = vi.fn();
+      nav.getBoundingClientRect = () => rect(0, 300);
+      nav.scrollLeft = scrolled;
+      return link;
+    };
+    const bar = () => {
+      tabs(STAGED);
+      return screen.getByRole("navigation", { name: "Tournament sections" });
+    };
+
+    it("scrolls the bar, and not the page, to a current tab that sits past the right edge", () => {
+      const nav = bar();
+      const link = current(nav, "Bracket", [270, 340], 0);
+      scrollCurrentTabIntoView(nav);
+      expect(nav.scrollLeft).toBe(48); // the tab's right edge 340 lands 8px inside the bar's 300
+      expect(link.scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it("scrolls back to a current tab that sits past the left edge, and leaves a visible one alone", () => {
+      const nav = bar();
+      current(nav, "Overview", [0, 70], 100);
+      scrollCurrentTabIntoView(nav);
+      expect(nav.scrollLeft).toBe(0); // 100 + (-100 - 8) would be below 0
+      current(nav, "Fixtures", [110, 180], 60);
+      scrollCurrentTabIntoView(nav);
+      expect(nav.scrollLeft).toBe(60); // left edge 50 is inside the bar by more than 8px
+      current(nav, "Tables", [10, 80], 40);
+      scrollCurrentTabIntoView(nav);
+      expect(nav.scrollLeft).toBe(2); // the tab starts at 10 in the row, so 8px inside the bar means scrolling 2
+    });
+
+    it("brings a tab the keyboard lands on into view", () => {
+      const nav = bar();
+      const link = within(nav).getByRole("link", { name: "Bracket" });
+      nav.getBoundingClientRect = () => rect(0, 300);
+      link.getBoundingClientRect = () => rect(270 - nav.scrollLeft, 340 - nav.scrollLeft);
+      nav.scrollLeft = 0;
+      fireEvent.focus(link);
+      expect(nav.scrollLeft).toBe(48);
+    });
+
+    it("does nothing when no tab is current, and keeps the link order and labels", () => {
+      const nav = bar();
+      for (const a of within(nav).getAllByRole("link")) a.removeAttribute("aria-current");
+      nav.scrollLeft = 7;
+      scrollCurrentTabIntoView(nav);
+      expect(nav.scrollLeft).toBe(7);
+      expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Overview", "Fixtures", "Results", "Tables", "Bracket"]);
+    });
   });
 });
 
