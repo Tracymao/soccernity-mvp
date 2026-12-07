@@ -121,8 +121,18 @@ const MATCH_ROUTES = [
   // The one deliberate, logged exception to "no contact detail": a match-day injury (founder-decided 2026-12-06).
   'POST admin/tournaments/:id/matches/:matchId/players/:playerId/emergency-contact',
 ];
+// TRN-4B: fixtures, scheduling, standings and progression. The same three roles as the matches controller (an editor and a moderator are
+// refused). The stage SETTINGS are not here: they are set on PATCH .../stages/:stageId, which the coordinator still cannot reach.
+const FIXTURE_ROUTES = [
+  'POST admin/tournaments/:id/stages/:stageId/generate',
+  'POST admin/tournaments/:id/stages/:stageId/generate-all',
+  'POST admin/tournaments/:id/matches/schedule',
+  'GET admin/tournaments/:id/stages/:stageId/standings',
+  'PUT admin/tournaments/:id/stages/:stageId/standings-order',
+  'POST admin/tournaments/:id/stages/:stageId/progression',
+];
 const SUPERADMIN_ONLY_MATCH_ROUTE = 'POST admin/tournaments/:id/matches/:matchId/reopen';
-export const COORDINATOR_ROUTES = [...SELF_SERVICE, ...TOURNAMENT_READS, ...MATCH_ROUTES].sort();
+export const COORDINATOR_ROUTES = [...SELF_SERVICE, ...TOURNAMENT_READS, ...MATCH_ROUTES, ...FIXTURE_ROUTES].sort();
 
 function guardFor(route: AdminRoute) {
   const guard = new AdminRolesGuard(new Reflector());
@@ -187,14 +197,14 @@ describe('the admin role matrix', () => {
   });
 
   it('every route of the matches controller names the coordinator and the superadmin, and never an editor or a moderator', () => {
-    for (const key of [...MATCH_ROUTES]) {
+    for (const key of [...MATCH_ROUTES, ...FIXTURE_ROUTES]) {
       const route = ROUTES.find((r) => r.key === key);
       expect(route?.roles).toEqual([TOURNAMENT_COORDINATOR_ROLE, ADMIN_ROLE, 'superadmin']);
     }
   });
 
   it('an editor and a moderator are refused on every route of the matches controller, the real guard says so', () => {
-    for (const key of [...MATCH_ROUTES, SUPERADMIN_ONLY_MATCH_ROUTE]) {
+    for (const key of [...MATCH_ROUTES, ...FIXTURE_ROUTES, SUPERADMIN_ONLY_MATCH_ROUTE]) {
       const route = ROUTES.find((r) => r.key === key) as AdminRoute;
       for (const role of ['editor', 'moderator']) expect(() => guardFor(route)(role)).toThrow(ForbiddenException);
     }
