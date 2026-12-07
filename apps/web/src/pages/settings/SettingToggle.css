@@ -85,8 +85,18 @@
   cursor: progress;
 }
 
+/* Status indicator (SettingSwitchIndicator, Decision Log #816): the same switch as a picture, not a control.
+ * Everything else (size, border, knob, check, forced colours, reduced motion) comes from the rules above. */
+.setting-toggle--indicator {
+  cursor: default;
+}
+
+.setting-toggle--indicator::before {
+  display: none; /* nothing to press, so no 44 x 44 hit area */
+}
+
 @media (hover: hover) {
-  .setting-toggle:hover:not(:disabled):not(.setting-toggle--busy) {
+  .setting-toggle:hover:not(:disabled):not(.setting-toggle--busy):not(.setting-toggle--indicator) {
     border-color: var(--social-border-hover);
   }
 }
