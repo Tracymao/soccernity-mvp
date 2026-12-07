@@ -234,7 +234,80 @@ Matches, sheets and goals are kept for the life of the tournament. Nothing is de
 
 ### Not in this phase
 
-Fixture generation, group tables, standings, tie-breaks and progression (TRN-4B). Web and admin screens (TRN-4D, from the TRN-4C frames). **Per-tournament coordinator assignment** (every coordinator sees every tournament). A route that sets a tournament `finished` (phase 5). Email for match notices (in-app only).
+Web and admin screens (TRN-4D, from the TRN-4C frames). Fixture generation, standings and progression are built (TRN-4B, below). **Per-tournament coordinator assignment** (every coordinator sees every tournament). A route that sets a tournament `finished` (phase 5). Email for match notices (in-app only).
+
+## Fixtures, standings and progression (TRN-4B, Decision Log #803)
+
+API only (no web: TRN-4D). Migration `20261210090000_add_tournament_fixtures_standings`: thirteen nullable settings columns on `TournamentStage`, `Tournament.excludeWithdrawnFromTables`, `tieNumber` and `leg` on `TournamentMatch`, and two small derived tables, `TournamentStandingOrder` and `TournamentStageAdvance` (no names, no personal data; they go with their stage, area or entry). String and integer columns, no Postgres enums, additive. **TRN-4A's state machine and result rule are unchanged**: this phase writes matches the TRN-4A routes already know, and gives them one optional extra fact (the first leg's goals, for a two-legged tie).
+
+**Nothing about a tournament's shape is a rule.** No country, place, age band, number of teams, groups or qualifiers, group size, points system or tie-break order is written into the code. They are the stage's settings, set by a superadmin; a null means the default in `tournament-stage.constants.ts`, the only file where such a number may appear. `tournament-no-literal-counts.spec.ts` fails if a literal 3, 4, 5 or 20 turns up as a count or a points value in the TRN-4B files.
+
+### The stage settings (all DEFAULT: the founder may veto any of them)
+
+Set with `PATCH admin/tournaments/:id/stages/:stageId` by a **superadmin** (the `admin` role passes as a superadmin; an editor still renames, re-scopes and re-orders a stage in a draft, but is refused with 403 on any setting). Sending `null` clears a setting back to its default. A setting can be changed in any tournament that is not finished or cancelled (the stage's name, scope, format and position stay draft-only, as in TRN-2A). `excludeWithdrawnFromTables` is a superadmin's setting on `PATCH admin/tournaments/:id`.
+
+| Setting | Default when null | Meaning |
+|---|---|---|
+| `groupCount` | none | groups-then-knockout: how many groups. If null, `groupSize` decides. |
+| `groupSize` | 4 | If both are null: groups as close to this size as possible, the remainder spread over the groups. |
+| `qualifiersPerGroup` | 2 | How many of each group go into the knockout. |
+| `bestRunnersUp` | 0 | How many of the best teams from the **next** place across the groups also go through, compared by the standings rules over their own group results. |
+| `qualifiersPerArea` | 1 | Round robin and knockout: how many from an area go on. A knockout passes on at most two (its champion and the beaten finalist). |
+| `legs` | 1 | 1 or 2. Round robin: every pair meets once or twice. Knockout: a tie is one match or two, decided on aggregate. |
+| `pointsWin`, `pointsDraw`, `pointsLoss` | 3, 1, 0 | Points in a table. |
+| `tieBreakers` | goal_difference, goals_for, head_to_head_points, head_to_head_goal_difference, wins, fewest_goals_against | Codes in order, after points. An unknown code is refused. |
+| `walkoverScore` | 3 | A walkover is counted in a table as this many goals to none for the winner. Only the number is stored. |
+| `matchLengthMinutes` | none | Informational, shown to managers; never used in a calculation. |
+| `seedingMode` | `random` | `random` (a stored seed), `by_entry_order` (the order entries were approved), `manual` (pairings supplied). |
+
+Group, qualifier and best-runners-up settings are refused on a stage that has no groups (400 `stage_setting_not_for_format`). The ones that decide the **shape of the fixtures** (`groupCount`, `groupSize`, `qualifiersPerGroup`, `bestRunnersUp`, `qualifiersPerArea`, `legs`, `seedingMode`) cannot change once the stage has a match that is not cancelled (409 `stage_settings_locked_by_fixtures`: replace the fixtures first), and the three that decide who goes through cannot change once teams have been advanced (409 `stage_settings_locked_by_progression`). Points, tie-breaks and the walkover score can change at any time, because a table is computed on read; the change is in the audit log.
+
+### Generating fixtures
+
+`POST admin/tournaments/:id/stages/:stageId/generate` with `{ areaId?, preview?, seed?, replace?, pairings? }`. Coordinator, admin and superadmin. `POST .../generate-all` does every area of a per-area stage and reports each area's result (an area that cannot be made is reported and skipped). `preview: true` returns exactly what would be created and writes nothing, not even an audit row.
+
+- **Who takes part.** A per-area stage: the `approved` entries of the area, in the order they were approved. An overall stage: the entries the stage before it passed on (best places first); a first stage that is overall takes every approved entry. Fewer than two eligible teams is a plain 409 that says how many there are; nothing is invented. An overall stage whose predecessor has not been progressed is a 409 telling the coordinator to apply that progression first.
+- **Round robin.** The circle method: every pair once (twice with two legs), a team plays once per round, a bye round for an odd field. Rounds are labelled "Round 1", "Round 2", and so on.
+- **Knockout.** Single elimination. A field that is not a power of two gets byes in round 1 for the highest seeds; the number of byes and rounds is computed. Later rounds are created with **waiting slots**, text such as `winner of match 3` (`winner of tie 3` with two legs), written by `formatSlot` and read back by `parseSlot` in `tournament-fixture.constants.ts`, so the generator and progression can never disagree on the spelling. Every knockout match has `mustHaveWinner = true`. Rounds are named from the end: Final, Semi-final, Quarter-final, then "Round of N" with N taken from the bracket's size.
+- **Groups, then knockout.** Entries are dealt into groups (`groupCount`; else the number of groups that makes them closest to `groupSize`; else groups of the default size, the remainder spread). Group matches are a round robin each, labelled "Group A", "Group B", and so on; the knockout then has `qualifiersPerGroup` per group plus `bestRunnersUp`, with byes if that is not a power of two, and its sides are waiting slots such as `Group A, 1st` and `Best 2nd place, no. 1`. If the settings cannot work (more qualifiers than the smallest group has, more runners-up than there are groups, fewer than two qualifiers) it refuses in plain words and writes nothing.
+- **Seeding.** `random` draws with a seed: the seed is returned and written into the audit note (`seed=...`), and passing the same `seed` reproduces the draw exactly. `by_entry_order` seeds by approval order. `manual` takes `pairings: [{ homeEntryId, awayEntryId }]` in bracket order for a knockout and checks them (two different, eligible teams each, none twice, the right number).
+- **What it writes.** Matches with `status = scheduled`, **unpublished** (`publishedAt` null) and with no time, numbered within the stage, in one transaction with the audit row `tournament.fixtures_generated` (notes: stage, area, entries, matches, seed, replace; no names). A coordinator publishes them with the TRN-4A route.
+- **Running it twice.** A second call is refused (409 `fixtures_exist`, with the count) unless `replace: true`. Replace deletes that stage-area's matches **only when none has a result, a team sheet or a dispute**; otherwise it is refused with the number of matches that block it (409 `fixtures_replace_blocked`), and nothing is deleted. It is also refused once teams have been advanced from that stage-area. Nothing that has a result is ever deleted.
+
+### Scheduling
+
+`POST admin/tournaments/:id/matches/schedule` with `{ stageId, areaId?, startsAt, intervalMinutes, venueName?, venues?, slotsPerVenue?, preview? }`. `startsAt` is a local wall time with **no offset** (`2027-03-14T10:00`), read in the tournament's own `timezone` and stored in UTC (a time that does not exist, such as 30 February, is refused). It gives the stage-area's unscheduled matches a time one interval apart, round robin across the venues given, `slotsPerVenue` at a time (default 1), in round, leg and match-number order, and **never puts a team in two matches within one interval of each other**, counting the team's other timed matches in the tournament. A match it cannot place is returned in `unplaced`, never forced. A match that already has a time is left alone, and every match stays editable by hand. The match length setting is not used: a slot is as long as the interval. Audit `tournament.fixtures_scheduled`.
+
+### Standings
+
+Computed on read, never stored (the same style as the clearance check). `GET /public/tournaments/:id/stages/:stageId/standings?areaId=&group=&limit=&cursor=` and the same under `/admin/tournaments/...` (coordinator, admin, superadmin), which also shows the unresolved ties. A knockout stage has no table (409; read its bracket).
+
+- **What counts.** A match with status `result_entered` or `confirmed` and result type `played` or `walkover`. A `disputed`, `cancelled`, `postponed` or `scheduled` match is left out. A walkover is a win for its winner by `walkoverScore` goals to none.
+- **Columns.** Played, won, drawn, lost, goals for and against, goal difference, points (from the stage's own points), form (the last results as W, D or L, capped at a constant), position.
+- **Tie-breaks.** Points first, then the stage's `tieBreakers` in order. The head-to-head codes use a mini table of **only the tied teams**; when a tie breaks into smaller ties, each smaller tie starts again from the first code. Teams still level after every code **share a position and are returned with `tiedUnresolved: true`**, in the order of their names for reading only; the system never picks one. In a groups stage the best-runners-up table is ranked the same way, without head-to-head (those teams never met).
+- **A manual order.** The lots are drawn **on paper and typed in here**: `PUT admin/tournaments/:id/stages/:stageId/standings-order` with `{ areaId?, group?, entryIds: [...] }` in the order they were drawn. It is accepted only for a tie that exists right now and is exactly those teams (409 `standings_order_not_tied` otherwise). It orders that tie and nothing else; if a result later changes and the tie is gone, the stored order is ignored. Audit `tournament.standings_order_set` (counts only). The best runners-up table is addressed with `group: "Best runners-up"`.
+- **A team that withdraws.** Its remaining matches are walkovers or cancelled by a coordinator through the TRN-4A result route (no new route). A withdrawn entry stays in a table with its played results, unless `Tournament.excludeWithdrawnFromTables` is true (default false).
+- **Public.** Team name, area and numbers only (no entry id, no username, no admin data), counting **published matches only** so an unpublished result is never readable through a total; a team appears once one of its matches is published. A tournament that is not open, running or finished answers like one that does not exist. Same rate limit as the other public tournament reads; rows are paged with `limit` and `cursor`.
+
+### Progression
+
+`POST admin/tournaments/:id/stages/:stageId/progression` with `{ areaId?, preview: true | false }` (the flag is required: there is no default that applies). Coordinator, admin, superadmin. **It is a button, never automatic.** Allowed only when every match of the stage-area is `confirmed` or `cancelled` (for a groups-then-knockout stage, every **group** match: its own knockout is still to be played), none is `disputed`, and no tie is unresolved **in a place that decides who goes through** (a tie further down the table does not block; a manual order resolves one). Each refusal is a plain 409 with a code (`progression_not_confirmed`, `progression_disputed`, `progression_tie_unresolved`, `progression_no_matches`, `progression_final_not_decided`, `progression_already_applied`).
+
+- **Who goes through.** Groups then knockout: `qualifiersPerGroup` of every group plus the best `bestRunnersUp`. Round robin: the top `qualifiersPerArea`. Knockout: the winner of the final (and the beaten finalist when the stage asks for two).
+- **What applying does.** Records each advancing entry in `TournamentStageAdvance` (unique per stage and entry), fills the stage's own waiting slots (`Group A, 1st`, `Best 2nd place, no. 1`), moves the stage to `running`, and for a round-robin stage to `finished` once every area that has matches has been progressed. A knockout (and the knockout of a groups stage) finishes when its final is confirmed. A superadmin can still set a stage's status by hand. It does **not** generate the next stage: the coordinator presses Generate when ready. Audit `tournament.progression_applied` (counts only).
+- **Applying twice is refused**, so nothing is advanced twice. There is no route to undo an applied progression (see "Not in this phase"); a group or round-robin result cannot be reopened once its stage has been progressed (409 `progression_applied`).
+
+### Results move a knockout on
+
+Added to the TRN-4A result, confirm and reopen routes, **inside the same transaction**, without changing the state machine: when the last leg of a tie is confirmed, its winner is written into the next round's waiting slot (a slot that has already been filled is no longer waiting, so doing it twice changes nothing). With two legs the **aggregate** decides; if it is level, the penalties on the second leg decide (the result rule asks for them exactly then); the second leg cannot be entered before the first has a result. A walkover counts as `walkoverScore` goals to none. Reopening a confirmed result takes the winner back out and restores the waiting text, **provided the next match has no result yet**; if it has one the reopen is refused with a plain message naming that match (409 `dependent_has_result`). A tie that is level with no penalties cannot be confirmed (409 `tie_level`). The stage moves `pending` to `running` when its first result is entered.
+
+### The public bracket
+
+`GET /public/tournaments/:id/stages/:stageId/bracket?areaId=` returns the knockout rounds in order, each with its ties and their **published** legs (a side that is not decided yet shows its slot text), so the web can draw it without computing anything. A tie's `winner` (`home` or `away` of its first leg) is given only when every leg of it is published and confirmed: an unpublished leg is never counted. A round-robin stage has no bracket (409).
+
+### Not in this phase (TRN-4B)
+
+Third-place play-offs, away-goals rules, extra time and replays, referee assignment, live scores, photos, and tournament-wide statistics such as top scorers. A route to undo an applied progression. Per-leg publishing rules beyond the TRN-4A publish routes. The web and admin screens (TRN-4D).
 
 ## For later phases
 

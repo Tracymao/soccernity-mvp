@@ -14,7 +14,7 @@ import { resolveStageSettings } from './tournament-stage-settings';
 import { PUBLIC_TOURNAMENT_STATUSES } from './tournament.constants';
 import { decodeOffsetCursor, encodeOffsetCursor } from './tournament.cursor';
 
-// TRN-4B (Decision Log #799). What a signed-out visitor may read about a stage's table and its bracket. The same allow-rule as
+// TRN-4B (Decision Log #803). What a signed-out visitor may read about a stage's table and its bracket. The same allow-rule as
 // the other public tournament reads:
 //   - a tournament that is not open, running or finished answers exactly like one that does not exist;
 //   - a table counts PUBLISHED matches only, so an unpublished result is never readable through a total;

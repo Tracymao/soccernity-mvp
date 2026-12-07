@@ -6,7 +6,7 @@ import { resolveStageSettings, ResolvedStageSettings } from './tournament-stage-
 import { StageRow, TABLE_MATCH_SELECT, TIE_MATCH_SELECT } from './tournament-stage.query';
 import { computeStandings, ManualOrderRow, StandingsEntry, StandingsMatch, StandingsTable, unresolvedTies } from './tournament-standings';
 
-// TRN-4B (Decision Log #799). STANDINGS, COMPUTED ON READ, never stored: the same style as tournament-player-clearance.service.ts. The
+// TRN-4B (Decision Log #803). STANDINGS, COMPUTED ON READ, never stored: the same style as tournament-player-clearance.service.ts. The
 // pure rules are in tournament-standings.ts; this reads the matches, entries and recorded manual orders and hands them to it. The
 // public routes and the staff routes both ask this one service, so a table can never be spelled two ways.
 

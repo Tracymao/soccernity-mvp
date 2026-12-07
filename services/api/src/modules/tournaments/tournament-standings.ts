@@ -2,7 +2,7 @@ import { BEST_RUNNERS_UP_LABEL } from './tournament-fixture.constants';
 import { ResolvedStageSettings } from './tournament-stage-settings';
 import { FORM_LENGTH, FormResult, TieBreakCode } from './tournament-stage.constants';
 
-// TRN-4B (Decision Log #799). STANDINGS, pure and COMPUTED ON READ (never stored). Entries and matches in; tables out.
+// TRN-4B (Decision Log #803). STANDINGS, pure and COMPUTED ON READ (never stored). Entries and matches in; tables out.
 //
 //   counted   a match whose status is result_entered or confirmed AND whose resultType is played or walkover. A disputed, cancelled,
 //             postponed or scheduled match is left out. A walkover is a win for its winner, recorded as `walkoverScore` goals to none.

@@ -178,7 +178,7 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   TOURNAMENT_MATCH_TEAM_SHEET_SET: 'tournament.match_team_sheet_set',
   // TRN-4A follow-up: a coordinator or superadmin was shown a player's emergency contact (match-day injury). Logged BEFORE it is shown.
   TOURNAMENT_MATCH_CONTACT_REVEALED: 'tournament.match_contact_revealed',
-  // TRN-4B (Decision Log #799). targetType 'tournament', targetId the tournament id. Notes carry ids, counts, the draw's seed and
+  // TRN-4B (Decision Log #803). targetType 'tournament', targetId the tournament id. Notes carry ids, counts, the draw's seed and
   // field NAMES only: never a team name, a person or a note's text.
   // POST /admin/tournaments/:id/stages/:stageId/generate (not a preview). Notes: stage, area, entries, matches, seed, replace.
   TOURNAMENT_FIXTURES_GENERATED: 'tournament.fixtures_generated',

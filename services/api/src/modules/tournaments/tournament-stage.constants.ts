@@ -1,9 +1,9 @@
-// TRN-4B (Decision Log #799). THE ONLY PLACE a count, a points value or a tie-break order is allowed to appear as a number.
+// TRN-4B (Decision Log #803). THE ONLY PLACE a count, a points value or a tie-break order is allowed to appear as a number.
 //
 // A stage's settings are DATA a superadmin sets on the stage (columns on TournamentStage, all nullable). Null means "the
 // default below". Nothing here names a country, a place, an age band, a number of teams, a number of groups, a group size, a
 // number of qualifiers, a points system or a tie-break order as a RULE: they are defaults a superadmin can change, and every
-// one is marked DEFAULT in Decision Log #799 for the founder to veto. A spec (tournament-fixtures.literals.spec.ts) fails if
+// one is marked DEFAULT in Decision Log #803 for the founder to veto. A spec (tournament-no-literal-counts.spec.ts) fails if
 // a literal 3, 4, 5 or 20 is used as a count or points value in the generator, the standings, the progression or the
 // scheduler: they read these constants.
 
@@ -52,7 +52,7 @@ export const STAGE_FIXTURE_FIELDS: readonly string[] = [
   'seedingMode',
 ];
 
-// ---- Defaults (DEFAULT in Decision Log #799: a superadmin can change every one, per stage) ----
+// ---- Defaults (DEFAULT in Decision Log #803: a superadmin can change every one, per stage) ----
 export const STAGE_DEFAULTS = {
   /** groups_knockout with neither groupCount nor groupSize: groups of this size, the remainder spread over the groups. */
   groupSize: 4,
