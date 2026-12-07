@@ -41,14 +41,12 @@ Every parser copies only the fields it names, so a person field the API might ad
 - **Refusals** (a closed team sheet, a 409 on a report, a stage with no table) are the server's own sentences.
 - **Nothing is kept in browser storage.** A report's note lives in component state until it is sent.
 
-## API gap: the public tournament read has no stage ids
+## Stage ids on the public tournament read (TRN-4E)
 
-`GET /public/tournaments/:id` returns each stage as `{ name, status }`. Standings and bracket are read by stage id, so the
-**Tables** and **Bracket** tabs are not drawn (`stagesWithId` in `TournamentTabs.tsx` is empty), and those two URLs say the
-page is not available. The components, the pages and their specs are built and tested with fixtures. The fix is one line in
-`services/api/src/modules/tournaments/public-tournaments.service.ts`: add `id: true` to the stage `select` and `id: s.id` to
-the mapping in `shape()`. The tabs then appear with no change in the web app (`api/tournaments.ts` already takes an optional
-`stages[].id`).
+`GET /public/tournaments/:id` returns each stage as `{ id, name, status }` (the list read still returns `{ name, status }`).
+Standings and bracket are read by stage id, so `stagesWithId` in `TournamentTabs.tsx` is no longer empty and the **Tables** and
+**Bracket** tabs are drawn. A response with no stage id (an older API) still draws neither tab, and those two URLs say the page is
+not available. No change to the web app was needed (`api/tournaments.ts` already took an optional `stages[].id`).
 
 ## Differences from the frames (the API does not return the data)
 

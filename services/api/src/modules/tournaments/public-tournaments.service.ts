@@ -21,6 +21,8 @@ import { dateToDay } from './tournament-time.util';
 //     organiser is not active, is not shown: it is unclear who it speaks for). The same filter feeds the counts, so
 //     a number never disagrees with the list.
 //   - A team is its name and its city. Nothing about any person: no organiser, no member, no age, no id of a user.
+//   - TRN-4E: the detail read carries each stage's id (and only the id, name and status), because the public standings and
+//     bracket routes are read by stage id. The list read does not: nothing in the web reads a stage id from a list.
 //   - maxAgeYears is a rule of the tournament, not a fact about anyone, and is shown.
 //   - TRN-3A: a team's CLEARED players are listed by public name only when the tournament's showPlayerNames switch is on
 //     (superadmin only), and every allow-rule is evaluated again on every read (see teamPlayers).
@@ -106,6 +108,7 @@ export class PublicTournamentsService {
   async detail(id: string) {
     const t = await this.visible(id, {
       ...PUBLIC_TOURNAMENT_SELECT,
+      stages: { orderBy: [{ position: 'asc' }, { id: 'asc' }], select: { id: true, name: true, status: true } },
       areas: { orderBy: [{ position: 'asc' }, { id: 'asc' }], select: { id: true, name: true } },
     });
     const counts = await this.prisma.tournamentEntry.groupBy({
@@ -117,6 +120,8 @@ export class PublicTournamentsService {
     const { areas, ...rest } = t;
     return {
       ...shape(rest),
+      // TRN-4E: the detail read adds each stage's id (see the note at the top). Nothing else of a stage is added.
+      stages: t.stages.map((s) => ({ id: s.id, name: s.name, status: s.status })),
       areas: areas.map((a) => ({ id: a.id, name: a.name, approvedTeamCount: byArea.get(a.id) ?? 0 })),
     };
   }
