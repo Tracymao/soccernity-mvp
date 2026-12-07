@@ -59,6 +59,16 @@ describe("Enter your team", () => {
     expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login");
   });
 
+  it("keeps a back link to Tournaments when the tournament is not found (CH-H49)", async () => {
+    seedSession("tok");
+    vi.mocked(getPublicTournament).mockRejectedValue(new TournamentsApiError("Tournament not found", { status: 404 }));
+    enter();
+    expect(await screen.findByText("Tournament not found")).not.toBeNull();
+    const back = screen.getByRole("link", { name: "← Tournaments" });
+    expect(back.getAttribute("href")).toBe("/grassroots/tournaments");
+    expect(back.className).toContain("tn-back");
+  });
+
   it("says entries are closed when registration is closed", async () => {
     seedSession("tok");
     vi.mocked(getPublicTournament).mockResolvedValue({ ...SMALL, registrationOpen: false });

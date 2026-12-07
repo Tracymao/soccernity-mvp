@@ -77,17 +77,33 @@ export default function MyTournamentsPage() {
   const token = getStoredAccessToken();
   const { state, players, retry } = useMyTournamentPlayers(token);
 
+  // CH-H49: the way back to the tournaments list, drawn in every state (signed out, loading, error, empty, loaded).
+  const back = (
+    <Link to="/grassroots/tournaments" className="tn-back">
+      ← Tournaments
+    </Link>
+  );
+
   if (!token) {
     return (
       <div className="grassroots-page">
+        {back}
         <SignInPrompt title="Sign in to see your tournaments" body="Your tournaments show here once you sign in." />
       </div>
     );
   }
-  if (state === "loading") return <LoadingState variant="page" label="Loading your tournaments…" />;
+  if (state === "loading") {
+    return (
+      <div className="grassroots-page">
+        {back}
+        <LoadingState variant="page" label="Loading your tournaments…" />
+      </div>
+    );
+  }
   if (state === "error") {
     return (
       <div className="grassroots-page">
+        {back}
         <p className="grassroots-status grassroots-status--error" role="alert">
           Couldn&rsquo;t load your tournaments. Please try again shortly.
         </p>
@@ -100,6 +116,7 @@ export default function MyTournamentsPage() {
 
   return (
     <div className="grassroots-page">
+      {back}
       <header className="tn-head">
         <h1 className="tn-title">My tournaments</h1>
         <p className="tn-meta">The tournaments your team’s manager has put you forward for.</p>
