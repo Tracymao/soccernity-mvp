@@ -294,6 +294,18 @@
 .admin-narrow__logo { width: 34px; height: 34px; display: block; flex: 0 0 auto; }
 .admin-narrow__wordmark { font-weight: 600; font-size: 24px; color: var(--sn-text-primary); white-space: nowrap; }
 
+/* TRN-4G: at phone width the bar is Menu + logo + Log Out in about 350px. Log Out never wraps onto two lines (it kept its 18px
+ * padding and 18px type and pushed into the logo); the bar takes tighter padding and the wordmark a smaller size instead. Targets
+ * stay 44px high; nothing is under 12px. */
+.admin-narrow__bar .admin-shell__logout { flex: 0 0 auto; white-space: nowrap; padding: 0 14px; font-size: 16px; }
+@media (max-width: 480px) {
+  .admin-narrow__bar { gap: 8px; padding: 16px 12px 0; }
+  .admin-narrow__menu { padding: 0 10px; gap: 8px; }
+  .admin-narrow__logo { width: 28px; height: 28px; }
+  .admin-narrow__brand { gap: 6px; }
+  .admin-narrow__wordmark { font-size: 20px; }
+}
+
 .admin-narrow__identity { padding: 12px 20px 0; }
 .admin-narrow__identity .admin-shell__identity { margin: 0; padding: 0; min-height: 44px; text-decoration: none; }
 .admin-narrow__identity .admin-shell__avatar { flex-basis: 44px; width: 44px; height: 44px; font-size: 16px; }

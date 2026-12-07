@@ -15,6 +15,9 @@ export class PublicTournamentConsentController {
   @SkipGlobalWriteLimit()
   @AuthRateLimit(TOURNAMENT_CONSENT_RATE_LIMIT)
   @Get()
+  // TRN-4G: never cached. The answer names the child's username, the team and the tournament for whoever holds the link, and the
+  // link's token is in the URL, so no browser, proxy or service worker may keep either (same as the withdraw read below).
+  @Header('Cache-Control', 'no-store')
   view(@Query('token') token: string) {
     return this.consent.guardianView(String(token ?? ''));
   }

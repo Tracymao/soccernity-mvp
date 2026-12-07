@@ -51,6 +51,11 @@ describe('PublicTournamentConsentController (HTTP layer)', () => {
     expect(consent.guardianWithdraw).toHaveBeenCalledWith('p.s');
   });
 
+  it('the consent read is never cached (TRN-4G), the same as the withdraw read', async () => {
+    const res = await http().get(`${BASE}?token=p.s`).expect(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+  });
+
   it('a missing token on the GET is passed on as an empty string, which the service answers with the dead-link 404', async () => {
     await http().get(BASE).expect(200);
     expect(consent.guardianView).toHaveBeenCalledWith('');
