@@ -10,6 +10,7 @@ import {
   AddAreasDto,
   CreateStageDto,
   CreateTournamentDto,
+  FinishTournamentDto,
   ListEntriesQueryDto,
   ListTournamentsQueryDto,
   RejectEntryDto,
@@ -25,6 +26,10 @@ const VIEWERS = ['editor', 'moderator', 'superadmin'] as const;
 const MANAGERS = ['editor', 'superadmin'] as const;
 // TRN-4A: the ONLY three existing routes the tournament coordinator may call, all read-only: the tournament list, one
 // tournament, and its entries (team, area and status only; see AdminTournamentsService.forCoordinator).
+// TRN-4F1 (founder-decided 2026-12-07): only an admin and a superadmin may press "Finish tournament". An editor, a moderator and a
+// tournament coordinator get the role refusal. Named in full (not left to the admin's inheritance of a superadmin gate) so the
+// list reads as the decision. A tournament never finishes automatically.
+const FINISHERS = [ADMIN_ROLE, 'superadmin'] as const;
 const COORDINATOR_VIEWERS = [...VIEWERS, TOURNAMENT_COORDINATOR_ROLE, ADMIN_ROLE] as const;
 
 @Controller('admin/tournaments')
@@ -121,6 +126,21 @@ export class AdminTournamentsController {
   @AdminRoles(...MANAGERS)
   start(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string) {
     return this.service.start(admin.sub, id);
+  }
+
+  // TRN-4F1: what finishing would do, so the button can say so first. Changes nothing.
+  @Get(':id/finish-check')
+  @AdminRoles(...FINISHERS)
+  finishCheck(@Param('id') id: string) {
+    return this.service.finishCheck(id);
+  }
+
+  // TRN-4F1: running to finished. Admin and superadmin only; never called by anything else. The body may be empty.
+  @Post(':id/finish')
+  @HttpCode(200)
+  @AdminRoles(...FINISHERS)
+  finish(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string, @Body() dto: FinishTournamentDto) {
+    return this.service.finish(admin.sub, id, dto);
   }
 
   @Post(':id/close-registration')

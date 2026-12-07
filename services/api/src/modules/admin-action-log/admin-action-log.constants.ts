@@ -145,6 +145,8 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   TOURNAMENT_OPENED: 'tournament.opened',
   // TRN-4A follow-up: open to running (the first match day has started).
   TOURNAMENT_STARTED: 'tournament.started',
+  // TRN-4F1 (Decision Log #808): running to finished, by an admin or superadmin pressing "Finish tournament". Never automatic.
+  TOURNAMENT_FINISHED: 'tournament.finished',
   TOURNAMENT_REGISTRATION_CLOSED: 'tournament.registration_closed',
   TOURNAMENT_REGISTRATION_REOPENED: 'tournament.registration_reopened',
   TOURNAMENT_CANCELLED: 'tournament.cancelled',
