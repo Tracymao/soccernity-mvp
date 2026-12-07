@@ -16,7 +16,9 @@ import { FeedController } from './modules/feed/feed.controller';
 import { GrassrootsFixturesController } from './modules/grassroots/grassroots-fixtures.controller';
 import { GrassrootsTeamsController } from './modules/grassroots/grassroots-teams.controller';
 import { GuardianRosterController, MyTeamsController, RosterController } from './modules/grassroots/roster.controller';
+import { PublicTournamentMatchesController } from './modules/tournaments/public-tournament-matches.controller';
 import { PublicTournamentsController } from './modules/tournaments/public-tournaments.controller';
+import { TournamentMatchesController } from './modules/tournaments/tournament-matches.controller';
 import {
   MyTournamentEntriesController,
   TeamTournamentEntriesController,
@@ -235,6 +237,9 @@ const EXPECTED: Record<string, Flags> = {
   'POST /teams/:teamId/tournament-entries/:entryId/players': 'CE',
   'DELETE /teams/:teamId/tournament-entries/:entryId/players/:playerId': 'C',
   'POST /teams/:teamId/tournament-entries/:entryId/players/:playerId/resend-consent': 'CE',
+  // TRN-4A: the manager's team sheet and dispute. GuardianConsentGuard only: no new account is created, nothing is posted.
+  'PUT /teams/:teamId/tournament-entries/:entryId/matches/:matchId/team-sheet': 'C',
+  'POST /teams/:teamId/tournament-entries/:entryId/matches/:matchId/dispute': 'C',
   'POST /users/me/tournament-players/:playerId/consent': 'CE',
   'POST /users/me/tournament-players/:playerId/withdraw-consent': 'C',
   'POST /users/me/tournament-players/:playerId/age-proof': 'CE',
@@ -269,8 +274,11 @@ const CONTROLLERS = [
   TournamentPlayersController,
   MyTournamentPlayersController,
   PublicTournamentConsentController,
+  // TRN-4A: the manager's team-sheet save and dispute routes carry GuardianConsentGuard like the player routes.
+  TournamentMatchesController,
   // Public and GET-only; listed so a write route added to it later fails the inventory.
   PublicTournamentsController,
+  PublicTournamentMatchesController,
   ReportsController,
   PublicReportsController,
   ContactController,

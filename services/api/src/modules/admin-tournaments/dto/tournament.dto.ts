@@ -36,6 +36,11 @@ import {
   TournamentStageScope,
   TournamentStatus,
 } from '../../tournaments/tournament.constants';
+import {
+  DISPUTE_WINDOW_HOURS_BOUNDS,
+  TEAM_SHEET_CLOSES_MINUTES_BOUNDS,
+  TEAM_SHEET_MAX_BOUNDS,
+} from '../../tournaments/tournament-match.constants';
 
 // Country, timezone, the start date's place on the calendar and the duplicate-name rules are checked in the service
 // (they need the country list, the tournament's own timezone and the rows already stored). These classes check shape
@@ -164,6 +169,26 @@ export class UpdateTournamentDto {
   @IsString()
   @Matches(DAY, DAY_MESSAGE)
   startDate?: string;
+
+  // TRN-4A (Decision Log #795, DEFAULT, founder-veto-able). Superadmin only (the service refuses anyone else). null clears the
+  // setting ("no limit" or "feature off"). Not editable once the tournament is finished or cancelled (the route's existing rule).
+  @IsOptional()
+  @IsInt()
+  @Min(TEAM_SHEET_MAX_BOUNDS.min)
+  @Max(TEAM_SHEET_MAX_BOUNDS.max)
+  teamSheetMax?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(TEAM_SHEET_CLOSES_MINUTES_BOUNDS.min)
+  @Max(TEAM_SHEET_CLOSES_MINUTES_BOUNDS.max)
+  teamSheetClosesMinutesBefore?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(DISPUTE_WINDOW_HOURS_BOUNDS.min)
+  @Max(DISPUTE_WINDOW_HOURS_BOUNDS.max)
+  disputeWindowHours?: number | null;
 }
 
 export class ListTournamentsQueryDto {

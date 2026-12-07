@@ -133,6 +133,7 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "tournament.stage_updated", label: "Tournament stage edited" },
   { value: "tournament.stage_deleted", label: "Tournament stage deleted" },
   { value: "tournament.opened", label: "Tournament opened" },
+  { value: "tournament.started", label: "Tournament started" },
   { value: "tournament.registration_closed", label: "Tournament registration closed" },
   { value: "tournament.registration_reopened", label: "Tournament registration reopened" },
   { value: "tournament.cancelled", label: "Tournament cancelled" },
@@ -143,6 +144,18 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "tournament.age_proof_approved", label: "Tournament age proof approved" },
   { value: "tournament.age_proof_rejected", label: "Tournament age proof rejected" },
   { value: "tournament.player_names_set", label: "Tournament player names switched" },
+  { value: "tournament.match_created", label: "Tournament match created" },
+  { value: "tournament.match_updated", label: "Tournament match edited" },
+  { value: "tournament.match_postponed", label: "Tournament match postponed" },
+  { value: "tournament.match_cancelled", label: "Tournament match cancelled" },
+  { value: "tournament.match_result_entered", label: "Tournament match result entered" },
+  { value: "tournament.match_result_corrected", label: "Tournament match result corrected" },
+  { value: "tournament.match_confirmed", label: "Tournament match result confirmed" },
+  { value: "tournament.match_dispute_resolved", label: "Tournament match dispute resolved" },
+  { value: "tournament.match_published", label: "Tournament match published" },
+  { value: "tournament.match_reopened", label: "Tournament match reopened" },
+  { value: "tournament.match_team_sheet_set", label: "Tournament match team sheet set" },
+  { value: "tournament.match_contact_revealed", label: "Tournament player emergency contact shown" },
 ];
 
 // The actions the server never returns to an admin who is not child-safety vetted (guardian notices, date of

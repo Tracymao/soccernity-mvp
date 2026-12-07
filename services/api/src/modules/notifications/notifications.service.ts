@@ -14,7 +14,7 @@ import { decodeNotificationCursor, encodeNotificationCursor } from './cursor.uti
 import { NotificationsQueryDto } from './dto/notifications-query.dto';
 import { PUBLIC_NAME_SELECT, toPublicUser } from '../users/public-name.util';
 import { notificationBlockHiddenFilter } from './block-visibility.util';
-import { TOURNAMENT_NOTICE_TYPES } from '../tournaments/tournament-notice';
+import { TOURNAMENT_MATCH_NOTICE_TYPES, TOURNAMENT_NOTICE_TYPES } from '../tournaments/tournament-notice';
 import { AGE_PROOF_REASON_SENTENCES } from '../tournaments/tournament-player.constants';
 import { PROFILE_IMAGE_KINDS, ProfileImageKind } from '../users/user-image-review.service';
 import { POST_MEDIA_APPROVED_NOTIFICATION_TYPE, POST_MEDIA_NOTIFICATION_TYPES } from '../post-media/post-media-review.constants';
@@ -131,6 +131,7 @@ const ROSTER_NOTIFICATION_TYPES = [
 ];
 
 const TOURNAMENT_NOTIFICATION_TYPES: string[] = [...TOURNAMENT_NOTICE_TYPES];
+const TOURNAMENT_MATCH_NOTIFICATION_TYPES: string[] = [...TOURNAMENT_MATCH_NOTICE_TYPES];
 
 // match_kickoff — payloadRefId is MatchData.externalRef (sprint-4/match-kickoff-alerts, Decision Log
 // #336 item 2). Structured fields only, copy stays a frontend concern. Nullable: the match row can be
@@ -162,6 +163,20 @@ export type NotificationData =
         teamName: string;
         publicName: string | null;
         reason?: { code: string; sentence: string };
+      };
+    }
+  // tournament_match_result (TRN-4A): payloadRefId is the TournamentMatch id. The tournament, the two teams and the score
+  // (or "walkover"). No player, no admin and no note.
+  | {
+      tournamentMatch: {
+        tournamentName: string;
+        homeTeamName: string;
+        awayTeamName: string;
+        resultType: string;
+        homeScore: number | null;
+        awayScore: number | null;
+        homePenalties: number | null;
+        awayPenalties: number | null;
       };
     }
   | { postId: string }
@@ -374,6 +389,25 @@ export class NotificationsService {
         })
       : [];
     const tournamentPlayerById = new Map(tournamentPlayers.map((p) => [p.id, p]));
+    // TRN-4A: a result notice. One query, only when the page has one. Names of teams and the score only.
+    const tournamentMatchRefIds = refIdsFor(TOURNAMENT_MATCH_NOTIFICATION_TYPES);
+    const tournamentMatches = tournamentMatchRefIds.length
+      ? await this.prisma.tournamentMatch.findMany({
+          where: { id: { in: tournamentMatchRefIds } },
+          select: {
+            id: true,
+            resultType: true,
+            homeScore: true,
+            awayScore: true,
+            homePenalties: true,
+            awayPenalties: true,
+            tournament: { select: { name: true } },
+            homeEntry: { select: { team: { select: { name: true } } } },
+            awayEntry: { select: { team: { select: { name: true } } } },
+          },
+        })
+      : [];
+    const tournamentMatchById = new Map(tournamentMatches.map((m) => [m.id, m]));
     // Outside the batch below only to keep that readable: still one query, and only when a page needs it.
     const competitions = competitionRefIds.length
       ? await this.prisma.competition.findMany({ where: { id: { in: competitionRefIds } }, select: { id: true, name: true } })
@@ -524,6 +558,7 @@ export class NotificationsService {
         competitionById,
         teamById,
         tournamentPlayerById,
+        tournamentMatchById,
       }),
     }));
   }
@@ -554,6 +589,20 @@ export class NotificationsService {
       tournamentPlayerById: Map<
         string,
         { id: string; tournament: { name: string }; entry: { team: { name: string } }; user: { username: string | null; displayName?: string } }
+      >;
+      tournamentMatchById: Map<
+        string,
+        {
+          id: string;
+          resultType: string | null;
+          homeScore: number | null;
+          awayScore: number | null;
+          homePenalties: number | null;
+          awayPenalties: number | null;
+          tournament: { name: string };
+          homeEntry: { team: { name: string } } | null;
+          awayEntry: { team: { name: string } } | null;
+        }
       >;
       matchByRef: Map<
         string,
@@ -662,6 +711,22 @@ export class NotificationsService {
             teamName: player.entry.team.name,
             publicName: player.user.username ?? null,
             ...(row.type === 'tournament_age_proof_rejected' && sentence ? { reason: { code, sentence } } : {}),
+          },
+        };
+      }
+      case 'tournament_match_result': {
+        const m = lookups.tournamentMatchById.get(row.payloadRefId);
+        if (!m || !m.homeEntry || !m.awayEntry || !m.resultType) return null;
+        return {
+          tournamentMatch: {
+            tournamentName: m.tournament.name,
+            homeTeamName: m.homeEntry.team.name,
+            awayTeamName: m.awayEntry.team.name,
+            resultType: m.resultType,
+            homeScore: m.homeScore,
+            awayScore: m.awayScore,
+            homePenalties: m.homePenalties,
+            awayPenalties: m.awayPenalties,
           },
         };
       }

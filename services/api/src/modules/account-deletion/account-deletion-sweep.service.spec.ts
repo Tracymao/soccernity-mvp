@@ -58,6 +58,9 @@ function buildPrismaMock(opts: { held?: boolean } = {}) {
     // TRN-2A: a tournament entry they submitted stays with its team; only submittedById is cleared.
     tournamentEntry: { updateMany: jest.fn() },
     tournamentPlayer: { findMany: jest.fn().mockResolvedValue([]), deleteMany: jest.fn(), updateMany: jest.fn() },
+    // TRN-4A: the team-sheet rows and goals that name a tournament player.
+    tournamentMatchPlayer: { deleteMany: jest.fn() },
+    tournamentMatchGoal: { updateMany: jest.fn() },
     // B-139: anonymizeUser deletes the user's RevokedUsername records whose hold is already over.
     revokedUsername: { deleteMany: jest.fn() },
     // backend/b139-username-review: anonymizeUser deletes the user's review requests.
@@ -388,6 +391,21 @@ describe('AccountDeletionSweepService', () => {
       expect(storage.delete.mock.calls.map((c) => c[0])).toEqual(['tournament-age-proof/p1/a.pdf', 'tournament-age-proof/p2/b.png']);
       const upd = (prisma.user.update as jest.Mock).mock.invocationCallOrder[0];
       expect(storage.delete.mock.invocationCallOrder[0]).toBeGreaterThan(upd);
+    });
+
+    it('TRN-4A: the match sheet rows are deleted and the goals are unlinked first, before the player rows (RESTRICT keys)', async () => {
+      const prisma = buildPrismaMock();
+      withProofs(prisma);
+      const storage = { upload: jest.fn(), delete: jest.fn().mockResolvedValue(undefined) };
+      await new AccountDeletionSweepService(prisma, storage).anonymizeUser('user-1', false);
+      expect(prisma.tournamentMatchPlayer.deleteMany).toHaveBeenCalledWith({ where: { tournamentPlayer: { is: { userId: 'user-1' } } } });
+      expect(prisma.tournamentMatchGoal.updateMany).toHaveBeenCalledWith({
+        where: { tournamentPlayer: { is: { userId: 'user-1' } } },
+        data: { tournamentPlayerId: null },
+      });
+      const players = (prisma.tournamentPlayer.deleteMany as jest.Mock).mock.invocationCallOrder[0];
+      expect((prisma.tournamentMatchPlayer.deleteMany as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(players);
+      expect((prisma.tournamentMatchGoal.updateMany as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(players);
     });
 
     it('minimiseHeldUser does the same (a report-held account can no longer sign in)', async () => {
