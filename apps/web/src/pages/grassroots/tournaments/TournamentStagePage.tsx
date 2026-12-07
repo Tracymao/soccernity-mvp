@@ -8,6 +8,12 @@
 // the areas in a second one. The server decides what is allowed: a knockout stage has no table, a round-robin stage has no
 // bracket, a stage that is "per area" needs an area and an "overall" one refuses one. Each refusal is shown as the server
 // words it. This page never computes a table, a pairing or a winner.
+//
+// Whole-tournament stages: the public read does not carry a stage's scope, so the page asks with the first area and, when the API
+// answers `stage_area_not_allowed`, asks again for that stage with no area, remembers that the stage is an overall one (the area
+// selector is then left out for it) and shows the real table or bracket. Found by the TRN-4G review: before this, a straight
+// knockout cup, or the Finals after group games, showed "This stage is for the whole tournament, so it has no area."
+// instead of its bracket.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
@@ -17,6 +23,7 @@ import {
   type PublicStandings,
   type StandingsTable,
 } from "../../../api/tournamentMatches";
+import { TournamentsApiError } from "../../../api/tournaments";
 import LoadingState from "../../../components/loading/LoadingState";
 import "../GrassrootsPage.css";
 import BracketView from "./BracketView";
@@ -25,6 +32,9 @@ import { TournamentHeading, TournamentTabs, stagesWithId } from "./TournamentTab
 import { NotFound, messageOf, useShowMore, usePublicTournament, ShowMore } from "./tournamentShared";
 
 type Kind = "tables" | "bracket";
+
+/** The API's code for an area sent with a stage that covers the whole tournament. */
+const AREA_NOT_ALLOWED = "stage_area_not_allowed";
 
 /** A page can end in the middle of a group: its remaining rows come back under the same label and join that card. */
 export function mergeTables(current: StandingsTable[], next: StandingsTable[]): StandingsTable[] {
@@ -42,6 +52,7 @@ export default function TournamentStagePage({ kind }: { kind: Kind }) {
   const { state: tState, tournament, reload } = usePublicTournament(id);
   const [stageId, setStageId] = useState("");
   const [areaId, setAreaId] = useState<string | null>(null);
+  const [overallStageIds, setOverallStageIds] = useState<string[]>([]);
   const [state, setState] = useState<"idle" | "loading" | "loaded" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
   const [standings, setStandings] = useState<PublicStandings | null>(null);
@@ -51,7 +62,8 @@ export default function TournamentStagePage({ kind }: { kind: Kind }) {
 
   const stages = tournament ? stagesWithId(tournament) : [];
   const stage = stages.find((s) => s.id === stageId) ?? stages[0] ?? null;
-  const area = areaId ?? tournament?.areas[0]?.id ?? "";
+  const isOverall = stage !== null && overallStageIds.includes(stage.id);
+  const area = isOverall ? "" : areaId ?? tournament?.areas[0]?.id ?? "";
 
   const load = useCallback(async () => {
     if (!stage || tState !== "loaded") return;
@@ -72,6 +84,11 @@ export default function TournamentStagePage({ kind }: { kind: Kind }) {
       setState("loaded");
     } catch (err) {
       if (mine !== generation.current) return;
+      if (area && err instanceof TournamentsApiError && err.code === AREA_NOT_ALLOWED) {
+        // A whole-tournament stage: remember it. `area` becomes "" for it, which runs this load again with no area.
+        setOverallStageIds((ids) => (ids.includes(stage.id) ? ids : [...ids, stage.id]));
+        return;
+      }
       setError(messageOf(err, kind === "tables" ? "Couldn’t load the table." : "Couldn’t load the bracket."));
       setState("error");
     }
@@ -130,7 +147,7 @@ export default function TournamentStagePage({ kind }: { kind: Kind }) {
                 </select>
               </label>
             )}
-            {tournament.areas.length > 0 && (
+            {tournament.areas.length > 0 && !isOverall && (
               <label className="tm-field">
                 <span className="tm-field__label">{tournament.areaLabel}</span>
                 <select className="tm-select" value={area} onChange={(e) => setAreaId(e.target.value)}>
