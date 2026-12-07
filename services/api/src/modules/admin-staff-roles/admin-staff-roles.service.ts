@@ -148,8 +148,10 @@ export class AdminStaffRolesService {
   // -------------------------------------------------------------------
   async createStaff(
     callerAdminId: string,
+    callerRole: string,
     dto: CreateAdminStaffDto,
   ): Promise<AdminStaffListItem & { temporaryPassword?: string }> {
+    this.assertMayTouchSuperadmin(callerRole, undefined, dto.role);
     const email = dto.email.trim().toLowerCase();
 
     const existing = await this.prisma.adminUser.findUnique({ where: { email }, select: { id: true } });
@@ -278,9 +280,11 @@ export class AdminStaffRolesService {
   async updateAdminRole(
     targetAdminId: string,
     callerAdminId: string,
+    callerRole: string,
     dto: UpdateAdminRoleDto,
   ): Promise<AdminStaffListItem> {
     const target = await this.assertAdminExists(targetAdminId);
+    this.assertMayTouchSuperadmin(callerRole, target.role, dto.role);
 
     if (target.role === 'superadmin' && dto.role !== 'superadmin') {
       await this.assertNotLastActiveSuperadmin(
@@ -346,9 +350,11 @@ export class AdminStaffRolesService {
   async updateAdminStatus(
     targetAdminId: string,
     callerAdminId: string,
+    callerRole: string,
     dto: UpdateAdminStatusDto,
   ): Promise<AdminStaffListItem> {
     const target = await this.assertAdminExists(targetAdminId);
+    this.assertMayTouchSuperadmin(callerRole, target.role);
 
     if (target.role === 'superadmin' && target.accountStatus === 'active' && dto.status !== 'active') {
       await this.assertNotLastActiveSuperadmin(
@@ -399,6 +405,7 @@ export class AdminStaffRolesService {
   async resetTwoFactor(
     targetAdminId: string,
     callerAdminId: string,
+    callerRole: string,
   ): Promise<{ id: string; twoFactorEnabled: false }> {
     if (targetAdminId === callerAdminId) {
       throw new ForbiddenException({
@@ -408,7 +415,8 @@ export class AdminStaffRolesService {
         message: 'You cannot reset your own two-factor authentication. Another superadmin must do it.',
       });
     }
-    await this.assertAdminExists(targetAdminId);
+    const resetTarget = await this.assertAdminExists(targetAdminId);
+    this.assertMayTouchSuperadmin(callerRole, resetTarget.role);
 
     const wasReset = await this.twoFactor.resetAdmin(targetAdminId, async (tx) => {
       await tx.adminActionLog.create({
@@ -450,6 +458,23 @@ export class AdminStaffRolesService {
     });
     if (remainingActiveSuperadmins === 0) {
       throw new ConflictException(message);
+    }
+  }
+
+  /**
+   * TRN-4A follow-up (Decision Log #798 line 19): the `admin` role manages staff EXCEPT the superadmin. It cannot create a
+   * superadmin, make anyone a superadmin, or change, deactivate or reset the two-factor of an existing superadmin. A superadmin
+   * can do all of it. Nobody else reaches this service (the controller is superadmin-gated, which the admin inherits).
+   */
+  private assertMayTouchSuperadmin(callerRole: string, targetRole?: string, newRole?: string): void {
+    if (callerRole === 'superadmin') return;
+    if (targetRole === 'superadmin' || newRole === 'superadmin') {
+      throw new ForbiddenException({
+        statusCode: 403,
+        error: 'Forbidden',
+        code: 'superadmin_only',
+        message: 'Only a super admin can create, change or deactivate a super admin account.',
+      });
     }
   }
 

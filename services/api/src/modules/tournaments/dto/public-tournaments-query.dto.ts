@@ -30,3 +30,26 @@ export class PublicTournamentsQueryDto extends PublicPageQueryDto {
 }
 
 export class PublicAreaTeamsQueryDto extends PublicPageQueryDto {}
+
+// TRN-4A: the public match list. `status` takes the PUBLIC words only (never "disputed"). As elsewhere, a `limit` above the
+// server cap is clamped, not refused.
+export class PublicMatchesQueryDto extends PublicPageQueryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  stageId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  areaId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  teamId?: string;
+
+  @IsOptional()
+  @IsIn(['scheduled', 'postponed', 'cancelled', 'finished'])
+  status?: 'scheduled' | 'postponed' | 'cancelled' | 'finished';
+}

@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { hasSuperadminRank } from '../admin/guards/admin-role-access';
 import {
   ADMIN_ACTION_LOG_ACTION_INVALID_CODE,
   ADMIN_ACTION_LOG_ACTION_VALUES,
@@ -10,7 +11,6 @@ import {
   ADMIN_ACTION_LOG_LIMIT_INVALID_CODE,
   ADMIN_ACTION_LOG_MAX_PAGE_SIZE,
   ADMIN_ACTION_LOG_RANGE_INVALID_CODE,
-  ADMIN_ACTION_LOG_READ_ALL_ROLE,
 } from './admin-action-log-read.constants';
 
 // Parsing and validation for GET /admin/action-log. Every value arrives as a plain optional string (the DTO does no
@@ -126,7 +126,7 @@ export function parseActionLogQuery(raw: RawActionLogQuery, caller: { sub: strin
   // The scope. A superadmin may pick an acting admin; anyone else may not pass the parameter AT ALL (even their own
   // id): their scope is always themselves, from the token.
   let adminId: string | null;
-  if (caller.role === ADMIN_ACTION_LOG_READ_ALL_ROLE) {
+  if (hasSuperadminRank(caller.role)) {
     if (raw.adminId !== undefined) {
       if (!UUID_RE.test(raw.adminId)) bad(ADMIN_ACTION_LOG_ADMIN_ID_INVALID_CODE, '`adminId` must be an admin id.');
       adminId = raw.adminId.toLowerCase();
@@ -135,7 +135,7 @@ export function parseActionLogQuery(raw: RawActionLogQuery, caller: { sub: strin
     }
   } else {
     if (raw.adminId !== undefined) {
-      bad(ADMIN_ACTION_LOG_ADMIN_FILTER_NOT_ALLOWED_CODE, 'Only a superadmin can filter the action log by admin.');
+      bad(ADMIN_ACTION_LOG_ADMIN_FILTER_NOT_ALLOWED_CODE, 'Only a super admin or an admin can filter the action log by admin.');
     }
     adminId = caller.sub;
   }

@@ -89,6 +89,10 @@ export class TournamentWorld {
   // TRN-3D1: the evidence rule's two tables (a set-aside record, a deferred deletion).
   suspected: Row[] = [];
   deferred: Row[] = [];
+  // TRN-4A: matches, their team sheets and goals (empty unless a spec adds rows).
+  tournamentMatches: Row[] = [];
+  matchPlayers: Row[] = [];
+  matchGoals: Row[] = [];
   now = new Date('2026-12-05T12:00:00Z');
   private ids = 0;
   private tick = 0;
@@ -260,7 +264,17 @@ export class TournamentWorld {
       team: team ? this.team(team) : undefined,
       area: this.areas.find((a) => a.id === e.areaId),
       tournament: this.tournaments.find((t) => t.id === e.tournamentId),
+      homeMatches: this.tournamentMatches.filter((m) => m.homeEntryId === e.id),
+      awayMatches: this.tournamentMatches.filter((m) => m.awayEntryId === e.id),
     };
+  }
+
+  private match(m: Row) {
+    const entry = (id: string | null) => {
+      const row = id ? this.entries.find((e) => e.id === id) : undefined;
+      return row ? this.entry(row) : null;
+    };
+    return { ...m, homeEntry: entry(m.homeEntryId), awayEntry: entry(m.awayEntryId) };
   }
 
   private user(u: Row) {
@@ -295,6 +309,9 @@ export class TournamentWorld {
       admins: this.admins,
       suspected: this.suspected,
       deferred: this.deferred,
+      tournamentMatches: this.tournamentMatches,
+      matchPlayers: this.matchPlayers,
+      matchGoals: this.matchGoals,
     });
   }
   private restore(s: ReturnType<TournamentWorld['snapshot']>) {
@@ -400,6 +417,9 @@ export class TournamentWorld {
         decisionNote: null,
         submittedById: null,
       })),
+      tournamentMatch: table('tournamentMatches', (m) => this.match(m), 'match', () => ({ status: 'scheduled' })),
+      tournamentMatchPlayer: table('matchPlayers', (r) => r, 'matchPlayer'),
+      tournamentMatchGoal: table('matchGoals', (r) => r, 'matchGoal'),
       adminUser: table('admins', (a) => a, 'admin'),
       adminActionLog: table('logs', (l) => l, 'log'),
       suspectedIllegalMedia: table('suspected', (r) => r, 'record', () => ({ status: 'set_aside' })),

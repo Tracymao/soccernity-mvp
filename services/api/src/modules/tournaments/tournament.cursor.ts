@@ -60,3 +60,24 @@ export function decodePublicAreaTeamCursor(raw: string): PublicAreaTeamCursor {
   if (typeof name !== 'string' || typeof id !== 'string') throw new BadRequestException(INVALID_CURSOR_MESSAGE);
   return { name, id };
 }
+
+// ---------- TRN-4A matches: by kick-off (no time last), then match id, { at, id } ----------
+
+export interface MatchCursor {
+  /** null when the last row had no kick-off time yet. */
+  at: Date | null;
+  id: string;
+}
+
+export function encodeMatchCursor(c: MatchCursor): string {
+  return encode({ at: c.at ? c.at.toISOString() : '', id: c.id });
+}
+
+export function decodeMatchCursor(raw: string): MatchCursor {
+  const { at, id } = decode(raw);
+  if (typeof at !== 'string' || typeof id !== 'string') throw new BadRequestException(INVALID_CURSOR_MESSAGE);
+  if (at === '') return { at: null, id };
+  const date = new Date(at);
+  if (Number.isNaN(date.getTime())) throw new BadRequestException(INVALID_CURSOR_MESSAGE);
+  return { at: date, id };
+}

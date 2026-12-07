@@ -39,6 +39,7 @@ const ROUTES: { verb: Verb; path: string; method: string; read: boolean; status:
   { verb: 'patch', path: '/admin/tournaments/t1/stages/s1', method: 'updateStage', read: false, status: 200, body: { name: 'T' } },
   { verb: 'delete', path: '/admin/tournaments/t1/stages/s1', method: 'deleteStage', read: false, status: 200 },
   { verb: 'post', path: '/admin/tournaments/t1/open', method: 'open', read: false, status: 200 },
+  { verb: 'post', path: '/admin/tournaments/t1/start', method: 'start', read: false, status: 200 },
   { verb: 'post', path: '/admin/tournaments/t1/close-registration', method: 'closeRegistration', read: false, status: 200 },
   { verb: 'post', path: '/admin/tournaments/t1/reopen-registration', method: 'reopenRegistration', read: false, status: 200 },
   { verb: 'post', path: '/admin/tournaments/t1/cancel', method: 'cancel', read: false, status: 200 },
@@ -98,9 +99,9 @@ describe('AdminTournamentsController (HTTP layer)', () => {
     });
   });
 
-  it('has no route that starts or finishes a tournament (phases 4 and 5 own those)', async () => {
+  it('has no route that finishes a tournament or sets its status directly (start, open to running, is the only one since TRN-4A; finish is phase 5)', async () => {
     for (const verb of ['post', 'patch'] as const) {
-      for (const action of ['start', 'finish', 'run', 'close', 'status']) {
+      for (const action of ['finish', 'run', 'close', 'status']) {
         await call(verb, `/admin/tournaments/t1/${action}`, 'superadmin', { status: 'running' }).expect(404);
       }
     }
@@ -175,7 +176,7 @@ describe('AdminTournamentsController (HTTP layer)', () => {
     it('list filters are checked', async () => {
       await call('get', '/admin/tournaments?status=nonsense', 'editor').expect(400);
       await call('get', '/admin/tournaments?status=open&country=ke&limit=10', 'editor').expect(200);
-      expect(service.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'open', country: 'KE', limit: 10 }));
+      expect(service.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'open', country: 'KE', limit: 10 }), 'editor');
       await call('get', '/admin/tournaments/t1/entries?areaId=not-a-uuid', 'editor').expect(400);
       await call('get', '/admin/tournaments/t1/entries?status=submitted&limit=500', 'editor').expect(400);
       await call('get', '/admin/tournaments/t1/entries?status=submitted&areaId=11111111-1111-4111-8111-111111111111', 'editor').expect(200);

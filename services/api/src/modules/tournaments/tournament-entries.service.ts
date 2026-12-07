@@ -5,6 +5,7 @@ import { StorageService } from '../../storage/storage.service';
 import {
   ALREADY_ENTERED_MESSAGE,
   CANNOT_ENTER_MESSAGE,
+  CANNOT_WITHDRAW_IN_FIXTURE_MESSAGE,
   CANNOT_WITHDRAW_STARTED_MESSAGE,
   ENTRY_CLOSED_FOR_GOOD_MESSAGE,
   ENTRY_NOT_FOUND_MESSAGE,
@@ -116,6 +117,12 @@ export class TournamentEntriesService {
       if (entry.tournament.status === 'running' || entry.tournament.status === 'finished') {
         throw new ConflictException(CANNOT_WITHDRAW_STARTED_MESSAGE);
       }
+      // TRN-4A: a team named in a live match keeps its entry (matches are kept and point at it).
+      const inMatch = await tx.tournamentMatch.findFirst({
+        where: { status: { not: 'cancelled' }, OR: [{ homeEntryId: entryId }, { awayEntryId: entryId }] },
+        select: { id: true },
+      });
+      if (inMatch) throw new ConflictException(CANNOT_WITHDRAW_IN_FIXTURE_MESSAGE);
       const moved = await tx.tournamentEntry.updateMany({
         where: { id: entryId, status: { in: LIVE } },
         data: { status: 'withdrawn' },

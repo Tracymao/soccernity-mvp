@@ -148,6 +148,10 @@ class World {
       // TRN-2A: team deletion also looks at, and clears, the team's tournament entries. None exist in these specs.
       tournamentEntry: { findFirst: jest.fn(async () => null), deleteMany: jest.fn(async () => ({ count: 0 })) },
       tournamentPlayer: { findMany: jest.fn(async () => []), deleteMany: jest.fn(async () => ({ count: 0 })) },
+      // TRN-4A: no team here is in a match.
+      tournamentMatch: { findFirst: jest.fn(async () => null) },
+      tournamentMatchPlayer: { deleteMany: jest.fn(async () => ({ count: 0 })) },
+      tournamentMatchGoal: { updateMany: jest.fn(async () => ({ count: 0 })) },
       grassrootsTeamMember: table(
         () => this.members,
         (r) => this.member(r),
