@@ -48,7 +48,7 @@ Standings and bracket are read by stage id, so `stagesWithId` in `TournamentTabs
 **Bracket** tabs are drawn. A response with no stage id (an older API) still draws neither tab, and those two URLs say the page is
 not available. No change to the web app was needed (`api/tournaments.ts` already took an optional `stages[].id`).
 
-## The public tab bar at a narrow width (TRN-4H, Decision Log #816)
+## The public tab bar at a narrow width (TRN-4H, Decision Log #817)
 
 `TournamentTabs` is one row that never wraps. When the tabs are wider than the page (at 320px; five tabs fit from 360px up) the
 bar scrolls sideways, and the current tab, or a tab the keyboard lands on, is scrolled into view (the bar only, never the page).

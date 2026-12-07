@@ -120,6 +120,24 @@ describe("status", () => {
     expect(screen.getByRole("button", { name: "Get new backup codes" })).not.toBeNull();
   });
 
+  it("draws the shared switch as a picture: off has no setting-toggle--on, on has it, neither is a switch or a tab stop", async () => {
+    vi.mocked(getTwoFactorStatus).mockResolvedValue(OFF);
+    const first = open();
+    const off = await screen.findByRole("img", { name: "Authenticator app: off" });
+    expect(off.className).toContain("setting-toggle--indicator");
+    expect(off.className).not.toContain("setting-toggle--on");
+    expect(off.className).not.toContain("tf-toggle");
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(off.hasAttribute("tabindex")).toBe(false);
+    first.unmount();
+    vi.mocked(getTwoFactorStatus).mockResolvedValue({ enabled: true, backupCodesRemaining: 7 });
+    open();
+    const on = await screen.findByRole("img", { name: "Authenticator app: on" });
+    expect(on.className).toContain("setting-toggle--on");
+    expect(on.className).toContain("setting-toggle--indicator");
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+
   it("says '1 backup code left.' in the singular", async () => {
     vi.mocked(getTwoFactorStatus).mockResolvedValue({ enabled: true, backupCodesRemaining: 1 });
     open();

@@ -55,6 +55,7 @@ import "../../styles/authForm.css";
 import "./SettingsSecurityPage.css";
 import "../twoFactor/twoFactor.css";
 import LoadingState from "../../components/loading/LoadingState";
+import { SettingSwitchIndicator } from "./SettingToggle";
 
 type View =
   | { kind: "loading" }
@@ -82,20 +83,6 @@ function formatBackupCode(code: string): string {
   return code.length === 10 ? `${code.slice(0, 5)}-${code.slice(5)}` : code;
 }
 
-function Toggle({ on }: { on: boolean }) {
-  // Visual state only (like PrivacySettingsPage's toggle): the actions are the explicit
-  // buttons the frames draw. Colour AND knob position carry the state, never colour alone.
-  return (
-    <span
-      className={`tf-toggle${on ? " tf-toggle--on" : ""}`}
-      role="img"
-      aria-label={`Authenticator app: ${on ? "on" : "off"}`}
-    >
-      <span className="tf-toggle__knob" />
-    </span>
-  );
-}
-
 function AppRow({ on }: { on: boolean }) {
   return (
     <div className="tf-row">
@@ -106,7 +93,10 @@ function AppRow({ on }: { on: boolean }) {
           in to Soccernity.
         </p>
       </div>
-      <Toggle on={on} />
+      {/* Status only: the actions are the explicit buttons the frames draw. The shared switch look (Figma
+          Settings Toggle, State=Off / On), as a non-interactive picture. Colour, knob position and the check
+          carry the state, never colour alone. */}
+      <SettingSwitchIndicator checked={on} label={`Authenticator app: ${on ? "on" : "off"}`} />
     </div>
   );
 }
