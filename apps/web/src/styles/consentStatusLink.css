@@ -1,8 +1,13 @@
 /* CH-H39: a 44px mobile tap target for the "Check your consent status" link
  * inside its sentence. Vertical padding on an inline element grows the hit area
- * without moving any text or changing the line height. */
+ * without moving any text or changing the line height.
+ * CH-H49: below 561px the link also stays on one line (about 150px wide), so it
+ * never wraps to a short second line ("status", about 37px wide) whose tap box
+ * would be under 44px wide. If it does not fit the rest of the sentence it moves
+ * down to the next line as a unit. Every use sits in a full-width paragraph. */
 @media (max-width: 560px) {
   .consent-status-link {
     padding-block: 15px;
+    white-space: nowrap;
   }
 }
