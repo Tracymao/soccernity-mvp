@@ -61,7 +61,9 @@ New: `admin-tournament-finish.service.spec.ts` (44 tests: every status, disputed
 
 Ran: `prisma validate`; the migration replayed from empty on a local Postgres 16 and diffed against `schema.prisma` (an empty diff, so no drift); `tsc --noEmit` for `services/api` (clean); `eslint` on every changed and new `.ts` file (clean); the specs of `modules/tournaments`, `modules/admin-tournaments`, `modules/admin-staff-roles` and `modules/admin-action-log` (51 suites, 1,309 tests, all pass); the admin console's `actionLogKinds.test.ts` (8, pass); python-docx over the Build Plan (see below) and a LibreOffice PDF conversion of it (981 pages, the old file 979).
 
-**Not run:** the whole unit suite; any end-to-end spec (no real-Postgres spec for the finish: the guarded `updateMany`, the advisory lock and the release were exercised against the in-memory stand-in only, and the migration was applied but no row was written); a live API; the web and admin type checks and the rest of the admin console's specs (only the label test); a browser.
+**CI found one thing I had not run:** the existing real-Postgres spec `test/tournament-matches.e2e-spec.ts` asserted a 409 for an emergency-contact reveal on a finished tournament. The DEFAULT (contacts are released at finish) makes that the plain "none held" 404, so the assertion now expects the 404, its code and message, and still no audit row. After the change that spec passes (16 of 16) against a local Postgres and Redis; the rest of the e2e suite passed in CI on the first head (1,827 of 1,828 tests, the one failure being this).
+
+**Not run locally:** the whole unit suite; any end-to-end spec other than that one (no real-Postgres spec for the finish: the guarded `updateMany`, the advisory lock and the release were exercised against the in-memory stand-in only, and the migration was applied but no row was written); a live API; the web and admin type checks and the rest of the admin console's specs (only the label test); a browser.
 
 ## Records
 
