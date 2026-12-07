@@ -15,7 +15,7 @@ import {
 } from '../tournaments/dto/tournament-fixtures.dto';
 import { AdminTournamentFixturesService } from './admin-tournament-fixtures.service';
 
-// TRN-4B (Decision Log #803). Fixtures, scheduling, standings and progression for the tournament coordinator, the admin and the
+// TRN-4B (Decision Log #805). Fixtures, scheduling, standings and progression for the tournament coordinator, the admin and the
 // superadmin (the same people as the TRN-4A matches routes, and nobody else). The stage settings themselves are changed on the
 // existing PATCH admin/tournaments/:id/stages/:stageId, where the service accepts them from a superadmin only. Every route is
 // POST or PUT with a transaction behind it, except the one GET, which only reads. `preview: true` writes nothing.

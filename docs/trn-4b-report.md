@@ -1,12 +1,12 @@
 # TRN-4B report: fixtures, standings and progression for the tournament matches (API only)
 
-Branch `trn-4b-tournament-fixtures-standings-backend`. **Branched from `main` after TRN-4A merged** (TRN-4A is PR #1143, commit `1c32a4b` was the branch point). `origin/main` was merged in once later, before the push. Decision Log **#803**, register **B-414** (built), Section **340**.
+Branch `trn-4b-tournament-fixtures-standings-backend`. **Branched from `main` after TRN-4A merged** (TRN-4A is PR #1143, commit `1c32a4b` was the branch point). `origin/main` was merged in twice later (the second time to resolve conflicts with TRN-4A2 and TRN-4C2). Decision Log **#805**, register **B-414** (built), Section **342**.
 
-**Numbering caveat.** Other open pull requests already hold Decision Log #799 to #801, Sections 336 to 338 and B-415. This branch took #803 and Section 340 to stay clear of them, and adds no B-ID (B-414 was already counted when TRN-4A added it as planned, so the Register size stays 390). All of these are renumbered on merge, as the brief says.
+**Numbering.** First numbered #803 and Section 340. TRN-4A2 and TRN-4C2 merged first and took Decision Log #803 and #804, Sections 340 and 341, B-415 and B-416, so after merging `main` into this branch the pass was renumbered to Decision Log **#805** and Section **342**. B-414 keeps its number and no B-ID is added (it was already counted when TRN-4A added it as planned), so the Register size stays 392. Renumber again if another pull request lands on #805 or Section 342.
 
 ## The defaults to veto (read these first)
 
-Each is a numbered line of Decision Log #803, marked DEFAULT. Every stage setting is data on the stage: a superadmin changes it per stage, and the number lives in `tournament-stage.constants.ts` only.
+Each is a numbered line of Decision Log #805, marked DEFAULT. Every stage setting is data on the stage: a superadmin changes it per stage, and the number lives in `tournament-stage.constants.ts` only.
 
 1. **Points 3 / 1 / 0** for a win, draw and loss (`pointsWin`, `pointsDraw`, `pointsLoss`).
 2. **Tie-break order after points:** goal difference, goals for, head-to-head points, head-to-head goal difference, wins, fewest goals against. The head-to-head codes use a mini table of only the tied teams; a tie that breaks into smaller ties starts again from the first code. Teams still level share a position and are returned `tiedUnresolved`; the system never orders them. A coordinator types in the order of the lots (drawn on paper) with `PUT .../standings-order`.
@@ -17,7 +17,7 @@ Each is a numbered line of Decision Log #803, marked DEFAULT. Every stage settin
 7. **Progression is a button,** never automatic (`preview` is a required field). It applies only when every match of the stage-area is confirmed or cancelled, none is disputed and no tie that decides who goes through is unresolved.
 8. **Generate is refused (409)** when the stage-area already has matches, unless `replace: true`; replace deletes only when no match has a result, a team sheet or a dispute, and names how many block it. A result is never deleted.
 
-Smaller defaults, also in #803: who takes part in an overall stage (the entries the previous stage passed on, best places first, or every approved entry when it is the first stage); for groups then knockout, progression waits only for the group matches and fills the same stage's knockout; the public table counts published matches only; scheduling slot length equals the interval (the match length is informational); settings are changed by a superadmin (the `admin` role ranks with it) in any tournament that is not finished or cancelled, and the fixture-shaping ones lock once the stage has a match that is not cancelled; a `generate-all` route is added.
+Smaller defaults, also in #805: who takes part in an overall stage (the entries the previous stage passed on, best places first, or every approved entry when it is the first stage); for groups then knockout, progression waits only for the group matches and fills the same stage's knockout; the public table counts published matches only; scheduling slot length equals the interval (the match length is informational); settings are changed by a superadmin (the `admin` role ranks with it) in any tournament that is not finished or cancelled, and the fixture-shaping ones lock once the stage has a match that is not cancelled; a `generate-all` route is added.
 
 ## What changed
 
@@ -27,7 +27,7 @@ Smaller defaults, also in #803: who takes part in an overall stage (the entries 
 - **Stage 4, standings.** Computed on read. Staff route `GET /admin/tournaments/:id/stages/:stageId/standings` (shows unresolved ties), public route `GET /public/tournaments/:id/stages/:stageId/standings` (team name, area and numbers only; rate limited; offset cursor). `PUT .../standings-order` with audit `tournament.standings_order_set`.
 - **Stage 5, progression.** `POST .../progression`. Fills waiting slots, records `TournamentStageAdvance`, moves the stage status, audit `tournament.progression_applied`. A confirmed knockout result moves its winner into the next slot inside the confirm transaction (idempotent); a reopen takes it back, or is refused naming the dependent match if that match has a result.
 - **Stage 6, bracket.** `GET /public/tournaments/:id/stages/:stageId/bracket?areaId=`: published matches as rounds, with waiting slots as text.
-- **Stage 7, records.** README section, Decision Log #803, register rows, Register size line, Section 340, status log bullet, Build Plan docx row (see below).
+- **Stage 7, records.** README section, Decision Log #805, register rows, Register size line, Section 342, status log bullet, Build Plan docx row (see below).
 
 Safeguarding: team names and usernames only. No date of birth, age, email, guardian or contact detail is read or returned by any new route. The grassroots `Fixture` and `Competition*` models are untouched. TRN-4A's state machine rules are unchanged; the new behaviour goes through stage settings and one optional fact on the result rule (the first leg's goals, used to decide a two-legged tie).
 
@@ -40,7 +40,7 @@ Under `services/api/src/modules/tournaments/`: `tournament-stage.constants.ts` (
 - `prisma validate` (with dummy env vars) and a migration apply on an empty Postgres: clean.
 - `tsc --noEmit` on `services/api`, and lint on the touched files.
 - The specs of the touched modules (`tournaments`, `admin-tournaments`, `admin-staff-roles`): see the figures in the status log bullet. The new specs cover tables for 2 to 33 knockout entries, 2 to 12 round-robin entries (odd, even, one and two legs), uneven groups, best runners-up, every refusal, seed determinism, idempotency, every tie-break code, three-team head-to-head, a still-tied group, a walkover, a disputed match left out, non-default points, one team on 20 results, the progression blockers, undo on reopen, the idempotent slot fill, and `tournament-no-literal-counts.spec.ts`, which fails on a literal 3, 4, 5 or 20 used as a count or points value in the TRN-4B files outside the constants file.
-- Build Plan docx: the #803 row was added after #798 by editing `word/document.xml` (same method as TRN-3D1); re-read with python-docx, no duplicate Decision Log numbers, and it converts to PDF with LibreOffice.
+- Build Plan docx: the #805 row was added after #798 by editing `word/document.xml` (same method as TRN-3D1); re-read with python-docx, no duplicate Decision Log numbers, and it converts to PDF with LibreOffice.
 
 ## Not run
 
@@ -53,6 +53,6 @@ Under `services/api/src/modules/tournaments/`: `tournament-stage.constants.ts` (
 
 - No route undoes an applied progression. A group or round-robin result cannot be reopened once its stage has been progressed.
 - Not built: third-place play-off, away-goals rule, extra time, replays, referee assignment, live scores, photos, tournament-wide statistics. No web or admin screen: that is TRN-4D (B-412).
-- The Build Plan docx lacks some earlier rows (for example #789 and #790, as the TRN-4A note says); this pass added #803 only. #798's Status cell in the docx has no pointer to #803; the register's Section 7 row does.
+- The Build Plan docx lacks some earlier rows (for example #789 and #790, as the TRN-4A note says); this pass added #805 only. #798's Status cell in the docx has no pointer to #805; the register's Section 7 row does.
 - The TRN-4A comments in `public-tournament-matches.service.ts` still say "#799, #800" (written before TRN-4A was renumbered to #798). Comment only; not changed here.
 - The pull request is not merged.

@@ -3573,7 +3573,7 @@ model TournamentStage {
   status       String     @default("pending")
   position     Int
   matches      TournamentMatch[]
-  // TRN-4B (Decision Log #803): the per-stage settings. ALL NULLABLE: null means "the default in tournament-stage.constants.ts",
+  // TRN-4B (Decision Log #805): the per-stage settings. ALL NULLABLE: null means "the default in tournament-stage.constants.ts",
   // so a default lives in one place and a superadmin changes a stage by setting a value. Nothing here is a rule about any
   // country, age band, number of teams or groups, points system or tie-break order.
   groupCount         Int?

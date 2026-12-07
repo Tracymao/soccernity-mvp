@@ -6,7 +6,7 @@ import { resolveStageSettings } from './tournament-stage-settings';
 import { STAGE_SELECT, TIE_MATCH_SELECT } from './tournament-stage.query';
 import { tieOutcome, toTieLeg } from './tournament-tie';
 
-// TRN-4B (Decision Log #803). WHAT A KNOCKOUT RESULT DOES TO THE BRACKET, inside the same transaction as the route that changed it.
+// TRN-4B (Decision Log #805). WHAT A KNOCKOUT RESULT DOES TO THE BRACKET, inside the same transaction as the route that changed it.
 //   afterConfirm   a tie is DECIDED when its every leg is confirmed: the winner is put into the next round's waiting slot(s). It is
 //                  idempotent (a slot that has already been filled is no longer waiting, so a second call finds nothing to do).
 //   beforeReopen   reopening a confirmed knockout result takes the winner back out of the next round and restores the waiting slot,

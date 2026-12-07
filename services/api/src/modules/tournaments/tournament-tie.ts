@@ -1,4 +1,4 @@
-// TRN-4B (Decision Log #803). THE OUTCOME OF A KNOCKOUT TIE, pure. One leg: the match's own winner (the result rule computes it,
+// TRN-4B (Decision Log #805). THE OUTCOME OF A KNOCKOUT TIE, pure. One leg: the match's own winner (the result rule computes it,
 // with penalties when the match was drawn). Two legs: the AGGREGATE decides, summed per team over both legs; if the aggregate is
 // level, the penalties entered on the second leg decide (the result rule asks for them exactly then). A walkover counts as the
 // stage's walkover score to none for the winner, in the same way as in a table. No away-goals rule, no extra time (not in this phase).

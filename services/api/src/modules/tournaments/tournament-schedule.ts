@@ -1,6 +1,6 @@
 import { SCHEDULE_MAX_PUSH_SLOTS } from './tournament-stage.constants';
 
-// TRN-4B (Decision Log #803). SCHEDULING HELP, pure. A convenience: matches are given a time one after another, `intervalMinutes`
+// TRN-4B (Decision Log #805). SCHEDULING HELP, pure. A convenience: matches are given a time one after another, `intervalMinutes`
 // apart, across venues round robin, and a team is never put in two matches at once. Every match stays editable by hand. Times are
 // absolute instants here (the caller has already turned the tournament's local time into UTC). The match length is NOT used: a slot
 // is as long as the interval.

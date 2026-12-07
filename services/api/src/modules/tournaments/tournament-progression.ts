@@ -2,7 +2,7 @@ import { formatSlot } from './tournament-fixture.constants';
 import { ManualOrderRow, rankAcrossGroups, StandingsRow, StandingsTable } from './tournament-standings';
 import { ResolvedStageSettings } from './tournament-stage-settings';
 
-// TRN-4B (Decision Log #803). WHO ADVANCES, pure. Standings tables in; the qualifiers and the reasons progression may not run out.
+// TRN-4B (Decision Log #805). WHO ADVANCES, pure. Standings tables in; the qualifiers and the reasons progression may not run out.
 //   round_robin       the top `qualifiersPerArea` of the table.
 //   groups_knockout   the top `qualifiersPerGroup` of every group, plus the best `bestRunnersUp` teams from the NEXT place across the
 //                     groups (ranked by the standings rules over their own group results; head-to-head is skipped, those teams never met).

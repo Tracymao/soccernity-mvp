@@ -28,7 +28,7 @@ import { tieOutcome, toTieLeg } from '../tournaments/tournament-tie';
 import { localTimeToUtc } from '../tournaments/tournament-time.util';
 import { decodeOffsetCursor, encodeOffsetCursor } from '../tournaments/tournament.cursor';
 
-// TRN-4B (Decision Log #803). The coordinator's routes for fixtures: generate, schedule, record a manual order for a tie, apply
+// TRN-4B (Decision Log #805). The coordinator's routes for fixtures: generate, schedule, record a manual order for a tie, apply
 // progression, and read the standings with the ties. Rules every write here keeps (the same as the TRN-4A matches service):
 //   - one transaction per write, holding the tournament lock, with the AdminActionLog row in that same transaction;
 //   - a preview reads and returns, and writes nothing, not even a log row;

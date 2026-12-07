@@ -11,7 +11,7 @@ import { seededShuffle } from './tournament-seeded-random';
 import { ResolvedStageSettings } from './tournament-stage-settings';
 import { MAX_GENERATED_MATCHES, MAX_STAGE_ENTRIES, STAGE_DEFAULTS, STAGE_FINAL_LEG } from './tournament-stage.constants';
 
-// TRN-4B (Decision Log #803). FIXTURE GENERATION, pure: the teams, the stage's settings and a seed in; the matches to create out.
+// TRN-4B (Decision Log #805). FIXTURE GENERATION, pure: the teams, the stage's settings and a seed in; the matches to create out.
 // No database, no clock, no randomness except the seeded stream. Every count (rounds, byes, groups, qualifiers, matches) is
 // COMPUTED from the number of teams and the stage's settings; none is written here as a number.
 //
