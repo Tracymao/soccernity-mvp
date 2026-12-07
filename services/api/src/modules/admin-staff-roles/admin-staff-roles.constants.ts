@@ -15,7 +15,7 @@ export const TOURNAMENT_COORDINATOR_ROLE = 'tournament_coordinator' as const;
 
 // TRN-4A follow-up (Decision Log #798 line 19, founder-decided 2026-12-06): a fifth role, `admin`, separate from `superadmin` and
 // ranked next to it, above every other role. It passes every gate a superadmin passes (see admin/guards/admin-role-access.ts),
-// including tournaments (settings, start, reopen), users, age proofs and media review. TRN-4A2 (Decision Log #799): it manages
+// including tournaments (settings, start, reopen), users, age proofs and media review. TRN-4A2 (Decision Log #803): it manages
 // staff accounts for editors, moderators and tournament coordinators ONLY. An admin and a superadmin are equals, so only a
 // superadmin may create, promote to, change, deactivate, reactivate or reset the two-factor of an admin or a superadmin
 // account (the staff service refuses with 403 `superadmin_only`; the rule is admin-staff-roles.rules.ts). The few routes

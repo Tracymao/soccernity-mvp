@@ -1,6 +1,6 @@
 import { ADMIN_USER_ROLES, AdminUserRole } from './admin-staff-roles.constants';
 
-// TRN-4A2 (Decision Log #799, founder-decided 2026-12-06 late): THE ONE RULE for which staff accounts a caller may create,
+// TRN-4A2 (Decision Log #803, founder-decided 2026-12-06 late): THE ONE RULE for which staff accounts a caller may create,
 // change, deactivate or reset. The `admin` role is a general role ranked next to the superadmin, so an admin and a superadmin are
 // equals: neither may be managed by anyone but a superadmin. An admin keeps full management of editor, moderator and
 // tournament_coordinator accounts. This file is pure (no database): the staff service calls it with the target's role read fresh

@@ -36,7 +36,7 @@ export class AdminStaffRolesController {
 
   @Get()
   async list(@Query() query: ListStaffQueryDto, @CurrentAdmin() admin: AdminAccessTokenPayload) {
-    // The caller is passed so each row can carry `actionsAllowed` (TRN-4A2, Decision Log #799).
+    // The caller is passed so each row can carry `actionsAllowed` (TRN-4A2, Decision Log #803).
     return this.adminStaffRolesService.listStaff(query, { id: admin.sub, role: admin.role });
   }
 

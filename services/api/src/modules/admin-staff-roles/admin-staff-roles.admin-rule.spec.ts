@@ -4,7 +4,7 @@ import { ADMIN_USER_ROLES, AdminUserRole } from './admin-staff-roles.constants';
 import { AdminStaffRolesService } from './admin-staff-roles.service';
 import { isSuperadminManagedRole, mayActOnStaffRole, staffActionsAllowed } from './admin-staff-roles.rules';
 
-// TRN-4A2 (Decision Log #799, founder-decided 2026-12-06 late): only a superadmin creates, promotes to, changes, deactivates,
+// TRN-4A2 (Decision Log #803, founder-decided 2026-12-06 late): only a superadmin creates, promotes to, changes, deactivates,
 // reactivates or resets the two-factor of an `admin` or a `superadmin` account. An admin manages editor, moderator and
 // tournament_coordinator accounts. Every refusal is the same coded 403 `superadmin_only`. The target's role is read fresh from
 // the database, in the transaction that writes.

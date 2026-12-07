@@ -214,7 +214,7 @@ describe('tournament matches (real Postgres)', () => {
       // Changes and deactivates a moderator.
       await http().patch(`/admin/staff/${other.id}/role`).set(bearer(adm.token)).send({ role: 'editor' }).expect(200);
       await http().patch(`/admin/staff/${other.id}/status`).set(bearer(adm.token)).send({ status: 'deactivated' }).expect(200);
-      // TRN-4A2 (Decision Log #799): never creates, promotes to, changes, deactivates or resets an admin or a superadmin.
+      // TRN-4A2 (Decision Log #803): never creates, promotes to, changes, deactivates or resets an admin or a superadmin.
       for (const role of ['admin', 'superadmin']) {
         const refused = await http().post('/admin/staff').set(bearer(adm.token)).send({ email: email(), fullName: 'Nope', role }).expect(403);
         expect(refused.body.code).toBe('superadmin_only');

@@ -73,7 +73,7 @@ type AdminStaffRow = Prisma.AdminUserGetPayload<{ select: typeof ADMIN_STAFF_SEL
 // `twoFactorEnabled` is returned to those two roles only by construction.
 export type AdminStaffListItem = Omit<AdminStaffRow, 'totpEnabledAt'> & { twoFactorEnabled: boolean };
 
-// TRN-4A2 (Decision Log #799): a list row also says which management actions the CALLER may take on it, so the Console
+// TRN-4A2 (Decision Log #803): a list row also says which management actions the CALLER may take on it, so the Console
 // does not have to guess. A hint only: the server enforces every rule again on each request.
 export type AdminStaffListRow = AdminStaffListItem & { actionsAllowed: StaffActionsAllowed };
 
@@ -481,7 +481,7 @@ export class AdminStaffRolesService {
   }
 
   /**
-   * TRN-4A2 (Decision Log #799, founder-decided): only a superadmin may create, promote to, change, deactivate, reactivate or
+   * TRN-4A2 (Decision Log #803, founder-decided): only a superadmin may create, promote to, change, deactivate, reactivate or
    * reset the two-factor of an `admin` or `superadmin` account. The `admin` role is an equal of the superadmin, so it manages
    * `editor`, `moderator` and `tournament_coordinator` accounts only. `targetRole` is the account's CURRENT role (read fresh from
    * the database by the caller of this method, never from the request or the token); `newRole` is the role being created or

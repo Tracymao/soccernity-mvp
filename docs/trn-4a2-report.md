@@ -1,6 +1,6 @@
 # TRN-4A2 report: the admin role manages staff, but not other admins or superadmins (API only)
 
-Branch `trn-4a2-admin-role-staff-rule`, from `main` `1c32a4b` (TRN-4A merged). Decision Log #799, register B-415, Section 336. The numbers are the next free ones at the time of writing; renumber on merge if `main` moves. API only: no web, no Figma, no migration, no schema change. The pull request is not merged.
+Branch `trn-4a2-admin-role-staff-rule`, from `main` `1c32a4b` (TRN-4A merged). Decision Log #803, register B-415, Section 340. The numbers are the next free ones at the time of writing. They were first taken as #799 and Section 336; when `main` moved (A8-E took #802 and Section 339, and the TRN-4A code already cites #799 and #800) they were renumbered, and `main` was merged into this branch. API only: no web, no Figma, no migration, no schema change. The pull request is not merged.
 
 ## What the founder decided (2026-12-06, late)
 
@@ -37,7 +37,7 @@ Branch `trn-4a2-admin-role-staff-rule`, from `main` `1c32a4b` (TRN-4A merged). D
 
 - `npx jest src/modules/admin-staff-roles` (4 suites) passes, as do the guard specs (`src/modules/admin/guards`) and the three other specs that import the staff service or its role wording (`admin-search.service.spec.ts`, `registration-email.account-emails.spec.ts`, `account-emails.send-points.spec.ts`): all 9 suites pass.
 - `npx tsc --noEmit -p tsconfig.json` in `services/api` is clean; a temporary config that also included all of `src/**` (specs) and `test/tournament-matches.e2e-spec.ts` is clean too.
-- Docs: the Build Plan docx reopened with python-docx (663 rows in the Decision Log table, no duplicate numbers, #799 present) and converted to PDF with LibreOffice.
+- Docs: the Build Plan docx reopened with python-docx (663 rows in the Decision Log table, no duplicate numbers, #803 present) and converted to PDF with LibreOffice.
 
 ## Not run
 
@@ -47,7 +47,7 @@ Branch `trn-4a2-admin-role-staff-rule`, from `main` `1c32a4b` (TRN-4A merged). D
 
 ## Records
 
-Decision Log #799 (docx row added after #798 by editing `word/document.xml` as TRN-3D1 did, plus an append-only pointer in #798's Status cell), register row B-415 (size 390 to 391, W8 82 to 83, Waves total 386 to 387, Section 3 W8 list, Section 7 row and heading "#746-#799", dated pointers on B-413 and the #798 Section 7 row), Section 336, a status log bullet, READMEs, and this report. `CLAUDE.md` needs no edit (its "where things stand" points at the status log). The docx still lacks #789 to #797, as before; not added here.
+Decision Log #803 (docx row added after #798 by editing `word/document.xml` as TRN-3D1 did, plus an append-only pointer in #798's Status cell), register row B-415 (size 390 to 391, W8 82 to 83, Waves total 386 to 387, Section 3 W8 list, Section 7 row and heading "#746-#799", dated pointers on B-413 and the #798 Section 7 row), Section 340, a status log bullet, READMEs, and this report. `CLAUDE.md` needs no edit (its "where things stand" points at the status log). The docx still lacks #789 to #797, as before; not added here.
 
 ## Open, for the founder or the next task
 
