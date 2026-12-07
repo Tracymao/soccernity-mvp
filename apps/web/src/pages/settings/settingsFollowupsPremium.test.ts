@@ -269,6 +269,57 @@ describe("SettingToggle (items 2 and 3)", () => {
   });
 });
 
+describe("the status indicator on Two-Factor Auth (Decision Log #816)", () => {
+  const toggle = sheet("SettingToggle.css");
+  const indicatorRules = rules(toggle.root).filter((r) => r.selector.includes("setting-toggle--indicator") && !r.selector.includes(":hover"));
+
+  it(".tf-toggle appears in no CSS or TSX under apps/web/src (the page uses the shared switch)", () => {
+    const all = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) return all(full);
+        return /\.(tsx?|css)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [full] : [];
+      });
+    for (const file of all(SRC)) expect(read(file), file).not.toContain("tf-toggle");
+  });
+
+  it("has the two scoped rules: a default cursor and no ::before hit area", () => {
+    expect(declValue(ruleFor(toggle.root, ".setting-toggle--indicator"), "cursor")).toBe("default");
+    expect(declValue(ruleFor(toggle.root, ".setting-toggle--indicator::before"), "display")).toBe("none");
+  });
+
+  it("the indicator rules add no colour, radius, size or motion of their own (all inherited from the shared switch)", () => {
+    expect(indicatorRules.length).toBe(2);
+    for (const rule of indicatorRules) {
+      const props = rule.nodes.filter((n): n is Declaration => n.type === "decl").map((d) => d.prop);
+      for (const prop of props) expect(["cursor", "display"], rule.selector).toContain(prop);
+    }
+  });
+
+  it("the shared hover rule excludes the indicator, so its border does not change on hover", () => {
+    const hover = rules(toggle.root).find((r) => inHover(r) && r.selector.includes(".setting-toggle:hover"));
+    expect(hover?.selector).toContain(":not(.setting-toggle--indicator)");
+    expect(hover?.selector).toContain(":not(.setting-toggle--busy)");
+  });
+
+  it("every transition in the sheet is still switched off in the prefers-reduced-motion block", () => {
+    const motion = decls(toggle.root).filter((d) => d.prop === "transition" && d.value !== "none" && !inReduced(d));
+    expect(motion.length).toBeGreaterThan(0);
+    for (const d of motion) expect(selectorsOf(d.parent as Rule).every((sel) => !sel.includes("indicator"))).toBe(true);
+    const off = rules(toggle.root).filter(inReduced).flatMap(selectorsOf);
+    for (const d of motion) for (const sel of selectorsOf(d.parent as Rule)) expect(off, sel).toContain(sel);
+  });
+
+  it("the page uses the indicator with the exact label strings and keeps role=img inside the component", () => {
+    const page = read(path.join(HERE, "TwoFactorAuthPage.tsx"));
+    expect(page).toContain("<SettingSwitchIndicator");
+    expect(page).toContain("`Authenticator app: ${on ? \"on\" : \"off\"}`");
+    expect(page).not.toContain("function Toggle(");
+    const component = read(path.join(HERE, "SettingToggle.tsx"));
+    expect(component).toContain('role="img"');
+  });
+});
+
 describe("the rail in forced colours (item 6)", () => {
   const layout = sheet("SettingsLayout.css");
   it("the 3px active bar has a forced-colours rule with background: Highlight", () => {

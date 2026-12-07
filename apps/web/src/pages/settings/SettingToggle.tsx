@@ -9,6 +9,11 @@
 //              do not move or change colour; the page's own "Saving" message is the visible cue.
 //   disabled   a switch that is genuinely unavailable (nothing behind it yet). Greyed, not-allowed.
 //   describedBy  id of a sentence that describes the switch (aria-describedby).
+//
+// SettingSwitchIndicator (Decision Log #816): the same switch drawn as a status picture, not a control, for a
+// page whose real actions are buttons next to it (Two-Factor Auth: "Turn on" / "Turn off"). Same track,
+// border, knob and check as the switch (the shared rules), but a span with role="img": not a button, not
+// focusable, no hit area, no hover.
 import "../../styles/socialControls.css";
 import "./SettingToggle.css";
 
@@ -45,5 +50,21 @@ export default function SettingToggle({ labelledBy, checked, disabled, busy, des
     >
       <span className="setting-toggle__knob" />
     </button>
+  );
+}
+
+interface IndicatorProps {
+  checked: boolean;
+  /** The accessible name, e.g. "Authenticator app: on". The state is in the name, as there is no aria-checked. */
+  label: string;
+}
+
+export function SettingSwitchIndicator({ checked, label }: IndicatorProps) {
+  const classes = ["setting-toggle", "setting-toggle--indicator"];
+  if (checked) classes.push("setting-toggle--on");
+  return (
+    <span className={classes.join(" ")} role="img" aria-label={label}>
+      <span className="setting-toggle__knob" />
+    </span>
   );
 }
