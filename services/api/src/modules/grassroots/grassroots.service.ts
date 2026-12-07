@@ -3,11 +3,14 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
+  Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { StorageService } from '../../storage/storage.service';
 import { hasBlockBetween } from '../block/block.util';
 import {
   decodeFixtureCursor,
@@ -20,6 +23,7 @@ import { CreateTeamDto } from './dto/create-team.dto';
 import { ListFixturesQueryDto } from './dto/list-fixtures-query.dto';
 import { ListTeamsQueryDto } from './dto/list-teams-query.dto';
 import { LogResultDto } from './dto/log-result.dto';
+import { deleteAgeProofObjects } from '../tournaments/tournament-age-proof-file.util';
 import { assertTeamNotInPlay, deleteTeamEntries, withdrawEntriesOnReclaim } from '../tournaments/tournament-team-lifecycle';
 import { UpdateFixtureStatusDto } from './dto/update-fixture-status.dto';
 import {
@@ -155,7 +159,14 @@ const LEGAL_STATUS_TRANSITIONS: Record<string, FixtureStatus[]> = {
 
 @Injectable()
 export class GrassrootsService {
-  constructor(private readonly prisma: PrismaService) {}
+  // `storage` is optional so the service still works where no object store is wired (TRN-3A: only to remove tournament
+  // age-proof documents after a dormant team is deleted).
+  private readonly logger = new Logger(GrassrootsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly storage?: StorageService,
+  ) {}
 
   // ---------- Teams ----------
 
@@ -195,8 +206,10 @@ export class GrassrootsService {
   async createTeam(userId: string, dto: CreateTeamDto): Promise<CreateTeamResult> {
     const name = dto.name.trim();
     const city = dto.city.trim();
+    // TRN-3D1: the age-proof documents of players released when a takeover withdraws the previous organiser's entries.
+    let releasedAgeProofKeys: string[] = [];
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${teamIdentityKey(name, city)}))`;
 
       const matches = await tx.grassrootsTeam.findMany({
@@ -235,7 +248,8 @@ export class GrassrootsService {
         await tx.grassrootsTeamMember.deleteMany({ where: { teamId: dormant.id } });
         // TRN-2A: the same goes for a tournament entry the previous organiser made, if the tournament has not
         // started: it is withdrawn and the new organiser enters again if they want to.
-        await withdrawEntriesOnReclaim(tx, dormant.id);
+        // TRN-3D1: and the players on those entries are released (their contact details and documents go).
+        releasedAgeProofKeys = await withdrawEntriesOnReclaim(tx, dormant.id);
         team = { ...dormant, createdById: userId };
         reclaimed = true;
       } else {
@@ -270,6 +284,9 @@ export class GrassrootsService {
           }
         : { ...team, reclaimed: false };
     });
+    // Best effort, AFTER the commit; a file a set-aside record protects is kept (deleteAgeProofObjects asks the rule).
+    await deleteAgeProofObjects(this.storage, this.logger, releasedAgeProofKeys, { db: this.prisma, now: new Date() });
+    return result;
   }
 
   // Logs a flagged-AND-confirmed submission into the existing Moderation
@@ -311,6 +328,7 @@ export class GrassrootsService {
   // Who may call it (currently any consent-confirmed user) is a Decision
   // Log candidate, see grassroots/README.md.
   async deleteDormantTeam(teamId: string): Promise<void> {
+    let ageProofKeys: string[] = [];
     await this.prisma.$transaction(async (tx) => {
       const team = await tx.grassrootsTeam.findUnique({
         where: { id: teamId },
@@ -330,7 +348,7 @@ export class GrassrootsService {
       // TRN-2A: a team that is entered in a tournament that is open or running is not deleted. Otherwise its
       // entries go with it (RESTRICT foreign key). Both rolled back by a failed guard below.
       await assertTeamNotInPlay(tx, teamId);
-      await deleteTeamEntries(tx, teamId);
+      ageProofKeys = await deleteTeamEntries(tx, teamId);
       // CH-H35: roster rows go first (RESTRICT foreign key). A failed guard below rolls this back with it.
       await tx.grassrootsTeamMember.deleteMany({ where: { teamId } });
       // Guarded on createdById: null so a reclaim landing between the read
@@ -340,6 +358,8 @@ export class GrassrootsService {
         throw new ConflictException('Only a team with no organiser can be deleted');
       }
     });
+    // TRN-3A: best effort, AFTER the commit; no row points at these documents any more.
+    await deleteAgeProofObjects(this.storage, this.logger, ageProofKeys, { db: this.prisma, now: new Date() });
   }
 
   // GET /teams/:id. 404 for a non-existent id, never a null 200 — matching

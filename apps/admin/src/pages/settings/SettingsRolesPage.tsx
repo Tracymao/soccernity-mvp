@@ -24,7 +24,8 @@
 import { Link } from "react-router";
 import { useState } from "react";
 import AdminPageHeader from "../../layout/AdminPageHeader";
-import { listStaff, type AdminStaffListItem } from "../../api/adminStaff";
+import { listStaff, roleLabel, staffRowAllows, type AdminStaffListItem } from "../../api/adminStaff";
+import { SUPERADMIN_ROLE, can } from "../../auth/adminRoles";
 import { useOptionalAdminAuth } from "../../auth/AdminAuthContext";
 import { useAsyncData } from "./settingsShared";
 import RemoveAccountDialog, { type RemoveDialogKind } from "./RemoveAccountDialog";
@@ -33,7 +34,7 @@ import "./removeAccount.css";
 
 interface RowProps {
   admin: AdminStaffListItem;
-  /** Whether to offer Remove account at all (hidden for an admin known not to be a super admin). */
+  /** Whether to offer Remove account on THIS row: the API's `actionsAllowed.deactivate` hint, else the one rule in auth/adminRoles.ts. */
   canRemove: boolean;
   onRemove: (admin: AdminStaffListItem) => void;
 }
@@ -49,8 +50,8 @@ function StaffRow({ admin, canRemove, onRemove }: RowProps) {
         {removed ? <span className="rl-pill rl-pill--soft rl-pill--keep-case">Removed</span> : null}
       </span>
       <span>
-        <span className={`rl-pill ${admin.role === "superadmin" ? "rl-pill--strong" : "rl-pill--soft"}`}>
-          {admin.role}
+        <span className={`rl-pill rl-pill--keep-case ${admin.role === SUPERADMIN_ROLE ? "rl-pill--strong" : "rl-pill--soft"}`}>
+          {roleLabel(admin.role)}
         </span>
       </span>
       <span>
@@ -100,10 +101,10 @@ export default function SettingsRolesPage() {
   const [loadingMore, setLoadingMore] = useState(false);
 
   const auth = useOptionalAdminAuth();
-  // Known and not a super admin -> no Remove action (the route is super-admin only on the server). Unknown (no provider or
-  // profile not loaded yet) -> offer it; the server decides.
+  // Per row (TRN-4D): an admin may remove an editor, moderator or coordinator account but never an admin or super admin one; the
+  // API's `actionsAllowed.deactivate` hint decides, and before the profile has loaded the server decides.
   const callerRole = auth?.admin?.role;
-  const canRemove = callerRole === undefined || callerRole === "superadmin";
+  const rowCanRemove = (a: AdminStaffListItem) => callerRole === undefined || (can.manageStaff(callerRole) && staffRowAllows(callerRole, a, "deactivate"));
   const myId = auth?.admin?.id;
 
   // Rows removed in this session (id -> the updated row the server returned), the dialog, and the Done banner.
@@ -151,8 +152,9 @@ export default function SettingsRolesPage() {
         </div>
 
         <p className="rl-note">
-          Reassigning a role takes effect the next time that admin signs in. An already-active
-          session keeps its current permissions until it refreshes. Demoting the last active
+          A role change applies at the person’s next sign-in. An already-active
+          session keeps its current permissions until it refreshes. Only a super admin can create,
+          change or deactivate an admin or super admin account. Demoting the last active
           superadmin is rejected, since there would then be no way to promote anyone back.
         </p>
 
@@ -195,7 +197,7 @@ export default function SettingsRolesPage() {
               <span>Actions</span>
             </div>
             {items.map((a) => (
-              <StaffRow key={a.id} admin={a} canRemove={canRemove} onRemove={openRemove} />
+              <StaffRow key={a.id} admin={a} canRemove={rowCanRemove(a)} onRemove={openRemove} />
             ))}
           </div>
         ) : null}

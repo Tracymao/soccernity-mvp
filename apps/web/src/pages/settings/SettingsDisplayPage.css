@@ -83,40 +83,11 @@
   margin: 0;
 }
 
-/* --- visual (non-functional) toggle: state signalled by BOTH colour and knob position,
-   never colour alone. Disabled treatment: not-allowed, no opacity trick; a 1px control
-   border gives the pill its edge. --- */
-
-.display-toggle {
-  box-sizing: border-box;
-  flex-shrink: 0;
-  width: 44px;
-  height: 24px;
-  border: 1px solid var(--social-border);
-  border-radius: var(--sn-radius-full);
-  background: var(--sn-icon-inactive);
-  position: relative;
+/* The static switches on Accessibility and Data usage are the live SettingToggle, disabled (Decision Log
+   #776), centred in the row like the pill they replace. Their size, check mark, disabled treatment and
+   forced-colours rules live in SettingToggle.css. */
+.display-row .setting-toggle {
   align-self: center;
-  cursor: not-allowed;
-}
-
-.display-toggle--on {
-  background: var(--sn-brand-green);
-}
-
-.display-toggle__knob {
-  position: absolute;
-  top: 1px;
-  left: 1px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--sn-brand-navy);
-}
-
-.display-toggle--on .display-toggle__knob {
-  left: auto;
-  right: 1px;
 }
 
 /* --- "value + chevron" rows (Text size, Display density, Image quality): look like a link
@@ -313,23 +284,6 @@
 
   .display-radio__dot {
     background: Highlight;
-  }
-
-  .display-toggle {
-    border-color: GrayText;
-    background: Canvas;
-  }
-
-  .display-toggle--on {
-    background: Highlight;
-  }
-
-  .display-toggle__knob {
-    background: GrayText;
-  }
-
-  .display-toggle--on .display-toggle__knob {
-    background: HighlightText;
   }
 
   .display-radio:focus-visible,

@@ -11,19 +11,77 @@
 //
 // Every call goes through adminFetch (isolated admin auth path,
 // ADMIN_JWT_SECRET, transparent 401→refresh — adminClient.ts /
-// Decision Log #54). Every route here requires `superadmin` — an
-// `editor` OR `moderator` token gets a real 403 (AdminRolesGuard), a
+// Decision Log #54). Every route here names `superadmin` — an
+// `editor`, `moderator` OR `tournament_coordinator` token gets a real 403 (AdminRolesGuard); the `admin` role passes the
+// gate (roleMeetsGate) but the staff service refuses it on an admin or superadmin account (403 `superadmin_only`, TRN-4A2). A
 // stricter split than api/adminUsers.ts's own ('moderator', 'superadmin')
 // precedent — see admin-staff-roles.controller.ts's own header comment
 // for why.
-import { adminFetch } from "./adminClient";
+import { adminFetch, AdminApiError } from "./adminClient";
+import { SUPERADMIN_ONLY_MESSAGE, mayActOnStaffRole, mayAssignStaffRole } from "../auth/adminRoles";
 
-// Mirrors services/api admin-staff-roles.constants.ts exactly. apps/admin
-// can't import from services/api — this codebase's usual per-side copy,
-// the same convention api/moderation.ts/api/adminContent.ts already
-// follow for their own constants.
-export const ADMIN_STAFF_ROLES = ["editor", "moderator", "superadmin"] as const;
+// Mirrors services/api admin-staff-roles.constants.ts exactly (the order of ADMIN_USER_ROLES). apps/admin can't import from
+// services/api — this codebase's usual per-side copy; adminStaffRoles.test.ts reads the backend file and fails if the two drift.
+// TRN-4D: `tournament_coordinator` (TRN-4A) and `admin` (TRN-4A follow-up) joined the three established roles.
+export const ADMIN_STAFF_ROLES = ["editor", "moderator", "superadmin", "tournament_coordinator", "admin"] as const;
 export type AdminStaffRole = (typeof ADMIN_STAFF_ROLES)[number];
+
+/** The order a role picker lists the roles in: by rank, lowest first (TRN-4C2 frames 19c to 19f). */
+export const ADMIN_STAFF_ROLE_PICKER_ORDER: readonly AdminStaffRole[] = [
+  "editor",
+  "moderator",
+  "tournament_coordinator",
+  "admin",
+  "superadmin",
+];
+
+/**
+ * The words for each role: `label` is the API's label from ADMIN_ROLE_EMAIL_DETAILS (admin-staff-roles.constants.ts) with a
+ * capital letter, and `sentence` is the API's own sentence, verbatim. The pickers show both. Where the API changes either, the
+ * parity test (adminStaffRoles.test.ts) fails until this copy is updated.
+ */
+export const ADMIN_ROLE_DETAILS: Record<AdminStaffRole, { label: string; sentence: string }> = {
+  editor: {
+    label: "Editor",
+    sentence: "As an editor you can write, edit and publish articles and categories, and upload media to the library.",
+  },
+  moderator: {
+    label: "Moderator",
+    sentence:
+      "As a moderator you can review reports and appeals, manage platform user accounts, review uploaded pictures and videos, and read Contact Us enquiries.",
+  },
+  superadmin: {
+    label: "Super admin",
+    sentence:
+      "As a super admin you can do everything an editor and a moderator can, and also manage staff accounts and roles, including admins and other super admins.",
+  },
+  tournament_coordinator: {
+    label: "Tournament coordinator",
+    sentence: "As a tournament coordinator you can enter and correct match results and manage fixtures for tournaments.",
+  },
+  admin: {
+    label: "Admin",
+    sentence:
+      "As an admin you can do everything an editor and a moderator can, run tournaments (including results, fixtures and a player\u2019s emergency contact on match day), and manage editor, moderator and tournament coordinator accounts.",
+  },
+};
+
+/** "Super admin" for superadmin, and so on. An unknown role (a value this build does not know) is shown as it came. */
+export function roleLabel(role: string): string {
+  return (ADMIN_ROLE_DETAILS as Record<string, { label: string }>)[role]?.label ?? role;
+}
+
+/**
+ * What the staff list says the CALLER may do to one row (TRN-4A2, Decision Log #803). A hint only: the server enforces every
+ * rule again, and also the state guards the hint does not model (the last active superadmin, resetting an account with no
+ * two-factor). Optional here so an answer that lacks it (an older server) falls back to the role rule in auth/adminRoles.ts.
+ */
+export interface StaffActionsAllowed {
+  changeRole: boolean;
+  assignableRoles: AdminStaffRole[];
+  deactivate: boolean;
+  resetTwoFactor: boolean;
+}
 
 // The real AdminUser row, list/write-shaped — services/api's own
 // ADMIN_STAFF_SELECT (admin-staff-roles.service.ts).
@@ -40,6 +98,8 @@ export interface AdminStaffListItem {
   // backend/two-factor-api-codes: whether this admin has an authenticator app set up. Derived server-side from
   // totpEnabledAt; no secret, no backup-code count. Present on every item the staff routes return.
   twoFactorEnabled: boolean;
+  /** TRN-4A2. Present on every row of GET /admin/staff; not on the create, role and status answers. */
+  actionsAllowed?: StaffActionsAllowed;
 }
 
 export interface AdminStaffListPage {
@@ -133,4 +193,35 @@ export async function findStaffById(id: string): Promise<AdminStaffListItem | nu
     cursor = result.nextCursor;
   }
   return null;
+}
+
+
+// ---- What a viewer may do to one row (TRN-4D). The API's `actionsAllowed` hint wins; without it the one rule in auth/adminRoles.ts
+// decides (only a superadmin acts on an admin or superadmin account). A display rule: the API answers 403 `superadmin_only` anyway.
+
+export type StaffRowAction = "changeRole" | "deactivate" | "resetTwoFactor";
+
+export function staffRowAllows(viewerRole: string | undefined | null, row: Pick<AdminStaffListItem, "role" | "actionsAllowed">, action: StaffRowAction): boolean {
+  const hint = row.actionsAllowed?.[action];
+  if (typeof hint === "boolean") return hint;
+  // Before the viewer's profile has loaded nothing is known: offer the control and let the server decide.
+  if (viewerRole === undefined || viewerRole === null) return true;
+  return mayActOnStaffRole(viewerRole, row.role);
+}
+
+/** The roles a viewer may give: the API's hint for a row, else every role the viewer may assign (an admin gets neither admin nor superadmin). */
+export function assignableRolesFor(viewerRole: string | undefined | null, row?: Pick<AdminStaffListItem, "actionsAllowed">): AdminStaffRole[] {
+  const hint = row?.actionsAllowed?.assignableRoles;
+  const list = Array.isArray(hint) ? ADMIN_STAFF_ROLE_PICKER_ORDER.filter((r) => hint.includes(r)) : ADMIN_STAFF_ROLE_PICKER_ORDER.filter((r) => viewerRole === undefined || viewerRole === null || mayAssignStaffRole(viewerRole, r));
+  return [...list];
+}
+
+/** True for the coded 403 an admin gets for an admin or superadmin account. */
+export const isSuperadminOnlyError = (err: unknown): boolean =>
+  err instanceof AdminApiError && err.status === 403 && typeof err.body === "object" && err.body !== null && (err.body as { code?: unknown }).code === "superadmin_only";
+
+/** The words for a staff-route refusal: the Console's own sentence for `superadmin_only`, else the API's message, else `fallback`. */
+export function staffErrorMessage(err: unknown, fallback: string): string {
+  if (isSuperadminOnlyError(err)) return SUPERADMIN_ONLY_MESSAGE;
+  return err instanceof AdminApiError ? err.message : fallback;
 }

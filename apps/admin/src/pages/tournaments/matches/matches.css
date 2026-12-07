@@ -1,0 +1,139 @@
+/* Tournament matches, fixtures, results, standings and progression (TRN-4D). Only what contest.css and tournaments.css do not
+ * already give. Tokens only (--sn-*), no new colour. Tap targets are 44px, nothing is under 12px, no animation. */
+
+.tm-rows .ct-table__row {
+  grid-template-columns: 56px minmax(0, 1.4fr) minmax(0, 1fr) 150px 120px 90px;
+}
+.tm-rows { overflow-x: auto; }
+.tm-rows .ct-table__row { min-width: 760px; }
+
+.tm-standings .ct-table__row {
+  grid-template-columns: 44px minmax(0, 1fr) repeat(8, 44px) 92px;
+  min-width: 720px;
+  padding: 8px 16px;
+}
+.tm-standings { overflow-x: auto; }
+.tm-standings .tm-num { text-align: right; }
+.tm-row--through { background-color: var(--sn-green-tint-12); }
+
+.tm-num { font-variant-numeric: tabular-nums; }
+
+.tm-score { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tm-vs { color: var(--sn-text-secondary); }
+
+.tm-side { display: flex; flex-direction: column; min-width: 0; }
+.tm-side__slot { color: var(--sn-text-secondary); font-style: italic; }
+
+.tm-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tm-actions .ct-btn, .tm-actions .ct-link--button, .tm-tabs .tn-tab { min-height: 44px; display: inline-flex; align-items: center; }
+
+.tm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; }
+
+.tm-form-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.tm-form-row .ct-field { min-width: 0; }
+.tm-score-input { width: 88px; }
+
+.tm-goal-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) 88px auto auto;
+  gap: 8px;
+  align-items: end;
+  padding: 8px 0;
+  border-top: 1px solid var(--sn-icon-inactive);
+}
+.tm-goal-row:first-of-type { border-top: 0; }
+
+.tm-check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; }
+.tm-check input { width: 20px; height: 20px; }
+
+.tm-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tm-list li { display: flex; gap: 12px; justify-content: space-between; padding: 8px 12px; border: 1px solid var(--sn-icon-inactive); border-radius: 8px; font-size: 14px; }
+
+.tm-sheet { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.tm-sheet h3 { margin: 0 0 8px; font-size: 14px; }
+.tm-player { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--sn-icon-inactive); font-size: 14px; }
+.tm-player:first-of-type { border-top: 0; }
+
+.tm-contact { margin-top: 8px; padding: 12px; border-radius: 8px; background-color: var(--sn-green-tint-12); font-size: 14px; }
+.tm-contact dt { font-size: 12px; color: var(--sn-text-secondary); }
+.tm-contact dd { margin: 0 0 6px; font-weight: 600; }
+
+.tm-order { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tm-order li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border: 1px solid var(--sn-icon-inactive); border-radius: 8px; }
+.tm-order__pos { width: 24px; font-weight: 700; text-align: center; }
+.tm-order__name { flex: 1; min-width: 0; }
+
+.tm-preview-group { margin-top: 12px; }
+.tm-preview-group h3 { margin: 0 0 6px; font-size: 14px; }
+
+.tm-fields-locked { color: var(--sn-text-secondary); font-size: 13px; }
+
+@media (max-width: 720px) {
+  .tm-goal-row { grid-template-columns: 1fr 1fr; }
+  .tm-form-row { flex-direction: column; align-items: stretch; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tm-rows *, .tm-standings * { transition: none !important; animation: none !important; }
+}
+
+/* ---- Finish tournament (TRN-4F3; frames 21a to 21i). Tokens only. ---- */
+.tm-finish__lead { display: block; font-weight: 600; }
+.tm-finish__summary { margin: 0; font-size: 14px; font-weight: 600; color: var(--sn-text-primary); }
+.tm-finish__summary:empty { display: none; }
+.tm-finish__counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; margin: 0; }
+.tm-finish__counts div { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.tm-finish__counts dd { margin: 0; font-size: 18px; font-weight: 600; color: var(--sn-text-primary); font-variant-numeric: tabular-nums; }
+.tm-finish__counts dt { font-size: 12px; color: var(--sn-text-secondary); }
+.tm-finish__sub { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--sn-text-primary); }
+.tm-finish__effects { margin: 0 0 8px; padding-left: 20px; font-size: 14px; line-height: 22px; color: var(--sn-text-primary); }
+.tm-finish__see { display: inline-flex; align-items: center; min-height: 44px; align-self: flex-start; }
+.tm-finished .ct-callout__bar { background-color: var(--sn-brand-navy); }
+
+/* A finished tournament's write controls sit in a disabled fieldset: no border, no padding, no min width. */
+.tm-closed { border: 0; margin: 0; padding: 0; min-width: 0; }
+.tm-closed .ct-btn:disabled, .tm-actions .ct-btn:disabled { cursor: not-allowed; }
+
+/* ---- Standings groups and the narrow and tablet widths (TRN-4F3; frames 9c, 22f, 22p, 22q, 23c). ---- */
+.tm-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+.tm-group-head .ct-card__title { margin: 0; }
+.tm-wider-note { display: none; }
+
+/* Tablet and narrow (below the shell's 1024 collapse point): Form is hidden and the Matches table becomes cards. */
+@media (max-width: 1023px) {
+  .tm-standings .ct-table__row { grid-template-columns: 44px minmax(0, 1fr) repeat(8, 44px); min-width: 0; }
+  .tm-col-form { display: none; }
+  .tm-wider-note--tablet { display: block; }
+
+  .tm-rows { overflow-x: visible; }
+  .tm-rows .ct-table__row--head { display: none; }
+  .tm-rows .ct-table__row {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "num status" "home away" "when when" "open open";
+    gap: 6px 12px;
+    margin-bottom: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--sn-icon-inactive);
+    border-radius: var(--sn-radius-md);
+    background-color: var(--sn-background-surface);
+  }
+  .tm-rows .ct-table__row > :nth-child(1) { grid-area: num; }
+  .tm-rows .ct-table__row > :nth-child(2) { grid-area: home; }
+  .tm-rows .ct-table__row > :nth-child(3) { grid-area: away; text-align: right; }
+  .tm-rows .ct-table__row > :nth-child(3) .tm-side { align-items: flex-end; }
+  .tm-rows .ct-table__row > :nth-child(4) { grid-area: when; }
+  .tm-rows .ct-table__row > :nth-child(5) { grid-area: status; justify-self: end; }
+  .tm-rows .ct-table__row > :nth-child(6) { grid-area: open; }
+  .tm-rows .tm-num::before { content: "Match "; }
+  .tm-rows .ct-table__row > :nth-child(6) .ct-link { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+@media (max-width: 700px) {
+  .tm-standings .ct-table__row { grid-template-columns: 36px minmax(0, 1fr) repeat(6, 36px); padding: 8px 12px; }
+  .tm-col-gf, .tm-col-ga { display: none; }
+  .tm-wider-note--tablet { display: none; }
+  .tm-wider-note--narrow { display: block; }
+}
+
+/* Set order sits under the team's name with a 44px target, on every width (it was run on to the name when the row was narrow). */
+.tm-standings .ct-link--button { display: flex; align-items: center; min-height: 44px; padding: 0; }

@@ -1,9 +1,11 @@
-import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { APP_CLOCK, Clock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
+import { StorageService } from '../../storage/storage.service';
 import {
   ALREADY_ENTERED_MESSAGE,
   CANNOT_ENTER_MESSAGE,
+  CANNOT_WITHDRAW_IN_FIXTURE_MESSAGE,
   CANNOT_WITHDRAW_STARTED_MESSAGE,
   ENTRY_CLOSED_FOR_GOOD_MESSAGE,
   ENTRY_NOT_FOUND_MESSAGE,
@@ -11,7 +13,9 @@ import {
   NOT_AN_AREA_OF_TOURNAMENT_MESSAGE,
 } from './tournament.constants';
 import { TournamentEntryLimiter } from './tournament-entry.limiter';
+import { deleteAgeProofObjects } from './tournament-age-proof-file.util';
 import { lockTournament } from './tournament-lock';
+import { releaseTournamentPlayers } from './tournament-player-release';
 
 // TRN-2A. The organiser's side: a signed-in, adult team organiser enters a team in an OPEN tournament for one area,
 // withdraws it, and reads their own entries. Rules every path here keeps:
@@ -27,10 +31,14 @@ const LIVE = ['submitted', 'approved'];
 
 @Injectable()
 export class TournamentEntriesService {
+  private readonly logger = new Logger(TournamentEntriesService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly limiter: TournamentEntryLimiter,
     @Inject(APP_CLOCK) private readonly clock: Clock,
+    // TRN-3D1: to remove the age-proof documents of players released when an entry is withdrawn.
+    @Optional() private readonly storage?: StorageService,
   ) {}
 
   async submit(userId: string, teamId: string, tournamentId: string, areaId: string) {
@@ -96,7 +104,7 @@ export class TournamentEntriesService {
     });
     if (!found) throw new NotFoundException(ENTRY_NOT_FOUND_MESSAGE);
 
-    await this.prisma.$transaction(async (tx) => {
+    const keys = await this.prisma.$transaction(async (tx) => {
       await lockTournament(tx, found.tournamentId);
       const me = await tx.user.findUnique({ where: { id: userId }, select: { accountStatus: true } });
       if (!me || me.accountStatus !== 'active') throw new NotFoundException(ENTRY_NOT_FOUND_MESSAGE);
@@ -109,12 +117,23 @@ export class TournamentEntriesService {
       if (entry.tournament.status === 'running' || entry.tournament.status === 'finished') {
         throw new ConflictException(CANNOT_WITHDRAW_STARTED_MESSAGE);
       }
+      // TRN-4A: a team named in a live match keeps its entry (matches are kept and point at it).
+      const inMatch = await tx.tournamentMatch.findFirst({
+        where: { status: { not: 'cancelled' }, OR: [{ homeEntryId: entryId }, { awayEntryId: entryId }] },
+        select: { id: true },
+      });
+      if (inMatch) throw new ConflictException(CANNOT_WITHDRAW_IN_FIXTURE_MESSAGE);
       const moved = await tx.tournamentEntry.updateMany({
         where: { id: entryId, status: { in: LIVE } },
         data: { status: 'withdrawn' },
       });
       if (moved.count === 0) throw new NotFoundException(ENTRY_NOT_FOUND_MESSAGE);
+      // TRN-3D1: the place is lost, so every player on the entry is released in this same transaction (emergency
+      // contact, guardian phone, both consent links, the age-proof key). Who decided and when is kept.
+      return (await releaseTournamentPlayers(tx, { entryId })).ageProofKeys;
     });
+    // Best effort, AFTER the commit; a file a set-aside record protects is kept.
+    await deleteAgeProofObjects(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
   }
 
   // The entries of the teams the caller runs now. Team and tournament names, the area and its label, the status and

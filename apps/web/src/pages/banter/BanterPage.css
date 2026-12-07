@@ -440,11 +440,12 @@
     color var(--social-fast) ease-out;
 }
 
-/* 44px hit area. */
+/* 44px hit area both ways: 40 tall plus 2px above and below, and the 41 to 42px wide "All" tab plus 2px each side
+ * (the 8px gap between tabs keeps two tabs' areas apart). */
 .banter-category::after {
   content: "";
   position: absolute;
-  inset: -2px 0;
+  inset: -2px;
 }
 
 @media (hover: hover) {
@@ -516,6 +517,7 @@
 }
 
 .banter-room__link {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -524,6 +526,14 @@
   color: inherit;
   text-decoration: none;
   border-radius: var(--sn-radius-md);
+}
+
+/* The link is 40 tall (the avatar). 2px above and below make it a 44px hit area; the row has 14px of padding
+ * there, so the area stays inside the row and touches no other control. */
+.banter-room__link::after {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
 }
 
 .banter-room__avatar {
@@ -549,6 +559,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
@@ -978,7 +990,41 @@
   }
 }
 
+/* The single column is 700 to 900px wide on a tablet, wide enough for a room row to sit side by side again: name
+ * and meta on the left, Join at its natural width on the right. The 1100px block above stacks the row for the
+ * narrower rooms column of a landscape tablet; here the column is wider than that, so a full-width Join bar under
+ * every room is a 650px button for a 96px label. The 700px block below puts the stacked row back for phones. */
+@media (max-width: 900px) {
+  .banter-room {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .banter-room .banter-join {
+    align-items: flex-end;
+  }
+
+  .banter-room .banter-join__button {
+    width: auto;
+    min-width: 96px;
+  }
+}
+
 @media (max-width: 700px) {
+  .banter-room {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .banter-room .banter-join {
+    align-items: stretch;
+  }
+
+  .banter-room .banter-join__button {
+    width: 100%;
+    min-width: 0;
+  }
+
   .banter-hero {
     padding: 24px 20px;
   }

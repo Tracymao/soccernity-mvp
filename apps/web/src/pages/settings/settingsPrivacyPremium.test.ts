@@ -188,7 +188,7 @@ describe.each(SHEETS)("$name", ({ name, css, root }) => {
 const FOCUS: Record<string, string[]> = {
   "SettingsSecurityPage.css": [".security-overview .settings-link"],
   "PrivacySettingsPage.css": [".privacy-row--link", ".privacy-row__link", ".privacy-row__retry"],
-  "PrivacyLeaves.css": [".pvl-switch", ".pvl-option__input", ".pvl__back", ".pvl__retry"],
+  "PrivacyLeaves.css": [".pvl-option__input", ".pvl__back", ".pvl__retry"],
   "BlockedUsersPage.css": [".blocked-users__back", ".blocked-users__unblock", ".blocked-users__more", ".blocked-users__retry"],
   "DataExportPage.css": [".cpw__back", ".cpw__input", ".cpw__btn", ".dex__btn-secondary"],
 };
@@ -249,7 +249,6 @@ describe("geometry the pass sets", () => {
     const exportButtons = rules(sheet("DataExportPage.css").root).find((r) => selectorsOf(r).includes(".data-export .cpw__btn") && declValue(r, "height"));
     expect(declValue(exportButtons, "height")).toBe("var(--social-control-height)");
     expect(selectorsOf(exportButtons as Rule)).toContain(".data-export .dex__btn-secondary");
-    expect(declValue(ruleFor("PrivacyLeaves.css", ".pvl-switch::before"), "inset")).toBe("-10px 0");
   });
 
   it("the radio is 20px with a 2px navy ring and a navy dot when selected", () => {
@@ -269,8 +268,7 @@ describe("geometry the pass sets", () => {
     expect(reduced).toContain(".data-export .dex__spinner");
   });
 
-  it("the knob slides with transform, and the empty-state icon is 48px", () => {
-    expect(declValue(ruleFor("PrivacyLeaves.css", ".pvl-switch[aria-checked=\"true\"] .pvl-switch__knob"), "transform")).toBe("translateX(20px)");
+  it("the empty-state icon is 48px (the switch is SettingToggle's since Decision Log #776)", () => {
     expect(declValue(ruleFor("BlockedUsersPage.css", ".blocked-users__empty-icon"), "width")).toBe("48px");
     expect(declValue(ruleFor("BlockedUsersPage.css", ".blocked-users__empty"), "border-radius")).toBe("var(--sn-radius-lg)");
   });
@@ -291,8 +289,11 @@ describe("geometry the pass sets", () => {
     for (const rule of rules(sheet("PrivacyLeaves.css").root)) {
       if (rule.selector.includes(":disabled")) expect(declValue(rule, "opacity")).toBeUndefined();
     }
-    expect(declValue(ruleFor("PrivacyLeaves.css", ".pvl-switch:disabled"), "cursor")).toBe("not-allowed");
-    expect(declValue(ruleFor("PrivacySettingsPage.css", ".privacy-toggle"), "opacity")).toBeUndefined();
+    // The Marketing emails switch is the shared SettingToggle now (Decision Log #795); its disabled rule has no opacity.
+    const toggleRoot = postcss.parse(read(path.join(HERE, "SettingToggle.css")));
+    for (const rule of rules(toggleRoot)) {
+      if (rule.selector.includes(":disabled")) expect(declValue(rule, "opacity")).toBeUndefined();
+    }
   });
 
   it("the Blocked users dialog enters with a fade and a 4px rise on elevation 2", () => {
@@ -326,7 +327,7 @@ describe("geometry the pass sets", () => {
       if (name === "SettingsSecurityPage.css") continue;
       expect(css, name).toMatch(/@media \(forced-colors: active\)/);
     }
-    expect(sheet("PrivacyLeaves.css").css).toMatch(/forced-colors[\s\S]*\.pvl-switch\[aria-checked="true"\]\s*\{\s*background: Highlight;/);
+    expect(sheet("PrivacyLeaves.css").css).toMatch(/forced-colors[\s\S]*\.pvl-option--selected\s*\{[^}]*border-color: Highlight;/);
   });
 });
 

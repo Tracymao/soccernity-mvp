@@ -61,6 +61,28 @@ The same one rule protects the stored object on the profile paths (`users/profil
 stored file. A residual few-millisecond race remains between the publish step's check and its delete (a set-aside landing
 in between); the withdrawn copy is then at the same private key, which the publish step re-reads and keeps.
 
+## Tournament age proofs (TRN-3D1)
+
+`kind: 'tournament_age_proof'` extends B-206 to the age-proof file a player uploads for a tournament. It is set aside by
+`POST /admin/tournaments/age-proofs/:playerId/suspected-illegal` (see `tournaments/README.md`), through
+`SuspectedIllegalMediaService.setAsideTournamentAgeProof`.
+
+- `mediaId` is the **registration id** (`TournamentPlayer.id`), `postId` is null, `uploaderId` is the player's user id and
+  `objectKey` is the private `tournament-age-proof/...` key. There is no `PostMedia` row: the detail route builds the
+  signed link from `objectKey`. `mediaId` is unique, so a registration can have one such record; a second file on the
+  same registration gets 409 `suspected_illegal_already_recorded`.
+- The list, detail, filed and not-filed routes work unchanged. Their audit rows use target type `tournament_player` and the
+  registration id. The country snapshot rules are the same; **no country is added**, and the per-country receiving-body
+  table stays configuration.
+- **The file is protected by the one evidence rule** (`suspectedMediaUnderProtection`), never a copy of it. Every delete path
+  for the prefix asks it first and defers into `PostMediaDeferredDeletion`: the player's replacement, the reviewer's
+  decision, the entry release (withdrawn, rejected, cancelled, team deleted), the account anonymise and minimise paths. The
+  stray-object sweep never reads this prefix. The evidence rule is keyed by the registration id taken from the key.
+- The player and guardian see only the generic rejection. No extra notice, no hold, nothing to the manager.
+- **Founder decision (2026-12-06): age-proof files are never scanned automatically** (no IWF, no Hive, no vendor), at launch
+  or after. There is no scan hook, vendor call or queue, and the `tournament-age-proof/` prefix must not be added to any
+  detection job. Spotting a suspect file is a person's act.
+
 ## Receiving bodies — PENDING COUNSEL
 
 `receiving-bodies.constants.ts`: GB (IWF, NCA), US (NCMEC), EU (INHOPE-network national hotline), NG (none listed). Every

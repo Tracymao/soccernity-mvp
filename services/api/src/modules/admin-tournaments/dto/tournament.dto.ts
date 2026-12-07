@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsNotEmpty,
@@ -36,6 +37,12 @@ import {
   TournamentStageScope,
   TournamentStatus,
 } from '../../tournaments/tournament.constants';
+import {
+  DISPUTE_WINDOW_HOURS_BOUNDS,
+  TEAM_SHEET_CLOSES_MINUTES_BOUNDS,
+  TEAM_SHEET_MAX_BOUNDS,
+} from '../../tournaments/tournament-match.constants';
+import { STAGE_LEGS, STAGE_SEEDING_MODES, STAGE_SETTING_BOUNDS, TIE_BREAK_CODES } from '../../tournaments/tournament-stage.constants';
 
 // Country, timezone, the start date's place on the calendar and the duplicate-name rules are checked in the service
 // (they need the country list, the tournament's own timezone and the rows already stored). These classes check shape
@@ -119,6 +126,14 @@ export class CreateTournamentDto {
   stages?: TournamentStageInputDto[];
 }
 
+// TRN-4F1. The body of POST admin/tournaments/:id/finish. It may be empty. `acknowledgeOpenMatches` must be the boolean true
+// to finish while matches are still scheduled, postponed or waiting for a confirmation; anything else is a refusal.
+export class FinishTournamentDto {
+  @Omittable()
+  @IsBoolean()
+  acknowledgeOpenMatches?: boolean;
+}
+
 export class UpdateTournamentDto {
   @Omittable()
   @Transform(trim)
@@ -164,6 +179,31 @@ export class UpdateTournamentDto {
   @IsString()
   @Matches(DAY, DAY_MESSAGE)
   startDate?: string;
+
+  // TRN-4A (Decision Log #795, DEFAULT, founder-veto-able). Superadmin only (the service refuses anyone else). null clears the
+  // setting ("no limit" or "feature off"). Not editable once the tournament is finished or cancelled (the route's existing rule).
+  @IsOptional()
+  @IsInt()
+  @Min(TEAM_SHEET_MAX_BOUNDS.min)
+  @Max(TEAM_SHEET_MAX_BOUNDS.max)
+  teamSheetMax?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(TEAM_SHEET_CLOSES_MINUTES_BOUNDS.min)
+  @Max(TEAM_SHEET_CLOSES_MINUTES_BOUNDS.max)
+  teamSheetClosesMinutesBefore?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(DISPUTE_WINDOW_HOURS_BOUNDS.min)
+  @Max(DISPUTE_WINDOW_HOURS_BOUNDS.max)
+  disputeWindowHours?: number | null;
+
+  // TRN-4B (DEFAULT, founder-veto-able). Superadmin only. false = a withdrawn team stays in the tables; true = it is hidden.
+  @Omittable()
+  @IsBoolean()
+  excludeWithdrawnFromTables?: boolean;
 }
 
 export class ListTournamentsQueryDto {
@@ -246,6 +286,83 @@ export class UpdateStageDto {
   @IsInt()
   @Min(0)
   position?: number;
+
+  // TRN-4B stage settings. Superadmin only (the service refuses anyone else); null clears one back to its default in
+  // tournament-stage.constants.ts. Which of them a format accepts is checked in the service.
+
+  @IsOptional()
+  @IsInt()
+  @Min(STAGE_SETTING_BOUNDS.groupCount.min)
+  @Max(STAGE_SETTING_BOUNDS.groupCount.max)
+  groupCount?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(STAGE_SETTING_BOUNDS.groupSize.min)
+  @Max(STAGE_SETTING_BOUNDS.groupSize.max)
+  groupSize?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(STAGE_SETTING_BOUNDS.qualifiersPerGroup.min)
+  @Max(STAGE_SETTING_BOUNDS.qualifiersPerGroup.max)
+  qualifiersPerGroup?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(STAGE_SETTING_BOUNDS.bestRunnersUp.min)
+  @Max(STAGE_SETTING_BOUNDS.bestRunnersUp.max)
+  bestRunnersUp?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(STAGE_SETTING_BOUNDS.qualifiersPerArea.min)
+  @Max(STAGE_SETTING_BOUNDS.qualifiersPerArea.max)
+  qualifiersPerArea?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(STAGE_SETTING_BOUNDS.points.min)
+  @Max(STAGE_SETTING_BOUNDS.points.max)
+  pointsWin?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(STAGE_SETTING_BOUNDS.points.min)
+  @Max(STAGE_SETTING_BOUNDS.points.max)
+  pointsDraw?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(STAGE_SETTING_BOUNDS.points.min)
+  @Max(STAGE_SETTING_BOUNDS.points.max)
+  pointsLoss?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(STAGE_SETTING_BOUNDS.walkoverScore.min)
+  @Max(STAGE_SETTING_BOUNDS.walkoverScore.max)
+  walkoverScore?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(STAGE_SETTING_BOUNDS.matchLengthMinutes.min)
+  @Max(STAGE_SETTING_BOUNDS.matchLengthMinutes.max)
+  matchLengthMinutes?: number | null;
+
+  @IsOptional()
+  @IsIn(STAGE_LEGS)
+  legs?: number | null;
+
+  @IsOptional()
+  @IsIn(STAGE_SEEDING_MODES)
+  seedingMode?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(TIE_BREAK_CODES.length)
+  @IsString({ each: true })
+  tieBreakers?: string[] | null;
 }
 
 export class ListEntriesQueryDto {
@@ -276,4 +393,29 @@ export class RejectEntryDto {
   @IsString()
   @MaxLength(DECISION_NOTE_MAX_LENGTH)
   decisionNote?: string;
+}
+
+// ---- TRN-3A: age-proof review ----
+
+export class ListAgeProofsQueryDto {
+  // Default 'submitted' (the queue). A decided proof stays listed with its outcome; its file is already gone.
+  @IsOptional()
+  @IsIn(['submitted', 'approved', 'rejected'])
+  status?: 'submitted' | 'approved' | 'rejected';
+
+  @IsOptional()
+  @IsUUID()
+  tournamentId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  cursor?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
 }

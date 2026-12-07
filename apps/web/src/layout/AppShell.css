@@ -20,3 +20,49 @@
     --sn-chrome-height: 64px;
   }
 }
+
+/* Decision Log #772: the skip link (layout/SkipLink.tsx), shared by AppShell and AuthChrome (AuthChrome.tsx
+ * imports this sheet). Off screen until it takes keyboard focus, then a navy pill at the top left, above the
+ * header. It is moved with a transform rather than display:none, so it is always focusable and always read
+ * by a screen reader; nothing moves in or out (no transition), so there is no motion to reduce.
+ * The ring is a 2px white inner ring (the box-shadow, so the pill reads on the white header) and a 2px navy
+ * outer ring. */
+.sn-skip-link {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: var(--sn-radius-md);
+  background-color: var(--sn-brand-navy);
+  color: var(--sn-text-on-navy);
+  font-family: var(--sn-font-ui);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.sn-skip-link:focus-visible {
+  transform: none;
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--sn-background-surface);
+}
+
+/* The <main> is a programmatic focus target only (tabIndex -1, set by the skip link and by BackToTop): no ring on
+ * it. Everything you can Tab to keeps its own ring. */
+.sn-app-shell__content:focus,
+.sn-auth-chrome__content:focus {
+  outline: none;
+}
+
+/* NavDrawer (layout/NavDrawer.tsx) toggles this class on <html> while it is open, so the page behind does not
+ * scroll. It is a class and not an inline style, so the previous value comes back by itself on close. */
+.sn-scroll-locked {
+  overflow: hidden;
+}

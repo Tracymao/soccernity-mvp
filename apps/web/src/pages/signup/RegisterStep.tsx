@@ -30,7 +30,7 @@ import type { RegisterRequest } from "../../api/auth";
 import { routeForNextStep } from "../../lib/onboarding";
 import illustration from "../../assets/signup/register-illustration.svg";
 import type { AgeGateValues, GuardianDetailsValues } from "./types";
-import { relationshipRequestFields } from "./guardianRelationshipOther";
+import { findRelationshipOtherRefusal, relationshipRequestFields } from "./guardianRelationshipOther";
 import "./SignupSplitScreen.css";
 
 interface RegisterStepProps {
@@ -38,13 +38,17 @@ interface RegisterStepProps {
   country: string;
   isMinor: boolean;
   guardianDetails: GuardianDetailsValues | null;
+  // CH-H45: called when the API refuses the typed guardian relationship ("Other" text), with the API's own
+  // message. SignupFlow returns to Guardian details with the values kept. Without it, the message stays here.
+  // eslint-disable-next-line no-unused-vars -- named param in a function-type signature.
+  onGuardianRefusal?: (message: string) => void;
 }
 
 function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
-export default function RegisterStep({ dob, country, isMinor, guardianDetails }: RegisterStepProps) {
+export default function RegisterStep({ dob, country, isMinor, guardianDetails, onGuardianRefusal }: RegisterStepProps) {
   const navigate = useNavigate();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -106,6 +110,16 @@ export default function RegisterStep({ dob, country, isMinor, guardianDetails }:
       // minor, guardian approval (B-026) -- neither is true at this point.
       navigate(routeForNextStep(result.user.nextStep));
     } catch (err) {
+      // CH-H45: a refusal of the typed relationship is about a field on the previous screen: send the person back
+      // to it. Exact whole-message match against the API's four refusals, only for a minor who typed "Other".
+      const refusal =
+        err instanceof AuthApiError && err.status === 400 && onGuardianRefusal && isMinor && guardianDetails?.relationship === "Other"
+          ? findRelationshipOtherRefusal(err.messages)
+          : null;
+      if (refusal !== null && onGuardianRefusal) {
+        onGuardianRefusal(refusal);
+        return;
+      }
       setError(err instanceof AuthApiError ? err.message : "Something went wrong. Try again.");
     } finally {
       setSubmitting(false);

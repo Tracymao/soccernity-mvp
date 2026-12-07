@@ -323,7 +323,9 @@
   top: calc(100% + 8px);
   left: 0;
   z-index: 30;
-  width: 320px;
+  /* 400 wide, 352 of it input: the 16px placeholder "Type a topic, for example Transfer window" is about 300px
+     plus the 16px side padding and fits whole; at 320 it was cut at "Transfer w" on a tablet. */
+  width: 400px;
   max-width: calc(100vw - 32px);
   border-radius: var(--sn-radius-xl);
   animation-duration: var(--social-fast);
@@ -382,6 +384,7 @@
   background: var(--sn-background-surface);
   font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
+  text-overflow: ellipsis;
   transition: border-color var(--social-fast) ease-out;
 }
 

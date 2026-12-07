@@ -35,14 +35,15 @@ export class AdminStaffRolesController {
   constructor(private readonly adminStaffRolesService: AdminStaffRolesService) {}
 
   @Get()
-  async list(@Query() query: ListStaffQueryDto) {
-    return this.adminStaffRolesService.listStaff(query);
+  async list(@Query() query: ListStaffQueryDto, @CurrentAdmin() admin: AdminAccessTokenPayload) {
+    // The caller is passed so each row can carry `actionsAllowed` (TRN-4A2, Decision Log #803).
+    return this.adminStaffRolesService.listStaff(query, { id: admin.sub, role: admin.role });
   }
 
   // POST /admin/staff � provision a new AdminUser (Decision Log #191).
   @Post()
   async create(@CurrentAdmin() admin: AdminAccessTokenPayload, @Body() dto: CreateAdminStaffDto) {
-    return this.adminStaffRolesService.createStaff(admin.sub, dto);
+    return this.adminStaffRolesService.createStaff(admin.sub, admin.role, dto);
   }
 
   @Patch(':id/role')
@@ -51,7 +52,7 @@ export class AdminStaffRolesController {
     @CurrentAdmin() admin: AdminAccessTokenPayload,
     @Body() dto: UpdateAdminRoleDto,
   ) {
-    return this.adminStaffRolesService.updateAdminRole(id, admin.sub, dto);
+    return this.adminStaffRolesService.updateAdminRole(id, admin.sub, admin.role, dto);
   }
 
   // PATCH /admin/staff/:id/status — set the TARGET AdminUser's
@@ -64,7 +65,7 @@ export class AdminStaffRolesController {
   @Post(':id/two-factor/reset')
   @HttpCode(HttpStatus.OK)
   async resetTwoFactor(@Param('id') id: string, @CurrentAdmin() admin: AdminAccessTokenPayload) {
-    return this.adminStaffRolesService.resetTwoFactor(id, admin.sub);
+    return this.adminStaffRolesService.resetTwoFactor(id, admin.sub, admin.role);
   }
 
   @Patch(':id/status')
@@ -73,6 +74,6 @@ export class AdminStaffRolesController {
     @CurrentAdmin() admin: AdminAccessTokenPayload,
     @Body() dto: UpdateAdminStatusDto,
   ) {
-    return this.adminStaffRolesService.updateAdminStatus(id, admin.sub, dto);
+    return this.adminStaffRolesService.updateAdminStatus(id, admin.sub, admin.role, dto);
   }
 }

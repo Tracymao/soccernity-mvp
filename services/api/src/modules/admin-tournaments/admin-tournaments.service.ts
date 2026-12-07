@@ -1,12 +1,18 @@
-import { HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpException, HttpStatus, Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
+import { StorageService } from '../../storage/storage.service';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
+import { hasSuperadminRank } from '../admin/guards/admin-role-access';
+import { TOURNAMENT_WORK_ROLES } from '../admin-staff-roles/admin-staff-roles.constants';
 import { decodeAdminContentCursor, encodeAdminContentCursor } from '../admin-content/cursor.util';
 import { PROFILE_COUNTRY_CODES } from '../users/profile-country.constants';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
+import { deleteAgeProofObjects } from '../tournaments/tournament-age-proof-file.util';
 import { lockTournament } from '../tournaments/tournament-lock';
+import { releaseTournamentPlayers } from '../tournaments/tournament-player-release';
+import { assessFinish, countsFromGroups, finishNote, FinishAssessment } from '../tournaments/tournament-finished';
 import {
   ADMIN_ENTRIES_PAGE_SIZE,
   ADMIN_TOURNAMENTS_PAGE_SIZE,
@@ -21,10 +27,13 @@ import {
   TournamentEntryStatus,
 } from '../tournaments/tournament.constants';
 import { assertValidTimezone, dateToDay, dayToDate, isFutureDay } from '../tournaments/tournament-time.util';
+import { checkStageSettings, resolveStageSettings } from '../tournaments/tournament-stage-settings';
+import { STAGE_FIXTURE_FIELDS, STAGE_SETTING_FIELDS } from '../tournaments/tournament-stage.constants';
 import {
   AddAreasDto,
   CreateStageDto,
   CreateTournamentDto,
+  FinishTournamentDto,
   ListEntriesQueryDto,
   ListTournamentsQueryDto,
   UpdateAreaDto,
@@ -41,6 +50,14 @@ import {
 //     roster shows): no email, no age, no id of a user.
 
 type Tx = Prisma.TransactionClient;
+
+// TRN-4A: the tournament fields only a superadmin may set.
+const MATCH_SETTING_FIELDS = ['teamSheetMax', 'teamSheetClosesMinutesBefore', 'disputeWindowHours', 'excludeWithdrawnFromTables'];
+
+// TRN-4B: a stage's settings are in tournament-stage.constants.ts (STAGE_SETTING_FIELDS, and STAGE_FIXTURE_FIELDS for the
+// ones that decide the shape of the fixtures: locked once the stage has a match).
+// What decides who goes through: it cannot change once teams have been advanced from the stage (undo that first).
+const PROGRESSION_STAGE_SETTINGS = ['qualifiersPerGroup', 'bestRunnersUp', 'qualifiersPerArea'];
 
 const ACTIONS = ADMIN_ACTION_LOG_ACTIONS;
 
@@ -62,9 +79,13 @@ const ORGANISER_SELECT = { select: PUBLIC_NAME_SELECT } as const;
 
 @Injectable()
 export class AdminTournamentsService {
+  private readonly logger = new Logger(AdminTournamentsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     @Inject(APP_CLOCK) private readonly clock: Clock,
+    // TRN-3D1: to remove the age-proof documents of players released when an entry is rejected or a tournament cancelled.
+    @Optional() private readonly storage?: StorageService,
   ) {}
 
   // ---------- Tournament ----------
@@ -98,11 +119,15 @@ export class AdminTournamentsService {
     return this.detail(id);
   }
 
-  async update(adminId: string, id: string, dto: UpdateTournamentDto) {
+  async update(adminId: string, id: string, dto: UpdateTournamentDto, role?: string) {
     const fields = Object.entries(dto)
       .filter(([, value]) => value !== undefined)
       .map(([key]) => key);
     if (fields.length === 0) throw badRequest('tournament_nothing_to_update', 'No field to update');
+    // TRN-4A: the three match settings are the superadmin's alone (an editor may change everything else on this route).
+    if (fields.some((f) => MATCH_SETTING_FIELDS.includes(f)) && !hasSuperadminRank(role)) {
+      throw problem(HttpStatus.FORBIDDEN, 'Forbidden', 'tournament_match_settings_superadmin_only', 'Only a super admin can change the match settings.');
+    }
 
     await this.prisma.$transaction(async (tx) => {
       await lockTournament(tx, id);
@@ -123,6 +148,10 @@ export class AdminTournamentsService {
       if (dto.areaLabel !== undefined) data.areaLabel = dto.areaLabel;
       if (dto.regionName !== undefined) data.regionName = dto.regionName?.trim() || null;
       if (dto.maxAgeYears !== undefined) data.maxAgeYears = dto.maxAgeYears;
+      if (dto.teamSheetMax !== undefined) data.teamSheetMax = dto.teamSheetMax;
+      if (dto.teamSheetClosesMinutesBefore !== undefined) data.teamSheetClosesMinutesBefore = dto.teamSheetClosesMinutesBefore;
+      if (dto.disputeWindowHours !== undefined) data.disputeWindowHours = dto.disputeWindowHours;
+      if (dto.excludeWithdrawnFromTables !== undefined) data.excludeWithdrawnFromTables = dto.excludeWithdrawnFromTables;
       if (dto.timezone !== undefined) {
         assertValidTimezone(dto.timezone);
         data.timezone = dto.timezone;
@@ -246,20 +275,57 @@ export class AdminTournamentsService {
     return this.detail(id);
   }
 
-  async updateStage(adminId: string, id: string, stageId: string, dto: UpdateStageDto) {
+  async updateStage(adminId: string, id: string, stageId: string, dto: UpdateStageDto, role?: string) {
     const fields = Object.entries(dto)
       .filter(([, v]) => v !== undefined)
       .map(([k]) => k);
     if (fields.length === 0) throw badRequest('tournament_nothing_to_update', 'No field to update');
+    const settingFields = fields.filter((f) => (STAGE_SETTING_FIELDS as readonly string[]).includes(f));
+    // TRN-4B: the stage settings are the superadmin's alone; name, scope, format and position stay with every manager.
+    if (settingFields.length > 0 && !hasSuperadminRank(role)) {
+      throw problem(HttpStatus.FORBIDDEN, 'Forbidden', 'tournament_stage_settings_superadmin_only', 'Only a super admin can change a stage’s settings.');
+    }
+    const { position, ...rest } = dto;
+    const structuralFields = fields.filter((f) => ['name', 'scope', 'format'].includes(f));
 
     await this.prisma.$transaction(async (tx) => {
       await lockTournament(tx, id);
       const t = await this.load(tx, id);
-      this.assertStagesOpen(t.status);
+      // Name, scope, format and position: draft only (TRN-2A, unchanged). Settings: until the tournament is finished or cancelled.
+      if (structuralFields.length > 0 || position !== undefined) this.assertStagesOpen(t.status);
+      else if (t.status === 'finished' || t.status === 'cancelled') {
+        throw conflict('tournament_not_editable', 'A finished or cancelled tournament can’t be changed', { from: t.status });
+      }
       const stages = await this.stageIds(tx, id);
       if (!stages.includes(stageId)) throw notFound('Stage not found', 'tournament_stage_not_found');
-      const { position, ...rest } = dto;
-      if (Object.values(rest).some((v) => v !== undefined)) await tx.tournamentStage.update({ where: { id: stageId }, data: rest });
+
+      if (settingFields.length > 0) {
+        const stage = await tx.tournamentStage.findUnique({ where: { id: stageId } });
+        if (!stage) throw notFound('Stage not found', 'tournament_stage_not_found');
+        const format = rest.format ?? stage.format;
+        const check = checkStageSettings(
+          Object.fromEntries(settingFields.map((f) => [f, (dto as Record<string, unknown>)[f]])),
+          format,
+        );
+        if (!check.ok) throw badRequest(check.code, check.message);
+        const changed = (f: string) => (dto as Record<string, unknown>)[f] !== undefined;
+        const fixtureFields = STAGE_FIXTURE_FIELDS.filter(changed);
+        if (fixtureFields.length > 0 && (await tx.tournamentMatch.count({ where: { stageId, status: { not: 'cancelled' } } })) > 0) {
+          throw conflict('stage_settings_locked_by_fixtures', 'This stage already has matches. Delete or regenerate them before changing how they are made.', {
+            fields: fixtureFields,
+          });
+        }
+        if (PROGRESSION_STAGE_SETTINGS.some(changed) && (await tx.tournamentStageAdvance.count({ where: { stageId } })) > 0) {
+          throw conflict('stage_settings_locked_by_progression', 'Teams have already been advanced from this stage. Undo that before changing who goes through.', {
+            fields: PROGRESSION_STAGE_SETTINGS.filter(changed),
+          });
+        }
+      }
+
+      const { tieBreakers, ...plain } = rest;
+      const data: Prisma.TournamentStageUpdateInput = { ...plain };
+      if (tieBreakers !== undefined) data.tieBreakers = tieBreakers === null ? Prisma.DbNull : tieBreakers;
+      if (Object.values(rest).some((v) => v !== undefined)) await tx.tournamentStage.update({ where: { id: stageId }, data });
       if (position !== undefined) await this.renumber(tx.tournamentStage, this.moved(stages, stageId, position));
       await this.log(tx, adminId, ACTIONS.TOURNAMENT_STAGE_UPDATED, id, `stage=${stageId} fields=${fields.join(',')}`);
     });
@@ -313,6 +379,87 @@ export class AdminTournamentsService {
     return this.detail(id);
   }
 
+  /**
+   * TRN-4A follow-up: open to running. From here teams can no longer enter or withdraw (registration is closed by the status
+   * itself), and matches can be written. Only an open tournament can be started. It does not close or cancel anything else.
+   */
+  async start(adminId: string, id: string) {
+    await this.prisma.$transaction(async (tx) => {
+      await lockTournament(tx, id);
+      const t = await this.load(tx, id);
+      if (t.status !== 'open') throw conflict('tournament_not_open', 'Only an open tournament can be started', { from: t.status });
+      await tx.tournament.update({ where: { id }, data: { status: 'running' } });
+      await this.log(tx, adminId, ACTIONS.TOURNAMENT_STARTED, id);
+    });
+    return this.detail(id);
+  }
+
+  /**
+   * TRN-4F1 (Decision Log #808). What "Finish tournament" would do, so the button can say so first. Changes nothing, writes no
+   * audit row. The same rule (`assessFinish`) the finish route applies, so the two cannot disagree.
+   */
+  async finishCheck(id: string): Promise<FinishAssessment> {
+    const t = await this.load(this.prisma, id);
+    return assessFinish(t.status, await this.matchCounts(this.prisma, id));
+  }
+
+  /**
+   * TRN-4F1 (Decision Log #808, founder-decided 2026-12-07): running to finished, by an admin or a superadmin, and by nothing
+   * else: a tournament never finishes by itself. ONE transaction under the tournament lock, with a guarded `updateMany` on the
+   * status:
+   *   - only a running tournament (any other status: 409);
+   *   - a disputed match refuses (409, names the count);
+   *   - a scheduled, postponed or result-entered match refuses (409, names the counts) unless `acknowledgeOpenMatches` is true;
+   *     those matches are then left exactly as they are, not cancelled and not confirmed;
+   *   - every stage that is not finished becomes finished;
+   *   - DEFAULT (founder-veto-able): every player of every entry is released exactly as a cancel releases them
+   *     (releaseTournamentPlayers: emergency contact, guardian phone, consent and withdraw links, age-proof key; the consent
+   *     status and history stay), because guardians are told the contact is kept for this tournament only;
+   *   - one `tournament.finished` audit row, counts only.
+   * The age-proof files are deleted after the commit, honouring a set-aside hold, as for a cancel.
+   */
+  async finish(adminId: string, id: string, dto: FinishTournamentDto = {}) {
+    const acknowledged = dto.acknowledgeOpenMatches === true;
+    const keys = await this.prisma.$transaction(async (tx) => {
+      await lockTournament(tx, id);
+      const t = await this.load(tx, id);
+      if (t.status !== 'running') {
+        throw conflict('tournament_not_running', 'Only a running tournament can be finished.', { from: t.status });
+      }
+      const counts = await this.matchCounts(tx, id);
+      const verdict = assessFinish(t.status, counts);
+      const disputed = verdict.blockers.find((b) => b.code === 'tournament_disputed_matches');
+      if (disputed) throw conflict(disputed.code, disputed.message, { disputed: counts.disputed });
+      if (verdict.needsAcknowledgement && !acknowledged) {
+        throw conflict(
+          'tournament_open_matches',
+          `${verdict.openMatches} ${verdict.openMatches === 1 ? 'match has' : 'matches have'} no confirmed result yet ` +
+            `(${counts.scheduled} scheduled, ${counts.postponed} postponed, ${counts.resultEntered} with a result not yet confirmed). ` +
+            'Finishing leaves them as they are. Confirm that to finish anyway.',
+          { scheduled: counts.scheduled, postponed: counts.postponed, resultEntered: counts.resultEntered, acknowledgeOpenMatches: false },
+        );
+      }
+      const moved = await tx.tournament.updateMany({
+        where: { id, status: 'running' },
+        data: { status: 'finished', finishedAt: this.clock.now(), finishedByAdminId: adminId },
+      });
+      if (moved.count === 0) throw conflict('tournament_changed', 'This tournament was changed by someone else. Reload it and try again.');
+      await tx.tournamentStage.updateMany({ where: { tournamentId: id, status: { not: 'finished' } }, data: { status: 'finished' } });
+      // DEFAULT: the emergency contact was kept "for this tournament only", so it goes now (one updateMany, not a loop).
+      const released = await releaseTournamentPlayers(tx, { tournamentId: id });
+      await this.log(tx, adminId, ACTIONS.TOURNAMENT_FINISHED, id, finishNote(counts, acknowledged, released.released));
+      return released.ageProofKeys;
+    });
+    // Best effort, AFTER the commit; a file a set-aside record protects is kept.
+    await deleteAgeProofObjects(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
+    return this.detail(id);
+  }
+
+  private async matchCounts(db: Tx | PrismaService, tournamentId: string) {
+    const rows = await db.tournamentMatch.groupBy({ by: ['status'], where: { tournamentId }, _count: { _all: true } });
+    return countsFromGroups(rows);
+  }
+
   async closeRegistration(adminId: string, id: string) {
     return this.setRegistration(adminId, id, true);
   }
@@ -341,10 +488,10 @@ export class AdminTournamentsService {
 
   /** Any status except finished. Every entry still in play becomes withdrawn, in the same transaction. */
   async cancel(adminId: string, id: string) {
-    await this.prisma.$transaction(async (tx) => {
+    const keys = await this.prisma.$transaction(async (tx) => {
       await lockTournament(tx, id);
       const t = await this.load(tx, id);
-      if (t.status === 'cancelled') return;
+      if (t.status === 'cancelled') return [];
       if (t.status === 'finished') throw conflict('tournament_finished', 'A finished tournament can’t be cancelled');
       const withdrawn = await tx.tournamentEntry.updateMany({
         where: { tournamentId: id, status: { in: ['submitted', 'approved'] } },
@@ -352,13 +499,18 @@ export class AdminTournamentsService {
       });
       await tx.tournament.update({ where: { id }, data: { status: 'cancelled', cancelledAt: this.clock.now() } });
       await this.log(tx, adminId, ACTIONS.TOURNAMENT_CANCELLED, id, `from=${t.status} entriesWithdrawn=${withdrawn.count}`);
+      // TRN-3D1: the places are lost, so every player of the tournament is released in this same transaction (one
+      // updateMany, not a loop): emergency contact, guardian phone, both consent links, the age-proof key.
+      return (await releaseTournamentPlayers(tx, { tournamentId: id })).ageProofKeys;
     });
+    // Best effort, AFTER the commit; a file a set-aside record protects is kept.
+    await deleteAgeProofObjects(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
     return this.detail(id);
   }
 
   // ---------- Entries ----------
 
-  async listEntries(id: string, query: ListEntriesQueryDto) {
+  async listEntries(id: string, query: ListEntriesQueryDto, role?: string) {
     await this.load(this.prisma, id);
     const limit = query.limit ?? ADMIN_ENTRIES_PAGE_SIZE;
     const cursor = query.cursor ? decodeAdminContentCursor(query.cursor) : null;
@@ -386,6 +538,7 @@ export class AdminTournamentsService {
     });
     const page = rows.slice(0, limit);
     const last = page[page.length - 1];
+    const coordinator = role !== undefined && TOURNAMENT_WORK_ROLES.includes(role);
     return {
       items: page.map((r) => ({
         id: r.id,
@@ -393,11 +546,13 @@ export class AdminTournamentsService {
         teamId: r.team.id,
         teamName: r.team.name,
         city: r.team.city,
-        organiserPublicName: r.team.createdBy ? resolvePublicName(r.team.createdBy) : null,
-        organiserUsername: r.team.createdBy?.username ?? null,
+        // TRN-4A: a tournament coordinator reads which teams are in which area, and nothing about the people or the staff
+        // decision: no organiser, no decision note.
+        organiserPublicName: coordinator ? null : r.team.createdBy ? resolvePublicName(r.team.createdBy) : null,
+        organiserUsername: coordinator ? null : (r.team.createdBy?.username ?? null),
         areaId: r.area.id,
         areaName: r.area.name,
-        decisionNote: r.decisionNote,
+        decisionNote: coordinator ? null : r.decisionNote,
         decidedAt: r.decidedAt,
         createdAt: r.createdAt,
         updatedAt: r.updatedAt,
@@ -417,7 +572,8 @@ export class AdminTournamentsService {
   // Guarded updateMany from 'submitted' only, so two admins deciding at once cannot both win. Allowed while the
   // tournament is a draft or open; never after it is running. Not capped by area: who is approved is the admin's job.
   private async decide(adminId: string, id: string, entryId: string, to: 'approved' | 'rejected', note: string | null) {
-    return this.prisma.$transaction(async (tx) => {
+    let keys: string[] = [];
+    const result = await this.prisma.$transaction(async (tx) => {
       await lockTournament(tx, id);
       const t = await this.load(tx, id);
       this.assertIn(t.status, ENTRY_DECISION_STATUSES, 'tournament_entries_locked', 'Entries can only be decided while the tournament is a draft or open', {
@@ -441,13 +597,19 @@ export class AdminTournamentsService {
         id,
         `entry=${entryId} team=${entry.teamId} area=${entry.areaId}`,
       );
+      // TRN-3D1: a rejected entry has lost its place, so its players are released in this same transaction. An
+      // approval releases nothing, and an entry that stays pending is not touched at all.
+      if (to === 'rejected') keys = (await releaseTournamentPlayers(tx, { entryId })).ageProofKeys;
       return { id: entryId, status: to, decidedAt: now, decisionNote: note };
     });
+    // Best effort, AFTER the commit; a file a set-aside record protects is kept.
+    await deleteAgeProofObjects(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
+    return result;
   }
 
   // ---------- Reads ----------
 
-  async list(query: ListTournamentsQueryDto) {
+  async list(query: ListTournamentsQueryDto, role?: string) {
     const limit = query.limit ?? ADMIN_TOURNAMENTS_PAGE_SIZE;
     const cursor = query.cursor ? decodeAdminContentCursor(query.cursor) : null;
     const rows = await this.prisma.tournament.findMany({
@@ -466,7 +628,7 @@ export class AdminTournamentsService {
     const last = page[page.length - 1];
     return {
       items: page.map(({ _count, ...t }) => ({
-        ...this.shape(t),
+        ...this.forRole(this.shape(t), role),
         areaCount: _count.areas,
         stageCount: _count.stages,
         entryCount: _count.entries,
@@ -475,7 +637,7 @@ export class AdminTournamentsService {
     };
   }
 
-  async detail(id: string) {
+  async detail(id: string, role?: string) {
     const t = await this.prisma.tournament.findUnique({
       where: { id },
       include: {
@@ -500,7 +662,7 @@ export class AdminTournamentsService {
     }
     const { areas, stages, ...rest } = t;
     return {
-      ...this.shape(rest),
+      ...this.forRole(this.shape(rest), role),
       areas: areas.map((a) => ({
         id: a.id,
         name: a.name,
@@ -508,7 +670,31 @@ export class AdminTournamentsService {
         createdAt: a.createdAt,
         entryCounts: byArea.get(a.id) ?? blank(),
       })),
-      stages: stages.map((s) => ({ id: s.id, name: s.name, scope: s.scope, format: s.format, status: s.status, position: s.position })),
+      stages: stages.map((s) => ({
+        id: s.id,
+        name: s.name,
+        scope: s.scope,
+        format: s.format,
+        status: s.status,
+        position: s.position,
+        // TRN-4B: what the superadmin set (null = not set) and what the stage actually uses (null filled from the defaults).
+        settings: {
+          groupCount: s.groupCount,
+          groupSize: s.groupSize,
+          qualifiersPerGroup: s.qualifiersPerGroup,
+          bestRunnersUp: s.bestRunnersUp,
+          qualifiersPerArea: s.qualifiersPerArea,
+          legs: s.legs,
+          pointsWin: s.pointsWin,
+          pointsDraw: s.pointsDraw,
+          pointsLoss: s.pointsLoss,
+          tieBreakers: Array.isArray(s.tieBreakers) ? s.tieBreakers : null,
+          walkoverScore: s.walkoverScore,
+          matchLengthMinutes: s.matchLengthMinutes,
+          seedingMode: s.seedingMode,
+        },
+        resolvedSettings: resolveStageSettings(s),
+      })),
       entryCounts: totals,
     };
   }
@@ -530,6 +716,13 @@ export class AdminTournamentsService {
     createdAt: Date;
     updatedAt: Date;
     cancelledAt: Date | null;
+    finishedAt: Date | null;
+    finishedByAdminId: string | null;
+    showPlayerNames: boolean;
+    teamSheetMax: number | null;
+    teamSheetClosesMinutesBefore: number | null;
+    disputeWindowHours: number | null;
+    excludeWithdrawnFromTables: boolean;
   }) {
     return {
       id: t.id,
@@ -547,7 +740,26 @@ export class AdminTournamentsService {
       createdAt: t.createdAt,
       updatedAt: t.updatedAt,
       cancelledAt: t.cancelledAt,
+      // TRN-4F1: both null until an admin or superadmin finishes the tournament. The admin id is hidden from a coordinator, like the creator.
+      finishedAt: t.finishedAt,
+      finishedByAdminId: t.finishedByAdminId,
+      // TRN-3A: whether the public pages may list this tournament's cleared players by public name (superadmin's switch).
+      showPlayerNames: t.showPlayerNames,
+      // TRN-4A: the three optional match settings (null = no limit or feature off).
+      teamSheetMax: t.teamSheetMax,
+      teamSheetClosesMinutesBefore: t.teamSheetClosesMinutesBefore,
+      disputeWindowHours: t.disputeWindowHours,
+      // TRN-4B: whether a withdrawn team is left out of the standings tables (false = it stays, with its results).
+      excludeWithdrawnFromTables: t.excludeWithdrawnFromTables,
     };
+  }
+
+  /** A tournament coordinator or admin gets no admin id (a staff detail); everyone else gets the full shape. */
+  private forRole<T extends { createdByAdminId: string; finishedByAdminId: string | null }>(
+    shaped: T,
+    role?: string,
+  ): Omit<T, 'createdByAdminId' | 'finishedByAdminId'> & { createdByAdminId: string | null; finishedByAdminId: string | null } {
+    return role !== undefined && TOURNAMENT_WORK_ROLES.includes(role) ? { ...shaped, createdByAdminId: null, finishedByAdminId: null } : shaped;
   }
 
   private async load(db: Tx | PrismaService, id: string) {

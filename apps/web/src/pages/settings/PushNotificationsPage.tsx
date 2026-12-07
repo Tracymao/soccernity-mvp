@@ -80,7 +80,7 @@ function CalloutIcon({ kind }: { kind: "info" | "off" | "alert" }) {
   );
 }
 
-// Tagged exactly as the Figma frame tags it (Push On and Off): a promise about what a lock screen shows.
+// Untagged (no [COPY PENDING LEGAL REVIEW] tag), matching the Push On and Off frames after Decision Log #777; it promises what a lock screen shows.
 const PUSH_CONTENT_NOTE =
   "Push notifications only say “You have a new notification”. Open Soccernity to see what it is.";
 
@@ -270,7 +270,8 @@ export default function PushNotificationsPage() {
           <SettingToggle
             labelledBy={ROW_TITLE_ID}
             checked={on}
-            disabled={blocked || busy}
+            disabled={blocked}
+            busy={busy}
             onChange={() => void (on ? turnOff() : turnOn())}
           />
         </li>

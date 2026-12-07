@@ -12,13 +12,32 @@ export const OTHER_RELATIONSHIP: GuardianRelationship = "Other";
 export const RELATIONSHIP_OTHER_MIN_LENGTH = 2;
 export const RELATIONSHIP_OTHER_MAX_LENGTH = 40;
 
-export const RELATIONSHIP_OTHER_LABEL = "Their relationship to you";
+// CH-H45: distinct from the select's own label ("Their relationship to you") so a screen reader does not announce
+// the same name twice.
+export const RELATIONSHIP_OTHER_LABEL = "Their relationship, in your words";
 export const RELATIONSHIP_OTHER_HELPER = "For example: aunt, older sister, family friend.";
 
 // Same wording as the API's messages.
 export const RELATIONSHIP_OTHER_REQUIRED_MESSAGE = "Enter their relationship to you.";
 export const RELATIONSHIP_OTHER_LENGTH_MESSAGE = `Their relationship must be ${RELATIONSHIP_OTHER_MIN_LENGTH} to ${RELATIONSHIP_OTHER_MAX_LENGTH} characters.`;
 export const RELATIONSHIP_OTHER_CHARACTERS_MESSAGE = "Use letters, spaces, hyphens and apostrophes only.";
+// CH-H45: the API's username-rules refusal (profanity, reserved words, contact-detail fragments), which this
+// module does not copy. Generic on purpose: it never says which word tripped.
+export const RELATIONSHIP_OTHER_NOT_ALLOWED_MESSAGE =
+  "That wording is not available for their relationship to you. Please try something else.";
+
+const REFUSAL_MESSAGES: readonly string[] = [
+  RELATIONSHIP_OTHER_REQUIRED_MESSAGE,
+  RELATIONSHIP_OTHER_LENGTH_MESSAGE,
+  RELATIONSHIP_OTHER_CHARACTERS_MESSAGE,
+  RELATIONSHIP_OTHER_NOT_ALLOWED_MESSAGE,
+];
+
+// CH-H45: the first message in `messages` that is exactly one of the API's four refusals of the typed relationship
+// (required, length, characters, not allowed), or null. Whole-string equality only, never a substring match.
+export function findRelationshipOtherRefusal(messages: readonly string[] | undefined): string | null {
+  return messages?.find((message) => REFUSAL_MESSAGES.includes(message)) ?? null;
+}
 
 // A letter first, then letters (any script), combining marks, spaces,
 // hyphens and apostrophes. No digits, `@`, `.`, `/`, `:` or other symbols, so

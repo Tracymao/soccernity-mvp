@@ -22,7 +22,15 @@ function buildPrismaMock() {
     },
     grassrootsTeamMember: { deleteMany: jest.fn() },
     // TRN-2A: a team's tournament entries (refuse delete while in play, delete with the team, withdraw on reclaim).
-    tournamentEntry: { findFirst: jest.fn().mockResolvedValue(null), deleteMany: jest.fn(), updateMany: jest.fn() },
+    tournamentEntry: { findFirst: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]), deleteMany: jest.fn(), updateMany: jest.fn() },
+    tournamentPlayer: { findMany: jest.fn().mockResolvedValue([]), deleteMany: jest.fn(), updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+    // TRN-4A: a team in a match cannot be deleted; sheet rows and goals are detached before players go.
+    tournamentMatch: { findFirst: jest.fn().mockResolvedValue(null) },
+    tournamentMatchPlayer: { deleteMany: jest.fn() },
+    tournamentMatchGoal: { updateMany: jest.fn() },
+    // TRN-3D1: deleteAgeProofObjects asks the evidence rule (no record here, so nothing is held).
+    suspectedIllegalMedia: { findMany: jest.fn().mockResolvedValue([]) },
+    postMediaDeferredDeletion: { createMany: jest.fn() },
     fixture: {
       create: jest.fn(),
       findUnique: jest.fn(),
@@ -189,17 +197,29 @@ describe('GrassrootsService', () => {
       const prisma = buildPrismaMock();
       (prisma.grassrootsTeam.findMany as jest.Mock).mockResolvedValue([DORMANT]);
       (prisma.grassrootsTeam.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
+      (prisma.tournamentEntry.findMany as jest.Mock).mockResolvedValue([{ id: 'e-1' }]);
 
       await new GrassrootsService(prisma).createTeam('user-1', DTO);
 
-      expect(prisma.tournamentEntry.updateMany).toHaveBeenCalledWith({
+      expect(prisma.tournamentEntry.findMany).toHaveBeenCalledWith({
         where: {
           teamId: 't-9',
           status: { in: ['submitted', 'approved'] },
           tournament: { is: { status: { in: ['draft', 'open'] } } },
+          // TRN-4A: an entry named in a match that is not cancelled stays, like an entry in a running tournament.
+          homeMatches: { none: { status: { not: 'cancelled' } } },
+          awayMatches: { none: { status: { not: 'cancelled' } } },
         },
+        select: { id: true },
+      });
+      expect(prisma.tournamentEntry.updateMany).toHaveBeenCalledWith({
+        where: { id: { in: ['e-1'] }, status: { in: ['submitted', 'approved'] } },
         data: { status: 'withdrawn' },
       });
+      // TRN-3D1: the players on the withdrawn entry are released in the same transaction.
+      expect(prisma.tournamentPlayer.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ emergencyPhone: null, guardianPhone: null, consentTokenHash: null }) }),
+      );
       // never deleted, and a running tournament's entry is outside that filter
       expect(prisma.tournamentEntry.deleteMany).not.toHaveBeenCalled();
     });
@@ -251,6 +271,11 @@ describe('GrassrootsService', () => {
       await new GrassrootsService(prisma).deleteDormantTeam('t-1');
 
       expect(prisma.tournamentEntry.deleteMany).toHaveBeenCalledWith({ where: { teamId: 't-1' } });
+      // TRN-3A: the players registered on those entries go first (RESTRICT foreign key).
+      expect(prisma.tournamentPlayer.deleteMany).toHaveBeenCalledWith({ where: { entry: { is: { teamId: 't-1' } } } });
+      expect((prisma.tournamentPlayer.deleteMany as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
+        (prisma.tournamentEntry.deleteMany as jest.Mock).mock.invocationCallOrder[0],
+      );
       const entries = (prisma.tournamentEntry.deleteMany as jest.Mock).mock.invocationCallOrder[0];
       const team = (prisma.grassrootsTeam.deleteMany as jest.Mock).mock.invocationCallOrder[0];
       expect(entries).toBeLessThan(team);
@@ -272,6 +297,19 @@ describe('GrassrootsService', () => {
       });
       expect(prisma.tournamentEntry.deleteMany).not.toHaveBeenCalled();
       expect(prisma.grassrootsTeamMember.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.grassrootsTeam.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('TRN-4A: refuses with a plain 409 when the team is in ANY match, whatever the tournament status, and deletes nothing', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.grassrootsTeam.findUnique as jest.Mock).mockResolvedValue(row());
+      (prisma.tournamentMatch.findFirst as jest.Mock).mockResolvedValue({ id: 'm-1' });
+
+      await expect(new GrassrootsService(prisma).deleteDormantTeam('t-1')).rejects.toMatchObject({ status: 409 });
+      expect((prisma.tournamentMatch.findFirst as jest.Mock).mock.calls[0][0].where).toEqual({
+        OR: [{ homeEntry: { is: { teamId: 't-1' } } }, { awayEntry: { is: { teamId: 't-1' } } }],
+      });
+      expect(prisma.tournamentEntry.deleteMany).not.toHaveBeenCalled();
       expect(prisma.grassrootsTeam.deleteMany).not.toHaveBeenCalled();
     });
 

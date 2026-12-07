@@ -256,3 +256,77 @@
   flex: 1 1 auto;
   padding: 40px 41px 64px;
 }
+
+/* ---- Narrow shell (TRN-4F3; frames 22b to 22q, Decision Log #810 line 4) ----------------------------------------------------------
+ * Below 1024 wide (useNarrowShell) the sidebar becomes a Menu button in a top bar, the signed-in name and role sit under the bar and the
+ * nav opens as a panel under it. Same tokens, same nav rows; 44px targets, nothing under 12px, no motion. */
+
+.admin-shell--narrow { flex-direction: column; }
+
+.admin-narrow__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px 0;
+}
+
+.admin-narrow__menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-md);
+  background-color: var(--sn-background-surface);
+  color: var(--sn-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-narrow__menu[aria-expanded="true"] { background-color: var(--sn-brand-navy); border-color: var(--sn-brand-navy); color: var(--sn-text-on-navy); }
+.admin-narrow__menu:focus-visible { outline: 2px solid var(--sn-brand-navy); outline-offset: 2px; }
+
+.admin-narrow__burger { display: inline-flex; flex-direction: column; gap: 4px; width: 18px; }
+.admin-narrow__burger i { display: block; height: 2px; border-radius: 1px; background-color: currentColor; }
+
+.admin-narrow__brand { display: inline-flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; }
+.admin-narrow__logo { width: 34px; height: 34px; display: block; flex: 0 0 auto; }
+.admin-narrow__wordmark { font-weight: 600; font-size: 24px; color: var(--sn-text-primary); white-space: nowrap; }
+
+/* TRN-4G: at phone width the bar is Menu + logo + Log Out in about 350px. Log Out never wraps onto two lines (it kept its 18px
+ * padding and 18px type and pushed into the logo); the bar takes tighter padding and the wordmark a smaller size instead. Targets
+ * stay 44px high; nothing is under 12px. */
+.admin-narrow__bar .admin-shell__logout { flex: 0 0 auto; white-space: nowrap; padding: 0 14px; font-size: 16px; }
+@media (max-width: 480px) {
+  .admin-narrow__bar { gap: 8px; padding: 16px 12px 0; }
+  .admin-narrow__menu { padding: 0 10px; gap: 8px; }
+  .admin-narrow__logo { width: 28px; height: 28px; }
+  .admin-narrow__brand { gap: 6px; }
+  .admin-narrow__wordmark { font-size: 20px; }
+}
+
+.admin-narrow__identity { padding: 12px 20px 0; }
+.admin-narrow__identity .admin-shell__identity { margin: 0; padding: 0; min-height: 44px; text-decoration: none; }
+.admin-narrow__identity .admin-shell__avatar { flex-basis: 44px; width: 44px; height: 44px; font-size: 16px; }
+.admin-narrow__identity .admin-shell__identity-text { align-items: flex-start; gap: 2px; }
+.admin-narrow__identity .admin-shell__identity-role {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background-color: var(--sn-green-tint-12);
+}
+
+.admin-narrow__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 20px 0;
+  padding: 8px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-md);
+  background-color: rgba(40, 46, 101, 0.12);
+}
+.admin-narrow__panel .admin-nav__group { padding: 0; }
+
+.admin-shell--narrow .admin-shell__content { padding: 16px 20px 48px; min-width: 0; }
+.admin-shell--narrow .admin-page-header { margin-bottom: 16px; }

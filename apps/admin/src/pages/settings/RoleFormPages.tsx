@@ -24,10 +24,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { StubBanner, StubButton } from "../../components/stub/AdminStub";
-import { AdminApiError } from "../../api/adminClient";
 import {
-  ADMIN_STAFF_ROLES,
+  ADMIN_ROLE_DETAILS,
+  assignableRolesFor,
   findStaffById,
+  roleLabel,
+  staffErrorMessage,
+  staffRowAllows,
   updateAdminRole,
   updateAdminStatus,
   type AdminStaffAccountStatus,
@@ -35,6 +38,7 @@ import {
   type AdminStaffRole,
 } from "../../api/adminStaff";
 import { setChildSafetyVetting } from "../../api/adminStaffVetting";
+import { SUPERADMIN_ONLY_MESSAGE, can, useAdminRole } from "../../auth/adminRoles";
 import ResetTwoFactorCard from "../two-factor/ResetTwoFactorCard";
 import { formatDateTime } from "./settingsShared";
 import "./settings.css";
@@ -62,6 +66,7 @@ export function EditRolePage() {
   const { id = "" } = useParams();
   const location = useLocation() as { state?: { admin?: AdminStaffListItem } };
   const navigate = useNavigate();
+  const viewerRole = useAdminRole();
 
   const [admin, setAdmin] = useState<AdminStaffListItem | null>(location.state?.admin ?? null);
   const [loadState, setLoadState] = useState<LoadState>(admin ? "loaded" : "loading");
@@ -117,7 +122,7 @@ export function EditRolePage() {
       setRole(updated.role);
       setRoleSaved(true);
     } catch (err) {
-      setRoleError(err instanceof AdminApiError ? err.message : "Couldn't update this role.");
+      setRoleError(staffErrorMessage(err, "Couldn't update this role."));
     } finally {
       setSavingRole(false);
     }
@@ -144,7 +149,7 @@ export function EditRolePage() {
           : prev,
       );
     } catch (err) {
-      setVettingError(err instanceof AdminApiError ? err.message : "Couldn't update the vetting record.");
+      setVettingError(staffErrorMessage(err, "Couldn't update the vetting record."));
     } finally {
       setVettingBusy(false);
     }
@@ -159,7 +164,7 @@ export function EditRolePage() {
       const updated = await updateAdminStatus(id, next);
       setAdmin(updated);
     } catch (err) {
-      setStatusError(err instanceof AdminApiError ? err.message : "Couldn't update this account's status.");
+      setStatusError(staffErrorMessage(err, "Couldn't update this account's status."));
     } finally {
       setStatusBusy(false);
     }
@@ -201,6 +206,12 @@ export function EditRolePage() {
     );
   }
 
+  // What this viewer may do to THIS row: the API's `actionsAllowed` hint, else the one rule in auth/adminRoles.ts.
+  const mayChangeRole = staffRowAllows(viewerRole, admin, "changeRole");
+  const mayDeactivate = staffRowAllows(viewerRole, admin, "deactivate");
+  const mayResetTwoFactor = staffRowAllows(viewerRole, admin, "resetTwoFactor");
+  const roleOptions = Array.from(new Set([admin.role, ...assignableRolesFor(viewerRole, admin)]));
+
   return (
     <>
       <AdminPageHeader title="Edit role" />
@@ -220,24 +231,34 @@ export function EditRolePage() {
 
           <label className="rl-field">
             <span>Role</span>
-            <select value={role} onChange={(e) => setRole(e.target.value as AdminStaffRole)} disabled={savingRole}>
-              {ADMIN_STAFF_ROLES.map((r) => (
+            <select value={role} onChange={(e) => setRole(e.target.value as AdminStaffRole)} disabled={savingRole || !mayChangeRole}>
+              {roleOptions.map((r) => (
                 <option key={r} value={r}>
-                  {r}
+                  {roleLabel(r)}
                 </option>
               ))}
             </select>
           </label>
+          <p className="rl-note" data-testid="role-sentence">
+            {ADMIN_ROLE_DETAILS[role]?.sentence}
+          </p>
+          {!mayChangeRole ? (
+            <p className="rl-note" data-testid="superadmin-only-note">
+              {SUPERADMIN_ONLY_MESSAGE}
+            </p>
+          ) : (
+            <p className="rl-note">A role change applies at the person’s next sign-in.</p>
+          )}
 
           {roleError ? (
             <p className="rl-error" role="alert">
               {roleError}
             </p>
           ) : null}
-          {roleSaved && !roleError ? <p className="rl-success">Role updated.</p> : null}
+          {roleSaved && !roleError ? <p className="rl-success">Role updated. It applies at {admin.fullName}’s next sign-in.</p> : null}
 
           <div className="rl-action-row">
-            <button type="button" className="rl-btn rl-btn--primary" onClick={handleSaveRole} disabled={savingRole}>
+            <button type="button" className="rl-btn rl-btn--primary" onClick={handleSaveRole} disabled={savingRole || !mayChangeRole}>
               {savingRole ? "Saving…" : "Submit"}
             </button>
           </div>
@@ -270,7 +291,7 @@ export function EditRolePage() {
               type="button"
               className="rl-btn rl-btn--outline"
               onClick={handleToggleStatus}
-              disabled={statusBusy}
+              disabled={statusBusy || !mayDeactivate}
             >
               {statusBusy
                 ? "Updating…"
@@ -284,13 +305,17 @@ export function EditRolePage() {
         {/* B-271: the card order follows the follow-up frames (Figma 6907:34127): Account, Account status,
             Two-factor, Child safety vetting. twoFactorEnabled comes from the staff item (router state from the
             Roles list, or the fallback list fetch); after a reset the page flips it to false so the card shows Off. */}
+        {mayResetTwoFactor ? (
         <ResetTwoFactorCard
           adminId={id}
           adminName={admin.fullName}
           twoFactorEnabled={admin.twoFactorEnabled}
           onTwoFactorOff={() => setAdmin((prev) => (prev ? { ...prev, twoFactorEnabled: false } : prev))}
         />
+        ) : null}
 
+        {/* Recording vetting names @SuperadminOnly() on the API: the admin is refused, so only a super admin is shown the control. */}
+        {can.recordVetting(viewerRole) || viewerRole === undefined ? (
         <div className="rl-card">
           <h2 className="rl-card__title">Child safety vetting</h2>
 
@@ -333,6 +358,7 @@ export function EditRolePage() {
             </button>
           </div>
         </div>
+        ) : null}
       </div>
     </>
   );

@@ -9,6 +9,7 @@
 //     carries MATCHED ON (a key, labelled here), SOURCE and UPLOADER (media), TWO-FACTOR (staff) and, on Reports,
 //     the REASON CATEGORY (B-284, Decision Log #465; "Not categorised" when the server returns null). The
 //     reporter's free-text description is never in the response and is never shown here.
+import { roleLabel } from "../../api/adminStaff";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
@@ -265,7 +266,6 @@ const articlesDef: GroupDef<SearchArticleHit> = {
   moreMatches: MORE_GENERIC,
 };
 
-const STAFF_ROLE_LABELS: Record<string, string> = { editor: "Editor", moderator: "Moderator", superadmin: "Super Admin" };
 
 const staffDef: GroupDef<SearchStaffHit> = {
   title: "Staff",
@@ -277,7 +277,7 @@ const staffDef: GroupDef<SearchStaffHit> = {
       render: (s) => <span className="se-cell--strong se-cell--truncate">{s.fullName}</span>,
     },
     { key: "email", header: "Email", render: (s) => <span className="se-cell--truncate">{s.email}</span> },
-    { key: "role", header: "Role", render: (s) => STAFF_ROLE_LABELS[s.role] ?? capitalise(s.role) },
+    { key: "role", header: "Role", render: (s) => roleLabel(s.role) },
     {
       key: "status",
       header: "Status",

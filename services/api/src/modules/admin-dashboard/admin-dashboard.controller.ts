@@ -1,5 +1,8 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { AdminJwtAuthGuard } from '../admin/guards/admin-jwt-auth.guard';
+import { AdminRoles } from '../admin/guards/admin-roles.decorator';
+import { AdminRolesGuard } from '../admin/guards/admin-roles.guard';
+import { ESTABLISHED_ADMIN_ROLES } from '../admin-staff-roles/admin-staff-roles.constants';
 import { AdminDashboardService } from './admin-dashboard.service';
 import { LatestPostsQueryDto } from './dto/latest-posts-query.dto';
 
@@ -21,8 +24,13 @@ import { LatestPostsQueryDto } from './dto/latest-posts-query.dto';
 // in Section 4.8, the Figma design, or the task brief that dispatched
 // this module calls for per-role dashboard content. A stated decision,
 // not a silent default.
+//
+// TRN-4A (Decision Log #798): every ESTABLISHED role (editor, moderator, superadmin) still lands here, but the route now
+// NAMES them, because a route that names no role lets in the new tournament coordinator too, and the coordinator has no
+// business reading platform-wide user counts.
 @Controller('admin/dashboard')
-@UseGuards(AdminJwtAuthGuard)
+@UseGuards(AdminJwtAuthGuard, AdminRolesGuard)
+@AdminRoles(...ESTABLISHED_ADMIN_ROLES)
 export class AdminDashboardController {
   constructor(private readonly adminDashboardService: AdminDashboardService) {}
 

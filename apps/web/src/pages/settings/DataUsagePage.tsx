@@ -23,20 +23,13 @@
 // misrepresent its own designed default.
 import { Link } from "react-router";
 import { getStoredAccessToken } from "../../lib/session";
+import SettingToggle from "./SettingToggle";
 import "../../styles/socialControls.css";
 import "./SettingsDisplayPage.css";
 
-function DisabledToggle({ label, on }: { label: string; on: boolean }) {
-  return (
-    <span
-      className={on ? "display-toggle display-toggle--on" : "display-toggle"}
-      role="img"
-      aria-label={`${label}: ${on ? "on" : "off"} (not adjustable yet)`}
-    >
-      <span className="display-toggle__knob" />
-    </span>
-  );
-}
+// Decision Log #776: the static switches are the live SettingToggle, disabled (see EmailNotificationsPage).
+// "Autoplay videos" is drawn On, so it shows the check mark on the knob as well as the knob position.
+function noop() {}
 
 export default function DataUsagePage() {
   if (!getStoredAccessToken()) {
@@ -59,25 +52,29 @@ export default function DataUsagePage() {
       <ul className="display-rows">
         <li className="display-row">
           <div className="display-row__body">
-            <p className="display-row__title">Data saver</p>
+            <p className="display-row__title" id="data-saver-label">
+              Data saver
+            </p>
             <p className="display-row__desc">Reduce data use across the app.</p>
-            <p className="display-row__note">
+            <p className="display-row__note" id="data-saver-note">
               Not adjustable yet. Data saver isn&rsquo;t available yet.
             </p>
           </div>
-          <DisabledToggle label="Data saver" on={false} />
+          <SettingToggle labelledBy="data-saver-label" describedBy="data-saver-note" checked={false} disabled onChange={noop} />
         </li>
 
         <li className="display-row">
           <div className="display-row__body">
-            <p className="display-row__title">Autoplay videos</p>
+            <p className="display-row__title" id="data-autoplay-label">
+              Autoplay videos
+            </p>
             <p className="display-row__desc">Play videos automatically in your feed.</p>
-            <p className="display-row__note">
+            <p className="display-row__note" id="data-autoplay-note">
               Not adjustable yet. Autoplay preferences aren&rsquo;t available yet. This needs a
               client-side preference system first.
             </p>
           </div>
-          <DisabledToggle label="Autoplay videos" on={true} />
+          <SettingToggle labelledBy="data-autoplay-label" describedBy="data-autoplay-note" checked disabled onChange={noop} />
         </li>
 
         <li className="display-row display-row--value" aria-disabled="true">

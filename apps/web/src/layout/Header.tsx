@@ -46,13 +46,20 @@
 // session key) so the avatar dot and the account menus' badge reflect a
 // notification just read on /notifications once the user navigates away
 // from it. `unreadCount` drives both the avatar's "Has Unread" dot
-// (Figma's Avatar component, Decision Log #99/#103 -- substituting
-// brand/green for the Figma-bound semantic/alert, since that token isn't
-// exposed to apps/web, the same substitution the Grassroots LIVE
-// indicator already made) and the numeric badge on the account
+// (Figma's Avatar component, Decision Log #99/#103; it was brand green
+// until Decision Log #772, because the Figma semantic/alert token was not
+// exposed to apps/web then -- it is now, --sn-semantic-alert, so the dot is
+// the alert red the Figma Avatar draws) and the numeric badge on the account
 // dropdown / drawer's Notification(s) row (Figma's navy count-pill,
 // Decision Log #88).
-import { useEffect, useRef, useState, type FormEvent } from "react";
+//
+// APPSHELL (Decision Log #772): the account menu is a plain list of links and a button
+// (AccountDropdown.tsx), not an ARIA menu, so it needs no arrow keys. Escape closes it and returns focus to
+// the avatar; a pointer press outside closes it; focus moving to another part of the page closes it. The
+// avatar's accessible name carries the unread count, so the dot is never the only signal. The search icon
+// link is rendered at every width (it is the phone search control, and from 821 to 1100px it replaces the
+// search box, which does not fit beside nine 44px icons there); Header.css shows one or the other.
+import { useEffect, useRef, useState, type FocusEvent, type FormEvent } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import logoMark from "../assets/icons/soccernity-logo-mark.svg";
 import searchIcon from "../assets/icons/search.svg";
@@ -69,7 +76,17 @@ import AccountDropdown from "./AccountDropdown";
 import NavDrawer from "./NavDrawer";
 import HeaderAvatarFace from "./HeaderAvatarFace";
 import { useHeaderTip } from "./HeaderTip";
+import "../styles/socialControls.css";
+import "./wordmark.css";
 import "./Header.css";
+
+// The id of the desktop account menu, so the avatar button can point at it with aria-controls.
+const ACCOUNT_MENU_ID = "sn-account-menu";
+
+function avatarName(unreadCount: number): string {
+  if (unreadCount <= 0) return "Account menu";
+  return `Account menu, ${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}`;
+}
 
 export default function Header() {
   const location = useLocation();
@@ -89,6 +106,7 @@ export default function Header() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const accountRef = useRef<HTMLDivElement>(null);
+  const avatarRef = useRef<HTMLButtonElement>(null);
   // Decision Log #566: desktop-only name label under the nav icons, Messages and
   // the avatar (see HeaderTip.tsx). Nothing on mobile.
   const headerTip = useHeaderTip(!isMobile);
@@ -120,21 +138,43 @@ export default function Header() {
     if (menuOpen) hideTip();
   }, [menuOpen, hideTip]);
 
-  // Desktop account dropdown: close on a click outside the avatar + menu
-  // wrapper (Decision Log #106). Mounted only while open, so no listener
-  // outlives the menu.
+  // Desktop account dropdown: close on a press outside the avatar + menu
+  // wrapper (Decision Log #106; pointerdown added in #772 so a touch screen closes it on the touch, mousedown
+  // kept for the pointers and tests that only send that), and on Escape, which also puts focus back on the
+  // avatar. Mounted only while open, so no listener outlives the menu.
   useEffect(() => {
     if (!menuOpen || isMobile) return;
-    function handlePointerDown(event: MouseEvent) {
+    function handlePointerDown(event: Event) {
       if (accountRef.current && !accountRef.current.contains(event.target as Node)) {
         setMenuOpen(false);
       }
     }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setMenuOpen(false);
+      avatarRef.current?.focus();
+    }
+    document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
     return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
     };
   }, [menuOpen, isMobile]);
+
+  // Tabbing (or any focus move) from the open menu to somewhere else on the page closes it. Only a focus move
+  // with a known destination counts: a press on the panel's own padding blurs with no destination and must
+  // not close it, and a press outside is handled by the pointer listener above.
+  function handleAccountBlur(event: FocusEvent<HTMLDivElement>) {
+    if (!menuOpen || isMobile) return;
+    const next = event.relatedTarget as Node | null;
+    if (!next) return;
+    if (avatarRef.current?.contains(next)) return;
+    if (document.getElementById(ACCOUNT_MENU_ID)?.contains(next)) return;
+    setMenuOpen(false);
+  }
 
   // Fetch the signed-in user's profile once per session, for NavDrawer's
   // identity block (Decision Log #168). Keyed on the token itself: it
@@ -196,11 +236,11 @@ export default function Header() {
   }
 
   return (
-    <header className={isMobile ? "sn-header sn-header--mobile" : "sn-header"}>
+    <header className={["sn-header", isMobile ? "sn-header--mobile" : "", hasSession ? "" : "sn-header--guest"].filter(Boolean).join(" ")}>
       <div className="sn-header__brand">
         <NavLink to="/" className="sn-header__logo-link" aria-label="Soccernity home">
           <img src={logoMark} alt="" className="sn-header__logo-mark" width={32} height={32} />
-          <span className="sn-header__wordmark">Soccernity</span>
+          <span className="sn-header__wordmark sn-wordmark">Soccernity</span>
         </NavLink>
       </div>
 
@@ -254,13 +294,13 @@ export default function Header() {
       )}
 
       <div className="sn-header__auth">
-        {isMobile && (
-          <Link to="/search" className="sn-header__search-link" aria-label="Search">
-            <img src={searchMobileIcon} alt="" width={24} height={24} />
-          </Link>
-        )}
+        {/* The phone search control, and from 821 to 1100px the desktop one (Header.css shows the search box
+            above that). Rendered at every width; the one that does not fit is display: none, so it is not read. */}
+        <Link to="/search" className="sn-header__search-link" aria-label="Search">
+          <img src={searchMobileIcon} alt="" width={24} height={24} />
+        </Link>
         {hasSession ? (
-          <div className="sn-header__account" ref={accountRef}>
+          <div className="sn-header__account" ref={accountRef} onBlur={handleAccountBlur}>
             {/* Messages: /messages now resolves (sprint-3/banter-
                 messaging-to-code, Decision Log #277) -- closes the
                 messages half of Decision Log #166. Notifications (the
@@ -270,19 +310,25 @@ export default function Header() {
               <img src={messagesIcon} alt="" width={26} height={25} />
             </Link>
             <button
+              ref={avatarRef}
               type="button"
               className="sn-header__avatar"
-              aria-label="Account menu"
-              aria-haspopup="menu"
+              aria-label={avatarName(unreadCount)}
+              aria-haspopup={isMobile ? "dialog" : undefined}
               aria-expanded={menuOpen}
+              aria-controls={menuOpen && !isMobile ? ACCOUNT_MENU_ID : undefined}
               onClick={() => setMenuOpen((open) => !open)}
               {...headerTip.bind("Account", menuOpen)}
             >
-              <HeaderAvatarFace profile={profile} />
-              {unreadCount > 0 && <span className="sn-header__avatar-dot" aria-hidden="true" />}
+              {/* The button is the 44px hit area; the circle inside is the 31px avatar the Figma header draws. */}
+              <span className="sn-header__avatar-circle">
+                <HeaderAvatarFace profile={profile} />
+                {unreadCount > 0 && <span className="sn-header__avatar-dot" aria-hidden="true" />}
+              </span>
             </button>
             {menuOpen && !isMobile && (
               <AccountDropdown
+                id={ACCOUNT_MENU_ID}
                 onNavigate={() => setMenuOpen(false)}
                 onLogout={handleLogout}
                 unreadCount={unreadCount}

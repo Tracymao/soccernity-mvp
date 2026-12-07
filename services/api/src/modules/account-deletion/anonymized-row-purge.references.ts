@@ -107,6 +107,8 @@ export const ANONYMISER_DELETES_RELATIONS: readonly RelationKey[] = [
   'GrassrootsTeam.createdBy', // nulled
   'GrassrootsTeamMember.user', // CH-H35: roster rows; deleted
   'TournamentEntry.submittedBy', // TRN-2A: the entry stays with its team; the reference is nulled
+  'TournamentPlayer.user', // TRN-3A: RESTRICT; the registration is deleted (emergency contact, hashes), its age-proof file after the commit
+  'TournamentPlayer.addedBy', // TRN-3A: nullable RESTRICT; the registration stays with its team, the reference is nulled
   'BanterRoomMember.user', // CASCADE; deleted
   'CommunityGroupMember.user', // CASCADE; deleted
   'Notification.user',

@@ -9,7 +9,8 @@ import { ADMIN_ACTION_LOG_ACTIONS } from './admin-action-log.constants';
 export const ADMIN_ACTION_LOG_DEFAULT_PAGE_SIZE = ADMIN_USERS_DEFAULT_PAGE_SIZE;
 export const ADMIN_ACTION_LOG_MAX_PAGE_SIZE = ADMIN_USERS_MAX_PAGE_SIZE;
 
-// The one role that reads EVERY row. Any other admin role (editor, moderator, or any value this code does not know)
+// The role that reads EVERY row, plus (TRN-4A follow-up, founder-decided) the `admin` role, which ranks next to it (see
+// hasSuperadminRank in admin/guards/admin-role-access.ts). Any other admin role (editor, moderator, or any value this code does not know)
 // reads only the rows where they are the acting admin. Compared against the token's role, so an unknown value is
 // scoped, never widened.
 export const ADMIN_ACTION_LOG_READ_ALL_ROLE = 'superadmin';
@@ -31,6 +32,17 @@ export const ADMIN_ACTION_LOG_CHILD_SAFETY_ACTIONS: readonly string[] = [
   ADMIN_ACTION_LOG_ACTIONS.MEDIA_SUSPECTED_ILLEGAL_SET_ASIDE,
   ADMIN_ACTION_LOG_ACTIONS.MEDIA_SUSPECTED_ILLEGAL_FILED,
   ADMIN_ACTION_LOG_ACTIONS.MEDIA_SUSPECTED_ILLEGAL_NOT_FILED,
+  // TRN-3D1: age-proof review is child-safety work (a person's date of birth and identity document, very often a
+  // minor's). Every audit action AdminTournamentAgeProofsService writes is listed; a spec fails if one is added to
+  // that service and not here. USER_DOB_VIEWED, which opening a review also writes, is already in the list above.
+  ADMIN_ACTION_LOG_ACTIONS.TOURNAMENT_AGE_PROOF_VIEWED,
+  ADMIN_ACTION_LOG_ACTIONS.TOURNAMENT_AGE_PROOF_FILE_VIEWED,
+  ADMIN_ACTION_LOG_ACTIONS.TOURNAMENT_AGE_PROOF_APPROVED,
+  ADMIN_ACTION_LOG_ACTIONS.TOURNAMENT_AGE_PROOF_REJECTED,
+  // The fifth TRN-3A action (docs/trn-3a-report.md). Written by AdminTournamentPlayersService, not by the age-proof
+  // service: switching player names on shows minors' public usernames on a tournament page. Listed here because the
+  // founder's TRN-3D1 brief counts it with the age-proof actions. Notes carry only enabled=true|false.
+  ADMIN_ACTION_LOG_ACTIONS.TOURNAMENT_PLAYER_NAMES_SET,
 ];
 
 export const ADMIN_ACTION_LOG_ACTION_INVALID_CODE = 'admin_action_log_action_invalid';

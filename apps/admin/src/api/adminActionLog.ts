@@ -133,16 +133,41 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "tournament.stage_updated", label: "Tournament stage edited" },
   { value: "tournament.stage_deleted", label: "Tournament stage deleted" },
   { value: "tournament.opened", label: "Tournament opened" },
+  { value: "tournament.started", label: "Tournament started" },
+  { value: "tournament.finished", label: "Tournament finished" },
   { value: "tournament.registration_closed", label: "Tournament registration closed" },
   { value: "tournament.registration_reopened", label: "Tournament registration reopened" },
   { value: "tournament.cancelled", label: "Tournament cancelled" },
   { value: "tournament.entry_approved", label: "Tournament entry approved" },
   { value: "tournament.entry_rejected", label: "Tournament entry rejected" },
+  { value: "tournament.age_proof_viewed", label: "Tournament age proof opened" },
+  { value: "tournament.age_proof_file_viewed", label: "Tournament age proof document viewed" },
+  { value: "tournament.age_proof_approved", label: "Tournament age proof approved" },
+  { value: "tournament.age_proof_rejected", label: "Tournament age proof rejected" },
+  { value: "tournament.player_names_set", label: "Tournament player names switched" },
+  { value: "tournament.match_created", label: "Tournament match created" },
+  { value: "tournament.match_updated", label: "Tournament match edited" },
+  { value: "tournament.match_postponed", label: "Tournament match postponed" },
+  { value: "tournament.match_cancelled", label: "Tournament match cancelled" },
+  { value: "tournament.match_result_entered", label: "Tournament match result entered" },
+  { value: "tournament.match_result_corrected", label: "Tournament match result corrected" },
+  { value: "tournament.match_confirmed", label: "Tournament match result confirmed" },
+  { value: "tournament.match_dispute_resolved", label: "Tournament match dispute resolved" },
+  { value: "tournament.match_published", label: "Tournament match published" },
+  { value: "tournament.match_reopened", label: "Tournament match reopened" },
+  { value: "tournament.match_team_sheet_set", label: "Tournament match team sheet set" },
+  { value: "tournament.match_contact_revealed", label: "Tournament player emergency contact shown" },
+  { value: "tournament.fixtures_generated", label: "Tournament fixtures generated" },
+  { value: "tournament.fixtures_scheduled", label: "Tournament fixtures scheduled" },
+  { value: "tournament.standings_order_set", label: "Tournament standings order set" },
+  { value: "tournament.progression_applied", label: "Tournament progression applied" },
 ];
 
 // The actions the server never returns to an admin who is not child-safety vetted (guardian notices, date of
-// birth, incorrect-details resolution). Used ONLY to leave them out of the Action dropdown for such an admin, so
-// the list does not offer a kind that can never have rows. It filters nothing the server returns.
+// birth, incorrect-details resolution, and since TRN-3D1 the five age-proof actions). Used ONLY to leave them out of
+// the Action dropdown for such an admin, so the list does not offer a kind that can never have rows. It filters
+// nothing the server returns: an unvetted admin's log simply has no such rows, and nothing here assumes they are there
+// (a row, a label or a filter for one is optional, and the empty state does not mention them).
 export const CHILD_SAFETY_ACTION_KINDS: readonly string[] = [
   "media.suspected_illegal_set_aside",
   "media.suspected_illegal_filed",
@@ -153,6 +178,12 @@ export const CHILD_SAFETY_ACTION_KINDS: readonly string[] = [
   "user.dob_viewed",
   "user.dob_corrected",
   "guardian.incorrect_details_resolved",
+  // TRN-3D1: age-proof review is child-safety work; these rows are hidden from an admin who is not vetted.
+  "tournament.age_proof_viewed",
+  "tournament.age_proof_file_viewed",
+  "tournament.age_proof_approved",
+  "tournament.age_proof_rejected",
+  "tournament.player_names_set",
 ];
 
 export function actionLabel(action: string): string {
@@ -171,6 +202,12 @@ export const TARGET_TYPE_LABELS: Record<string, string> = {
   search: "Search",
   banter_room: "Bants room",
   talent_week: "Talents week",
+  // TRN-3D3: the tournament actions' targets. Without these a row said the raw key ("tournament_player"). The age-proof
+  // actions' target is the registration (the player's row), not a person, so the label says so.
+  tournament: "Tournament",
+  tournament_player: "Tournament player",
+  // TRN-4D: the match actions' target (TRN-4A). Without it a row said the raw key.
+  tournament_match: "Tournament match",
 };
 
 export function targetTypeLabel(targetType: string): string {

@@ -16,6 +16,7 @@ describe('PublicTournamentsController (HTTP layer)', () => {
     list: jest.fn().mockResolvedValue({ items: [] }),
     detail: jest.fn().mockResolvedValue({ id: 't1' }),
     areaTeams: jest.fn().mockResolvedValue({ areaName: 'x', teams: [] }),
+    teamPlayers: jest.fn().mockResolvedValue({ players: [] }),
   };
 
   beforeAll(async () => {
@@ -41,7 +42,9 @@ describe('PublicTournamentsController (HTTP layer)', () => {
     await http().get('/public/tournaments').expect(200);
     await http().get('/public/tournaments/t1').expect(200);
     await http().get('/public/tournaments/t1/areas/a1/teams').expect(200);
-    expect(service.areaTeams).toHaveBeenCalledWith('t1', 'a1');
+    expect(service.areaTeams).toHaveBeenCalledWith('t1', 'a1', {});
+    await http().get('/public/tournaments/t1/teams/team-1/players').expect(200);
+    expect(service.teamPlayers).toHaveBeenCalledWith('t1', 'team-1');
   });
 
   it('filters by country (any case) and by a public status', async () => {
@@ -54,6 +57,29 @@ describe('PublicTournamentsController (HTTP layer)', () => {
     expect(service.list).not.toHaveBeenCalled();
   });
 
+  it('passes limit (as a number) and cursor through on both lists', async () => {
+    await http().get('/public/tournaments?limit=5&cursor=abc&country=ke').expect(200);
+    expect(service.list).toHaveBeenCalledWith({ limit: 5, cursor: 'abc', country: 'KE' });
+    await http().get('/public/tournaments/t1/areas/a1/teams?limit=7&cursor=xyz').expect(200);
+    expect(service.areaTeams).toHaveBeenCalledWith('t1', 'a1', { limit: 7, cursor: 'xyz' });
+  });
+
+  it('accepts a limit far above the cap (the service clamps it) but refuses one that is not a whole number of at least 1', async () => {
+    await http().get('/public/tournaments?limit=1000000').expect(200);
+    await http().get('/public/tournaments/t1/areas/a1/teams?limit=1000000').expect(200);
+    for (const bad of ['0', '-3', '2.5', 'abc']) {
+      await http().get(`/public/tournaments?limit=${bad}`).expect(400);
+      await http().get(`/public/tournaments/t1/areas/a1/teams?limit=${bad}`).expect(400);
+    }
+    expect(service.list).toHaveBeenCalledTimes(1);
+    expect(service.areaTeams).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a cursor that is far too long, and an unknown query field on the area teams route', async () => {
+    await http().get(`/public/tournaments?cursor=${'a'.repeat(401)}`).expect(400);
+    await http().get('/public/tournaments/t1/areas/a1/teams?organiser=x').expect(400);
+  });
+
   it('refuses an unknown query field and a country that is not two letters', async () => {
     await http().get('/public/tournaments?organiser=x').expect(400);
     await http().get('/public/tournaments?country=KEN').expect(400);
@@ -62,7 +88,7 @@ describe('PublicTournamentsController (HTTP layer)', () => {
   it('has no write route at all, and every handler carries the throttle guard and the writes-class exemption', () => {
     const proto = PublicTournamentsController.prototype as unknown as Record<string, object>;
     const handlers = Object.getOwnPropertyNames(proto).filter((n) => n !== 'constructor');
-    expect(handlers.sort()).toEqual(['areaTeams', 'detail', 'list']);
+    expect(handlers.sort()).toEqual(['areaTeams', 'detail', 'list', 'teamPlayers']);
     for (const name of handlers) {
       expect(Reflect.getMetadata(METHOD_METADATA, proto[name])).toBe(RequestMethod.GET);
       expect(Reflect.getMetadata(GUARDS_METADATA, proto[name])).toContain(AuthThrottlerGuard);

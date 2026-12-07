@@ -91,7 +91,16 @@ import GuardianTeamPage from "../pages/grassroots/GuardianTeamPage";
 import TournamentsListPage from "../pages/grassroots/tournaments/TournamentsListPage";
 import TournamentPage from "../pages/grassroots/tournaments/TournamentPage";
 import TournamentAreaPage from "../pages/grassroots/tournaments/TournamentAreaPage";
+import TournamentMatchesPage from "../pages/grassroots/tournaments/TournamentMatchesPage";
+import TournamentMatchPage from "../pages/grassroots/tournaments/TournamentMatchPage";
+import TournamentStagePage from "../pages/grassroots/tournaments/TournamentStagePage";
 import EnterTeamPage from "../pages/grassroots/tournaments/EnterTeamPage";
+import AddTournamentPlayersPage from "../pages/grassroots/tournaments/AddTournamentPlayersPage";
+import MyTournamentsPage from "../pages/grassroots/tournaments/MyTournamentsPage";
+import AgeProofPage from "../pages/grassroots/tournaments/AgeProofPage";
+import AdultConsentPage from "../pages/grassroots/tournaments/AdultConsentPage";
+import GuardianTournamentConsentPage from "../pages/grassroots/tournaments/GuardianTournamentConsentPage";
+import GuardianTournamentWithdrawPage from "../pages/grassroots/tournaments/GuardianTournamentWithdrawPage";
 import PrivacySettingsPage from "../pages/PrivacySettingsPage";
 import DirectMessagesSettingsPage from "../pages/settings/DirectMessagesSettingsPage";
 import YourPostsSettingsPage from "../pages/settings/YourPostsSettingsPage";
@@ -171,6 +180,10 @@ const pageRoutes: RouteObject[] = [
       { path: "guardian-consent/feature", element: <GuardianFeaturePage /> },
       // CH-H35: a guardian's answer about one grassroots team membership.
       { path: "guardian-consent/team", element: <GuardianTeamPage /> },
+      // TRN-3C: a guardian's answer about one tournament registration (approve or decline), and the separate,
+      // persistent withdraw link. Public, no sign-in; opening a link changes nothing, only a button press does.
+      { path: "guardian-consent/tournament", element: <GuardianTournamentConsentPage /> },
+      { path: "guardian-consent/tournament/withdraw", element: <GuardianTournamentWithdrawPage /> },
       // User two-factor recovery (B-278; backend B-276, Decision Log #455, #456): the pages the lost-device
       // recovery emails link to. Nobody is signed in here (the person cannot sign in; a guardian has no
       // account), so they sit under the logo-only Top Bar like the guardian pages. `?token=` selects the
@@ -330,7 +343,19 @@ const pageRoutes: RouteObject[] = [
       { path: "grassroots/tournaments", element: <TournamentsListPage /> },
       { path: "grassroots/tournaments/:id", element: <TournamentPage /> },
       { path: "grassroots/tournaments/:id/areas/:areaId", element: <TournamentAreaPage /> },
+      // TRN-4D: the public Fixtures, Results, Tables and Bracket tabs and one match. All PUBLIC (no sign-in, no token).
+      { path: "grassroots/tournaments/:id/fixtures", element: <TournamentMatchesPage mode="fixtures" /> },
+      { path: "grassroots/tournaments/:id/results", element: <TournamentMatchesPage mode="results" /> },
+      { path: "grassroots/tournaments/:id/tables", element: <TournamentStagePage kind="tables" /> },
+      { path: "grassroots/tournaments/:id/bracket", element: <TournamentStagePage kind="bracket" /> },
+      { path: "grassroots/tournaments/:id/matches/:matchId", element: <TournamentMatchPage /> },
       { path: "grassroots/tournaments/:id/enter", element: <EnterTeamPage /> },
+      // TRN-3C: the manager's Add players page (signed in) and the player's own pages (signed in): My tournaments,
+      // the age-proof upload and an adult's consent. Static segments, so none of them reach `grassroots/:teamId`.
+      { path: "grassroots/tournaments/entries/:entryId/players/add", element: <AddTournamentPlayersPage /> },
+      { path: "grassroots/my-tournaments", element: <MyTournamentsPage /> },
+      { path: "grassroots/my-tournaments/:playerId/age-proof", element: <AgeProofPage /> },
+      { path: "grassroots/my-tournaments/:playerId/consent", element: <AdultConsentPage /> },
       { path: "grassroots/fixtures/:fixtureId", element: <GrassrootsFixturePage /> },
       { path: "grassroots/:teamId", element: <GrassrootsTeamPage /> },
       { path: "grassroots/:teamId/fixtures/new", element: <GrassrootsScheduleFixturePage /> },

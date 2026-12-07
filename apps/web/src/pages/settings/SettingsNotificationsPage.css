@@ -23,7 +23,7 @@
  * report might suggest at a glance ("square" describes the PRE-swap raw
  * checkbox look), every row here uses the identical pill-knob toggle
  * shape already established by SettingsSecurityPage.css's
- * `.security-toggle` / PrivacySettingsPage.css's `.privacy-toggle`. Kept
+ * `.security-toggle` (PrivacySettingsPage.css's own toggle class has since been removed, Decision Log #795). Kept
  * as its own scoped file (not a shared import) matching this codebase's
  * per-section-owns-its-CSS convention.
  *
@@ -104,33 +104,6 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-/* --- visual (non-functional) toggle: no backend drives these yet. Same pill as the live
-   switch, disabled treatment (not-allowed, no opacity trick), the state is the knob
-   position. A 1px control border gives the pill its edge. --- */
-
-.notif-toggle {
-  box-sizing: border-box;
-  flex-shrink: 0;
-  width: 44px;
-  height: 24px;
-  border: 1px solid var(--social-border);
-  border-radius: var(--sn-radius-full);
-  background: var(--sn-icon-inactive);
-  position: relative;
-  align-self: center;
-  cursor: not-allowed;
-}
-
-.notif-toggle__knob {
-  position: absolute;
-  top: 1px;
-  left: 1px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--sn-brand-navy);
 }
 
 .notif-footnote {
@@ -312,15 +285,6 @@
 
   .notif-state__line--error {
     border-left: 3px solid CanvasText;
-  }
-
-  .notif-toggle {
-    border-color: GrayText;
-    background: Canvas;
-  }
-
-  .notif-toggle__knob {
-    background: GrayText;
   }
 
   .notif-state__retry {

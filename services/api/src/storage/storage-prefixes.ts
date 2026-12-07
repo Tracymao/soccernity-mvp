@@ -13,6 +13,14 @@ export const PUBLIC_PROFILE_MEDIA_PREFIX = 'profile-media';
 /** The admin media library (media.service.ts). */
 export const PUBLIC_ADMIN_MEDIA_PREFIX = 'media';
 
+/**
+ * TRN-3A: a player's age-proof document for a tournament (a photo or PDF of an identity document). PRIVATE, and it is
+ * deliberately NOT in PUBLIC_KEY_PREFIXES below: it is never given a public URL, never copied to a public prefix and
+ * never passed to the post-media or image-check pipeline. It is read only through the admin file route, and deleted the
+ * moment a reviewer decides (or the registration ends). Every key is "tournament-age-proof/<player id>/<random>.<ext>".
+ */
+export const PRIVATE_TOURNAMENT_AGE_PROOF_PREFIX = 'tournament-age-proof';
+
 export const PUBLIC_KEY_PREFIXES: readonly string[] = [
   PUBLIC_POST_MEDIA_PREFIX,
   PUBLIC_PROFILE_MEDIA_PREFIX,

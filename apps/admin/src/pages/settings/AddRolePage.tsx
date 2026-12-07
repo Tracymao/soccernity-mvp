@@ -21,24 +21,24 @@ import { Link } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { useOptionalAdminAuth } from "../../auth/AdminAuthContext";
 import { AdminApiError } from "../../api/adminClient";
+import { SUPERADMIN_ONLY_MESSAGE, can } from "../../auth/adminRoles";
 import {
   ADMIN_STAFF_EMAIL_MAX,
   ADMIN_STAFF_NAME_MAX,
   ADMIN_STAFF_PASSWORD_MAX,
   ADMIN_STAFF_PASSWORD_MIN,
+  ADMIN_ROLE_DETAILS,
   ADMIN_STAFF_ROLES,
+  assignableRolesFor,
   createStaff,
+  isSuperadminOnlyError,
+  roleLabel,
   type AdminStaffRole,
   type CreatedAdminStaff,
 } from "../../api/adminStaff";
 import "./settings.css";
 import "./addRole.css";
 
-const ROLE_LABELS: Record<AdminStaffRole, string> = {
-  editor: "Editor",
-  moderator: "Moderator",
-  superadmin: "Super Admin",
-};
 
 // The simplest shape check; the server's @IsEmail() stays the real validator.
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -86,7 +86,9 @@ export default function AddRolePage() {
   const auth = useOptionalAdminAuth();
   // Known and not a superadmin -> nothing to grant. Unknown (no provider / not hydrated) -> show the form; the server decides.
   const callerRole = auth?.admin?.role;
-  const notAllowedUpFront = callerRole !== undefined && callerRole !== "superadmin";
+  const notAllowedUpFront = callerRole !== undefined && !can.manageStaff(callerRole);
+  // The roles this viewer may give: an admin is offered neither admin nor super admin (only a super admin creates those).
+  const offeredRoles = assignableRolesFor(callerRole);
 
   const uid = useId();
   const ids: Record<FieldKey, string> = {
@@ -176,6 +178,8 @@ export default function AddRolePage() {
       if (err instanceof AdminApiError && err.status === 409) {
         setErrors({ email: "An admin account with this email already exists." });
         setFocusAfterSave("email");
+      } else if (isSuperadminOnlyError(err)) {
+        setFormError(SUPERADMIN_ONLY_MESSAGE);
       } else if (err instanceof AdminApiError && err.status === 403) {
         setFormError("You aren't allowed to add accounts. Only a Super Admin can.");
       } else if (err instanceof AdminApiError && err.status === 400) {
@@ -220,7 +224,7 @@ export default function AddRolePage() {
   }
 
   if (created) {
-    const label = ROLE_LABELS[created.role] ?? created.role;
+    const label = roleLabel(created.role);
     return (
       <>
         <AdminPageHeader title="Roles" />
@@ -367,12 +371,17 @@ export default function AddRolePage() {
               <option value="" disabled>
                 Choose a role
               </option>
-              {ADMIN_STAFF_ROLES.map((r) => (
+              {offeredRoles.map((r) => (
                 <option key={r} value={r}>
-                  {ROLE_LABELS[r]}
+                  {roleLabel(r)}
                 </option>
               ))}
             </select>
+            {role && (ADMIN_STAFF_ROLES as readonly string[]).includes(role) ? (
+              <p className="ar-field__hint" data-testid="role-sentence">
+                {ADMIN_ROLE_DETAILS[role as AdminStaffRole].sentence}
+              </p>
+            ) : null}
             {errors.role ? (
               <p className="ar-field__error" id={errId("role")}>
                 {errors.role}

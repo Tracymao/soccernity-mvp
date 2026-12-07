@@ -12,5 +12,7 @@ import { SuspectedIllegalMediaService } from './suspected-illegal-media.service'
   imports: [PrismaModule, AdminAuthFoundationModule, PostMediaModule, AdminMediaReviewModule, UsersModule],
   controllers: [SuspectedIllegalMediaController],
   providers: [SuspectedIllegalMediaService],
+  // TRN-3D1: the age-proof review sets an age proof aside through this same service (no second transaction).
+  exports: [SuspectedIllegalMediaService],
 })
 export class SuspectedIllegalMediaModule {}

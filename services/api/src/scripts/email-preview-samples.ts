@@ -83,6 +83,28 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
         link: link('/guardian-consent/team?token=sample'),
       },
     },
+    'guardian-tournament-consent': {
+      subject: 'Can @sample_player play in Sample Cup?',
+      data: {
+        childName: '@sample_player',
+        tournamentName: 'Sample Cup',
+        teamName: 'Sample Rovers',
+        link: link('/guardian-consent/tournament?token=sample'),
+      },
+    },
+    'guardian-tournament-consent-given': {
+      subject: 'You approved @sample_player playing in Sample Cup',
+      data: {
+        childName: '@sample_player',
+        tournamentName: 'Sample Cup',
+        teamName: 'Sample Rovers',
+        link: link('/guardian-consent/tournament/withdraw?token=sample'),
+      },
+    },
+    'guardian-tournament-consent-withdrawn': {
+      subject: 'You withdrew @sample_player from Sample Cup',
+      data: { childName: '@sample_player', tournamentName: 'Sample Cup', teamName: 'Sample Rovers' },
+    },
     'guardian-feature-request': {
       subject: "Can Ade's clip appear on the Soccernity homepage?",
       data: { minorDisplayName: 'Ade', link: link('/guardian-consent/feature?token=sample') },
