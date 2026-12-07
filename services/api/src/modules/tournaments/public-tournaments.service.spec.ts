@@ -121,7 +121,7 @@ describe('PublicTournamentsService.detail and areaTeams', () => {
     const [a] = world.seed('t1', 'open', SMALL, 1);
     world.addEntry('t1', team(world, 'a'), a, 'approved');
     const everything = JSON.stringify([await service.list({}), await service.detail('t1'), await service.areaTeams('t1', a)]);
-    expect(everything).not.toMatch(/secret-handle|private\.example|Real Name|org-a|isMinor|email|username|displayName|createdBy|submittedBy|admin-1|decision/i);
+    expect(everything).not.toMatch(/secret-handle|private\.example|Real Name|org-a|isMinor|email|username|displayName|createdBy|submittedBy|admin-1|decision|note|creator|organi[sz]er/i);
   });
 
   it('asks the database for the team’s id, name and city only', async () => {

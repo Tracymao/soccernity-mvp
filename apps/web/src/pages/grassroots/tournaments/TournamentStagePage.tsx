@@ -3,8 +3,8 @@
 //
 // Real data: GET /public/tournaments/:id/stages/:stageId/standings (a table per group, paged by a cursor) and
 // GET /public/tournaments/:id/stages/:stageId/bracket (rounds, ties, legs). Both need a stage ID. The public tournament read
-// carries none today, so the tabs that open this page are not drawn (TournamentTabs.tsx); if the page is reached by its URL
-// anyway it says so in a sentence and draws nothing. When a stage has an ID the page lists those stages in a selector and
+// carries one per stage since TRN-4E; if a response has none, the tabs that open this page are not drawn (TournamentTabs.tsx)
+// and a page reached by its URL says so in a sentence and draws nothing. When a stage has an ID the page lists those stages in a selector and
 // the areas in a second one. The server decides what is allowed: a knockout stage has no table, a round-robin stage has no
 // bracket, a stage that is "per area" needs an area and an "overall" one refuses one. Each refusal is shown as the server
 // words it. This page never computes a table, a pairing or a winner.
