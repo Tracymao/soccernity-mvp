@@ -1,5 +1,5 @@
 /* Shared by ReportAction (dialog) and ReportPage. Figma: docs/figma-report-reason-categories.md.
- * Premium pass (Decision Log #821): tokens only. Inter for the text (--sn-font-ui), sizes from the type scale
+ * Premium pass (Decision Log #822): tokens only. Inter for the text (--sn-font-ui), sizes from the type scale
  * (none under 12px), radii from the radius scale, the field border is the shared control border
  * (--social-border, navy 60% on white, from src/styles/socialControls.css, imported by the component before
  * this sheet loads in the page). A row is 48 tall; the chosen row is a green tint fill on that border. */

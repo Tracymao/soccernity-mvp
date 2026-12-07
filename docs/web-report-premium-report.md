@@ -1,8 +1,8 @@
 # Report premium pass: the Report dialog, the shared report fields, the message context step and the public Report page (A11-A, Dev)
 
-Decision Log #821, register Section 358. Branch `claude/dreamy-ptolemy-8lqzzi` (the brief names `sprint-6/web-report-premium`; the session harness fixes the branch). Screenshots: `docs/screens/web-report-premium/`. Area test: `apps/web/src/components/report/reportPremium.test.ts`. Web CSS only, plus one import line in `ReportPage.tsx`. No API call, route, copy string (no `[COPY PENDING LEGAL REVIEW]` string is on these surfaces), category, rule about when a report can be sent, button order or focus handling changed. The pull request is not merged.
+Decision Log #822, register Section 359. Branch `claude/dreamy-ptolemy-8lqzzi` (the brief names `sprint-6/web-report-premium`; the session harness fixes the branch). Screenshots: `docs/screens/web-report-premium/`. Area test: `apps/web/src/components/report/reportPremium.test.ts`. Web CSS only, plus one import line in `ReportPage.tsx`. No API call, route, copy string (no `[COPY PENDING LEGAL REVIEW]` string is on these surfaces), category, rule about when a report can be sent, button order or focus handling changed. The pull request is not merged.
 
-**Numbers.** The brief assigned #817 / Section 354. On `origin/main` (95d3969) #817 and Section 354 are TRN-4H's, and #820 / Section 357 are A10-B's, so this pass takes the next free ones: **#821 and Section 358**. #818 / Section 355 (A11-B) and #819 / Section 356 (A11-C) are left free for the two Figma builders. Other sessions may renumber.
+**Numbers.** The brief assigned #817 / Section 354. On `origin/main` (95d3969) #817 and Section 354 are TRN-4H's, and #820 / Section 357 are A10-B's, and #821 / Section 358 are CH-H49's (merged to `main` while this PR was open, so the pass was renumbered once more), so this pass takes the next free ones: **#822 and Section 359**. #818 / Section 355 (A11-B) and #819 / Section 356 (A11-C) are left free for the two Figma builders. Other sessions may renumber.
 
 ## 1. What the surfaces were, and what they are now
 

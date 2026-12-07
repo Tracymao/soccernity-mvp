@@ -4,7 +4,7 @@
  *
  * Premium pass (Decision Log #703) covers everything above the dialog block: a 32px trigger with a 44px hit area, a
  * 12px popover on elevation 2 that enters with a 150ms fade and 4px rise, 44px menu items, 40px buttons, 3:1 field
- * borders, the navy focus ring. The Report dialog block at the end had its own premium pass (Decision Log #821,
+ * borders, the navy focus ring. The Report dialog block at the end had its own premium pass (Decision Log #822,
  * the Blocked users "Unblock" dialog is its pattern). Control variables come from src/styles/socialControls.css,
  * imported by ReportAction.tsx and OwnPostMenu.tsx ahead of this sheet. */
 
@@ -294,7 +294,7 @@
   }
 }
 
-/* --- Report dialog (B-284, Decision Log #465; premium pass Decision Log #821) -----------------------------
+/* --- Report dialog (B-284, Decision Log #465; premium pass Decision Log #822) -----------------------------
  * The same dialog as the Blocked users "Unblock" confirmation (pages/settings/BlockedUsersPage.css): the scrim
  * fades in over --social-fast, the card rises 4px and fades in over --social-enter, radius 16, elevation 2,
  * padding 24, a Montserrat title and Inter body, and 48 tall buttons side by side. Look only: the reason steps,

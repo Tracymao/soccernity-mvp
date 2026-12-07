@@ -34,6 +34,8 @@ function at(path: string, pattern: string, element: ReactNode) {
   );
 }
 
+// The tournament rows: every link except the page's own back link (CH-H49).
+const rows = () => screen.getAllByRole("link").filter((link) => !link.classList.contains("tn-back"));
 const cups = (from: number, count: number): PublicTournament[] =>
   Array.from({ length: count }, (_, i) => ({ ...SMALL, stages: [], id: `t-${from + i}`, name: `Cup ${from + i}` }));
 const tournamentPage = (items: PublicTournament[], nextCursor: string | null): PublicTournamentPage => ({ items, nextCursor });
@@ -62,13 +64,13 @@ describe("Tournaments list: Show more", () => {
     open();
     expect(await screen.findByText("Cup 1")).not.toBeNull();
     expect(listPublicTournaments).toHaveBeenLastCalledWith({ limit: 24 });
-    expect(screen.getAllByRole("link")).toHaveLength(24);
+    expect(rows()).toHaveLength(24);
     // More to show: the button, and no end line yet.
     expect(screen.queryByText("That’s all the tournaments.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Show more" }));
     expect(await screen.findByText("Cup 29")).not.toBeNull();
     expect(listPublicTournaments).toHaveBeenLastCalledWith({ limit: 24, cursor: "cursor-1" });
-    expect(screen.getAllByRole("link")).toHaveLength(29);
+    expect(rows()).toHaveLength(29);
     // End: the button is gone and the end line shows.
     expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
     expect(screen.getByRole("status").textContent).toBe("That’s all the tournaments.");
@@ -82,7 +84,7 @@ describe("Tournaments list: Show more", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show more" }));
     const loading = (await screen.findByRole("button", { name: "Loading…" })) as HTMLButtonElement;
     expect(loading.disabled).toBe(true);
-    expect(screen.getAllByRole("link")).toHaveLength(24);
+    expect(rows()).toHaveLength(24);
     // A second press while loading is not sent.
     fireEvent.click(loading);
     expect(listPublicTournaments).toHaveBeenCalledTimes(2);
@@ -99,7 +101,7 @@ describe("Tournaments list: Show more", () => {
     await screen.findByText("Cup 1");
     fireEvent.click(screen.getByRole("button", { name: "Show more" }));
     expect((await screen.findByRole("alert")).textContent).toBe("We couldn’t load more tournaments.");
-    expect(screen.getAllByRole("link")).toHaveLength(24);
+    expect(rows()).toHaveLength(24);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Cup 26")).not.toBeNull();
     expect(listPublicTournaments).toHaveBeenLastCalledWith({ limit: 24, cursor: "cursor-1" });

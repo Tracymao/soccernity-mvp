@@ -1,5 +1,5 @@
 /* The "Add messages for context" step (B-286). Figma: docs/figma-message-report-context-report.md.
- * Premium pass (Decision Log #821): tokens only, Inter from --sn-font-ui, sizes from the type scale (none under
+ * Premium pass (Decision Log #822): tokens only, Inter from --sn-font-ui, sizes from the type scale (none under
  * 12px), radii from the radius scale. The dialog shell, title, subtitle and buttons are the .report-dialog classes
  * in pages/community/ReportAction.css. The rows come from the chat the page already loaded, so this step has no
  * loading and no could-not-load state of its own (see the component header). */

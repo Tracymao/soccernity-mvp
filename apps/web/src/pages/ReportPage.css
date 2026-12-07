@@ -1,5 +1,5 @@
 /* ReportPage.tsx — drawn as "Report - Public page" (6947:39713 to 6947:40905, desktop and mobile, five states
- * each, B-284; see ReportPage.tsx's own header comment). Premium pass (Decision Log #821): tokens only, Inter
+ * each, B-284; see ReportPage.tsx's own header comment). Premium pass (Decision Log #822): tokens only, Inter
  * from --sn-font-ui with the title in Montserrat (--sn-font-display), sizes from the type scale (none under
  * 12px), radii from the radius scale. Fields are 48 tall on the shared control border (--social-border from
  * src/styles/socialControls.css, imported by ReportPage.tsx before this sheet); the card keeps its 1px card

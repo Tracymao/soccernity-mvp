@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import postcss, { type AtRule, type Declaration, type Root, type Rule } from "postcss";
 import { colors } from "@soccernity/shared";
 
-// Report premium pass (Decision Log #821, the Report dialog, the shared report fields, the message context step
+// Report premium pass (Decision Log #822, the Report dialog, the shared report fields, the message context step
 // and the public Report page). jsdom lays nothing out, so this reads the stylesheet text: tokens only, the radius
 // scale, nothing under 12px, a reduced-motion block for every transition and animation, a :focus-visible rule per
 // interactive class, every :hover inside (hover: hover), and the load order of the shared control sheet. Measured
@@ -352,7 +352,7 @@ describe("the dialog follows the Blocked users Unblock dialog", () => {
     expect(whole).toContain("/* A text button, 32px visible, 44px hit area. Used by Report, Post options, Hide and Unhide. */");
     expect(whole).toContain(".report-action__trigger {");
     expect(whole.indexOf(DIALOG_MARK)).toBeGreaterThan(whole.indexOf(".report-action__trigger {"));
-    expect(whole).toMatch(/Report dialog block at the end had its own premium pass \(Decision Log #821/);
+    expect(whole).toMatch(/Report dialog block at the end had its own premium pass \(Decision Log #822/);
   });
 });
 
