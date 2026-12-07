@@ -26,8 +26,8 @@ Source: the merged code (`TeamRoster.tsx`, `Roster.test.tsx`, `GrassrootsPage.cs
 | "Check your consent status" `7607:142272` | 123 x 46 and 37 x 46, unchanged: see below |
 
 - Only "Log in" is under 44px in the CH-H48 report, so only it changed.
-- The consent link is not in `.grassroots-status` (CH-H39's `.consent-status-link` has vertical padding only). Its second line "status" is a 37px wide box as shipped. CH-H48 did not cover it. Listed as open, not changed. **Done in CH-F15 (#822):** the mobile frame `7607:142272` now shows the link on one line with a 165 x 46 tap area; the desktop frame was left as it was because the code rule is phone-only.
-- **Done in CH-F15 (#822), frames `7934:190792` to `7934:191197`.** The signed-out frames for Browse ("Log in to browse grassroots teams"), Team ("view this team"), Register Team ("register a team") and Fixture ("manage this fixture") do not exist in the file: a text search over all 73 mobile `Grassroots` frames found "Log in" only on the Schedule fixture frame. Nothing to fix; they would be new frames (not in this brief).
+- The consent link is not in `.grassroots-status` (CH-H39's `.consent-status-link` has vertical padding only). Its second line "status" is a 37px wide box as shipped. CH-H48 did not cover it. Listed as open, not changed. **Done in CH-F15 (#823):** the mobile frame `7607:142272` now shows the link on one line with a 165 x 46 tap area; the desktop frame was left as it was because the code rule is phone-only.
+- **Done in CH-F15 (#823), frames `7934:190792` to `7934:191197`.** The signed-out frames for Browse ("Log in to browse grassroots teams"), Team ("view this team"), Register Team ("register a team") and Fixture ("manage this fixture") do not exist in the file: a text search over all 73 mobile `Grassroots` frames found "Log in" only on the Schedule fixture frame. Nothing to fix; they would be new frames (not in this brief).
 
 ## 3. Older fixture-management mobile frames
 
@@ -52,7 +52,7 @@ Not changed, with the reason:
 - `7607:142517` Loading, `7607:142569` Could not load team: status text, no link. `7626:154551`: CH-F10's own frame.
 
 Not matched:
-- These frames are the sprint-era layout (350px column against 326px on the page, 47px buttons against 53px, `[SCHEMA]` and `[TRANSITION]` dev notes). Only the CH-H39 geometry was applied; redrawing them to the shipped pages is a separate task. **Done in CH-F15 (#822):** ten older mobile frames were redrawn (report `docs/figma-f15-older-grassroots-frames-report.md`).
+- These frames are the sprint-era layout (350px column against 326px on the page, 47px buttons against 53px, `[SCHEMA]` and `[TRANSITION]` dev notes). Only the CH-H39 geometry was applied; redrawing them to the shipped pages is a separate task. **Done in CH-F15 (#823):** ten older mobile frames were redrawn (report `docs/figma-f15-older-grassroots-frames-report.md`).
 - No frame has a team chip, picker row or opponent segmented control, so the name wrapping, chip padding and "Other team" / "Decide later" fit have nothing to apply to. Log Result's team names (single line, 128px) are not clamped by any CSS.
 - Not CH-H39 items, so not applied: `.grassroots-card` padding 16/12px, the 26px form title, scorers gap 8 and stepper value 52px/26px.
 - "Back to my teams", "Back to team page" and "Back to fixtures" on the success frames are text links in Figma; the page draws them as full-width buttons. Left as is.

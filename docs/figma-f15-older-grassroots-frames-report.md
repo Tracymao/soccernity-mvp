@@ -1,6 +1,6 @@
 # CH-F15: older Grassroots mobile frames, signed-out frames, tournament back links (2026-12-07)
 
-Branch `figma-f15-older-grassroots-frames` from `origin/main` `600653eb` (CH-H49 merged). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, Light mode. Decision Log #822, register B-422, Section 359. Figma and docs only: no application code, test, route or colour changed. Source of truth is the merged code (founder direction, Option C): `GrassrootsRegisterTeamPage`, `GrassrootsFixturePage`, `GrassrootsTeamPage`, `GrassrootsPage`, `grassroots/MyTeamsSection`, `GrassrootsPage.css` (phone rules, `max-width: 560px`), `Roster.css`, `tournaments.css`, `consentStatusLink.css`, and the `tn-back` pages under `pages/grassroots/tournaments`. No browser was used; every size was worked out from the CSS.
+Branch `figma-f15-older-grassroots-frames` from `origin/main` `600653eb` (CH-H49 merged). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, Light mode. Decision Log #823, register B-422, Section 360. Figma and docs only: no application code, test, route or colour changed. Source of truth is the merged code (founder direction, Option C): `GrassrootsRegisterTeamPage`, `GrassrootsFixturePage`, `GrassrootsTeamPage`, `GrassrootsPage`, `grassroots/MyTeamsSection`, `GrassrootsPage.css` (phone rules, `max-width: 560px`), `Roster.css`, `tournaments.css`, `consentStatusLink.css`, and the `tn-back` pages under `pages/grassroots/tournaments`. No browser was used; every size was worked out from the CSS.
 
 ## 1. Standing hashes (before and after)
 
@@ -82,4 +82,4 @@ Two frames show it (search over every Grassroots frame): `Schedule fixture — A
 - Not-found, error and unavailable states of the public tournament pages have no frame.
 - The `Teams / My entries` frames still show a standalone page.
 - Dark mode and tablet widths were not touched.
-- The Build Plan docx has no #822 row (not edited here).
+- The Build Plan docx has no #823 row (not edited here).
