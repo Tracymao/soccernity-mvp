@@ -81,3 +81,16 @@ export function decodeMatchCursor(raw: string): MatchCursor {
   if (Number.isNaN(date.getTime())) throw new BadRequestException(INVALID_CURSOR_MESSAGE);
   return { at: date, id };
 }
+
+// ---------- TRN-4B standings: a position in the flattened list of table rows, { o } ----------
+
+export function encodeOffsetCursor(offset: number): string {
+  return Buffer.from(JSON.stringify({ o: String(offset) }), 'utf8').toString('base64url');
+}
+
+export function decodeOffsetCursor(raw: string): number {
+  const { o } = decode(raw);
+  const n = typeof o === 'string' ? Number(o) : NaN;
+  if (!Number.isInteger(n) || n < 0) throw new BadRequestException(INVALID_CURSOR_MESSAGE);
+  return n;
+}

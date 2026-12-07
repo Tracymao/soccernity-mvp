@@ -1,6 +1,6 @@
-// One focus trap for every modal surface (Decision Log #795). It replaces the two copies that grew apart:
-// layout/useFocusTrap.ts (the navigation drawer, #772) and pages/settings/useFocusTrap.ts (the Blocked users
-// "Unblock" dialog, #776). No dependency.
+// One focus trap for every modal surface (Decision Log #795). It replaces the two separate copies that had grown
+// apart, one for the navigation drawer (#772) and one for the Blocked users "Unblock" dialog (#776), both now deleted.
+// No dependency.
 //
 // While `active` (default true):
 //   - on activation the element that had focus is remembered, and focus moves to `initialFocus` (a CSS selector
