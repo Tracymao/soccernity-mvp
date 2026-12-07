@@ -28,6 +28,7 @@
 import { createBrowserRouter, Navigate, type RouteObject } from "react-router";
 import AdminShell from "../layout/AdminShell";
 import RequireAdminAuth from "../auth/RequireAdminAuth";
+import RequireRoleAccess from "../auth/RequireRoleAccess";
 import AdminLoginPage from "../pages/AdminLoginPage";
 import AdminProfilePage from "../pages/AdminProfilePage";
 import DashboardPage from "../pages/DashboardPage";
@@ -72,6 +73,16 @@ import TournamentListPage from "../pages/tournaments/TournamentListPage";
 import CreateTournamentPage from "../pages/tournaments/CreateTournamentPage";
 import TournamentDetailPage from "../pages/tournaments/TournamentDetailPage";
 import TournamentEntriesPage from "../pages/tournaments/TournamentEntriesPage";
+import AgeProofsQueuePage from "../pages/tournaments/AgeProofsQueuePage";
+import AgeProofReviewPage from "../pages/tournaments/AgeProofReviewPage";
+import EntryPlayersPage from "../pages/tournaments/EntryPlayersPage";
+import MatchesPage from "../pages/tournaments/matches/MatchesPage";
+import MatchPage from "../pages/tournaments/matches/MatchPage";
+import { AddMatchPage, EditMatchPage } from "../pages/tournaments/matches/MatchFormPage";
+import GenerateFixturesPage from "../pages/tournaments/matches/GenerateFixturesPage";
+import SchedulePage from "../pages/tournaments/matches/SchedulePage";
+import StandingsPage from "../pages/tournaments/matches/StandingsPage";
+import ProgressionPage from "../pages/tournaments/matches/ProgressionPage";
 import AdminNotFound from "../pages/AdminNotFound";
 
 export const adminRoutes: RouteObject[] = [
@@ -82,6 +93,11 @@ export const adminRoutes: RouteObject[] = [
       {
         element: <AdminShell />,
         children: [
+          // TRN-4D: a tournament coordinator reaches only the Tournaments screens and their own profile. Their home goes to the
+          // Tournaments list; any other URL shows the Console's "no access" page (auth/coordinatorFence.ts).
+          {
+            element: <RequireRoleAccess />,
+            children: [
           { index: true, element: <Navigate to="/dashboard" replace /> },
           // Real data: GET /admin/dashboard/stats and /admin/dashboard/latest-posts.
           { path: "dashboard", element: <DashboardPage /> },
@@ -162,8 +178,23 @@ export const adminRoutes: RouteObject[] = [
           // segment and outranks `:id`. Editor and superadmin write; a moderator only views.
           { path: "tournaments", element: <TournamentListPage /> },
           { path: "tournaments/new", element: <CreateTournamentPage /> },
+          // TRN-3C: the Age proofs queue and Review (moderator and superadmin; the pages show a "not allowed" card to an
+          // editor). `age-proofs` is a static segment and outranks `:id`.
+          { path: "tournaments/age-proofs", element: <AgeProofsQueuePage /> },
+          { path: "tournaments/age-proofs/:playerId", element: <AgeProofReviewPage /> },
           { path: "tournaments/:id", element: <TournamentDetailPage /> },
           { path: "tournaments/:id/entries", element: <TournamentEntriesPage /> },
+          // TRN-4D: matches, fixtures, schedule, results, standings and progression (coordinator, admin, superadmin). The static
+          // segments outrank `matches/:matchId`.
+          { path: "tournaments/:id/matches", element: <MatchesPage /> },
+          { path: "tournaments/:id/matches/new", element: <AddMatchPage /> },
+          { path: "tournaments/:id/matches/:matchId", element: <MatchPage /> },
+          { path: "tournaments/:id/matches/:matchId/edit", element: <EditMatchPage /> },
+          { path: "tournaments/:id/generate", element: <GenerateFixturesPage /> },
+          { path: "tournaments/:id/schedule", element: <SchedulePage /> },
+          { path: "tournaments/:id/standings", element: <StandingsPage /> },
+          { path: "tournaments/:id/progression", element: <ProgressionPage /> },
+          { path: "tournaments/:id/entries/:entryId/players", element: <EntryPlayersPage /> },
           // Real screens (sprint-5/admin-media-storage-frontend) — wired
           // to GET/POST /admin/media*. media/preview gained a real :id
           // param (was a bare stub route with no identity concept) —
@@ -198,6 +229,8 @@ export const adminRoutes: RouteObject[] = [
           // decides what each admin sees.
           { path: "activity", element: <AuditLogPage /> },
           { path: "*", element: <AdminNotFound /> },
+            ],
+          },
         ],
       },
     ],

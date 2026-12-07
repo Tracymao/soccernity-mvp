@@ -6,7 +6,7 @@ import AdminProfilePage from "../AdminProfilePage";
 import { EditRolePage } from "../settings/RoleFormPages";
 import * as copy from "./twoFactorCopy";
 
-vi.mock("../../auth/AdminAuthContext", () => ({ useAdminAuth: vi.fn() }));
+vi.mock("../../auth/AdminAuthContext", () => ({ useAdminAuth: vi.fn(), useOptionalAdminAuth: vi.fn(() => null) }));
 import { useAdminAuth } from "../../auth/AdminAuthContext";
 
 vi.mock("../../api/adminTwoFactor", async (importOriginal) => {

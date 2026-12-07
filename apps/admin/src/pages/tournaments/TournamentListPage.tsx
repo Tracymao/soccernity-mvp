@@ -10,7 +10,7 @@ import { Link } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { listTournaments, TOURNAMENT_STATUSES, type TournamentListItem, type TournamentStatus } from "../../api/tournaments";
 import { countryName } from "../../lib/countries";
-import { ErrorCallout, STATUS_LABELS, StatusPill, formatDay, messageOf, useCanManageTournaments } from "./tournamentShared";
+import { ErrorCallout, STATUS_LABELS, StatusPill, formatDay, messageOf, useCanManageTournaments, TournamentTabs } from "./tournamentShared";
 
 const HEADINGS = ["Name", "Country", "Region", "Status", "Start date", "Areas", "Entries"];
 
@@ -56,6 +56,7 @@ export default function TournamentListPage() {
     <>
       <AdminPageHeader title="Tournaments" />
       <div className="ct-page">
+        <TournamentTabs active="tournaments" />
         <div className="ct-top-row">
           <h1 className="ct-title">All tournaments</h1>
           {canManage ? (

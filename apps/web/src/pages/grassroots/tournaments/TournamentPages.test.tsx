@@ -8,7 +8,7 @@ import TournamentsListPage from "./TournamentsListPage";
 import TournamentPage from "./TournamentPage";
 import TournamentAreaPage from "./TournamentAreaPage";
 import { SMALL, LARGE, withAreas } from "./testData";
-import { TournamentsApiError } from "../../../api/tournaments";
+import { TournamentsApiError, type PublicTournament, type PublicTournamentPage } from "../../../api/tournaments";
 import { seedSession, clearSession } from "../../../test/session";
 
 vi.mock("../../../api/tournaments", async () => {
@@ -25,6 +25,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+const page = (items: PublicTournament[], nextCursor: string | null = null): PublicTournamentPage => ({ items, nextCursor });
+
 function at(path: string, pattern: string, element: ReactNode) {
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -37,11 +39,13 @@ function at(path: string, pattern: string, element: ReactNode) {
 
 describe("Tournaments list", () => {
   it("lists tournaments with status, place and start date, linking to each one, and sends no token", async () => {
-    vi.mocked(listPublicTournaments).mockResolvedValue([
-      { ...SMALL, stages: [] },
-      { ...LARGE, status: "open", registrationOpen: false },
-      { ...LARGE, id: "t-run", name: "Running Cup", status: "running", startDate: "2026-11-07" },
-    ]);
+    vi.mocked(listPublicTournaments).mockResolvedValue(
+      page([
+        { ...SMALL, stages: [] },
+        { ...LARGE, status: "open", registrationOpen: false },
+        { ...LARGE, id: "t-run", name: "Running Cup", status: "running", startDate: "2026-11-07" },
+      ]),
+    );
     at("/grassroots/tournaments", "/grassroots/tournaments", <TournamentsListPage />);
     expect(await screen.findByText("Riverside Community Cup")).not.toBeNull();
     expect(screen.getByText("Open")).not.toBeNull();
@@ -54,19 +58,22 @@ describe("Tournaments list", () => {
     expect(screen.getByRole("link", { name: /Riverside Community Cup/ }).getAttribute("href")).toBe(
       "/grassroots/tournaments/t-small",
     );
-    // The list API takes no arguments: it is a public read.
-    expect(listPublicTournaments).toHaveBeenCalledWith();
+    // A public read: no token. The first page asks for 24.
+    expect(listPublicTournaments).toHaveBeenCalledWith({ limit: 24 });
+    // Three rows and no next page: no button, and no end line either.
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+    expect(screen.queryByText("That’s all the tournaments.")).toBeNull();
   });
 
   it("has an empty state", async () => {
-    vi.mocked(listPublicTournaments).mockResolvedValue([]);
+    vi.mocked(listPublicTournaments).mockResolvedValue(page([]));
     at("/grassroots/tournaments", "/grassroots/tournaments", <TournamentsListPage />);
     expect(await screen.findByText("No tournaments yet")).not.toBeNull();
   });
 
   it("shows an error and retries", async () => {
     vi.mocked(listPublicTournaments).mockRejectedValueOnce(new TournamentsApiError("down", { status: 500 }));
-    vi.mocked(listPublicTournaments).mockResolvedValueOnce([{ ...SMALL, stages: [] }]);
+    vi.mocked(listPublicTournaments).mockResolvedValueOnce(page([{ ...SMALL, stages: [] }]));
     at("/grassroots/tournaments", "/grassroots/tournaments", <TournamentsListPage />);
     expect((await screen.findByRole("alert")).textContent).toContain("Couldn’t load tournaments");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -156,6 +163,7 @@ describe("Area page", () => {
         { name: "Northgate Rovers", city: "Wexley" },
         { name: "Millside United", city: "Tarnby" },
       ],
+      nextCursor: null,
     });
   });
 
@@ -167,7 +175,7 @@ describe("Area page", () => {
     expect(screen.getByText("Wexley")).not.toBeNull();
     expect(screen.getByText("2 teams")).not.toBeNull();
     expect(screen.queryByRole("link", { name: "Enter your team" })).toBeNull();
-    expect(getPublicAreaTeams).toHaveBeenCalledWith("t-small", "a-n");
+    expect(getPublicAreaTeams).toHaveBeenCalledWith("t-small", "a-n", { limit: 50 });
   });
 
   it("never renders a person field the API was not expected to send", async () => {
@@ -176,6 +184,7 @@ describe("Area page", () => {
       teams: [
         { name: "Northgate Rovers", city: "Wexley", organiserName: "Ada Organiser", organiserUsername: "ada_o", playerCount: 9137 },
       ],
+      nextCursor: null,
     } as never);
     open();
     expect(await screen.findByText("Northgate Rovers")).not.toBeNull();
@@ -198,7 +207,7 @@ describe("Area page", () => {
   });
 
   it("has an empty state", async () => {
-    vi.mocked(getPublicAreaTeams).mockResolvedValue({ areaName: "North", teams: [] });
+    vi.mocked(getPublicAreaTeams).mockResolvedValue({ areaName: "North", teams: [], nextCursor: null });
     open();
     expect(await screen.findByText("No approved teams yet")).not.toBeNull();
   });

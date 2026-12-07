@@ -1,7 +1,7 @@
 # admin-staff-roles module
 
 Build target: **feat/admin-role-management** (backend-api) — the
-`AdminUser.role` (`editor | moderator | superadmin`) role-management
+`AdminUser.role` (`editor | moderator | superadmin`, and since TRN-4A `tournament_coordinator` and `admin`) role-management
 endpoints the apps/admin Settings/Roles screens
 (`SettingsRolesPage.tsx`/`RoleFormPages.tsx`) were built as a disclosed
 stub for, per those files' own header comments:
@@ -27,7 +27,7 @@ existed (a plain Postgres `String`, not a Prisma/Postgres enum).
 | Method & path | Guards | Purpose |
 |---|---|---|
 | `GET /admin/staff` | `AdminJwtAuthGuard` + `AdminRolesGuard('superadmin')` | List every `AdminUser` (id, email, fullName, role, accountStatus, createdAt, vetting fields, **`twoFactorEnabled`**). Keyset-paginated, optional exact-match `role` filter. `twoFactorEnabled` is derived from `totpEnabledAt` in the same single `findMany` (no per-row query, no secret or backup-code read) and is on every item this controller returns (list, create, role, status). Like the rest of this controller it is superadmin-only. |
-| `PATCH /admin/staff/:id/role` | `AdminJwtAuthGuard` + `AdminRolesGuard('superadmin')` | Reassign the TARGET `AdminUser`'s `role` to one of `editor`/`moderator`/`superadmin`. |
+| `PATCH /admin/staff/:id/role` | `AdminJwtAuthGuard` + `AdminRolesGuard('superadmin')` | Reassign the TARGET `AdminUser`'s `role` to one of `editor`/`moderator`/`superadmin`/`tournament_coordinator`. |
 | `PATCH /admin/staff/:id/status` | `AdminJwtAuthGuard` + `AdminRolesGuard('superadmin')` | Set the TARGET `AdminUser`'s `accountStatus` to `active`/`deactivated` (Decision Log #193). |
 
 | `POST /admin/staff` | `AdminJwtAuthGuard` + `AdminRolesGuard('superadmin')` | Provision a new `AdminUser` (Decision Log #191). Body: `email`, `fullName`, `role`, optional `temporaryPassword`. |
@@ -406,3 +406,24 @@ controller) creates one from `email`, `fullName`, `role` and an optional
   duplicates are a 409 (pre-check plus a `P2002` race backstop). Response
   is the same allowlist as the rest of this module (no `passwordHash`).
 - Audited as `admin_user.created` (detail `role=<role>`).
+
+## The tournament coordinator role (TRN-4A, Decision Log #798)
+
+`tournament_coordinator` is a fourth role (and `admin`, a fifth, separate from `superadmin`: founder-decided 2026-12-06, Decision Log #798 line 18, widened by line 19 and limited by #803): the temporary staff who enter and correct match results and manage fixtures for tournaments. The DTOs derive from `ADMIN_USER_ROLES`, so the create, invite, change-role and list routes accept and show it with no further change; an admin or a superadmin manages it (an admin manages editor, moderator and coordinator accounts, not admin or superadmin accounts: see below). Its email wording is `ADMIN_ROLE_EMAIL_DETAILS.tournament_coordinator` (label "tournament coordinator", one sentence; a default the founder can veto). A change of role is audited as `admin_user.role_changed` with the new role in the notes, as before, and takes effect at the next sign-in.
+
+**Access is deny by default.** `AdminRolesGuard` lets a route that names no role through to every admin, so the routes that named none (action-log read, dashboard, search, contest admin) now name `editor`, `moderator` and `superadmin` explicitly, and the role matrix spec (`admin-role-matrix.spec.ts`) walks every controller and fails if a route lets the coordinator in unexpectedly. The coordinator has the same two-factor, password and session rules as any admin. The one place it reaches a person's contact detail is the logged emergency-contact reveal on a match (see `tournaments/README.md`). See `tournaments/README.md` for the exact routes it can reach.
+
+## The `admin` role (TRN-4A follow-up, founder-decided 2026-12-06)
+
+The `admin` role ranks next to `superadmin` and above every other role. `AdminRolesGuard` and the admin search use one rule, `roleMeetsGate` (`modules/admin/guards/admin-role-access.ts`): an admin passes every gate that names `superadmin`, unless the route or controller is marked `@SuperadminOnly()` (only the child-safety vetting route today). So every route above that says `AdminRolesGuard('superadmin')` is open to an admin as well.
+
+An admin manages `editor`, `moderator` and `tournament_coordinator` accounts, and **never an `admin` or a `superadmin` account** (TRN-4A2, Decision Log #803, founder-decided 2026-12-06 late: an admin and a superadmin are equals, so only a superadmin manages them). For a caller who is not a superadmin, each of these is a 403 with code `superadmin_only`:
+
+- creating an account whose requested role is `admin` or `superadmin`;
+- changing the role of an account whose current role is `admin` or `superadmin`, or changing any account to `admin` or `superadmin` (so an admin cannot promote an editor to admin, nor themselves, nor change their own role);
+- deactivating or reactivating an `admin` or `superadmin` account (`PATCH :id/status`);
+- resetting the two-factor of an `admin` or `superadmin` account (`POST :id/two-factor/reset`; nobody resets their own through this route, as before).
+
+The one rule is `admin-staff-roles.rules.ts` (pure, no database); `AdminStaffRolesService.assertMayManage` applies it. The target's role is read **fresh from the database inside the transaction that writes**, never from the request body or the token: the role and status writes are a compare-and-swap on the role just read (a role that moved in between is a 409 and nothing is written), and the two-factor reset re-reads the role inside the reset transaction (a refusal rolls the clearing back). The check runs before the last-active-superadmin and "two-factor not enabled" 409s, so the route order never changes the answer. A superadmin is unchanged. The child-safety vetting route (`PATCH admin/users/:id/child-safety-vetting`) is the only other route that acts on another staff account, and it stays `@SuperadminOnly()`. An admin's own password, profile and two-factor settings (the self routes) are unchanged.
+
+**`actionsAllowed` on each list row.** `GET /admin/staff` still returns admin and superadmin rows to an admin, so the screen can show them, and each row carries `actionsAllowed: { changeRole, assignableRoles, deactivate, resetTwoFactor }` for the CALLER (`deactivate` covers reactivate, one route does both; `assignableRoles` is the roles the caller may change that row to, empty when `changeRole` is false). It is a hint of the role rule only, so the Console does not have to guess; the server enforces every rule again on the request and also applies the state guards the hint does not model (the last active superadmin, a reset of an account with no two-factor). The create, role and status responses do not carry it. `admin-role-matrix.spec.ts` asserts the rank rule across every controller, and `admin-staff-roles.admin-rule.spec.ts` checks the rule for every route and role pair and the hint against a real attempt.

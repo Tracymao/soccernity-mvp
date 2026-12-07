@@ -3,6 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ADMIN_ROLES_KEY } from '../admin/guards/admin-roles.decorator';
+import { roleMeetsGate, SUPERADMIN_ONLY_KEY } from '../admin/guards/admin-role-access';
 import { AdminActionLogService } from '../admin-action-log/admin-action-log.service';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
 import { AdminUsersController } from '../admin-users/admin-users.controller';
@@ -200,8 +201,13 @@ export class AdminSearchService {
 
   mayOpen(group: AdminSearchGroup, role: string | undefined): boolean {
     const required = this.rolesForGroup(group);
-    if (!required || required.length === 0) return true;
-    return Boolean(role) && required.includes(role as string);
+    const { controller, handler } = GROUP_SOURCES[group];
+    const superadminOnly =
+      this.reflector.getAllAndOverride<boolean | undefined>(SUPERADMIN_ONLY_KEY, [
+        (controller.prototype as Record<string, unknown>)[handler] as never,
+        controller as never,
+      ]) === true;
+    return roleMeetsGate(role, required, superadminOnly);
   }
 
   async search(rawQuery: string | undefined, admin: { sub: string; role: string }): Promise<AdminSearchResult> {

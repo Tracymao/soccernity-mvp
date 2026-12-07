@@ -137,8 +137,20 @@ describe('AdminStaffRolesController (HTTP layer)', () => {
         .query({ role: 'moderator', limit: 10 })
         .expect(200);
 
-      expect(adminStaffRolesService.listStaff).toHaveBeenCalledWith({ role: 'moderator', limit: 10 });
+      expect(adminStaffRolesService.listStaff).toHaveBeenCalledWith(
+        { role: 'moderator', limit: 10 },
+        { id: expect.any(String), role: 'superadmin' },
+      );
       expect(res.body.items).toHaveLength(1);
+    });
+
+    it('lets an admin read the list and tells the service who is asking, so each row can carry its actionsAllowed hint (TRN-4A2)', async () => {
+      currentAdmin = { sub: 'admin-9', role: 'admin', aud: 'admin-console' };
+      adminStaffRolesService.listStaff.mockResolvedValue({ items: [], nextCursor: null });
+
+      await request(app.getHttpServer()).get('/admin/staff').expect(200);
+
+      expect(adminStaffRolesService.listStaff).toHaveBeenCalledWith({}, { id: 'admin-9', role: 'admin' });
     });
 
     it('rejects an invalid role filter', async () => {
@@ -178,6 +190,7 @@ describe('AdminStaffRolesController (HTTP layer)', () => {
       expect(adminStaffRolesService.updateAdminRole).toHaveBeenCalledWith(
         'target-admin-1',
         'superadmin-1',
+        'superadmin',
         { role: 'moderator' },
       );
       expect(res.body.role).toBe('moderator');
@@ -242,6 +255,7 @@ describe('AdminStaffRolesController (HTTP layer)', () => {
       expect(adminStaffRolesService.updateAdminStatus).toHaveBeenCalledWith(
         'target-admin-1',
         'superadmin-1',
+        'superadmin',
         { status: 'deactivated' },
       );
       expect(res.body.accountStatus).toBe('deactivated');
@@ -257,7 +271,7 @@ describe('AdminStaffRolesController (HTTP layer)', () => {
         .send({ status: 'active' })
         .expect(200);
 
-      expect(adminStaffRolesService.updateAdminStatus).toHaveBeenCalledWith('target-admin-1', 'superadmin-1', {
+      expect(adminStaffRolesService.updateAdminStatus).toHaveBeenCalledWith('target-admin-1', 'superadmin-1', 'superadmin', {
         status: 'active',
       });
     });
@@ -321,7 +335,7 @@ describe('AdminStaffRolesController (HTTP layer)', () => {
 
       const res = await request(app.getHttpServer()).post('/admin/staff').send(body).expect(201);
 
-      expect(adminStaffRolesService.createStaff).toHaveBeenCalledWith('superadmin-1', body);
+      expect(adminStaffRolesService.createStaff).toHaveBeenCalledWith('superadmin-1', 'superadmin', body);
       expect(res.body.temporaryPassword).toBe('generated');
     });
 
@@ -352,7 +366,7 @@ describe('AdminStaffRolesController (HTTP layer)', () => {
       adminStaffRolesService.resetTwoFactor.mockResolvedValue({ id: 'target-1', twoFactorEnabled: false });
       const res = await request(app.getHttpServer()).post('/admin/staff/target-1/two-factor/reset').expect(200);
       expect(res.body).toEqual({ id: 'target-1', twoFactorEnabled: false });
-      expect(adminStaffRolesService.resetTwoFactor).toHaveBeenCalledWith('target-1', 'super-1');
+      expect(adminStaffRolesService.resetTwoFactor).toHaveBeenCalledWith('target-1', 'super-1', 'superadmin');
     });
 
     it('propagates the refusal of a self-reset as 403', async () => {

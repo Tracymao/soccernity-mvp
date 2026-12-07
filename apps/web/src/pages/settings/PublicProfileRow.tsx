@@ -96,7 +96,7 @@ export default function PublicProfileRow() {
         <SettingToggle
           labelledBy="public-profile-label"
           checked={on}
-          disabled={saving}
+          busy={saving}
           onChange={() => save({ isProfilePublic: !on })}
         />
       </li>

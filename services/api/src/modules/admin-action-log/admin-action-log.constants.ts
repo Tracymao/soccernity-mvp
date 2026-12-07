@@ -143,11 +143,51 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   TOURNAMENT_STAGE_UPDATED: 'tournament.stage_updated',
   TOURNAMENT_STAGE_DELETED: 'tournament.stage_deleted',
   TOURNAMENT_OPENED: 'tournament.opened',
+  // TRN-4A follow-up: open to running (the first match day has started).
+  TOURNAMENT_STARTED: 'tournament.started',
   TOURNAMENT_REGISTRATION_CLOSED: 'tournament.registration_closed',
   TOURNAMENT_REGISTRATION_REOPENED: 'tournament.registration_reopened',
   TOURNAMENT_CANCELLED: 'tournament.cancelled',
   TOURNAMENT_ENTRY_APPROVED: 'tournament.entry_approved',
   TOURNAMENT_ENTRY_REJECTED: 'tournament.entry_rejected',
+  // TRN-3A tournament players. targetType 'tournament_player', targetId the TournamentPlayer id (never a user id, a
+  // date of birth or a name). OPENING an age-proof review screen decrypts the date of birth, so it also writes
+  // USER_DOB_VIEWED (targetType 'user'); opening the document writes TOURNAMENT_AGE_PROOF_FILE_VIEWED. A decision's
+  // notes carry the reason CODE and, for a rejection, the reviewer's optional staff-only note (never shown to the
+  // player). TOURNAMENT_PLAYER_NAMES_SET is on the tournament itself (targetType 'tournament'), notes 'enabled=true|false'.
+  TOURNAMENT_AGE_PROOF_VIEWED: 'tournament.age_proof_viewed',
+  TOURNAMENT_AGE_PROOF_FILE_VIEWED: 'tournament.age_proof_file_viewed',
+  TOURNAMENT_AGE_PROOF_APPROVED: 'tournament.age_proof_approved',
+  TOURNAMENT_AGE_PROOF_REJECTED: 'tournament.age_proof_rejected',
+  TOURNAMENT_PLAYER_NAMES_SET: 'tournament.player_names_set',
+  // TRN-4A tournament matches (Decision Log #798). targetType 'tournament_match', targetId the match id (the stage
+  // publish writes one row per match it published). NOT child-safety rows: they carry no child data. Notes carry scores,
+  // codes, field NAMES and ids only, never a username or a name, and never the text of a note a person typed. A result
+  // correction records the old and the new score. Written in the SAME transaction as the change.
+  TOURNAMENT_MATCH_CREATED: 'tournament.match_created',
+  TOURNAMENT_MATCH_UPDATED: 'tournament.match_updated',
+  TOURNAMENT_MATCH_POSTPONED: 'tournament.match_postponed',
+  TOURNAMENT_MATCH_CANCELLED: 'tournament.match_cancelled',
+  TOURNAMENT_MATCH_RESULT_ENTERED: 'tournament.match_result_entered',
+  TOURNAMENT_MATCH_RESULT_CORRECTED: 'tournament.match_result_corrected',
+  TOURNAMENT_MATCH_CONFIRMED: 'tournament.match_confirmed',
+  TOURNAMENT_MATCH_DISPUTE_RESOLVED: 'tournament.match_dispute_resolved',
+  TOURNAMENT_MATCH_PUBLISHED: 'tournament.match_published',
+  TOURNAMENT_MATCH_REOPENED: 'tournament.match_reopened',
+  // PUT /admin/tournaments/:id/matches/:matchId/team-sheet/:entryId (stage 6). Notes: the entry id and the NUMBER named.
+  TOURNAMENT_MATCH_TEAM_SHEET_SET: 'tournament.match_team_sheet_set',
+  // TRN-4A follow-up: a coordinator or superadmin was shown a player's emergency contact (match-day injury). Logged BEFORE it is shown.
+  TOURNAMENT_MATCH_CONTACT_REVEALED: 'tournament.match_contact_revealed',
+  // TRN-4B (Decision Log #805). targetType 'tournament', targetId the tournament id. Notes carry ids, counts, the draw's seed and
+  // field NAMES only: never a team name, a person or a note's text.
+  // POST /admin/tournaments/:id/stages/:stageId/generate (not a preview). Notes: stage, area, entries, matches, seed, replace.
+  TOURNAMENT_FIXTURES_GENERATED: 'tournament.fixtures_generated',
+  // POST /admin/tournaments/:id/matches/schedule (not a preview). Notes: stage, area, placed, unplaced.
+  TOURNAMENT_FIXTURES_SCHEDULED: 'tournament.fixtures_scheduled',
+  // PUT /admin/tournaments/:id/stages/:stageId/standings-order. Notes: stage, area, group, entries (a count).
+  TOURNAMENT_STANDINGS_ORDER_SET: 'tournament.standings_order_set',
+  // POST /admin/tournaments/:id/stages/:stageId/progression (not a preview). Notes: stage, area, advanced, slotsFilled.
+  TOURNAMENT_PROGRESSION_APPLIED: 'tournament.progression_applied',
 } as const;
 
 export type AdminActionLogAction = (typeof ADMIN_ACTION_LOG_ACTIONS)[keyof typeof ADMIN_ACTION_LOG_ACTIONS];
@@ -173,6 +213,9 @@ export const ADMIN_ACTION_LOG_TARGET_TYPES = {
   BANTER_ROOM: 'banter_room',
   TALENT_WEEK: 'talent_week',
   TOURNAMENT: 'tournament',
+  TOURNAMENT_PLAYER: 'tournament_player',
+  // TRN-4A: targetId is the TournamentMatch id.
+  TOURNAMENT_MATCH: 'tournament_match',
 } as const;
 
 export type AdminActionLogTargetType =

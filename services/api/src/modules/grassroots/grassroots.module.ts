@@ -7,6 +7,7 @@ import { GrassrootsTeamsController } from './grassroots-teams.controller';
 import { GrassrootsService } from './grassroots.service';
 import { ConfigModule } from '@nestjs/config';
 import { RedisModule } from '../../redis/redis.module';
+import { StorageModule } from '../../storage/storage.module';
 import { RegistrationEmailService } from '../auth/registration/email/registration-email.service';
 import { AuthRateLimitModule } from '../auth/rate-limit/rate-limit.module';
 import { RosterInviteLimiter } from './roster-invite.limiter';
@@ -29,7 +30,7 @@ import { RosterService } from './roster.service';
 @Module({
   // AdminAuthFoundationModule supplies AdminJwtAuthGuard/AdminRolesGuard for
   // the admin-only DELETE /teams/:id (Decision Log #343).
-  imports: [PrismaModule, ConfigModule, RedisModule, AuthRateLimitModule, AuthFoundationModule, AdminAuthFoundationModule],
+  imports: [PrismaModule, ConfigModule, RedisModule, StorageModule, AuthRateLimitModule, AuthFoundationModule, AdminAuthFoundationModule],
   controllers: [
     GrassrootsTeamsController,
     GrassrootsFixturesController,

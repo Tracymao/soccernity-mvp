@@ -7,7 +7,7 @@ import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes, type R
 import { useRef } from "react";
 import AppShell from "../../layout/AppShell";
 import { useBackToTopScrollTarget } from "./scrollTarget";
-import { BACK_TO_TOP_THRESHOLD_VIEWPORTS } from "./BackToTop";
+import { BACK_TO_TOP_RELEASE_MARGIN_PX, BACK_TO_TOP_THRESHOLD_VIEWPORTS, BACK_TO_TOP_YIELD_MARGIN_PX } from "./BackToTop";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -282,5 +282,165 @@ describe("BackToTop inner scroller", () => {
     fireEvent.click(arrow()!);
     expect(panelScrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
     expect(scrollToSpy).not.toHaveBeenCalled();
+  });
+});
+
+// CH-H46: the arrow yields to a video's progress bar. jsdom has no layout, so the boxes are mocked: the arrow is the
+// phone placement on a 390 x 800 screen (left 16, bottom 16, 44px: x 16 to 60, y 740 to 784) and each video's bar is
+// a full-width element with the player's bar class whose bottom edge the test sets.
+describe("BackToTop yields to a video progress bar", () => {
+  const ARROW = { left: 16, right: 60, top: 740, bottom: 784 };
+  const BAR_HEIGHT = 44;
+  let barBottoms: Map<HTMLElement, number>;
+
+  function box(left: number, right: number, top: number, bottom: number): DOMRect {
+    return { left, right, top, bottom, x: left, y: top, width: right - left, height: bottom - top, toJSON: () => ({}) } as DOMRect;
+  }
+
+  function addBar(bottom: number): HTMLElement {
+    const bar = document.createElement("div");
+    bar.className = "vp__bar";
+    document.body.appendChild(bar);
+    barBottoms.set(bar, bottom);
+    return bar;
+  }
+
+  beforeEach(() => {
+    barBottoms = new Map();
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("sn-back-to-top")) return box(ARROW.left, ARROW.right, ARROW.top, ARROW.bottom);
+      const bottom = barBottoms.get(this);
+      if (bottom !== undefined) return box(0, 390, bottom - BAR_HEIGHT, bottom);
+      return box(0, 0, 0, 0);
+    });
+  });
+
+  afterEach(() => {
+    document.querySelectorAll(".vp__bar").forEach((node) => node.remove());
+  });
+
+  const hiddenByYield = () => {
+    // By class: the accessibility queries skip an aria-hidden element, which is the state under test.
+    const button = document.querySelector(".sn-back-to-top")!;
+    return {
+      yielding: button.classList.contains("sn-back-to-top--yielding"),
+      shown: button.classList.contains("sn-back-to-top--visible"),
+      inert: button.hasAttribute("inert"),
+    };
+  };
+
+  it("uses the 8px and 16px margins", () => {
+    expect(BACK_TO_TOP_YIELD_MARGIN_PX).toBe(8);
+    expect(BACK_TO_TOP_RELEASE_MARGIN_PX).toBe(16);
+  });
+
+  it("with no video players the arrow behaves as before", () => {
+    renderAt("/blog");
+    scrollWindowTo(THRESHOLD_PX + 500);
+    expect(arrow()).not.toBeNull();
+    expect(hiddenByYield()).toEqual({ yielding: false, shown: true, inert: false });
+
+    scrollWindowTo(0);
+    expect(arrow()).toBeNull();
+  });
+
+  it("fades out while a bar's drag area is under the arrow, and returns when it is clear", () => {
+    renderAt("/blog");
+    const bar = addBar(900); // well below the arrow
+    scrollWindowTo(THRESHOLD_PX + 500);
+    expect(arrow()).not.toBeNull();
+
+    barBottoms.set(bar, 790); // the bar's lower part is under the arrow
+    scrollWindowTo(THRESHOLD_PX + 560);
+    expect(arrow()).toBeNull(); // hidden: aria-hidden and inert, so not clickable or tabbable
+    expect(hiddenByYield()).toEqual({ yielding: true, shown: false, inert: true });
+
+    barBottoms.set(bar, 600); // scrolled on: the bar is above the arrow
+    scrollWindowTo(THRESHOLD_PX + 700);
+    expect(arrow()).not.toBeNull();
+    expect(hiddenByYield()).toEqual({ yielding: false, shown: true, inert: false });
+  });
+
+  it("hides at the 8px margin and shows again only when 16px clear (no flicker in between)", () => {
+    renderAt("/blog");
+    const bar = addBar(732); // arrow top 740 - 8 = 732: touching the margin, not past it
+    scrollWindowTo(THRESHOLD_PX + 500);
+    expect(hiddenByYield().yielding).toBe(false);
+
+    barBottoms.set(bar, 733); // 1px into the 8px margin
+    scrollWindowTo(THRESHOLD_PX + 501);
+    expect(hiddenByYield().yielding).toBe(true);
+
+    barBottoms.set(bar, 725); // out of the 8px margin but inside the 16px one: stays hidden
+    scrollWindowTo(THRESHOLD_PX + 502);
+    expect(hiddenByYield().yielding).toBe(true);
+
+    barBottoms.set(bar, 724); // 16px clear: back
+    scrollWindowTo(THRESHOLD_PX + 503);
+    expect(hiddenByYield().yielding).toBe(false);
+
+    barBottoms.set(bar, 731); // inside 8px of nothing yet, and not yielding: stays shown until it meets the 8px margin
+    scrollWindowTo(THRESHOLD_PX + 504);
+    expect(hiddenByYield().yielding).toBe(false);
+  });
+
+  it("also yields when the bar is entering from below the arrow", () => {
+    renderAt("/blog");
+    const bar = addBar(900); // top 856
+    scrollWindowTo(THRESHOLD_PX + 500);
+    barBottoms.set(bar, 835); // top 791 < arrow bottom 784 + 8
+    scrollWindowTo(THRESHOLD_PX + 501);
+    expect(hiddenByYield().yielding).toBe(true);
+    barBottoms.set(bar, 845); // top 801 >= 784 + 16
+    scrollWindowTo(THRESHOLD_PX + 502);
+    expect(hiddenByYield().yielding).toBe(false);
+  });
+
+  it("ignores bars beside the arrow, bars with no size, and finds a bar the feed adds later", () => {
+    renderAt("/blog");
+    scrollWindowTo(THRESHOLD_PX + 500);
+    const beside = addBar(784);
+    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("sn-back-to-top")) return box(ARROW.left, ARROW.right, ARROW.top, ARROW.bottom);
+      if (this === beside) return box(100, 390, 740, 784); // same rows, but clear of the arrow's x 8 to 68
+      return box(0, 0, 0, 0);
+    });
+    scrollWindowTo(THRESHOLD_PX + 501);
+    expect(hiddenByYield().yielding).toBe(false);
+
+    addBar(784); // added by the feed after mount: mocked by the Map as full width
+    vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("sn-back-to-top")) return box(ARROW.left, ARROW.right, ARROW.top, ARROW.bottom);
+      const bottom = barBottoms.get(this);
+      return bottom === undefined ? box(0, 0, 0, 0) : box(0, 390, bottom - BAR_HEIGHT, bottom);
+    });
+    scrollWindowTo(THRESHOLD_PX + 502);
+    expect(hiddenByYield().yielding).toBe(true);
+  });
+
+  it("does not measure or yield while the arrow is below the 1.5-viewport rule", () => {
+    renderAt("/blog");
+    addBar(784);
+    scrollWindowTo(100);
+    expect(arrow()).toBeNull();
+    expect(hiddenByYield()).toEqual({ yielding: false, shown: false, inert: true });
+  });
+
+  it("re-measures on resize through the same frame throttle", () => {
+    renderAt("/blog");
+    const bar = addBar(900);
+    scrollWindowTo(THRESHOLD_PX + 500);
+    barBottoms.set(bar, 780);
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    flushFrames();
+    expect(hiddenByYield().yielding).toBe(true);
+  });
+
+  it("ships the yielding rule in the stylesheet with the same hidden state and no new motion", () => {
+    const css = readFileSync(join(import.meta.dirname, "BackToTop.css"), "utf8");
+    expect(css).toMatch(/\.sn-back-to-top--yielding\s*\{\s*opacity: 0;\s*visibility: hidden;\s*\}/);
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 });

@@ -5,7 +5,7 @@
 // Real data: GET /users/me/tournament-entries and DELETE /teams/:teamId/tournament-entries/:entryId. Each row is a
 // team the visitor runs, a tournament, the area and the status; a rejected entry shows the admin's note as written.
 // No person appears. Withdraw is offered on a submitted or approved entry; the server refuses it once the tournament
-// is running, and that refusal is shown as it comes.
+// is running, and that refusal is shown as it comes. TRN-3C adds the Players section under each approved entry.
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import {
@@ -16,6 +16,7 @@ import {
 import LoadingState from "../../../components/loading/LoadingState";
 import "../GrassrootsPage.css";
 import "../Roster.css";
+import EntryMatchesPanel from "./EntryMatchesPanel";
 import { EntryPill, messageOf, type LoadState } from "./tournamentShared";
 
 export default function MyEntriesSection({ token }: { token: string }) {
@@ -154,6 +155,9 @@ export default function MyEntriesSection({ token }: { token: string }) {
                     </div>
                   </div>
                 )}
+
+                {/* TRN-3C: the players of an approved entry (frames 7821:169849 and its states). */}
+                {entry.status === "approved" && <EntryMatchesPanel token={token} entry={entry} />}
               </li>
             );
           })}

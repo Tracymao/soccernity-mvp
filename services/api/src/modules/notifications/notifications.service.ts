@@ -14,6 +14,8 @@ import { decodeNotificationCursor, encodeNotificationCursor } from './cursor.uti
 import { NotificationsQueryDto } from './dto/notifications-query.dto';
 import { PUBLIC_NAME_SELECT, toPublicUser } from '../users/public-name.util';
 import { notificationBlockHiddenFilter } from './block-visibility.util';
+import { TOURNAMENT_MATCH_NOTICE_TYPES, TOURNAMENT_NOTICE_TYPES } from '../tournaments/tournament-notice';
+import { AGE_PROOF_REASON_SENTENCES } from '../tournaments/tournament-player.constants';
 import { PROFILE_IMAGE_KINDS, ProfileImageKind } from '../users/user-image-review.service';
 import { POST_MEDIA_APPROVED_NOTIFICATION_TYPE, POST_MEDIA_NOTIFICATION_TYPES } from '../post-media/post-media-review.constants';
 import { USERNAME_REVIEW_NOTIFICATION_TYPE, UsernameReviewOutcome } from '../username-review/username-review.constants';
@@ -128,6 +130,9 @@ const ROSTER_NOTIFICATION_TYPES = [
   'roster_removed',
 ];
 
+const TOURNAMENT_NOTIFICATION_TYPES: string[] = [...TOURNAMENT_NOTICE_TYPES];
+const TOURNAMENT_MATCH_NOTIFICATION_TYPES: string[] = [...TOURNAMENT_MATCH_NOTICE_TYPES];
+
 // match_kickoff — payloadRefId is MatchData.externalRef (sprint-4/match-kickoff-alerts, Decision Log
 // #336 item 2). Structured fields only, copy stays a frontend concern. Nullable: the match row can be
 // absent if it was never refreshed again after the subscription (a subscription itself is a plain
@@ -149,6 +154,31 @@ export type NotificationData =
   | { competition: { id: string; name: string }; message: string; link: string }
   // roster_* (CH-H35): payloadRefId is the GrassrootsTeam id. The team only; no person, age or guardian detail.
   | { team: { id: string; name: string } }
+  // tournament_* (TRN-3A): payloadRefId is the TournamentPlayer id, or "<id>:<reject reason code>" for a rejected age
+  // proof. Names the tournament and the team, the player by PUBLIC name only, and for a rejection the plain sentence for
+  // the reason code. Never a date of birth, an age, a contact detail or the staff note.
+  | {
+      tournamentPlayer: {
+        tournamentName: string;
+        teamName: string;
+        publicName: string | null;
+        reason?: { code: string; sentence: string };
+      };
+    }
+  // tournament_match_result (TRN-4A): payloadRefId is the TournamentMatch id. The tournament, the two teams and the score
+  // (or "walkover"). No player, no admin and no note.
+  | {
+      tournamentMatch: {
+        tournamentName: string;
+        homeTeamName: string;
+        awayTeamName: string;
+        resultType: string;
+        homeScore: number | null;
+        awayScore: number | null;
+        homePenalties: number | null;
+        awayPenalties: number | null;
+      };
+    }
   | { postId: string }
   | { post: NotificationPost }
   | { conversationId: string; otherParticipant: NotificationOtherParticipant | null }
@@ -345,6 +375,39 @@ export class NotificationsService {
       ? await this.prisma.grassrootsTeam.findMany({ where: { id: { in: teamRefIds } }, select: { id: true, name: true } })
       : [];
     const teamById = new Map(teams.map((t) => [t.id, t]));
+    // TRN-3A: one query, only when the page has a tournament notice. The ref is "<player id>" or "<player id>:<code>".
+    const tournamentRefIds = [...new Set(refIdsFor(TOURNAMENT_NOTIFICATION_TYPES).map((r) => r.split(':')[0]))];
+    const tournamentPlayers = tournamentRefIds.length
+      ? await this.prisma.tournamentPlayer.findMany({
+          where: { id: { in: tournamentRefIds } },
+          select: {
+            id: true,
+            tournament: { select: { name: true } },
+            entry: { select: { team: { select: { name: true } } } },
+            user: { select: PUBLIC_NAME_SELECT },
+          },
+        })
+      : [];
+    const tournamentPlayerById = new Map(tournamentPlayers.map((p) => [p.id, p]));
+    // TRN-4A: a result notice. One query, only when the page has one. Names of teams and the score only.
+    const tournamentMatchRefIds = refIdsFor(TOURNAMENT_MATCH_NOTIFICATION_TYPES);
+    const tournamentMatches = tournamentMatchRefIds.length
+      ? await this.prisma.tournamentMatch.findMany({
+          where: { id: { in: tournamentMatchRefIds } },
+          select: {
+            id: true,
+            resultType: true,
+            homeScore: true,
+            awayScore: true,
+            homePenalties: true,
+            awayPenalties: true,
+            tournament: { select: { name: true } },
+            homeEntry: { select: { team: { select: { name: true } } } },
+            awayEntry: { select: { team: { select: { name: true } } } },
+          },
+        })
+      : [];
+    const tournamentMatchById = new Map(tournamentMatches.map((m) => [m.id, m]));
     // Outside the batch below only to keep that readable: still one query, and only when a page needs it.
     const competitions = competitionRefIds.length
       ? await this.prisma.competition.findMany({ where: { id: { in: competitionRefIds } }, select: { id: true, name: true } })
@@ -494,6 +557,8 @@ export class NotificationsService {
         mediaById,
         competitionById,
         teamById,
+        tournamentPlayerById,
+        tournamentMatchById,
       }),
     }));
   }
@@ -521,6 +586,24 @@ export class NotificationsService {
       mediaById: Map<string, { id: string; kind: string }>;
       competitionById: Map<string, { id: string; name: string }>;
       teamById: Map<string, { id: string; name: string }>;
+      tournamentPlayerById: Map<
+        string,
+        { id: string; tournament: { name: string }; entry: { team: { name: string } }; user: { username: string | null; displayName?: string } }
+      >;
+      tournamentMatchById: Map<
+        string,
+        {
+          id: string;
+          resultType: string | null;
+          homeScore: number | null;
+          awayScore: number | null;
+          homePenalties: number | null;
+          awayPenalties: number | null;
+          tournament: { name: string };
+          homeEntry: { team: { name: string } } | null;
+          awayEntry: { team: { name: string } } | null;
+        }
+      >;
       matchByRef: Map<
         string,
         {
@@ -611,6 +694,41 @@ export class NotificationsService {
       case 'roster_removed': {
         const team = lookups.teamById.get(row.payloadRefId);
         return team ? { team } : null;
+      }
+      case 'tournament_player_added':
+      case 'tournament_age_proof_approved':
+      case 'tournament_age_proof_rejected':
+      case 'tournament_consent_withdrawn': {
+        const [playerId, code] = row.payloadRefId.split(':');
+        const player = lookups.tournamentPlayerById.get(playerId);
+        if (!player) return null;
+        // A rejection carries the reason as a fixed plain sentence for the code, never the reviewer's note.
+        const sentence = code && code in AGE_PROOF_REASON_SENTENCES ? AGE_PROOF_REASON_SENTENCES[code as keyof typeof AGE_PROOF_REASON_SENTENCES] : null;
+        if (row.type === 'tournament_age_proof_rejected' && !sentence) return null;
+        return {
+          tournamentPlayer: {
+            tournamentName: player.tournament.name,
+            teamName: player.entry.team.name,
+            publicName: player.user.username ?? null,
+            ...(row.type === 'tournament_age_proof_rejected' && sentence ? { reason: { code, sentence } } : {}),
+          },
+        };
+      }
+      case 'tournament_match_result': {
+        const m = lookups.tournamentMatchById.get(row.payloadRefId);
+        if (!m || !m.homeEntry || !m.awayEntry || !m.resultType) return null;
+        return {
+          tournamentMatch: {
+            tournamentName: m.tournament.name,
+            homeTeamName: m.homeEntry.team.name,
+            awayTeamName: m.awayEntry.team.name,
+            resultType: m.resultType,
+            homeScore: m.homeScore,
+            awayScore: m.awayScore,
+            homePenalties: m.homePenalties,
+            awayPenalties: m.awayPenalties,
+          },
+        };
       }
       case 'age_milestone':
         return { milestone: row.payloadRefId };

@@ -2,11 +2,12 @@
  * (desktop) / 5543:7662 (mobile), "Soccernity-MVP"
  * (weZWWqggy9j13eX8bhFgs6). Light-theme, navy ground, white content.
  *
- * The token map (src/theme/applyTheme.ts) has no --sn-text-on-navy, so
- * white on navy is spelled #fff -- the same precedent HomePage.css set.
- * Figma binds the 1px rule to --sn-icon-inactive (navy @ 15%), which is
- * invisible on a navy ground; a white @ 15% rule preserves the intent
- * (see Decision Log #213). */
+ * APPSHELL (Decision Log #772): white on navy is --sn-text-on-navy now (the token exists; this sheet used to spell
+ * it #fff). The legal text (72%) and the rule (15%) are that same token mixed with transparent, so there is no
+ * colour literal left here. Nothing is under 12px (the social labels were 10px and the legal text 11px), every
+ * link is 44px high, every link has a green ring (green on navy is 5.4:1; a navy ring would be invisible), and
+ * hover only applies on hover devices. Figma binds the 1px rule to --sn-icon-inactive (navy @ 15%), which is
+ * invisible on a navy ground; a white @ 15% rule preserves the intent (see Decision Log #213). */
 
 .sn-footer {
   /* Break out of AppShell's 32px content padding so the navy ground runs
@@ -16,9 +17,13 @@
    * Detail); on HomePage its -32px root margin collapses that to a small
    * seamless overlap into the navy closing section. */
   margin: 24px -32px -32px;
-  padding: 48px clamp(20px, 7vw, 100px) 40px;
+  /* The bottom padding keeps the last line of legal text clear of the back-to-top button at the very end of the
+   * page (Decision Log #795). The button is 44 tall and floats 16px (phones, bottom-left) or 24px (from 821px,
+   * bottom-right) above the viewport bottom, so the footer reserves 16 + 44 + 16 = 76px, or 24 + 44 + 24 = 92px
+   * from 821px, plus the same safe-area inset and shell offset the button adds (components/BackToTop). */
+  padding: 48px clamp(20px, 7vw, 100px) calc(76px + var(--sn-shell-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
   background: var(--sn-brand-navy);
-  color: #fff;
+  color: var(--sn-text-on-navy);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -36,9 +41,9 @@
   display: block;
 }
 
-.sn-footer__wordmark span {
-  font: 600 20px "Montserrat", "Inter", sans-serif;
-  color: #fff;
+/* The wordmark is the shared .sn-wordmark class (layout/wordmark.css); on navy it is white. */
+.sn-footer__wordmark .sn-wordmark {
+  color: var(--sn-text-on-navy);
 }
 
 /* --- social bar --------------------------------------------------- */
@@ -50,7 +55,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 20px 36px;
+  gap: 8px 20px;
 }
 
 .sn-footer__social {
@@ -64,19 +69,21 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 5px;
+  min-width: var(--social-hit);
+  min-height: var(--social-hit);
+  padding: 4px 8px;
+  border-radius: var(--sn-radius-md);
   color: inherit;
   text-decoration: none;
+  transition: opacity var(--social-fast) var(--sn-ease-standard);
 }
 
-.sn-footer__social-link:hover {
-  opacity: 0.8;
-}
-
-.sn-footer__social-link:focus-visible {
-  outline: 2px solid var(--sn-brand-green);
-  outline-offset: 4px;
-  border-radius: 4px;
+@media (hover: hover) {
+  .sn-footer__social-link:hover {
+    opacity: 0.8;
+  }
 }
 
 .sn-footer__social img {
@@ -86,8 +93,8 @@
 }
 
 .sn-footer__social span {
-  font: 600 10px "Montserrat", "Inter", sans-serif;
-  color: #fff;
+  font: 600 12px "Montserrat", "Inter", sans-serif;
+  color: var(--sn-text-on-navy);
 }
 
 /* --- legal links ------------------------------------------------- */
@@ -96,15 +103,26 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 14px 56px;
+  gap: 4px 56px;
 }
 
 .sn-footer__link {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--social-hit);
   padding-left: 14px;
+  border-radius: var(--sn-radius-md);
   font: 600 15px "Montserrat", "Inter", sans-serif;
-  color: #fff;
+  color: var(--sn-text-on-navy);
   text-decoration: none;
+  transition: opacity var(--social-fast) var(--sn-ease-standard);
+}
+
+@media (hover: hover) {
+  .sn-footer__link:hover {
+    opacity: 0.8;
+  }
 }
 
 .sn-footer__link::before {
@@ -124,7 +142,7 @@
 .sn-footer__rule {
   width: 100%;
   height: 1px;
-  background: rgba(255, 255, 255, 0.15);
+  background: color-mix(in srgb, var(--sn-text-on-navy) 15%, transparent);
 }
 
 /* --- report a concern -------------------------------------------- */
@@ -134,28 +152,58 @@
 }
 
 .sn-footer__report a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--social-hit);
+  border-radius: var(--sn-radius-md);
   font: 600 13px "Montserrat", "Inter", sans-serif;
-  color: rgba(255, 255, 255, 0.85);
+  color: color-mix(in srgb, var(--sn-text-on-navy) 85%, transparent);
   text-decoration: underline;
+  transition: color var(--social-fast) var(--sn-ease-standard);
 }
 
-.sn-footer__report a:hover {
-  color: #fff;
+@media (hover: hover) {
+  .sn-footer__report a:hover {
+    color: var(--sn-text-on-navy);
+  }
 }
 
 .sn-footer__legal {
   margin: 0;
   max-width: 1294px;
-  font: 400 11px/1.6 "Montserrat", "Inter", sans-serif;
-  color: rgba(255, 255, 255, 0.72);
+  font: 400 12px/1.6 "Montserrat", "Inter", sans-serif;
+  color: color-mix(in srgb, var(--sn-text-on-navy) 72%, transparent);
+}
+
+/* --- keyboard rings: green 2px, offset 4px, radius 8, on every link ------------------------------ */
+
+.sn-footer__social-link:focus-visible,
+.sn-footer__link:focus-visible,
+.sn-footer__report a:focus-visible {
+  outline: 2px solid var(--sn-brand-green);
+  outline-offset: 4px;
+}
+
+@media (min-width: 821px) {
+  .sn-footer {
+    padding-bottom: calc(92px + var(--sn-shell-bottom-offset, 0px) + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (max-width: 640px) {
   .sn-footer__socials {
-    gap: 16px 24px;
+    gap: 8px 8px;
   }
 
   .sn-footer__links {
-    gap: 12px 28px;
+    gap: 4px 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sn-footer__social-link,
+  .sn-footer__link,
+  .sn-footer__report a {
+    transition: none;
   }
 }

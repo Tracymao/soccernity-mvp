@@ -15,11 +15,13 @@ import {
 import { AdminTokenService } from '../admin/token/admin-token.service';
 import { TWO_FACTOR_NOT_ENABLED_CODE } from '../two-factor/two-factor.constants';
 import { TwoFactorService } from '../two-factor/two-factor.service';
+import { TransactionClient } from '../two-factor/two-factor.repository';
 import {
   ADMIN_ROLE_EMAIL_DETAILS,
   ADMIN_STAFF_ROLES_DEFAULT_PAGE_SIZE,
   ADMIN_STAFF_ROLES_MAX_PAGE_SIZE,
 } from './admin-staff-roles.constants';
+import { mayActOnStaffRole, mayAssignStaffRole, StaffActionsAllowed, staffActionsAllowed } from './admin-staff-roles.rules';
 import { decodeAdminStaffRolesCursor, encodeAdminStaffRolesCursor } from './cursor.util';
 import { CreateAdminStaffDto } from './dto/create-admin-staff.dto';
 import { ListStaffQueryDto } from './dto/list-staff-query.dto';
@@ -67,9 +69,13 @@ const ADMIN_STAFF_SELECT = {
 
 type AdminStaffRow = Prisma.AdminUserGetPayload<{ select: typeof ADMIN_STAFF_SELECT }>;
 
-// Every response of this controller is superadmin-only (class-level AdminRolesGuard), so `twoFactorEnabled` is
-// returned to superadmins only by construction.
+// Every response of this controller is for the superadmin and the admin only (class-level AdminRolesGuard), so
+// `twoFactorEnabled` is returned to those two roles only by construction.
 export type AdminStaffListItem = Omit<AdminStaffRow, 'totpEnabledAt'> & { twoFactorEnabled: boolean };
+
+// TRN-4A2 (Decision Log #803): a list row also says which management actions the CALLER may take on it, so the Console
+// does not have to guess. A hint only: the server enforces every rule again on each request.
+export type AdminStaffListRow = AdminStaffListItem & { actionsAllowed: StaffActionsAllowed };
 
 function toStaffItem(row: AdminStaffRow): AdminStaffListItem {
   const { totpEnabledAt, ...rest } = row;
@@ -77,7 +83,7 @@ function toStaffItem(row: AdminStaffRow): AdminStaffListItem {
 }
 
 export interface AdminStaffListPage {
-  items: AdminStaffListItem[];
+  items: AdminStaffListRow[];
   nextCursor: string | null;
 }
 
@@ -148,8 +154,10 @@ export class AdminStaffRolesService {
   // -------------------------------------------------------------------
   async createStaff(
     callerAdminId: string,
+    callerRole: string,
     dto: CreateAdminStaffDto,
   ): Promise<AdminStaffListItem & { temporaryPassword?: string }> {
+    this.assertMayManage(callerRole, undefined, dto.role);
     const email = dto.email.trim().toLowerCase();
 
     const existing = await this.prisma.adminUser.findUnique({ where: { email }, select: { id: true } });
@@ -221,7 +229,7 @@ export class AdminStaffRolesService {
   // exact-match `role` filter (Section 5.5 discipline — same shape as
   // AdminUsersService.listUsers' own `status` filter).
   // -------------------------------------------------------------------
-  async listStaff(query: ListStaffQueryDto): Promise<AdminStaffListPage> {
+  async listStaff(query: ListStaffQueryDto, caller: { id: string; role: string }): Promise<AdminStaffListPage> {
     const limit = Math.min(query.limit ?? ADMIN_STAFF_ROLES_DEFAULT_PAGE_SIZE, ADMIN_STAFF_ROLES_MAX_PAGE_SIZE);
 
     const conditions: Prisma.AdminUserWhereInput[] = [];
@@ -245,7 +253,10 @@ export class AdminStaffRolesService {
     });
 
     const hasMore = rows.length > limit;
-    const items = (hasMore ? rows.slice(0, limit) : rows).map(toStaffItem);
+    const items = (hasMore ? rows.slice(0, limit) : rows).map((row) => {
+      const item = toStaffItem(row);
+      return { ...item, actionsAllowed: staffActionsAllowed(caller, item) };
+    });
     const last = items[items.length - 1];
     const nextCursor = hasMore && last ? encodeAdminStaffRolesCursor({ createdAt: last.createdAt, id: last.id }) : null;
 
@@ -278,24 +289,27 @@ export class AdminStaffRolesService {
   async updateAdminRole(
     targetAdminId: string,
     callerAdminId: string,
+    callerRole: string,
     dto: UpdateAdminRoleDto,
   ): Promise<AdminStaffListItem> {
-    const target = await this.assertAdminExists(targetAdminId);
+    // TRN-4A2: the target's role is read INSIDE the transaction that writes, and the write only applies while that role is
+    // still the one just read, so a concurrent role change cannot slip an admin or superadmin target past the rule.
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const target = await this.assertAdminExists(targetAdminId, tx);
+      this.assertMayManage(callerRole, target.role, dto.role);
 
-    if (target.role === 'superadmin' && dto.role !== 'superadmin') {
-      await this.assertNotLastActiveSuperadmin(
-        targetAdminId,
-        'Cannot change this role: it belongs to the last active superadmin account.',
+      if (target.role === 'superadmin' && dto.role !== 'superadmin') {
+        await this.assertNotLastActiveSuperadmin(
+          targetAdminId,
+          'Cannot change this role: it belongs to the last active superadmin account.',
+          tx,
+        );
+      }
+
+      return toStaffItem(
+        await this.writeGuardedByRole(tx, targetAdminId, target.role, { role: dto.role }),
       );
-    }
-
-    const updated = toStaffItem(
-      await this.prisma.adminUser.update({
-        where: { id: targetAdminId },
-        data: { role: dto.role },
-        select: ADMIN_STAFF_SELECT,
-      }),
-    );
+    });
 
     this.logger.log(`Admin ${callerAdminId} set admin ${targetAdminId}'s role to '${dto.role}'.`);
     await this.adminActionLogService.record(
@@ -346,24 +360,26 @@ export class AdminStaffRolesService {
   async updateAdminStatus(
     targetAdminId: string,
     callerAdminId: string,
+    callerRole: string,
     dto: UpdateAdminStatusDto,
   ): Promise<AdminStaffListItem> {
-    const target = await this.assertAdminExists(targetAdminId);
+    // TRN-4A2: the same fresh, in-transaction read and role-guarded write as updateAdminRole.
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const target = await this.assertAdminExists(targetAdminId, tx);
+      this.assertMayManage(callerRole, target.role);
 
-    if (target.role === 'superadmin' && target.accountStatus === 'active' && dto.status !== 'active') {
-      await this.assertNotLastActiveSuperadmin(
-        targetAdminId,
-        'Cannot deactivate this account: it belongs to the last active superadmin account.',
+      if (target.role === 'superadmin' && target.accountStatus === 'active' && dto.status !== 'active') {
+        await this.assertNotLastActiveSuperadmin(
+          targetAdminId,
+          'Cannot deactivate this account: it belongs to the last active superadmin account.',
+          tx,
+        );
+      }
+
+      return toStaffItem(
+        await this.writeGuardedByRole(tx, targetAdminId, target.role, { accountStatus: dto.status }),
       );
-    }
-
-    const updated = toStaffItem(
-      await this.prisma.adminUser.update({
-        where: { id: targetAdminId },
-        data: { accountStatus: dto.status },
-        select: ADMIN_STAFF_SELECT,
-      }),
-    );
+    });
 
     if (dto.status === 'deactivated') {
       // Blocking future logins is meaningless if the target's current,
@@ -399,6 +415,7 @@ export class AdminStaffRolesService {
   async resetTwoFactor(
     targetAdminId: string,
     callerAdminId: string,
+    callerRole: string,
   ): Promise<{ id: string; twoFactorEnabled: false }> {
     if (targetAdminId === callerAdminId) {
       throw new ForbiddenException({
@@ -408,9 +425,15 @@ export class AdminStaffRolesService {
         message: 'You cannot reset your own two-factor authentication. Another superadmin must do it.',
       });
     }
-    await this.assertAdminExists(targetAdminId);
+    // Refused BEFORE the "not enabled" 409, whatever the target's two-factor state, so the route order never leaks it.
+    const resetTarget = await this.assertAdminExists(targetAdminId);
+    this.assertMayManage(callerRole, resetTarget.role);
 
     const wasReset = await this.twoFactor.resetAdmin(targetAdminId, async (tx) => {
+      // TRN-4A2: read the target's role again INSIDE the transaction that clears the two-factor; a refusal here rolls the
+      // clearing back, so a role change between the read above and the write cannot get an admin target through.
+      const fresh = await this.assertAdminExists(targetAdminId, tx);
+      this.assertMayManage(callerRole, fresh.role);
       await tx.adminActionLog.create({
         data: {
           adminId: callerAdminId,
@@ -444,8 +467,12 @@ export class AdminStaffRolesService {
   // accounts do not count toward "remaining" (AdminAuthService.login()
   // already refuses them), and the target itself is always excluded so a
   // genuinely sole superadmin cannot act on themselves either.
-  private async assertNotLastActiveSuperadmin(targetAdminId: string, message: string): Promise<void> {
-    const remainingActiveSuperadmins = await this.prisma.adminUser.count({
+  private async assertNotLastActiveSuperadmin(
+    targetAdminId: string,
+    message: string,
+    db: Pick<TransactionClient, 'adminUser'> = this.prisma,
+  ): Promise<void> {
+    const remainingActiveSuperadmins = await db.adminUser.count({
       where: { role: 'superadmin', accountStatus: 'active', id: { not: targetAdminId } },
     });
     if (remainingActiveSuperadmins === 0) {
@@ -453,8 +480,55 @@ export class AdminStaffRolesService {
     }
   }
 
-  private async assertAdminExists(id: string): Promise<{ id: string; role: string; accountStatus: string }> {
-    const admin = await this.prisma.adminUser.findUnique({
+  /**
+   * TRN-4A2 (Decision Log #803, founder-decided): only a superadmin may create, promote to, change, deactivate, reactivate or
+   * reset the two-factor of an `admin` or `superadmin` account. The `admin` role is an equal of the superadmin, so it manages
+   * `editor`, `moderator` and `tournament_coordinator` accounts only. `targetRole` is the account's CURRENT role (read fresh from
+   * the database by the caller of this method, never from the request or the token); `newRole` is the role being created or
+   * assigned. One coded 403, `superadmin_only`, for every refusal. The rule itself lives in admin-staff-roles.rules.ts, where the
+   * list route's `actionsAllowed` hint reads it too.
+   */
+  private assertMayManage(callerRole: string, targetRole?: string, newRole?: string): void {
+    const allowed =
+      (targetRole === undefined || mayActOnStaffRole(callerRole, targetRole)) &&
+      (newRole === undefined || mayAssignStaffRole(callerRole, newRole));
+    if (!allowed) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        error: 'Forbidden',
+        code: 'superadmin_only',
+        message: 'Only a super admin can create, change, deactivate or reset an admin or super admin account.',
+      });
+    }
+  }
+
+  // The write of a role or a status change, applied only while the target still has the role the rule was checked against
+  // (a compare-and-swap on `role`). If the role moved in between, nothing is written and the caller is told to retry.
+  private async writeGuardedByRole(
+    tx: Pick<TransactionClient, 'adminUser'>,
+    targetAdminId: string,
+    checkedRole: string,
+    data: Prisma.AdminUserUpdateInput,
+  ): Promise<AdminStaffRow> {
+    try {
+      return await tx.adminUser.update({
+        where: { id: targetAdminId, role: checkedRole },
+        data,
+        select: ADMIN_STAFF_SELECT,
+      });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
+        throw new ConflictException('This account was changed by someone else just now. Reload the list and try again.');
+      }
+      throw err;
+    }
+  }
+
+  private async assertAdminExists(
+    id: string,
+    db: Pick<TransactionClient, 'adminUser'> = this.prisma,
+  ): Promise<{ id: string; role: string; accountStatus: string }> {
+    const admin = await db.adminUser.findUnique({
       where: { id },
       select: { id: true, role: true, accountStatus: true },
     });

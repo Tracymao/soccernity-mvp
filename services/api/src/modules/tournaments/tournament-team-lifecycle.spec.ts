@@ -60,6 +60,25 @@ describe('deleteTeamEntries', () => {
   });
 });
 
+describe('deleteTeamEntries and the players (TRN-3A)', () => {
+  it('deletes the players registered on the team’s entries first, returns their private proof keys, and leaves other teams’ players alone', async () => {
+    const { world, tx } = setup();
+    const [a] = world.seed('fin', 'finished', SMALL, 1);
+    world.addTeam('other', null);
+    world.addPerson('p1', { dob: '2000-01-01', username: 'one' });
+    world.addPerson('p2', { dob: '2000-01-01', username: 'two' });
+    world.addPerson('p3', { dob: '2000-01-01', username: 'three' });
+    const mine = world.addEntry('fin', 'team', a, 'approved');
+    const theirs = world.addEntry('fin', 'other', a, 'approved');
+    world.addPlayer('fin', mine, 'p1', { ageProofKey: 'tournament-age-proof/x/a.pdf' });
+    world.addPlayer('fin', mine, 'p2'); // no file: nothing to remove from storage
+    world.addPlayer('fin', theirs, 'p3', { ageProofKey: 'tournament-age-proof/y/b.pdf' });
+    expect(await deleteTeamEntries(tx, 'team')).toEqual(['tournament-age-proof/x/a.pdf']);
+    expect(world.players.map((p) => p.userId)).toEqual(['p3']);
+    expect(world.entries.map((e) => e.teamId)).toEqual(['other']);
+  });
+});
+
 describe('withdrawEntriesOnReclaim', () => {
   it('withdraws entries still in play in a draft or open tournament, and leaves a running, finished or cancelled one alone', async () => {
     const { world, tx } = setup();

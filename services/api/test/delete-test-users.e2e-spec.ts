@@ -234,8 +234,10 @@ describe('delete-test-users (e2e, local Postgres only)', () => {
     }
     const afterKeep = await Promise.all(keepTables.map((x) => count(x)));
     // Report (filed about someone else: kept, reporter cleared) and GrassrootsTeam (parent teams of the fixture)
-    // legitimately keep rows that were created while seeding the target, so they may only grow.
-    const grows = new Set(['Report', 'GrassrootsTeam']);
+    // legitimately keep rows that were created while seeding the target, so they may only grow. So does
+    // TournamentEntry (TRN-3A): seeding the target's TournamentPlayer creates a parent entry with no submitter that is
+    // nobody's to delete, the same shape as the parent teams; the player row itself is deleted (checked above).
+    const grows = new Set(['Report', 'GrassrootsTeam', 'TournamentEntry']);
     keepTables.forEach((x, i) => {
       if (grows.has(x)) expect(afterKeep[i]).toBeGreaterThanOrEqual(beforeKeep[i]);
       else expect({ [x]: afterKeep[i] }).toEqual({ [x]: beforeKeep[i] });

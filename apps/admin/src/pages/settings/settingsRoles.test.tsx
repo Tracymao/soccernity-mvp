@@ -93,7 +93,7 @@ describe("SettingsRolesPage", () => {
 
     await waitFor(() => expect(listStaff).toHaveBeenCalledWith({ limit: 50 }));
     expect(await screen.findByText("A Moderator")).not.toBeNull();
-    expect(screen.getByText("moderator")).not.toBeNull();
+    expect(screen.getByText("Moderator")).not.toBeNull();
   });
 
   it("renders each row's real accountStatus as a Status pill", async () => {
@@ -250,7 +250,7 @@ describe("EditRolePage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Submit" }));
 
     await waitFor(() => expect(updateAdminRole).toHaveBeenCalledWith(a.id, "superadmin"));
-    expect(await screen.findByText("Role updated.")).not.toBeNull();
+    expect(await screen.findByText(/^Role updated\. It applies at .* next sign-in\.$/)).not.toBeNull();
   });
 
   it("surfaces the real 409 for a last-active-superadmin demotion", async () => {

@@ -1,6 +1,11 @@
 /* Mobile Navigation Drawer. Figma "Navigation Drawer -- Mobile"
  * (5870:10689), Decision Log #162. Colour values reference --sn-* custom
- * properties from src/theme/applyTheme.ts -- do not hardcode hex. */
+ * properties from src/theme/applyTheme.ts -- do not hardcode hex.
+ *
+ * APPSHELL (Decision Log #772): rows and buttons are 48 tall with an 8px radius, hover only on hover devices,
+ * a navy inset ring on keyboard focus (inset, so the panel's own scroll box never clips it). The panel slides in
+ * over 240ms and out over 150ms and the scrim fades (transform and opacity only); both are instant under
+ * reduced motion. The focus and scroll-lock behaviour is in NavDrawer.tsx and AppShell.css. */
 
 .sn-drawer {
   position: fixed;
@@ -19,6 +24,14 @@
    * hardcoded ~28% navy literal. */
   background-color: var(--sn-overlay-scrim);
   cursor: pointer;
+  animation: sn-drawer-scrim-in var(--social-fast) var(--sn-ease-standard) both;
+}
+
+.sn-drawer__scrim:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: -2px;
+  /* Over the scrim a navy ring alone is faint; the white ring beside it is what reads. */
+  box-shadow: inset 0 0 0 4px var(--sn-background-surface);
 }
 
 .sn-drawer__panel {
@@ -42,6 +55,19 @@
     8px 0 24px 0 var(--sn-shadow-elevated),
     24px 0 56px 0 var(--sn-shadow-key);
   overflow-y: auto;
+  animation: sn-drawer-panel-in var(--social-enter) var(--sn-ease-out) both;
+}
+
+.sn-drawer--closing {
+  pointer-events: none;
+}
+
+.sn-drawer--closing .sn-drawer__scrim {
+  animation: sn-drawer-scrim-out var(--social-fast) var(--sn-ease-standard) both;
+}
+
+.sn-drawer--closing .sn-drawer__panel {
+  animation: sn-drawer-panel-out var(--social-fast) var(--sn-ease-in) both;
 }
 
 .sn-drawer__brand {
@@ -50,19 +76,22 @@
   gap: 8px;
 }
 
-.sn-drawer__wordmark {
-  font-family: "Inter", sans-serif;
-  font-weight: 600;
-  font-size: 18px;
-  color: var(--sn-brand-navy);
-}
+/* The wordmark's font, size and weight are the shared .sn-wordmark class (layout/wordmark.css): 24px fits the
+ * 268px panel (logo 22 + 8 + about 125), so the drawer does not need a smaller size. */
 
 .sn-drawer__identity {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 48px;
   margin: 20px 0 18px;
+  border-radius: var(--sn-radius-md);
   text-decoration: none;
+}
+
+.sn-drawer__identity:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .sn-drawer__avatar {
@@ -72,7 +101,7 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 20px;
+  border-radius: 50%;
   background-color: var(--sn-green-tint-12);
   font-family: "Montserrat", sans-serif;
   font-weight: 600;
@@ -99,13 +128,26 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 12px;
-  border-radius: 8px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: var(--sn-radius-md);
   font-family: "Montserrat", sans-serif;
   font-weight: 500;
   font-size: 14px;
   text-decoration: none;
   color: var(--sn-text-primary);
+  transition: background-color var(--social-fast) var(--sn-ease-standard);
+}
+
+@media (hover: hover) {
+  .sn-drawer__link:hover:not(.sn-drawer__link--disabled) {
+    background-color: var(--sn-green-tint-12);
+  }
+}
+
+.sn-drawer__link:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: -2px;
 }
 
 .sn-drawer__link--active {
@@ -114,7 +156,7 @@
 }
 
 .sn-drawer__link--disabled {
-  display: block;
+  display: flex;
   color: var(--sn-text-secondary);
   cursor: not-allowed;
 }
@@ -125,13 +167,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--sn-radius-full);
   background-color: var(--sn-brand-navy);
-  color: white;
-  font-size: 11px;
+  color: var(--sn-text-on-navy);
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -142,8 +184,10 @@
 }
 
 .sn-drawer__logout {
-  padding: 12px;
+  min-height: 48px;
+  padding: 0 12px;
   border: none;
+  border-radius: var(--sn-radius-md);
   background: transparent;
   font-family: "Montserrat", sans-serif;
   font-weight: 500;
@@ -151,6 +195,18 @@
   text-align: left;
   color: var(--sn-text-secondary);
   cursor: pointer;
+  transition: background-color var(--social-fast) var(--sn-ease-standard);
+}
+
+@media (hover: hover) {
+  .sn-drawer__logout:hover {
+    background-color: var(--sn-green-tint-12);
+  }
+}
+
+.sn-drawer__logout:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: -2px;
 }
 
 /* FC4 (Decision Log #408 item 8, B-178): logged-out drawer, Figma pass K4 frame 6785:29485.
@@ -167,18 +223,23 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 44px;
-  border-radius: 6px;
+  height: 48px;
+  border-radius: var(--sn-radius-md);
   font-family: "Montserrat", sans-serif;
   font-weight: 600;
   font-size: 16px;
   text-decoration: none;
 }
 
+.sn-drawer__auth-button:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
 .sn-drawer__auth-button--primary {
   background-color: var(--sn-brand-navy);
   border: 1px solid var(--sn-brand-navy);
-  color: white;
+  color: var(--sn-text-on-navy);
 }
 
 .sn-drawer__auth-button--outline {
@@ -199,4 +260,54 @@
   height: 6px;
   border-radius: 50%;
   background-color: var(--sn-icon-inactive);
+}
+
+@keyframes sn-drawer-panel-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes sn-drawer-panel-out {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes sn-drawer-scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sn-drawer-scrim-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sn-drawer__scrim,
+  .sn-drawer__panel,
+  .sn-drawer--closing .sn-drawer__scrim,
+  .sn-drawer--closing .sn-drawer__panel {
+    animation: none;
+  }
+
+  .sn-drawer__link,
+  .sn-drawer__logout {
+    transition: none;
+  }
 }

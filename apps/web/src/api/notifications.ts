@@ -96,6 +96,9 @@ export type NotificationData =
   | { actor: NotificationActor }
   // CH-H35 roster rows (roster_*): the team they are about.
   | { team: { id: string; name: string } }
+  // tournament_* (TRN-3A, TRN-3C): the tournament and team names, the player's PUBLIC username, and for a rejected age
+  // proof the plain sentence for the reason code. Never a date of birth, an age, a contact detail or the staff note.
+  | { tournamentPlayer: { tournamentName: string; teamName: string; publicName: string | null; reason?: { code: string; sentence: string } } }
   // R117. The server also sends `message` and `link`; this app words the row and builds the link itself.
   | { competition: { id: string; name: string } }
   | { match: NotificationMatch }

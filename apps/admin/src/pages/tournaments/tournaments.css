@@ -7,17 +7,41 @@
 }
 
 .tn-areas .ct-table__row {
-  grid-template-columns: minmax(0, 1fr) 100px 100px 110px;
+  grid-template-columns: 28px minmax(0, 1fr) 100px 100px 110px;
 }
 
+/* TRN-2D3: the controls column (arrows, Rename, delete) on a tournament that still allows them. */
+.tn-areas--edit .ct-table__row {
+  grid-template-columns: 28px minmax(0, 1fr) 100px 100px 110px 230px;
+}
+
+/* The organiser column (TRN-2D3): Team, City, Organiser, Area, Status, buttons. */
 .tn-entries .ct-table__row {
-  grid-template-columns: minmax(0, 1fr) 140px 140px minmax(0, 220px) 170px;
+  grid-template-columns: minmax(0, 1fr) 130px minmax(0, 200px) 130px minmax(0, 200px) 170px;
+}
+
+/* TRN-4D: the coordinator's entries list has no Organiser column. */
+.tn-entries--lean .ct-table__row {
+  grid-template-columns: minmax(0, 1fr) 130px 130px minmax(0, 200px) 170px;
 }
 
 .tn-list,
 .tn-areas,
 .tn-entries {
   overflow-x: auto;
+}
+
+/* A long list (up to the API's limit) scrolls inside its card, with its head kept in view, rather than making the
+   page as long as the list. */
+.tn-areas {
+  max-height: 480px;
+  overflow-y: auto;
+}
+
+.tn-areas .ct-table__row--head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
 
 .tn-num {
@@ -261,4 +285,416 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* TRN-2D3: editing areas and stages on the Detail page. */
+
+.tn-row-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.tn-row-error {
+  grid-column: 1 / -1;
+}
+
+.tn-rename-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 32px;
+}
+
+.tn-add-row {
+  align-items: center;
+  margin-top: 12px;
+}
+
+.tn-add-row__field {
+  flex: 0 1 280px;
+  min-width: 160px;
+}
+
+.tn-stage-card__save {
+  align-items: center;
+}
+
+/* The Organiser cell: public name over @username, both cut to one line each. */
+.tn-organiser {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tn-organiser__name,
+.tn-organiser__user {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tn-organiser__user {
+  font-size: 12px;
+  color: var(--sn-text-secondary);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Age proofs, Review, Players on an entry and the Show player names switch (TRN-3C). Frames: 7827:173898 to 7828:177056.
+ * Tokens only (--sn-*), no new colour. The only motion is the switch's slide, switched off for reduced motion.
+ * ------------------------------------------------------------------------------------------------------------- */
+
+/* The tab row inside the Tournaments content. */
+.tn-tabs {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid var(--sn-icon-inactive);
+}
+
+.tn-tab {
+  padding: 10px 2px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--sn-text-secondary);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.tn-tab[aria-current="page"] {
+  color: var(--sn-text-primary);
+  border-bottom-color: var(--sn-brand-green);
+}
+
+.tn-tab:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+.tn-proofs-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.tn-proofs .ct-table__row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) 170px 90px;
+}
+
+.tn-proofs {
+  overflow-x: auto;
+}
+
+.tn-proofs-error {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tn-empty {
+  text-align: center;
+}
+
+/* Review: the document on the left, the checks and the decision on the right. */
+.tn-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.tn-review__doc,
+.tn-review__side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tn-viewer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 420px;
+  padding: 16px;
+  background: var(--sn-green-tint-12);
+  border-radius: 12px;
+  overflow: auto;
+}
+
+.tn-viewer__image {
+  max-width: 100%;
+  max-height: 640px;
+  object-fit: contain;
+  background: var(--sn-background-surface);
+}
+
+.tn-viewer__pdf {
+  width: 100%;
+  height: 640px;
+  border: 1px solid var(--sn-icon-inactive);
+  background: var(--sn-background-surface);
+}
+
+.tn-viewer__error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.tn-viewer__title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sn-text-primary);
+  border-left: 3px solid var(--sn-semantic-alert);
+  padding-left: 8px;
+}
+
+.tn-check {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+
+.tn-check dt {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--sn-text-secondary);
+}
+
+.tn-check dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--sn-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.tn-check__rule {
+  border: 0;
+  border-top: 1px solid var(--sn-icon-inactive);
+  margin: 14px 0 0;
+}
+
+.tn-reject .tn-paste {
+  min-height: 90px;
+}
+
+/* Players on an entry: a count tile per status, then the list. */
+.tn-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tn-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 96px;
+  padding: 12px 16px;
+  background: var(--sn-background-surface);
+  border-radius: 10px;
+}
+
+.tn-tile__count {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--sn-text-primary);
+}
+
+.tn-tile__label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--sn-text-secondary);
+}
+
+.tn-players .ct-table__row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+/* A word as well as a shade, and the alert kind carries a dot, so a status never rests on colour alone. */
+.tn-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--sn-icon-inactive);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--sn-text-primary);
+}
+
+.tn-chip--cleared {
+  background: var(--sn-green-tint-12);
+  border-color: var(--sn-brand-green);
+}
+
+.tn-chip--waiting {
+  background: var(--sn-green-tint-12);
+  border-color: var(--sn-brand-navy);
+}
+
+.tn-chip--alert::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sn-semantic-alert);
+}
+
+.tn-chip--muted {
+  color: var(--sn-text-secondary);
+}
+
+/* The Show player names panel and its switch. */
+.tn-names__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.tn-switch {
+  flex: none;
+  position: relative;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.tn-switch::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 44px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--sn-icon-inactive);
+}
+
+.tn-switch--on::before {
+  background: var(--sn-brand-green);
+}
+
+.tn-switch__thumb {
+  position: absolute;
+  left: 3px;
+  top: 11px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--sn-background-surface);
+  transition: transform 0.15s ease;
+}
+
+.tn-switch--on .tn-switch__thumb {
+  transform: translateX(16px);
+}
+
+.tn-switch:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tn-switch:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* TRN-3D3. Frames 7843:176949 (name row, set-aside button), 7843:178735 (confirmed banner), 7843:179410 and 7843:179173
+ * (not vetted). Tokens only; no new colour. */
+.tn-check dd.tn-check__hint {
+  margin-top: 0;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--sn-text-secondary);
+}
+
+.tn-set-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tn-set-aside__rule {
+  border: 0;
+  border-top: 1px solid var(--sn-icon-inactive);
+  margin: 0;
+}
+
+.tn-set-aside .ct-btn {
+  align-self: flex-start;
+  min-height: 44px;
+}
+
+.tn-banner {
+  padding: 14px 20px;
+  border-radius: var(--sn-radius-lg);
+  background-color: var(--sn-green-tint-12);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--sn-text-primary);
+}
+
+.tn-banner p {
+  margin: 0;
+}
+
+.tn-banner a {
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+}
+
+.tn-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid var(--sn-brand-navy);
+  border-radius: var(--sn-radius-sm);
+  background-color: var(--sn-background-surface);
+}
+
+.tn-notice__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--sn-brand-navy);
+}
+
+.tn-notice__text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--sn-text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tn-switch__thumb {
+    transition: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .tn-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

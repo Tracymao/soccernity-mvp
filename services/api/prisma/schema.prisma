@@ -383,6 +383,9 @@ model User {
   grassrootsMemberships GrassrootsTeamMember[]
   // TRN-2A: tournament entries this account submitted as a team organiser (TournamentEntry.submittedBy).
   tournamentEntriesSubmitted TournamentEntry[]
+  // TRN-3A: this account's own tournament player registrations, and the ones this account (as an organiser) added.
+  tournamentPlayerRegistrations TournamentPlayer[] @relation("TournamentPlayerUser")
+  tournamentPlayersAdded        TournamentPlayer[] @relation("TournamentPlayerAddedBy")
   resultsEntered     Result[]
   leaderboardEntry   LeaderboardEntry[]
 
@@ -679,6 +682,7 @@ model RevokedUsername {
   @@unique([username, userId])
   @@index([username, holdUntil])
 }
+
 // backend/b060-data-export (B-060; Decision Log #472 adopted default (g)) -- a genuine addition beyond Section 3's
 // entity list, flagged as a Decision Log candidate. One row per 'Download my data' request by the account holder.
 //   - status: preparing -> ready | failed. A ready row always has fileKey, readyAt and expiresAt (CHECK).
@@ -700,7 +704,6 @@ model DataExportRequest {
   @@index([userId, createdAt])
   @@index([status, expiresAt])
 }
-
 
 // backend/b139-username-review (B-139 part (c), Decision Log #467, founder decision 2026-11-03): a revoked user's
 // request for a REVIEW of an admin's username removal. ONE per revocation (revokedUsernameId is unique). A genuine
@@ -1095,11 +1098,11 @@ model Post {
   hashtags          PostHashtag[]
   // R115 (B-100): set when this post is a Commentary competition entry.
   competitionEntry CompetitionEntry?
-
-  @@index([removedByReportId])
   // Talents weekly slate (Decision Log #649).
   featureConsent PostFeatureConsent?
   talentSlots    TalentSlateItem[]
+
+  @@index([removedByReportId])
 }
 
 model Comment {
@@ -2175,7 +2178,7 @@ model AdminUser {
   // for the target admin on a deactivation, and is rejected with a 409
   // if it would deactivate the last remaining active superadmin.
   accountStatus         String    @default("active")
-  role                  String // editor | moderator | superadmin
+  role                       String // editor | moderator | superadmin | tournament_coordinator | admin (TRN-4A)
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
   articles              Article[]
@@ -2193,7 +2196,12 @@ model AdminUser {
   escalatedReports      Report[]  @relation("reportEscalatedBy")
   // TRN-2A: tournaments this admin created and entries this admin decided (both RESTRICT).
   createdTournaments        Tournament[]
+  // TRN-4A: the matches this admin entered a result for or confirmed (both RESTRICT; an admin is deactivated, never deleted).
+  enteredTournamentMatches   TournamentMatch[]  @relation("TournamentMatchResultEnteredBy")
+  confirmedTournamentMatches TournamentMatch[]  @relation("TournamentMatchConfirmedBy")
   decidedTournamentEntries  TournamentEntry[]
+  // TRN-3A: tournament age proofs this admin decided (RESTRICT).
+  decidedTournamentAgeProofs TournamentPlayer[] @relation("TournamentAgeProofDecidedBy")
 
   // childSafetyVetted / vettedAt / vettedByAdminId -- a genuine schema
   // addition beyond this model's own existing field list, flagged per
@@ -3511,9 +3519,24 @@ model Tournament {
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
   cancelledAt          DateTime?
+  // TRN-3A: whether public pages may list the CLEARED players of an approved entry, by public name. Off by default;
+  // only a superadmin can turn it on (POST admin/tournaments/:id/player-names).
+  showPlayerNames      Boolean           @default(false)
+  // TRN-4B: when true, a team that withdrew is left out of every table (and its results with it). Default false: it stays with its played results.
+  excludeWithdrawnFromTables Boolean     @default(false)
+  // TRN-4A (Decision Log #798, DEFAULT, founder-veto-able). Three optional match settings; null means "no limit" or
+  // "feature off". Only a superadmin sets them (the tournament edit route); not editable once the tournament is finished.
+  //   teamSheetMax                  the most players that may be named for one side of a match; null = no maximum.
+  //   teamSheetClosesMinutesBefore  a manager's team sheet closes this many minutes before kick-off; null = open until a result.
+  //   disputeWindowHours            a manager may dispute a result for this many hours after it is entered; null = never.
+  teamSheetMax                 Int?
+  teamSheetClosesMinutesBefore Int?
+  disputeWindowHours           Int?
   areas                TournamentArea[]
   stages               TournamentStage[]
   entries              TournamentEntry[]
+  players              TournamentPlayer[]
+  matches                      TournamentMatch[]
 
   @@index([status, createdAt])
   @@index([createdAt, id])
@@ -3529,6 +3552,9 @@ model TournamentArea {
   position     Int
   createdAt    DateTime          @default(now())
   entries      TournamentEntry[]
+  matches      TournamentMatch[]
+  standingOrders TournamentStandingOrder[]
+  stageAdvances  TournamentStageAdvance[]
 
   @@unique([tournamentId, name])
   @@index([tournamentId, position])
@@ -3546,6 +3572,25 @@ model TournamentStage {
   format       String
   status       String     @default("pending")
   position     Int
+  matches      TournamentMatch[]
+  // TRN-4B (Decision Log #805): the per-stage settings. ALL NULLABLE: null means "the default in tournament-stage.constants.ts",
+  // so a default lives in one place and a superadmin changes a stage by setting a value. Nothing here is a rule about any
+  // country, age band, number of teams or groups, points system or tie-break order.
+  groupCount         Int?
+  groupSize          Int?
+  qualifiersPerGroup Int?
+  bestRunnersUp      Int?
+  qualifiersPerArea  Int?
+  legs               Int?
+  pointsWin          Int?
+  pointsDraw         Int?
+  pointsLoss         Int?
+  tieBreakers        Json?
+  walkoverScore      Int?
+  matchLengthMinutes Int?
+  seedingMode        String?
+  standingOrders     TournamentStandingOrder[]
+  advances           TournamentStageAdvance[]
 
   @@index([tournamentId, position])
 }
@@ -3575,8 +3620,229 @@ model TournamentEntry {
   decisionNote     String?
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
+  players          TournamentPlayer[]
+  // TRN-4A: every match this entry is a side of, won or was awarded, and its team sheets and goals.
+  homeMatches      TournamentMatch[]       @relation("TournamentMatchHome")
+  awayMatches      TournamentMatch[]       @relation("TournamentMatchAway")
+  wonMatches       TournamentMatch[]       @relation("TournamentMatchWinner")
+  walkoverMatches  TournamentMatch[]       @relation("TournamentMatchWalkoverWinner")
+  matchPlayers     TournamentMatchPlayer[]
+  matchGoals       TournamentMatchGoal[]
+  // TRN-4B: derived, personal-data-free rows that never block a delete (CASCADE).
+  standingOrders   TournamentStandingOrder[]
+  stageAdvances    TournamentStageAdvance[]
 
   @@unique([tournamentId, teamId])
   @@index([tournamentId, areaId, status])
   @@index([teamId])
+}
+
+// TRN-3A: one person registered by a team's organiser to play in one tournament (a player is on ONE team per
+// tournament, the unique key). Whether the person is cleared to be named on a team sheet is NEVER stored: it is
+// computed on every read from current data (TournamentPlayerClearanceService). String columns, no Postgres enums.
+//   removedAt             set when the organiser removes the player; the row is reused if they are added again.
+//   guardianPhone         the optional number the organiser typed for a minor. Staff-only: no route in phase 3 returns it.
+//   ageProofStatus        none | submitted | approved | rejected
+//   ageProofKey           private storage key (prefix tournament-age-proof/). Null once a decision is made.
+//   ageProofRejectReason  unreadable | name_mismatch | dob_mismatch | not_a_document | other. The staff note is NOT stored.
+//   consentBy             guardian (the account is a minor) | self (an adult) | none. Set when the row is created.
+//   consentStatus         none | pending | given | declined | withdrawn
+//   consentTokenHash      hash of the single-use guardian link secret + the guardian's address. Cleared on use.
+//   consentGuardianKey    hash of the guardian address the consent was given to (like PostFeatureConsent).
+//   withdrawTokenHash     hash of the guardian's separate, no-expiry withdraw link secret + address.
+//   emergency*            a name, a relationship and a phone. No medical details, ever.
+// Every relation is RESTRICT. addedById is nullable: the anonymiser nulls it (like TournamentEntry.submittedById).
+// The player's own row is deleted by the anonymiser (with its private file), like roster memberships.
+model TournamentPlayer {
+  id                       String          @id @default(uuid())
+  tournamentId             String
+  tournament               Tournament      @relation(fields: [tournamentId], references: [id], onDelete: Restrict)
+  entryId                  String
+  entry                    TournamentEntry @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  userId                   String
+  user                     User            @relation("TournamentPlayerUser", fields: [userId], references: [id], onDelete: Restrict)
+  addedById                String?
+  addedBy                  User?           @relation("TournamentPlayerAddedBy", fields: [addedById], references: [id], onDelete: Restrict)
+  createdAt                DateTime        @default(now())
+  updatedAt                DateTime        @updatedAt
+  removedAt                DateTime?
+  guardianPhone            String?
+  ageProofStatus           String          @default("none")
+  ageProofKey              String?
+  ageProofSubmittedAt      DateTime?
+  ageProofDecidedAt        DateTime?
+  ageProofDecidedByAdminId String?
+  ageProofDecidedByAdmin   AdminUser?      @relation("TournamentAgeProofDecidedBy", fields: [ageProofDecidedByAdminId], references: [id], onDelete: Restrict)
+  ageProofRejectReason     String?
+  consentBy                String
+  consentStatus            String          @default("none")
+  consentTokenHash         String?         @unique
+  consentTokenExpiresAt    DateTime?
+  consentGuardianKey       String?
+  consentGivenAt           DateTime?
+  consentWithdrawnAt       DateTime?
+  withdrawTokenHash        String?         @unique
+  emergencyName            String?
+  emergencyRelationship    String?
+  emergencyPhone           String?
+  // TRN-4A: named on a team sheet, credited with a goal. The anonymiser and a team deletion remove the sheet rows and
+  // null the goal's player first (detachTournamentPlayersFromMatches), because both are RESTRICT.
+  matchPlayers             TournamentMatchPlayer[]
+  matchGoals               TournamentMatchGoal[]
+
+  @@unique([tournamentId, userId])
+  @@index([entryId])
+  @@index([userId])
+  // The admin age-proof queue: oldest submitted first.
+  @@index([ageProofStatus, ageProofSubmittedAt, id])
+}
+
+// TRN-4A (Decision Log #798): a tournament match. ITS OWN RECORD: it has no relation to the grassroots Fixture
+// and none to Competition* (founder decision, 2026-12-06). String columns and no Postgres enums, the repo convention.
+// Nothing here names a country, a place, an age band, a number of teams, a number of groups, a match length or a points
+// system: those are the tournament's or the stage's own data.
+//   stageId        RESTRICT. areaId is null for an `overall` stage. groupLabel and roundLabel are admin text, not a fixed set.
+//   matchNumber    the paper sheet's number; unique per stage when set (several NULLs allowed).
+//   homeEntryId / awayEntryId   null while a later-round slot waits for a result; homeSlot / awaySlot describe that
+//                  waiting slot as text (TRN-4B defines what it stores). The two sides are different entries: a CHECK in the
+//                  migration, and the service.
+//   scheduledAt    UTC; shown in the tournament's own timezone. venueName is free text typed by the organiser (never an address).
+//   status         scheduled | postponed | cancelled | result_entered | confirmed | disputed (tournament-match-state.ts)
+//   publishedAt    a match is public only when this is set.
+//   mustHaveWinner a draw needs penalties (TRN-4B sets it for every knockout match).
+//   resultType     played | walkover. Scores are null for a walkover. winnerEntryId is COMPUTED by the service, never accepted.
+//   resultEnteredByAdminId / confirmedByAdminId   RESTRICT; never returned by any manager or public route.
+//   disputeNote    typed by the team's manager (300). resolutionNote is the staff note on a resolution or a cancellation (300).
+model TournamentMatch {
+  id                     String                  @id @default(uuid())
+  tournamentId           String
+  tournament             Tournament              @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  stageId                String
+  stage                  TournamentStage         @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  areaId                 String?
+  area                   TournamentArea?         @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  groupLabel             String?
+  round                  Int?
+  roundLabel             String?
+  matchNumber            Int?
+  // TRN-4B: a knockout match belongs to a tie (tieNumber, numbered in the stage) and is leg 1 or 2 of it. Both null for a group or round-robin match.
+  tieNumber              Int?
+  leg                    Int?
+  homeEntryId            String?
+  homeEntry              TournamentEntry?        @relation("TournamentMatchHome", fields: [homeEntryId], references: [id], onDelete: Restrict)
+  awayEntryId            String?
+  awayEntry              TournamentEntry?        @relation("TournamentMatchAway", fields: [awayEntryId], references: [id], onDelete: Restrict)
+  homeSlot               String?
+  awaySlot               String?
+  scheduledAt            DateTime?
+  venueName              String?
+  status                 String                  @default("scheduled")
+  publishedAt            DateTime?
+  mustHaveWinner         Boolean                 @default(false)
+  resultType             String?
+  homeScore              Int?
+  awayScore              Int?
+  homePenalties          Int?
+  awayPenalties          Int?
+  winnerEntryId          String?
+  winnerEntry            TournamentEntry?        @relation("TournamentMatchWinner", fields: [winnerEntryId], references: [id], onDelete: Restrict)
+  walkoverWinnerEntryId  String?
+  walkoverWinnerEntry    TournamentEntry?        @relation("TournamentMatchWalkoverWinner", fields: [walkoverWinnerEntryId], references: [id], onDelete: Restrict)
+  resultEnteredByAdminId String?
+  resultEnteredByAdmin   AdminUser?              @relation("TournamentMatchResultEnteredBy", fields: [resultEnteredByAdminId], references: [id], onDelete: Restrict)
+  resultEnteredAt        DateTime?
+  confirmedAt            DateTime?
+  confirmedByAdminId     String?
+  confirmedByAdmin       AdminUser?              @relation("TournamentMatchConfirmedBy", fields: [confirmedByAdminId], references: [id], onDelete: Restrict)
+  disputedAt             DateTime?
+  disputeNote            String?
+  disputeResolvedAt      DateTime?
+  resolutionNote         String?
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  players                TournamentMatchPlayer[]
+  goals                  TournamentMatchGoal[]
+
+  @@unique([stageId, matchNumber])
+  @@index([stageId, areaId, tieNumber])
+  @@index([tournamentId, stageId, areaId, scheduledAt])
+  @@index([homeEntryId])
+  @@index([awayEntryId])
+  @@index([status])
+}
+
+// TRN-4A: who is named for one side of a match (the team sheet). Optional: a result does not need one. The player must
+// belong to the entry (service guard) and be `cleared` when named. entryId and tournamentPlayerId are RESTRICT; the sheet
+// goes with its match (CASCADE).
+model TournamentMatchPlayer {
+  id                 String           @id @default(uuid())
+  matchId            String
+  match              TournamentMatch  @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  entryId            String
+  entry              TournamentEntry  @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  tournamentPlayerId String
+  tournamentPlayer   TournamentPlayer @relation(fields: [tournamentPlayerId], references: [id], onDelete: Restrict)
+  shirtNumber        Int?
+  createdAt          DateTime         @default(now())
+
+  @@unique([matchId, tournamentPlayerId])
+  @@index([matchId, entryId])
+  @@index([tournamentPlayerId])
+}
+
+// TRN-4A: an optional scorer. entryId is the side that is CREDITED with the goal (for an own goal, the side that benefits).
+// tournamentPlayerId is null for an unknown scorer; it is also set to null when the player's account is removed, so the
+// goal (and the score it explains) stays.
+model TournamentMatchGoal {
+  id                 String            @id @default(uuid())
+  matchId            String
+  match              TournamentMatch   @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  entryId            String
+  entry              TournamentEntry   @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  tournamentPlayerId String?
+  tournamentPlayer   TournamentPlayer? @relation(fields: [tournamentPlayerId], references: [id], onDelete: Restrict)
+  ownGoal            Boolean           @default(false)
+  minute             Int?
+  createdAt          DateTime          @default(now())
+
+  @@index([matchId])
+  @@index([tournamentPlayerId])
+}
+
+// TRN-4B: a coordinator's manual order for a group of teams that are still level after every tie-break (the lots are drawn on
+// paper and typed here). Used only to order a currently tied group; ignored the moment that tie no longer exists. No
+// personal data. areaId and groupLabel are null for an overall stage / a stage with no groups. One row per entry per stage.
+model TournamentStandingOrder {
+  id         String           @id @default(uuid())
+  stageId    String
+  stage      TournamentStage  @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  areaId     String?
+  area       TournamentArea?  @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  groupLabel String?
+  position   Int
+  entryId    String
+  entry      TournamentEntry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  createdAt  DateTime         @default(now())
+
+  @@unique([stageId, entryId])
+  @@index([stageId, areaId])
+}
+
+// TRN-4B: who progression has put through from a stage (explicit, by a coordinator; never automatic). The next overall stage
+// reads these rows. fromPosition is the place the entry finished in its group or table (1 = first); groupLabel is null when
+// there were no groups. No personal data. Unique per stage and entry.
+model TournamentStageAdvance {
+  id           String           @id @default(uuid())
+  stageId      String
+  stage        TournamentStage  @relation(fields: [stageId], references: [id], onDelete: Cascade)
+  areaId       String?
+  area         TournamentArea?  @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  entryId      String
+  entry        TournamentEntry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  fromPosition Int
+  groupLabel   String?
+  createdAt    DateTime         @default(now())
+
+  @@unique([stageId, entryId])
+  @@index([stageId, areaId])
 }

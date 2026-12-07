@@ -56,7 +56,7 @@ describe("AdminProfilePage — view", () => {
     );
     expect(screen.getAllByText("Kuponiyi Abraham").length).toBeGreaterThan(0);
     expect(screen.getByText("kuponiyi.abraham@soccernity.com")).not.toBeNull();
-    expect(screen.getAllByText("Super Admin").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Super admin").length).toBeGreaterThan(0);
     expect(screen.getByText("+234 800 000 0000")).not.toBeNull();
     expect(fieldTextboxes()).toHaveLength(0);
   });

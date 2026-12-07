@@ -8,7 +8,11 @@
  * of scroll in which a video's bottom edge passes the screen bottom. No fixed control sits at the bottom-left on
  * a phone (the chat tray is desktop only), so the left corner is clear. --sn-shell-bottom-offset is the hook for anything fixed along the bottom
  * edge (a future mobile bottom nav, a sticky primary button): set it on .sn-app-shell to that
- * element's height and the arrow sits above it. Nothing sets it today, so it is 0. */
+ * element's height and the arrow sits above it. Nothing sets it today, so it is 0.
+ *
+ * APPSHELL (Decision Log no. 772): the ring is two-tone (a white ring in the offset gap, then navy) because the arrow
+ * floats over photos and video as well as the white page; hover only on hover devices; the arrow rises 8px as it
+ * fades in (transform and opacity, 150ms) and presses to 96%; reduced motion removes all of it. */
 .sn-back-to-top {
   --back-to-top-fade: 150ms;
   position: fixed;
@@ -26,12 +30,18 @@
   border-radius: var(--sn-radius-full);
   background-color: var(--sn-brand-navy);
   color: var(--sn-text-on-navy);
-  box-shadow: var(--sn-elevation-2);
+  /* A permanent 2px white ring (Decision Log no. 795): invisible on the white page, a clear edge where the navy
+   * button sits on the navy footer or a dark photo. The focus rule below uses the same ring plus the navy outline. */
+  box-shadow:
+    0 0 0 2px var(--sn-background-surface),
+    var(--sn-elevation-2);
   cursor: pointer;
   opacity: 0;
   visibility: hidden;
+  transform: translateY(8px);
   transition:
     opacity var(--back-to-top-fade) var(--sn-ease-standard),
+    transform var(--back-to-top-fade) var(--sn-ease-standard),
     visibility 0s linear var(--back-to-top-fade),
     background-color var(--back-to-top-fade) var(--sn-ease-standard);
 }
@@ -39,20 +49,45 @@
 .sn-back-to-top--visible {
   opacity: 1;
   visibility: visible;
+  transform: none;
   transition:
     opacity var(--back-to-top-fade) var(--sn-ease-standard),
+    transform var(--back-to-top-fade) var(--sn-ease-standard),
     visibility 0s linear 0s,
     background-color var(--back-to-top-fade) var(--sn-ease-standard);
 }
 
-.sn-back-to-top:hover {
-  background-color: var(--sn-brand-green);
-  color: var(--sn-text-on-green);
+/* CH-H46: yielding to a video's progress bar. Same hidden state as "not scrolled far enough", so it reuses the
+ * 150ms fade (none under reduced motion, below) and the arrow cannot be clicked or tabbed to while it is under the
+ * bar's touch area. BackToTop.tsx also takes the --visible class off, so this rule is the explicit marker, not the
+ * mechanism. The arrow never moves. */
+.sn-back-to-top--yielding {
+  opacity: 0;
+  visibility: hidden;
 }
 
+@media (hover: hover) {
+  .sn-back-to-top:hover {
+    background-color: var(--sn-brand-green);
+    color: var(--sn-text-on-green);
+  }
+}
+
+.sn-back-to-top--visible:active {
+  transform: scale(0.96);
+}
+
+/* Two-tone on any ground (Decision Log no. 795): one white spread of 6px sits under the 2px navy outline that is
+ * drawn 2px out, so the bands read white (the offset gap), navy (the outline), white (2px outside it). On a white
+ * page the white bands vanish and the navy ring floats off the navy button; over a dark photo the white bands are
+ * the part that reads; over the navy footer the navy outline stays a visible band between the two white ones,
+ * where a bare navy outline on navy was invisible and focus looked the same as rest. */
 .sn-back-to-top:focus-visible {
-  outline: 2px solid var(--sn-brand-green);
+  outline: 2px solid var(--sn-brand-navy);
   outline-offset: 2px;
+  box-shadow:
+    0 0 0 6px var(--sn-background-surface),
+    var(--sn-elevation-2);
 }
 
 @media (min-width: 821px) {
@@ -66,7 +101,9 @@
 /* No fade for people who ask for less motion (the smooth scroll is switched off in BackToTop.tsx). */
 @media (prefers-reduced-motion: reduce) {
   .sn-back-to-top,
-  .sn-back-to-top--visible {
+  .sn-back-to-top--visible,
+  .sn-back-to-top--visible:active {
     transition: none;
+    transform: none;
   }
 }

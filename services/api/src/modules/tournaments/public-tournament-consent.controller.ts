@@ -1,0 +1,56 @@
+import { Body, Controller, Get, Header, HttpCode, Post, Query } from '@nestjs/common';
+import { SkipGlobalWriteLimit } from '../../rate-limit/global-rate-limit.decorators';
+import { AuthRateLimit } from '../auth/rate-limit/auth-rate-limit.decorator';
+import { ConsentTokenDto, GuardianApproveDto } from './dto/tournament-player.dto';
+import { TournamentConsentService } from './tournament-consent.service';
+import { TOURNAMENT_CONSENT_RATE_LIMIT } from './tournament-player.constants';
+
+// TRN-3A. The guardian's pages. NO account and NO sign-in: the single-use token emailed to the guardian is the authority
+// (the same trust model as the roster link, GuardianRosterController). Limited to 20 per minute per client IP. Every
+// token that does not work gets the same 404. Opening the link (GET) changes nothing; only a POST does.
+@Controller('public/tournament-consent')
+export class PublicTournamentConsentController {
+  constructor(private readonly consent: TournamentConsentService) {}
+
+  @SkipGlobalWriteLimit()
+  @AuthRateLimit(TOURNAMENT_CONSENT_RATE_LIMIT)
+  @Get()
+  view(@Query('token') token: string) {
+    return this.consent.guardianView(String(token ?? ''));
+  }
+
+  @SkipGlobalWriteLimit()
+  @AuthRateLimit(TOURNAMENT_CONSENT_RATE_LIMIT)
+  @Post('approve')
+  @HttpCode(200)
+  approve(@Body() dto: GuardianApproveDto) {
+    return this.consent.guardianApprove(dto);
+  }
+
+  @SkipGlobalWriteLimit()
+  @AuthRateLimit(TOURNAMENT_CONSENT_RATE_LIMIT)
+  @Post('decline')
+  @HttpCode(200)
+  decline(@Body() dto: ConsentTokenDto) {
+    return this.consent.guardianDecline(dto.token);
+  }
+
+  // TRN-3D1: opening the persistent withdraw link. Reads only: names the child and the tournament so the page can say
+  // what is being withdrawn. Never cached.
+  @SkipGlobalWriteLimit()
+  @AuthRateLimit(TOURNAMENT_CONSENT_RATE_LIMIT)
+  @Get('withdraw')
+  @Header('Cache-Control', 'no-store')
+  viewWithdraw(@Query('token') token: string) {
+    return this.consent.guardianWithdrawView(String(token ?? ''));
+  }
+
+  // The guardian's separate, persistent link: withdraws an approval that was given.
+  @SkipGlobalWriteLimit()
+  @AuthRateLimit(TOURNAMENT_CONSENT_RATE_LIMIT)
+  @Post('withdraw')
+  @HttpCode(200)
+  withdraw(@Body() dto: ConsentTokenDto) {
+    return this.consent.guardianWithdraw(dto.token);
+  }
+}

@@ -13,6 +13,7 @@ const record = {
   createdAt: "2026-12-01T10:00:00.000Z",
   updatedAt: "2026-12-01T10:00:00.000Z",
   cancelledAt: null,
+  showPlayerNames: false,
 };
 
 export const SMALL: TournamentDetail = {
@@ -70,6 +71,7 @@ export const asItem = (t: TournamentDetail): TournamentListItem => ({
   startDate: t.startDate,
   registrationClosedAt: t.registrationClosedAt,
   registrationOpen: t.registrationOpen,
+  showPlayerNames: t.showPlayerNames,
   createdAt: t.createdAt,
   updatedAt: t.updatedAt,
   cancelledAt: t.cancelledAt,
@@ -84,6 +86,8 @@ export const entry = (over: Partial<TournamentEntry> = {}): TournamentEntry => (
   teamId: "team-1",
   teamName: "Northgate Rovers",
   city: "Wexley",
+  organiserPublicName: "Dana Whitfield",
+  organiserUsername: "dana_w",
   areaId: "a-n",
   areaName: "North",
   decisionNote: null,

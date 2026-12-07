@@ -6,8 +6,8 @@
  * control border, a navy-60% knob. On: green track (a fill, never text), a navy knob that carries a
  * white check mark drawn in CSS, so on and off differ by more than colour. A 44px hit area covers
  * the whole control (::before), and the row around the switch is at least 56px tall (each page's own
- * sheet). Disabled is grey fill with a not-allowed cursor, no opacity. The markup (role="switch") is
- * unchanged: classes and CSS only. */
+ * sheet). Disabled is grey fill with a not-allowed cursor, no opacity. Busy keeps the look and shows a
+ * progress cursor. The markup (role="switch") is unchanged: classes and CSS only. */
 .setting-toggle {
   --toggle-width: 44px;
   --toggle-height: 24px;
@@ -29,11 +29,13 @@
     border-color var(--social-fast) ease-out;
 }
 
-/* The 44px hit area: the track is 44 wide, so only the height grows. */
+/* The 44 x 44 hit area. The ::before is positioned against the PADDING box, which is the 44 x 24 track
+ * minus its 1px border (42 x 22), so the inset is taken from that: -11px top and bottom gives 44 high,
+ * -1px left and right gives 44 wide. Measured at 44 x 44 in every state (see the report). */
 .setting-toggle::before {
   content: "";
   position: absolute;
-  inset: -10px 0;
+  inset: -11px -1px;
 }
 
 .setting-toggle__knob {
@@ -77,8 +79,14 @@
   opacity: 1;
 }
 
+/* Busy (a change is saving): the button stays focusable, the track and knob stay exactly where they are
+ * (no opacity, no colour change), and the pointer says so. */
+.setting-toggle--busy {
+  cursor: progress;
+}
+
 @media (hover: hover) {
-  .setting-toggle:hover:not(:disabled) {
+  .setting-toggle:hover:not(:disabled):not(.setting-toggle--busy) {
     border-color: var(--social-border-hover);
   }
 }

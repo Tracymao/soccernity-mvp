@@ -1,6 +1,6 @@
 // Small pieces the tournament pages share (TRN-2C): the load state, the status pill, the date and place lines.
 // Nothing here names a place, a count or a format. The word for an area comes from the tournament (`areaLabel`).
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { countryName } from "../../../lib/countries";
 import {
   getPublicTournament,
@@ -140,6 +140,86 @@ export function NotFound({ back }: { back: ReactNode }) {
       <p className="grassroots-empty__title">Tournament not found</p>
       <p className="grassroots-empty__body">This tournament may not be open to the public, or the link may be wrong.</p>
       {back}
+    </div>
+  );
+}
+
+// ---------- "Show more" (TRN-2D3; frames 7808:168667 to 7808:169612 for the list, 7809:169183 to 7809:170235 for an area) ----------
+
+/** Page sizes for the two public lists. Display choices, not rules: the API takes any `limit` up to its own cap. */
+export const TOURNAMENTS_PAGE_SIZE = 24;
+export const AREA_TEAMS_PAGE_SIZE = 50;
+
+export type MoreState = "idle" | "loading" | "error";
+
+/**
+ * The state of a list that grows by "Show more". The rows already shown stay on screen while the next page loads and
+ * if it fails. `shownMore` is true once at least one extra page was read, which is the only time the end line shows
+ * (a short list has neither the button nor the line).
+ */
+export function useShowMore() {
+  const [state, setState] = useState<MoreState>("idle");
+  const [shownMore, setShownMore] = useState(false);
+  // Bumped when the list starts over, so a page that arrives for an earlier list is dropped.
+  const generation = useRef(0);
+
+  const reset = useCallback(() => {
+    generation.current += 1;
+    setState("idle");
+    setShownMore(false);
+  }, []);
+
+  /** Runs one page read. `apply` receives the page only if the list was not restarted meanwhile. */
+  const run = useCallback(async <P,>(read: () => Promise<P>, apply: (page: P) => void) => {
+    const mine = generation.current;
+    setState("loading");
+    try {
+      const page = await read();
+      if (mine !== generation.current) return;
+      apply(page);
+      setShownMore(true);
+      setState("idle");
+    } catch {
+      if (mine === generation.current) setState("error");
+    }
+  }, []);
+
+  return { state, shownMore, reset, run };
+}
+
+/** The button, and under the last row the error or end line. Full width, in the shape of the Grassroots button. */
+export function ShowMore({
+  hasMore,
+  state,
+  shownMore,
+  onShowMore,
+  errorText,
+  endText,
+}: {
+  hasMore: boolean;
+  state: MoreState;
+  shownMore: boolean;
+  onShowMore: () => void;
+  errorText: string;
+  endText: string;
+}) {
+  if (!hasMore) {
+    return shownMore ? (
+      <p className="tn-more__text" role="status">
+        {endText}
+      </p>
+    ) : null;
+  }
+  return (
+    <div className="tn-more">
+      {state === "error" ? (
+        <p className="tn-more__text" role="alert">
+          {errorText}
+        </p>
+      ) : null}
+      <button type="button" className="grassroots-load-more" onClick={onShowMore} disabled={state === "loading"} aria-busy={state === "loading"}>
+        {state === "loading" ? "Loading…" : state === "error" ? "Try again" : "Show more"}
+      </button>
     </div>
   );
 }
