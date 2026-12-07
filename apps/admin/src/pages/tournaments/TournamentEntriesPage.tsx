@@ -25,12 +25,18 @@ import {
 } from "../../api/tournaments";
 import TwoFactorDialog from "../two-factor/TwoFactorDialog";
 import "../two-factor/twoFactor.css";
-import { ENTRY_LABELS, ErrorCallout, OrganiserCell, StatusPill, lowerLabel, messageOf, useCanManageTournaments } from "./tournamentShared";
+import { ENTRY_LABELS, ErrorCallout, OrganiserCell, StatusPill, lowerLabel, messageOf, useCanManageTournaments, useSeesFullTournamentShape } from "./tournamentShared";
+import { can, useCan } from "../../auth/adminRoles";
+import { TournamentTabsBar } from "./matches/matchShared";
 
 export default function TournamentEntriesPage() {
   const { id = "" } = useParams();
   const [search, setSearch] = useSearchParams();
   const canManage = useCanManageTournaments();
+  // The organiser, the decision note and the players of an entry are for everyone but the coordinator (the API leaves them out of the
+  // coordinator's answer and refuses the players route).
+  const fullShape = useSeesFullTournamentShape();
+  const seesPlayers = useCan(can.seeEntryPlayers);
   const areaId = search.get("area") ?? "";
   const [status, setStatus] = useState<EntryStatus | "">("");
   const [tournament, setTournament] = useState<TournamentDetail | null>(null);
@@ -121,6 +127,8 @@ export default function TournamentEntriesPage() {
           ) : null}
         </div>
 
+        <TournamentTabsBar id={id} active="entries" />
+
         <div className="tn-filters">
           <label className="ct-field">
             <span className="ct-field__label">{tournament?.areaLabel ?? "Area"}</span>
@@ -191,9 +199,9 @@ export default function TournamentEntriesPage() {
               {items.length} {items.length === 1 ? "entry" : "entries"}
               {nextCursor ? " so far" : ""}
             </p>
-            <div className="ct-table tn-entries" role="table" aria-label="Entries">
+            <div className={`ct-table tn-entries${fullShape ? "" : " tn-entries--lean"}`} role="table" aria-label="Entries">
               <div className="ct-table__row ct-table__row--head" role="row">
-                {["Team", "City", "Organiser", tournament?.areaLabel ?? "Area", "Status"].map((heading) => (
+                {["Team", "City", ...(fullShape ? ["Organiser"] : []), tournament?.areaLabel ?? "Area", "Status"].map((heading) => (
                   <span key={heading} role="columnheader">
                     {heading}
                   </span>
@@ -208,9 +216,11 @@ export default function TournamentEntriesPage() {
                   <span className="ct-cell--secondary" role="cell">
                     {entry.city}
                   </span>
-                  <span role="cell">
-                    <OrganiserCell name={entry.organiserPublicName} username={entry.organiserUsername} />
-                  </span>
+                  {fullShape ? (
+                    <span role="cell">
+                      <OrganiserCell name={entry.organiserPublicName} username={entry.organiserUsername} />
+                    </span>
+                  ) : null}
                   <span className="ct-cell--secondary" role="cell">
                     {entry.areaName}
                   </span>
@@ -218,7 +228,7 @@ export default function TournamentEntriesPage() {
                     <span className={`ct-pill ${entry.status === "approved" ? "ct-pill--strong" : "ct-pill--soft"}`}>
                       {ENTRY_LABELS[entry.status]}
                     </span>
-                    {entry.status === "rejected" && entry.decisionNote ? (
+                    {fullShape && entry.status === "rejected" && entry.decisionNote ? (
                       <span className="tn-note-text">Note: {entry.decisionNote}</span>
                     ) : null}
                   </span>
@@ -249,7 +259,7 @@ export default function TournamentEntriesPage() {
                         </button>
                       </>
                     ) : null}
-                    {entry.status === "approved" ? (
+                    {seesPlayers && entry.status === "approved" ? (
                       <Link
                         className="ct-btn ct-btn--outline ct-btn--sm"
                         to={`/tournaments/${encodeURIComponent(id)}/entries/${encodeURIComponent(entry.id)}/players`}

@@ -20,6 +20,11 @@
   grid-template-columns: minmax(0, 1fr) 130px minmax(0, 200px) 130px minmax(0, 200px) 170px;
 }
 
+/* TRN-4D: the coordinator's entries list has no Organiser column. */
+.tn-entries--lean .ct-table__row {
+  grid-template-columns: minmax(0, 1fr) 130px 130px minmax(0, 200px) 170px;
+}
+
 .tn-list,
 .tn-areas,
 .tn-entries {

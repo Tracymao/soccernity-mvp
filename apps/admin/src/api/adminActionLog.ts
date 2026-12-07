@@ -205,6 +205,8 @@ export const TARGET_TYPE_LABELS: Record<string, string> = {
   // actions' target is the registration (the player's row), not a person, so the label says so.
   tournament: "Tournament",
   tournament_player: "Tournament player",
+  // TRN-4D: the match actions' target (TRN-4A). Without it a row said the raw key.
+  tournament_match: "Tournament match",
 };
 
 export function targetTypeLabel(targetType: string): string {

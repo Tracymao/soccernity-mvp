@@ -43,6 +43,7 @@ import {
 } from "../../api/adminActionLog";
 import { listStaff, type AdminStaffListItem } from "../../api/adminStaff";
 import { useOptionalAdminAuth } from "../../auth/AdminAuthContext";
+import { can } from "../../auth/adminRoles";
 import { formatDateTime } from "../moderation/moderationShared";
 import "../moderation/moderation.css";
 import "./activity.css";
@@ -117,7 +118,8 @@ function Skeleton({ showActor, label }: { showActor: boolean; label: string }) {
 export default function AuditLogPage() {
   const auth = useOptionalAdminAuth();
   const admin = auth?.admin ?? null;
-  const isSuperadmin = admin?.role === "superadmin";
+  // The whole log (every admin's entries) is for the roles with superadmin rank: the superadmin and the admin (auth/adminRoles.ts).
+  const isSuperadmin = can.readWholeActionLog(admin?.role);
   const vetted = admin?.childSafetyVetted === true;
   const title = isSuperadmin ? "Audit log" : "My activity";
   const errorTitle = isSuperadmin ? "Couldn’t load the audit log" : "Couldn’t load your activity";

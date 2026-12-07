@@ -1,8 +1,10 @@
-// "Show player names" -- the superadmin's switch on a tournament's page (TRN-3C). Frames: "Admin — Detail, Show player
+// "Show player names" -- the super admin's and the admin's switch on a tournament's page (TRN-3C; the admin passes the API's
+// `superadmin` gate since TRN-4A, TRN-4D). Frames: "Admin — Detail, Show player
 // names" off (7828:176390), confirmation (7828:176604), on (7828:176842) and hidden for a moderator (7828:177056).
 //
-// Only a superadmin sees this panel at all: for anyone else it is not drawn (not disabled), which is the moderator frame.
-// The API refuses anyone else too (POST /admin/tournaments/:id/player-names is superadmin only) and a 403 is shown as the
+// Only a role that passes the API's `superadmin` gate sees this panel at all (auth/adminRoles.ts: superadmin and admin): for anyone
+// else it is not drawn (not disabled), which is the moderator frame.
+// The API refuses anyone else too (POST /admin/tournaments/:id/player-names names superadmin) and a 403 is shown as the
 // API's own words. Off is the default. Turning it ON asks first (what it publishes); turning it OFF does not.
 //
 // What it changes: when on, the public team lists carry a "Show squad" control that lists each team's cleared players by
@@ -11,7 +13,7 @@ import { useState } from "react";
 import { setPlayerNames, type TournamentDetail } from "../../api/tournaments";
 import TwoFactorDialog from "../two-factor/TwoFactorDialog";
 import "../two-factor/twoFactor.css";
-import { ErrorCallout, messageOf, useIsSuperadmin } from "./tournamentShared";
+import { ErrorCallout, messageOf, useCanSetTournamentSettings } from "./tournamentShared";
 
 export default function ShowPlayerNamesPanel({
   tournament,
@@ -20,12 +22,12 @@ export default function ShowPlayerNamesPanel({
   tournament: TournamentDetail;
   onUpdated: (next: TournamentDetail) => void;
 }) {
-  const isSuperadmin = useIsSuperadmin();
+  const allowed = useCanSetTournamentSettings();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!isSuperadmin) return null;
+  if (!allowed) return null;
   const on = tournament.showPlayerNames;
 
   async function change(enabled: boolean) {
@@ -69,7 +71,7 @@ export default function ShowPlayerNamesPanel({
             <span className="tn-switch__thumb" aria-hidden="true" />
           </button>
         </div>
-        <p className="ct-note">Only a superadmin can change this. Usernames only: no avatar, age or any other detail is shown.</p>
+        <p className="ct-note">Only a super admin or an admin can change this. Usernames only: no avatar, age or any other detail is shown.</p>
         {error ? <ErrorCallout message={error} /> : null}
       </section>
 

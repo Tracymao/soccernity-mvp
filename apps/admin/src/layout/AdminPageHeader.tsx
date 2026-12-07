@@ -11,6 +11,7 @@
 // callback; screens that have a backed action pass one, the rest omit it.
 import type { ReactNode } from "react";
 import AdminSearchBar from "../components/search/AdminSearchBar";
+import { useAdminChrome } from "./adminChrome";
 import "./AdminPageHeader.css";
 
 interface AdminPageHeaderProps {
@@ -22,6 +23,9 @@ interface AdminPageHeaderProps {
 }
 
 export default function AdminPageHeader({ title, subtitle, action, search }: AdminPageHeaderProps) {
+  // Search (GET admin/search) names the established roles; a tournament coordinator is refused, so the shell tells the header not to
+  // draw the bar for that role (TRN-4C frame 1a). The header itself knows nothing about roles. Outside the shell the bar is drawn.
+  const { showSearch: canSearch } = useAdminChrome();
   return (
     <div className="admin-page-header">
       <div className="admin-page-header__titles">
@@ -35,7 +39,7 @@ export default function AdminPageHeader({ title, subtitle, action, search }: Adm
           </button>
         </div>
       ) : null}
-      <div className="admin-page-header__search">{search ?? <AdminSearchBar />}</div>
+      {canSearch ? <div className="admin-page-header__search">{search ?? <AdminSearchBar />}</div> : null}
     </div>
   );
 }
