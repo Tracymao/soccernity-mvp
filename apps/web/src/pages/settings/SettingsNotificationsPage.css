@@ -23,7 +23,7 @@
  * report might suggest at a glance ("square" describes the PRE-swap raw
  * checkbox look), every row here uses the identical pill-knob toggle
  * shape already established by SettingsSecurityPage.css's
- * `.security-toggle` / PrivacySettingsPage.css's `.privacy-toggle`. Kept
+ * `.security-toggle` (PrivacySettingsPage.css's own toggle class has since been removed, Decision Log #795). Kept
  * as its own scoped file (not a shared import) matching this codebase's
  * per-section-owns-its-CSS convention.
  *
