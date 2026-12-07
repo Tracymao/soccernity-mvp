@@ -413,7 +413,7 @@ describe('tournament matches (real Postgres)', () => {
       expect(rows[0].notes).not.toContain('Private Contact');
     });
 
-    it('is the same plain 404 for a player not on this sheet, on another match, or in a cancelled match; and 409 once the tournament is finished', async () => {
+    it('is the same plain 404 for a player not on this sheet, on another match, or in a cancelled match; and the plain "none held" 404 once the tournament is finished', async () => {
       const w = await world();
       const m = await createMatch(w);
       const other = await createMatch(w, { matchNumber: 2 });
@@ -432,8 +432,11 @@ describe('tournament matches (real Postgres)', () => {
       await http().post(adminMatches(w, `/${m.id}/cancel`)).set(bearer(w.coordinator.token)).send({}).expect(200);
       await http().post(reveal(w, m.id, w.home.players[0].id)).set(bearer(w.coordinator.token)).send(body).expect(404);
       // Finished tournament.
+      // TRN-4F1 (DEFAULT, Decision Log #809): finishing releases every emergency contact, so a finished tournament answers the plain
+      // "none held" 404 (not the old 409), reads no contact and writes no audit row.
       await prisma().tournament.update({ where: { id: w.t.id }, data: { status: 'finished' } });
-      await http().post(reveal(w, other.id, w.home.players[0].id)).set(bearer(w.coordinator.token)).send(body).expect(409);
+      const finished = await http().post(reveal(w, other.id, w.home.players[0].id)).set(bearer(w.coordinator.token)).send(body).expect(404);
+      expect(finished.body).toMatchObject({ code: 'tournament_match_contact_not_held', message: 'No emergency contact is held for this player.' });
       expect(await prisma().adminActionLog.count({ where: { action: 'tournament.match_contact_revealed' } })).toBe(0);
     });
   });

@@ -2,7 +2,7 @@
 
 Counts line: states in scope 48; opened both 43; measured 5; rule only 0; not reached 0; frames changed 34; frames drawn 0; layers archived 10.
 
-Branch `claude/figma-settings-account-security-eetqg8` (the brief names `figma/web-settings-compare-account2`; the session harness fixes the branch, as it did for A8-A). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Decision Log #809, build-register Section 346. Figma and docs only: no application code, test, migration, route, app copy or colour change. There is no Dev half.
+Branch `claude/figma-settings-account-security-eetqg8` (the brief names `figma/web-settings-compare-account2`; the session harness fixes the branch, as it did for A8-A). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Decision Log #812, build-register Section 349. Figma and docs only: no application code, test, migration, route, app copy or colour change. There is no Dev half.
 
 **Nothing in the list was left unreached.** Every frame in the pair list below was looked at. Five states were only measured, not opened as a pair, because the Dev set has no shot of their own (see "What the counts mean"). The Dev shots that have no Figma frame are listed as "code only" and were not drawn, because the prompt does not list them.
 

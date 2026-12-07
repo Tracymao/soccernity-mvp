@@ -22,6 +22,7 @@ import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util
 //
 // A separate file on purpose: admin-tournament-matches.service.ts still reads no contact field, and the role matrix spec checks both.
 
+export const CONTACT_NOT_HELD_MESSAGE = 'No emergency contact is held for this player.';
 const matchNotFound = () => notFound('tournament_match_not_found', MATCH_NOT_FOUND_MESSAGE);
 const playerNotFound = () => notFound('tournament_match_player_not_found', 'That player isn’t on this match’s team sheet.');
 
@@ -35,6 +36,14 @@ export class AdminTournamentMatchContactService {
   async reveal(adminId: string, tournamentId: string, matchId: string, tournamentPlayerId: string, reason: string) {
     const tournament = await this.prisma.tournament.findUnique({ where: { id: tournamentId }, select: { status: true } });
     if (!tournament) throw notFound('tournament_not_found', TOURNAMENT_NOT_FOUND_MESSAGE);
+    // TRN-4F1 (DEFAULT, founder-veto-able): a finished tournament holds no emergency contact (it was released when the tournament
+    // finished: "kept for this tournament only"), so the answer is the plain "none held", whoever asks and whatever the player.
+    // It does not read a contact field, writes no audit row and shows nothing.
+    if (tournament.status === 'finished') {
+      const finishedMatch = await this.prisma.tournamentMatch.findFirst({ where: { id: matchId, tournamentId }, select: { id: true } });
+      if (!finishedMatch) throw matchNotFound();
+      throw notFound('tournament_match_contact_not_held', CONTACT_NOT_HELD_MESSAGE);
+    }
     if (!(MATCH_WRITE_TOURNAMENT_STATUSES as readonly string[]).includes(tournament.status)) {
       throw conflict('tournament_matches_closed', MATCH_TOURNAMENT_CLOSED_MESSAGE, { tournamentStatus: tournament.status });
     }

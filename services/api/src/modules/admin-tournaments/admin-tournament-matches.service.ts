@@ -28,6 +28,7 @@ import { STAGE_DEFAULTS } from '../tournaments/tournament-stage.constants';
 import { MATCH_ORDER, matchKeyset, nextMatchCursor } from '../tournaments/tournament-match.query';
 import { evaluateResult, describeResult, StoredResult } from '../tournaments/tournament-match-result';
 import { afterConfirm, beforeReopen, markRunning } from '../tournaments/tournament-bracket-progress';
+import { assertNotFinished } from '../tournaments/tournament-finished';
 import { FIXTURE_MESSAGES } from '../tournaments/tournament-fixture.constants';
 import { TIE_MATCH_SELECT } from '../tournaments/tournament-stage.query';
 import { priorGoalsFor, toTieLeg } from '../tournaments/tournament-tie';
@@ -365,7 +366,8 @@ export class AdminTournamentMatchesService {
   async reopen(adminId: string, role: string, tournamentId: string, matchId: string) {
     await this.prisma.$transaction(async (tx) => {
       await lockTournament(tx, tournamentId);
-      await this.writableTournament(tx, tournamentId);
+      // TRN-4F1: the one match write that still works on a finished tournament.
+      await this.writableTournament(tx, tournamentId, { allowFinished: true });
       const m = await this.lockedMatch(tx, tournamentId, matchId);
       const action: MatchAction = m.status === 'cancelled' ? 'reopen_cancelled' : 'reopen_result';
       const to = this.target(action, m.status, role);
@@ -457,8 +459,14 @@ export class AdminTournamentMatchesService {
     return t;
   }
 
-  private async writableTournament(tx: Tx, id: string) {
+  /**
+   * The tournament, if it is taking match changes. A finished tournament refuses with the one plain 409 (TRN-4F1), for every role;
+   * only the match reopen passes `allowFinished`, so a mistake can still be put right by an admin or a superadmin (audited).
+   */
+  private async writableTournament(tx: Tx, id: string, opts: { allowFinished?: boolean } = {}) {
     const t = await this.loadTournament(tx, id);
+    if (opts.allowFinished && t.status === 'finished') return t;
+    assertNotFinished(t.status);
     if (!(MATCH_WRITE_TOURNAMENT_STATUSES as readonly string[]).includes(t.status)) {
       throw conflict('tournament_matches_closed', MATCH_TOURNAMENT_CLOSED_MESSAGE, { tournamentStatus: t.status });
     }

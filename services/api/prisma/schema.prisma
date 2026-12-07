@@ -2195,7 +2195,9 @@ model AdminUser {
   // escalation trail fields). No application code sets this yet.
   escalatedReports      Report[]  @relation("reportEscalatedBy")
   // TRN-2A: tournaments this admin created and entries this admin decided (both RESTRICT).
-  createdTournaments        Tournament[]
+  createdTournaments        Tournament[]        @relation("TournamentCreatedBy")
+  // TRN-4F1: the tournaments this admin finished (RESTRICT; an admin is deactivated, never deleted).
+  finishedTournaments       Tournament[]        @relation("TournamentFinishedBy")
   // TRN-4A: the matches this admin entered a result for or confirmed (both RESTRICT; an admin is deactivated, never deleted).
   enteredTournamentMatches   TournamentMatch[]  @relation("TournamentMatchResultEnteredBy")
   confirmedTournamentMatches TournamentMatch[]  @relation("TournamentMatchConfirmedBy")
@@ -3515,10 +3517,15 @@ model Tournament {
   startDate            DateTime?         @db.Date
   registrationClosedAt DateTime?
   createdByAdminId     String
-  createdByAdmin       AdminUser         @relation(fields: [createdByAdminId], references: [id], onDelete: Restrict)
+  createdByAdmin       AdminUser         @relation("TournamentCreatedBy", fields: [createdByAdminId], references: [id], onDelete: Restrict)
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
   cancelledAt          DateTime?
+  // TRN-4F1 (Decision Log #808): set only by POST admin/tournaments/:id/finish (admin or superadmin), never automatically.
+  // Both stay null until then. finishedByAdminId is RESTRICT like the other admin keys (an admin is deactivated, never deleted).
+  finishedAt           DateTime?
+  finishedByAdminId    String?
+  finishedByAdmin      AdminUser?        @relation("TournamentFinishedBy", fields: [finishedByAdminId], references: [id], onDelete: Restrict)
   // TRN-3A: whether public pages may list the CLEARED players of an approved entry, by public name. Off by default;
   // only a superadmin can turn it on (POST admin/tournaments/:id/player-names).
   showPlayerNames      Boolean           @default(false)
