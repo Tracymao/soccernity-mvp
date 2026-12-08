@@ -8082,3 +8082,10 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Standing hashes unchanged: admin 3527024778, Sports Hub 06d6918e, originals aa78acaa; top-level count 3596 to 3631 (other sessions have added frames since; re-read before relying on it).
 - Open: the status pill and place line of the page header, the "Final" chip on Results frames, the skeleton on the loading frames, the Tables and Bracket empty panels have no frame; the Waves table and Section 3 W0 list not updated; the Build Plan docx has no #831 row.
 - Forward pointers: #826 item (4) and the CH-F16 open items (Section 363, row B-425) now point at #831. #831 supersedes no entry.
+
+## 371. Updates 2026-12-08 (A12-M2: Figma motion spec frame and Motion variables; Figma and docs only; counter: register size 405 unchanged, no new B-ID)
+
+- Decision Log #834, branch `figma/web-motion-spec`. The pull request is not merged. The Dev half is A12-M1.
+- One new top-level frame `7961:202588` "Motion — foundations and rules" (documentation only, no prototype, no component). Report: `docs/figma-web-motion-spec-report.md`.
+- `Soccernity Motion` gains `social/fast` 150, `social/enter` 240, `stagger/max` 6 and the four `ease/*` strings; the existing durations, distances and stagger step already matched the code; nothing deleted.
+- Standing hash 3527024778 before and after; top-level count 3631 to 3632.
