@@ -20,10 +20,9 @@
   width: 100%;
   max-width: 560px;
   background-color: var(--sn-background-surface);
-  border-radius: 16px;
-  /* Figma elevation/menu: DROP_SHADOW 0 4 16, color/shadow/elevated
-   * (navy @ 14%). */
-  box-shadow: 0 4px 16px 0 rgba(40, 46, 101, 0.14);
+  border-radius: var(--sn-radius-xl);
+  /* Figma elevation/menu: DROP_SHADOW 0 4 16, color/shadow/elevated (navy @ 14%) = --sn-elevation-2. */
+  box-shadow: var(--sn-elevation-2);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -40,7 +39,7 @@
 }
 
 .contest-rules-modal__title {
-  font: 600 20px "Inter", sans-serif;
+  font: 600 var(--sn-text-title-sm-size) var(--sn-font-display);
   margin: 0;
   color: var(--sn-text-primary);
 }
@@ -48,14 +47,14 @@
 .contest-rules-modal__close {
   background: none;
   border: none;
-  font-size: 22px;
+  font-size: var(--sn-text-title-sm-size);
   line-height: 1;
   cursor: pointer;
   color: var(--sn-text-primary);
   padding: 0;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
 }
 
 .contest-rules-modal__body {
@@ -69,7 +68,7 @@
 .contest-rules-placeholder {
   background: var(--sn-green-tint-12);
   border: 1.5px dashed var(--sn-brand-navy);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   padding: 18px;
   display: flex;
   flex-direction: column;
@@ -77,19 +76,19 @@
 }
 
 .contest-rules-placeholder__lead {
-  font: 600 14px/1.5 "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / 1.5 var(--sn-font-ui);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
 .contest-rules-placeholder__note {
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / 1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
 
 .contest-rules-modal__scroll-note {
-  font: 400 12px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / 1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -104,10 +103,27 @@
   }
 
   .contest-rules-modal__title {
-    font-size: 17px;
+    font-size: var(--sn-text-body-lg-size);
   }
 
   .contest-rules-modal__body {
     padding: 20px;
   }
+}
+
+/* Residual sweep, Decision Log #832 (A12-C2). */
+.contest-rules-modal__close {
+  position: relative;
+}
+
+/* 32px button: the 44px hit area comes from ::after. */
+.contest-rules-modal__close::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.contest-rules-modal__close:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }

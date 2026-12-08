@@ -1,12 +1,12 @@
 # Figma: Search, Notification Centre, Clubs and the fan club page (A12-D4)
 
-Branch `figma/web-discovery-pages`. Decision Log #835, register Section 372, row B-432. Figma and docs only; no app code changed. Pull request not merged.
+Branch `figma/web-discovery-pages`. Decision Log #840, register Section 378, row B-437. Figma and docs only; no app code changed. Pull request not merged.
 
 **Counts:** states in scope 64; opened both 0; measured 36; rule only 28; not reached 0; frames changed 32; frames drawn 18; layers archived 6.
 
 ## 0. Read this first
 
-The Dev screenshots (`docs/screens/web-pages-sweep-public/`) were **not on `main`** when this pass ran and when it was finished (checked again at the end). Nothing was compared against a Dev shot, so no row says `opened both`. Every row is `measured` (the Figma frame was measured against the code's layout, copy and token values) or `rule only` (the state is drawn from the CSS and component code alone). If the Dev shots land, every row needs a re-check against them.
+The Dev screenshots (`docs/screens/web-pages-sweep-public/`) were **not on `main`** while this pass ran; they landed afterwards, during the PR merge. Nothing was compared against a Dev shot, so no row says `opened both`. Every row is `measured` (the Figma frame was measured against the code's layout, copy and token values) or `rule only` (the state is drawn from the CSS and component code alone). If the Dev shots land, every row needs a re-check against them.
 
 Several counts in the prompt did not match the live file (frames per family, existing states). This report gives the counts found, not the prompt's.
 

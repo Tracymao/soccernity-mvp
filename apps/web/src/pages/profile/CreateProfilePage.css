@@ -1,7 +1,7 @@
 /* Create Profile additions on top of the shared signup form (SignupSplitScreen.css).
  * Figma 1498:2303. Colours come from the flow's own --signup-* variables. */
 .create-profile__required {
-  color: var(--sn-semantic-alert);
+  color: var(--sn-brand-navy);
   margin-left: 2px;
 }
 
@@ -29,7 +29,7 @@
 
 .create-profile .profile-image__frame {
   background-color: var(--sn-green-tint-12);
-  font: 600 32px / 40px var(--sn-font-display);
+  font: 600 var(--sn-text-headline-size) / var(--sn-text-headline-line) var(--sn-font-display);
 }
 
 /* The cover preview takes the full column at the profile page's cover ratio. */
@@ -50,7 +50,7 @@
 .create-profile .profile-image__button--choose {
   gap: 8px;
   padding: 0 24px;
-  font: 600 16px var(--sn-font-ui);
+  font: 600 var(--sn-text-body-lg-size) var(--sn-font-ui);
 }
 
 .create-profile .profile-image__button--choose::before {
@@ -77,19 +77,21 @@
   min-width: var(--auth-target-size);
   padding: 0 2px;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--sn-radius-sm);
   background: transparent;
   color: var(--sn-brand-navy);
-  font: 600 16px var(--sn-font-ui);
+  font: 600 var(--sn-text-body-lg-size) var(--sn-font-ui);
   text-decoration: underline;
   text-decoration-color: var(--sn-brand-green);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
 
-.create-profile .profile-image__button--remove:hover:not(:disabled) {
-  background-color: var(--sn-green-tint-12);
-  text-decoration-thickness: 3px;
+@media (hover: hover) {
+  .create-profile .profile-image__button--remove:hover:not(:disabled) {
+    background-color: var(--sn-green-tint-12);
+    text-decoration-thickness: 3px;
+  }
 }
 
 /* rephrase.css sets 1.5px with !important; the invalid state here is 2px. */
