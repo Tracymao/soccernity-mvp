@@ -156,6 +156,36 @@ describe('AdminClubsService', () => {
     });
   });
 
+  describe('getFilters', () => {
+    it('returns distinct countries and leagues, sorted case-insensitively, leagues unique by name plus country', async () => {
+      const { service, prisma } = setup([]);
+      prisma.clubPage.findMany
+        .mockResolvedValueOnce([{ country: 'scotland' }, { country: 'England' }, { country: 'Nigeria' }] as never)
+        .mockResolvedValueOnce([
+          { league: 'Premier League', country: 'England' },
+          { league: 'premiership', country: 'Scotland' },
+          { league: 'Championship', country: 'England' },
+          { league: 'Premier League', country: 'Scotland' },
+        ] as never);
+      const out = await service.getFilters();
+      expect(out.countries).toEqual(['England', 'Nigeria', 'scotland']);
+      expect(out.leagues).toEqual([
+        { name: 'Championship', country: 'England' },
+        { name: 'Premier League', country: 'England' },
+        { name: 'Premier League', country: 'Scotland' },
+        { name: 'premiership', country: 'Scotland' },
+      ]);
+      expect(prisma.clubPage.findMany).toHaveBeenCalledWith(expect.objectContaining({ distinct: ['country'] }));
+      expect(prisma.clubPage.findMany).toHaveBeenCalledWith(expect.objectContaining({ distinct: ['league', 'country'] }));
+    });
+
+    it('an empty catalogue gives empty lists', async () => {
+      const { service, prisma } = setup([]);
+      prisma.clubPage.findMany.mockResolvedValueOnce([] as never).mockResolvedValueOnce([] as never);
+      expect(await service.getFilters()).toEqual({ countries: [], leagues: [] });
+    });
+  });
+
   describe('listClubs', () => {
     it('pages 20 by default, 50 at most, with a next cursor, and returns only the five fields', async () => {
       const { service, prisma } = setup([]);

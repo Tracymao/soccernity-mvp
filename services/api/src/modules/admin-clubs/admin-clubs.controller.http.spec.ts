@@ -9,7 +9,7 @@ import { AdminClubsService } from './admin-clubs.service';
 // The real AdminRolesGuard runs; only AdminJwtAuthGuard is overridden (same pattern as the staff-roles http spec).
 describe('AdminClubsController (HTTP layer)', () => {
   let app: INestApplication;
-  const service = { listClubs: jest.fn(), createClub: jest.fn(), updateClub: jest.fn() };
+  const service = { listClubs: jest.fn(), getFilters: jest.fn(), createClub: jest.fn(), updateClub: jest.fn() };
   let currentAdmin: { sub: string; role: string; aud: string };
   const as = (role: string) => (currentAdmin = { sub: 'admin-1', role, aud: 'admin-console' });
   const body = { name: 'Chelsea', league: 'Premier League', country: 'England' };
@@ -35,6 +35,7 @@ describe('AdminClubsController (HTTP layer)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     service.listClubs.mockResolvedValue({ items: [], nextCursor: null });
+    service.getFilters.mockResolvedValue({ countries: [], leagues: [] });
     service.createClub.mockResolvedValue({ id: 'n1' });
     service.updateClub.mockResolvedValue({ id: 'c1' });
   });
@@ -43,6 +44,14 @@ describe('AdminClubsController (HTTP layer)', () => {
     as(role);
     await request(app.getHttpServer()).get('/admin/clubs').expect(200);
     expect(service.listClubs).toHaveBeenCalled();
+  });
+
+  it.each(['editor', 'moderator', 'superadmin', 'admin', 'tournament_coordinator'])('%s may read the filters', async (role) => {
+    as(role);
+    const res = await request(app.getHttpServer()).get('/admin/clubs/filters').expect(200);
+    expect(res.body).toEqual({ countries: [], leagues: [] });
+    expect(service.getFilters).toHaveBeenCalled();
+    expect(service.listClubs).not.toHaveBeenCalled();
   });
 
   it.each(['editor', 'admin', 'superadmin'])('%s may create and edit', async (role) => {

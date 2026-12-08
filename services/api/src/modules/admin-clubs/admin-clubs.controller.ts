@@ -27,6 +27,13 @@ export class AdminClubsController {
     return this.adminClubsService.listClubs(query);
   }
 
+  // The distinct countries and leagues for the screen's two selects. Same read gate as the list; no write.
+  @Get('filters')
+  @AdminRoles(...READ_ROLES)
+  async filters() {
+    return this.adminClubsService.getFilters();
+  }
+
   @Post()
   @AdminRoles('editor', 'superadmin')
   async create(@CurrentAdmin() admin: AdminAccessTokenPayload, @Body() dto: CreateClubDto) {

@@ -3,6 +3,8 @@
 import { describe, expect, it } from "vitest";
 import {
   ADMIN_ROLE,
+  CLUB_MANAGER_GATE,
+  CLUB_VIEWER_GATE,
   COORDINATOR_ROLE,
   EDITOR_ROLE,
   ESTABLISHED_ROLES,
@@ -62,6 +64,14 @@ describe("roleMeetsGate (the API's rule)", () => {
 describe("what each role may do (can)", () => {
   const who = (check: (role: string) => boolean) => ROLES.filter((r) => check(r));
 
+  it("view the Clubs list and its filters: all five roles; add and edit a club: editor, admin, superadmin (R131 gates)", () => {
+    expect(who(can.viewClubs)).toEqual([...ROLES]);
+    expect(who(can.manageClubs)).toEqual(["editor", "superadmin", "admin"]);
+  });
+  it("the club gates are the API's: READ_ROLES (plus the admin) and editor + superadmin", () => {
+    expect([...CLUB_VIEWER_GATE].sort()).toEqual([...ROLES].sort());
+    expect([...CLUB_MANAGER_GATE]).toEqual(["editor", "superadmin"]);
+  });
   it("view the tournaments list, one tournament and its entries: all five roles", () => {
     expect(who(can.viewTournaments)).toEqual([...ROLES]);
   });

@@ -46,7 +46,7 @@ describe("the role list and the role words match the API", () => {
 /** The routes the API's matrix spec lists for the coordinator (self-service, the three reads, matches and fixtures). */
 function coordinatorRoutes(): Set<string> {
   const out = new Set<string>();
-  for (const name of ["SELF_SERVICE", "TOURNAMENT_READS", "MATCH_ROUTES", "FIXTURE_ROUTES"]) {
+  for (const name of ["SELF_SERVICE", "TOURNAMENT_READS", "CLUB_READS", "MATCH_ROUTES", "FIXTURE_ROUTES"]) {
     const block = new RegExp(`const ${name} = \\[([\\s\\S]*?)\\];`).exec(matrix);
     if (!block) throw new Error(`${name} not found in the API's role matrix spec`);
     for (const m of block[1].replace(/\/\/[^\n]*/g, "").matchAll(/'((?:GET|POST|PUT|PATCH|DELETE) [^']+)'/g)) out.add(m[1]);
@@ -73,9 +73,9 @@ describe("the nav never shows a coordinator a row whose screen the API would ref
     for (const row of rows) for (const route of row.apiRoutes) expect(reachable.has(normalise(route)), `${row.label}: ${route}`).toBe(true);
   });
 
-  it("a coordinator sees the Tournaments row only", () => {
+  it("a coordinator sees the Tournaments and Clubs rows only", () => {
     const shown = navItemsFor(COORDINATOR_ROLE);
-    expect(shown.primary.map((i) => i.key)).toEqual(["tournaments"]);
+    expect(shown.primary.map((i) => i.key)).toEqual(["tournaments", "clubs"]);
     expect(shown.settings).toBeNull();
   });
 
@@ -87,7 +87,7 @@ describe("the nav never shows a coordinator a row whose screen the API would ref
 
   it("every other row's gate is a gate the coordinator cannot pass (the established roles, moderator and superadmin)", () => {
     for (const row of [...ADMIN_NAV_PRIMARY, ADMIN_NAV_SETTINGS]) {
-      if (row.key === "tournaments") continue;
+      if (row.key === "tournaments" || row.key === "clubs") continue;
       expect(roleMeetsGate(COORDINATOR_ROLE, row.gate), row.key).toBe(false);
     }
     expect(ESTABLISHED_ROLES).not.toContain(COORDINATOR_ROLE);

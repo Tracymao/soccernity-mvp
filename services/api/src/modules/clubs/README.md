@@ -57,7 +57,8 @@ catalogue. Two ways now, both create a club with `memberCount` 0 and `logoUrl` n
    cursor pages of 20, at most 50), `POST /admin/clubs` and `PATCH /admin/clubs/:id` (`name`, `league`, `country`;
    2 to 80, 2 to 80 and 2 to 60 characters after trimming and collapsing spaces; `memberCount`, `members` and
    `logoUrl` are refused). Each write adds an Activity log entry (`club.created`, `club.updated` with old and new
-   values).
+   values). `GET /admin/clubs/filters` (R134) returns `{ countries, leagues: [{ name, country }] }`, the distinct values
+   in the catalogue sorted case-insensitively, for the admin Clubs screen's two selects; same read gate as the list.
 
 **Roles.** Write (create, edit): editor, superadmin and admin (the gate names `editor` and `superadmin`; the admin
 passes any gate that names `superadmin`). View only (the list): moderator and tournament coordinator as well. A

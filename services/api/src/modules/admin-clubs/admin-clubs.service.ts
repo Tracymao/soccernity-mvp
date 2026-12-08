@@ -18,6 +18,11 @@ import { UpdateClubDto } from './dto/update-club.dto';
 const ADMIN_CLUB_SELECT = { id: true, name: true, league: true, country: true, memberCount: true } as const;
 export type AdminClub = Prisma.ClubPageGetPayload<{ select: typeof ADMIN_CLUB_SELECT }>;
 
+export type AdminClubFilters = { countries: string[]; leagues: { name: string; country: string }[] };
+
+// Case-insensitive, then exact, so the order is stable when two spellings differ only by case.
+const byText = (a: string, b: string) => a.toLowerCase().localeCompare(b.toLowerCase()) || (a < b ? -1 : a > b ? 1 : 0);
+
 @Injectable()
 export class AdminClubsService {
   constructor(
@@ -45,6 +50,25 @@ export class AdminClubsService {
     const items = hasMore ? rows.slice(0, limit) : rows;
     const last = items[items.length - 1];
     return { items, nextCursor: hasMore && last ? encodeClubCursor({ name: last.name, id: last.id }) : null };
+  }
+
+  // The values the admin Clubs screen offers in its two selects: the distinct countries and the distinct (league,
+  // country) pairs in the catalogue. Clubs with no league or no country add nothing to the matching list.
+  async getFilters(): Promise<AdminClubFilters> {
+    const [countryRows, leagueRows] = await Promise.all([
+      this.prisma.clubPage.findMany({ where: { country: { not: null } }, distinct: ['country'], select: { country: true } }),
+      this.prisma.clubPage.findMany({
+        where: { league: { not: null }, country: { not: null } },
+        distinct: ['league', 'country'],
+        select: { league: true, country: true },
+      }),
+    ]);
+    const countries = countryRows.map((r) => r.country).filter((c): c is string => !!c).sort(byText);
+    const leagues = leagueRows
+      .filter((r): r is { league: string; country: string } => !!r.league && !!r.country)
+      .map((r) => ({ name: r.league, country: r.country }))
+      .sort((a, b) => byText(a.name, b.name) || byText(a.country, b.country));
+    return { countries, leagues };
   }
 
   async createClub(adminId: string, dto: CreateClubDto): Promise<AdminClub> {
