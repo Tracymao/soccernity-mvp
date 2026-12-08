@@ -1,6 +1,6 @@
 # CH-F18 (tournament frame leftovers): header pill and place line, "Result in", loading frames, inline button size, navbar widths (2026-12-08)
 
-Branch `figma-f18-tournament-frame-leftovers` from `origin/main` (`c0112d40`, then fast-forwarded to `9cc445c9`). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, Light mode. Decision Log #834, register B-432, Section 371. Figma and docs only: no application code, test, route or colour changed. Source of truth is the merged code (founder direction, Option C). Name clash: another pull request (`figma/web-report-context-archive`, Decision Log #833, Section 370) also calls itself CH-F18; this report is the tournament-frame one, and its backups are named `(before CH-F18)` as the brief says, so the two sets are told apart by the name before the bracket.
+Branch `figma-f18-tournament-frame-leftovers` from `origin/main` (`c0112d40`, then fast-forwarded to `9cc445c9`). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, Light mode. Decision Log #835, register B-432, Section 373. Figma and docs only: no application code, test, route or colour changed. Source of truth is the merged code (founder direction, Option C). Name clash: another pull request (`figma/web-report-context-archive`, Decision Log #833, Section 370) also calls itself CH-F18; this report is the tournament-frame one, and its backups are named `(before CH-F18)` as the brief says, so the two sets are told apart by the name before the bracket.
 
 ## 1. Standing hashes
 
@@ -58,4 +58,4 @@ The 428px navbar instance was set to 390 (main component untouched) on `7589:123
 - The Tables and Bracket empty panels ("No table yet", "No bracket yet") still have no frame; not in this brief.
 - `.grassroots-page` is 760px wide in the code; the older tournament frames draw a 900px column (the Fixtures family) and a 1100px one. Not changed here.
 - The other 14px buttons on the My teams frames (Accept, Decline, the Register buttons in the cards) are not `--inline` clones from CH-F17 and were left.
-- Not browser-checked; no dark mode, tablet, admin or sign-in badge (`#55acee`) change. The Waves table and Section 3 W0 list in the register are still not updated; the Build Plan docx has no #834 row.
+- Not browser-checked; no dark mode, tablet, admin or sign-in badge (`#55acee`) change. The Waves table and Section 3 W0 list in the register are still not updated; the Build Plan docx has no #835 row.

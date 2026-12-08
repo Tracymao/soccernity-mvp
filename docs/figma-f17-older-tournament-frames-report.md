@@ -76,6 +76,6 @@ No layer deleted or hidden: the Register button was moved into `Actions`, not re
 - Not browser-checked, no phone check, no dark mode, tablet, admin or sign-in badge (`#55acee`) change.
 - The Waves table and the Section 3 W0 list in the register are not updated (the gap B-421 to B-425 left open); the Build Plan docx has no #831 row.
 
-## 10. Update (CH-F18, tournament frame leftovers, Decision Log #834)
+## 10. Update (CH-F18, tournament frame leftovers, Decision Log #835)
 
 Done in CH-F18 (`docs/figma-f18-tournament-frame-leftovers-report.md`): the status pill and place line (section 9, first item), the "Final" chip, the loading frames, the inline button size and the 428px navbar on the 18 other mobile frames (section 6). Still open: the Tables and Bracket empty-panel frames.
