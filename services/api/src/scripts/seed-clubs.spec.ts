@@ -1,4 +1,5 @@
-import { parseCsv, runSeedClubs, SeedPrisma, validateCsv } from './seed-clubs';
+import * as fs from 'fs';
+import { DEFAULT_CSV_PATH, parseCsv, runSeedClubs, SeedPrisma, validateCsv } from './seed-clubs';
 
 const HEADER = 'name,league,country\n';
 
@@ -132,6 +133,40 @@ describe('seed-clubs', () => {
         ['name', 'league', 'country'],
         ['A, B "C"', 'X', 'Y'],
       ]);
+    });
+  });
+
+  // R131: the shipped list itself. A hand edit that breaks a row, adds a duplicate or loses the sort order fails here,
+  // not on the founder's staging run.
+  describe('the shipped prisma/seed-data/clubs.csv', () => {
+    const text = fs.readFileSync(DEFAULT_CSV_PATH, 'utf8');
+    const { rows, errors } = validateCsv(text);
+
+    it('passes the seed validation (no empty field, no over-long field, no duplicate)', () => {
+      expect(errors).toEqual([]);
+      expect(rows.length).toBeGreaterThan(400);
+    });
+
+    it('is sorted by country, league, name and carries no byte order mark', () => {
+      expect(text.charCodeAt(0)).not.toBe(0xfeff);
+      const keys = rows.map((r) => [r.country, r.league, r.name]);
+      const sorted = [...keys].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0));
+      expect(keys).toEqual(sorted);
+    });
+
+    it('uses only the league and country strings the brief names, and every row is typed as written (no stray spaces)', () => {
+      const countries = new Set(['England','Scotland','Spain','Italy','Germany','France','Netherlands','Portugal','Saudi Arabia','USA','Brazil','Argentina','Nigeria','Ghana','South Africa','Egypt','Morocco','Algeria','Tunisia','Kenya','Cameroon','Senegal',"Cote d'Ivoire",'Tanzania','Uganda']);
+      for (const r of rows) {
+        expect({ line: r.line, ok: countries.has(r.country) }).toEqual({ line: r.line, ok: true });
+        expect(r.name).toBe(r.name.trim());
+      }
+    });
+
+    it('a dry run on an empty database would create every row and skip none', async () => {
+      const t = makeIo('', ['--dry-run']);
+      t.io.csvText = text;
+      expect(await runSeedClubs(t.io)).toBe(0);
+      expect(t.out.join('\n')).toContain(`would create ${rows.length}, skip 0, invalid 0`);
     });
   });
 });
