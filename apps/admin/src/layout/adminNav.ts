@@ -1,6 +1,6 @@
-// The Admin Console sidebar nav — the 13-item list from the shared
-// "Admin Shell" Figma component (node 6014:12948): 12 stacked items (Activity added by Decision Log #464, Username reviews by #467,
-// Tournaments by TRN-2B/TRN-2C), then Settings pinned to the bottom. Icons are the Carbon glyphs the shell
+// The Admin Console sidebar nav — the 14-item list from the shared
+// "Admin Shell" Figma component (node 6014:12948): 13 stacked items (Activity added by Decision Log #464, Username reviews by #467,
+// Tournaments by TRN-2B/TRN-2C, Clubs by R132/R134), then Settings pinned to the bottom. Icons are the Carbon glyphs the shell
 // was standardised on (Decision Log #49/#147/#179), exported from Figma
 // and committed under src/assets/icons (normalised to `currentColor` so
 // the active/inactive treatment is pure CSS).
@@ -18,11 +18,13 @@ import navCategories from "../assets/icons/nav-categories.svg";
 import navContest from "../assets/icons/nav-contest.svg";
 import navCompetitions from "../assets/icons/nav-contest.svg";
 import navTournaments from "../assets/icons/nav-tournaments.svg";
+import navClubs from "../assets/icons/nav-clubs.svg";
 import navMedia from "../assets/icons/nav-media.svg";
 import navTalents from "../assets/icons/nav-talents.svg";
 import navActivity from "../assets/icons/nav-activity.svg";
 import navSettings from "../assets/icons/nav-settings.svg";
 import {
+  CLUB_VIEWER_GATE,
   ESTABLISHED_ROLES,
   MODERATOR_ROLE,
   SUPERADMIN_ROLE,
@@ -83,6 +85,9 @@ export const ADMIN_NAV_PRIMARY: AdminNavItem[] = [
     gate: TOURNAMENT_VIEWER_GATE,
     apiRoutes: ["GET admin/tournaments"],
   },
+  // Clubs (R132 Figma, R134): after Tournaments, before Media. Its own carbon:badge glyph. Every role sees it (the coordinator
+  // reads only); the Add and Edit buttons are the page's, gated by can.manageClubs.
+  { key: "clubs", label: "Clubs", path: "/clubs", icon: navClubs, gate: CLUB_VIEWER_GATE, apiRoutes: ["GET admin/clubs"] },
   { key: "media", label: "Media", path: "/media", icon: navMedia, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/media"] },
   // Audit log / My activity (Decision Log #464): in the nav for EVERY role. One label because the shell has no role
   // variants; the page title differs by role.

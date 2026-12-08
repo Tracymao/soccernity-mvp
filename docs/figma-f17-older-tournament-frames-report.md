@@ -1,6 +1,6 @@
 # CH-F17: older public tournament frames and My teams desktop frames match the shipped pages (2026-12-08)
 
-Branch `figma-f17-older-tournament-frames` from `origin/main` (`6f1d1850`, which contains `ed200f1d`). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, Light mode. Decision Log #829, register B-428, Section 366. Figma and docs only: no application code, test, route or colour changed. Source of truth is the merged code (founder direction, Option C): `TournamentMatchesPage.tsx`, `TournamentStagePage.tsx`, `TournamentTabs.tsx`, `tournamentShared.tsx`, `tournaments.css`, `matches.css`, `GrassrootsPage.tsx`, `GrassrootsPage.css`.
+Branch `figma-f17-older-tournament-frames` from `origin/main` (`6f1d1850`, which contains `ed200f1d`). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, Light mode. Decision Log #831, register B-430, Section 368. Figma and docs only: no application code, test, route or colour changed. Source of truth is the merged code (founder direction, Option C): `TournamentMatchesPage.tsx`, `TournamentStagePage.tsx`, `TournamentTabs.tsx`, `tournamentShared.tsx`, `tournaments.css`, `matches.css`, `GrassrootsPage.tsx`, `GrassrootsPage.css`.
 
 ## 1. Standing hashes
 
@@ -74,4 +74,4 @@ No layer deleted or hidden: the Register button was moved into `Actions`, not re
 - The two Fixtures loading frames draw three skeleton cards; the code draws `LoadingState` (label "Loading the fixtures…"). Left as drawn.
 - Button size: the code's `.grassroots-btn--inline` is 15px with 12px by 20px padding; the Register button in the My teams frames, and the Tournaments button cloned from CH-F16, are 14px with 16px padding and 44px high. Left as CH-F16 drew it.
 - Not browser-checked, no phone check, no dark mode, tablet, admin or sign-in badge (`#55acee`) change.
-- The Waves table and the Section 3 W0 list in the register are not updated (the gap B-421 to B-425 left open); the Build Plan docx has no #829 row.
+- The Waves table and the Section 3 W0 list in the register are not updated (the gap B-421 to B-425 left open); the Build Plan docx has no #831 row.

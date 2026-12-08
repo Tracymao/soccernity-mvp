@@ -1,5 +1,5 @@
 // What a tournament coordinator may open (TRN-4D). The coordinator passes only the routes whose gate names it: the matches work,
-// the three read-only tournament routes (list, one tournament, its entries) and the self-service routes (own profile, password,
+// the three read-only tournament routes (list, one tournament, its entries), the Clubs list (read-only) and the self-service routes (own profile, password,
 // two-factor). Everything else is a route the API answers with a 403, so the Console does not draw it.
 //
 // Display rule only; the API refuses every other route as well. The paths are ordered: the first rule that matches wins.
@@ -17,6 +17,8 @@ const RULES: Rule[] = [
   { test: /^\/tournaments\/[^/]+\/entries\/[^/]+\/players\/?$/, allow: false },
   // The list, one tournament, its entries, its matches, fixtures, schedule, standings and progression.
   { test: /^\/tournaments(\/[^/]+(\/.*)?)?\/?$/, allow: true },
+  // The Clubs list, read-only (R134): GET admin/clubs and GET admin/clubs/filters name the coordinator. The exact path only.
+  { test: /^\/clubs\/?$/, allow: true },
   // Own profile (which carries the password and two-factor sections).
   { test: /^\/profile\/?$/, allow: true },
 ];

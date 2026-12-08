@@ -141,12 +141,12 @@ describe("a narrow window", () => {
     expect(within(panel).getAllByRole("link").length).toBe(nav.length);
   });
 
-  it("a coordinator's panel is the Tournaments row alone", () => {
+  it("a coordinator's panel is the Tournaments and Clubs rows", () => {
     widthIs(true);
     renderShell("tournament_coordinator");
     fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     const links = within(screen.getByRole("navigation", { name: "Admin sections" })).getAllByRole("link");
-    expect(links.map((l) => l.textContent)).toEqual(["Tournaments"]);
+    expect(links.map((l) => l.textContent)).toEqual(["Tournaments", "Clubs"]);
   });
 
   it("Log Out signs out and goes to the sign-in page", async () => {

@@ -81,4 +81,4 @@ The two Empty frames differ from their standalone twins on purpose: the standalo
 - Mobile navbar instances in the older tournament frames are 428px wide inside 390px frames (clipped); clones keep that.
 - Not done: a real phone check, dark mode, tablet frames, admin frames, sign-in badges (`#55acee`).
 
-Update 2026-12-08 (CH-F17, #829): the empty-state wording, the Overview tab and h2, the zone suffix on the Tables, Bracket and loading frames, the 760px My teams desktop frames with the Tournaments button and the navbar width on the touched frames are done in `docs/figma-f17-older-tournament-frames-report.md`. Still open: the 428px navbar on 18 other mobile frames.
+Update 2026-12-08 (CH-F17, #831): the empty-state wording, the Overview tab and h2, the zone suffix on the Tables, Bracket and loading frames, the 760px My teams desktop frames with the Tournaments button and the navbar width on the touched frames are done in `docs/figma-f17-older-tournament-frames-report.md`. Still open: the 428px navbar on 18 other mobile frames.

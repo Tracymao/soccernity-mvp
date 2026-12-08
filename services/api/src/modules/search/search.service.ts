@@ -3,6 +3,7 @@ import { BadRequestException, Inject, Injectable, Optional } from '@nestjs/commo
 import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
+import { findClubIdsByName } from '../clubs/club-name-search';
 import { notBlockedWith } from '../block/block.util';
 import {
   decodeSearchClubCursor,
@@ -287,13 +288,17 @@ export class SearchService {
   }
 
   // Alphabetical by name (name asc, id asc) — matches GET /clubs's own
-  // ordering exactly (clubs/cursor.util.ts).
+  // ordering exactly (clubs/cursor.util.ts). Club names match by the word-start rule (R133).
   async searchClubs(
     q: string,
     cursor: string | undefined,
     limit: number,
   ): Promise<SearchResultPage<SearchClubResult>> {
-    const filters: Prisma.ClubPageWhereInput[] = [{ name: { contains: q, mode: 'insensitive' } }];
+    // R133: the same word-start rule as GET /clubs?q= (clubs/club-name-search.ts, Decision Log #662): case and
+    // accent insensitive, q must start a word of the official name. No mid-word match any more ("ham" no longer
+    // finds Fulham). Ids first, then the usual keyset query over them.
+    const ids = await findClubIdsByName(this.prisma, q);
+    const filters: Prisma.ClubPageWhereInput[] = [{ id: { in: ids } }];
     if (cursor) {
       const c = decodeSearchClubCursor(cursor);
       filters.push({

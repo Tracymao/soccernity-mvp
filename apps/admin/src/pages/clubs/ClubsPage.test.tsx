@@ -1,0 +1,348 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router";
+import ClubsPage from "./ClubsPage";
+import * as api from "../../api/adminClubs";
+import { useAdminAuth } from "../../auth/AdminAuthContext";
+import RequireRoleAccess from "../../auth/RequireRoleAccess";
+
+vi.mock("../../auth/AdminAuthContext", () => ({ useAdminAuth: vi.fn() }));
+vi.mock("../../api/adminClubs", async (original) => ({
+  ...(await original<typeof import("../../api/adminClubs")>()),
+  listClubs: vi.fn(),
+  getClubFilters: vi.fn(),
+  createClub: vi.fn(),
+  updateClub: vi.fn(),
+}));
+
+const club = (id: string, name: string, league: string, country: string, memberCount = 0): api.AdminClub => ({ id, name, league, country, memberCount });
+const ARSENAL = club("c1", "Arsenal", "Premier League", "England", 4812);
+const ENYIMBA = club("c2", "Enyimba", "Nigeria Premier Football League", "Nigeria", 1284);
+const FILTERS: api.ClubFilters = {
+  countries: ["England", "Nigeria"],
+  leagues: [
+    { name: "Championship", country: "England" },
+    { name: "Premier League", country: "England" },
+    { name: "Nigeria Premier Football League", country: "Nigeria" },
+  ],
+};
+
+const as = (role: string) => vi.mocked(useAdminAuth).mockReturnValue({ admin: { role } } as ReturnType<typeof useAdminAuth>);
+const renderPage = () =>
+  render(
+    <MemoryRouter initialEntries={["/clubs"]}>
+      <Routes>
+        <Route path="/clubs" element={<ClubsPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+const shown = () => screen.findByText("Arsenal");
+const change = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
+const dialog = () => screen.getByRole("dialog");
+
+beforeEach(() => {
+  as("editor");
+  vi.mocked(api.listClubs).mockResolvedValue({ items: [ARSENAL, ENYIMBA], nextCursor: null });
+  vi.mocked(api.getClubFilters).mockResolvedValue(FILTERS);
+});
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+describe("ClubsPage list", () => {
+  it("renders the title, intro, toolbar and a row per club with thousands separators", async () => {
+    renderPage();
+    await shown();
+    expect(screen.getByRole("heading", { name: "Clubs" })).not.toBeNull();
+    screen.getByText("The clubs fans can pick. Add a club that is missing, or fix a name or league.");
+    screen.getByText("4,812");
+    expect(screen.getAllByText("Nigeria Premier Football League").length).toBeGreaterThan(1); // the League option and the row
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Name", "League", "Country", "Members", ""]);
+    expect(api.listClubs).toHaveBeenCalledWith({ country: undefined, league: undefined, limit: 20 });
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+  });
+
+  it("shows Loading… first, with no toolbar", () => {
+    vi.mocked(api.listClubs).mockReturnValue(new Promise(() => {}));
+    renderPage();
+    screen.getByText("Loading…");
+    expect(screen.queryByRole("button", { name: "Add club" })).toBeNull();
+  });
+
+  it("shows the load error with Try again, which loads again", async () => {
+    vi.mocked(api.listClubs).mockRejectedValueOnce(new api.ClubRequestError());
+    renderPage();
+    await screen.findByText("Couldn't load this right now. Please try again.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await shown();
+  });
+
+  it("shows the empty state with the toolbar", async () => {
+    vi.mocked(api.listClubs).mockResolvedValue({ items: [], nextCursor: null });
+    renderPage();
+    await screen.findByText("No clubs yet. Add the first club.");
+    screen.getByRole("button", { name: "Add club" });
+  });
+
+  it("shows the filter-empty state when a filter is set", async () => {
+    renderPage();
+    await shown();
+    vi.mocked(api.listClubs).mockResolvedValue({ items: [], nextCursor: null });
+    change(screen.getByLabelText("Country"), "England");
+    await screen.findByText("No clubs match those filters.");
+  });
+
+  it("Load more appends with the cursor and disappears at the end", async () => {
+    vi.mocked(api.listClubs)
+      .mockResolvedValueOnce({ items: [ARSENAL], nextCursor: "cur1" })
+      .mockResolvedValueOnce({ items: [ENYIMBA], nextCursor: null });
+    renderPage();
+    await shown();
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    await screen.findByText("Enyimba");
+    screen.getByText("Arsenal");
+    expect(api.listClubs).toHaveBeenLastCalledWith({ country: undefined, league: undefined, cursor: "cur1", limit: 20 });
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+  });
+
+  it("a failed Load more keeps the rows and offers a retry", async () => {
+    vi.mocked(api.listClubs)
+      .mockResolvedValueOnce({ items: [ARSENAL], nextCursor: "cur1" })
+      .mockRejectedValueOnce(new api.ClubRequestError())
+      .mockResolvedValueOnce({ items: [ENYIMBA], nextCursor: null });
+    renderPage();
+    await shown();
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    await screen.findByText("Couldn't load this right now. Please try again.");
+    screen.getByText("Arsenal");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText("Enyimba");
+    expect(screen.queryByText("Couldn't load this right now. Please try again.")).toBeNull();
+  });
+});
+
+describe("ClubsPage filters", () => {
+  it("offers the filter values, narrows leagues to the country, and applies both together", async () => {
+    renderPage();
+    await shown();
+    const leagueOptions = () => within(screen.getByLabelText("League")).getAllByRole("option").map((o) => o.textContent);
+    expect(within(screen.getByLabelText("Country")).getAllByRole("option").map((o) => o.textContent)).toEqual(["All countries", "England", "Nigeria"]);
+    expect(leagueOptions()).toEqual(["All leagues", "Championship", "Premier League", "Nigeria Premier Football League"]);
+
+    change(screen.getByLabelText("Country"), "England");
+    expect(leagueOptions()).toEqual(["All leagues", "Championship", "Premier League"]);
+    await waitFor(() => expect(api.listClubs).toHaveBeenLastCalledWith({ country: "England", league: undefined, limit: 20 }));
+
+    change(screen.getByLabelText("League"), "Premier League");
+    await waitFor(() => expect(api.listClubs).toHaveBeenLastCalledWith({ country: "England", league: "Premier League", limit: 20 }));
+  });
+
+  it("resets a league that no longer fits the chosen country", async () => {
+    renderPage();
+    await shown();
+    change(screen.getByLabelText("League"), "Premier League");
+    await waitFor(() => expect(api.listClubs).toHaveBeenLastCalledWith({ country: undefined, league: "Premier League", limit: 20 }));
+    change(screen.getByLabelText("Country"), "Nigeria");
+    expect((screen.getByLabelText("League") as HTMLSelectElement).value).toBe("");
+    await waitFor(() => expect(api.listClubs).toHaveBeenLastCalledWith({ country: "Nigeria", league: undefined, limit: 20 }));
+  });
+
+  it("has no name search box on the page", async () => {
+    renderPage();
+    await shown();
+    expect(screen.queryByRole("textbox", { name: /club/i })).toBeNull();
+  });
+});
+
+describe("ClubsPage Add club", () => {
+  const open = async () => {
+    renderPage();
+    await shown();
+    const trigger = screen.getByRole("button", { name: "Add club" });
+    trigger.focus(); // a real click focuses the button; jsdom's fireEvent.click does not
+    fireEvent.click(trigger);
+  };
+  const fill = (name = "Surulere Rovers", league = "Lagos Sunday League", country = "Nigeria") => {
+    change(within(dialog()).getByLabelText("Name"), name);
+    change(within(dialog()).getByLabelText("League"), league);
+    change(within(dialog()).getByLabelText("Country"), country);
+  };
+  const submit = () => within(dialog()).getByRole("button", { name: "Add club" }) as HTMLButtonElement;
+
+  it("opens a dialog with focus on Name, helper text, datalists and Add club disabled until all three are filled", async () => {
+    await open();
+    within(dialog()).getByRole("heading", { name: "Add a club" });
+    within(dialog()).getByText("Use the club’s official name, not a nickname.");
+    expect(document.activeElement).toBe(within(dialog()).getByLabelText("Name"));
+    expect(submit().disabled).toBe(true);
+    const leagueList = within(dialog()).getByLabelText("League").getAttribute("list")!;
+    expect([...document.getElementById(leagueList)!.querySelectorAll("option")].map((o) => o.getAttribute("value"))).toEqual(["Championship", "Premier League", "Nigeria Premier Football League"]);
+    const countryList = within(dialog()).getByLabelText("Country").getAttribute("list")!;
+    expect(document.getElementById(countryList)!.querySelectorAll("option")).toHaveLength(2);
+    change(within(dialog()).getByLabelText("Name"), "X Club");
+    change(within(dialog()).getByLabelText("League"), "  ");
+    change(within(dialog()).getByLabelText("Country"), "Nigeria");
+    expect(submit().disabled).toBe(true);
+    fill();
+    expect(submit().disabled).toBe(false);
+  });
+
+  it("Escape and Cancel close it, and focus returns to the Add club button", async () => {
+    await open();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const trigger = screen.getByRole("button", { name: "Add club" });
+    expect(document.activeElement).toBe(trigger);
+    trigger.focus();
+    fireEvent.click(trigger);
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Cancel" }));
+    expect(document.activeElement).toBe(trigger);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a click on the scrim does not discard what was typed", async () => {
+    await open();
+    fill();
+    fireEvent.click(dialog().parentElement!);
+    expect((within(dialog()).getByLabelText("Name") as HTMLInputElement).value).toBe("Surulere Rovers");
+  });
+
+  it("saves trimmed values, closes, says Club added., reloads from the first page and refreshes the filters", async () => {
+    vi.mocked(api.createClub).mockResolvedValue(club("c3", "Surulere Rovers", "Lagos Sunday League", "Nigeria"));
+    await open();
+    fill("  Surulere Rovers ", " Lagos Sunday League", "Nigeria ");
+    fireEvent.click(submit());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(api.createClub).toHaveBeenCalledWith({ name: "Surulere Rovers", league: "Lagos Sunday League", country: "Nigeria" });
+    expect(screen.getByRole("status").textContent).toBe("Club added.");
+    await waitFor(() => expect(api.listClubs).toHaveBeenCalledTimes(2));
+    expect(api.getClubFilters).toHaveBeenCalledTimes(2);
+    expect(api.listClubs).toHaveBeenLastCalledWith({ country: undefined, league: undefined, limit: 20 });
+  });
+
+  it("shows the server's 409 sentence inline and keeps the dialog open", async () => {
+    const sentence = "A club with that name already exists in Premier League, England.";
+    vi.mocked(api.createClub).mockRejectedValue(new api.ClubNameTakenError(sentence));
+    await open();
+    fill("Arsenal", "Premier League", "England");
+    fireEvent.click(submit());
+    expect((await within(dialog()).findByRole("alert")).textContent).toBe(sentence);
+    expect((within(dialog()).getByLabelText("Name") as HTMLInputElement).value).toBe("Arsenal");
+  });
+
+  it("shows the generic error for anything else", async () => {
+    vi.mocked(api.createClub).mockRejectedValue(new api.ClubRequestError());
+    await open();
+    fill();
+    fireEvent.click(submit());
+    expect((await within(dialog()).findByRole("alert")).textContent).toBe("Something went wrong. Please try again.");
+  });
+
+  it("the status line clears on the next filter change and the next dialog open", async () => {
+    vi.mocked(api.createClub).mockResolvedValue(club("c3", "Surulere Rovers", "Lagos Sunday League", "Nigeria"));
+    await open();
+    fill();
+    fireEvent.click(submit());
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Club added."));
+    change(screen.getByLabelText("Country"), "England");
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+});
+
+describe("ClubsPage Edit club", () => {
+  const open = async () => {
+    renderPage();
+    await shown();
+    const trigger = screen.getByRole("button", { name: "Edit Enyimba" });
+    trigger.focus();
+    fireEvent.click(trigger);
+  };
+  const save = () => within(dialog()).getByRole("button", { name: "Save changes" }) as HTMLButtonElement;
+
+  it("is prefilled, shows Members with the note, and Save changes is disabled until something differs", async () => {
+    await open();
+    within(dialog()).getByRole("heading", { name: "Edit club" });
+    expect((within(dialog()).getByLabelText("Name") as HTMLInputElement).value).toBe("Enyimba");
+    expect((within(dialog()).getByLabelText("League") as HTMLInputElement).value).toBe("Nigeria Premier Football League");
+    within(dialog()).getByText("Members: 1,284");
+    within(dialog()).getByText("Members can’t be changed here.");
+    expect(save().disabled).toBe(true);
+    change(within(dialog()).getByLabelText("Name"), "Enyimba FC");
+    expect(save().disabled).toBe(false);
+    change(within(dialog()).getByLabelText("Name"), " Enyimba ");
+    expect(save().disabled).toBe(true);
+  });
+
+  it("sends only the changed fields, closes, says Club saved. and updates the row in place", async () => {
+    vi.mocked(api.updateClub).mockResolvedValue({ ...ENYIMBA, name: "Enyimba FC" });
+    await open();
+    change(within(dialog()).getByLabelText("Name"), "Enyimba FC");
+    fireEvent.click(save());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(api.updateClub).toHaveBeenCalledWith("c2", { name: "Enyimba FC" });
+    expect(screen.getByRole("status").textContent).toBe("Club saved.");
+    screen.getByText("Enyimba FC");
+    expect(api.listClubs).toHaveBeenCalledTimes(1);
+    expect(api.getClubFilters).toHaveBeenCalledTimes(2);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit Enyimba FC" }));
+  });
+
+  it("shows the 409 sentence and the generic error inline", async () => {
+    await open();
+    change(within(dialog()).getByLabelText("League"), "Premier League");
+    vi.mocked(api.updateClub).mockRejectedValueOnce(new api.ClubNameTakenError("A club with that name already exists in Premier League, Nigeria."));
+    fireEvent.click(save());
+    expect((await within(dialog()).findByRole("alert")).textContent).toBe("A club with that name already exists in Premier League, Nigeria.");
+    vi.mocked(api.updateClub).mockRejectedValueOnce(new api.ClubRequestError());
+    fireEvent.click(save());
+    await waitFor(() => expect(within(dialog()).getByRole("alert").textContent).toBe("Something went wrong. Please try again."));
+  });
+});
+
+describe.each([["moderator"], ["tournament_coordinator"]])("ClubsPage for a %s", (role) => {
+  it("lists clubs with no Add club, no Edit and an empty Actions column", async () => {
+    as(role);
+    renderPage();
+    await shown();
+    expect(screen.queryByRole("button", { name: "Add club" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Edit/ })).toBeNull();
+    expect(screen.getAllByRole("cell").filter((c) => c.className.includes("cb-actions")).every((c) => c.textContent === "")).toBe(true);
+    screen.getByLabelText("Country");
+  });
+});
+
+describe.each([["admin"], ["superadmin"], ["editor"]])("ClubsPage for a %s", (role) => {
+  it("offers Add club and Edit", async () => {
+    as(role);
+    renderPage();
+    await shown();
+    screen.getByRole("button", { name: "Add club" });
+    expect(screen.getAllByRole("button", { name: /^Edit / })).toHaveLength(2);
+  });
+});
+
+describe("a coordinator on /clubs through the route fence", () => {
+  const routes = (
+    <Routes>
+      <Route element={<RequireRoleAccess />}>
+        <Route path="/clubs" element={<ClubsPage />} />
+        <Route path="/users" element={<div>USERS PAGE</div>} />
+        <Route path="/tournaments" element={<div>TOURNAMENTS PAGE</div>} />
+      </Route>
+    </Routes>
+  );
+
+  it("opens /clubs", async () => {
+    as("tournament_coordinator");
+    render(<MemoryRouter initialEntries={["/clubs"]}>{routes}</MemoryRouter>);
+    await shown();
+  });
+
+  it("is refused another staff screen", () => {
+    as("tournament_coordinator");
+    render(<MemoryRouter initialEntries={["/users"]}>{routes}</MemoryRouter>);
+    expect(screen.queryByText("USERS PAGE")).toBeNull();
+    screen.getByTestId("no-access");
+  });
+});

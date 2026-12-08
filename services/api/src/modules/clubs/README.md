@@ -57,7 +57,8 @@ catalogue. Two ways now, both create a club with `memberCount` 0 and `logoUrl` n
    cursor pages of 20, at most 50), `POST /admin/clubs` and `PATCH /admin/clubs/:id` (`name`, `league`, `country`;
    2 to 80, 2 to 80 and 2 to 60 characters after trimming and collapsing spaces; `memberCount`, `members` and
    `logoUrl` are refused). Each write adds an Activity log entry (`club.created`, `club.updated` with old and new
-   values).
+   values). `GET /admin/clubs/filters` (R134) returns `{ countries, leagues: [{ name, country }] }`, the distinct values
+   in the catalogue sorted case-insensitively, for the admin Clubs screen's two selects; same read gate as the list.
 
 **Roles.** Write (create, edit): editor, superadmin and admin (the gate names `editor` and `superadmin`; the admin
 passes any gate that names `superadmin`). View only (the list): moderator and tournament coordinator as well. A
@@ -866,3 +867,12 @@ club "joined" state is currently locally tracked is a separate follow-up
 deactivated no longer surfaces by `displayName` in the roster. Same
 `memberCount`-can-exceed-the-visible-roster note as the restricted-pending
 case (Decision Log #217); reverses on reactivation.
+
+## Club name search (one rule everywhere, R133, Decision Log #829)
+
+`findClubIdsByName` (`club-name-search.ts`) is the only club-name matcher used by people-facing search: the typed
+text must start a word of the official name; case, accents, `&` and punctuation are ignored; no nicknames or
+aliases. It is used by `GET /clubs?q=` (the web Clubs page, the sign-up club picker and the Leaderboard club filter
+all call it, each debounced and server side across the whole catalogue) and by `GET /search` (clubs scope,
+`SearchService.searchClubs`, same ids then the usual name/id keyset). The admin list (`GET /admin/clubs`) keeps
+`'substring'` on purpose. Mid-word text ("ham" for Fulham) matches nothing in any of them.

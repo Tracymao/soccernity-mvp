@@ -18,6 +18,7 @@ describe("nav icons", () => {
     expect(files.length).toBeGreaterThan(1);
     expect(files).toContain("nav-tournaments.svg");
     expect(files).toContain("nav-contest.svg");
+    expect(files).toContain("nav-clubs.svg");
   });
 
   it("has no two files with identical bytes", () => {
@@ -28,6 +29,13 @@ describe("nav icons", () => {
     }
     const duplicates = [...byHash.values()].filter((names) => names.length > 1).map((names) => names.join(" = "));
     expect(duplicates).toEqual([]);
+  });
+
+  it("draws the Clubs badge from the 32px Carbon glyph, drawn at 24px", () => {
+    const svg = fs.readFileSync(path.join(ICONS, "nav-clubs.svg"), "utf8");
+    expect(svg).toContain('viewBox="0 0 32 32"');
+    expect(svg).toContain('width="24"');
+    expect(svg).toContain("M23 2 24.593 5 28 5.414");
   });
 
   it("keeps every nav icon on currentColor, so the active and inactive colours stay pure CSS", () => {
