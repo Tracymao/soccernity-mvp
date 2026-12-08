@@ -1,12 +1,13 @@
 /* "Removed by Soccernity" (B-289, Figma M1 to M5 / D1 to D4). Icon strokes brand/navy, label in the
- * primary text colour, Montserrat Medium, not italic. The tag is the frames' smaller 9px segment. */
+ * primary text colour, Inter (the UI font), not italic. The tag and meta lines use the 12px caption step
+ * (Decision Log #836; the frames' 9px and 11px segments moved up to it). */
 .removed-placeholder {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   margin: 0;
   color: var(--sn-text-primary);
-  font-family: "Montserrat", "Inter", sans-serif;
+  font-family: var(--sn-font-ui);
   font-style: normal;
   overflow-wrap: anywhere;
 }
@@ -17,7 +18,7 @@
 
 .removed-placeholder__text {
   margin: 0;
-  font: 500 14px/1.4 "Montserrat", "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
 }
 
 .removed-placeholder__icon {
@@ -26,7 +27,7 @@
 }
 
 .removed-placeholder__tag {
-  font: 500 9px/1.4 "Montserrat", "Inter", sans-serif;
+  font: 500 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -37,7 +38,7 @@
 .removed-placeholder__meta {
   display: block;
   margin-top: 4px;
-  font: 400 11px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -46,7 +47,7 @@
   display: inline-flex;
   max-width: 75%;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--sn-radius-xl);
   background: var(--sn-green-tint-12);
 }
 
@@ -75,5 +76,5 @@
 }
 
 .removed-placeholder--heading .removed-placeholder__text {
-  font: 700 22px/1.3 "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-title-sm-size)/var(--sn-text-title-sm-line) var(--sn-font-display);
 }

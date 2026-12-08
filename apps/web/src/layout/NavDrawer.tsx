@@ -42,6 +42,7 @@
 // from the same Header-owned fetch.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router";
+import { topLevelLinkProps } from "../components/loading/usePageArrival";
 import logoMark from "../assets/icons/soccernity-logo-mark.svg";
 import type { UserProfile } from "../api/users";
 import { initialsFor } from "../lib/initials";
@@ -209,6 +210,7 @@ export default function NavDrawer({
                 key={item.to}
                 to={item.to}
                 end={item.to === "/"}
+                {...topLevelLinkProps()}
                 className={({ isActive }) =>
                   isActive ? "sn-drawer__link sn-drawer__link--active" : "sn-drawer__link"
                 }

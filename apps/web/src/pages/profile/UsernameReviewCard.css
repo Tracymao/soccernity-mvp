@@ -7,15 +7,15 @@
   padding: 20px;
   background: var(--signup-surface);
   border: 1px solid var(--signup-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   margin-bottom: 24px;
   color: var(--signup-text-primary);
-  font-family: "Inter", sans-serif;
+  font-family: var(--sn-font-ui);
 }
 
 .username-review__title {
   margin: 0;
-  font: 600 16px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) var(--sn-font-display);
   color: var(--signup-text-primary);
 }
 
@@ -27,7 +27,7 @@
 
 .username-review__line {
   margin: 0;
-  font: 400 14px/1.4 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / 1.4 var(--sn-font-ui);
   color: var(--signup-text-primary);
 }
 
@@ -37,8 +37,8 @@
 
 .username-review__pill {
   padding: 4px 10px;
-  border-radius: 999px;
-  font: 500 12px "Inter", sans-serif;
+  border-radius: var(--sn-radius-full);
+  font: 500 var(--sn-text-caption-size) var(--sn-font-ui);
   white-space: nowrap;
 }
 
@@ -68,25 +68,25 @@
   height: 100px;
   background: var(--signup-green-tint);
   color: var(--signup-text-primary);
-  font: 400 14px/1.4 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / 1.4 var(--sn-font-ui);
   resize: vertical;
 }
 
 .username-review__button:focus-visible {
-  outline: 2px solid var(--signup-brand-navy);
+  outline: 2px solid var(--sn-brand-navy);
   outline-offset: 2px;
 }
 
 .username-review__counter {
   margin: 0;
   text-align: right;
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) var(--sn-font-ui);
   color: var(--signup-text-secondary);
 }
 
 .username-review__note {
   margin: 0;
-  font: 400 13px/1.4 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / 1.4 var(--sn-font-ui);
   color: var(--signup-text-secondary);
 }
 
@@ -97,7 +97,7 @@
   align-items: stretch;
   gap: 10px;
   margin: 0;
-  font: 400 13px/1.4 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / 1.4 var(--sn-font-ui);
   color: var(--signup-text-primary);
 }
 
@@ -114,7 +114,7 @@
 }
 
 .username-review__button {
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) var(--sn-font-ui);
   cursor: pointer;
 }
 
@@ -137,7 +137,9 @@
 }
 
 .username-review__button:disabled {
-  opacity: 0.6;
+  background: var(--sn-icon-inactive);
+  border-color: var(--sn-icon-inactive);
+  color: var(--sn-brand-navy);
   cursor: not-allowed;
 }
 
@@ -146,7 +148,7 @@
   align-items: stretch;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   background: var(--signup-green-tint);
 }
 
@@ -164,10 +166,10 @@
 
 .username-review__success-title {
   margin: 0;
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) var(--sn-font-ui);
 }
 
 .username-review__success-line {
   margin: 0;
-  font: 400 13px/1.4 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / 1.4 var(--sn-font-ui);
 }
