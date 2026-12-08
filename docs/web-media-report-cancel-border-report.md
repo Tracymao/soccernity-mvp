@@ -1,6 +1,6 @@
 # Media report panel: Cancel border (A14-A)
 
-Decision Log #846, register Section 385, branch `sprint-6/web-media-report-cancel-border`. Dev, CSS and one class name. Pull request not merged.
+Decision Log #847, register Section 386, branch `sprint-6/web-media-report-cancel-border`. Dev, CSS and one class name. Pull request not merged.
 
 ## What changed
 - `PostMedia.tsx`: the Cancel button of the "Report this picture/video" panel gets a second class, `media-report__cancel` (class name only; copy, order and handlers untouched).

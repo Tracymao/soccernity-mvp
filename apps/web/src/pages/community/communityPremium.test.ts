@@ -595,7 +595,7 @@ describe("forced colours (Decision Log #721)", () => {
   });
 });
 
-describe("media report panel Cancel border (Decision Log #846)", () => {
+describe("media report panel Cancel border (Decision Log #847)", () => {
   const rules = (selector: string) => {
     const found: Rule[] = [];
     postcss.parse(read("community/MediaUpload.css")).walkRules((rule: Rule) => {
