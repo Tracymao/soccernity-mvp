@@ -1,6 +1,6 @@
 # Profile "More options" menu at phone widths (A14-B)
 
-Decision Log #847, register Section 386. Branch `sprint-6/web-profile-menu-position`. Files changed: `apps/web/src/pages/profile/OtherProfilePage.css` (one media block), the new test `apps/web/src/pages/profile/profileMenuPosition.test.ts`, docs and screenshots. No TSX change.
+Decision Log #848, register Section 387. Branch `sprint-6/web-profile-menu-position`. Files changed: `apps/web/src/pages/profile/OtherProfilePage.css` (one media block), the new test `apps/web/src/pages/profile/profileMenuPosition.test.ts`, docs and screenshots. No TSX change.
 
 ## Where the menu lives
 `OtherProfilePage.tsx` is at `apps/web/src/pages/` (not under `profile/`). It has two copies of the menu wrapper: the limited (private) card, entries "Report user" and "Block {name}", and the full view, entries "Copy Profile Link" and "Block {name}". `ProfilePage.tsx` (own profile) has no menu. Both copies use the same CSS classes, so one rule fixes both.
