@@ -1,6 +1,6 @@
 # Figma: archive the context-step states the code never ships (CH-F18)
 
-Branch `figma/web-report-context-archive`. Decision Log #832, register Section 369, row B-431. The brief named #825 and Section 362; `main` already used them (TRN-4J1), so the next free numbers were taken. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`.
+Branch `figma/web-report-context-archive`. Decision Log #833, register Section 370, row B-431. The brief named #825 and Section 362; `main` already used them (TRN-4J1), so the next free numbers were taken. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`.
 
 Counts: `states in scope 4 (2 states x desktop and mobile); opened both 0; measured 4; rule only 0; not reached 0; frames changed 0; frames drawn 0; layers archived 8`.
 
@@ -58,4 +58,4 @@ Visible top-level fell by 8: the 4 frames and their 4 label strips. Nothing else
 - The 12 remaining context-step frames are not restyled, by instruction.
 - Dev screenshots: none opened; not needed for an archive.
 - Whole-file prototype scan: see section 4.
-- The Build Plan docx has no #832 row (not edited here).
+- The Build Plan docx has no #833 row (not edited here).
