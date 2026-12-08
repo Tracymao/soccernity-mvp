@@ -4,8 +4,9 @@
 }
 
 .voting-page__back {
+  position: relative;
   align-self: flex-start;
-  font: 500 14px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
   text-decoration: none;
 }
@@ -43,7 +44,7 @@
   width: 100%;
   max-height: 420px;
   object-fit: cover;
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   background-color: var(--sn-green-tint-12);
 }
 
@@ -55,18 +56,18 @@
   padding: 20px;
   text-align: center;
   background-color: var(--sn-green-tint-12);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
 }
 
 .voting-entry__name {
-  font: 600 16px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) var(--sn-font-display);
   color: var(--sn-text-primary);
   text-decoration: none;
 }
 
 .voting-entry__text {
   margin: 0;
-  font: 400 14px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / 1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   overflow-wrap: anywhere;
 }
@@ -75,7 +76,7 @@
   margin: 0;
   padding-left: 10px;
   border-left: 3px solid var(--sn-semantic-alert);
-  font: 500 13px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
   text-align: left;
 }
@@ -83,13 +84,13 @@
 .voting-page__board {
   background-color: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   padding: 16px;
 }
 
 .voting-page__board-title {
   margin: 0 0 12px;
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
   text-align: center;
 }
@@ -107,7 +108,7 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font: 400 13px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -120,4 +121,17 @@
 .voting-entry__media .vp__video {
   max-height: 420px;
   object-fit: cover;
+}
+
+/* Residual sweep, Decision Log #832 (A12-C2). */
+/* The back link is a text line: the 44px hit area comes from ::after. */
+.voting-page__back::after {
+  content: "";
+  position: absolute;
+  inset: -11px 0;
+}
+
+.voting-page__back:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }

@@ -10,7 +10,7 @@
 }
 
 .profile-image__label {
-  font: 600 16px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
   margin: 0;
 }
@@ -29,7 +29,7 @@
   overflow: hidden;
   background-color: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
-  font: 600 32px "Inter", sans-serif;
+  font: 600 var(--sn-text-headline-size) var(--sn-font-display);
 }
 
 /* Avatar: a circle. */
@@ -45,7 +45,7 @@
 .profile-image--cover .profile-image__frame {
   width: 240px;
   aspect-ratio: 796 / 192;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
 }
 
 .profile-image__preview {
@@ -64,21 +64,21 @@
 }
 
 .profile-image__title {
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
 .profile-image__note,
 .profile-image__filename {
-  font: 400 13px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
   overflow-wrap: anywhere;
 }
 
 .profile-image__alert {
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
   margin: 0;
   padding-left: 10px;
@@ -92,23 +92,26 @@
 }
 
 .profile-image__button {
+  position: relative;
   height: 36px;
   padding: 0 14px;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-sm);
   border: 1px solid var(--sn-brand-navy);
   background-color: var(--sn-background-surface);
   color: var(--sn-text-primary);
-  font: 500 13px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) var(--sn-font-ui);
   cursor: pointer;
 }
 
 .profile-image__button--primary {
   background-color: var(--sn-brand-navy);
-  color: var(--sn-background-surface);
+  color: var(--sn-text-on-navy);
 }
 
 .profile-image__button:disabled {
-  opacity: 0.6;
+  background-color: var(--sn-icon-inactive);
+  border-color: var(--sn-icon-inactive);
+  color: var(--sn-brand-navy);
   cursor: not-allowed;
 }
 
@@ -144,6 +147,27 @@
   }
 
   .profile-image--cover .profile-image__frame {
+    width: 100%;
+  }
+}
+
+/* Residual sweep, Decision Log #832 (A12-C2). */
+.profile-image__button:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* 36px button: the 44px hit area comes from ::after. */
+.profile-image__button::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+
+/* Reduced motion: the bar does not move; it shows at its full width (the "Uploading" words stay). */
+@media (prefers-reduced-motion: reduce) {
+  .profile-image__bar-fill {
+    animation: none;
     width: 100%;
   }
 }

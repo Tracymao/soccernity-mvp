@@ -13,7 +13,7 @@
   margin: -32px;
   background-color: var(--signup-bg);
   color: var(--signup-text-primary);
-  font-family: "Inter", sans-serif;
+  font-family: var(--sn-font-ui);
 }
 
 .signup-split__left {
@@ -76,7 +76,7 @@
 }
 
 .signup-split__eyebrow {
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) var(--sn-font-ui);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--signup-text-secondary);
@@ -94,13 +94,13 @@
 
 .signup-split__footer {
   margin-top: 32px;
-  font: 600 16px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) var(--sn-font-ui);
 }
 
 .signup-split__back {
   display: inline-block;
   margin-top: 32px;
-  font: 600 16px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) var(--sn-font-ui);
   background: none;
   border: none;
   padding: 0;
@@ -136,7 +136,7 @@
 }
 
 .signup-split__right-copy p {
-  font: 400 17px/1.7 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-lg-size) / 1.7 var(--sn-font-ui);
   color: color-mix(in srgb, var(--sn-text-on-navy) 70%, transparent);
   margin: 0;
 }
@@ -181,14 +181,14 @@
 }
 
 .signup-form__hint {
-  font: 400 13px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) var(--sn-font-ui);
   color: var(--signup-text-secondary);
   margin: 0;
 }
 
 /* The alert colour is a bar only; the text is the primary colour (Decision Log #408). */
 .signup-form-error {
-  font: 600 14px/20px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) / 20px var(--sn-font-ui);
   color: var(--signup-text-primary);
   padding-left: 10px;
   border-left: 3px solid var(--sn-semantic-alert);
@@ -197,7 +197,7 @@
 
 .signup-info-panel {
   background-color: var(--signup-green-tint, color-mix(in srgb, var(--sn-brand-green) 20%, transparent));
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   padding: 18px 20px;
   display: flex;
   flex-direction: column;
@@ -205,13 +205,13 @@
 }
 
 .signup-info-panel__title {
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) var(--sn-font-ui);
   margin: 0;
   color: var(--signup-text-primary);
 }
 
 .signup-info-panel__body {
-  font: 400 14px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / 1.6 var(--sn-font-ui);
   margin: 0;
   color: var(--signup-text-secondary);
 }
@@ -249,12 +249,14 @@
 }
 
 .signup-button:disabled {
-  opacity: 0.6;
+  background-color: var(--sn-icon-inactive);
+  border-color: var(--sn-icon-inactive);
+  color: var(--sn-brand-navy);
   cursor: not-allowed;
 }
 
 .signup-form__fineprint {
-  font: 400 14px/1.7 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / 1.7 var(--sn-font-ui);
   color: var(--signup-text-secondary);
   margin: 0;
 }
@@ -267,7 +269,14 @@
 }
 
 .signup-success__body {
-  font: 400 16px/1.7 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-lg-size) / 1.7 var(--sn-font-ui);
   color: var(--signup-text-secondary);
   margin: 0;
+}
+
+/* Residual sweep, Decision Log #832 (A12-C2). */
+/* .signup-button already has a navy focus ring in styles/authForm.css (shared rule). */
+.signup-split__back:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
