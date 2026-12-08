@@ -8082,3 +8082,12 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Standing hashes unchanged: admin 3527024778, Sports Hub 06d6918e, originals aa78acaa; top-level count 3596 to 3631 (other sessions have added frames since; re-read before relying on it).
 - Open: the status pill and place line of the page header, the "Final" chip on Results frames, the skeleton on the loading frames, the Tables and Bracket empty panels have no frame; the Waves table and Section 3 W0 list not updated; the Build Plan docx has no #831 row.
 - Forward pointers: #826 item (4) and the CH-F16 open items (Section 363, row B-425) now point at #831. #831 supersedes no entry.
+
+## 369. Updates 2026-12-08 (A12-A: the Report dialog's focus trap follows the real Tab order; web only; no counter change)
+
+- Decision Log #832, branch `sprint-6/web-report-dialog-focus` (built). The prompt pre-assigned #824 and Section 361; `main` already held #831 and Section 368, so this took the next free numbers. The pull request is not merged.
+- Bug: with a later reason checked in the Report dialog, Shift+Tab on the checked radio left the dialog for the page behind it, and Tab from Cancel landed on the first (unchecked) radio. Cause: the trap's edges were the first and last of every focusable element, including all nine radios, but a browser only puts the checked radio of a group in the Tab order.
+- Fix: new `getTabStops(root)` in `apps/web/src/pages/community/reportFocus.ts` (one stop per radio group, disabled and hidden skipped); `ReportAction.tsx` uses it, wrapping Tab on the last stop and Shift+Tab on the first, and sending a non-stop (the dialog container) to the first or last. Nothing else about the dialog changed (Escape, focus back to the trigger, confirmation focus, `startOpen`, context step, button order). Does not use `lib/useFocusTrap.ts`.
+- Tests: `reportFocus.test.ts` (6) and six handler tests in `ReportAction.test.tsx`; one existing test that expected the first radio after Tab from Cancel now expects the checked radio. Real Chromium check before and after in `docs/web-report-dialog-focus-report.md`.
+- Not checked: Firefox, WebKit, a real screen reader. Possible same assumption in `lib/useFocusTrap.ts`, not changed.
+- Forward pointers: supersedes no earlier Decision Log entry.
