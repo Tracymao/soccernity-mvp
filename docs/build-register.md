@@ -8112,3 +8112,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Tests: `theme/motionLayer.test.ts`, `layout/viewTransitionLinks.test.tsx`. Pending: `ProfileImageControl.css` has no reduced-motion rule until A12-C2 lands (listed in the test; remove it then).
 - Report: `docs/web-motion-layer-report.md`. The Build Plan docx has no #834 row. Figma pair A12-M2 draws the motion spec.
 - Renumbered from #833 and Section 370 when other work took them on `main`.
+## 372. Updates 2026-12-08 (A12-M2: Figma motion spec frame and Motion variables; Figma and docs only; counter: register size 405 unchanged, no new B-ID)
+
+- Decision Log #834 (first numbered Section 371; renumbered to 372 when A12-M1 took 371 on `main`), branch `figma/web-motion-spec`. The pull request is not merged. The Dev half is A12-M1.
+- One new top-level frame `7961:202588` "Motion — foundations and rules" (documentation only, no prototype, no component). Report: `docs/figma-web-motion-spec-report.md`.
+- `Soccernity Motion` gains `social/fast` 150, `social/enter` 240, `stagger/max` 6 and the four `ease/*` strings; the existing durations, distances and stagger step already matched the code; nothing deleted.
+- Standing hash 3527024778 before and after; top-level count 3631 to 3632.
