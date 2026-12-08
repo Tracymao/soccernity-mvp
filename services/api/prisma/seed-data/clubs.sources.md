@@ -1,6 +1,6 @@
 # Club list sources (R131)
 
-Fetched 2026-12-08. 2026-27 membership (2026 for MLS, the Brasileirao and the Argentine Liga Profesional, which run on the calendar year). Fields `name,league,country`, sorted by country, league, name. Row total: see the count column (664 clubs in 33 leagues).
+Fetched 2026-12-08. 2026-27 membership (2026 for MLS, the Brasileirao and the Argentine Liga Profesional, which run on the calendar year). Fields `name,league,country`, sorted by country, league, name. Row total: see the count column (664 clubs in 34 leagues).
 
 **Not done:** Senegal Ligue 1. Only one 2026-27 list exists (RSSSF); the league site was down, fsf.sn is not the federation, and Wikipedia has no 2026-27 page. Left out, not guessed. Staff can add Senegal clubs through the admin endpoints.
 
