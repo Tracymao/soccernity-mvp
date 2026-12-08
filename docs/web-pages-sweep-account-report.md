@@ -1,6 +1,6 @@
 # A12-C2: residual sweep of the profile, Contest, video, sign-up, guardian-consent, Home and Leaderboard sheets
 
-Branch `sprint-6/web-pages-sweep-account` (pushed as `claude/festive-galileo-b8qi1z`, the branch this session may push to). Decision Log **#832**, register **Section 369**, row **B-431**. The brief said #827 and Section 364; both were already taken on `main` (#831 and Section 368 were the latest), so this uses the next free numbers. The pull request is not merged. CSS only: no copy, route, API call, validation, order of anything, or safeguarding behaviour changed.
+Branch `sprint-6/web-pages-sweep-account` (pushed as `claude/festive-galileo-b8qi1z`, the branch this session may push to). Decision Log **#837**, register **Section 375**, row **B-434**. The brief said #827 and Section 364; both were taken on `main`, and #832, Section 369 and B-431 were taken while this was open (latest on `main`: #836, Section 374, B-433), so this uses #837, Section 375 and B-434. The pull request is not merged. CSS only: no copy, route, API call, validation, order of anything, or safeguarding behaviour changed.
 
 Area test: `apps/web/src/pages/pagesSweepAccount.test.ts` (272 checks). Screenshots: `docs/screens/web-pages-sweep-account/`.
 
@@ -103,7 +103,7 @@ A real phone, Safari, Firefox, a screen reader, forced colours (not even emulate
 - The 3px radius on the progress bar, the video washes, the `color-mix` fallbacks and the 30px Signup title are listed in the test as documented exceptions.
 - `--social-fast` is defined only inside the social sheets; elsewhere the `150ms` fallback applies, so the value is the same everywhere.
 - Edit profile inputs carried no `outline: none`; I added the navy ring anyway for consistency.
-- The Build Plan docx has no #832 row (the register is the record).
+- The Build Plan docx has no #837 row (the register is the record).
 - The area test's "no raw size under 32px" rule has the Signup 30px and Home/Leaderboard exceptions, so a new raw size there fails until it is added on purpose.
 
 ## 9. Checks run

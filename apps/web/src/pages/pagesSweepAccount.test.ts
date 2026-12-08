@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import postcss, { type AtRule, type Declaration, type Root, type Rule } from "postcss";
 import { colors } from "@soccernity/shared";
 
-// A12-C2 (Decision Log #832): the residual sweep of the profile pages (own, other person, Edit profile, cover
+// A12-C2 (Decision Log #837): the residual sweep of the profile pages (own, other person, Edit profile, cover
 // crop, profile picture, username review, Create profile), the Contest pages, the shared video player, the
 // sign-up split screen, the guardian-consent shell, and the leftovers in Home and Leaderboard. jsdom lays
 // nothing out, so this reads the stylesheet text. It checks: tokens only (no hex, no quoted font names), the

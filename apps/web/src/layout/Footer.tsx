@@ -27,6 +27,7 @@
 // for: there's no separate help/support hub anywhere in this app to link
 // from instead.
 import { Link } from "react-router";
+import { topLevelLinkProps } from "../components/loading/usePageArrival";
 import logoMark from "../assets/icons/soccernity-logo-mark.svg";
 import socialFacebook from "../assets/icons/social-facebook.svg";
 import socialInstagram from "../assets/icons/social-instagram.svg";
@@ -86,7 +87,7 @@ export default function Footer() {
 
       <nav className="sn-footer__links" aria-label="Footer">
         {LEGAL_LINKS.map((l) => (
-          <Link key={l.to} to={l.to} className="sn-footer__link">
+          <Link key={l.to} to={l.to} className="sn-footer__link" {...topLevelLinkProps()}>
             {l.label}
           </Link>
         ))}
