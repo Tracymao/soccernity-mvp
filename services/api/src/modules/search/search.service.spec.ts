@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { encodeSearchClubCursor, encodeSearchPostCursor } from './cursor.util';
 import { encodeUserNameCursor, USER_NAME_ORDER_BY } from '../users/user-name-keyset.util';
 import { SearchService } from './search.service';
+import { foldClubName } from '../clubs/club-name-search';
 
 // Mocked-Prisma unit tests, following blog.service.spec.ts /
 // community-groups.service.spec.ts. No e2e spec accompanies this module
@@ -13,8 +14,23 @@ import { SearchService } from './search.service';
 // blog/README.md and admin-content/README.md each already reached for
 // their own analogous plain-read modules).
 
+// Stands in for findClubIdsByName's raw SQL: the last template value is the folded, space-prefixed needle, and the
+// fake applies the same fold to each name (the SQL's own fold is covered by the clubs module).
+const CATALOGUE = [
+  { id: 'club-bha', name: 'Brighton & Hove Albion' },
+  { id: 'club-ful', name: 'Fulham' },
+  { id: 'club-sao', name: 'São Paulo' },
+];
+function fakeClubQueryRaw() {
+  return jest.fn(async (...args: unknown[]) => {
+    const needle = args[args.length - 1] as string;
+    return CATALOGUE.filter((c) => ` ${foldClubName(c.name)}`.includes(needle)).map((c) => ({ id: c.id }));
+  });
+}
+
 function buildPrismaMock() {
   const prisma = {
+    $queryRaw: fakeClubQueryRaw(),
     user: { findMany: jest.fn().mockResolvedValue([]) },
     clubPage: { findMany: jest.fn().mockResolvedValue([]) },
     post: { findMany: jest.fn().mockResolvedValue([]) },
@@ -63,7 +79,8 @@ describe('SearchService', () => {
       await service.searchClubs('  chelsea  ', undefined, 20);
 
       const call = (prisma.clubPage.findMany as jest.Mock).mock.calls[0][0];
-      expect(call.where.AND[0]).toEqual({ name: { contains: '  chelsea  ', mode: 'insensitive' } });
+      expect(call.where.AND[0]).toEqual({ id: { in: [] } });
+      expect((prisma.$queryRaw as jest.Mock).mock.calls[0].at(-1)).toBe(' chelsea');
     });
 
     it('rejects a query that trims to fewer than 2 characters', async () => {
@@ -83,7 +100,7 @@ describe('SearchService', () => {
       await service.search({ q: '  chelsea  ', scope: 'clubs' });
 
       const call = (prisma.clubPage.findMany as jest.Mock).mock.calls[0][0];
-      expect(call.where.AND[0]).toEqual({ name: { contains: 'chelsea', mode: 'insensitive' } });
+      expect(call.where.AND[0]).toEqual({ id: { in: [] } });
     });
   });
 
@@ -255,15 +272,37 @@ describe('SearchService', () => {
   });
 
   describe('searchClubs', () => {
-    it('applies a case-insensitive contains filter on name, no other exclusion', async () => {
+    it('filters by the ids the word-start name rule finds, no other exclusion, name asc then id asc', async () => {
       const prisma = buildPrismaMock();
       const service = new SearchService(prisma);
 
-      await service.searchClubs('chelsea', undefined, 20);
+      await service.searchClubs('brighton', undefined, 20);
 
       const call = (prisma.clubPage.findMany as jest.Mock).mock.calls[0][0];
-      expect(call.where.AND).toEqual([{ name: { contains: 'chelsea', mode: 'insensitive' } }]);
+      expect(call.where.AND).toEqual([{ id: { in: ['club-bha'] } }]);
       expect(call.orderBy).toEqual([{ name: 'asc' }, { id: 'asc' }]);
+      expect(call.take).toBe(21);
+    });
+
+    it.each([['brighton'], ['Albion'], ['HOVE'], ['brighton hove']])('"%s" finds Brighton & Hove Albion', async (q) => {
+      const prisma = buildPrismaMock();
+      await new SearchService(prisma).searchClubs(q, undefined, 20);
+      const call = (prisma.clubPage.findMany as jest.Mock).mock.calls[0][0];
+      expect(call.where.AND[0]).toEqual({ id: { in: ['club-bha'] } });
+    });
+
+    it('"sao paulo" finds a club whose name carries accents', async () => {
+      const prisma = buildPrismaMock();
+      await new SearchService(prisma).searchClubs('sao paulo', undefined, 20);
+      const call = (prisma.clubPage.findMany as jest.Mock).mock.calls[0][0];
+      expect(call.where.AND[0]).toEqual({ id: { in: ['club-sao'] } });
+    });
+
+    it('mid-word text no longer matches ("ham" does not find Fulham)', async () => {
+      const prisma = buildPrismaMock();
+      await new SearchService(prisma).searchClubs('ham', undefined, 20);
+      const call = (prisma.clubPage.findMany as jest.Mock).mock.calls[0][0];
+      expect(call.where.AND[0]).toEqual({ id: { in: [] } });
     });
 
     it('applies the cursor as an additional AND condition on name/id, ascending', async () => {
@@ -271,7 +310,7 @@ describe('SearchService', () => {
       const service = new SearchService(prisma);
       const cursor = encodeSearchClubCursor({ name: 'Arsenal', id: 'club-0' });
 
-      await service.searchClubs('chelsea', cursor, 20);
+      await service.searchClubs('brighton', cursor, 20);
 
       const call = (prisma.clubPage.findMany as jest.Mock).mock.calls[0][0];
       expect(call.where.AND).toEqual(
