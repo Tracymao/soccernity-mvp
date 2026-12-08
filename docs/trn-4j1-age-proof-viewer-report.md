@@ -1,6 +1,6 @@
 # TRN-4J1: reviewers can see the age-proof document, and Approve waits for it
 
-Fixes finding 1 (Blocker) of `docs/trn-4i-staging-report.md`. Decision Log #824, register B-423, Section 361. Agent: backend-api. Pull request not merged.
+Fixes finding 1 (Blocker) of `docs/trn-4i-staging-report.md`. Decision Log #825, register B-424, Section 362. Agent: backend-api. Pull request not merged.
 
 ## What was wrong
 
