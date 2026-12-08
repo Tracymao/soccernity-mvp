@@ -45,6 +45,11 @@ vi.mock("../../api/tournaments", async (original) => ({
   getTournament: vi.fn(),
 }));
 
+const COULD_NOT_SHOW = "We couldn’t show this document, so it can’t be approved. Try again, or reject it.";
+const DOC_ALT = "Age proof document from kai_9";
+// Approve waits until the browser has shown the document (TRN-4J1); jsdom never loads an image, so the specs say it did.
+const showDocument = async () => fireEvent.load(await screen.findByAltText(DOC_ALT));
+
 const as = (role: string) => vi.mocked(useAdminAuth).mockReturnValue({ admin: { role } } as ReturnType<typeof useAdminAuth>);
 
 const item = (n: number, over: object = {}) => ({
@@ -259,6 +264,7 @@ describe("Review", () => {
     vi.mocked(approveAgeProof).mockResolvedValue({ ageProofStatus: "approved" });
     vi.mocked(listAgeProofs).mockResolvedValue({ items: [], nextCursor: null });
     page("/tournaments/age-proofs/p1");
+    await showDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
     await waitFor(() => expect(approveAgeProof).toHaveBeenCalledWith("p1"));
     expect(await screen.findByText("No age proofs to review")).not.toBeNull();
@@ -278,6 +284,7 @@ describe("Review", () => {
   it("shows the API's words and switches the decision off when someone else decided first", async () => {
     vi.mocked(approveAgeProof).mockRejectedValue(new AdminApiError(409, "This age proof is no longer waiting for a decision."));
     page("/tournaments/age-proofs/p1");
+    await showDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
     expect(await screen.findByText("This age proof is no longer waiting for a decision.")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Approve" }).hasAttribute("disabled")).toBe(true);
@@ -287,7 +294,7 @@ describe("Review", () => {
   it("says the file could not be loaded and tries again", async () => {
     vi.mocked(adminFetchBlob).mockRejectedValueOnce(new Error("down")).mockResolvedValue({ blob: png, contentType: "image/png" });
     page("/tournaments/age-proofs/p1");
-    expect(await screen.findByText("The file could not be loaded")).not.toBeNull();
+    expect(await screen.findByText(COULD_NOT_SHOW)).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByAltText("Age proof document from kai_9")).not.toBeNull();
   });
@@ -295,8 +302,9 @@ describe("Review", () => {
   it("treats a type it does not know as a file that could not be shown", async () => {
     vi.mocked(adminFetchBlob).mockResolvedValue({ blob: new Blob(["x"]), contentType: "text/html" });
     page("/tournaments/age-proofs/p1");
-    expect(await screen.findByText("The file could not be loaded")).not.toBeNull();
+    expect(await screen.findByText(COULD_NOT_SHOW)).not.toBeNull();
     expect(created).toEqual([]);
+    expect(screen.getByRole("button", { name: "Approve" }).hasAttribute("disabled")).toBe(true);
   });
 
   it("gives an editor the not-allowed card and makes no request, not even for the file", async () => {
@@ -312,6 +320,119 @@ describe("Review", () => {
     page("/tournaments/age-proofs/p1");
     expect(await screen.findByText("Not found.")).not.toBeNull();
     expect(adminFetchBlob).not.toHaveBeenCalled();
+  });
+});
+
+// TRN-4J1: Approve deletes the file, so it waits until the document has actually displayed. On the Admin site the policy
+// once blocked the object URL and the reviewer saw only alt text with Approve still on.
+describe("Review: Approve waits for the document to display", () => {
+  const png = new Blob(["x"], { type: "image/png" });
+  const approve = () => screen.getByRole("button", { name: "Approve" });
+  beforeEach(() => {
+    vi.mocked(getAgeProof).mockResolvedValue(proof());
+    vi.mocked(adminFetchBlob).mockResolvedValue({ blob: png, contentType: "image/png" });
+  });
+
+  it("is disabled while the file is loading and before the image has loaded, and enabled once it has", async () => {
+    let finish: (v: { blob: Blob; contentType: string }) => void = () => undefined;
+    vi.mocked(adminFetchBlob).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    page("/tournaments/age-proofs/p1");
+    await screen.findByText("Loading the document…");
+    expect(approve().hasAttribute("disabled")).toBe(true);
+    finish({ blob: png, contentType: "image/png" });
+    const image = await screen.findByAltText(DOC_ALT);
+    expect(approve().hasAttribute("disabled")).toBe(true);
+    fireEvent.load(image);
+    await waitFor(() => expect(approve().hasAttribute("disabled")).toBe(false));
+  });
+
+  it("does not approve when pressed before the image has loaded", async () => {
+    page("/tournaments/age-proofs/p1");
+    await screen.findByAltText(DOC_ALT);
+    fireEvent.click(approve());
+    expect(approveAgeProof).not.toHaveBeenCalled();
+  });
+
+  it("goes off again, with the message and a Try again, when the image cannot display", async () => {
+    page("/tournaments/age-proofs/p1");
+    const image = await screen.findByAltText(DOC_ALT);
+    fireEvent.load(image);
+    await waitFor(() => expect(approve().hasAttribute("disabled")).toBe(false));
+    fireEvent.error(image);
+    expect(await screen.findByText(COULD_NOT_SHOW)).not.toBeNull();
+    expect(approve().hasAttribute("disabled")).toBe(true);
+    expect(screen.queryByAltText(DOC_ALT)).toBeNull();
+    expect(screen.getByRole("button", { name: "Try again" })).not.toBeNull();
+  });
+
+  it("stays off when the image errors without ever loading, and Try again fetches it again and revokes the failed copy", async () => {
+    page("/tournaments/age-proofs/p1");
+    fireEvent.error(await screen.findByAltText(DOC_ALT));
+    expect(await screen.findByText(COULD_NOT_SHOW)).not.toBeNull();
+    expect(approve().hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    const again = await screen.findByAltText(DOC_ALT);
+    expect(adminFetchBlob).toHaveBeenCalledTimes(2);
+    expect(revoked).toEqual(["blob:doc-1"]);
+    expect(approve().hasAttribute("disabled")).toBe(true);
+    fireEvent.load(again);
+    await waitFor(() => expect(approve().hasAttribute("disabled")).toBe(false));
+  });
+
+  it("stays off when the file cannot be fetched", async () => {
+    vi.mocked(adminFetchBlob).mockRejectedValue(new Error("down"));
+    page("/tournaments/age-proofs/p1");
+    expect(await screen.findByText(COULD_NOT_SHOW)).not.toBeNull();
+    expect(approve().hasAttribute("disabled")).toBe(true);
+  });
+
+  it("waits for a PDF frame to load, too", async () => {
+    vi.mocked(adminFetchBlob).mockResolvedValue({ blob: new Blob(["%PDF"], { type: "application/pdf" }), contentType: "application/pdf" });
+    page("/tournaments/age-proofs/p1");
+    const frame = await screen.findByTitle(DOC_ALT);
+    expect(approve().hasAttribute("disabled")).toBe(true);
+    fireEvent.load(frame);
+    await waitFor(() => expect(approve().hasAttribute("disabled")).toBe(false));
+  });
+
+  it("keeps Reject and Suspected illegal imagery available throughout, in every state", async () => {
+    const open = () => {
+      for (const name of ["Reject", "Suspected illegal imagery"]) {
+        expect(screen.getByRole("button", { name }).hasAttribute("disabled")).toBe(false);
+      }
+    };
+    let finish: (v: { blob: Blob; contentType: string }) => void = () => undefined;
+    vi.mocked(adminFetchBlob).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    page("/tournaments/age-proofs/p1");
+    await screen.findByText("Loading the document…");
+    open();
+    finish({ blob: png, contentType: "image/png" });
+    const image = await screen.findByAltText(DOC_ALT);
+    open();
+    fireEvent.error(image);
+    await screen.findByText(COULD_NOT_SHOW);
+    open();
+  });
+
+  it("can still reject when the document could not be shown", async () => {
+    vi.mocked(adminFetchBlob).mockRejectedValue(new Error("down"));
+    vi.mocked(rejectAgeProof).mockResolvedValue({ ageProofStatus: "rejected" });
+    vi.mocked(listAgeProofs).mockResolvedValue({ items: [], nextCursor: null });
+    page("/tournaments/age-proofs/p1");
+    await screen.findByText(COULD_NOT_SHOW);
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reject age proof" }));
+    await waitFor(() => expect(rejectAgeProof).toHaveBeenCalledWith("p1", "unreadable", undefined));
+  });
+
+  it("drops the document on Back and stores nothing in storage", async () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    const view = page("/tournaments/age-proofs/p1");
+    fireEvent.load(await screen.findByAltText(DOC_ALT));
+    view.unmount();
+    expect(revoked).toEqual(["blob:doc-1"]);
+    expect(setItem).not.toHaveBeenCalled();
+    setItem.mockRestore();
   });
 });
 
