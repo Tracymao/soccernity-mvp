@@ -1,6 +1,6 @@
 # CH-F16: fixture card and steppers on phone frames, missing public tournament states, My entries inside the Grassroots page (2026-12-08)
 
-Branch `figma-f16-fixture-card-and-state-frames` from `origin/main` `8baf5c3a` (CH-H50 merged). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, Light mode. Decision Log #825, register B-424, Section 362. Figma and docs only: no application code, test, route or colour changed. Source of truth is the merged code (founder direction, Option C): `GrassrootsPage.css` (CH-H50), `GrassrootsFixturePage.tsx`, `TournamentMatchesPage.tsx`, `TournamentStagePage.tsx`, `tournamentShared.tsx`, `TournamentTabs.tsx`, `GrassrootsPage.tsx`, `MyEntriesSection.tsx`.
+Branch `figma-f16-fixture-card-and-state-frames` from `origin/main` `8baf5c3a` (CH-H50 merged). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, Light mode. Decision Log #826, register B-425, Section 363 (first numbered #825, B-424, Section 362; renumbered when TRN-4J1 took those). Figma and docs only: no application code, test, route or colour changed. Source of truth is the merged code (founder direction, Option C): `GrassrootsPage.css` (CH-H50), `GrassrootsFixturePage.tsx`, `TournamentMatchesPage.tsx`, `TournamentStagePage.tsx`, `tournamentShared.tsx`, `TournamentTabs.tsx`, `GrassrootsPage.tsx`, `MyEntriesSection.tsx`.
 
 ## 1. Standing hashes
 

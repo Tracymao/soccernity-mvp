@@ -201,16 +201,21 @@ describe('render.yaml static sites (B-179)', () => {
         expect(hs).toContainEqual({ path: '/sw.js', name: 'Cache-Control', value: 'no-cache' });
       });
     } else {
-      it('admin: no Stripe, no frames, no service worker rule; storage origins for the review queue links', () => {
+      it('admin: no Stripe, blob-only frames, no service worker rule; storage origins for the review queue links', () => {
         const d = directives(csp.value);
         expect(csp.value).not.toContain('stripe');
-        expect(d.get('frame-src')).toEqual(["'none'"]);
+        // TRN-4J1: the age-proof review page shows the document from an object URL, in an <img> or a PDF <iframe>. blob: and
+        // nothing else; the document is never framed from a network origin, and nothing else was widened to allow it.
+        expect(d.get('frame-src')).toEqual(['blob:']);
+        expect(d.get('object-src')).toEqual(["'none'"]);
+        expect(d.get('default-src')).toEqual(["'none'"]);
         expect(d.get('script-src')).toEqual(["'self'"]);
         expect(d.get('connect-src')).toEqual(["'self'", origins.api]);
         // The review queue plays a 5-minute signed link on the S3 endpoint, so admin needs that origin too.
         const media = env === 'staging' ? 'https://media.staging.soccernity.com' : 'https://media.soccernity.com';
-        expect(d.get('img-src')).toEqual(expect.arrayContaining(['data:', media, R2_HOST]));
+        expect(d.get('img-src')).toEqual(expect.arrayContaining(['data:', 'blob:', media, R2_HOST]));
         expect(d.get('media-src')).toEqual(expect.arrayContaining([media, R2_HOST]));
+        expect(d.get('media-src')).not.toContain('blob:');
         expect(hs.some((h) => h.path === '/sw.js')).toBe(false);
       });
     }
