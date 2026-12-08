@@ -8101,3 +8101,14 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Counts: top-level 3631 before and after; visible top-level 3452 to 3444 (8 hidden); standing hash 3527024778 before and after; queue content 1100 x 620.
 - Open: the brief says the family has 12 frames of which 8 stay; it has 16, so 12 stay (report section 3). Numbering 04 and 05 is now a gap before 06. Prototype scan covered the report region only; the rest of the page could not be scanned (report section 4).
 - Forward pointers: none needed. #833 supersedes no entry.
+
+## 371. Updates 2026-12-08 (A12-M1: route transitions, a short cross-fade of the page content on top-level links; Dev only; no counter change)
+
+- Decision Log #834, branch `sprint-6/web-motion-layer`. Browser View Transitions through react-router's `viewTransition` prop, CSS only, no library, no duration changed. New `apps/web/src/styles/viewTransitions.css` (imported in `RootLayout.tsx`): the content region of AppShell and AuthChrome is named `sn-page`; the old page fades out in `--sn-duration-fast` (ease-in), the new page fades in with a 4px rise in `--sn-duration-base` (ease-out); the root group is inert; reduced motion stops every view-transition animation.
+- Opt-in only on the logo, the header icon nav, the drawer list and the footer links (`topLevelLinkProps()` in `usePageArrival.ts`). Not on search, messages, Login, Report, account menu, or any page link. Query-only changes, redirects, in-page links and "Load more" never transition.
+- The arrival fade and the view transition are exclusive: `usePageArrival` skips the fade while `:active-view-transition` matches; the links opt in only where that selector and `startViewTransition` exist and reduced motion is off.
+- react-router replays a view transition in reverse on browser back/forward. That is against the decision, so a `popstate` marks `<html data-sn-pop>`, nothing is named while it is set, and the arrival fade runs as before.
+- Own names: `sn-footer` (inside the page region through FooterLayout) and `sn-chat-tray` (fixed, inside the Community page); both are dropped from the cross-fade (old one hidden, new one shown at once). Names exist only while a transition is active.
+- Tests: `theme/motionLayer.test.ts`, `layout/viewTransitionLinks.test.tsx`. Pending: `ProfileImageControl.css` has no reduced-motion rule until A12-C2 lands (listed in the test; remove it then).
+- Report: `docs/web-motion-layer-report.md`. The Build Plan docx has no #834 row. Figma pair A12-M2 draws the motion spec.
+- Renumbered from #833 and Section 370 when other work took them on `main`.
