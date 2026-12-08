@@ -867,3 +867,12 @@ club "joined" state is currently locally tracked is a separate follow-up
 deactivated no longer surfaces by `displayName` in the roster. Same
 `memberCount`-can-exceed-the-visible-roster note as the restricted-pending
 case (Decision Log #217); reverses on reactivation.
+
+## Club name search (one rule everywhere, R133, Decision Log #829)
+
+`findClubIdsByName` (`club-name-search.ts`) is the only club-name matcher used by people-facing search: the typed
+text must start a word of the official name; case, accents, `&` and punctuation are ignored; no nicknames or
+aliases. It is used by `GET /clubs?q=` (the web Clubs page, the sign-up club picker and the Leaderboard club filter
+all call it, each debounced and server side across the whole catalogue) and by `GET /search` (clubs scope,
+`SearchService.searchClubs`, same ids then the usual name/id keyset). The admin list (`GET /admin/clubs`) keeps
+`'substring'` on purpose. Mid-word text ("ham" for Fulham) matches nothing in any of them.

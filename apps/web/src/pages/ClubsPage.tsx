@@ -9,11 +9,13 @@
 //   - GET /clubs, cursor-paginated "Load more"          (api/clubs.ts)
 //   - each club's Join / Leave button                   (ClubJoinButton)
 //
-// The name filter is a client-side substring match over the pages already
-// loaded — GET /clubs has NO text-search parameter (only league/country
-// equality), so the field is labelled "Filter loaded clubs by name" and
-// nothing implies a full-catalogue search. Same honest framing
-// ClubPickerStep.tsx already uses.
+// The search box is a server search over the WHOLE catalogue (R133, Decision Log #662):
+// GET /clubs?q= is case and accent insensitive and q must start a word of the official
+// name, so "Brighton", "Albion" or "Sao Paulo" find the full club even if it was never in
+// a loaded page. Debounced like the Leaderboard's ClubSearch (CLUB_SEARCH_DEBOUNCE_MS),
+// the previous request is aborted on every change, each new term starts again from the
+// first page, and "Load more" carries the same q. A failed search keeps the list already
+// on screen and shows the error with a retry. Empty box = the normal first page.
 //
 // No-session handling mirrors ProfilePage.tsx / CommunityPage.tsx: a
 // visit with no stored access token renders a "log in" prompt and never
@@ -26,13 +28,14 @@
 //     reachable by direct URL and via the Club Picker → Fan Page link
 //     path; full in-app discoverability waits on #156.
 import { safeImageUrl } from "../lib/safeImageUrl";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { listClubs, ClubsApiError, type ClubSummary } from "../api/clubs";
 import { getStoredAccessToken } from "../lib/session";
 import ClubJoinButton from "./clubs/ClubJoinButton";
 import "./clubs/ClubsPage.css";
 import LoadingState from "../components/loading/LoadingState";
+import { CLUB_SEARCH_DEBOUNCE_MS } from "./leaderboard/ClubSearch";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
 
@@ -58,39 +61,69 @@ export default function ClubsPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
+  // A new search, or a retry after a failed one.
+  const [attempt, setAttempt] = useState(0);
+  // True while a search for a changed term is in flight and the previous list is still on screen.
+  const [searching, setSearching] = useState(false);
+  // The q the list on screen (and its cursor) belongs to; "Load more" must carry the same one.
+  const listQ = useRef<string | undefined>(undefined);
+  const loadMoreController = useRef<AbortController | null>(null);
+  const search = filter.trim();
 
-  const load = useCallback(async () => {
+  useEffect(() => {
     if (!token) {
       setLoadState("no-session");
       return;
     }
-    setLoadState("loading");
-    try {
-      const page = await listClubs(token);
-      setClubs(page.items);
-      setCursor(page.nextCursor);
-      setLoadState("loaded");
-    } catch {
-      setLoadState("error");
-    }
-  }, [token]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+    // Aborting on every change is what keeps an older answer from replacing a newer one.
+    const controller = new AbortController();
+    loadMoreController.current?.abort();
+    setLoadMoreError(null);
+    setLoadingMore(false);
+    setSearching(true);
+    const q = search || undefined;
+    const timer = setTimeout(
+      () => {
+        listClubs(token, undefined, { q, signal: controller.signal })
+          .then((page) => {
+            if (controller.signal.aborted) return;
+            listQ.current = q;
+            setClubs(page.items);
+            setCursor(page.nextCursor);
+            setLoadState("loaded");
+            setSearching(false);
+          })
+          .catch(() => {
+            if (controller.signal.aborted) return;
+            // The list already on screen stays; only the error line is added.
+            setLoadState("error");
+            setSearching(false);
+          });
+      },
+      q ? CLUB_SEARCH_DEBOUNCE_MS : 0,
+    );
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [token, search, attempt]);
 
   async function loadMore() {
     if (!token || !cursor || loadingMore) return;
+    const controller = new AbortController();
+    loadMoreController.current = controller;
     setLoadingMore(true);
     setLoadMoreError(null);
     try {
-      const page = await listClubs(token, cursor);
+      const page = await listClubs(token, cursor, { q: listQ.current, signal: controller.signal });
+      if (controller.signal.aborted) return;
       setClubs((prev) => [...prev, ...page.items]);
       setCursor(page.nextCursor);
     } catch (err) {
+      if (controller.signal.aborted) return;
       setLoadMoreError(err instanceof ClubsApiError ? err.message : "Couldn't load more clubs.");
     } finally {
-      setLoadingMore(false);
+      if (!controller.signal.aborted) setLoadingMore(false);
     }
   }
 
@@ -105,9 +138,6 @@ export default function ClubsPage() {
       </div>
     );
   }
-
-  const term = filter.trim().toLowerCase();
-  const visibleClubs = term ? clubs.filter((c) => c.name.toLowerCase().includes(term)) : clubs;
 
   return (
     <div className="clubs-page">
@@ -125,33 +155,35 @@ export default function ClubsPage() {
         <input
           type="search"
           className="clubs-search__input"
-          placeholder="Filter loaded clubs by name"
-          aria-label="Filter loaded clubs by name"
+          placeholder="Search clubs by name"
+          aria-label="Search clubs by name"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          disabled={loadState === "loading"}
         />
       </div>
 
-      {loadState === "loading" && (
+      {(loadState === "loading" || (searching && clubs.length === 0 && loadState !== "error")) && (
         <LoadingState variant="section" className="clubs-status" label="Loading clubs…" />
       )}
 
       {loadState === "error" && (
         <p className="clubs-status clubs-status--error" role="alert">
-          Couldn&rsquo;t load clubs. Please try again shortly.
+          Couldn&rsquo;t load clubs. Please try again shortly.{" "}
+          <button type="button" className="clubs-load-more" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </button>
         </p>
       )}
 
-      {loadState === "loaded" && visibleClubs.length === 0 && (
+      {loadState === "loaded" && !searching && clubs.length === 0 && (
         <p className="clubs-status" role="status">
-          {clubs.length === 0 ? "No clubs yet." : "No clubs match that filter."}
+          {search ? "No clubs match that filter." : "No clubs yet."}
         </p>
       )}
 
-      {loadState === "loaded" && visibleClubs.length > 0 && (
-        <ul className="clubs-list">
-          {visibleClubs.map((club) => (
+      {clubs.length > 0 && (
+        <ul className="clubs-list" aria-busy={searching}>
+          {clubs.map((club) => (
             <li key={club.id} className="clubs-card">
               <Link to={`/clubs/${club.id}`} className="clubs-card__link">
                 {safeImageUrl(club.logoUrl) ? (
@@ -180,7 +212,7 @@ export default function ClubsPage() {
         </ul>
       )}
 
-      {cursor && loadState === "loaded" && (
+      {cursor && loadState === "loaded" && !searching && (
         <button type="button" className="clubs-load-more" onClick={loadMore} disabled={loadingMore}>
           {loadingMore ? "Loading…" : "Load more"}
         </button>

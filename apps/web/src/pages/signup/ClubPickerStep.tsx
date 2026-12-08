@@ -27,10 +27,17 @@
 // sprint-2/verify-email-support-and-consent-view): the "Load more clubs"
 // button now matches the Figma frame's "Load more" exactly.
 //
+// SEARCH (R133, Decision Log #662): the box is a server search over the WHOLE catalogue --
+// GET /clubs?q= (case and accent insensitive, q must start a word of the official name).
+// Debounced like the Leaderboard's ClubSearch, the previous request is aborted on every
+// change, each term restarts from the first page, and "Load more" carries the same q.
+// A failed search keeps the list on screen and offers a retry. `joinState` is keyed by
+// club id and never reset by a new term, so a club already joined stays Joined.
+//
 // FIGMA-VS-SHIPPED-CODE CONFLICT #2 -- RESOLVED (Decision Log #40): the
 // single "No clubs match that filter." string used to cover both "zero
 // clubs total" and "filter matched nothing" -- now split into two
-// distinct messages, matching the real Figma "Club Picker -- 6 No Clubs
+// distinct messages (now: no term and zero clubs vs. a term with zero results), matching the real Figma "Club Picker -- 6 No Clubs
 // Available Yet" frame (built for Decision Log #137,
 // sprint-2/decision-log-133-137-followup): "No clubs available yet."
 // (verbatim per that frame's own copy, quoted directly in
@@ -40,7 +47,7 @@
 // catalogue-genuinely-empty case (`clubs.length === 0`, regardless of
 // whether a filter is active), and the original "No clubs match that
 // filter." kept for the filter-matched-nothing case (`clubs.length > 0`
-// but `visibleClubs.length === 0`).
+// but the filter matched none).
 //
 // RegisterDto.clubId's server-side "auto-join on signup" capability
 // (sprint-2/auto-join-on-signup) is deliberately NOT used by this
@@ -49,7 +56,7 @@
 // users POST /clubs/:id/join itself, after account creation, using the
 // access token RegisterResponse already returns.
 import { safeImageUrl } from "../../lib/safeImageUrl";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { joinClub, listClubs, ClubsApiError } from "../../api/clubs";
 import type { ClubSummary } from "../../api/clubs";
@@ -58,6 +65,7 @@ import { clubPickerThemeVars } from "./clubPickerThemeVars";
 import "../../styles/authForm.css";
 import "./ClubPickerStep.css";
 import LoadingState from "../../components/loading/LoadingState";
+import { CLUB_SEARCH_DEBOUNCE_MS } from "../leaderboard/ClubSearch";
 
 interface ClubPickerStepProps {
   accessToken: string;
@@ -80,48 +88,69 @@ export default function ClubPickerStep({ accessToken, onDone, confirmationMessag
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [searching, setSearching] = useState(false);
+  // The q the list on screen (and its cursor) belongs to; "Load more" carries the same one.
+  const listQ = useRef<string | undefined>(undefined);
+  const loadMoreController = useRef<AbortController | null>(null);
   const [joinState, setJoinState] = useState<JoinedState>({});
   // B-118: joining a club needs a verified email. The first 403
   // `email_verification_required` flips this, and the person is prompted to
   // verify before anything else (Decision Log #403 item 15).
   const [needsVerification, setNeedsVerification] = useState(false);
 
+  const search = filter.trim();
+
   useEffect(() => {
-    let cancelled = false;
-
-    async function loadFirstPage() {
-      setLoading(true);
-      setLoadError(null);
-      try {
-        const result = await listClubs(accessToken);
-        if (cancelled) return;
-        setClubs(result.items);
-        setNextCursor(result.nextCursor);
-      } catch (err) {
-        if (cancelled) return;
-        setLoadError(err instanceof ClubsApiError ? err.message : "Couldn't load clubs.");
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    loadFirstPage();
+    // Aborting on every change is what keeps an older answer from replacing a newer one.
+    const controller = new AbortController();
+    loadMoreController.current?.abort();
+    setLoadingMore(false);
+    setLoadError(null);
+    setSearching(true);
+    const q = search || undefined;
+    const timer = setTimeout(
+      () => {
+        listClubs(accessToken, undefined, { q, signal: controller.signal })
+          .then((result) => {
+            if (controller.signal.aborted) return;
+            listQ.current = q;
+            setClubs(result.items);
+            setNextCursor(result.nextCursor);
+            setLoading(false);
+            setSearching(false);
+          })
+          .catch((err) => {
+            if (controller.signal.aborted) return;
+            // The list already on screen stays; only the error line is added.
+            setLoadError(err instanceof ClubsApiError ? err.message : "Couldn't load clubs.");
+            setLoading(false);
+            setSearching(false);
+          });
+      },
+      q ? CLUB_SEARCH_DEBOUNCE_MS : 0,
+    );
     return () => {
-      cancelled = true;
+      clearTimeout(timer);
+      controller.abort();
     };
-  }, [accessToken]);
+  }, [accessToken, search, attempt]);
 
   async function handleLoadMore() {
     if (!nextCursor) return;
+    const controller = new AbortController();
+    loadMoreController.current = controller;
     setLoadingMore(true);
     try {
-      const result = await listClubs(accessToken, nextCursor);
+      const result = await listClubs(accessToken, nextCursor, { q: listQ.current, signal: controller.signal });
+      if (controller.signal.aborted) return;
       setClubs((prev) => [...prev, ...result.items]);
       setNextCursor(result.nextCursor);
     } catch (err) {
+      if (controller.signal.aborted) return;
       setLoadError(err instanceof ClubsApiError ? err.message : "Couldn't load more clubs.");
     } finally {
-      setLoadingMore(false);
+      if (!controller.signal.aborted) setLoadingMore(false);
     }
   }
 
@@ -143,15 +172,6 @@ export default function ClubPickerStep({ accessToken, onDone, confirmationMessag
     }
   }
 
-  // Client-side substring filter over whatever page(s) have already been
-  // fetched -- GET /clubs has no text-search parameter (only league/
-  // country equality filters), so this is a filter over loaded results,
-  // not a real search across the full catalog. Flagged here rather than
-  // implied as more than it is.
-  const visibleClubs = filter.trim()
-    ? clubs.filter((club) => club.name.toLowerCase().includes(filter.trim().toLowerCase()))
-    : clubs;
-
   const hasJoinedAny = Object.values(joinState).some((state) => state === "joined");
 
   return (
@@ -170,11 +190,10 @@ export default function ClubPickerStep({ accessToken, onDone, confirmationMessag
             <input
               type="search"
               className="club-picker__search"
-              placeholder="Filter loaded clubs by name"
+              placeholder="Search clubs by name"
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
-              aria-label="Filter clubs by name"
-              disabled={loading}
+              aria-label="Search clubs by name"
             />
           </div>
 
@@ -189,19 +208,22 @@ export default function ClubPickerStep({ accessToken, onDone, confirmationMessag
 
           {loadError && (
             <p className="club-picker__item-error" role="alert">
-              {loadError}
+              {loadError}{" "}
+              <button type="button" className="club-picker__load-more" onClick={() => setAttempt((n) => n + 1)}>
+                Try again
+              </button>
             </p>
           )}
 
-          {!loading && !loadError && visibleClubs.length === 0 && (
+          {!loading && !searching && !loadError && clubs.length === 0 && (
             <p className="club-picker__status">
-              {clubs.length === 0 ? "No clubs available yet." : "No clubs match that filter."}
+              {search ? "No clubs match that filter." : "No clubs available yet."}
             </p>
           )}
 
-          {!loading && visibleClubs.length > 0 && (
+          {!loading && clubs.length > 0 && (
             <ul className="club-picker__list">
-              {visibleClubs.map((club) => {
+              {clubs.map((club) => {
                 // Seed from the API's real per-caller `joined` flag
                 // (Decision Log #154) rather than always starting at
                 // "idle" — the same way PostCard.tsx seeds its useState
@@ -260,7 +282,7 @@ export default function ClubPickerStep({ accessToken, onDone, confirmationMessag
             </ul>
           )}
 
-          {nextCursor && !loading && (
+          {nextCursor && !loading && !searching && (
             <button
               type="button"
               className="club-picker__load-more"
