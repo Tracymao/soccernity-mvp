@@ -8254,3 +8254,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Standing hashes unchanged: admin 3527024778, Sports Hub 06d6918e, originals aa78acaa; top-level count 3715 to 4020 at the time of the pass.
 - Open: the Waves total (413) is two short of the register size (415) and 24 older IDs (B-357 to B-367, B-369 to B-372, B-374, B-376, B-379, B-381, B-383 to B-387) are in no wave list; the mobile Tables avatar, shading and legend; the dead `roster-button--navy` modifier; no browser or real-device check; the Build Plan docx has no #845 row.
 - Forward pointers: the CH-F15 to CH-F18 open items (Sections 360, 363, 368, 373; rows B-422, B-425, B-430, B-432; the #823, #826, #831 and #835 rows) now point at #845 for what is done. #845 supersedes no entry.
+
+## 385. Updates 2026-12-08 (A13-D: profile, Edit profile dialog and Contest frames compared with the Dev screenshots; Figma and docs only; no counter change)
+
+- Profile pages (own and other, about 68 frames), the Edit Profile modal and small variants, the Profile Picture and Cover Photo dialogs, Create Profile (desktop and 390), the Contest page, voting and rules frames, and the vote toggle were corrected in place to the Dev screenshots (ids unchanged). The vote toggle is now the code's "Vote" / "Voted" button; the switch track and knob are archived. 13 states opened both, 5 measured, 112 rule only, 60 not reached; no frame drawn.
+- Standing hash 3527024778 before and after; queue 1100 x 620; top-level count 3971 to 4020 (other builders).
+- Open: crop frames, Username Review, forfeit pop-ups, Competition detail, Final week not compared; no tablet frames exist. Dev items listed in the report. Forward pointers: Decision Log #846 resolves the "vote toggle still a button" gap named in #841. See `docs/figma-web-compare-account-report.md`.
