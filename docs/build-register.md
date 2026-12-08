@@ -8270,7 +8270,7 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 
 ## 387. Updates 2026-12-08 (A14-B: the profile "More options" menu stays on screen at phone widths; CSS only; counter: register size unchanged, no B-ID)
 
-- Decision Log #848, branch `sprint-6/web-profile-menu-position`. No new B-ID: a bug fix on the shipped other-person profile. Pre-assigned numbers (#848, Section 387) were free on `main` (last was Section 380). The Build Plan docx has no #848 row (it is not edited by a Dev pass).
+- Decision Log #848, branch `sprint-6/web-profile-menu-position`. No new B-ID: a bug fix on the shipped other-person profile. The brief pre-assigned #847 and Section 386; `main` took both (A14-A) while this ran, so this pass uses the next free numbers, #848 and Section 387. The Build Plan docx has no #848 row (it is not edited by a Dev pass).
 - Bug, measured before the fix: at 390, 360 and 320 wide the menu ran off the left edge, by 71px in the full view and 123px in the limited (private) view (left edge at -71 and -123). 820 and 1280 were fine (left edge 214 to 745).
 - Fix, `OtherProfilePage.css` only, in a `max-width: 820px` block (the profile header's own stacking breakpoint): the menu anchors to the actions row, opens from its left edge, drops below the whole row, and is capped at `calc(100vw - 72px)`. Measured after: left edge 53, right margin 47 at 320, 87 at 360, 117 at 390; 820 and 1280 unchanged in kind. Entries, order, roles, shadow, radius, padding, hover and the TSX are unchanged.
 - Audit: `report-action__menu`, own post menu, Bants room menu, message menu and conversation menu all stay inside the viewport at 390 and 320 (smallest margin 32px). Nothing else changed.
