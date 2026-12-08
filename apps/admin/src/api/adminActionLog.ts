@@ -161,6 +161,8 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "tournament.fixtures_scheduled", label: "Tournament fixtures scheduled" },
   { value: "tournament.standings_order_set", label: "Tournament standings order set" },
   { value: "tournament.progression_applied", label: "Tournament progression applied" },
+  { value: "club.created", label: "Club created" },
+  { value: "club.updated", label: "Club updated" },
 ];
 
 // The actions the server never returns to an admin who is not child-safety vetted (guardian notices, date of
@@ -208,6 +210,7 @@ export const TARGET_TYPE_LABELS: Record<string, string> = {
   tournament_player: "Tournament player",
   // TRN-4D: the match actions' target (TRN-4A). Without it a row said the raw key.
   tournament_match: "Tournament match",
+  club: "Club",
 };
 
 export function targetTypeLabel(targetType: string): string {

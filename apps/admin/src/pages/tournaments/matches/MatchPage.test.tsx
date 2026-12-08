@@ -366,3 +366,33 @@ describe("the team sheets and people", () => {
     expect(screen.queryByText(/Late_Joiner/)).toBeNull();
   });
 });
+
+describe("TRN-4J2: History wording and the closed tournament", () => {
+  it("History reads as short sentences, never the raw action code or its notes", async () => {
+    show({
+      history: [
+        { action: "tournament.match_created", at: "2027-03-14T10:00:00.000Z", notes: "stage=abc mustHaveWinner=false" },
+        { action: "tournament.match_result_entered", at: "2027-03-14T14:00:00.000Z", notes: "2-1" },
+        { action: "tournament.match_something_new", at: "2027-03-14T15:00:00.000Z", notes: null },
+      ],
+    });
+    open();
+    const history = await screen.findByLabelText("History");
+    expect(within(history).getByText("Added")).not.toBeNull();
+    expect(within(history).getByText("Result entered")).not.toBeNull();
+    expect(within(history).getByText("Something new")).not.toBeNull();
+    expect(history.textContent).not.toMatch(/tournament[._]match|mustHaveWinner|stage=/);
+  });
+
+  it("offers Emergency contact on a running tournament and not on a finished one", async () => {
+    as("tournament_coordinator");
+    open();
+    await screen.findByRole("heading", { name: "Team 1 v Team 2" });
+    expect(screen.getAllByRole("button", { name: /Show emergency contact/ }).length).toBeGreaterThan(0);
+    cleanup();
+    vi.mocked(getTournament).mockResolvedValue({ ...running(), status: "finished" });
+    open();
+    await screen.findByRole("heading", { name: "Team 1 v Team 2" });
+    expect(screen.queryByRole("button", { name: /Show emergency contact/ })).toBeNull();
+  });
+});

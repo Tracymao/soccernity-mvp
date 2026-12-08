@@ -109,8 +109,8 @@ const LINK_INVALID_STEPS = [
     body: "Some email apps split long links across lines, which cuts off part of the token.",
   },
   {
-    title: "Still stuck? Contact the Soccernity team",
-    body: "We can confirm your account manually if the link will not work.",
+    title: "Link expired or gone to junk?",
+    body: "Links can expire, and the email may be in your spam or junk folder. Sign in and we will take you to a page where you can ask for a new email.",
   },
 ];
 

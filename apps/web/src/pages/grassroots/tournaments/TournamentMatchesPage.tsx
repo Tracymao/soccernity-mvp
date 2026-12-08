@@ -174,7 +174,7 @@ export default function TournamentMatchesPage({ mode }: { mode: Mode }) {
               <h3 className="tm-day__heading">{group.heading}</h3>
               <ul className="tm-list">
                 {group.items.map((m) => (
-                  <MatchRow key={m.id} tournamentId={tournament.id} match={m} timezone={timezone} />
+                  <MatchRow key={m.id} tournamentId={tournament.id} match={m} timezone={timezone} tournamentFinished={tournament.status === "finished"} />
                 ))}
               </ul>
             </div>
