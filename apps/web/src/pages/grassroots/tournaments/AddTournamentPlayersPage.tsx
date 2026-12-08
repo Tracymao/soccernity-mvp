@@ -22,13 +22,9 @@ import { getMyTournamentEntries, type MyTournamentEntry } from "../../../api/tou
 import { getStoredAccessToken } from "../../../lib/session";
 import "../GrassrootsPage.css";
 import "../Roster.css";
-import { Chip, Initial, SignInPrompt } from "./tournamentPlayerShared";
+import { Chip, Initial, SignInPrompt, canAddPlayers, closedPlayersMessage } from "./tournamentPlayerShared";
 import { ShowMore, messageOf, useShowMore, type LoadState } from "./tournamentShared";
 
-// The two statuses the API lets a player be added in (draft or open). Anything later is shown as closed, in the words the
-// API uses for a tournament that no longer takes changes.
-const ADD_STATUSES = ["draft", "open"];
-const CLOSED_MESSAGE = "This tournament is over, so its players can’t be changed.";
 
 type Note = { kind: "ok" | "error"; text: string };
 
@@ -232,7 +228,7 @@ export default function AddTournamentPlayersPage() {
     );
   }
 
-  const closed = !ADD_STATUSES.includes(entry.tournamentStatus);
+  const closed = !canAddPlayers(entry.tournamentStatus);
   const isAdded = (p: RosterPlayer) => p.username !== null && addedIds.has(p.username);
   // "Nobody left to add" replaces the list only when there is no note to read: the API's notice for the player just added
   // (and any refusal) sits on that player's row, so the row stays until the page is left or loaded again.
@@ -247,7 +243,7 @@ export default function AddTournamentPlayersPage() {
 
       {closed && (
         <p className="tn-error" role="alert">
-          {CLOSED_MESSAGE}
+          {closedPlayersMessage(entry.tournamentStatus)}
         </p>
       )}
       {banner && (

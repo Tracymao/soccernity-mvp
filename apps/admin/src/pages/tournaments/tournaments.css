@@ -2,27 +2,29 @@
  * (--sn-*), no new colour. Admin is a desktop console; the rows scroll sideways rather than wrap on a narrow
  * window, and nothing is under 12px. No animation. */
 
+/* TRN-4J2: the Name column keeps a floor (it was minmax(0, 1fr) and was squeezed to nothing, 22px on the list and 0 on
+   the Entries table at 1280). The other text columns give way first. Every sum of minimums fits the content width at 1280. */
 .tn-list .ct-table__row {
-  grid-template-columns: minmax(0, 1fr) 130px 150px 150px 130px 70px 70px 64px;
+  grid-template-columns: minmax(160px, 1fr) minmax(80px, 130px) minmax(80px, 150px) minmax(100px, 130px) minmax(100px, 150px) 56px 64px 64px;
 }
 
 .tn-areas .ct-table__row {
-  grid-template-columns: 28px minmax(0, 1fr) 100px 100px 110px;
+  grid-template-columns: 28px minmax(160px, 1fr) 100px 100px 110px;
 }
 
 /* TRN-2D3: the controls column (arrows, Rename, delete) on a tournament that still allows them. */
 .tn-areas--edit .ct-table__row {
-  grid-template-columns: 28px minmax(0, 1fr) 100px 100px 110px 230px;
+  grid-template-columns: 28px minmax(160px, 1fr) 100px 100px 110px 230px;
 }
 
 /* The organiser column (TRN-2D3): Team, City, Organiser, Area, Status, buttons. */
 .tn-entries .ct-table__row {
-  grid-template-columns: minmax(0, 1fr) 130px minmax(0, 200px) 130px minmax(0, 200px) 170px;
+  grid-template-columns: minmax(160px, 1fr) 130px minmax(60px, 200px) 130px minmax(80px, 200px) 170px;
 }
 
 /* TRN-4D: the coordinator's entries list has no Organiser column. */
 .tn-entries--lean .ct-table__row {
-  grid-template-columns: minmax(0, 1fr) 130px 130px minmax(0, 200px) 170px;
+  grid-template-columns: minmax(160px, 1fr) 130px 130px minmax(80px, 200px) 170px;
 }
 
 .tn-list,
@@ -697,4 +699,106 @@
   .tn-review {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* ---- TRN-4J2: the Tournaments list, the Entries table and the detail areas table at narrow widths ----
+ * The same card idea as the Matches table (matches.css): below the shell's 1024 collapse point
+ * each row becomes a card, name first, then status, then every action as a 44px target. Nothing hides behind
+ * overflow, and the sideways scroll the wide rows needed is gone. Scoped to these three tables only (.tn-list,
+ * .tn-entries, .tn-areas), so every other .ct-table in Admin is untouched. The break is 1279px, not the Matches
+ * table's 1023px: beside the 260px sidebar these rows need about 870px, which the content area only reaches at 1280. */
+@media (max-width: 1279px) {
+  .tn-list,
+  .tn-entries,
+  .tn-areas {
+    overflow: visible;
+    max-height: none;
+    background-color: transparent;
+    border-radius: 0;
+  }
+  .tn-list .ct-table__row--head,
+  .tn-entries .ct-table__row--head,
+  .tn-areas .ct-table__row--head {
+    display: none;
+  }
+  .tn-list .ct-table__row,
+  .tn-entries .ct-table__row,
+  .tn-areas .ct-table__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-width: 0;
+    gap: 6px 12px;
+    margin-bottom: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--sn-icon-inactive);
+    border-radius: var(--sn-radius-md);
+    background-color: var(--sn-background-surface);
+  }
+  .tn-list .ct-table__row + .ct-table__row,
+  .tn-entries .ct-table__row + .ct-table__row,
+  .tn-areas .ct-table__row + .ct-table__row {
+    border-top: 1px solid var(--sn-icon-inactive);
+  }
+  .tn-list .ct-table__row > *,
+  .tn-entries .ct-table__row > *,
+  .tn-areas .ct-table__row > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .tn-list .tn-num,
+  .tn-areas .tn-num {
+    text-align: left;
+  }
+
+  /* Tournaments list: name | status, then country and region, start date, the two counts, View. */
+  .tn-list .ct-table__row > :nth-child(1) { grid-column: 1; grid-row: 1; }
+  .tn-list .ct-table__row > :nth-child(4) { grid-column: 2; grid-row: 1; justify-self: end; }
+  .tn-list .ct-table__row > :nth-child(2),
+  .tn-list .ct-table__row > :nth-child(3),
+  .tn-list .ct-table__row > :nth-child(5),
+  .tn-list .ct-table__row > :nth-child(6),
+  .tn-list .ct-table__row > :nth-child(7) { grid-column: 1 / -1; }
+  .tn-list .ct-table__row > :nth-child(5)::before { content: "Starts "; }
+  .tn-list .ct-table__row > :nth-child(6)::before { content: "Areas: "; }
+  .tn-list .ct-table__row > :nth-child(7)::before { content: "Entries: "; }
+  .tn-list .ct-table__row > :nth-child(8) { grid-column: 1 / -1; }
+  .tn-list .ct-table__row > :nth-child(8) .ct-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Entries: team | status, then city, organiser, area, then the buttons. The coordinator's table has no Organiser. */
+  .tn-entries .ct-table__row > :nth-child(1) { grid-column: 1; grid-row: 1; }
+  .tn-entries:not(.tn-entries--lean) .ct-table__row > :nth-child(5),
+  .tn-entries--lean .ct-table__row > :nth-child(4) { grid-column: 2; grid-row: 1; justify-self: end; text-align: right; }
+  .tn-entries .ct-table__row > :nth-child(2),
+  .tn-entries .ct-table__row > :nth-child(3),
+  .tn-entries:not(.tn-entries--lean) .ct-table__row > :nth-child(4) { grid-column: 1 / -1; }
+  .tn-entries .ct-table__row > :last-child { grid-column: 1 / -1; }
+  .tn-entries .ct-table__row > :last-child:empty { display: none; }
+  .tn-entries .ct-form-actions .ct-btn { min-height: 44px; min-width: 44px; }
+
+  /* Areas: name, the two counts, View entries, then the controls (arrows, Rename, delete) on a draft or open tournament. */
+  .tn-areas .ct-table__row > :nth-child(1) { display: none; }
+  .tn-areas .ct-table__row > :nth-child(2) { grid-column: 1 / -1; }
+  .tn-areas .ct-table__row > :nth-child(3),
+  .tn-areas .ct-table__row > :nth-child(4) { grid-column: 1 / -1; }
+  .tn-areas .ct-table__row > :nth-child(3)::before { content: "Submitted: "; }
+  .tn-areas .ct-table__row > :nth-child(4)::before { content: "Approved: "; }
+  .tn-areas .ct-table__row > :nth-child(5) { grid-column: 1 / -1; }
+  .tn-areas .ct-table__row > :nth-child(5) .ct-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .tn-areas .tn-row-controls {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .tn-areas .tn-row-controls .tn-icon-btn { width: 44px; height: 44px; }
+  .tn-areas .tn-row-controls .ct-btn { min-height: 44px; min-width: 44px; }
+  .tn-areas .tn-rename-input { min-height: 44px; }
 }

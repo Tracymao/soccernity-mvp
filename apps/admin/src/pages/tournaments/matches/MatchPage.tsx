@@ -54,8 +54,19 @@ const HISTORY_WORDS: Record<string, string> = {
   tournament_match_reopened: "Reopened",
   tournament_match_published: "Published",
   tournament_match_unpublished: "Unpublished",
+  tournament_match_team_sheet_set: "Team sheet saved",
+  tournament_match_contact_revealed: "Emergency contact viewed",
 };
-const historyWord = (action: string) => HISTORY_WORDS[action] ?? action.replace(/^tournament_match_/, "").replace(/_/g, " ");
+// The API records an action as "tournament.match_created" (a dot), so both spellings are matched. An action not listed
+// still reads as a short phrase, never as the raw code. The raw detail (stage ids, field names) stays in the
+// superadmin's action log, which is where staff already see raw audit data; it is not drawn here.
+const historyWord = (action: string) => {
+  const key = action.replace(".", "_");
+  const known = HISTORY_WORDS[key];
+  if (known) return known;
+  const phrase = key.replace(/^tournament_match_/, "").replace(/_/g, " ");
+  return phrase.charAt(0).toUpperCase() + phrase.slice(1);
+};
 
 function MatchBody({ t }: { t: TournamentDetail }) {
   const { matchId = "" } = useParams();
@@ -236,7 +247,8 @@ function MatchBody({ t }: { t: TournamentDetail }) {
                     {p.shirtNumber !== null ? ` · ${p.shirtNumber}` : ""}
                     {p.clearance !== "cleared" ? <span className="ct-cell--secondary"> ({CLEARANCE_LABELS[p.clearance]})</span> : null}
                   </span>
-                  <EmergencyContactReveal tournamentId={t.id} matchId={m.id} playerId={p.tournamentPlayerId} playerLabel={p.publicName} />
+                  {/* A finished tournament holds no contacts (finishing deletes them), so the control is not offered. */}
+                  {closed ? null : <EmergencyContactReveal tournamentId={t.id} matchId={m.id} playerId={p.tournamentPlayerId} playerLabel={p.publicName} />}
                 </div>
               ))}
             </div>
@@ -250,7 +262,7 @@ function MatchBody({ t }: { t: TournamentDetail }) {
           <ul className="tm-list">
             {m.history.map((h, i) => (
               <li key={`${h.at}-${i}`}>
-                <span>{historyWord(h.action)}{h.notes ? ` · ${h.notes}` : ""}</span>
+                <span>{historyWord(h.action)}</span>
                 <span className="ct-cell--secondary">{formatZoned(h.at, t.timezone)}</span>
               </li>
             ))}
