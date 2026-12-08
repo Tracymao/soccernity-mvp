@@ -1,6 +1,6 @@
 # A13-D: profile, Edit profile dialog and Contest frames compared with the Dev screenshots
 
-Branch `figma/web-compare-account` (pushed to the session branch, see PR). Decision Log #845, register Section 385. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Figma and docs only. Pull request not merged.
+Branch `figma/web-compare-account` (the branch your prompt named). Decision Log #846, register Section 385. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Figma and docs only. Pull request not merged.
 
 **Counts:** states in scope 190; opened both 13; measured 5; rule only 112; not reached 60; frames changed 128; frames drawn 0; layers archived 8.
 
