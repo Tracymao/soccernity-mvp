@@ -8260,3 +8260,11 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Profile pages (own and other, about 68 frames), the Edit Profile modal and small variants, the Profile Picture and Cover Photo dialogs, Create Profile (desktop and 390), the Contest page, voting and rules frames, and the vote toggle were corrected in place to the Dev screenshots (ids unchanged). The vote toggle is now the code's "Vote" / "Voted" button; the switch track and knob are archived. 13 states opened both, 5 measured, 112 rule only, 60 not reached; no frame drawn.
 - Standing hash 3527024778 before and after; queue 1100 x 620; top-level count 3971 to 4020 (other builders).
 - Open: crop frames, Username Review, forfeit pop-ups, Competition detail, Final week not compared; no tablet frames exist. Dev items listed in the report. Forward pointers: Decision Log #846 resolves the "vote toggle still a button" gap named in #841. See `docs/figma-web-compare-account-report.md`.
+
+## 386. Updates 2026-12-08 (A14-A: the media report panel's Cancel gets the Report dialog's full navy border; CSS and one class name; no counter change)
+
+- Decision Log #847, branch `sprint-6/web-media-report-cancel-border` (no new B-ID). Numbers #846 and Section 386 were free on `main` at 64a9e97. The pull request is not merged.
+- `.media-report__cancel` on the panel's Cancel sets a 1px full navy border (12.58:1 on white), matching `.report-dialog__cancel`; computed styles match in headless Chromium at 1280 and 390. Heights stay 40 (panel) and 48 (dialog). Remove, Cancel upload and Retry keep the 60% border. No copy, order or report rule changed.
+- Report `docs/web-media-report-cancel-border-report.md`; screenshots `docs/screens/web-media-report-cancel-border/`.
+- Open: Figma frames (A14-D) still draw the 60% Cancel stroke; Build Plan docx has no #846 row; real phone, Safari, Firefox and screen reader not checked.
+- Forward pointers: none needed. #847 supersedes no entry.
