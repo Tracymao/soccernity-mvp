@@ -8229,3 +8229,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - The frame had no scrim. One was added (`7980:211906`, `color/overlay/scrim`, 1440 x 900). Needs founder confirmation.
 - Standing hash 3527024778 before and after; queue content 1100 x 620; top-level count 3756 to 3764 (other sessions).
 - Open: no 390 or 820 backdrop frames exist; radius 2 and 10 surfaces remain inside the navbar instance (other prompt). Forward pointers: none. See `docs/figma-web-edit-profile-backdrops-report.md`.
+
+## 384. Updates 2026-12-08 (A13-D: profile, Edit profile dialog and Contest frames compared with the Dev screenshots; Figma and docs only; no counter change)
+
+- Profile pages (own and other, about 68 frames), the Edit Profile modal and small variants, the Profile Picture and Cover Photo dialogs, Create Profile (desktop and 390), the Contest page, voting and rules frames, and the vote toggle were corrected in place to the Dev screenshots (ids unchanged). The vote toggle is now the code's "Vote" / "Voted" button; the switch track and knob are archived. 13 states opened both, 5 measured, 112 rule only, 60 not reached; no frame drawn.
+- Standing hash 3527024778 before and after; queue 1100 x 620; top-level count 3971 to 4020 (other builders).
+- Open: crop frames, Username Review, forfeit pop-ups, Competition detail, Final week not compared; no tablet frames exist. Dev items listed in the report. Forward pointers: Decision Log #845 resolves the "vote toggle still a button" gap named in #841. See `docs/figma-web-compare-account-report.md`.
