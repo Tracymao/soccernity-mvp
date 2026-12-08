@@ -31,6 +31,10 @@ export const ESTABLISHED_ROLES = [EDITOR_ROLE, MODERATOR_ROLE, SUPERADMIN_ROLE] 
 export const TOURNAMENT_MANAGER_GATE = [EDITOR_ROLE, SUPERADMIN_ROLE] as const;
 /** admin-tournaments.controller.ts VIEWERS plus the coordinator: the list, one tournament, its entries. */
 export const TOURNAMENT_VIEWER_GATE = [EDITOR_ROLE, MODERATOR_ROLE, SUPERADMIN_ROLE, COORDINATOR_ROLE, ADMIN_ROLE] as const;
+/** admin-clubs.controller.ts READ_ROLES plus the admin (who passes `superadmin`): GET admin/clubs and GET admin/clubs/filters. All five roles; the coordinator reads only. */
+export const CLUB_VIEWER_GATE = [EDITOR_ROLE, MODERATOR_ROLE, SUPERADMIN_ROLE, COORDINATOR_ROLE, ADMIN_ROLE] as const;
+/** admin-clubs.controller.ts POST admin/clubs and PATCH admin/clubs/:id: the API names `editor` and `superadmin` (the admin passes it). */
+export const CLUB_MANAGER_GATE = [EDITOR_ROLE, SUPERADMIN_ROLE] as const;
 /** MATCH_STAFF_ROLES (admin-staff-roles.constants.ts): every matches, fixtures, standings and progression route, and the contact reveal. */
 export const MATCH_STAFF_GATE = [COORDINATOR_ROLE, ADMIN_ROLE, SUPERADMIN_ROLE] as const;
 /** The three tournament settings, stage settings, reopen a match: the API names `superadmin` (the admin passes it). */
@@ -61,6 +65,10 @@ export const isCoordinator = (role: string | undefined | null): boolean => role 
 export const can = {
   /** Open the Tournaments list, one tournament and its entries (all five roles). */
   viewTournaments: (role: string | undefined | null) => roleMeetsGate(role, TOURNAMENT_VIEWER_GATE),
+  /** Open the Clubs list and its two filters (GET admin/clubs, GET admin/clubs/filters): all five roles, the coordinator read-only. */
+  viewClubs: (role: string | undefined | null) => roleMeetsGate(role, CLUB_VIEWER_GATE),
+  /** Add a club and edit one (POST admin/clubs, PATCH admin/clubs/:id): editor, admin, superadmin. Never a moderator or a coordinator. */
+  manageClubs: (role: string | undefined | null) => roleMeetsGate(role, CLUB_MANAGER_GATE),
   /** Create, edit areas and stages, open, start, close registration, cancel, approve and reject entries: editor, admin, superadmin. */
   manageTournaments: (role: string | undefined | null) => roleMeetsGate(role, TOURNAMENT_MANAGER_GATE),
   /** Start an open tournament (POST admin/tournaments/:id/start): the same gate as manageTournaments. */

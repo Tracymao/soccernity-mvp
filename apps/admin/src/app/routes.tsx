@@ -83,6 +83,7 @@ import GenerateFixturesPage from "../pages/tournaments/matches/GenerateFixturesP
 import SchedulePage from "../pages/tournaments/matches/SchedulePage";
 import StandingsPage from "../pages/tournaments/matches/StandingsPage";
 import ProgressionPage from "../pages/tournaments/matches/ProgressionPage";
+import ClubsPage from "../pages/clubs/ClubsPage";
 import AdminNotFound from "../pages/AdminNotFound";
 
 export const adminRoutes: RouteObject[] = [
@@ -195,6 +196,9 @@ export const adminRoutes: RouteObject[] = [
           { path: "tournaments/:id/standings", element: <StandingsPage /> },
           { path: "tournaments/:id/progression", element: <ProgressionPage /> },
           { path: "tournaments/:id/entries/:entryId/players", element: <EntryPlayersPage /> },
+          // Clubs (R134): the club catalogue, wired to /admin/clubs*. Editor, admin and superadmin add and edit; a moderator and a
+          // tournament coordinator only view (the coordinator reaches this one exact path, auth/coordinatorFence.ts).
+          { path: "clubs", element: <ClubsPage /> },
           // Real screens (sprint-5/admin-media-storage-frontend) — wired
           // to GET/POST /admin/media*. media/preview gained a real :id
           // param (was a bare stub route with no identity concept) —

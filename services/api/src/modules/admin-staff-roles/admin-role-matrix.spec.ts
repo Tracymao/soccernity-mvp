@@ -132,7 +132,7 @@ const FIXTURE_ROUTES = [
   'POST admin/tournaments/:id/stages/:stageId/progression',
 ];
 // R131 (founder-decided 2026-12-08): the coordinator may VIEW the club catalogue and nothing more. POST and PATCH are not here.
-const CLUB_READS = ['GET admin/clubs'];
+const CLUB_READS = ['GET admin/clubs', 'GET admin/clubs/filters'];
 const SUPERADMIN_ONLY_MATCH_ROUTE = 'POST admin/tournaments/:id/matches/:matchId/reopen';
 export const COORDINATOR_ROUTES = [...SELF_SERVICE, ...TOURNAMENT_READS, ...CLUB_READS, ...MATCH_ROUTES, ...FIXTURE_ROUTES].sort();
 
@@ -262,12 +262,12 @@ describe('the admin role matrix', () => {
     const routeOf = (key: string) => ROUTES.find((r) => r.key === key) as AdminRoute;
 
     it('exist: list, create, edit, and no delete', () => {
-      expect(ROUTES.filter((r) => r.key.includes('admin/clubs')).map((r) => r.key).sort()).toEqual(['GET admin/clubs', 'PATCH admin/clubs/:id', 'POST admin/clubs']);
+      expect(ROUTES.filter((r) => r.key.includes('admin/clubs')).map((r) => r.key).sort()).toEqual(['GET admin/clubs', 'GET admin/clubs/filters', 'PATCH admin/clubs/:id', 'POST admin/clubs']);
     });
 
-    it('the read names every role explicitly, the coordinator included', () => {
-      expect(routeOf('GET admin/clubs').roles).toEqual(['editor', 'moderator', 'superadmin', TOURNAMENT_COORDINATOR_ROLE]);
-      for (const role of ADMIN_USER_ROLES) expect(guardFor(routeOf('GET admin/clubs'))(role)).toBe(true);
+    it.each(['GET admin/clubs', 'GET admin/clubs/filters'])('%s names every role explicitly, the coordinator included', (key) => {
+      expect(routeOf(key).roles).toEqual(['editor', 'moderator', 'superadmin', TOURNAMENT_COORDINATOR_ROLE]);
+      for (const role of ADMIN_USER_ROLES) expect(guardFor(routeOf(key))(role)).toBe(true);
     });
 
     it.each(['POST admin/clubs', 'PATCH admin/clubs/:id'])('%s: editor, admin and superadmin pass; moderator and coordinator get 403; nothing is @SuperadminOnly()', (key) => {
@@ -279,8 +279,9 @@ describe('the admin role matrix', () => {
       expect(COORDINATOR_ROUTES).not.toContain(key);
     });
 
-    it('only the read is on the coordinator list', () => {
+    it('only the two reads are on the coordinator list', () => {
       expect(COORDINATOR_ROUTES).toContain('GET admin/clubs');
+      expect(COORDINATOR_ROUTES).toContain('GET admin/clubs/filters');
     });
   });
 
