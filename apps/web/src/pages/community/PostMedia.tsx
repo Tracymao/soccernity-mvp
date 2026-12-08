@@ -190,7 +190,7 @@ function MediaReport({
           <button type="button" className="media-item__action media-item__action--primary" onClick={submit} disabled={submitting}>
             {submitting ? "Sending…" : "Submit report"}
           </button>
-          <button type="button" className="media-item__action" onClick={() => setStage("closed")} disabled={submitting}>
+          <button type="button" className="media-item__action media-report__cancel" onClick={() => setStage("closed")} disabled={submitting}>
             Cancel
           </button>
         </div>
