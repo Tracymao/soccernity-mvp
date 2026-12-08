@@ -21,8 +21,18 @@ export function foldClubName(value: string): string {
     .trim();
 }
 
+/** The duplicate key of a club name (R131): folded, then letters and digits only ("St. Mirren" and "St Mirren" match). */
+export function clubNameKey(value: string): string {
+  return foldClubName(value).replace(/ /g, '');
+}
+
 /** The ids of every club whose name has a word (or run of words) starting with `q`. */
-export async function findClubIdsByName(prisma: Pick<PrismaService, '$queryRaw'>, q: string): Promise<string[]> {
+export async function findClubIdsByName(
+  prisma: Pick<PrismaService, '$queryRaw'>,
+  q: string,
+  // 'word' (GET /clubs): q must start a word. 'substring' (the admin list, R131): q may sit anywhere in the name.
+  match: 'word' | 'substring' = 'word',
+): Promise<string[]> {
   const needle = foldClubName(q);
   if (!needle) return [];
   // The SQL folds the name the same way as foldClubName. strpos takes the needle literally, so nothing in it
@@ -34,7 +44,7 @@ export async function findClubIdsByName(prisma: Pick<PrismaService, '$queryRaw'>
         translate(lower(regexp_replace(normalize("name", NFD), ${COMBINING_MARKS}, '', 'g')), ${FOLD_FROM}, ${FOLD_TO}),
         '[^a-z0-9]+', ' ', 'g'
       ),
-      ${` ${needle}`}
+      ${match === 'word' ? ` ${needle}` : needle}
     ) > 0
   `;
   return rows.map((r) => r.id);

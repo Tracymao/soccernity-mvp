@@ -1,0 +1,137 @@
+import { parseCsv, runSeedClubs, SeedPrisma, validateCsv } from './seed-clubs';
+
+const HEADER = 'name,league,country\n';
+
+function makeIo(csvBody: string, argv: string[], existing: { name: string; country: string | null }[] = [], failBatch?: number) {
+  const out: string[] = [];
+  const err: string[] = [];
+  const created: { name: string; league: string; country: string; memberCount: number }[][] = [];
+  let batches = 0;
+  const prisma: SeedPrisma = {
+    clubPage: { findMany: jest.fn(async () => existing) },
+    $transaction: jest.fn(async (fn) => {
+      const n = batches++;
+      const staged: (typeof created)[number][] = [];
+      const result = await fn({
+        clubPage: {
+          createMany: async ({ data }) => {
+            staged.push(data);
+            if (failBatch === n) throw Object.assign(new Error('boom'), { code: 'P2002' });
+          },
+        },
+      });
+      created.push(...staged); // committed only when the callback did not throw
+      return result;
+    }),
+  };
+  return { io: { argv, csvText: HEADER + csvBody, prisma, out: (l: string) => out.push(l), err: (l: string) => err.push(l) }, out, err, created, prisma };
+}
+
+describe('seed-clubs', () => {
+  it('creates a missing club with memberCount 0', async () => {
+    const t = makeIo('Arsenal,Premier League,England\n', ['--yes']);
+    expect(await runSeedClubs(t.io)).toBe(0);
+    expect(t.created).toEqual([[{ name: 'Arsenal', league: 'Premier League', country: 'England', memberCount: 0 }]]);
+    expect(t.out.join('\n')).toContain('created 1, skipped 0, invalid 0');
+  });
+
+  it('skips a club that exists (accent, case and punctuation do not matter) and does nothing to it', async () => {
+    const t = makeIo('Atlético Madrid,La Liga,Spain\n"Brighton & Hove Albion",Premier League,England\n', ['--yes'], [
+      { name: 'Atletico madrid', country: 'spain' },
+      { name: 'Brighton and Hove Albion', country: 'England' },
+    ]);
+    expect(await runSeedClubs(t.io)).toBe(0);
+    // "&" and "and" fold differently, so the second is created: the rule is the normalised name, not a fuzzy match.
+    expect(t.created.flat().map((c) => c.name)).toEqual(['Brighton & Hove Albion']);
+    expect(t.out.join('\n')).toContain('created 1, skipped 1');
+  });
+
+  it('skips a row whose name and country exist in another league (a corrected league is never re-created)', async () => {
+    const t = makeIo('Rangers,Scottish Premiership,Scotland\n', ['--yes'], [{ name: 'Rangers', country: 'Scotland' }]);
+    expect(await runSeedClubs(t.io)).toBe(0);
+    expect(t.created).toEqual([]);
+    expect(t.out.join('\n')).toContain('created 0, skipped 1');
+  });
+
+  it('rejects a duplicate row with its line number and writes nothing', async () => {
+    const t = makeIo('Arsenal,Premier League,England\nChelsea,Premier League,England\nársenal,Premier League,England\n', ['--yes']);
+    expect(await runSeedClubs(t.io)).toBe(1);
+    expect(t.err.join('\n')).toContain('Line 4: duplicate of line 2');
+    expect(t.prisma.$transaction).not.toHaveBeenCalled();
+    expect(t.prisma.clubPage.findMany).not.toHaveBeenCalled();
+  });
+
+  it('dry run writes nothing and prints the counts', async () => {
+    const t = makeIo('Arsenal,Premier League,England\nChelsea,Premier League,England\n', ['--dry-run'], [{ name: 'Chelsea', country: 'England' }]);
+    expect(await runSeedClubs(t.io)).toBe(0);
+    expect(t.prisma.$transaction).not.toHaveBeenCalled();
+    expect(t.out.join('\n')).toContain('would create 1, skip 1, invalid 0');
+  });
+
+  it('refuses to run without --yes', async () => {
+    const t = makeIo('Arsenal,Premier League,England\n', []);
+    expect(await runSeedClubs(t.io)).toBe(1);
+    expect(t.err.join('\n')).toContain('--yes');
+    expect(t.prisma.clubPage.findMany).not.toHaveBeenCalled();
+    expect(t.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('a second run creates nothing (idempotent)', async () => {
+    const first = makeIo('Arsenal,Premier League,England\n', ['--yes']);
+    await runSeedClubs(first.io);
+    const second = makeIo('Arsenal,Premier League,England\n', ['--yes'], [{ name: 'Arsenal', country: 'England' }]);
+    await runSeedClubs(second.io);
+    expect(second.created).toEqual([]);
+  });
+
+  it('writes in batches of 100 and rolls a failed batch back without touching the others', async () => {
+    const body = Array.from({ length: 250 }, (_, i) => `Club ${i + 1},League,Land`).join('\n') + '\n';
+    const t = makeIo(body, ['--yes'], [], 1);
+    expect(await runSeedClubs(t.io)).toBe(1);
+    expect(t.prisma.$transaction).toHaveBeenCalledTimes(3);
+    expect(t.created.map((b) => b.length)).toEqual([100, 50]);
+    expect(t.err.join('\n')).toContain('Batch of lines 102 to 201 failed and was rolled back');
+    expect(t.out.join('\n')).toContain('created 150, skipped 0, invalid 0, failed batches 1');
+  });
+
+  it('a header-only file is valid and creates nothing', async () => {
+    const t = makeIo('', ['--yes']);
+    expect(await runSeedClubs(t.io)).toBe(0);
+    expect(t.out.join('\n')).toContain('created 0, skipped 0');
+  });
+
+  describe('validation', () => {
+    it.each([
+      [',Premier League,England', 'name is empty'],
+      ['Arsenal,,England', 'league is empty'],
+      ['Arsenal,Premier League,', 'country is empty'],
+      [`${'A'.repeat(81)},Premier League,England`, 'name is longer than 80'],
+      [`Arsenal,${'L'.repeat(81)},England`, 'league is longer than 80'],
+      [`Arsenal,Premier League,${'C'.repeat(61)}`, 'country is longer than 60'],
+      ['Arsenal,Premier League', 'expected 3 columns'],
+    ])('reports %s with its line number', (line, message) => {
+      const { errors } = validateCsv(HEADER + line + '\n');
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain('Line 2');
+      expect(errors[0]).toContain(message);
+    });
+
+    it('rejects a wrong header', () => {
+      expect(validateCsv('club,league,country\n').errors[0]).toContain('header');
+    });
+
+    it('allows the same name and country in two leagues in the file (the seed then creates only the first)', async () => {
+      expect(validateCsv(HEADER + 'Rangers,Scottish Premiership,Scotland\nRangers,Scottish Championship,Scotland\n').errors).toEqual([]);
+      const t = makeIo('Rangers,Scottish Premiership,Scotland\nRangers,Scottish Championship,Scotland\n', ['--yes']);
+      await runSeedClubs(t.io);
+      expect(t.created.flat().map((c) => c.league)).toEqual(['Scottish Premiership']);
+    });
+
+    it('reads quoted fields, doubled quotes and a BOM', () => {
+      expect(parseCsv('﻿name,league,country\r\n"A, B ""C""",X,Y\r\n').map((r) => r.cells)).toEqual([
+        ['name', 'league', 'country'],
+        ['A, B "C"', 'X', 'Y'],
+      ]);
+    });
+  });
+});
