@@ -1,4 +1,4 @@
-# Web motion layer: route transitions (A12-M1, Decision Log #833, register Section 370)
+# Web motion layer: route transitions (A12-M1, Decision Log #834, register Section 371)
 
 Branch `sprint-6/web-motion-layer`, from `origin/main` `c0112d4`. Not merged. Dev half of PAIR M; the Figma half is A12-M2.
 
@@ -84,4 +84,4 @@ Safari and Firefox (also on real devices), a real phone, a screen reader, keyboa
 - Old page snapshot is of the top of the page, not of the scrolled viewport: after scrolling a long page, the fading-out page shows from its top for 120ms.
 - Chat-window and message keyframes use literal `ease-out`/`ease-in` instead of `--sn-ease-*`; left as they are.
 - No bottom bar exists in the web app.
-- The Build Plan docx has no #833 row.
+- The Build Plan docx has no #834 row.
