@@ -8267,4 +8267,12 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - `.media-report__cancel` on the panel's Cancel sets a 1px full navy border (12.58:1 on white), matching `.report-dialog__cancel`; computed styles match in headless Chromium at 1280 and 390. Heights stay 40 (panel) and 48 (dialog). Remove, Cancel upload and Retry keep the 60% border. No copy, order or report rule changed.
 - Report `docs/web-media-report-cancel-border-report.md`; screenshots `docs/screens/web-media-report-cancel-border/`.
 - Open: Figma frames (A14-D) still draw the 60% Cancel stroke; Build Plan docx has no #846 row; real phone, Safari, Firefox and screen reader not checked.
-- Forward pointers: none needed. #847 supersedes no entry.
+
+## 387. Updates 2026-12-08 (A14-B: the profile "More options" menu stays on screen at phone widths; CSS only; counter: register size unchanged, no B-ID)
+
+- Decision Log #848, branch `sprint-6/web-profile-menu-position`. No new B-ID: a bug fix on the shipped other-person profile. The brief pre-assigned #847 and Section 386; `main` took both (A14-A) while this ran, so this pass uses the next free numbers, #848 and Section 387. The Build Plan docx has no #848 row (it is not edited by a Dev pass).
+- Bug, measured before the fix: at 390, 360 and 320 wide the menu ran off the left edge, by 71px in the full view and 123px in the limited (private) view (left edge at -71 and -123). 820 and 1280 were fine (left edge 214 to 745).
+- Fix, `OtherProfilePage.css` only, in a `max-width: 820px` block (the profile header's own stacking breakpoint): the menu anchors to the actions row, opens from its left edge, drops below the whole row, and is capped at `calc(100vw - 72px)`. Measured after: left edge 53, right margin 47 at 320, 87 at 360, 117 at 390; 820 and 1280 unchanged in kind. Entries, order, roles, shadow, radius, padding, hover and the TSX are unchanged.
+- Audit: `report-action__menu`, own post menu, Bants room menu, message menu and conversation menu all stay inside the viewport at 390 and 320 (smallest margin 32px). Nothing else changed.
+- Test: `apps/web/src/pages/profile/profileMenuPosition.test.ts`. Report: `docs/web-profile-menu-position-report.md`. Screenshots: `docs/screens/web-profile-menu-position/`.
+- Forward pointers: none needed. #848 supersedes no entry.
