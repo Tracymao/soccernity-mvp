@@ -5,7 +5,8 @@
  *
  * Colour values reference the app-wide --sn-* custom properties from
  * src/theme/applyTheme.ts — do not hardcode hex. Light theme, the app's
- * single active mode, matching CommunityPage.css / ProfilePage.css. The
+ * single active mode, matching CommunityPage.css / ProfilePage.css.
+ * Titles use var(--sn-font-display), the rest var(--sn-font-ui) (Decision Log #836). The
  * design's own "Top Bar — Soccernity" is NOT reproduced here — AppShell
  * already renders the shared site Header, same as every other routed
  * page in this app. */
@@ -22,7 +23,7 @@
 /* --- status messages (shared shape with Community / Profile) -------- */
 
 .clubs-status {
-  font: 400 15px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size)/1.6 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   padding: 48px 0;
   text-align: center;
@@ -42,13 +43,13 @@
 }
 
 .clubs-page__title {
-  font: 600 34px/1.3 "Inter", sans-serif;
+  font: 600 var(--sn-text-headline-size)/1.3 var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
 .clubs-page__subtitle {
-  font: 400 16px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-lg-size)/1.6 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -61,7 +62,13 @@
   padding: 0 18px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
+}
+
+/* The input has no outline of its own, so the box shows the ring. */
+.clubs-search:focus-within {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .clubs-search__icon {
@@ -77,7 +84,7 @@
   border: none;
   background: transparent;
   outline: none;
-  font: 400 15px "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -103,7 +110,7 @@
   padding: 16px 20px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
 }
 
 .clubs-card__link {
@@ -120,12 +127,12 @@
   flex-shrink: 0;
   width: 48px;
   height: 48px;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   object-fit: cover;
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 20px "Inter", sans-serif;
+  font: 600 var(--sn-text-title-sm-size)/var(--sn-text-title-sm-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
   background: var(--sn-green-tint-12);
 }
@@ -139,7 +146,7 @@
 }
 
 .clubs-card__name {
-  font: 600 16px/1.4 "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size)/1.4 var(--sn-font-ui);
   color: var(--sn-text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -147,12 +154,12 @@
 }
 
 .clubs-card__place {
-  font: 400 14px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size)/1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .clubs-card__members {
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size)/1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -175,10 +182,10 @@
   height: 44px;
   padding: 0 20px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-sm);
   background: var(--sn-brand-green);
   color: var(--sn-text-on-green);
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
   cursor: pointer;
 }
 
@@ -194,12 +201,23 @@
 }
 
 .clubs-join__button:disabled {
-  opacity: 0.6;
+  background: var(--sn-icon-inactive);
+  border-color: transparent;
+  color: var(--sn-brand-navy);
   cursor: not-allowed;
 }
 
+.clubs-card__link:focus-visible,
+.clubs-join__button:focus-visible,
+.clubs-load-more:focus-visible,
+.clubs-back:focus-visible,
+.clubs-roster__follow:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
 .clubs-join__error {
-  font: 400 13px/1.4 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size)/1.4 var(--sn-font-ui);
   color: var(--sn-brand-navy);
   margin: 0;
 }
@@ -209,22 +227,24 @@
 .clubs-load-more {
   height: 50px;
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 6px;
+  border-radius: var(--sn-radius-sm);
   background: transparent;
   color: var(--sn-text-primary);
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
   cursor: pointer;
 }
 
 .clubs-load-more:disabled {
-  opacity: 0.6;
+  background: var(--sn-icon-inactive);
+  border-color: transparent;
+  color: var(--sn-brand-navy);
   cursor: not-allowed;
 }
 
 /* --- Fan Page ------------------------------------------------- */
 
 .clubs-back {
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   text-decoration: none;
   align-self: flex-start;
@@ -240,12 +260,13 @@
   flex-shrink: 0;
   width: 88px;
   height: 88px;
-  border-radius: 16px;
+  border-radius: var(--sn-radius-xl);
   object-fit: cover;
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 36px "Inter", sans-serif;
+  /* 36px is a display size above the 32 headline step, kept raw (Decision Log #836). */
+  font: 600 36px var(--sn-font-display);
   color: var(--sn-brand-navy);
   background: var(--sn-green-tint-12);
 }
@@ -258,19 +279,19 @@
 }
 
 .clubs-fan__name {
-  font: 600 30px/1.25 "Inter", sans-serif;
+  font: 600 var(--sn-text-headline-size)/1.25 var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
 .clubs-fan__place {
-  font: 400 16px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-lg-size)/1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
 
 .clubs-fan__members {
-  font: 400 14px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size)/1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -293,7 +314,7 @@
 }
 
 .clubs-fan__section-title {
-  font: 600 20px/1.3 "Inter", sans-serif;
+  font: 600 var(--sn-text-title-sm-size)/1.3 var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
@@ -312,7 +333,7 @@
 }
 
 .clubs-fan__members-count {
-  font: 400 14px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size)/1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -348,13 +369,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
   background: var(--sn-green-tint-12);
 }
 
 .clubs-roster__name {
-  font: 600 14px/1.4 "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size)/1.4 var(--sn-font-ui);
   color: var(--sn-text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -364,10 +385,10 @@
 .clubs-roster__follow {
   flex-shrink: 0;
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 6px;
+  border-radius: var(--sn-radius-sm);
   background: var(--sn-background-surface);
   color: var(--sn-text-primary);
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size)/var(--sn-text-body-sm-line) var(--sn-font-ui);
   padding: 7px 16px;
   cursor: pointer;
 }
@@ -377,7 +398,9 @@
 }
 
 .clubs-roster__follow:disabled {
-  opacity: 0.6;
+  background: var(--sn-icon-inactive);
+  border-color: transparent;
+  color: var(--sn-brand-navy);
   cursor: not-allowed;
 }
 
@@ -405,6 +428,6 @@
   }
 
   .clubs-fan__name {
-    font-size: 24px;
+    font-size: var(--sn-text-title-size);
   }
 }

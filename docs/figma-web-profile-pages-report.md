@@ -1,6 +1,6 @@
 # Figma: Profile pages, own and other person (A12-D2)
 
-Decision Log #834, register Section 371, row B-432. The prompt pre-assigned #829 and Section 366; `main` already held #829 to #833 and Sections 366 to 370 (R133, R134, CH-F17, A12-A, CH-F18), so this pass took the next free numbers. Branch: the session's assigned branch `claude/great-bell-339p78` (the prompt named `figma/web-profile-pages`; the session may push only to its assigned branch). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. The pull request is not merged.
+Decision Log #838, register Section 376, row B-435. The prompt pre-assigned #829 and Section 366; `main` already held #829 to #837 and Sections 366 to 375 (R133, R134, CH-F17, A12-A, CH-F18), so this pass took the next free numbers. Branch: the session's assigned branch `claude/great-bell-339p78` (the prompt named `figma/web-profile-pages`; the session may push only to its assigned branch). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. The pull request is not merged.
 
 **Counts:** states in scope 72; opened both 12; measured 1; rule only 59; not reached 0; frames changed 70; frames drawn 0; layers archived 33 (29 layers inside 14 rebuilt frames, plus 4 whole frames).
 
