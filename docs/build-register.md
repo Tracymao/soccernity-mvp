@@ -8210,3 +8210,11 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Standing hash 3527024778 before and after; queue content 1100 x 620; top-level count 3631 at the first read, 3717 at the last (4 mine).
 - Open: no side-by-side check against the Dev screenshots; code-only states not drawn (uploads off, Removing, crop open and crop failures, Edit Profile save and error lines); the Manage Account error bar; the Build Plan docx has no #841 row.
 - Forward pointers: none needed. #841 supersedes no entry.
+
+## 388. Updates 2026-12-08 (A14-D: report panel Cancel stroke set to navy on the Post media panel frames; profile menu frames checked, rule only; Figma and docs only; no counter change)
+
+- Decision Log #849, branch `figma/web-media-report-cancel-and-profile-menu`. The Cancel button in 10 panel frames now has the 1px navy (`brand/navy`) stroke the Report dialog's Cancel uses, instead of the 60% field stroke. Height 40 and every other button unchanged.
+- `states in scope 22; opened both 0; measured 20; rule only 2; not reached 0; frames changed 10; frames drawn 0; layers archived 0`. The Dev screenshots (`docs/screens/web-media-report-cancel-border/`, `docs/screens/web-profile-menu-position/`) were not on `main`.
+- Profile menu frames `7016:59292` and `7016:60071` sit inside the screen (16px margin at 390); no change. Anchor on mobile unconfirmed until the Dev shot lands.
+- Standing hash 3527024778 before and after; queue 1100 x 620; top-level count 3930 at the start, 3971 at the end (none mine).
+- See `docs/figma-web-media-report-cancel-and-profile-menu-report.md`.
