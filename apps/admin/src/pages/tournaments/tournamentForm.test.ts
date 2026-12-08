@@ -103,6 +103,18 @@ describe("tournament form", () => {
   });
 });
 
+describe("start date on the create form (TRN-4J2)", () => {
+  const now = new Date("2026-12-08T01:30:00Z");
+  it("refuses today and earlier, counted in the tournament's own zone, and allows a later day or none", () => {
+    expect(validateTournament(filled({ startDate: "2026-12-08" }), now).startDate).toMatch(/must be in the future/);
+    expect(validateTournament(filled({ startDate: "2026-12-07" }), now).startDate).toMatch(/must be in the future/);
+    expect(validateTournament(filled({ startDate: "2026-12-09" }), now).startDate).toBeUndefined();
+    expect(validateTournament(filled({ startDate: "" }), now).startDate).toBeUndefined();
+    // 01:30 UTC on the 8th is already the 8th in Auckland (14:30), so the 9th is the first day ahead there too.
+    expect(validateTournament(filled({ timezone: "Pacific/Auckland", startDate: "2026-12-08" }), now).startDate).toBeDefined();
+  });
+});
+
 describe("what blocks Open", () => {
   const now = new Date("2026-12-06T12:00:00Z");
 

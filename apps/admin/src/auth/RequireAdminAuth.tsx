@@ -8,7 +8,7 @@ import { Navigate, Outlet, useLocation } from "react-router";
 import { useAdminAuth } from "./AdminAuthContext";
 
 export default function RequireAdminAuth() {
-  const { status } = useAdminAuth();
+  const { status, signedOutDeliberately } = useAdminAuth();
   const location = useLocation();
 
   if (status === "loading") {
@@ -29,7 +29,9 @@ export default function RequireAdminAuth() {
   }
 
   if (status === "unauthenticated") {
-    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+    // A deliberate sign-out leaves no return path (TRN-4J2): the next person to sign in on this browser lands on
+    // the dashboard, not on the previous person's page. An expired session still returns to where it was.
+    return <Navigate to="/login" replace state={signedOutDeliberately ? null : { from: location.pathname + location.search }} />;
   }
 
   return <Outlet />;

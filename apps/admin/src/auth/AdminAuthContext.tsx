@@ -72,6 +72,12 @@ interface AdminAuthContextValue {
   /** Set when the last session was ended by the two-factor refresh gate; /login shows the notice. */
   signedOutReason?: AdminAuthLostReason | null;
   logout: () => Promise<void>;
+  /**
+   * TRN-4J2: true once a person signed out on purpose here (or another tab did), until the next sign-in. The
+   * route guard then leaves the page they were on out of the login redirect, so the next person to sign in on this
+   * browser is not sent to it. An expired session is not a deliberate sign-out: it still returns to the same page.
+   */
+  signedOutDeliberately?: boolean;
   /** Adopt a fresh AdminSummary (e.g. after PATCH /admin/profile) so the
    *  shell's identity block reflects it without a refetch. */
   applyProfile: (profile: AdminSummary) => void;
@@ -89,6 +95,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AdminAuthStatus>("loading");
   const [admin, setAdmin] = useState<AdminSummary | null>(null);
   const [signedOutReason, setSignedOutReason] = useState<AdminAuthLostReason | null>(null);
+  const [signedOutDeliberately, setSignedOutDeliberately] = useState(false);
   // Read inside the session subscription below, which must not re-subscribe on every status change.
   const statusRef = useRef<AdminAuthStatus>("loading");
   statusRef.current = status;
@@ -115,7 +122,11 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     () =>
       subscribeAdminSession(() => {
         if (getAdminAccessToken() !== null) return;
-        if (statusRef.current === "authenticated") setSignedOutReason(getAdminSignOutReason());
+        if (statusRef.current === "authenticated") {
+          setSignedOutReason(getAdminSignOutReason());
+          // Another tab ended the session: not a place to send the next sign-in back to.
+          if (getAdminSignOutReason() === null) setSignedOutDeliberately(true);
+        }
         setAdmin(null);
         setStatus((current) => (current === "authenticated" ? "unauthenticated" : current));
       }),
@@ -165,6 +176,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     storeAdminSession({ accessToken: result.accessToken });
     setAdmin(result.admin);
     setSignedOutReason(null);
+    setSignedOutDeliberately(false);
     setStatus("authenticated");
   }, []);
 
@@ -197,6 +209,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     // Best-effort and cookie-authenticated; the in-memory session is cleared (and
     // every other tab signed out) whatever the outcome.
     await adminLogout(getAdminAccessToken());
+    setSignedOutDeliberately(true);
     clearAdminSession();
     setAdmin(null);
     setStatus("unauthenticated");
@@ -217,8 +230,8 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AdminAuthContextValue>(
-    () => ({ status, admin, login, adoptSession, signedOutReason, logout, applyProfile, refreshProfile }),
-    [status, admin, login, adoptSession, signedOutReason, logout, applyProfile, refreshProfile],
+    () => ({ status, admin, login, adoptSession, signedOutReason, signedOutDeliberately, logout, applyProfile, refreshProfile }),
+    [status, admin, login, adoptSession, signedOutReason, signedOutDeliberately, logout, applyProfile, refreshProfile],
   );
 
   return <AdminAuthContext.Provider value={value}>{children}</AdminAuthContext.Provider>;

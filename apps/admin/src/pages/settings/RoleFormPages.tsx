@@ -76,6 +76,24 @@ export function EditRolePage() {
   const [roleError, setRoleError] = useState<string | null>(null);
   const [roleSaved, setRoleSaved] = useState(false);
 
+  // The name (or, failing that, the email) of whoever recorded the vetting, never their internal id. Left empty until
+  // it is found, and if it cannot be found the sentence just says when.
+  const [vettedByLabel, setVettedByLabel] = useState<string | null>(null);
+  const vettedById = admin?.vettedByAdminId ?? null;
+  useEffect(() => {
+    setVettedByLabel(null);
+    if (!vettedById) return;
+    let cancelled = false;
+    findStaffById(vettedById)
+      .then((found) => {
+        if (!cancelled && found) setVettedByLabel(found.fullName?.trim() || found.email);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [vettedById]);
+
   const [vettingBusy, setVettingBusy] = useState(false);
   const [vettingError, setVettingError] = useState<string | null>(null);
 
@@ -335,7 +353,7 @@ export function EditRolePage() {
           {admin.childSafetyVetted ? (
             <p className="rl-note">
               Recorded {formatDateTime(admin.vettedAt)}
-              {admin.vettedByAdminId ? ` by admin ${admin.vettedByAdminId}` : ""}.
+              {vettedByLabel ? ` by ${vettedByLabel}` : ""}.
             </p>
           ) : (
             <p className="rl-note">No vetting record is on file for this staff member.</p>
