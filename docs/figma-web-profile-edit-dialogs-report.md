@@ -1,6 +1,6 @@
 # Figma: Edit profile, Cover photo, Profile picture, Username review, Create profile (A12-D3)
 
-Branch `figma/web-profile-edit-dialogs`. Decision Log #841, register row B-438, Section 380 (the brief said #830 and Section 367; `main` had already given those to R134 and took #831, #832, #833, B-429 to B-431 and Sections 368 to 370 while this ran, so this pass uses the next free numbers (re-numbered again after a later merge of `main`, which had reached #840, B-437 and Section 379)). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. The pull request is not merged.
+Branch `figma/web-profile-edit-dialogs`. Decision Log #851, register row B-438, Section 380 (the brief said #830 and Section 367; `main` had already given those to R134 and took #831, #832, #833, B-429 to B-431 and Sections 368 to 370 while this ran, so this pass uses the next free numbers (re-numbered again after a later merge of `main`, which had reached #840, B-437 and Section 379)). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. The pull request is not merged.
 
 ## Counts and what was not reached
 
