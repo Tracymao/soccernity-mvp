@@ -8210,3 +8210,11 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Standing hash 3527024778 before and after; queue content 1100 x 620; top-level count 3631 at the first read, 3717 at the last (4 mine).
 - Open: no side-by-side check against the Dev screenshots; code-only states not drawn (uploads off, Removing, crop open and crop failures, Edit Profile save and error lines); the Manage Account error bar; the Build Plan docx has no #841 row.
 - Forward pointers: none needed. #841 supersedes no entry.
+
+## 382. Updates 2026-12-08 (A13-B: the page behind the Edit profile dialog follows the shipped own profile; Figma and docs only; no counter change)
+
+- Decision Log #843, branch `claude/dreamy-goldberg-4l9e18`. `states in scope 1; opened both 1; measured 0; rule only 0; not reached 0; frames changed 1; frames drawn 0; layers archived 81`.
+- Only `1466:15934` draws a page behind a dialog; the other 50 Edit Profile, Cover Photo and Profile Picture frames are dialog-only crops and were left alone. Old backdrop archived in hidden group `7980:211823`; own-profile page copied in (`7980:211824`, from `7586:117289`).
+- The frame had no scrim. One was added (`7980:211906`, `color/overlay/scrim`, 1440 x 900). Needs founder confirmation.
+- Standing hash 3527024778 before and after; queue content 1100 x 620; top-level count 3756 to 3764 (other sessions).
+- Open: no 390 or 820 backdrop frames exist; radius 2 and 10 surfaces remain inside the navbar instance (other prompt). Forward pointers: none. See `docs/figma-web-edit-profile-backdrops-report.md`.
