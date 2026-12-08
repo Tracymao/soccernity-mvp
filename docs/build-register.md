@@ -8210,3 +8210,11 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Standing hash 3527024778 before and after; queue content 1100 x 620; top-level count 3631 at the first read, 3717 at the last (4 mine).
 - Open: no side-by-side check against the Dev screenshots; code-only states not drawn (uploads off, Removing, crop open and crop failures, Edit Profile save and error lines); the Manage Account error bar; the Build Plan docx has no #841 row.
 - Forward pointers: none needed. #841 supersedes no entry.
+
+## 385. Updates 2026-12-08 (A14-A: the media report panel's Cancel gets the Report dialog's full navy border; CSS and one class name; no counter change)
+
+- Decision Log #846, branch `sprint-6/web-media-report-cancel-border` (no new B-ID). Numbers #846 and Section 385 were free on `main` at 64a9e97. The pull request is not merged.
+- `.media-report__cancel` on the panel's Cancel sets a 1px full navy border (12.58:1 on white), matching `.report-dialog__cancel`; computed styles match in headless Chromium at 1280 and 390. Heights stay 40 (panel) and 48 (dialog). Remove, Cancel upload and Retry keep the 60% border. No copy, order or report rule changed.
+- Report `docs/web-media-report-cancel-border-report.md`; screenshots `docs/screens/web-media-report-cancel-border/`.
+- Open: Figma frames (A14-D) still draw the 60% Cancel stroke; Build Plan docx has no #846 row; real phone, Safari, Firefox and screen reader not checked.
+- Forward pointers: none needed. #846 supersedes no entry.

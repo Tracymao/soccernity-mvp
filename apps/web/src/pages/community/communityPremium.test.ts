@@ -594,3 +594,30 @@ describe("forced colours (Decision Log #721)", () => {
     );
   });
 });
+
+describe("media report panel Cancel border (Decision Log #846)", () => {
+  const rules = (selector: string) => {
+    const found: Rule[] = [];
+    postcss.parse(read("community/MediaUpload.css")).walkRules((rule: Rule) => {
+      if (rule.selectors.includes(selector)) found.push(rule);
+    });
+    return found;
+  };
+  const border = (rule: Rule, prop: string) => rule.nodes?.find((n): n is Declaration => n.type === "decl" && n.prop === prop)?.value;
+
+  it(".media-report__cancel draws the full navy border, like .report-dialog__cancel", () => {
+    const [rule] = rules(".media-report__buttons .media-report__cancel");
+    expect(border(rule, "border-color")).toBe("var(--sn-brand-navy)");
+    const dialog = postcss
+      .parse(read("community/ReportAction.css"))
+      .nodes.filter((n): n is Rule => n.type === "rule" && n.selector === ".report-dialog__cancel")
+      .map((r) => border(r, "border"))
+      .find(Boolean);
+    expect(dialog).toBe("1px solid var(--sn-brand-navy)");
+  });
+
+  it("the shared .media-item__action keeps its 60% border", () => {
+    const [rule] = rules(".media-item__action");
+    expect(border(rule, "border")).toBe("1px solid var(--social-border)");
+  });
+});
