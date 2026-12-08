@@ -974,4 +974,53 @@
     min-width: 52px;
     font-size: 26px;
   }
+
+  /* CH-H50: the fixture result card. Side by side, each name kept about 27px at
+     390px and none at 320px, so a name broke mid-word or ran over its
+     neighbour. Stacked, home then score then away, every name gets the whole
+     row (about 150px at 320px). DOM order is unchanged; the right-hand side
+     reads left to right like the left one (the desktop --right modifier only
+     moves it to the end). */
+  .grassroots-fixcard__teams {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .grassroots-fixcard__side,
+  .grassroots-fixcard__side--right {
+    flex: none;
+    justify-content: flex-start;
+  }
+
+  .grassroots-fixcard__sidename {
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+
+  .grassroots-fixcard__vs,
+  .grassroots-fixcard__bigscore {
+    align-self: center;
+  }
+}
+
+/* CH-H50: the Log Result steppers. One stepper is 160px (44 + 10 + 52 + 10 +
+   44) and the two columns, the dash between them and the 8px gaps leave about
+   131px each at 390px, 116px at 360px and 96px at 320px, so they overlapped
+   the dash and each other. They fit side by side from about 450px up, so below
+   460px the two scorers stack, home then dash then away, each centred on a full
+   row (222px at 320px). No tap target changes size. */
+@media (max-width: 460px) {
+  .grassroots-scorers {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .grassroots-scorer {
+    flex: none;
+  }
+
+  .grassroots-scorers__dash {
+    padding-top: 0;
+  }
 }
