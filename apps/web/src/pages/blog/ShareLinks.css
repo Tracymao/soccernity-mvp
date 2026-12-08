@@ -6,7 +6,7 @@
   align-items: center;
   gap: 8px;
   color: var(--sn-text-secondary);
-  font: 500 14px "Montserrat", "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
 }
 
 .share-links__list {
@@ -27,9 +27,13 @@
     opacity var(--sn-duration-fast) var(--sn-ease-out);
 }
 
-.share-links__link:hover {
-  color: var(--sn-brand-green);
-  transform: translateY(-2px);
+/* Hover keeps the navy icon; the cue is the lift and a 2px green underline (green is never the text or icon
+   colour; Decision Log #836). */
+@media (hover: hover) {
+  .share-links__link:hover {
+    box-shadow: inset 0 -2px 0 var(--sn-brand-green);
+    transform: translateY(-2px);
+  }
 }
 
 .share-links__link:active {
@@ -38,7 +42,7 @@
 }
 
 .share-links__link:focus-visible {
-  outline: 2px solid var(--sn-brand-green);
+  outline: 2px solid var(--sn-brand-navy);
   outline-offset: 2px;
 }
 
@@ -52,8 +56,13 @@
     transition: none;
   }
 
-  .share-links__link:hover,
   .share-links__link:active {
     transform: none;
+  }
+
+  @media (hover: hover) {
+    .share-links__link:hover {
+      transform: none;
+    }
   }
 }

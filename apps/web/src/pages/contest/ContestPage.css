@@ -11,7 +11,7 @@
 }
 
 .contest-status {
-  font: 400 15px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size) / 1.6 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   padding: 48px 0;
   text-align: center;
@@ -23,14 +23,14 @@
 }
 
 .contest-hero__eyebrow {
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) var(--sn-font-ui);
   letter-spacing: 0.02em;
   color: var(--sn-brand-navy);
   margin: 0 0 4px;
 }
 
 .contest-hero__title {
-  font: 600 34px/1.2 "Inter", sans-serif;
+  font: 600 var(--sn-text-headline-size) / 1.2 var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
@@ -42,13 +42,13 @@
 }
 
 .contest-section__title {
-  font: 600 16px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
 .contest-section__body {
-  font: 400 15px/1.7 "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size) / 1.7 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -57,26 +57,26 @@
   display: inline-block;
   background: var(--sn-green-tint-12);
   color: var(--sn-brand-navy);
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
   padding: 6px 14px;
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) var(--sn-font-ui);
 }
 
 .contest-cta {
   align-self: flex-start;
   background: var(--sn-brand-navy);
-  color: #fff;
-  border-radius: 8px;
+  color: var(--sn-text-on-navy);
+  border-radius: var(--sn-radius-md);
   padding: 10px 20px;
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) var(--sn-font-ui);
   text-decoration: none;
 }
 
 .contest-entry--done {
   background: var(--sn-green-tint-12);
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   padding: 12px 14px;
-  font: 400 14px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / 1.6 var(--sn-font-ui);
   color: var(--sn-text-primary);
   margin: 0;
 }
@@ -96,7 +96,7 @@
   gap: 12px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   padding: 10px 14px;
 }
 
@@ -109,30 +109,33 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) var(--sn-font-ui);
   flex-shrink: 0;
 }
 
 .contest-winner__name {
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
   flex: 1;
   min-width: 0;
 }
 
 .contest-winner__round {
-  font: 400 13px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .contest-footnote {
   margin: 0;
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) var(--sn-font-ui);
 }
 
 .contest-footnote a {
-  color: var(--sn-brand-green);
-  text-decoration: none;
+  color: var(--sn-brand-navy);
+  text-decoration: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 
 /* "Contest rules ›" opens an in-page modal, so it's a <button>, styled to
@@ -142,8 +145,12 @@
   border: none;
   padding: 0;
   cursor: pointer;
-  color: var(--sn-brand-green);
-  font: 600 14px "Inter", sans-serif;
+  color: var(--sn-brand-navy);
+  text-decoration: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  font: 600 var(--sn-text-body-size) var(--sn-font-ui);
 }
 
 .contest-winner__name--link {
@@ -151,7 +158,12 @@
   text-decoration: none;
 }
 
-.contest-winner__name--link:hover,
+@media (hover: hover) {
+  .contest-winner__name--link:hover {
+    text-decoration: underline;
+  }
+}
+
 .contest-winner__name--link:focus-visible {
   text-decoration: underline;
 }
@@ -159,7 +171,7 @@
 /* Between Weeks: this week's result card (Figma 5802:9183). */
 .contest-result {
   background: var(--sn-green-tint-12);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   padding: 16px 18px;
   display: flex;
   flex-direction: column;
@@ -168,7 +180,7 @@
 
 .contest-result__title {
   margin: 0;
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -185,12 +197,36 @@
   display: flex;
   gap: 12px;
   margin: 0;
-  font: 400 13px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .contest-result__note {
   margin: 0;
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) var(--sn-font-ui);
   color: var(--sn-text-secondary);
+}
+
+/* Residual sweep, Decision Log #832 (A12-C2). */
+.contest-cta:focus-visible,
+.contest-footnote a:focus-visible,
+.contest-footnote__link:focus-visible,
+.contest-winner__name--link:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* The call-to-action is 42px tall and the footnote links are text lines: the 44px hit area comes from ::after. */
+.contest-cta,
+.contest-footnote a,
+.contest-footnote__link {
+  position: relative;
+}
+
+.contest-cta::after,
+.contest-footnote a::after,
+.contest-footnote__link::after {
+  content: "";
+  position: absolute;
+  inset: -11px 0;
 }

@@ -5,7 +5,7 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  font: 500 12px "Inter", sans-serif;
+  font: 500 var(--sn-text-caption-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 

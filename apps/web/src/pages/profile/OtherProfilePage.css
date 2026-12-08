@@ -9,16 +9,18 @@
 .other-profile__icon-button {
   width: 44px;
   height: 44px;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   border: 1px solid var(--sn-brand-navy);
   background-color: var(--sn-background-surface);
   color: var(--sn-text-primary);
-  font: 600 18px "Inter", sans-serif;
+  font: 600 var(--sn-text-lead-size) var(--sn-font-ui);
   cursor: pointer;
 }
 
 .other-profile__icon-button:disabled {
-  opacity: 0.6;
+  background-color: var(--sn-icon-inactive);
+  border-color: var(--sn-icon-inactive);
+  color: var(--sn-brand-navy);
   cursor: not-allowed;
 }
 
@@ -30,7 +32,7 @@
 
 .other-profile__bio {
   margin: 4px 0 0;
-  font: 400 15px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size) / 1.5 var(--sn-font-ui);
   color: var(--sn-text-primary);
   overflow-wrap: anywhere;
 }
@@ -49,10 +51,8 @@
   padding: 8px 0;
   list-style: none;
   background-color: var(--sn-background-surface);
-  border-radius: 8px;
-  box-shadow:
-    0 2px 6px var(--sn-shadow-ambient),
-    0 4px 16px var(--sn-shadow-elevated);
+  border-radius: var(--sn-radius-md);
+  box-shadow: var(--sn-elevation-2);
 }
 
 .other-profile__menu button {
@@ -62,20 +62,22 @@
   border: none;
   background: none;
   text-align: left;
-  font: 500 14px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
   cursor: pointer;
 }
 
-.other-profile__menu button:hover {
-  background-color: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .other-profile__menu button:hover {
+    background-color: var(--sn-green-tint-12);
+  }
 }
 
 .other-profile__private-band {
   display: block;
   width: 100%;
   aspect-ratio: 796 / 192;
-  border-radius: 16px;
+  border-radius: var(--sn-radius-xl);
   background-color: var(--sn-green-tint-12);
 }
 
@@ -110,45 +112,42 @@
   flex-direction: column;
   gap: 12px;
   background-color: var(--sn-background-surface);
-  border-radius: 12px;
-  box-shadow:
-    0 2px 6px var(--sn-shadow-ambient),
-    0 8px 24px var(--sn-shadow-elevated),
-    0 24px 56px var(--sn-shadow-key);
+  border-radius: var(--sn-radius-lg);
+  box-shadow: var(--sn-elevation-3);
 }
 
 .other-profile__dialog-title {
   margin: 0;
-  font: 600 22px "Inter", sans-serif;
+  font: 600 var(--sn-text-title-sm-size) var(--sn-font-display);
   color: var(--sn-text-primary);
 }
 
 .other-profile__dialog-body {
   margin: 0;
-  font: 400 14px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / 1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .other-profile__dialog-list {
   margin: 0;
   padding-left: 20px;
-  font: 400 14px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / 1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .other-profile__dialog-label {
-  font: 500 13px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .other-profile__dialog-input {
   height: 48px;
   padding: 0 16px;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   border: 1px solid var(--sn-icon-inactive);
   background-color: var(--sn-background-surface);
   color: var(--sn-text-primary);
-  font: 400 14px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) var(--sn-font-ui);
   box-sizing: border-box;
 }
 
@@ -156,4 +155,11 @@
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+
+/* Residual sweep, Decision Log #832 (A12-C2). */
+.other-profile__icon-button:focus-visible,
+.other-profile__menu button:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
