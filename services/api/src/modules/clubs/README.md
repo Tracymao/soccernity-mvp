@@ -38,7 +38,7 @@ per `CLAUDE.md`, not touched by either branch.
 
 ---
 
-## How clubs are created (R131, Decision Log #827)
+## How clubs are created (R131, Decision Log #828)
 
 Before R131 nothing created a club: `ClubPage` was filled only by test specs, so a fresh database had an empty
 catalogue. Two ways now, both create a club with `memberCount` 0 and `logoUrl` null:

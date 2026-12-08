@@ -1,4 +1,4 @@
--- R131 club catalogue (Decision Log #827). The duplicate rule, enforced by the database as well as the service: one ClubPage
+-- R131 club catalogue (Decision Log #828). The duplicate rule, enforced by the database as well as the service: one ClubPage
 -- per normalised name, country and league. Normalised name = the same fold as services/api clubs/club-name-search.ts
 -- clubNameKey(): accents removed, lower case, the letters decomposition leaves alone (o-stroke, d-stroke, l-stroke, dotless i,
 -- h-stroke, t-stroke) mapped to plain letters, then letters and digits only. Country and league compare case-insensitively.
