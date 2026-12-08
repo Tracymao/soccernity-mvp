@@ -8101,3 +8101,14 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Counts: top-level 3631 before and after; visible top-level 3452 to 3444 (8 hidden); standing hash 3527024778 before and after; queue content 1100 x 620.
 - Open: the brief says the family has 12 frames of which 8 stay; it has 16, so 12 stay (report section 3). Numbering 04 and 05 is now a gap before 06. Prototype scan covered the report region only; the rest of the page could not be scanned (report section 4).
 - Forward pointers: none needed. #833 supersedes no entry.
+
+## 371. Updates 2026-12-08 (A12-D5: Contest, Competition detail and Final week frames follow the shipped code; Figma and docs only; no counter change)
+
+- Decision Log #834, branch `figma/web-contest-competition` (built, no new B-ID). The brief pre-assigned #832 and Section 369; `main` already held both (A12-A) and #833 / Section 370 (CH-F18), so this took #834 and Section 371. The pull request is not merged.
+- The Dev half (A12-C2) had not landed, so the work follows the code and the brief; no Dev PNG was opened (report `docs/figma-web-contest-competition-report.md`). Counts: states in scope 45; opened both 0; measured 1; rule only 41; not reached 0; frames changed 41; frames drawn 0; layers archived 76.
+- Contest page frames (desktop and mobile: task week, between weeks, Week 1 opens, rules modal, forfeit pop-up, voting) rebuilt to the 720px column with the code's copy, 48px CTA and navy footnote links with a 2px green underline; the Vote toggle component is now the shared 44x24 switch; the Rules and Forfeit dialogs follow the dialog pattern (radius 16, `elevation/overlay`).
+- Final week carousel frames and the showcase variants match the code and the Community reference `7750:147975` (40px arrows, 16:10 tiles, hollow ring dots, "Showing 1 to 3 of 6 finalists"; the transparency note loses its `[COPY PENDING LEGAL REVIEW]` tag, which the code string does not have). The 14 Competition detail results frames got the font, size, radius and elevation pass; `Competition (web)` needed 22 small fixes.
+- Standing hash 3527024778 before and after; queue content 1100 x 620; top-level count 3631 to 3711 (other sessions; none added here).
+- Figma only: Contest "Entries and ranking" and "Weekly results" frames, the Contest-page Final week modules `6661:26837` / `6661:26928` (archived), the promo banner `2130:3389`, "Your fans right now" and the points on the between-weeks card (archived layers).
+- Open: re-compare every row against `docs/screens/web-pages-sweep-account/` when A12-C2 merges; `VoteToggle.tsx` on `main` is still a button, the Figma toggle follows the brief; the code-only Contest states (voting open, forfeited, final, completed, errors) have no frames; NOTE frames next to these not edited.
+- Forward pointers: none needed. #834 supersedes no entry.
