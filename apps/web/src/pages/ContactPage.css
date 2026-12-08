@@ -1,6 +1,6 @@
 /* ContactPage.tsx -- Figma Contact Us frames 6113:14053 (desktop) / 6115:14611 (mobile) and the form-states
  * frames from design/contact-us-states. Colours are the app-wide --sn-* custom properties (never hex);
- * Montserrat as every other Figma-built page in this app declares it. Light theme only.
+ * Titles use var(--sn-font-display), everything else var(--sn-font-ui) (Decision Log #832). Light theme only.
  *
  * Full-bleed: AppShell pads its content 32px; the hero stays inset, the green panel runs edge to edge
  * (the same negative-margin technique HomePage.css uses). */
@@ -10,7 +10,7 @@
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  font-family: "Montserrat", "Inter", sans-serif;
+  font-family: var(--sn-font-ui);
   color: var(--sn-text-primary);
   background-color: var(--sn-background-page);
 }
@@ -25,7 +25,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  border-radius: 25px;
+  border-radius: var(--sn-radius-xl);
   background-color: var(--sn-brand-navy);
 }
 
@@ -35,8 +35,9 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  font-weight: 800;
-  color: #fff;
+  font-family: var(--sn-font-display);
+  font-weight: 600;
+  color: var(--sn-text-on-navy);
 }
 
 .contact-page__hero-line1 {
@@ -52,7 +53,8 @@
 .contact-page__title {
   margin: 60px 0 30px;
   text-align: center;
-  font-weight: 800;
+  font-family: var(--sn-font-display);
+  font-weight: 600;
   font-size: 48px;
   line-height: normal;
   color: var(--sn-text-primary);
@@ -96,9 +98,9 @@
   min-height: 78px;
   padding: 0 34px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   background-color: var(--sn-background-surface);
-  font: 500 24px "Montserrat", "Inter", sans-serif;
+  font: 500 var(--sn-text-title-size)/var(--sn-text-title-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   outline: none;
 }
@@ -110,10 +112,14 @@
 
 .contact-page__input:focus-visible {
   border-color: var(--sn-brand-navy);
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
+/* Disabled: navy text on the grey fill, no opacity (Decision Log #832). */
 .contact-page__input:disabled {
-  opacity: 0.7;
+  background-color: var(--sn-icon-inactive);
+  color: var(--sn-brand-navy);
   cursor: default;
 }
 
@@ -130,7 +136,7 @@
   min-height: 475px;
   padding: 26px 34px;
   resize: vertical;
-  font-family: inherit;
+  font-family: var(--sn-font-ui);
 }
 
 /* Inline error: 3px alert accent bar + short navy text. */
@@ -138,7 +144,7 @@
   margin: 0;
   padding-left: 8px;
   border-left: 3px solid var(--sn-semantic-alert);
-  font: 600 13px/18px "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size)/var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -146,7 +152,7 @@
   margin: 0 auto;
   padding-left: 8px;
   border-left: 3px solid var(--sn-semantic-alert);
-  font: 600 14px/20px "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   text-align: left;
 }
@@ -178,9 +184,9 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   background-color: var(--sn-background-surface);
-  box-shadow: 0 4px 16px 0 var(--sn-shadow-elevated);
+  box-shadow: var(--sn-elevation-2);
   overflow: hidden;
 }
 
@@ -191,7 +197,7 @@
   align-items: center;
   padding: 0 26px;
   border-top: 1px solid var(--sn-icon-inactive);
-  font: 500 24px "Montserrat", "Inter", sans-serif;
+  font: 500 var(--sn-text-title-size)/var(--sn-text-title-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   cursor: pointer;
 }
@@ -203,7 +209,14 @@
 .contact-page__option--active,
 .contact-page__option[aria-selected="true"] {
   background-color: var(--sn-green-tint-12);
+  /* Not colour alone: a 3px green bar marks the active and the chosen row. */
+  box-shadow: inset 3px 0 0 var(--sn-brand-green);
   color: var(--sn-text-primary);
+}
+
+.contact-page__option:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: -2px;
 }
 
 /* Submit: outlined navy 202 x 56, Montserrat SemiBold 16. */
@@ -217,13 +230,20 @@
   border: 3px solid var(--sn-brand-navy);
   border-radius: 0;
   background: transparent;
-  font: 600 16px "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size)/var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   cursor: pointer;
 }
 
+.contact-page__button:focus-visible,
+.contact-page__notice-text a:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* Disabled: navy text on the grey fill, no opacity (Decision Log #832). */
 .contact-page__button:disabled {
-  opacity: 0.6;
+  background: var(--sn-icon-inactive);
   cursor: default;
 }
 
@@ -234,7 +254,7 @@
   max-width: 1030px;
   margin: 0;
   text-align: center;
-  font: 500 16px/normal "Montserrat", "Inter", sans-serif;
+  font: 500 var(--sn-text-body-lg-size)/var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
 }
 
@@ -260,16 +280,16 @@
 
 .contact-page__tag {
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-sm);
   background-color: var(--sn-green-tint-12);
-  font: 600 12px "Inter", sans-serif;
+  font: 600 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .contact-page__notice-text {
   margin: 0;
   text-align: center;
-  font: 500 16px/normal "Montserrat", "Inter", sans-serif;
+  font: 500 var(--sn-text-body-lg-size)/var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -302,14 +322,15 @@
 
 .contact-page__success-title {
   margin: 8px 0 0;
-  font-weight: 800;
-  font-size: 32px;
+  font-family: var(--sn-font-display);
+  font-weight: 600;
+  font-size: var(--sn-text-headline-size);
   color: var(--sn-text-primary);
 }
 
 .contact-page__success-line {
   margin: 0;
-  font: 500 20px "Montserrat", "Inter", sans-serif;
+  font: 500 var(--sn-text-title-sm-size)/var(--sn-text-title-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -333,16 +354,16 @@
   }
 
   .contact-page__hero-line1 {
-    font-size: 25px;
+    font-size: var(--sn-text-title-size);
   }
 
   .contact-page__hero-line2 {
-    font-size: 21px;
+    font-size: var(--sn-text-title-sm-size);
   }
 
   .contact-page__title {
     margin: 30px 0 24px;
-    font-size: 24px;
+    font-size: var(--sn-text-title-size);
   }
 
   .contact-page__panel {
@@ -356,8 +377,9 @@
   .contact-page__input {
     min-height: 45px;
     padding: 0 13px;
-    border-radius: 6px;
-    font-size: 12px;
+    border-radius: var(--sn-radius-sm);
+    font-size: var(--sn-text-caption-size);
+    line-height: var(--sn-text-caption-line);
   }
 
   .contact-page__textarea {
@@ -367,13 +389,14 @@
 
   .contact-page__options {
     top: calc(45px + 4px);
-    border-radius: 6px;
+    border-radius: var(--sn-radius-sm);
   }
 
   .contact-page__option {
     min-height: 36px;
     padding: 0 13px;
-    font-size: 12px;
+    font-size: var(--sn-text-caption-size);
+    line-height: var(--sn-text-caption-line);
   }
 
   .contact-page__chevron {
@@ -386,24 +409,29 @@
     height: 28px;
     margin-top: 15px;
     border-width: 1.5px;
-    font-size: 10px;
+    font-size: var(--sn-text-caption-size);
+    line-height: var(--sn-text-caption-line);
   }
 
   .contact-page__error {
-    font-size: 12px;
+    font-size: var(--sn-text-caption-size);
+    line-height: var(--sn-text-caption-line);
   }
 
   .contact-page__alert {
-    font-size: 12px;
+    font-size: var(--sn-text-caption-size);
+    line-height: var(--sn-text-caption-line);
   }
 
   .contact-page__tag {
-    font-size: 12px;
+    font-size: var(--sn-text-caption-size);
+    line-height: var(--sn-text-caption-line);
   }
 
   .contact-page__notice-text,
   .contact-page__helper {
-    font-size: 11px;
+    font-size: var(--sn-text-caption-size);
+    line-height: var(--sn-text-caption-line);
   }
 
   .contact-page__success {
@@ -413,6 +441,7 @@
   .contact-page__success .contact-page__button {
     min-width: 160px;
     height: 36px;
-    font-size: 12px;
+    font-size: var(--sn-text-caption-size);
+    line-height: var(--sn-text-caption-line);
   }
 }

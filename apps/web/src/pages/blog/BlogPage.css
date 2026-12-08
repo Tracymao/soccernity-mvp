@@ -1,8 +1,7 @@
 /* Blog listing. Figma source: 5953:10771 / 5953:11364 (desktop) and
  * 5956:10960 / 5956:11331 (mobile), "Soccernity-MVP"
  * (weZWWqggy9j13eX8bhFgs6). Light theme, --sn-* tokens only -- do not
- * hardcode hex (the token map has no --sn-text-on-navy, so white on navy
- * is spelled #fff, matching HomePage.css's own precedent).
+ * hardcode hex (white on navy is --sn-text-on-navy). Decision Log #832.
  *
  * The Figma frame carries a site footer; like SportsHubPage / LeaderboardPage
  * this page does NOT render one (the shared chrome is Header-only -- a
@@ -18,15 +17,15 @@
 
 .blog-hero {
   background: var(--sn-brand-navy);
-  border-radius: 20px;
+  border-radius: var(--sn-radius-xl);
   padding: 56px 24px;
   text-align: center;
 }
 
 .blog-hero__title {
   margin: 0;
-  color: #fff;
-  font: 800 clamp(24px, 3vw, 34px)/1.3 "Montserrat", "Inter", sans-serif;
+  color: var(--sn-text-on-navy);
+  font: 600 clamp(24px, 3vw, 34px)/1.3 var(--sn-font-display);
 }
 
 .blog-search {
@@ -39,8 +38,14 @@
   padding: 0 20px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   color: var(--sn-text-secondary);
+}
+
+/* The input has no outline of its own, so the box shows the ring. */
+.blog-search:focus-within {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .blog-search input {
@@ -49,7 +54,7 @@
   border: none;
   background: transparent;
   outline: none;
-  font: 400 15px "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -69,16 +74,24 @@
   border: none;
   background: transparent;
   padding: 10px 18px;
-  border-radius: 10px;
-  font: 500 15px "Inter", sans-serif;
+  border-radius: var(--sn-radius-lg);
+  font: 500 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   cursor: pointer;
 }
 
 .blog-tab--active {
   background: var(--sn-brand-navy);
-  color: #fff;
+  color: var(--sn-text-on-navy);
   font-weight: 600;
+}
+
+.blog-tab:focus-visible,
+.blog-see-more:focus-visible,
+.blog-featured:focus-visible,
+.blog-card:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 /* --- section --------------------------------------------------------- */
@@ -94,7 +107,7 @@
   margin: 0;
   text-align: center;
   color: var(--sn-text-primary);
-  font: 800 clamp(22px, 2.4vw, 32px) "Montserrat", "Inter", sans-serif;
+  font: 600 clamp(22px, 2.4vw, 32px) var(--sn-font-display);
 }
 
 /* --- featured card -------------------------------------------------- */
@@ -110,7 +123,7 @@
 
 .blog-featured__media {
   aspect-ratio: 617 / 367;
-  border-radius: 25px;
+  border-radius: var(--sn-radius-xl);
   background: var(--sn-green-tint-12);
 }
 
@@ -124,22 +137,22 @@
 .blog-badge {
   align-self: flex-start;
   background: var(--sn-brand-navy);
-  color: #fff;
-  border-radius: 8px;
+  color: var(--sn-text-on-navy);
+  border-radius: var(--sn-radius-md);
   padding: 8px 18px;
-  font: 800 14px "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
 }
 
 .blog-featured__title {
   margin: 0;
   color: var(--sn-text-primary);
-  font: 800 clamp(22px, 2.4vw, 34px)/1.25 "Montserrat", "Inter", sans-serif;
+  font: 600 clamp(22px, 2.4vw, 34px)/1.25 var(--sn-font-display);
 }
 
 .blog-featured__excerpt {
   margin: 0;
   color: var(--sn-text-secondary);
-  font: 500 16px/1.5 "Inter", sans-serif;
+  font: 500 var(--sn-text-body-lg-size)/var(--sn-text-body-lg-line) var(--sn-font-ui);
 }
 
 /* --- secondary grid ------------------------------------------------- */
@@ -160,7 +173,7 @@
 
 .blog-card__media {
   aspect-ratio: 390 / 246;
-  border-radius: 20px;
+  border-radius: var(--sn-radius-xl);
   background: var(--sn-green-tint-12);
 }
 
@@ -173,13 +186,13 @@
 .blog-card__title {
   margin: 0;
   color: var(--sn-text-primary);
-  font: 800 20px/1.35 "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-title-sm-size)/var(--sn-text-title-sm-line) var(--sn-font-display);
 }
 
 .blog-card__excerpt {
   margin: 0;
   color: var(--sn-text-secondary);
-  font: 500 14px/1.5 "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
 }
 
 .blog-card__date,
@@ -188,30 +201,30 @@
   align-items: center;
   gap: 8px;
   color: var(--sn-text-secondary);
-  font: 500 13px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size)/var(--sn-text-body-sm-line) var(--sn-font-ui);
 }
 
 .blog-see-more {
   align-self: center;
   margin-top: 4px;
   padding: 16px 40px;
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   border: 1px solid var(--sn-brand-navy);
   background: transparent;
   color: var(--sn-brand-navy);
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
   cursor: pointer;
 }
 
 .blog-empty {
   color: var(--sn-text-secondary);
-  font: 400 15px "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
 }
 
 .blog-disclosure {
   margin: 12px 0 0;
   color: var(--sn-text-secondary);
-  font: 400 13px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size)/var(--sn-text-body-sm-line) var(--sn-font-ui);
   text-align: center;
 }
 

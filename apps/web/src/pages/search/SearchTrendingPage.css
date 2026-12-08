@@ -4,7 +4,8 @@
  *
  * Colour values reference the app-wide --sn-* custom properties from
  * src/theme/applyTheme.ts -- do not hardcode hex. Light theme, matching
- * the app's single active mode.
+ * the app's single active mode. Titles use var(--sn-font-display), the rest
+ * var(--sn-font-ui); nothing is under the 12px caption step (Decision Log #832).
  *
  * Layout mirrors CommunityPage.css's own three-column grid (260px rail /
  * flexible main / 300px rail, collapsing to a single column at 820px --
@@ -23,7 +24,7 @@
   padding: 24px;
   text-align: center;
   color: var(--sn-text-secondary);
-  font: 500 15px "Inter", sans-serif;
+  font: 500 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
 }
 
 .search-page-status a {
@@ -71,8 +72,14 @@
 
 .search-page__field {
   background: var(--sn-green-tint-12);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   padding: 10px 12px;
+}
+
+/* The input has no outline of its own, so the field shows the ring. */
+.search-page__field:focus-within {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .search-page__input {
@@ -80,7 +87,7 @@
   border: none;
   background: transparent;
   outline: none;
-  font: 500 14px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -101,7 +108,7 @@
   border: none;
   background: transparent;
   padding: 10px 4px;
-  font: 400 16px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-lg-size)/var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   cursor: pointer;
   border-bottom: 2px solid transparent;
@@ -124,16 +131,16 @@
 
   .search-page__chip {
     background: var(--sn-green-tint-12);
-    border-radius: 999px;
+    border-radius: var(--sn-radius-full);
     padding: 6px 14px;
-    font: 600 12px "Inter", sans-serif;
+    font: 600 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
     color: var(--sn-text-secondary);
     margin-bottom: 0;
   }
 
   .search-page__chip--active {
     background: var(--sn-brand-navy);
-    color: #fff;
+    color: var(--sn-text-on-navy);
     border-bottom-color: transparent;
   }
 }
@@ -150,7 +157,7 @@
   padding: 24px 0;
   text-align: center;
   color: var(--sn-text-secondary);
-  font: 500 14px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
 }
 
 .search-page__status--error {
@@ -164,13 +171,13 @@
 }
 
 .search-page__group-title {
-  font: 700 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0 0 10px;
 }
 
 .search-page__group-empty {
-  font: 400 13px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size)/var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -178,13 +185,13 @@
 .search-page__avatar {
   width: 36px;
   height: 36px;
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 13px "Montserrat", sans-serif;
+  font: 600 var(--sn-text-body-sm-size)/var(--sn-text-body-sm-line) var(--sn-font-ui);
   flex-shrink: 0;
 }
 
@@ -206,7 +213,7 @@
 }
 
 .search-page__user-name {
-  font: 600 14px "Montserrat", sans-serif;
+  font: 600 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -231,7 +238,7 @@
 .search-page__club-badge {
   width: 40px;
   height: 40px;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   object-fit: cover;
   flex-shrink: 0;
 }
@@ -242,7 +249,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 700 15px "Montserrat", sans-serif;
+  font: 700 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
 }
 
 .search-page__club-meta {
@@ -251,12 +258,12 @@
 }
 
 .search-page__club-name {
-  font: 600 14px "Montserrat", sans-serif;
+  font: 600 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
 .search-page__club-place {
-  font: 400 12px "Montserrat", sans-serif;
+  font: 400 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -273,7 +280,7 @@
 
 .search-page__post-row {
   background: var(--sn-background-surface);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -287,18 +294,18 @@
 }
 
 .search-page__post-author {
-  font: 600 14px "Montserrat", sans-serif;
+  font: 600 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   flex: 1;
 }
 
 .search-page__post-time {
-  font: 400 12px "Montserrat", sans-serif;
+  font: 400 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .search-page__post-text {
-  font: 400 13px "Montserrat", sans-serif;
+  font: 400 var(--sn-text-body-sm-size)/var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   line-height: 1.4;
   margin: 0;
@@ -307,7 +314,7 @@
 .search-page__post-stats {
   display: flex;
   gap: 16px;
-  font: 600 12px "Montserrat", sans-serif;
+  font: 600 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -316,16 +323,33 @@
   border: 1px solid var(--sn-icon-inactive);
   background: var(--sn-background-surface);
   color: var(--sn-text-primary);
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
   padding: 8px 16px;
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size)/var(--sn-text-body-sm-line) var(--sn-font-ui);
   cursor: pointer;
   margin-top: 8px;
 }
 
 .search-page__load-more:disabled {
-  opacity: 0.6;
+  background: var(--sn-icon-inactive);
+  border-color: transparent;
+  color: var(--sn-brand-navy);
   cursor: default;
+}
+
+/* Keyboard ring on everything you can tab to in this sheet. The page has no other :focus-visible source
+   (styles/global.css and socialControls.css carry none for these classes). */
+.search-page__chip:focus-visible,
+.search-page__load-more:focus-visible,
+.search-page-status a:focus-visible,
+.search-page__club-row:focus-visible,
+.trends-card__refresh:focus-visible,
+.trends-card__see-more:focus-visible,
+.news-card__link:focus-visible,
+.fixtures-card__link:focus-visible,
+.suggested-card__follow:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 /* --- "Trends for you" card (desktop right rail, 2876:4647) --------------
@@ -338,7 +362,7 @@
 .trends-card {
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   padding: 0 0 14px;
 }
 
@@ -352,7 +376,7 @@
 
 .trends-card__title {
   margin: 0;
-  font: 500 12px "Montserrat", sans-serif;
+  font: 500 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-display);
   color: var(--sn-text-primary);
 }
 
@@ -362,7 +386,7 @@
   background: transparent;
   padding: 0;
   cursor: pointer;
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
 }
 
 .trends-card__list {
@@ -392,13 +416,13 @@
 }
 
 .trends-card__name {
-  font: 600 12px "Montserrat", sans-serif;
+  font: 600 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   overflow-wrap: anywhere;
 }
 
 .trends-card__count {
-  font: 600 10px "Montserrat", sans-serif;
+  font: 600 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -408,8 +432,9 @@
   border: none;
   background: transparent;
   padding: 2px;
+  border-radius: var(--sn-radius-full);
+  background: var(--sn-icon-inactive);
   cursor: not-allowed;
-  opacity: 0.6;
 }
 
 .trends-card__see-more {
@@ -418,7 +443,7 @@
   border: none;
   background: transparent;
   padding: 4px 8px;
-  font: 600 10px "Montserrat", sans-serif;
+  font: 600 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   cursor: pointer;
 }
@@ -426,7 +451,7 @@
 .trends-card__status {
   margin: 0;
   padding: 16px 19px 4px;
-  font: 500 12px "Montserrat", sans-serif;
+  font: 500 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -463,13 +488,13 @@
   flex-shrink: 0;
   width: 47px;
   height: 42px;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-sm);
   background: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 14px "Montserrat", sans-serif;
+  font: 600 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
 }
 
 .news-card__text {
@@ -480,13 +505,13 @@
 }
 
 .news-card__headline {
-  font: 600 10px "Montserrat", sans-serif;
+  font: 600 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   overflow-wrap: anywhere;
 }
 
 .news-card__blurb {
-  font: 400 8px "Montserrat", sans-serif;
+  font: 400 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   overflow-wrap: anywhere;
 }
@@ -495,7 +520,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font: 500 8px "Montserrat", sans-serif;
+  font: 500 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -518,7 +543,7 @@
 }
 
 .fixtures-card__team {
-  font: 500 12px "Montserrat", sans-serif;
+  font: 500 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -540,17 +565,17 @@
 }
 
 .fixtures-card__crest--mono {
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 10px "Montserrat", sans-serif;
+  font: 600 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
 }
 
 .fixtures-card__time {
-  font: 500 12px "Montserrat", sans-serif;
+  font: 500 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   white-space: nowrap;
 }
@@ -579,19 +604,19 @@
   flex-shrink: 0;
   width: 39px;
   height: 39px;
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 12px "Montserrat", sans-serif;
+  font: 600 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
 }
 
 .suggested-card__name {
   flex: 1;
   min-width: 0;
-  font: 600 12px "Montserrat", sans-serif;
+  font: 600 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   overflow-wrap: anywhere;
 }
@@ -602,26 +627,28 @@
   height: 21px;
   padding: 0 8px;
   border: 1px solid var(--sn-brand-navy);
-  border-radius: 13px;
+  border-radius: var(--sn-radius-full);
   background: transparent;
-  font: 600 10px "Montserrat", sans-serif;
+  font: 600 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   cursor: pointer;
 }
 
 .suggested-card__follow--following {
   background: var(--sn-brand-navy);
-  color: #fff; /* no --sn-text-on-navy token -- disclosed exception, same as accountActions.css */
+  color: var(--sn-text-on-navy);
 }
 
 .suggested-card__follow:disabled {
+  background: var(--sn-icon-inactive);
+  border-color: transparent;
+  color: var(--sn-brand-navy);
   cursor: default;
-  opacity: 0.7;
 }
 
 .suggested-card__row-error {
   flex-basis: 100%;
   margin: 0;
-  font: 500 10px "Montserrat", sans-serif;
+  font: 500 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
 }

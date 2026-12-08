@@ -5,7 +5,8 @@
  *
  * Colour values reference the app-wide --sn-* custom properties from
  * src/theme/applyTheme.ts — do not hardcode hex. Light theme only,
- * matching every other converted page.
+ * matching every other converted page. Titles use var(--sn-font-display), the
+ * rest var(--sn-font-ui) (Decision Log #832).
  *
  * Note: this app's `--sn-background-page` and `--sn-background-surface`
  * are both #FFFFFF (see packages/shared/src/tokens/index.ts) — there is
@@ -28,7 +29,7 @@
 }
 
 .notif-status {
-  font: 400 15px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size)/1.6 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   padding: 48px 0;
   text-align: center;
@@ -55,13 +56,13 @@
 }
 
 .notif-page__title {
-  font: 600 34px/1.3 "Inter", sans-serif;
+  font: 600 var(--sn-text-headline-size)/1.3 var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
 .notif-page__subtitle {
-  font: 400 16px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-lg-size)/1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -70,17 +71,28 @@
   flex-shrink: 0;
   padding: 12px 18px;
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 6px;
+  border-radius: var(--sn-radius-sm);
   background: transparent;
   color: var(--sn-text-primary);
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
   cursor: pointer;
   white-space: nowrap;
 }
 
 .notif-mark-all:disabled {
-  opacity: 0.5;
+  background: var(--sn-icon-inactive);
+  border-color: transparent;
+  color: var(--sn-brand-navy);
   cursor: not-allowed;
+}
+
+.notif-mark-all:focus-visible,
+.notif-tab:focus-visible,
+.notif-row:focus-visible,
+.notif-load-more:focus-visible,
+.notif-empty__cta:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 /* --- tabs ---------------------------------------------------------- */
@@ -101,7 +113,7 @@
   border-bottom: 2px solid transparent;
   background: transparent;
   cursor: pointer;
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -117,16 +129,16 @@
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
-  border-radius: 10px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-brand-navy);
-  color: white;
-  font: 600 12px "Inter", sans-serif;
+  color: var(--sn-text-on-navy);
+  font: 600 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
 }
 
 /* --- group labels + list ------------------------------------------ */
 
 .notif-group-label {
-  font: 600 12px "Inter", sans-serif;
+  font: 600 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   letter-spacing: 1px;
   color: var(--sn-text-secondary);
   margin: 0;
@@ -144,7 +156,7 @@
   gap: 16px;
   width: 100%;
   padding: 16px 20px;
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   border: none;
   text-align: left;
   text-decoration: none;
@@ -166,11 +178,11 @@
   flex-shrink: 0;
   width: 44px;
   height: 44px;
-  border-radius: 22px;
+  border-radius: var(--sn-radius-full);
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 16px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size)/var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -195,7 +207,7 @@
 }
 
 .notif-row__text {
-  font: 400 15px/1.4 "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size)/1.4 var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -209,7 +221,7 @@
 }
 
 .notif-row__timestamp {
-  font: 400 13px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size)/var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -226,15 +238,17 @@
 .notif-load-more {
   height: 50px;
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 6px;
+  border-radius: var(--sn-radius-sm);
   background: transparent;
   color: var(--sn-text-primary);
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
   cursor: pointer;
 }
 
 .notif-load-more:disabled {
-  opacity: 0.6;
+  background: var(--sn-icon-inactive);
+  border-color: transparent;
+  color: var(--sn-brand-navy);
   cursor: not-allowed;
 }
 
@@ -248,14 +262,14 @@
   padding: 56px 64px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 16px;
+  border-radius: var(--sn-radius-xl);
   text-align: center;
 }
 
 .notif-empty__icon {
   width: 88px;
   height: 88px;
-  border-radius: 44px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-green-tint-12);
   display: flex;
   align-items: center;
@@ -263,20 +277,20 @@
 }
 
 .notif-empty__title {
-  font: 600 26px "Inter", sans-serif;
+  font: 600 var(--sn-text-title-size)/var(--sn-text-title-line) var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
 .notif-empty__body {
-  font: 400 16px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-lg-size)/1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   max-width: 440px;
   margin: 0;
 }
 
 .notif-empty__soon {
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size)/1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   max-width: 440px;
   margin: 0;
@@ -285,10 +299,10 @@
 .notif-empty__cta {
   padding: 16px 28px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-sm);
   background: var(--sn-brand-navy);
-  color: white;
-  font: 600 15px "Inter", sans-serif;
+  color: var(--sn-text-on-navy);
+  font: 600 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
   cursor: pointer;
 }
 

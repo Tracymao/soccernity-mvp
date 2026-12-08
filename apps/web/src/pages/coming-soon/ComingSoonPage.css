@@ -2,10 +2,7 @@
  * In/Out" (Decision Log #285). Colour values reference the app-wide
  * --sn-* custom properties from src/theme/applyTheme.ts.
  *
- * White text on the navy badge/CTA -- the token map has no
- * --sn-text-on-navy equivalent, so white is hardcoded here, the same
- * disclosed exception ProfilePage.css / HomePage.css / ContestPage.css
- * already use. */
+ * Text on the navy badge/CTA is --sn-text-on-navy (Decision Log #832). */
 
 .cs-page {
   display: flex;
@@ -26,21 +23,22 @@
   display: inline-flex;
   align-items: center;
   background: var(--sn-brand-navy);
-  color: #fff;
-  border-radius: 999px;
+  color: var(--sn-text-on-navy);
+  border-radius: var(--sn-radius-full);
   padding: 6px 16px;
-  font: 600 12px "Montserrat", sans-serif;
+  font: 600 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
   letter-spacing: 1px;
 }
 
 .cs-page__title {
-  font: 800 40px "Montserrat", sans-serif;
+  /* 40px is a display size above the 32 headline step, kept raw (Decision Log #832). */
+  font: 600 40px var(--sn-font-display);
   color: var(--sn-brand-navy);
   margin: 0;
 }
 
 .cs-page__body {
-  font: 500 16px "Montserrat", sans-serif;
+  font: 500 var(--sn-text-body-lg-size)/var(--sn-text-body-lg-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -49,13 +47,20 @@
   display: inline-flex;
   align-items: center;
   background: var(--sn-brand-navy);
-  color: #fff;
-  border-radius: 8px;
+  color: var(--sn-text-on-navy);
+  border-radius: var(--sn-radius-md);
   padding: 16px 32px;
-  font: 600 16px "Montserrat", sans-serif;
+  font: 600 var(--sn-text-body-lg-size)/var(--sn-text-body-lg-line) var(--sn-font-ui);
   text-decoration: none;
 }
 
-.cs-page__cta:hover {
-  opacity: 0.9;
+@media (hover: hover) {
+  .cs-page__cta:hover {
+    opacity: 0.9;
+  }
+}
+
+.cs-page__cta:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
