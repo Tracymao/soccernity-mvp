@@ -1,6 +1,6 @@
 # CH-F19 (Grassroots and Tournament frames closed out against the shipped code): empty panels, loaders, widths, buttons, states (2026-12-08)
 
-Branch `figma-f19-grassroots-tournament-closeout` from `origin/main` (`64a9e97b`). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, Light mode, desktop 1440 and mobile 390. Decision Log #842, register B-439, Section 381. Figma and docs only: no application code, test, route or colour changed. The code is the truth (Option C). Existing variables and styles only; invented names only. Not touched: sign-in badges (`#55acee`), tablet frames, dark mode, admin frames. The Build Plan docx was not edited (it has no #842 row).
+Branch `figma-f19-grassroots-tournament-closeout` from `origin/main` (`64a9e97b`). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, Light mode, desktop 1440 and mobile 390. Decision Log #845, register B-442, Section 384. Figma and docs only: no application code, test, route or colour changed. The code is the truth (Option C). Existing variables and styles only; invented names only. Not touched: sign-in badges (`#55acee`), tablet frames, dark mode, admin frames. The Build Plan docx was not edited (it has no #845 row).
 
 ## 1. Standing hashes (before and after, all unchanged)
 
@@ -83,7 +83,7 @@ Impossible states, not drawn: Guardian pages signed out (they use a link token, 
 
 ## 8. Task 7: register housekeeping
 
-The Waves table and the Section 3 W0 and W8 lists now include B-417 to B-439: W0 gains B-422 (78 to 79), W8 gains 22 IDs (84 to 106), Total 388 to 411. B-434 and B-436 carry no wave cell in their rows; they are counted in W8 like B-433, B-435, B-437 and B-438. Still behind: the register size is 414, so the Waves total is three short, and 24 older IDs (B-357 to B-367, B-369 to B-372, B-374, B-376, B-379, B-381, B-383 to B-387) are in no wave list; not investigated. The Build Plan docx is not edited.
+The Waves table and the Section 3 W0 and W8 lists now include B-417 to B-442: W0 gains B-422 (78 to 79), W8 gains 24 IDs (84 to 108), Total 388 to 413. B-434 and B-436 carry no wave cell in their rows; they are counted in W8 like B-433, B-435, B-437 and B-438. Still behind: the register size is 415, so the Waves total is two short, and 24 older IDs (B-357 to B-367, B-369 to B-372, B-374, B-376, B-379, B-381, B-383 to B-387) are in no wave list; not investigated. The Build Plan docx is not edited.
 
 ## 9. `[COPY PENDING LEGAL REVIEW]` strings
 
