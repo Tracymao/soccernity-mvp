@@ -131,8 +131,10 @@ const FIXTURE_ROUTES = [
   'PUT admin/tournaments/:id/stages/:stageId/standings-order',
   'POST admin/tournaments/:id/stages/:stageId/progression',
 ];
+// R131 (founder-decided 2026-12-08): the coordinator may VIEW the club catalogue and nothing more. POST and PATCH are not here.
+const CLUB_READS = ['GET admin/clubs'];
 const SUPERADMIN_ONLY_MATCH_ROUTE = 'POST admin/tournaments/:id/matches/:matchId/reopen';
-export const COORDINATOR_ROUTES = [...SELF_SERVICE, ...TOURNAMENT_READS, ...MATCH_ROUTES, ...FIXTURE_ROUTES].sort();
+export const COORDINATOR_ROUTES = [...SELF_SERVICE, ...TOURNAMENT_READS, ...CLUB_READS, ...MATCH_ROUTES, ...FIXTURE_ROUTES].sort();
 
 function guardFor(route: AdminRoute) {
   const guard = new AdminRolesGuard(new Reflector());
@@ -252,6 +254,33 @@ describe('the admin role matrix', () => {
       expect(guardFor(reopen)('admin')).toBe(true);
       expect(guardFor(reopen)('superadmin')).toBe(true);
       for (const role of ['editor', 'moderator', TOURNAMENT_COORDINATOR_ROLE]) expect(() => guardFor(reopen)(role)).toThrow(ForbiddenException);
+    });
+  });
+
+  // R131: the club catalogue.
+  describe('the club routes', () => {
+    const routeOf = (key: string) => ROUTES.find((r) => r.key === key) as AdminRoute;
+
+    it('exist: list, create, edit, and no delete', () => {
+      expect(ROUTES.filter((r) => r.key.includes('admin/clubs')).map((r) => r.key).sort()).toEqual(['GET admin/clubs', 'PATCH admin/clubs/:id', 'POST admin/clubs']);
+    });
+
+    it('the read names every role explicitly, the coordinator included', () => {
+      expect(routeOf('GET admin/clubs').roles).toEqual(['editor', 'moderator', 'superadmin', TOURNAMENT_COORDINATOR_ROLE]);
+      for (const role of ADMIN_USER_ROLES) expect(guardFor(routeOf('GET admin/clubs'))(role)).toBe(true);
+    });
+
+    it.each(['POST admin/clubs', 'PATCH admin/clubs/:id'])('%s: editor, admin and superadmin pass; moderator and coordinator get 403; nothing is @SuperadminOnly()', (key) => {
+      const route = routeOf(key);
+      expect(route.roles).toEqual(['editor', 'superadmin']);
+      expect(route.superadminOnly).toBe(false);
+      for (const role of ['editor', ADMIN_ROLE, 'superadmin']) expect(guardFor(route)(role)).toBe(true);
+      for (const role of ['moderator', TOURNAMENT_COORDINATOR_ROLE]) expect(() => guardFor(route)(role)).toThrow(ForbiddenException);
+      expect(COORDINATOR_ROUTES).not.toContain(key);
+    });
+
+    it('only the read is on the coordinator list', () => {
+      expect(COORDINATOR_ROUTES).toContain('GET admin/clubs');
     });
   });
 

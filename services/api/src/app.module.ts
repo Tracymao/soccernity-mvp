@@ -11,6 +11,7 @@ import { GuardianConsentModule } from './modules/auth/guardian-consent/guardian-
 import { UsersModule } from './modules/users/users.module';
 import { BlockModule } from './modules/block/block.module';
 import { FeedModule } from './modules/feed/feed.module';
+import { AdminClubsModule } from './modules/admin-clubs/admin-clubs.module';
 import { ClubsModule } from './modules/clubs/clubs.module';
 import { AccountDeletionModule } from './modules/account-deletion/account-deletion.module';
 import { AccountHoldModule } from './modules/account-hold/account-hold.module';
@@ -130,6 +131,7 @@ import { GlobalRateLimitModule } from './rate-limit/global-rate-limit.module';
     // (the other half of Section 4.4) remains Sprint 3 — see
     // modules/clubs/README.md.
     ClubsModule,
+    AdminClubsModule,
     // sprint-2/account-deletion-sweep — Build Plan Section 9, Decision
     // Log #42. No route: registers AccountDeletionSweepService's daily
     // @Cron() job only. See modules/account-deletion/README.md.
