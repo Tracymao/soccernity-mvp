@@ -14,20 +14,29 @@
 .article-detail__back {
   align-self: flex-start;
   color: var(--sn-text-secondary);
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
   text-decoration: none;
+}
+
+.article-detail__back:focus-visible,
+.article-related-card:focus-visible,
+.article-comment-form__submit:focus-visible,
+.article-comment-form input:focus-visible,
+.article-comment-form textarea:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }
 
 .article-detail__title {
   margin: 0;
   color: var(--sn-text-primary);
-  font: 800 clamp(26px, 3.4vw, 44px)/1.2 "Montserrat", "Inter", sans-serif;
+  font: 600 clamp(26px, 3.4vw, 44px)/1.2 var(--sn-font-display);
 }
 
 .article-detail__meta {
   margin: 0;
   color: var(--sn-text-secondary);
-  font: 500 14px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
 }
 
 /* Byline left, share row at the right end; stacked and left aligned on
@@ -49,7 +58,7 @@
 
 .article-detail__hero {
   aspect-ratio: 1031 / 521;
-  border-radius: 25px;
+  border-radius: var(--sn-radius-xl);
   background: var(--sn-green-tint-12);
   margin: 8px 0 16px;
 }
@@ -63,7 +72,7 @@
 .article-detail__body p {
   margin: 0;
   color: var(--sn-text-secondary);
-  font: 400 16px/1.7 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-lg-size)/1.7 var(--sn-font-ui);
 }
 
 /* --- missing state -------------------------------------------------- */
@@ -77,7 +86,7 @@
 .article-detail__missing-copy {
   margin: 0;
   color: var(--sn-text-secondary);
-  font: 400 15px "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
 }
 
 /* --- comments ------------------------------------------------------- */
@@ -87,7 +96,7 @@
   padding: 28px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 16px;
+  border-radius: var(--sn-radius-xl);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -96,13 +105,13 @@
 .article-comments__title {
   margin: 0;
   color: var(--sn-text-primary);
-  font: 700 22px "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-title-sm-size)/var(--sn-text-title-sm-line) var(--sn-font-display);
 }
 
 .article-comments__note {
   margin: 0;
   color: var(--sn-text-secondary);
-  font: 400 14px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
 }
 
 .article-comment-form {
@@ -114,15 +123,15 @@
 
 .article-comment-form__label {
   color: var(--sn-text-primary);
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size)/var(--sn-text-body-sm-line) var(--sn-font-ui);
 }
 
 .article-comment-form input,
 .article-comment-form textarea {
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   padding: 10px 12px;
-  font: 400 14px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
   background: var(--sn-background-page);
   color: var(--sn-text-primary);
   resize: vertical;
@@ -130,7 +139,8 @@
 
 .article-comment-form input:disabled,
 .article-comment-form textarea:disabled {
-  background: var(--sn-green-tint-12);
+  background: var(--sn-icon-inactive);
+  color: var(--sn-brand-navy);
   cursor: not-allowed;
 }
 
@@ -139,14 +149,16 @@
   margin-top: 4px;
   padding: 10px 28px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   background: var(--sn-brand-navy);
-  color: #fff;
-  font: 600 14px "Inter", sans-serif;
+  color: var(--sn-text-on-navy);
+  font: 600 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
 }
 
+/* Disabled: navy text on the grey fill, no opacity (Decision Log #836). */
 .article-comment-form__submit:disabled {
-  opacity: 0.5;
+  background: var(--sn-icon-inactive);
+  color: var(--sn-brand-navy);
   cursor: not-allowed;
 }
 
@@ -188,18 +200,18 @@
 
 .article-comment__author {
   color: var(--sn-text-primary);
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size)/var(--sn-text-nav-line) var(--sn-font-ui);
 }
 
 .article-comment__time {
   color: var(--sn-text-secondary);
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
 }
 
 .article-comment__text {
   margin: 0;
   color: var(--sn-text-secondary);
-  font: 400 14px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
 }
 
 .article-comment__actions {
@@ -207,13 +219,13 @@
   display: flex;
   gap: 16px;
   color: var(--sn-text-secondary);
-  font: 500 13px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size)/var(--sn-text-body-sm-line) var(--sn-font-ui);
 }
 
 .article-comments__sample-caption {
   margin: 0;
   color: var(--sn-text-secondary);
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
 }
 
 /* --- related ------------------------------------------------------- */
@@ -228,7 +240,7 @@
 .article-related__title {
   margin: 0;
   color: var(--sn-text-primary);
-  font: 800 clamp(22px, 2.4vw, 32px) "Montserrat", "Inter", sans-serif;
+  font: 600 clamp(22px, 2.4vw, 32px) var(--sn-font-display);
 }
 
 .article-related__grid {
@@ -247,20 +259,20 @@
 
 .article-related-card__media {
   aspect-ratio: 390 / 246;
-  border-radius: 20px;
+  border-radius: var(--sn-radius-xl);
   background: var(--sn-green-tint-12);
 }
 
 .article-related-card__title {
   margin: 0;
   color: var(--sn-text-primary);
-  font: 800 19px/1.35 "Montserrat", "Inter", sans-serif;
+  font: 600 var(--sn-text-title-sm-size)/var(--sn-text-title-sm-line) var(--sn-font-display);
 }
 
 .article-related-card__excerpt {
   margin: 0;
   color: var(--sn-text-secondary);
-  font: 500 14px/1.5 "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
 }
 
 .article-related-card__date {
@@ -268,5 +280,5 @@
   align-items: center;
   gap: 8px;
   color: var(--sn-text-secondary);
-  font: 500 13px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size)/var(--sn-text-body-sm-line) var(--sn-font-ui);
 }

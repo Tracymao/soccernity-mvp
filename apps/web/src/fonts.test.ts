@@ -39,15 +39,18 @@ function usedWeights(): { pairs: Map<string, string>; inherited: Map<string, str
   for (const file of cssFiles(SRC)) {
     const css = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     for (const block of css.match(/\{[^{}]*\}/g) ?? []) {
-      const shorthand = block.match(/font:\s*(?:italic\s+)?(\d{3})\s+[^;]*?"(Inter|Montserrat)"/);
+      // The sweeps replaced the quoted names with the two font tokens: --sn-font-display is Montserrat and
+      // --sn-font-ui is Inter (packages/shared/src/tokens/foundations.css), so both spellings count.
+      const shorthand = block.match(/font:\s*(?:italic\s+)?(\d{3})\s+[^;]*?(?:"(Inter|Montserrat)"|var\(--sn-font-(display|ui)\))/);
       if (shorthand) {
-        pairs.set(`${shorthand[2]} ${shorthand[1]}`, path.relative(SRC, file));
+        const name = shorthand[2] ?? (shorthand[3] === "display" ? "Montserrat" : "Inter");
+        pairs.set(`${name} ${shorthand[1]}`, path.relative(SRC, file));
         continue;
       }
       const weight = block.match(/font-weight:\s*(\d{3})/);
       if (!weight) continue;
-      const family = block.match(/font-family:\s*"(Inter|Montserrat)"/);
-      if (family) pairs.set(`${family[1]} ${weight[1]}`, path.relative(SRC, file));
+      const family = block.match(/font-family:\s*(?:"(Inter|Montserrat)"|var\(--sn-font-(display|ui)\))/);
+      if (family) pairs.set(`${family[1] ?? (family[2] === "display" ? "Montserrat" : "Inter")} ${weight[1]}`, path.relative(SRC, file));
       else inherited.set(weight[1], path.relative(SRC, file));
     }
   }

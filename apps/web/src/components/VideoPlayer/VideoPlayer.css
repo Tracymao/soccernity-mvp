@@ -5,7 +5,7 @@
   max-width: 100%;
   vertical-align: top;
   line-height: 0;
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   overflow: hidden;
   background: var(--sn-brand-navy);
   /* A very small clip must still leave room for the controls: the play target in the middle and the 44px mute
@@ -46,7 +46,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #fff;
+  color: var(--sn-text-on-navy);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -59,7 +59,7 @@
   border-radius: 50%;
   background: rgba(40, 46, 101, 0.65);
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--sn-duration-fast) ease;
 }
 /* The resting glyph: before the first play (play) and at the end (replay). While paused mid-video the tap
    feedback below is the only glyph, so a paused frame stays clean as on short-video feeds. */
@@ -109,7 +109,7 @@
   border: 0;
   border-radius: 50%;
   background: rgba(40, 46, 101, 0.65);
-  color: #fff;
+  color: var(--sn-text-on-navy);
   cursor: pointer;
 }
 
@@ -124,16 +124,24 @@
   cursor: pointer;
   touch-action: none;
 }
+/* The track is 5px high and drawn at 0.6 (= 3px) from the bottom edge; hover and focus scale it to 1 (= 5px).
+ * A transform, not a height transition, so no layout is animated. */
 .vp__track {
   width: 100%;
-  height: 3px;
+  height: 5px;
   background: rgba(255, 255, 255, 0.35);
-  transition: height 0.12s ease;
+  transform: scaleY(0.6);
+  transform-origin: bottom;
+  transition: transform var(--sn-duration-fast) ease;
 }
 /* The bar is always on screen; hover and focus only thicken it. */
-.vp__bar:hover .vp__track,
+@media (hover: hover) {
+  .vp__bar:hover .vp__track {
+    transform: scaleY(1);
+  }
+}
 .vp__bar:focus-visible .vp__track {
-  height: 5px;
+  transform: scaleY(1);
 }
 .vp__fill {
   height: 100%;
