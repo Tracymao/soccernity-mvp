@@ -1,6 +1,6 @@
 /* "Removed by Soccernity" (B-289, Figma M1 to M5 / D1 to D4). Icon strokes brand/navy, label in the
  * primary text colour, Inter (the UI font), not italic. The tag and meta lines use the 12px caption step
- * (Decision Log #832; the frames' 9px and 11px segments moved up to it). */
+ * (Decision Log #836; the frames' 9px and 11px segments moved up to it). */
 .removed-placeholder {
   display: flex;
   align-items: flex-start;

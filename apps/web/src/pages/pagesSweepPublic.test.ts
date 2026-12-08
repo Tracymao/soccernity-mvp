@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import postcss, { type AtRule, type Declaration, type Rule } from "postcss";
 
-// The residual sweep of the public, content and discovery pages (Decision Log #832): Contact, Not found, Terms and
+// The residual sweep of the public, content and discovery pages (Decision Log #836): Contact, Not found, Terms and
 // Privacy, Coming soon, the removed-content placeholder, Blog list and Article with share links, Clubs, the
 // Notification Centre and Search. Tokens only, the radius scale, nothing under 12px, green is never text, hover
 // only on hover devices, a reduced-motion block wherever something moves, a keyboard ring on what you tab to.

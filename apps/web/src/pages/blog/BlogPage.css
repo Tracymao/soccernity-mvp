@@ -1,7 +1,7 @@
 /* Blog listing. Figma source: 5953:10771 / 5953:11364 (desktop) and
  * 5956:10960 / 5956:11331 (mobile), "Soccernity-MVP"
  * (weZWWqggy9j13eX8bhFgs6). Light theme, --sn-* tokens only -- do not
- * hardcode hex (white on navy is --sn-text-on-navy). Decision Log #832.
+ * hardcode hex (white on navy is --sn-text-on-navy). Decision Log #836.
  *
  * The Figma frame carries a site footer; like SportsHubPage / LeaderboardPage
  * this page does NOT render one (the shared chrome is Header-only -- a

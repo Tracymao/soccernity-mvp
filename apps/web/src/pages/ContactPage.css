@@ -1,6 +1,6 @@
 /* ContactPage.tsx -- Figma Contact Us frames 6113:14053 (desktop) / 6115:14611 (mobile) and the form-states
  * frames from design/contact-us-states. Colours are the app-wide --sn-* custom properties (never hex);
- * Titles use var(--sn-font-display), everything else var(--sn-font-ui) (Decision Log #832). Light theme only.
+ * Titles use var(--sn-font-display), everything else var(--sn-font-ui) (Decision Log #836). Light theme only.
  *
  * Full-bleed: AppShell pads its content 32px; the hero stays inset, the green panel runs edge to edge
  * (the same negative-margin technique HomePage.css uses). */
@@ -116,7 +116,7 @@
   outline-offset: 2px;
 }
 
-/* Disabled: navy text on the grey fill, no opacity (Decision Log #832). */
+/* Disabled: navy text on the grey fill, no opacity (Decision Log #836). */
 .contact-page__input:disabled {
   background-color: var(--sn-icon-inactive);
   color: var(--sn-brand-navy);
@@ -241,7 +241,7 @@
   outline-offset: 2px;
 }
 
-/* Disabled: navy text on the grey fill, no opacity (Decision Log #832). */
+/* Disabled: navy text on the grey fill, no opacity (Decision Log #836). */
 .contact-page__button:disabled {
   background: var(--sn-icon-inactive);
   cursor: default;

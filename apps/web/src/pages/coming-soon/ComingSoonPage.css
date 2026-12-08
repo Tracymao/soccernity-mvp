@@ -2,7 +2,7 @@
  * In/Out" (Decision Log #285). Colour values reference the app-wide
  * --sn-* custom properties from src/theme/applyTheme.ts.
  *
- * Text on the navy badge/CTA is --sn-text-on-navy (Decision Log #832). */
+ * Text on the navy badge/CTA is --sn-text-on-navy (Decision Log #836). */
 
 .cs-page {
   display: flex;
@@ -31,7 +31,7 @@
 }
 
 .cs-page__title {
-  /* 40px is a display size above the 32 headline step, kept raw (Decision Log #832). */
+  /* 40px is a display size above the 32 headline step, kept raw (Decision Log #836). */
   font: 600 40px var(--sn-font-display);
   color: var(--sn-brand-navy);
   margin: 0;

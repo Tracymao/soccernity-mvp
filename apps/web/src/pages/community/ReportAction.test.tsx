@@ -175,7 +175,7 @@ describe("ReportAction — the description", () => {
     fireEvent.change(screen.getByLabelText("Details (required)"), { target: { value: "   " } });
     expect(submitButton().disabled).toBe(true);
 
-    fireEvent.change(screen.getByLabelText("Details (required)"), { target: { value: "Something else" } });
+    fireEvent.change(screen.getByLabelText("Details (required)"), { target: { value: "Other" } });
     expect(submitButton().disabled).toBe(false);
   });
 
@@ -183,14 +183,14 @@ describe("ReportAction — the description", () => {
     vi.mocked(createReport).mockResolvedValueOnce(CREATED);
     openDialog();
     choose("Other");
-    fireEvent.change(screen.getByLabelText("Details (required)"), { target: { value: "Something else" } });
+    fireEvent.change(screen.getByLabelText("Details (required)"), { target: { value: "Other" } });
     fireEvent.click(submitButton());
     await screen.findByText("Reported, thanks");
     expect(createReport).toHaveBeenCalledWith("tok", {
       targetType: "post",
       targetId: "p1",
       reasonCategory: "other",
-      reason: "Something else",
+      reason: "Other",
     });
   });
 
@@ -380,10 +380,120 @@ describe("ReportAction — closing and keyboard", () => {
     const cancel = screen.getByRole("button", { name: "Cancel" });
     cancel.focus();
     fireEvent.keyDown(dialog, { key: "Tab" });
-    expect(document.activeElement).toBe(screen.getAllByRole("radio")[0]);
+    // Only the checked radio of a group is in the Tab order, so that is where the wrap lands (Decision Log #824).
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Spam or scam" }));
 
     fireEvent.keyDown(dialog, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(cancel);
+  });
+
+  describe("focus trap follows the real Tab order (Decision Log #824)", () => {
+    // jsdom does not implement radio-group tabbing, so the handler is driven with keydown events: it is the handler,
+    // not the browser, that decides when focus wraps. The real-browser run is in docs/web-report-dialog-focus-report.md.
+    function tab(shift = false) {
+      const ev = new KeyboardEvent("keydown", { key: "Tab", shiftKey: shift, bubbles: true, cancelable: true });
+      document.activeElement!.dispatchEvent(ev);
+      return ev;
+    }
+
+    it("a later reason checked, focus on it: Shift+Tab wraps to the last button (Cancel) and is prevented", () => {
+      openDialog();
+      choose("Threats or violence");
+      const checked = screen.getByRole("radio", { name: "Threats or violence" }) as HTMLInputElement;
+      checked.focus();
+      const ev = tab(true);
+      expect(ev.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" }));
+    });
+
+    it("a later reason checked: Tab on the last button wraps to the checked radio, not the first radio", () => {
+      openDialog();
+      choose("Threats or violence");
+      screen.getByRole("button", { name: "Cancel" }).focus();
+      const ev = tab(false);
+      expect(ev.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Threats or violence" }));
+      expect(document.activeElement).not.toBe(screen.getAllByRole("radio")[0]);
+    });
+
+    it("no reason chosen yet: the first radio is the first stop, Shift+Tab on it wraps to Cancel", () => {
+      openDialog();
+      const cancel = screen.getByRole("button", { name: "Cancel" });
+      // Submit is disabled with no reason, so Cancel is the last stop.
+      expect(submitButton().disabled).toBe(true);
+      screen.getAllByRole("radio")[0].focus();
+      const ev = tab(true);
+      expect(ev.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(cancel);
+      const ev2 = tab(false);
+      expect(ev2.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(screen.getAllByRole("radio")[0]);
+    });
+
+    it("in the details stage (Other, description shown), Tab from the last button goes to the checked radio", () => {
+      openDialog();
+      choose("Other");
+      expect(screen.getByRole("textbox")).not.toBeNull();
+      screen.getByRole("textbox").focus();
+      // a middle stop is left to the browser
+      expect(tab(false).defaultPrevented).toBe(false);
+      // Cancel is the last stop (after Submit).
+      screen.getByRole("button", { name: "Cancel" }).focus();
+      tab(false);
+      expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Other" }));
+      tab(true);
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" }));
+    });
+
+    it("focus on the dialog container: Tab goes to the first stop and Shift+Tab to the last", () => {
+      openDialog();
+      choose("Threats or violence");
+      const dialog = screen.getByRole("dialog");
+      dialog.focus();
+      const ev = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+      dialog.dispatchEvent(ev);
+      expect(ev.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Threats or violence" }));
+      dialog.focus();
+      dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true }));
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" }));
+    });
+
+    it("the message context step: checkbox list, wrapping at the real edges", () => {
+      const rows = [
+        { id: "m1", mine: false, senderLabel: "Sam", sentAt: "2026-01-01T10:00:00Z", text: "hello", reported: false },
+        { id: "m2", mine: false, senderLabel: "Sam", sentAt: "2026-01-01T10:02:00Z", text: "bad", reported: true },
+      ];
+      render(
+        <ReportAction
+          accessToken="tok"
+          targets={[{ label: "Report message", targetType: "message", targetId: "m2" }]}
+          contextRows={rows}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Report" }));
+      choose("Threats or violence");
+      // Reason step: Shift+Tab on the checked radio wraps to the last button (Cancel), not out of the dialog.
+      screen.getByRole("radio", { name: "Threats or violence" }).focus();
+      const ev = tab(true);
+      expect(ev.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" }));
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      // Context step: focus starts on the dialog; Tab goes to the first stop, then Shift+Tab from it wraps to the last.
+      const dialog = screen.getByRole("dialog");
+      expect(document.activeElement).toBe(dialog);
+      const stops = Array.from(dialog.querySelectorAll<HTMLElement>("button, input")).filter(
+        (n) => !n.hasAttribute("disabled"),
+      );
+      tab(false);
+      expect(document.activeElement).toBe(stops[0]);
+      const ev2 = tab(true);
+      expect(ev2.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(stops[stops.length - 1]);
+      const ev3 = tab(false);
+      expect(ev3.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(stops[0]);
+    });
   });
 
   it("with startOpen, Cancel hands control back to the caller and shows no trigger of its own", () => {

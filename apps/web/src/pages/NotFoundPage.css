@@ -30,7 +30,7 @@
 
 .not-found__title {
   margin: 0;
-  /* 40/48 is a display size above the 32 headline step, kept raw (Decision Log #832). */
+  /* 40/48 is a display size above the 32 headline step, kept raw (Decision Log #836). */
   font: 600 40px/48px var(--sn-font-display);
   color: var(--sn-text-primary);
 }

@@ -28,7 +28,7 @@
 }
 
 /* Hover keeps the navy icon; the cue is the lift and a 2px green underline (green is never the text or icon
-   colour; Decision Log #832). */
+   colour; Decision Log #836). */
 @media (hover: hover) {
   .share-links__link:hover {
     box-shadow: inset 0 -2px 0 var(--sn-brand-green);

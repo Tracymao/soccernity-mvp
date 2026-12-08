@@ -6,7 +6,7 @@
  * Colour values reference the app-wide --sn-* custom properties from
  * src/theme/applyTheme.ts — do not hardcode hex. Light theme, the app's
  * single active mode, matching CommunityPage.css / ProfilePage.css.
- * Titles use var(--sn-font-display), the rest var(--sn-font-ui) (Decision Log #832). The
+ * Titles use var(--sn-font-display), the rest var(--sn-font-ui) (Decision Log #836). The
  * design's own "Top Bar — Soccernity" is NOT reproduced here — AppShell
  * already renders the shared site Header, same as every other routed
  * page in this app. */
@@ -265,7 +265,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  /* 36px is a display size above the 32 headline step, kept raw (Decision Log #832). */
+  /* 36px is a display size above the 32 headline step, kept raw (Decision Log #836). */
   font: 600 36px var(--sn-font-display);
   color: var(--sn-brand-navy);
   background: var(--sn-green-tint-12);

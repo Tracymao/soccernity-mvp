@@ -1,8 +1,8 @@
-# Pages sweep: public, content and discovery pages (A12-C1, Decision Log #832)
+# Pages sweep: public, content and discovery pages (A12-C1, Decision Log #836)
 
-Branch `sprint-6/web-pages-sweep-public`, from `origin/main` `c0112d4`. Register Section 369, row B-431. The pull request is not merged.
+Branch `sprint-6/web-pages-sweep-public`, from `origin/main` `c0112d4`. Register Section 374, row B-433. The pull request is not merged.
 
-**Numbering.** The brief said Decision Log #826 and register Section 363. Both were already taken on `main` (CH-F16: #826, Section 363, B-425), so this is the next free set: #832, Section 369, B-431. Other pairs may renumber after they merge.
+**Numbering.** The brief said Decision Log #826 and register Section 363. Both were already taken on `main` (CH-F16: #826, Section 363, B-425), so I first used #832, Section 369 and B-431, then renumbered to the next free set, #836, Section 374 and B-433, when CH-F18 and the motion pair merged first.
 
 Scope: CSS only, twelve sheets. No `.tsx`, copy, route, API call, validation, field order or primary button changed. No `[COPY PENDING LEGAL REVIEW]` string touched (the legal sheet is CSS, the copy lives elsewhere). Safeguarding behaviour (block and report, sensitive-media blur, under-review and rejected labels, under-16 message, "removed by Soccernity", who-can-message, private-profile gating) is untouched: no component file was edited, only stylesheets.
 

@@ -6,7 +6,7 @@
  * Colour values reference the app-wide --sn-* custom properties from
  * src/theme/applyTheme.ts — do not hardcode hex. Light theme only,
  * matching every other converted page. Titles use var(--sn-font-display), the
- * rest var(--sn-font-ui) (Decision Log #832).
+ * rest var(--sn-font-ui) (Decision Log #836).
  *
  * Note: this app's `--sn-background-page` and `--sn-background-surface`
  * are both #FFFFFF (see packages/shared/src/tokens/index.ts) — there is

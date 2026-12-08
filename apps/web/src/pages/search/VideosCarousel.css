@@ -1,6 +1,6 @@
 /* "Videos from Leaderboard" carousel (VideosCarousel.tsx). Figma 2896:4770:
  * white card, 14px title, subtitle and views pill at the 12px caption step
- * (Decision Log #832; the frame's 10px and 7px moved up to it), 121x175
+ * (Decision Log #836; the frame's 10px and 7px moved up to it), 121x175
  * tiles at a 15px gap, centered 32px play glyph, translucent white views
  * pill at the tile's bottom-left. */
 
@@ -98,7 +98,7 @@
   bottom: 13px;
   padding: 2px 5px;
   border-radius: var(--sn-radius-sm);
-  /* No token carries white at 38%: the literal is kept (Decision Log #832). */
+  /* No token carries white at 38%: the literal is kept (Decision Log #836). */
   background: rgba(255, 255, 255, 0.38);
   font-size: var(--sn-text-caption-size);
   font-weight: 600;

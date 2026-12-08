@@ -5,7 +5,7 @@
  * Colour values reference the app-wide --sn-* custom properties from
  * src/theme/applyTheme.ts -- do not hardcode hex. Light theme, matching
  * the app's single active mode. Titles use var(--sn-font-display), the rest
- * var(--sn-font-ui); nothing is under the 12px caption step (Decision Log #832).
+ * var(--sn-font-ui); nothing is under the 12px caption step (Decision Log #836).
  *
  * Layout mirrors CommunityPage.css's own three-column grid (260px rail /
  * flexible main / 300px rail, collapsing to a single column at 820px --
