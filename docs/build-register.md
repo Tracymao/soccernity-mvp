@@ -8063,7 +8063,7 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 
 ## 367. Updates 2026-12-08 (R134: admin Clubs screen, filters endpoint, Clubs nav row, coordinator read-only reach; apps/admin, services/api and docs; counter: register size 403 to 404, B-429)
 
-- Decision Log #830, branch `admin-clubs-screen`, row B-429 (built). Branched from `main` `6f1d1850`. R133 (club search on web) runs separately and may take #830, B-429 and Section 367 first; renumber at merge. The pull request is not merged.
+- Decision Log #830, branch `admin-clubs-screen`, row B-429 (built). Branched from `main` `6f1d1850`, merged with `main` `3e61aabe`: R133 took #829, B-428 and Section 366 first, so this is #830, B-429, Section 367. The pull request is not merged.
 - Built: `apps/admin/src/pages/clubs` (page, dialog, css), `api/adminClubs.ts`, the two club gates and `can.viewClubs` and `can.manageClubs` in `adminRoles.ts`, `/clubs` in `coordinatorFence.ts` and `routes.tsx`, the Clubs row in `adminNav.ts` (after Tournaments, before Media) with `nav-clubs.svg`, and `GET /admin/clubs/filters` in `services/api/src/modules/admin-clubs`.
 - Specs: the admin role, fence, parity, nav and shell specs updated for the new row; new client and page specs; the API role matrix now lists four club routes (two reads on the coordinator list). Run one file at a time, single worker, targeted only.
 - Open: the Narrow Admin Shell frame does not list Clubs (R132, found not changed); the Figma Edit dialog styles a pristine field like typed text, and the code does the same.
