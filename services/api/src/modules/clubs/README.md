@@ -66,8 +66,9 @@ child).
 
 **The duplicate rule.** Same normalised name (lower case, no accents, letters and digits only), same country AND same
 league: 409 "A club with that name already exists in <league>, <country>." The same name and country in a DIFFERENT
-league is allowed. No unique index backs this (a normalised key would need a migration), so two requests at the same
-instant could both pass; staff edits are rare, so this is accepted and reported.
+league is allowed. The service checks first (for the friendly message) and the unique index `ClubPage_name_country_league_key`
+(migration `20261212090000`, an expression index on the same fold plus lower-cased country and league, so it is not in
+`schema.prisma`) guarantees it: two requests at the same instant get the same 409.
 
 **No delete endpoint, on purpose.** A club with members is never removed: removing one would orphan feeds, banter
 posts, leaderboard filters and represented-club settings. A wrong club is renamed or moved with PATCH.

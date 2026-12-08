@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { encodeClubCursor } from '../clubs/cursor.util';
 import { AdminClubsService } from './admin-clubs.service';
 
@@ -67,6 +68,21 @@ describe('AdminClubsService', () => {
       expect(prisma.clubPage.create).toHaveBeenCalled();
     });
 
+    it('a race the pre-check missed (the unique index fires, P2002) is the same 409', async () => {
+      const { service, prisma } = setup([]);
+      prisma.clubPage.create.mockRejectedValueOnce(new Prisma.PrismaClientKnownRequestError('x', { code: 'P2002', clientVersion: 'test' }));
+      await expect(service.createClub('a', { name: 'Chelsea', league: 'Premier League', country: 'England' })).rejects.toMatchObject({
+        status: 409,
+        message: 'A club with that name already exists in Premier League, England.',
+      });
+    });
+
+    it('any other database error is not turned into a 409', async () => {
+      const { service, prisma } = setup([]);
+      prisma.clubPage.create.mockRejectedValueOnce(new Error('connection lost'));
+      await expect(service.createClub('a', { name: 'Chelsea', league: 'L', country: 'C' })).rejects.toThrow('connection lost');
+    });
+
     it('rejects a name with no letters or digits', async () => {
       const { service } = setup([]);
       await expect(service.createClub('a', { name: '--', league: 'League', country: 'Land' })).rejects.toBeInstanceOf(BadRequestException);
@@ -111,6 +127,13 @@ describe('AdminClubsService', () => {
     it('rejects moving a club into a league and country that already hold its name', async () => {
       const { service } = setup([ARSENAL, { id: 'c4', name: 'Arsenal', league: 'Championship', country: 'England', memberCount: 0 }]);
       await expect(service.updateClub('a', 'c4', { league: 'Premier League' })).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('a race on edit (P2002) is the same 409 and writes no Activity entry', async () => {
+      const { service, prisma, auditLog } = setup([ARSENAL]);
+      prisma.clubPage.update.mockRejectedValueOnce(new Prisma.PrismaClientKnownRequestError('x', { code: 'P2002', clientVersion: 'test' }));
+      await expect(service.updateClub('a', 'c1', { name: 'Gunners FC' })).rejects.toMatchObject({ status: 409 });
+      expect(auditLog.record).not.toHaveBeenCalled();
     });
 
     it('accepts an edit into a DIFFERENT league that holds the same name and country', async () => {

@@ -49,10 +49,9 @@ export class AdminClubsService {
 
   async createClub(adminId: string, dto: CreateClubDto): Promise<AdminClub> {
     await this.assertNoDuplicate(dto.name, dto.league, dto.country);
-    const club = await this.prisma.clubPage.create({
-      data: { name: dto.name, league: dto.league, country: dto.country },
-      select: ADMIN_CLUB_SELECT,
-    });
+    const club = await this.prisma.clubPage
+      .create({ data: { name: dto.name, league: dto.league, country: dto.country }, select: ADMIN_CLUB_SELECT })
+      .catch((e) => this.rethrowDuplicate(e, dto.league, dto.country));
     await this.auditLog.record(
       adminId,
       ADMIN_ACTION_LOG_ACTIONS.CLUB_CREATED,
@@ -93,7 +92,9 @@ export class AdminClubsService {
     if (changes.length === 0) return current;
 
     await this.assertNoDuplicate(next.name, next.league, next.country, id);
-    const club = await this.prisma.clubPage.update({ where: { id }, data, select: ADMIN_CLUB_SELECT });
+    const club = await this.prisma.clubPage
+      .update({ where: { id }, data, select: ADMIN_CLUB_SELECT })
+      .catch((e) => this.rethrowDuplicate(e, next.league, next.country));
     await this.auditLog.record(
       adminId,
       ADMIN_ACTION_LOG_ACTIONS.CLUB_UPDATED,
@@ -106,8 +107,9 @@ export class AdminClubsService {
 
   // The duplicate rule (founder-decided 2026-12-08): the same normalised name (lower case, no accents, letters and
   // digits only), in the same country AND the same league. The same name and country in ANOTHER league is allowed.
-  // No unique index backs this (a normalised key cannot be one without a migration); two requests at the very same
-  // moment could both pass the check. See the PR description.
+  // The check below gives the friendly answer; the unique index "ClubPage_name_country_league_key" (migration
+  // 20261212090000) is the guarantee when two requests arrive at the very same moment, and rethrowDuplicate turns
+  // its violation into the same 409.
   private async assertNoDuplicate(name: string, league: string, country: string, exceptId?: string): Promise<void> {
     const key = clubNameKey(name);
     if (!key) throw new BadRequestException('The club name needs letters or numbers.');
@@ -122,5 +124,12 @@ export class AdminClubsService {
     if (sameLeague.some((c) => clubNameKey(c.name) === key)) {
       throw new ConflictException(`A club with that name already exists in ${league}, ${country}.`);
     }
+  }
+
+  private rethrowDuplicate(e: unknown, league: string, country: string): never {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+      throw new ConflictException(`A club with that name already exists in ${league}, ${country}.`);
+    }
+    throw e;
   }
 }
