@@ -16,7 +16,7 @@ import {
   type StageFormat,
   type StageScope,
 } from "../../api/tournaments";
-import { lowerLabel } from "./tournamentShared";
+import { lowerLabel, todayIn } from "./tournamentShared";
 
 export interface StageRow {
   /** Local key only. */
@@ -49,6 +49,7 @@ export interface TournamentFormErrors {
   country?: string;
   regionName?: string;
   timezone?: string;
+  startDate?: string;
   maxAge?: string;
   areaLabel?: string;
   /** By area key. */
@@ -99,7 +100,10 @@ export function parsePastedNames(text: string, existing: string[] = []): string[
   return out;
 }
 
-export function validateTournament(v: TournamentFormValues): TournamentFormErrors {
+/** The one sentence for a start date that is today or earlier; the form shows it by the date field. */
+export const START_DATE_NOT_FUTURE = "The start date must be in the future. Choose a day after today.";
+
+export function validateTournament(v: TournamentFormValues, now = new Date()): TournamentFormErrors {
   const e: TournamentFormErrors = {};
   if (!v.name.trim()) e.name = "Enter a name for the tournament.";
   else if (v.name.trim().length > NAME_MAX) e.name = `Use ${NAME_MAX} characters or fewer.`;
@@ -107,6 +111,8 @@ export function validateTournament(v: TournamentFormValues): TournamentFormError
   if (!v.regionName.trim()) e.regionName = "Enter a region name.";
   else if (v.regionName.trim().length > REGION_MAX) e.regionName = `Use ${REGION_MAX} characters or fewer.`;
   if (!v.timezone) e.timezone = "Choose a time zone.";
+  // The API counts "today" in the tournament's own time zone (todayIn), so the check here does the same.
+  if (v.startDate && v.startDate <= todayIn(v.timezone, now)) e.startDate = START_DATE_NOT_FUTURE;
   const age = Number(v.maxAge);
   if (!/^\d+$/.test(v.maxAge.trim()) || age < MIN_AGE || age > MAX_AGE) {
     e.maxAge = `Enter a whole number from ${MIN_AGE} to ${MAX_AGE}, for example ${SUGGESTED_MAX_AGE}.`;

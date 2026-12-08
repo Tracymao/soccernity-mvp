@@ -220,4 +220,28 @@ describe("Create tournament", () => {
     expect((await screen.findAllByRole("alert"))[0].textContent).toContain("The start date must be in the future");
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Highland Grassroots Cup");
   });
+
+  it("puts a start date that is not ahead next to the date field and moves focus there (TRN-4J2)", async () => {
+    at("/tournaments/new");
+    fillBasics();
+    const date = screen.getByLabelText(/Start date/) as HTMLInputElement;
+    fireEvent.change(date, { target: { value: "2020-01-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create tournament" }));
+    const message = await screen.findByText(/The start date must be in the future/);
+    expect(message.closest("label")?.contains(date)).toBe(true);
+    expect(document.activeElement).toBe(date);
+    expect(date.getAttribute("aria-invalid")).toBe("true");
+    expect(createTournament).not.toHaveBeenCalled();
+  });
+
+  it("puts the API's start-date refusal by the date field too, and moves focus there (TRN-4J2)", async () => {
+    vi.mocked(createTournament).mockRejectedValue(new AdminApiError(400, "The start date must be in the future"));
+    at("/tournaments/new");
+    fillBasics();
+    const date = screen.getByLabelText(/Start date/) as HTMLInputElement;
+    fireEvent.click(screen.getByRole("button", { name: "Create tournament" }));
+    const message = await screen.findByText(/The start date must be in the future/);
+    expect(message.closest("label")?.contains(date)).toBe(true);
+    expect(document.activeElement).toBe(date);
+  });
 });

@@ -16,8 +16,12 @@ export const MATCH_STATUS_TEXT: Record<PublicMatchStatus, string> = {
   finished: "Result in",
 };
 
-export function MatchStatusChip({ status }: { status: PublicMatchStatus }) {
-  return <span className={`tm-chip tm-chip--${status}`}>{MATCH_STATUS_TEXT[status]}</span>;
+/** A match still "scheduled" in a finished tournament was never played: it reads "Not played", in the scheduled chip's style. */
+export const NOT_PLAYED_TEXT = "Not played";
+export const isNotPlayed = (status: PublicMatchStatus, tournamentFinished: boolean) => tournamentFinished && status === "scheduled";
+
+export function MatchStatusChip({ status, tournamentFinished = false }: { status: PublicMatchStatus; tournamentFinished?: boolean }) {
+  return <span className={`tm-chip tm-chip--${status}`}>{isNotPlayed(status, tournamentFinished) ? NOT_PLAYED_TEXT : MATCH_STATUS_TEXT[status]}</span>;
 }
 
 /** A team's name, or the text for an undecided place ("Winner of match 29"), or a plain "To be decided". */

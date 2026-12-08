@@ -39,7 +39,7 @@ beforeEach(() => {
   vi.mocked(listStaff).mockReset();
   vi.mocked(updateAdminRole).mockReset();
   vi.mocked(updateAdminStatus).mockReset();
-  vi.mocked(findStaffById).mockReset();
+  vi.mocked(findStaffById).mockReset().mockResolvedValue(null);
   vi.mocked(setChildSafetyVetting).mockReset();
 });
 
@@ -367,6 +367,7 @@ describe("EditRolePage", () => {
 
   it('a not-vetted admin shows "Mark as vetted"; clicking it sets childSafetyVetted true', async () => {
     const a = admin({ childSafetyVetted: false });
+    vi.mocked(findStaffById).mockResolvedValue(admin({ id: "superadmin-1", fullName: "Ada Lovelace", role: "superadmin" }));
     vi.mocked(setChildSafetyVetting).mockResolvedValueOnce({
       id: a.id,
       email: a.email,
@@ -387,7 +388,9 @@ describe("EditRolePage", () => {
     await waitFor(() => expect(setChildSafetyVetting).toHaveBeenCalledWith(a.id, true));
     expect(await screen.findByText("Vetted")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Clear vetting record" })).not.toBeNull();
-    expect(screen.getByText(/by admin superadmin-1/)).not.toBeNull();
+    // The record names the person, never the internal id (TRN-4J2).
+    expect(await screen.findByText(/by Ada Lovelace/)).not.toBeNull();
+    expect(document.body.textContent).not.toMatch(/superadmin-1/);
   });
 
   it('a vetted admin shows "Clear vetting record"; clicking it sets childSafetyVetted false', async () => {

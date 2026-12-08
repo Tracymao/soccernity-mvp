@@ -22,7 +22,7 @@ import {
 import type { MyTournamentEntry } from "../../../api/tournaments";
 import "../GrassrootsPage.css";
 import "../Roster.css";
-import { ClearanceChip, Initial } from "./tournamentPlayerShared";
+import { ClearanceChip, Initial, canAddPlayers, closedPlayersMessage } from "./tournamentPlayerShared";
 import { messageOf, type LoadState } from "./tournamentShared";
 
 type RowNote = { id: string; kind: "ok" | "error"; text: string };
@@ -82,6 +82,8 @@ export default function TournamentPlayersPanel({ token, entry }: { token: string
     }
   }
 
+  // Players can only be added while the tournament is a draft or open; after that the button is not offered.
+  const canAdd = canAddPlayers(entry.tournamentStatus);
   const label = (player: TournamentPlayerRow) => player.username ?? player.publicName;
 
   return (
@@ -109,20 +111,28 @@ export default function TournamentPlayersPanel({ token, entry }: { token: string
       {state === "loaded" && players.length === 0 && (
         <div className="tn-panel">
           <h4 className="tn-heading">No players yet</h4>
-          <p className="tn-meta">Add players from your team&rsquo;s roster. Each player has to be cleared before they can play.</p>
-          <Link to={addPlayersPath(entry.id)} className="grassroots-btn grassroots-btn--primary grassroots-btn--inline">
-            Add players
-          </Link>
+          <p className="tn-meta">
+            {canAdd
+              ? "Add players from your team\u2019s roster. Each player has to be cleared before they can play."
+              : closedPlayersMessage(entry.tournamentStatus)}
+          </p>
+          {canAdd && (
+            <Link to={addPlayersPath(entry.id)} className="grassroots-btn grassroots-btn--primary grassroots-btn--inline">
+              Add players
+            </Link>
+          )}
         </div>
       )}
 
       {state === "loaded" && players.length > 0 && (
         <>
-          <div>
-            <Link to={addPlayersPath(entry.id)} className="grassroots-btn grassroots-btn--primary grassroots-btn--inline">
-              Add players
-            </Link>
-          </div>
+          {canAdd && (
+            <div>
+              <Link to={addPlayersPath(entry.id)} className="grassroots-btn grassroots-btn--primary grassroots-btn--inline">
+                Add players
+              </Link>
+            </div>
+          )}
           <ul className="roster-list">
             {players.map((player) => {
               const name = label(player);

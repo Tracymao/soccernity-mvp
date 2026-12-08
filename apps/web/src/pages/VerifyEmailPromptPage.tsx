@@ -29,7 +29,7 @@ const SUPPORT_MAILTO_HREF = "mailto:support@soccernity.com?subject=Email%20verif
 const STEPS = [
   { title: "Open the email from Soccernity", body: "Tap the link inside it. It works on any device." },
   { title: "Can't see it?", body: "Check your spam or junk folder, and that the address above is the one you used." },
-  { title: "Link no longer works?", body: "Contact support and we will confirm your account for you." },
+  { title: "Link no longer works?", body: "The link may have expired. Use “Resend verification email” below to get a new one, and check your spam or junk folder." },
 ];
 
 export default function VerifyEmailPromptPage() {

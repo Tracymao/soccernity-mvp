@@ -10,6 +10,16 @@ import { getMyTournamentPlayers, isKnownClearance, type Clearance, type MyTourna
 import "./tournaments.css";
 import type { LoadState } from "./tournamentShared";
 
+// Players can be added only while a tournament is a draft or open (the API's rule). Once it has started, finished or been
+// cancelled they cannot be changed, and each says so in its own words.
+const ADD_STATUSES = ["draft", "open"];
+export const canAddPlayers = (tournamentStatus: string) => ADD_STATUSES.includes(tournamentStatus);
+export function closedPlayersMessage(tournamentStatus: string): string {
+  if (tournamentStatus === "running") return "This tournament has started, so its players can’t be changed here.";
+  if (tournamentStatus === "cancelled") return "This tournament was cancelled, so its players can’t be changed.";
+  return "This tournament is over, so its players can’t be changed.";
+}
+
 export const CLEARANCE_LABELS: Record<Clearance, string> = {
   cleared: "Cleared",
   awaiting_age_proof: "Awaiting age proof",

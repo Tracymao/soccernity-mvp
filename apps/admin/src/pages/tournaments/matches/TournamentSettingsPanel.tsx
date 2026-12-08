@@ -82,7 +82,7 @@ export default function TournamentSettingsPanel({ tournament, onUpdated }: { tou
   return (
     <section className="ct-card" aria-labelledby="ts-title" data-testid="tournament-settings">
       <h2 className="ct-card__title" id="ts-title">Match settings</h2>
-      <p className="ct-note">These apply to every match in this tournament. “Off” is how the API stores no limit.</p>
+      <p className="ct-note">These apply to every match in this tournament. Leave a setting on its first choice to keep it off.</p>
       {SETTINGS.map((def) => {
         const value = draft[def.key];
         const on = value !== null;
