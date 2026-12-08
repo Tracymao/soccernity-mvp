@@ -24,6 +24,7 @@ import ReportContextStep, {
   type ReportContextRow,
 } from "../../components/report/ReportContextStep";
 import { canSubmitReport, detailsToSend } from "../../lib/reportReasons";
+import { getTabStops } from "./reportFocus";
 import "../../styles/socialControls.css";
 import "./ReportAction.css";
 
@@ -66,8 +67,6 @@ const DIALOG_TITLES: Record<ReportTargetType, string> = {
   banter_room: "Report this room",
   message: "Report this message",
 };
-
-const FOCUSABLE = 'button, [href], input, textarea, select, [tabindex]:not([tabindex="-1"])';
 
 export default function ReportAction({
   accessToken,
@@ -201,16 +200,17 @@ export default function ReportAction({
       return;
     }
     if (e.key !== "Tab") return;
-    const nodes = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).filter(
-      (n) => !n.hasAttribute("disabled"),
-    );
-    if (nodes.length === 0) return;
-    const first = nodes[0];
-    const last = nodes[nodes.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
+    // The real Tab order (one radio per group), so the first and last stops are the true edges (Decision Log #824).
+    const stops = dialogRef.current ? getTabStops(dialogRef.current) : [];
+    if (stops.length === 0) return;
+    const first = stops[0];
+    const last = stops[stops.length - 1];
+    const active = document.activeElement;
+    const onStop = stops.includes(active as HTMLElement);
+    if (e.shiftKey && (active === first || !onStop)) {
       e.preventDefault();
       last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
+    } else if (!e.shiftKey && (active === last || !onStop)) {
       e.preventDefault();
       first.focus();
     }
