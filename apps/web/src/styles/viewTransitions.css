@@ -1,0 +1,101 @@
+/*
+ * Route transitions (Decision Log #833, register Section 370).
+ *
+ * Rules
+ *  1. CSS first, browser View Transitions only, no library. A browser without them keeps the
+ *     page-arrival fade (components/loading/loading.css) exactly as before.
+ *  2. Only a click on a top-level link opts in: the logo, the header icon nav, the navigation
+ *     drawer list and the footer links (`topLevelLinkProps()` in components/loading/usePageArrival.ts).
+ *     Browser back/forward, redirects, query-string changes, in-page links and "Load more"
+ *     never use a view transition.
+ *  3. Exactly one of the two runs: the view transition, or the arrival fade. usePageArrival skips
+ *     the fade while a view transition is active, so they are never stacked.
+ *  4. What animates: the page content region only (`sn-page`), a short cross-fade. The old page
+ *     leaves faster (fast, ease-in) than the new page arrives (base, ease-out, 4px rise).
+ *     Opacity and transform only. Never the header, footer, drawer, Back to top or progress bar.
+ *  5. Reduced motion: no transition at all (the block at the end, and the links do not opt in).
+ *  6. Two duration scales exist and both stay: --sn-duration-* (shared tokens, used here) and
+ *     --social-* (styles/socialControls.css, social pages). This sheet uses the first only.
+ *
+ * Back and forward: react-router replays a view transition in reverse on back/forward, so
+ * usePageArrival marks <html data-sn-pop> on popstate and nothing is named while it is set.
+ * The root rules below keep that transition inert: the page swaps and the arrival fade plays.
+ *
+ * The names exist only while a transition is active (:active-view-transition), so a named
+ * element does not become a containing block for fixed descendants during normal use.
+ */
+
+/* One name for the content region of both layouts. */
+:root:active-view-transition:not([data-sn-pop]) .sn-app-shell__content,
+:root:active-view-transition:not([data-sn-pop]) .sn-auth-chrome__content {
+  view-transition-name: sn-page;
+}
+
+/* The footer lives inside the page region (FooterLayout), so it gets its own name and never cross-fades. */
+:root:active-view-transition:not([data-sn-pop]) .sn-footer {
+  view-transition-name: sn-footer;
+}
+
+/* The Community chat tray is fixed to the window and lives inside the page region. */
+:root:active-view-transition:not([data-sn-pop]) .chat-tray {
+  view-transition-name: sn-chat-tray;
+}
+
+/* Only the page region animates: the rest of the window (header, Back to top, progress bar) is static. */
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-group(sn-page),
+::view-transition-group(sn-footer),
+::view-transition-group(sn-chat-tray),
+::view-transition-new(sn-footer),
+::view-transition-new(sn-chat-tray) {
+  animation: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+
+/* Footer and tray: the old one is dropped, the new one is shown at once. */
+::view-transition-old(sn-footer),
+::view-transition-old(sn-chat-tray) {
+  display: none;
+}
+
+::view-transition-old(sn-page) {
+  animation: sn-vt-page-out var(--sn-duration-fast) var(--sn-ease-in) both;
+}
+
+::view-transition-new(sn-page) {
+  animation: sn-vt-page-in var(--sn-duration-base) var(--sn-ease-out) both;
+}
+
+@keyframes sn-vt-page-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sn-vt-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--sn-distance-sm, 4px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
