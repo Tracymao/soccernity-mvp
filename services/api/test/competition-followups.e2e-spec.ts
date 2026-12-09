@@ -262,11 +262,11 @@ describe('Competition follow-ups (e2e)', () => {
     await newPost(ben.id, 'not hers');
 
     await ann.post(`/competitions/${id}/entries`, { postId: video }).expect(201);
-    await ann.post('/contest/entries', { postId: forContest }).expect(201);
 
-    // Competition first, then Contest.
+    // Competition first, then Contest (before Ann has a Contest entry, which would be refused first).
     const toContest = await ann.post('/contest/entries', { postId: video }).expect(409);
     expect(toContest.body.code).toBe('contest_post_in_competition');
+    await ann.post('/contest/entries', { postId: forContest }).expect(201);
     // Contest first, then Competition.
     const toCompetition = await ann.post(`/competitions/${id}/entries`, { postId: forContest }).expect(409);
     expect(toCompetition.body.code).toBe('competition_post_not_eligible');

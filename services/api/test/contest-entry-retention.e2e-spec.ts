@@ -230,7 +230,7 @@ describe('Contest entry retention e2e (b307-contest-entry-retention-lift)', () =
   // =============================================================================================================
   it('a revoked WEEKLY entry (removed before Phase 1 closed): the report is purged and every thing that counts is identical afterwards', async () => {
     const mod = await createAdmin('m1');
-    const [A, B, C, D, L1, L2, L3, R] = await Promise.all(['A', 'B', 'C', 'D', 'L1', 'L2', 'L3', 'R'].map((l) => createUser(l)));
+    const [A, B, C, D, L1, L2, L3, L4, R] = await Promise.all(['A', 'B', 'C', 'D', 'L1', 'L2', 'L3', 'L4', 'R'].map((l) => createUser(l)));
     const { cycle } = await createCycle(mod.token);
     at('2026-10-01T07:00:00Z');
     const eA = await enter(A);
@@ -251,6 +251,8 @@ describe('Contest entry retention e2e (b307-contest-entry-retention-lift)', () =
     await vote(L1, eA.entryId).expect(200);
     await vote(L2, eA.entryId).expect(200);
     await vote(L3, eC.entryId).expect(200);
+    bump();
+    await vote(L4, eD.entryId).expect(200); // CH-H51: a zero-vote entry cannot place, so D needs a vote to be third
     at('2026-10-07T19:00:00Z');
     await tick();
     expect((await prisma().contestRoundWinner.findMany({ where: { round: { cycleId: cycle.id, weekNumber: 1 } }, orderBy: { position: 'asc' } })).map((w) => w.userId)).toEqual([A.userId, C.userId, D.userId]);
@@ -281,8 +283,8 @@ describe('Contest entry retention e2e (b307-contest-entry-retention-lift)', () =
   // =============================================================================================================
   it('a revoked WINNER after the lock (podium promoted in place): purging the report changes no winner, no points, no board', async () => {
     const mod = await createAdmin('m1');
-    const [A, B, C, D, L1, L2, L3, L4, L5, L6, R] = await Promise.all(
-      ['A', 'B', 'C', 'D', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'R'].map((l) => createUser(l)),
+    const [A, B, C, D, L1, L2, L3, L4, L5, L6, L7, R] = await Promise.all(
+      ['A', 'B', 'C', 'D', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'R'].map((l) => createUser(l)),
     );
     const { cycle } = await createCycle(mod.token);
     at('2026-10-01T07:00:00Z');
@@ -301,6 +303,8 @@ describe('Contest entry retention e2e (b307-contest-entry-retention-lift)', () =
     for (const v of [L1, L2, L3]) await vote(v, eA.entryId).expect(200);
     for (const v of [L4, L5]) await vote(v, eB.entryId).expect(200);
     await vote(L6, eC.entryId).expect(200);
+    bump();
+    await vote(L7, eD.entryId).expect(200); // CH-H51: D needs a vote to be promoted (a zero-vote entry never places)
     at('2026-10-07T19:00:00Z');
     await tick();
     at('2026-10-08T10:00:00Z');

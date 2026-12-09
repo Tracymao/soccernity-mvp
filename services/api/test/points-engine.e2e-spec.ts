@@ -533,6 +533,14 @@ describe('Points engine e2e: giver/receiver, caps, revocation, view heartbeats',
       const author = await createUser('author');
       const viewer = await createUser('viewer');
       const postId = await seedPost(author, { mediaUrls: [VIDEO_URL] });
+      // CH-H51: the server trusts the STORED length, so the 9 s video has a PostMedia row saying so.
+      await prisma().postMedia.create({
+        data: {
+          uploaderId: author.userId, kind: 'video', declaredContentType: 'video/mp4', declaredSize: 1000, uploadState: 'ready',
+          publicKey: `post-media/${author.userId}/${rand()}.mp4`, publicUrl: VIDEO_URL, byteSize: 1000, contentType: 'video/mp4',
+          durationSeconds: 9, status: 'approved', decisionSource: 'auto', decidedAt: new Date(), confirmedAt: new Date(), postId,
+        },
+      });
       const s = session();
       await beat(viewer, postId, s, { active: true, positionSeconds: 0, durationSeconds: 9 }).expect(200);
       for (let t = 3; t <= 6; t += 3) {
@@ -654,14 +662,17 @@ describe('Points engine e2e: giver/receiver, caps, revocation, view heartbeats',
       await mk(b);
       await mk(c);
 
+      // CH-H51: entries are 20 s videos, the weekly limit is 10 s, so a contest view needs 10 s of playhead.
       const s = '00000000-0000-4000-8000-0000000000aa';
-      await request(server()).post(`/posts/${postA}/view-heartbeat`).set(auth(viewer.token)).send({ sessionId: s, active: true }).expect(200);
-      advance(3);
-      const mid = await request(server()).post(`/posts/${postA}/view-heartbeat`).set(auth(viewer.token)).send({ sessionId: s, active: true }).expect(200);
-      expect(mid.body).toEqual({ done: false }); // the everyday point fired at 3 s; the contest view needs 5 s
+      const hb = (pos: number) =>
+        request(server()).post(`/posts/${postA}/view-heartbeat`).set(auth(viewer.token)).send({ sessionId: s, active: true, positionSeconds: pos, durationSeconds: 20 }).expect(200);
+      await hb(0);
+      advance(5);
+      const mid = await hb(5);
+      expect(mid.body).toEqual({ done: false }); // the contest view needs 10 s
       expect(await prisma().contestEngagement.count({ where: { kind: 'view' } })).toBe(0);
-      advance(2);
-      const done = await request(server()).post(`/posts/${postA}/view-heartbeat`).set(auth(viewer.token)).send({ sessionId: s, active: true }).expect(200);
+      advance(5);
+      const done = await hb(10);
       expect(done.body).toEqual({ done: true });
       const viewRows = await prisma().contestEngagement.findMany({ where: { kind: 'view' } });
       expect(viewRows).toHaveLength(1);
@@ -755,11 +766,13 @@ describe('Points engine e2e: giver/receiver, caps, revocation, view heartbeats',
       const postId = await seedContestVideoPost(prisma(), entrant.userId, new Date(clockNow)); // CH-H51: entries are videos
       await request(server()).post('/contest/entries').set(auth(entrant.token)).send({ postId }).expect(201);
       const s = '00000000-0000-4000-8000-0000000000cc';
-      const send = () =>
-        request(server()).post(`/posts/${postId}/view-heartbeat`).set(auth(entrant.token)).send({ sessionId: s, active: true }).expect(200);
-      await send();
+      const send = (pos: number) =>
+        request(server()).post(`/posts/${postId}/view-heartbeat`).set(auth(entrant.token)).send({ sessionId: s, active: true, positionSeconds: pos, durationSeconds: 20 }).expect(200);
+      await send(0);
       advance(5);
-      await send();
+      await send(5);
+      advance(5);
+      await send(10);
       expect(await prisma().contestEngagement.count({ where: { kind: 'view', userId: entrant.userId } })).toBe(1);
       expect(await rows()).toHaveLength(0);
     });
