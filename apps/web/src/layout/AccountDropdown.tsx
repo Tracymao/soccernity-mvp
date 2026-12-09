@@ -11,7 +11,7 @@
 //   (sprint-3/notification-centre-to-code, Decision Log #291) -- `Header`
 //   fetches it (GET /notifications/unread-count) and passes it down here,
 //   the same way it already passes `profile` to NavDrawer.
-import { Link } from "react-router";
+import { NavLink } from "react-router";
 import { accountMenuItems } from "./navigation";
 import "../styles/socialControls.css";
 import "./AccountDropdown.css";
@@ -48,12 +48,18 @@ export default function AccountDropdown({ id, onNavigate, onLogout, unreadCount 
                 {item.label}
               </span>
             ) : (
-              <Link to={item.to} className="sn-account-dropdown__item" onClick={onNavigate}>
+              <NavLink
+                to={item.to}
+                className={({ isActive }) =>
+                  isActive ? "sn-account-dropdown__item sn-account-dropdown__item--active" : "sn-account-dropdown__item"
+                }
+                onClick={onNavigate}
+              >
                 {item.label}
                 {item.to === "/notifications" && unreadCount > 0 && (
                   <span className="sn-account-dropdown__badge">{unreadCount}</span>
                 )}
-              </Link>
+              </NavLink>
             )}
           </li>
         ))}

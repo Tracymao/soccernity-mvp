@@ -52,13 +52,15 @@ describe("PostComposer after the final deadline (final_live)", () => {
   it("keeps the tab row and shows the closed panel to a non-finalist", async () => {
     renderLive({ callerIsFinalist: false });
     expect(await screen.findByRole("tab", { name: /contest/i })).toBeTruthy();
-    expect(screen.getByText(/WEEK 4 FINAL · FINALISTS ONLY/)).toBeTruthy();
+    expect(screen.getByText("CONTEST ENTRIES CLOSED")).toBeTruthy();
+    expect(screen.queryByText(/FINALISTS ONLY/)).toBeNull();
     expect(screen.queryByLabelText(/caption for your final entry/i)).toBeNull();
   });
 
   it("shows the same closed panel to a finalist, with nothing to upload", async () => {
     renderLive({ callerIsFinalist: true });
-    expect(await screen.findByText(/WEEK 4 FINAL · FINALISTS ONLY/)).toBeTruthy();
+    expect(await screen.findByText("CONTEST ENTRIES CLOSED")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Community feed" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /submit entry/i })).toBeNull();
     expect(screen.queryByLabelText(/caption for your final entry/i)).toBeNull();
   });
