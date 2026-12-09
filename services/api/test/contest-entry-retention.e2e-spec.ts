@@ -13,6 +13,7 @@ import { ReportRetentionService } from '../src/modules/moderation/report-retenti
 import { DEFAULT_REPORT_APPEAL_WINDOW_DAYS } from '../src/modules/account-hold/account-hold.config';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { seedContestVideoPost } from './support/contest-entry-post';
 
 // backend/b307-contest-entry-retention-lift (B-307; Decision Log #493 (c), #495 (g)).
 //
@@ -123,9 +124,10 @@ describe('Contest entry retention e2e (b307-contest-entry-retention-lift)', () =
   }
 
   async function enter(user: TestUser): Promise<{ entryId: string; postId: string }> {
-    const post = await request(server()).post('/posts').set(auth(user.token)).send({ contentText: `skill ${rand()}` }).expect(201);
-    const res = await request(server()).post('/contest/entries').set(auth(user.token)).send({ postId: post.body.id }).expect(201);
-    return { entryId: res.body.id as string, postId: post.body.id as string };
+    // CH-H51: a video made at the test clock (see test/support/contest-entry-post.ts).
+    const postId = await seedContestVideoPost(prisma(), user.userId, new Date(clockNow), `skill ${rand()}`);
+    const res = await request(server()).post('/contest/entries').set(auth(user.token)).send({ postId }).expect(201);
+    return { entryId: res.body.id as string, postId };
   }
 
   const like = (u: TestUser, postId: string) => request(server()).post(`/posts/${postId}/like`).set(auth(u.token));

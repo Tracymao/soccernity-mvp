@@ -13,6 +13,7 @@ import { PointsConfig } from '../src/modules/points/points-config.service';
 import { RedisService } from '../src/redis/redis.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
+import { seedContestVideoPost } from './support/contest-entry-post';
 
 // backend/w12-points (B-093; Decision Log #382-#385; docs/contest-spec.md sections 9a-9d, 13).
 // The leaderboard points engine against REAL Postgres and REAL Redis, on a FAKE CLOCK (APP_CLOCK is
@@ -645,7 +646,7 @@ describe('Points engine e2e: giver/receiver, caps, revocation, view heartbeats',
       const c = await createUser('entrant-c'); // a week needs three entries or it is forfeited (spec 7)
       const viewer = await createUser('viewer');
       const mk = async (u: TestUser) => {
-        const postId = await seedPost(u, { mediaUrls: ['https://cdn.example.test/e.jpg'] });
+        const postId = await seedContestVideoPost(prisma(), u.userId, new Date(clockNow)); // CH-H51: entries are videos
         await request(server()).post('/contest/entries').set(auth(u.token)).send({ postId }).expect(201);
         return postId;
       };
@@ -706,7 +707,7 @@ describe('Points engine e2e: giver/receiver, caps, revocation, view heartbeats',
       clockNow = new Date('2026-11-02T10:00:00Z');
       const entrant = await createUser('entrant');
       const viewer = await createUser('viewer');
-      const postId = await seedPost(entrant, { mediaUrls: ['https://cdn.example.test/clip.mp4'] });
+      const postId = await seedContestVideoPost(prisma(), entrant.userId, new Date(clockNow)); // CH-H51: entries are videos
       await request(server()).post('/contest/entries').set(auth(entrant.token)).send({ postId }).expect(201);
 
       const s = '00000000-0000-4000-8000-0000000000bb';
@@ -751,7 +752,7 @@ describe('Points engine e2e: giver/receiver, caps, revocation, view heartbeats',
         .expect(201);
       clockNow = new Date('2026-11-02T10:00:00Z');
       const entrant = await createUser('entrant');
-      const postId = await seedPost(entrant, { mediaUrls: ['https://cdn.example.test/e.jpg'] });
+      const postId = await seedContestVideoPost(prisma(), entrant.userId, new Date(clockNow)); // CH-H51: entries are videos
       await request(server()).post('/contest/entries').set(auth(entrant.token)).send({ postId }).expect(201);
       const s = '00000000-0000-4000-8000-0000000000cc';
       const send = () =>

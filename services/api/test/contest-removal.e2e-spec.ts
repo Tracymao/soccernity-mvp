@@ -10,6 +10,7 @@ import { TokenService } from '../src/modules/auth/token/token.service';
 import { ContestLifecycleService } from '../src/modules/contest/contest-lifecycle.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { seedContestVideoPost } from './support/contest-entry-post';
 
 // backend/b300-contest-entry-removal (Decision Log #488, extending #483). When a moderator removes (or an overturned
 // appeal restores) the post of a CONTEST ENTRY, the contest follows: ranking, votes, podiums, points. Driven through
@@ -113,9 +114,10 @@ describe('Contest entry removal e2e (b300-contest-entry-removal)', () => {
   }
 
   async function enter(user: TestUser): Promise<{ entryId: string; postId: string }> {
-    const post = await request(server()).post('/posts').set(auth(user.token)).send({ contentText: `skill ${rand()}` }).expect(201);
-    const res = await request(server()).post('/contest/entries').set(auth(user.token)).send({ postId: post.body.id }).expect(201);
-    return { entryId: res.body.id as string, postId: post.body.id as string };
+    // CH-H51: a video made at the test clock (see test/support/contest-entry-post.ts).
+    const postId = await seedContestVideoPost(prisma(), user.userId, new Date(clockNow), `skill ${rand()}`);
+    const res = await request(server()).post('/contest/entries').set(auth(user.token)).send({ postId }).expect(201);
+    return { entryId: res.body.id as string, postId };
   }
 
   const like = (u: TestUser, postId: string) => request(server()).post(`/posts/${postId}/like`).set(auth(u.token));

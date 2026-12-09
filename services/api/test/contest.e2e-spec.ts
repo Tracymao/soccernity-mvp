@@ -11,6 +11,7 @@ import { ContestNotificationSweepService } from '../src/modules/contest-notifica
 import { ContestLifecycleService } from '../src/modules/contest/contest-lifecycle.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { seedContestVideoPost } from './support/contest-entry-post';
 
 // backend/w7-contest (B-091). The self-running Contest, driven against REAL Postgres through a whole
 // month on a FAKE CLOCK (APP_CLOCK is overridden; the crons are stopped so only the explicit
@@ -118,8 +119,8 @@ describe('Contest e2e: the self-running month', () => {
   }
 
   async function post(user: TestUser, text = `skill ${rand()}`): Promise<string> {
-    const res = await request(server()).post('/posts').set(auth(user.token)).send({ contentText: text }).expect(201);
-    return res.body.id as string;
+    // CH-H51: an entry must be a video made inside the week's window, so seed one at the test clock.
+    return seedContestVideoPost(prisma(), user.userId, new Date(clockNow), text);
   }
 
   async function enter(user: TestUser): Promise<{ entryId: string; postId: string }> {
