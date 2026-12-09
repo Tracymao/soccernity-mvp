@@ -1,8 +1,8 @@
-# A17-D Figma pass: admin staff removal, invitations, article images (PARTS 1 TO 3 ONLY)
+# A17-D Figma pass: admin staff removal, invitations, article images (PARTS 1 TO 4; EMAIL NOT DONE)
 
 **Read this first.** Pages 1 (admin Roles / Remove staff account), 2 (Users and invitations, desktop) and 3 (Create article Images area) are done. Pages 4 and 5 (web sign-up/opt-out/article, invitation email) were **not reached**: no frame was changed or drawn for them. Page 2 states with no Dev screenshot were drawn from the shipped code (copy and values from `InviteMembersPage.tsx`, `InvitationsPage.tsx`, `invitations.css`) and are marked `rule only`. Dev screenshots were on `main` (all three folders) when I started, so I worked from them, not from code alone.
 
-Counts: states in scope about 43 (estimated from the Dev screenshot names, not counted state by state); opened both 10; measured 0; rule only 7 (page 2, drawn from code, 2 of them opened in Figma only); no code state (resend confirm) 1; not reached (pages 3 to 5) about 27; frames changed 8 (G4-1 to G4-8, Images area swapped in place); frames drawn 23; layers archived 3 whole frames + 8 layers (old disabled block in G4-1 to G4-8) (whole frames, hidden, moved to y + height + 400).
+Counts: states in scope about 43 (estimated from the Dev screenshot names, not counted state by state); opened both 18; measured 0; rule only 23 (7 on page 2 drawn from code, 10 on page 3, 6 on page 4); no code state (resend confirm) 1; not reached (email) 1; frames changed 8 (G4-1 to G4-8, Images area swapped in place); frames drawn 33; layers archived 3 whole frames + 8 layers (old disabled block in G4-1 to G4-8) (whole frames, hidden, moved to y + height + 400).
 
 ## Standing check (page 0:1)
 
@@ -10,8 +10,8 @@ Counts: states in scope about 43 (estimated from the Dev screenshot names, not c
 |---|---|---|
 | djb2-xor hash (ids minus `7230:71662`, first 2027) | 3527024778 | 3527024778 |
 | Queue `5794:8710` | 1100 x 620 | 1100 x 620 |
-| Top-level count | 4336 | 4359 (23 new frames) |
-| Text under 12px / outside frame / overlapping, on the 23 new frames and the 8 updated G4 frames | | 0 / 0 / 0 |
+| Top-level count | 4336 | 4369 (33 new frames) |
+| Text under 12px / outside frame / overlapping, on the 33 new frames and the 8 updated G4 frames | | 0 / 0 / 0 |
 
 ## Ledger, page 1 (admin Roles, desktop only)
 
@@ -75,6 +75,31 @@ Frames drawn (page 2, y 738200): 8038:246156, 8038:246304, 8038:246454, 8038:246
 Archived: the old disabled "Attach images (disabled)" block in each of G4-1 to G4-8 (ids 7442:69504, 69546, 69610, 69655, 69702, 69746, 69789, 69835), hidden, renamed ARCHIVED, moved to y + height + 400. The older hidden "ARCHIVED Content" layers inside each frame already held an "Upload Images" button; untouched.
 
 Not matched on page 3: focus ring on the caption field (Dev shows it focused; interaction state, not drawn); the filled values of Title, Article body and Category in the two-images and five frames; the extra bottom padding of the new frames (about 100px more than Dev); thumbnails are placeholder swatches. The Create article frames have the admin nav "Articles" row selected, as in Dev's shell. The mobile `*-390.png` shots are not used (admin is desktop only).
+
+## Ledger, page 4 (web, desktop and mobile)
+
+| state | Dev shots (1280 / 390) | Figma frame id | how checked | result |
+|---|---|---|---|---|
+| Sign-up, invited, desktop | `web-signup-invited-1280.png` | 8045:247615 | opened both | matches (notice line, prefilled email) |
+| Sign-up, invited, mobile | `web-signup-invited-390.png` | 8045:248225 | Dev opened, Figma not opened | rule only |
+| Sign-up, expired notice, desktop | `web-signup-expired-1280.png` | 8045:247920 | Dev opened, Figma not opened | rule only |
+| Sign-up, expired notice, mobile | `web-signup-expired-390.png` (not opened) | 8045:248350 | Figma opened, Dev not opened | rule only |
+| Opt-out "Stop invitations from Soccernity?", desktop | `web-opt-out-1280.png` | 8046:247311 | opened both | matches the shot (see note) |
+| Opt-out confirm, mobile | `web-opt-out-390.png` | 8046:247517 | opened both | matches except the navbar copy has no menu icon |
+| Opt-out done, desktop | `web-opt-out-done-1280.png` | 8046:247415 | Dev opened, Figma not opened | rule only |
+| Opt-out done, mobile | `web-opt-out-done-390.png` (not opened) | 8046:247535 | not opened either side | rule only |
+| Article with inline images, desktop (figure with caption, figure without) | `public-article-1280.png` | 8047:247529 | opened both | matches in structure and copy; spacing not measured |
+| Article with inline images, mobile | `public-article-390.png` (not opened) | 8047:248032 | not opened either side | rule only |
+| Sign-up age gate | `web-signup-age-gate-*.png` | none | not in scope list | code only |
+
+Built by cloning: Register desktop 407:1051 and mobile 1625:2333; Article Detail logged-out 5997:11224 and mobile 6000:11377 (originals untouched). Opt-out frames are new, with the Navbar instances copied from the article frames.
+
+Copy fixes (code wins), on the four sign-up frames: removed the `[COPY PENDING LEGAL REVIEW]` tag from the date-of-birth note (the code string `Set when you signed up and cannot be changed here.` has none; the original Register frames still carry it and were left alone); emptied the dotted password field; date of birth 04 / 09 / 2011 to 04 / 09 / 1990 to match the shot.
+
+Not matched on page 4:
+- The Dev desktop opt-out shot (full-width layout, white shadowed button) does not match the Dev mobile shot (bordered card, green button) or the page's own CSS (`.verify-card`, green primary button). Both were drawn as shown. The title and paragraph are bare `<h1>`/`<p>` in the code, so they use browser defaults, not the Montserrat title of the Verify Email frames. The title size (32 Inter Bold) was judged by eye, not measured.
+- Mobile navbar copy lacks the menu icon the Dev shot shows; sign-up frames keep the old Register illustration and Top Bar.
+- Article frames keep the old comment, trending and footer blocks unmatched to pixel; image swatches are placeholders; mobile article was not looked at in either tool.
 
 ## Frames drawn, page 1 (new, y 736000)
 8037:246289, 8037:246596, 8037:246739, 8037:246885. Built from the Admin Shell (the Edit role frame has the shell detached so the sidebar reaches 1757px). Every paint is bound to an existing `Soccernity Theme` variable; no new hue.
