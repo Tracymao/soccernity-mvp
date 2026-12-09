@@ -8,6 +8,9 @@
 // this codebase logs is visible without hunting through every module that
 // writes one.
 export const ADMIN_ACTION_LOG_ACTIONS = {
+  // PUT /admin/settings/points-caps (CH-H53, Decision Log #862). targetType 'platform_setting', targetId
+  // 'points_daily_caps'. Notes carry the old and new values (whole points per day), never anything about a person.
+  PLATFORM_POINTS_CAPS_UPDATED: 'platform_setting.points_caps_updated',
   REPORT_ACTIONED: 'report.actioned',
   REPORT_APPEAL_DECIDED: 'report.appeal_decided',
   // POST /admin/moderation/reports/:id/appeal (backend/b292-staff-recorded-appeal, B-292). An admin recorded an
@@ -209,6 +212,7 @@ export const ADMIN_ACTION_LOG_TARGET_TYPES = {
   ADMIN_USER: 'admin_user',
   USER: 'user',
   CONTEST_CYCLE: 'contest_cycle',
+  PLATFORM_SETTING: 'platform_setting',
   COMPETITION: 'competition',
   POST_MEDIA: 'post_media',
   // backend/b037-profile-image-review (B-037): an approved / rejected avatar or cover. targetId is the PERSON'S user id

@@ -36,6 +36,15 @@ export function londonLongDate(iso: string): string {
   }).format(date);
 }
 
+/** "2026-11" -> "November 2026". The key is already a Europe/London month, so no zone shift applies. */
+export function monthLabel(monthKey: string): string {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(monthKey);
+  if (!match) return monthKey;
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "long", year: "numeric" }).format(
+    new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1)),
+  );
+}
+
 export function ordinalPlace(position: number): string {
   return position === 1 ? "1st" : position === 2 ? "2nd" : position === 3 ? "3rd" : `${position}th`;
 }

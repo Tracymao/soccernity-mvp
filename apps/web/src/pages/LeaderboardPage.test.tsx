@@ -356,6 +356,14 @@ describe("LeaderboardPage", () => {
     expect(screen.queryByText("No weekly winners yet this month.")).toBeNull();
   });
 
+  it("links to the past contests from the Contest tab (CH-H53)", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(listClubs).mockResolvedValue({ items: [], nextCursor: null });
+    renderPage("/leaderboard?tab=contest");
+    const link = await screen.findByRole("link", { name: /past contests/i });
+    expect(link.getAttribute("href")).toBe("/contest/past");
+  });
+
   it("links to the competitions list from the Competition tab only", async () => {
     seedSession(fakeAccessToken());
     vi.mocked(listClubs).mockResolvedValueOnce({ items: [], nextCursor: null });

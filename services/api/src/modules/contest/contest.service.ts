@@ -26,12 +26,15 @@ import {
   isWithinFinalUploadWindow,
   monthKeyOf,
 } from './contest-schedule.util';
+import { PAST_CYCLES_DEFAULT_LIMIT, PAST_CYCLES_MAX_LIMIT } from './dto/past-cycles-query.dto';
 import { SubmitFinalEntryDto } from './dto/submit-final-entry.dto';
 import {
   ContestCycleDetailResponse,
   ContestEntryView,
   ContestRoundEntriesResponse,
   CurrentContestResponse,
+  PastContestSummary,
+  PastContestsResponse,
   PinnedEntryResponse,
 } from './contest.types';
 
@@ -213,6 +216,41 @@ export class ContestService {
       callerCanEnter,
       callerVote: vote ? { roundId: vote.roundId, entryId: vote.entryId } : null,
     };
+  }
+
+  // GET /contest/cycles (CH-H53, Decision Log #862) -- the ended contests, newest month first, paged. Each row is
+  // distilled from the SAME read model as cycles/:id (viewer 'public'), so what is hidden there is hidden here.
+  async listPastCycles(
+    query: { limit?: number; cursor?: string },
+    now: Date = this.clock.now(),
+  ): Promise<PastContestsResponse> {
+    const limit = Math.min(query.limit ?? PAST_CYCLES_DEFAULT_LIMIT, PAST_CYCLES_MAX_LIMIT);
+    const rows = await this.prisma.contestCycle.findMany({
+      where: {
+        status: 'completed',
+        monthKey: query.cursor ? { lt: query.cursor, not: null } : { not: null },
+      },
+      orderBy: { monthKey: 'desc' },
+      take: limit + 1,
+      include: CYCLE_GRAPH_INCLUDE,
+    });
+    const page = rows.slice(0, limit);
+    const items: PastContestSummary[] = [];
+    for (const cycle of page) {
+      const parts = await this.readModel.build(cycle, now, 'public');
+      const topThree = parts.monthlyStandings.filter((s) => s.position <= 3).slice(0, 3);
+      const outcome: PastContestSummary['outcome'] =
+        topThree.length > 0 ? 'winners' : parts.finalOutcome === 'no_final' ? 'no_final' : 'no_winner';
+      items.push({
+        id: cycle.id,
+        monthKey: cycle.monthKey as string,
+        title: cycle.title,
+        outcome,
+        topThree,
+        weeklyWinnersCount: parts.weeklyWinners.length,
+      });
+    }
+    return { items, nextCursor: rows.length > limit ? (page[page.length - 1].monthKey as string) : null };
   }
 
   // GET /contest/cycles/:id -- one cycle in full, for the "past months" view.

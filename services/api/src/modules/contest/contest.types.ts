@@ -145,6 +145,26 @@ export interface CurrentContestResponse {
 
 // GET /contest/cycles/:id -- one cycle in full, for the "past months" view. Same shape minus the
 // per-caller fields.
+// GET /contest/cycles (CH-H53, Decision Log #862): one row per ENDED contest. Names only; no counts of any kind, no
+// minimum tally, nothing about removed entries. Built from the same read model as GET /contest/cycles/:id, with the
+// same public-viewer filtering (an account whose consent was withdrawn is left out).
+export interface PastContestSummary {
+  id: string;
+  /** "YYYY-MM", the Europe/London month of the contest. */
+  monthKey: string;
+  title: string;
+  /** winners: the monthly top 3 is in `topThree`; no_winner / no_final: "No winner this month". */
+  outcome: 'winners' | 'no_winner' | 'no_final';
+  topThree: ContestStandingSummary[];
+  /** Number of weekly winner places awarded across weeks 1 to 3. */
+  weeklyWinnersCount: number;
+}
+
+export interface PastContestsResponse {
+  items: PastContestSummary[];
+  nextCursor: string | null;
+}
+
 export interface ContestCycleDetailResponse {
   cycle: ContestCycleSummary;
   phase: ContestPhase;
