@@ -9,7 +9,7 @@ Decision Log #865, build register Section 403, B-454. Branch `sprint-6/user-invi
 - **Sign-up:** `/signup?invite=<token>` pre-fills the invited address and says "You've been invited to join Soccernity."; an invalid link says "This invitation link has expired. You can still sign up below." and sends no token. The age gate, guardian consent and email verification run unchanged for everyone. The invitation is marked accepted only when the email is verified (leaf module, no module cycle).
 - **Web:** new public page `/invitations/opt-out` ("Stop invitations from Soccernity?" with a confirm button, then a plain confirmation).
 - **Email:** new `member-invitation` template ("A Soccernity team member has invited you to join Soccernity.", Join Soccernity button, 7 days, date-of-birth sentence, opt-out sentence). Snapshot and escaping specs updated.
-- **Migration:** `20261214100000_user_invitations`, two new tables (`UserInvitation`, `InvitationOptOut`) and the partial unique index. Additive. Run against a local test database only.
+- **Migration:** `20261214100000_user_invitations`, two new tables (`UserInvitation`, `InvitationOptOut`) and the partial unique index. Additive. Not run against any database in this pass (the Prisma client was regenerated and the specs mock Prisma).
 - **Dependency:** `read-excel-file ^9.3.25` in `apps/admin` (the one allowed library). `package-lock.json` carries unrelated `libc` field noise from the install; review it or regenerate it before merge.
 
 ## Values set
