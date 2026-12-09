@@ -31,9 +31,6 @@ function entry(n: number, over: Partial<ContestEntryView> = {}): ContestEntryVie
       contentText: `Caption ${n}`,
       mediaUrls: [`https://cdn.example.com/clip-${n}.mp4`],
       createdAt: "2026-09-09T10:00:00.000Z",
-      // The server sends these on the row; the page must never show them.
-      likeCount: 777,
-      commentCount: 888,
     },
     submittedAt: "2026-09-09T10:00:00.000Z",
     qualified: false,
@@ -77,7 +74,9 @@ describe("Contest page: Entries so far (week_entries)", () => {
   });
 
   it("never shows a like, comment, view or impression figure", async () => {
-    vi.mocked(getRoundEntries).mockResolvedValue({ items: [entry(1)], nextCursor: null } as never);
+    // The server leaves the counts out in Phase 1; even if a response carried them, the page must not show them.
+    const withCounts = entry(1, { post: { ...entry(1).post, likeCount: 777, commentCount: 888 } });
+    vi.mocked(getRoundEntries).mockResolvedValue({ items: [withCounts], nextCursor: null } as never);
     renderPage();
     await screen.findByText("Player1");
     const section = screen.getByRole("region", { name: "Entries so far" });

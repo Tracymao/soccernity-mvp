@@ -118,6 +118,13 @@ Existing specs reused:
 
 - `waitForApiHealth` (`e2e/support/api-process.ts` line 156) gives the API 120 seconds. On a machine that had just started Docker Desktop, the first run failed there. A rerun passed. Suggested fix: raise the limit to 240 seconds or print the API log tail when it times out (the log held only the Sentry line).
 
+### Run in CH-Q3 (9 December 2026)
+
+- Finding 1: spec 17 repaired (12 passed, 2 skipped by design); spec 51 deleted.
+- Finding 2: the "Entries so far" list shows no numbers (checked in the browser); the Phase 1 response no longer carries like or comment counts.
+- Finding 3: the health wait is 240 seconds and a timeout prints the redacted API log tail.
+- The checks listed under "What was not run" for the cutoff, window edges, week 4 settings, restart at the lock, notification texts and re-award now run in specs 74 to 77. See `docs/contest-q3-report.md`.
+
 ## What was not run, and why
 
 - Creating a contest on staging (not to change staging); the next-month and missed-sweep banners and the staging Entries list and Contest tab states (no contest on staging, no player session; the banner window is day 20 onward).

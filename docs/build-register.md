@@ -8542,6 +8542,12 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Checked: `InvitationOptOutPage.test.tsx` 4 passed. Screenshots in `docs/screens/user-invitations/web-opt-out*` are from before the fix and need retaking.
 - Number note: the A17-D Figma entry is section 407, so this one is 406.
 
-## 409. Updates 2026-12-09 (opt-out screenshots retaken; B-459; no Decision Log entry; counter: register size +1)
+## 408. Updates 2026-12-09 (CH-Q3: Contest spec 17 repaired, missing month checks, Entries payload; B-458; Decision Log #868; counter: register size +1; Sections 406 and 407 came from pull requests #1231 and #1230)
+
+- Decision Log #868, branch `ch-q3-contest-e2e-gaps`, one pull request, not merged by the agent. Report: `docs/contest-q3-report.md`. While a weekly round is in Phase 1, `GET /contest/rounds/:roundId/entries` sends no like or comment count (`voteCount` is already null); from voting onwards the response is unchanged.
+- B-458: spec 17 repaired and spec 51 deleted; new specs 74 to 77 (top-ten cut and tie, entry window edges, week 4 settings, restart at the lock, notification texts and timing, removal re-award); API health wait 240 seconds with a redacted log tail. No product fault found; no schema change.
+- Open: member responses still carry the finalists' points (`finalRanking`) in a "No winner this month" month; no page shows them (founder to decide).
+
+## 410. Updates 2026-12-09 (opt-out screenshots retaken; B-459; no Decision Log entry; counter: register size +1)
 - `web-opt-out-1280.png`, `web-opt-out-390.png`, `web-opt-out-done-1280.png` and `web-opt-out-done-390.png` in `docs/screens/user-invitations/` retaken from the page after the stylesheet fix (section 406): 440px card, Montserrat title, green button on the confirm view. Taken with the web dev server and the API mocked in the browser; no real API.
 - Follow-up for Figma: the redrawn opt-out frames use navy for the paragraph and no menu icon in the mobile navbar; the page uses the secondary text colour and shows a menu icon. Not redrawn here.

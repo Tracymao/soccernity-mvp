@@ -10894,4 +10894,6 @@ Do NOT open this whole file in a session. Use grep -n and sed -n ranges.
 - 2026-12-09 (A17-D, part 1): Figma frames for Remove staff account (Edit role, confirm, could-not-remove, Roles list line); old Delete Role stub archived. Invitations, article images, web and email frames not reached. Decision Log #867, Section 405. Pull request not merged. See `docs/figma-admin-staff-invites-article-images-report.md`.
 
 - Sprint 6 (web only, one file): opt-out page now imports authForm.css and uses the Verify Email heading classes, so desktop matches mobile. Opt-out test 4 passed. Old opt-out screenshots need retaking. Pull request not merged. See register section 406.
-- Sprint 6 (screenshots only): the four opt-out screenshots in docs/screens/user-invitations/ retaken from the fixed page (1280 and 390, confirm and done). Pull request not merged. See register section 409.
+- 2026-12-09, `ch-q3-contest-e2e-gaps` (CH-Q3; register Section 408, B-458, Decision Log #868): Contest e2e spec 17 repaired (spec 51 deleted), new specs 74 to 77 cover the cut, window edges, week 4 settings, lock restart, notifications and re-award; the Phase 1 entries response no longer carries like or comment counts. Pull request not merged. See `docs/contest-q3-report.md`.
+
+- Sprint 6 (screenshots only): the four opt-out screenshots in docs/screens/user-invitations/ retaken from the fixed page (1280 and 390, confirm and done). Pull request not merged. See register section 410.
