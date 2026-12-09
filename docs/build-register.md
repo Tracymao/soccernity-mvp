@@ -8219,8 +8219,18 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Drawn: `7966:214776`, `7966:214794`, `7966:214812`, `7966:214829` (the idle state).
 - Archived: 108 layers in 32 hidden holders; see the report for the Figma-only list (closing sentence, pills and notes, "Uploading… 40%", success tick and bar, legacy modal layers).
 - Standing hash 3527024778 before and after; queue content 1100 x 620; top-level count 3631 at the first read, 3717 at the last (4 mine).
-- Open: no side-by-side check against the Dev screenshots; code-only states not drawn (uploads off, Removing, crop open and crop failures, Edit Profile save and error lines); the Manage Account error bar; the Build Plan docx has no #851 row.
-- Forward pointers: none needed. #851 supersedes no entry.
+- Open: no side-by-side check against the Dev screenshots; code-only states not drawn (uploads off, Removing, crop open and crop failures, Edit Profile save and error lines); the Manage Account error bar; the Build Plan docx has no #841 row.
+- Forward pointers: none needed. #841 supersedes no entry.
+
+## 390. Updates 2026-12-09 (A14-D: report panel Cancel stroke set to navy on the Post media panel frames; profile menu frames compared with the Dev shots; Figma and docs only; no counter change)
+
+- Decision Log #853, branch `figma/web-media-report-cancel-and-profile-menu`. The brief said #849 and Section 388; `main` took those (CH-F20) and everything up to #852 and Section 389 while this ran, so this pass uses the next free numbers.
+- The Cancel button in 10 panel frames now has the 1px navy (`brand/navy`) stroke the Report dialog's Cancel uses, instead of the 60% field stroke, as A14-A (#847) ships it. Height 40 and every other button unchanged; the limit sheet has no Cancel and the Dev one is unchanged.
+- Profile menu: desktop `7016:59292` already matched the A14-B (#848) shot; the mobile menu in `7016:60071` was moved from x 16 to x 53 to open from the actions row's left edge, as shipped.
+- `states in scope 22; opened both 1; measured 21; rule only 0; not reached 0; frames changed 11; frames drawn 0; layers archived 0`. The Dev screenshots were not on `main` at the start; they landed while the PR was open and were used.
+- Standing hash 3527024778 before and after; queue 1100 x 620.
+- Open: panel frames not opened as whole pictures against the Dev panel shots; Build Plan docx has no #853 row.
+- See `docs/figma-web-media-report-cancel-and-profile-menu-report.md`.
 
 ## 381. Updates 2026-12-08 (A13-A: the site footer in every web page frame follows the code; Figma and docs only; counter: register size 413 to 414, B-439)
 
@@ -8269,7 +8279,7 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Decision Log #847, branch `sprint-6/web-media-report-cancel-border` (no new B-ID). Numbers #846 and Section 386 were free on `main` at 64a9e97. The pull request is not merged.
 - `.media-report__cancel` on the panel's Cancel sets a 1px full navy border (12.58:1 on white), matching `.report-dialog__cancel`; computed styles match in headless Chromium at 1280 and 390. Heights stay 40 (panel) and 48 (dialog). Remove, Cancel upload and Retry keep the 60% border. No copy, order or report rule changed.
 - Report `docs/web-media-report-cancel-border-report.md`; screenshots `docs/screens/web-media-report-cancel-border/`.
-- Open: Figma frames (A14-D) still draw the 60% Cancel stroke; Build Plan docx has no #846 row; real phone, Safari, Firefox and screen reader not checked.
+- Open: Figma frames (A14-D) still draw the 60% Cancel stroke (since closed by A14-D, Decision Log #853, Section 390); Build Plan docx has no #846 row; real phone, Safari, Firefox and screen reader not checked.
 
 ## 387. Updates 2026-12-08 (A14-B: the profile "More options" menu stays on screen at phone widths; CSS only; counter: register size unchanged, no B-ID)
 
