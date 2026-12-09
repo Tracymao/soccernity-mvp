@@ -8328,3 +8328,11 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - B-446 (API and admin): `warnings` on `GET /admin/contest/current`, two console banners.
 - Still open: daily points caps remain an environment setting; `GET /contest/cycles/:id` has no web consumer; the Entries API rows still carry like and comment counts (the UI never reads them); the Entries rows show no club; a revealed final entry's own views record nothing; Figma frames for the new surfaces (CH-F22).
 - Not run locally: e2e specs, full API, web and admin suites, build, browser and device checks.
+
+- Forward pointers: none needed. This supersedes no entry.
+
+## 393. Updates 2026-12-09 (A15: status-log leftovers after A14-C; docs only; no counter change)
+
+- Decision Log #855, branch `docs/status-log-leftovers`. In `docs/project-status-log.md`: the stale second A12-D3 row (it said #841) was removed, the #851 row stays; "PR not merged" was removed from the A12-M1 row and the A14-C row. No other row was changed. Report: `docs/status-log-leftovers-report.md`.
+- Open: about 490 other status-log lines still say "not merged" for PRs that have since merged; they record the state when written and were left unchanged (listed by class in the report; founder to say whether to sweep them).
+- Forward pointers: none needed. #855 supersedes no entry.
