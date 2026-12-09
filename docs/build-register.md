@@ -8521,7 +8521,13 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Admin Images area (upload, library, alt, caption, insert, remove, "N of 5", submit gates). Web `ArticleBody` renders figures; Comments untouched.
 - Not done here: Figma frames (A17-D, #867); no article edit screen exists; no real database or browser check beyond mocked screenshots.
 
-## 405. Updates 2026-12-09 (A17-D, parts 1 to 5: all Figma frames for Remove staff account, Users / invitations, the Create article Images area, the web frames and the invitation email; Decision Log #867; counter: register size +0)
+## 405. Updates 2026-12-09 (CH-Q2: Contest month QA run; B-456; no Decision Log entry; counter: register size +1)
+
+- Branch `qa-contest-staging-run`, docs and two new e2e specs only, one pull request, not merged by the agent. Report: `docs/contest-staging-run-report.md`.
+- B-456: the Contest run on staging for today's date (admin only; no contest on staging, no player session) and the whole shortened month locally (specs 16, 17, and new 50 and 51). Verdict pass with issues. Staging clock and verified-account blockers recorded as by design.
+- Open: spec 17 fails at its first month scene (text post refused since CH-H51) and skips 11 tests, fixed only in the copy `51-ch-q2-spec17-with-seeded-joiner.spec.ts`; to verify whether the "Entries so far" list shows counts; cold-start API health wait of 120 seconds.
+
+## 407. Updates 2026-12-09 (A17-D, parts 1 to 5: all Figma frames for Remove staff account, Users / invitations, the Create article Images area, the web frames and the invitation email; Decision Log #867; counter: register size +0)
 
 - Decision Log #867, branch `figma/admin-staff-invites-article-images`, one pull request, not merged by the agent. Report: `docs/figma-admin-staff-invites-article-images-report.md`.
 - Drawn (page 1 of 5, admin Roles, desktop): Edit role with Remove account, the inline "Remove this staff account?" confirm and its "Could not remove" state, and the Roles list with the "Account removed." line. Archived: the old "Delete Role" stub only. The W8 modal frames are still valid (they draw the shipped Roles-list "Remove account" modal) and were left visible; two were archived by mistake and restored.
