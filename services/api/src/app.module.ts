@@ -43,6 +43,7 @@ import { AdminActionLogReadModule } from './modules/admin-action-log/admin-actio
 import { AdminUsersModule } from './modules/admin-users/admin-users.module';
 import { AdminStaffVettingModule } from './modules/admin-staff-vetting/admin-staff-vetting.module';
 import { AdminStaffRolesModule } from './modules/admin-staff-roles/admin-staff-roles.module';
+import { UserInvitationsModule } from './modules/user-invitations/user-invitations.module';
 import { AdminDashboardModule } from './modules/admin-dashboard/admin-dashboard.module';
 import { MediaModule } from './modules/media/media.module';
 import { AdminMediaReviewModule } from './modules/admin-media-review/admin-media-review.module';
@@ -227,6 +228,8 @@ import { GlobalRateLimitModule } from './rate-limit/global-rate-limit.module';
     // real call site. Zero schema.prisma diff — AdminUser.role already
     // existed.
     AdminStaffRolesModule,
+    // sprint-6/user-invitations (Decision Log #865).
+    UserInvitationsModule,
     // sprint-5/admin-users-dashboard-backend (same PR) — Section 4.8's
     // Dashboard line, GET /admin/dashboard/stats. A separate module from
     // AdminUsersModule on purpose (a cross-model aggregate-reporting

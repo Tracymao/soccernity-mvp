@@ -27,6 +27,7 @@ import {
 import { buildStoredGuardianRelationship } from './constants/guardian-relationship.util';
 import { RegisterDto } from './dto/register.dto';
 import { EmailVerificationTokenStore } from './email-verification/email-verification-token.store';
+import { UserInvitationAcceptanceService } from '../../user-invitations/user-invitation-acceptance.service';
 import { RegistrationEmailService } from './email/registration-email.service';
 
 export interface RegisterResult {
@@ -97,6 +98,8 @@ export class RegistrationService {
     private readonly geoIp: GeoIpService,
     // backend/b069-transactional-emails (B-069): the welcome email. @Optional(): absent = nothing is sent.
     @Optional() private readonly accountEmails?: AccountEmailService,
+    // sprint-6/user-invitations (Decision Log #865): marks a pending invitation for the same address accepted. @Optional(): absent = nothing.
+    @Optional() private readonly invitationAcceptance?: UserInvitationAcceptanceService,
   ) {}
 
   // `clientIp` is the request's IP as Express resolved it (see
@@ -289,6 +292,8 @@ export class RegistrationService {
     // guardian has already approved) the welcome is sent; otherwise AccountEmailService finds it not ready and
     // sends nothing, and the guardian's approval sends it later. Fire-and-log, never delays the response.
     this.accountEmails?.welcomeIfReadyInBackground(userId);
+    // Decision Log #865: an invitation for this same address becomes accepted. Fire-and-log; never changes the verification.
+    this.invitationAcceptance?.markAcceptedInBackground(userId);
 
     // Decision Log #38: reuses GuardianConsentService.getConsentStatusForUser
     // — the exact same query/shape GET /auth/guardian-consent/status itself
