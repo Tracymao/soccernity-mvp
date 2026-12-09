@@ -1,8 +1,8 @@
 # A17-D Figma pass: admin staff removal, invitations, article images (PARTS 1 AND 2 ONLY)
 
-**Read this first.** Pages 1 (admin Roles / Remove staff account) and 2 (Users and invitations, desktop) are done for every state that has a Dev screenshot. Pages 3 to 5 (Create article Images area, web sign-up/opt-out/article, invitation email) were **not reached**: no frame was changed or drawn for them. Page 2 states with no Dev screenshot are listed below as `no screenshot` and were not drawn. Dev screenshots were on `main` (all three folders) when I started, so I worked from them, not from code alone.
+**Read this first.** Pages 1 (admin Roles / Remove staff account) and 2 (Users and invitations, desktop) are done for every state that has a Dev screenshot. Pages 3 to 5 (Create article Images area, web sign-up/opt-out/article, invitation email) were **not reached**: no frame was changed or drawn for them. Page 2 states with no Dev screenshot were drawn from the shipped code (copy and values from `InviteMembersPage.tsx`, `InvitationsPage.tsx`, `invitations.css`) and are marked `rule only`. Dev screenshots were on `main` (all three folders) when I started, so I worked from them, not from code alone.
 
-Counts: states in scope about 43 (estimated from the Dev screenshot names, not counted state by state); opened both 10; measured 0; rule only 0; no screenshot (page 2) 6; not reached (pages 3 to 5) about 27; frames changed 0; frames drawn 10; layers archived 3 (whole frames, hidden, moved to y + height + 400).
+Counts: states in scope about 43 (estimated from the Dev screenshot names, not counted state by state); opened both 10; measured 0; rule only 7 (page 2, drawn from code, 2 of them opened in Figma only); no code state (resend confirm) 1; not reached (pages 3 to 5) about 27; frames changed 0; frames drawn 17; layers archived 3 (whole frames, hidden, moved to y + height + 400).
 
 ## Standing check (page 0:1)
 
@@ -10,8 +10,8 @@ Counts: states in scope about 43 (estimated from the Dev screenshot names, not c
 |---|---|---|
 | djb2-xor hash (ids minus `7230:71662`, first 2027) | 3527024778 | 3527024778 |
 | Queue `5794:8710` | 1100 x 620 | 1100 x 620 |
-| Top-level count | 4336 | 4346 (10 new frames) |
-| Text under 12px / outside frame / overlapping, on the 10 new frames | | 0 / 0 / 0 |
+| Top-level count | 4336 | 4353 (17 new frames) |
+| Text under 12px / outside frame / overlapping, on the 17 new frames | | 0 / 0 / 0 |
 
 ## Ledger, page 1 (admin Roles, desktop only)
 
@@ -36,10 +36,16 @@ Pages 3 to 5 states, all `not reached`: Create article G4-1 to G4-8 and the Imag
 | Invite, Many people with preview | `invite-many-1280.png` | 8038:246619 | opened both | matches |
 | Invitations list, all five statuses | `invitations-list-1280.png` | 8038:246925 | opened both | matches |
 | Cancel this invitation? | `invitations-cancel-confirm-1280.png` | 8038:247121 | opened both | matches |
-| One person, ready to send, no error | `invite-one-ready-1280.png` | none | no frame (shot not opened) | code only |
-| Summary after send | `invite-summary-1280.png` | none | no screenshot of a summary: the file shows the empty One person form | no screenshot |
-| Many people: empty, file chosen with preview, over 500 refused, sending, result summary, error | none | none | no screenshot | no screenshot |
-| Invitations: empty, load error, resend confirm | none | none | no screenshot | no screenshot |
+| One person, ready to send, no error | `invite-one-ready-1280.png` | none | not opened; not drawn | code only (the One person error frame shows the same preview and checked box) |
+| Many people, empty | none | 8040:246784 | rule only (from code) | drawn from code, not compared with a PNG |
+| Many people, file chosen with preview | none | 8040:246940 | rule only | as above |
+| Many people, sending ("Sending…", disabled) | none | 8040:247245 | rule only | as above |
+| Many people, over 500 refused | none | 8040:247550 | rule only | as above; the Send label "Send 612 invitations" and 20 preview rows follow the code, the 612 is an invented sample |
+| Result summary after send | none (`invite-summary-1280.png` shows the empty form) | 8040:247906 | rule only | button row layout and sample counts are guesses from the JSX; the CSS for `.inv-card` / `.inv-actions` was not measured |
+| Invitations, empty | none | 8040:248053 | rule only | as above |
+| Invitations, load error | none | 8040:248194 | rule only | message text is the API's; "Server error" is the test's sample |
+| Many people, error after send | none | none | not drawn | same component and notice as the One person error frame 8038:246454 |
+| Resend confirm | none | none | does not exist | the code resends at once with no confirm; nothing to draw (a refused resend shows the API message under the row, not drawn) |
 
 Old "Add Member" frames: no top-level frame is named "Add Member", so nothing was archived for them. The existing Users frames (for example 917:218 "Users - team members") were not restyled and have no Invite members button.
 

@@ -8525,5 +8525,5 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 
 - Decision Log #867, branch `figma/admin-staff-invites-article-images`, one pull request, not merged by the agent. Report: `docs/figma-admin-staff-invites-article-images-report.md`.
 - Drawn (page 1 of 5, admin Roles, desktop): Edit role with Remove account, the inline "Remove this staff account?" confirm and its "Could not remove" state, and the Roles list with the "Account removed." line. Archived: the old "Delete Role" stub and the two W8 modal frames for the same states.
-- Page 2 (desktop): Users with Invite members, Invite One person (default and daily-limit notice), Many people with preview, Invitations list, Cancel confirm. Several invitation states have no Dev screenshot and were not drawn.
+- Page 2 (desktop): Users with Invite members, Invite One person (default and daily-limit notice), Many people with preview, Invitations list, Cancel confirm. Seven more page-2 states have no Dev screenshot and were drawn from the shipped code (marked rule only in the report).
 - NOT reached in this pass: Create article Images area, web sign-up/opt-out/article, invitation email. The report lists each state as `not reached`.
