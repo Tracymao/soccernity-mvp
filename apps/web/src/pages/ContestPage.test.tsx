@@ -9,7 +9,7 @@ import { openContest, roundSummary } from "./contest/contestFixtures";
 
 vi.mock("../api/contest", async () => {
   const actual = await vi.importActual<typeof import("../api/contest")>("../api/contest");
-  return { ...actual, getCurrentContest: vi.fn() };
+  return { ...actual, getCurrentContest: vi.fn(), getRoundEntries: vi.fn().mockResolvedValue({ items: [], nextCursor: null }) };
 });
 
 import { getCurrentContest } from "../api/contest";

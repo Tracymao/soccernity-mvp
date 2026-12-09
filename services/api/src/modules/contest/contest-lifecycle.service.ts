@@ -2,7 +2,9 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
+import { RedisService } from '../../redis/redis.service';
 import { awardPoints } from '../points/points.util';
+import { recordSweepSucceeded } from './contest-admin-warnings.util';
 import { pointsToQuarters } from '../points/quarter-points.util';
 import {
   bulkWritePhase1,
@@ -85,6 +87,8 @@ export class ContestLifecycleService {
   constructor(
     private readonly prisma: PrismaService,
     @Optional() @Inject(APP_CLOCK) private readonly clock: Clock = systemClock,
+    // CH-H51: only used to record the time of the last successful sweep for the admin console's warning.
+    @Optional() private readonly redis?: RedisService,
   ) {}
 
   // Every minute. The calendar is exact to the second, but a result becoming visible within a
@@ -97,7 +101,10 @@ export class ContestLifecycleService {
     }
     this.running = true;
     try {
-      const result = await this.runOnce(this.clock.now());
+      const startedAt = this.clock.now();
+      const result = await this.runOnce(startedAt);
+      // A tick that ran to the end (runOnce isolates a failing cycle itself) is a successful sweep.
+      await recordSweepSucceeded(this.redis, startedAt);
       const changed =
         result.phase1Closed + result.weeksLocked + result.finalistsSelected + result.revealed + result.completed;
       if (changed > 0) this.logger.log(`Contest lifecycle sweep: ${JSON.stringify(result)}`);

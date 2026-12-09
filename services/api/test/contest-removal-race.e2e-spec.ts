@@ -9,6 +9,7 @@ import { TokenService } from '../src/modules/auth/token/token.service';
 import { ContestLifecycleService } from '../src/modules/contest/contest-lifecycle.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { seedContestVideoPost } from './support/contest-entry-post';
 
 // qa/contest-removal-vote-race. TEST ONLY: no application code is changed by this file.
 //
@@ -154,9 +155,10 @@ describe('Contest vote vs entry removal race e2e (qa/contest-removal-vote-race)'
   }
 
   async function enterViaApi(user: TestUser): Promise<{ entryId: string; postId: string }> {
-    const post = await request(server()).post('/posts').set(auth(user.token)).send({ contentText: `base ${rand()}` }).expect(201);
-    const res = await request(server()).post('/contest/entries').set(auth(user.token)).send({ postId: post.body.id }).expect(201);
-    return { entryId: res.body.id as string, postId: post.body.id as string };
+    // CH-H51: a video made at the test clock (see test/support/contest-entry-post.ts).
+    const postId = await seedContestVideoPost(prisma(), user.userId, fakeClock.now(), `base ${rand()}`);
+    const res = await request(server()).post('/contest/entries').set(auth(user.token)).send({ postId }).expect(201);
+    return { entryId: res.body.id as string, postId };
   }
 
   const vote = (u: TestUser, entryId: string) => request(server()).put(`/contest/entries/${entryId}/vote`).set(auth(u.token));

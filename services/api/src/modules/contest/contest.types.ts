@@ -1,4 +1,5 @@
 import { Continent } from '../../continents/continents';
+import { AdminContestWarnings } from './contest-admin-warnings.util';
 import { ContestCalendarState } from './contest-schedule.util';
 
 // backend/w7-contest (B-091). Response shapes of the self-running Contest.
@@ -321,6 +322,8 @@ export interface AdminContestCycleDetailResponse {
 }
 
 export interface AdminCurrentContestResponse {
+  /** CH-H51: the two admin-console warnings (admin only; computed on the server, rendered as given). */
+  warnings: AdminContestWarnings;
   cycle: ContestCycleSummary | null;
   settings: AdminContestSettings | null;
   editable: AdminContestEditability | null;

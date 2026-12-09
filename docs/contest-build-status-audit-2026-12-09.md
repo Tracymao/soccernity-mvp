@@ -78,7 +78,7 @@ Status is exactly one of `BUILT`, `BUILT, DIFFERS`, `PARTIAL`, `NOT BUILT`, `SUP
 | 6.6 | Entries only in Phase 1 | BUILT | `submitEntry` uses `isWithinEntryWindow`; round row `FOR SHARE` lock vs. the end-of-Phase-1 claim | `contest.e2e-spec.ts` (not run) | |
 | 6.7 | Past winners can re-enter; no sit-out | BUILT | No rule blocks it; uniqueness is per round and user only | — | By absence of a rule. |
 | 6.8 | One fixed challenge per week | BUILT | `ContestRound.task` per week | `contest-admin.service.spec.ts` | |
-| 6.9 | Weekly entry is a video-skill entry | PARTIAL | Composer limits the tab to video (`PostComposer.tsx` `only: "video"`); `submitEntry` accepts any of the caller's own posts, old or new, with any media. Backend report item 6 and 8 said the same | — | Fix: in `submitEntry`, check the post has one approved video and was created inside the window. |
+| 6.9 | Weekly entry is a video-skill entry | PARTIAL | Composer limits the tab to video (`PostComposer.tsx` `only: "video"`); `submitEntry` accepts any of the caller's own posts, old or new, with any media. Backend report item 6 and 8 said the same | — | Fix: in `submitEntry`, check the post has one approved video and was created inside the window. **Fixed in CH-H51 (2026-12-09): entry validation: video, made while the week is open, one entry per round.** |
 
 ### Section 7: Phase 1
 
@@ -105,7 +105,7 @@ Status is exactly one of `BUILT`, `BUILT, DIFFERS`, `PARTIAL`, `NOT BUILT`, `SUP
 | 8.5 | A retracted vote reduces the tally | BUILT | Retract deletes the row; `ContestVoteEvent` keeps history | `contest-voting.service.spec.ts` | |
 | 8.6 | Restricted accounts cannot vote | BUILT | `GuardianConsentGuard` + `EmailVerifiedGuard` on the vote route; tally filters `voter: CONTEST_ELIGIBLE_USER` | `contest-voting.service.spec.ts` | |
 | 8.7 | Minors can vote | BUILT | Consent-confirmed minors pass the guards and the eligibility filter | `contest-voting.service.spec.ts` | |
-| 8.8 | Tie-break earliest vote reached | BUILT, DIFFERS | `rankVotes`: count, time of the Nth vote, then Phase 1 rank, then submission. The extra fallback covers zero-vote and same-millisecond ties the spec cannot answer. Zero-vote entries can still take places 1 to 3 | `contest-ranking.util.spec.ts` | Needs a founder decision (OPEN-1). |
+| 8.8 | Tie-break earliest vote reached | BUILT, DIFFERS | `rankVotes`: count, time of the Nth vote, then Phase 1 rank, then submission. The extra fallback covers zero-vote and same-millisecond ties the spec cannot answer. Zero-vote entries can still take places 1 to 3 | `contest-ranking.util.spec.ts` | Needs a founder decision (OPEN-1). **Fixed in CH-H51 (2026-12-09): no-vote podium rule (zero-vote entries never place); tie-break itself unchanged.** |
 | 8.9 | At 20:00 the tally freezes and the result is calculated | BUILT | `deriveWeeklyPodium` counts votes with `createdAt < votesLockAt`; `lockWeek` | `contest-voting.service.spec.ts`, `contest.e2e-spec.ts` (not run) | Job trigger: NOT VERIFIABLE (row 8.10). |
 | 8.10 | The lock actually runs at 20:00 | NOT VERIFIABLE FROM CODE | `ContestLifecycleService.handleCron`, every minute | `contest.e2e-spec.ts` "a sweep that never ran until a month later" (not run) | Run a staging month on a shortened calendar. |
 | 8.11 | Voting page adopts the Already Voted design; Already Voted screens archived (#403 item 7) | SUPERSEDED | `WEB/pages/ContestVotingPage.tsx` is the one page; no Already Voted route in `WEB/app/router.tsx` | `ContestFlow.test.tsx` | |
@@ -119,9 +119,9 @@ Status is exactly one of `BUILT`, `BUILT, DIFFERS`, `PARTIAL`, `NOT BUILT`, `SUP
 | 9a.1 | Only views, likes, comments earn; follows and posts earn nothing | BUILT | `EngagementKind`; `BE/points/points.constants.ts` has no follow or post source; grep finds no `engagement_follow` / `engagement_post` outside specs | `points-engine.e2e-spec.ts` (not run) | B-094 done. |
 | 9a.2 | One per account per item per kind | BUILT | `tallyEngagement` keeps the earliest per (user, kind); `ContestEngagement @@unique([entryId, userId, kind])` | `contest-ranking.util.spec.ts` | |
 | 9a.3 | No flat cap; up to 3 in Phase 1, 2 in the final | BUILT | `rankPhase1` three kinds, `rankFinal` two | `contest-ranking.util.spec.ts` | |
-| 9a.4 | Self-engagement counts in contest tallies | BUILT, DIFFERS | Server counts it (`recordEntryEngagement`, `ViewQualificationService` `contestApplies` has no self check). Web never sends heartbeats for the viewer's own post (`WEB/pages/community/PostCard.tsx:330` `!isOwnPost`), so a self-view is never recorded; self-likes and comments work | `view-qualification.service.spec.ts` | Fix: send heartbeats for own contest entries. One count at most. |
+| 9a.4 | Self-engagement counts in contest tallies | BUILT, DIFFERS | Server counts it (`recordEntryEngagement`, `ViewQualificationService` `contestApplies` has no self check). Web never sends heartbeats for the viewer's own post (`WEB/pages/community/PostCard.tsx:330` `!isOwnPost`), so a self-view is never recorded; self-likes and comments work | `view-qualification.service.spec.ts` | Fix: send heartbeats for own contest entries. One count at most. **Fixed in CH-H51 (2026-12-09): the poster's own views on their own contest entry now send heartbeats.** |
 | 9a.5 | Restricted and unverified accounts never count | BUILT | `contest-eligibility.ts` `CONTEST_ELIGIBLE_USER`, applied when a tally is taken | `contest/contest-engagement.util.spec.ts` | Evaluated at tally time, as the spec implies. |
-| 9a.6 | A comment counts only if it passes content screening | NOT BUILT | `commentCountsForContest` always returns true (`contest-engagement.util.ts`); searched `screen`, `commentScreen`, `sensitive-content` (Grassroots only) | — | Fix: implement a comment screen and call it in that one function; `feed.service.ts:1116,1414` already use it. |
+| 9a.6 | A comment counts only if it passes content screening | NOT BUILT | `commentCountsForContest` always returns true (`contest-engagement.util.ts`); searched `screen`, `commentScreen`, `sensitive-content` (Grassroots only) | — | Fix: implement a comment screen and call it in that one function; `feed.service.ts:1116,1414` already use it. **Fixed in CH-H51 (2026-12-09): comment screening v1.** |
 | 9b.1 | Giver 1 point, creator 0.25 per unique account per post | BUILT | `GIVER_QUARTERS_PER_ENGAGEMENT = 4`, `RECEIVER_QUARTERS_PER_ENGAGEMENT = 1`; `engagement-points.util.ts` `receivedRefId` | `engagement-points.util.spec.ts` | |
 | 9b.2 | 0.25 never touches contest tallies | BUILT | Contest tallies read `ContestEngagement`, not the ledger | `engagement-points.util.spec.ts` | |
 | 9b.3 | Self-engagement exempt from baseline points | BUILT | Outcome `'self'` | `engagement-points.util.spec.ts` | |
@@ -129,10 +129,10 @@ Status is exactly one of `BUILT`, `BUILT, DIFFERS`, `PARTIAL`, `NOT BUILT`, `SUP
 | 9b.5 | Quarter-unit storage, rounded display, rank on exact value | BUILT | `quarter-points.util.ts`; rollup sums `quarterPoints`; `WEB/lib/points.ts` `roundPoints` (half up) | `quarter-points.util.spec.ts`, `leaderboard-rollup.service.spec.ts` | |
 | 9b.6 | Daily caps 40 given / 20 received, London day, admin-configurable | BUILT, DIFFERS | Caps read from `POINTS_DAILY_CAP_GIVEN` / `_RECEIVED` per use (`BE/points/points-config.service.ts`), London day via `londonDayBounds`. No admin screen; a change is an environment change | `points-config.service.spec.ts`, `engagement-points.util.spec.ts` | Fix only if the founder wants an admin screen. |
 | 9b.7 | Verified email required, restricted never earn, same for minors | BUILT | Outcome `'ineligible'` via `CONTEST_ELIGIBLE_USER` | `engagement-points.util.spec.ts` | |
-| 9b.8 | A comment earns baseline points only if it passes screening | NOT BUILT | Same seam as 9a.6 (`feed.service.ts:1116-1125`) | — | Same fix as 9a.6. |
+| 9b.8 | A comment earns baseline points only if it passes screening | NOT BUILT | Same seam as 9a.6 (`feed.service.ts:1116-1125`) | — | Same fix as 9a.6. **Fixed in CH-H51 (2026-12-09): comment screening v1, also for baseline points.** |
 | 9c.1 | Baseline: photo 3 s, text 3 s, video min(length, 60) | BUILT | `view-thresholds.util.ts` `baselineRequiredSeconds` | `view-thresholds.util.spec.ts` | |
 | 9c.2 | Active playback and foreground; muted autoplay counts; skip-ahead earns nothing; a loop counts once | BUILT | `view-session.util.ts` (rewind or loop and skip-ahead credit nothing); `WEB/lib/useViewHeartbeat.ts` reports active only when playing and in view | `view-session.util.spec.ts` | |
-| 9c.3 | Server-validated viewing | PARTIAL | Watch time is the server's clock; the video length is client-claimed (`dto.durationSeconds`); media kind is a URL-extension guess (`classifyPostMedia`) | `view-qualification.service.spec.ts` | Fix: read duration and type from the stored media record. Gap 2. |
+| 9c.3 | Server-validated viewing | PARTIAL | Watch time is the server's clock; the video length is client-claimed (`dto.durationSeconds`); media kind is a URL-extension guess (`classifyPostMedia`) | `view-qualification.service.spec.ts` | Fix: read duration and type from the stored media record. Gap 2. **Fixed in CH-H51 (2026-12-09): the stored video length and kind set the threshold.** |
 | 9c.4 | Contest video: min(length, L); photo 5 s | BUILT | `contestRequiredSeconds`, `CONTEST_IMAGE_SECONDS = 5` | `view-thresholds.util.spec.ts` | |
 | 9c.5 | Views not counted in the final | BUILT | `recordQualifiedView` returns on week 4; `rankFinal` kinds like and comment | `contest-engagement.util.spec.ts` | |
 | 9c.6 | Creator's 0.25 for a view uses the same qualification | BUILT | Baseline award fires from the same session | `view-qualification.service.spec.ts` | |
@@ -192,7 +192,7 @@ Status is exactly one of `BUILT`, `BUILT, DIFFERS`, `PARTIAL`, `NOT BUILT`, `SUP
 | ID | Requirement | Status | Evidence | Test | Note |
 |---|---|---|---|---|---|
 | 12.1 | Contest Details | BUILT | `WEB/pages/ContestPage.tsx`, route `contest` (`WEB/app/router.tsx`) | `ContestFlow.test.tsx` | |
-| 12.2 | Entries (Phase 1 list) | PARTIAL | API `listRoundEntries` open-round branch exists; no web page calls it in the entries state | — | Fix: an entries list page or section fed by that endpoint. Gap 3. |
+| 12.2 | Entries (Phase 1 list) | PARTIAL | API `listRoundEntries` open-round branch exists; no web page calls it in the entries state | — | Fix: an entries list page or section fed by that endpoint. Gap 3. **Fixed in CH-H51 (2026-12-09): Phase 1 "Entries so far" list on the Contest page.** |
 | 12.3 | Voting | BUILT | `ContestVotingPage.tsx`, route `contest/voting` | `ContestFlow.test.tsx` | "Your fans right now" cards deliberately not built (no data). |
 | 12.4 | Already Voted | SUPERSEDED | #403 item 7, archived | — | |
 | 12.5 | Between Weeks | BUILT | `ContestPage.tsx` `between_weeks` | `ContestFlow.test.tsx` | |
@@ -201,7 +201,7 @@ Status is exactly one of `BUILT`, `BUILT, DIFFERS`, `PARTIAL`, `NOT BUILT`, `SUP
 | 12.8 | Week-4 "uploading" state | BUILT | `ContestBoard.tsx` `final_upload` finalists list | `ContestFlow.test.tsx` | |
 | 12.9 | Finalist upload tab and non-finalist closed state | BUILT | `FinalWeekPanel.tsx` | `PostComposer.finalPanel.test.tsx` | |
 | 12.10 | Final week module | BUILT | `FinalWeekCarousel.tsx` | `FinalWeekCarousel.test.tsx` | |
-| 12.11 | Closed state after the deadline | PARTIAL | `PostComposer.tsx`: tab row shows only when `isAcceptingEntries`; from 00:00 on day 25 the tab disappears, there is no closed frame | `PostComposer.finalPanel.test.tsx` | Fix: show a closed state on the tab, or record the founder's choice that "No Active Contest" means no tab (#148). Gap 5. |
+| 12.11 | Closed state after the deadline | PARTIAL | `PostComposer.tsx`: tab row shows only when `isAcceptingEntries`; from 00:00 on day 25 the tab disappears, there is no closed frame | `PostComposer.finalPanel.test.tsx` | Fix: show a closed state on the tab, or record the founder's choice that "No Active Contest" means no tab (#148). Gap 5. **Fixed in CH-H51 (2026-12-09): closed Contest tab after the deadline.** |
 | 12.12 | Retract-vote interaction | BUILT | `VoteToggle.tsx` | `ContestFlow.test.tsx` | |
 | 12.13 | Contest-vs-leaderboard handoffs | BUILT | `ContestPage.tsx` links `/leaderboard?tab=contest`; `ContestBoard.tsx` links `/contest` | `ContestFlow.test.tsx` | |
 | 12.14 | Admin Contest tab redesign | BUILT | `ADM/pages/contest/ContestFormPage.tsx`, `ContestConsolePage.tsx`, `ContestCycleDetailPage.tsx`, `ContestHistoryPage.tsx` | `ADM/pages/contest/contest.test.tsx` | |
@@ -216,7 +216,7 @@ Status is exactly one of `BUILT`, `BUILT, DIFFERS`, `PARTIAL`, `NOT BUILT`, `SUP
 |---|---|---|---|---|---|
 | 13.1 | Vote log with timestamps; restricted accounts cannot vote | BUILT | `ContestVote`, `ContestVoteEvent` | `contest-voting.service.spec.ts` | |
 | 13.2 | Engagement counters under the platform rule | BUILT | `ContestEngagement` | `contest-engagement.util.spec.ts` | |
-| 13.3 | Server-validated playback and dwell heartbeats | PARTIAL | `BE/view-qualification/*` (Redis session, server-clock credit, rate limit 240/min); length and type are client-claimed | `view-qualification.service.spec.ts` | Same as 9c.3. |
+| 13.3 | Server-validated playback and dwell heartbeats | PARTIAL | `BE/view-qualification/*` (Redis session, server-clock credit, rate limit 240/min); length and type are client-claimed | `view-qualification.service.spec.ts` | Same as 9c.3. **Fixed in CH-H51 (2026-12-09): the stored video length and kind set the threshold.** |
 | 13.4 | Baseline points ledger with caps, revocation, exemptions | BUILT | `BE/points/engagement-points.util.ts` | `engagement-points.util.spec.ts` | |
 | 13.5 | Quarter-unit storage | BUILT | `quarterPoints` on the ledger | `quarter-points.util.spec.ts` | |
 | 13.6 | Placement awards | BUILT | `lockWeek`, `complete` | `contest.e2e-spec.ts` (not run) | |
@@ -339,3 +339,7 @@ No screen exists in code that cannot be reached. No reachable screen was found w
 | Hashtags of a hidden final entry feeding trending counts (backend report item 11) | Read the hashtag path in `feed.service.ts` `createPost` with a final entry |
 | Global `forbidNonWhitelisted` pipe (4.10) | Read `services/api/src/main.ts` or run the controller HTTP spec |
 | Admin override of competition placement points at creation (9d.3) | Read `BE/competition` create path |
+
+## Update 2026-12-09 (CH-H51)
+
+Rows 6.9, 8.8, 9a.4, 9a.6, 9b.8, 9c.3, 12.2, 12.11 and 13.3 carry a "Fixed in CH-H51" note; the original findings above are unchanged. Figma follow-up: CH-F22 draws the Entries section, the closed Contest tab, the empty podium places and the admin banners.

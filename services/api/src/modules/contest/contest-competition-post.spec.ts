@@ -20,7 +20,8 @@ function setup(inCompetition: boolean) {
   const prisma = {
     contestCycle: { findUnique: jest.fn().mockResolvedValue({ id: 'cy', monthKey: '2027-01' }) },
     contestRound: { findUnique: jest.fn().mockResolvedValue({ id: 'r1' }) },
-    post: { findUnique: jest.fn().mockResolvedValue({ id: 'p1', authorId: 'me', removedByModerationAt: null }) },
+    post: { findUnique: jest.fn().mockResolvedValue({ id: 'p1', authorId: 'me', removedByModerationAt: null, createdAt: NOW, mediaUrls: [], media: [{ kind: 'video', durationSeconds: 20 }], contestEntry: null }) },
+    contestEntry: { findUnique: jest.fn().mockResolvedValue(null) },
     $transaction: jest.fn((work: (t: typeof tx) => unknown) => work(tx)),
   };
   // Only submitEntry runs, so the service is built without its collaborators.

@@ -23,6 +23,7 @@ import { shouldCreateNotification } from '../notifications/notification-policy.u
 import {
   assertFinalEntryUnlocked,
   commentCountsForContest,
+  hasCountingComment,
   loadContestEntryForPost,
   recordEntryEngagement,
   removeEntryEngagement,
@@ -1305,10 +1306,8 @@ export class FeedService {
     tx: Prisma.TransactionClient,
     input: { postId: string; postAuthorId: string; commentAuthorId: string },
   ): Promise<void> {
-    const remaining = await tx.comment.count({
-      where: { postId: input.postId, authorId: input.commentAuthorId, hidden: false },
-    });
-    if (remaining > 0) return;
+    // Same function as the contest side (CH-H51): a comment that failed the screen never earned the point.
+    if (await hasCountingComment(tx, input)) return;
     await revokeEngagementPoints(tx, {
       kind: 'comment',
       postId: input.postId,
