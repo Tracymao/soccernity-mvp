@@ -8526,3 +8526,8 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Branch `qa-contest-staging-run`, docs and two new e2e specs only, one pull request, not merged by the agent. Report: `docs/contest-staging-run-report.md`.
 - B-456: the Contest run on staging for today's date (admin only; no contest on staging, no player session) and the whole shortened month locally (specs 16, 17, and new 50 and 51). Verdict pass with issues. Staging clock and verified-account blockers recorded as by design.
 - Open: spec 17 fails at its first month scene (text post refused since CH-H51) and skips 11 tests, fixed only in the copy `51-ch-q2-spec17-with-seeded-joiner.spec.ts`; to verify whether the "Entries so far" list shows counts; cold-start API health wait of 120 seconds.
+
+## 406. Updates 2026-12-09 (opt-out page styling fix; B-457; no Decision Log entry; counter: register size +1)
+- `apps/web/src/pages/InvitationOptOutPage.tsx` imported `VerifyEmail.css` but not `styles/authForm.css`, so the 440px column, title size, button height and radius variables were undefined, and its heading and paragraph had no `verify-heading` / `verify-subheading` class. The desktop page rendered unstyled and disagreed with the mobile one. Added the import and the two classes; no new colour or copy.
+- Checked: `InvitationOptOutPage.test.tsx` 4 passed. Screenshots in `docs/screens/user-invitations/web-opt-out*` are from before the fix and need retaking.
+- Number note: the A17-D Figma branch also used section 405 for its entry; whichever merges second renumbers.
