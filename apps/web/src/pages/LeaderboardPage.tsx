@@ -55,6 +55,7 @@ import type { CompetitionType } from "../api/competitions";
 import { COMPETITION_COPY, COMPETITION_RESULTS_COPY } from "./competitions/competitionCopy";
 import "./leaderboard/LeaderboardPage.css";
 import { SkeletonList } from "../components/loading/Skeleton";
+import LeaderboardPageSkeleton, { LeaderboardRowsSkeleton } from "./leaderboard/LeaderboardSkeleton";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
 type BoardTab = "overall" | "contest" | "competition";
@@ -268,9 +269,8 @@ export default function LeaderboardPage() {
   }
 
   if (loadState === "loading" || !token) {
-    return (
-      <SkeletonList shape="rows" label="Loading the leaderboard…" />
-    );
+    // The same container, header, tabs and filter bar as the loaded page, so nothing jumps when the data arrives.
+    return <LeaderboardPageSkeleton isMobile={isMobile} />;
   }
 
   const overall = tab === "overall";
@@ -450,7 +450,7 @@ export default function LeaderboardPage() {
             Couldn&rsquo;t load the leaderboard right now. Please try again later.
           </p>
         ) : !overallLoaded ? (
-          <SkeletonList shape="rows" label="Loading the leaderboard…" />
+          <LeaderboardRowsSkeleton isMobile={isMobile} />
         ) : overallRows.length === 0 ? (
           // Figma 5542:7344 / 5542:7695 (Empty State Card). "Reset filters" is shown only when a filter differs
           // from the default (all clubs, no region, Weekly), since otherwise it would do nothing.
