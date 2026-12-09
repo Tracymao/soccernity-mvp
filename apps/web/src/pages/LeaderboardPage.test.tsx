@@ -308,12 +308,52 @@ describe("LeaderboardPage", () => {
     seedSession(fakeAccessToken());
     vi.mocked(listClubs).mockResolvedValueOnce({ items: [], nextCursor: null });
     vi.mocked(getCurrentContest).mockResolvedValue(
-      contestResponse({ phase: "vacant", weeklyWinners: [], rounds: [] }),
+      contestResponse({
+        phase: "vacant",
+        weeklyWinners: [],
+        rounds: [],
+        calendarState: { kind: "week_entries", weekNumber: 1, entriesCloseAt: "2026-10-05T23:00:00.000Z" },
+      }),
     );
 
     renderPage("/leaderboard?tab=contest");
 
     expect(await screen.findByText(/first weekly round is running now/i)).not.toBeNull();
+  });
+
+  it("says there are no weekly winners yet once a week has locked with none, and keeps the running text for week 1", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(listClubs).mockResolvedValue({ items: [], nextCursor: null });
+    vi.mocked(getCurrentContest).mockResolvedValue(
+      contestResponse({
+        phase: "vacant",
+        weeklyWinners: [],
+        rounds: [],
+        calendarState: {
+          kind: "between_weeks",
+          afterWeek: 1,
+          nextWeek: 2,
+          nextOpensAt: "2026-10-08T07:00:00.000Z",
+          result: "winners",
+        },
+      }),
+    );
+    renderPage("/leaderboard?tab=contest");
+    expect(await screen.findByText("No weekly winners yet this month.")).not.toBeNull();
+    expect(screen.queryByText(/first weekly round is running now/i)).toBeNull();
+    cleanup();
+
+    vi.mocked(getCurrentContest).mockResolvedValue(
+      contestResponse({
+        phase: "vacant",
+        weeklyWinners: [],
+        rounds: [],
+        calendarState: { kind: "week_voting", weekNumber: 1, locksAt: "2026-10-07T19:00:00.000Z" },
+      }),
+    );
+    renderPage("/leaderboard?tab=contest");
+    expect(await screen.findByText(/first weekly round is running now/i)).not.toBeNull();
+    expect(screen.queryByText("No weekly winners yet this month.")).toBeNull();
   });
 
   it("links to the competitions list from the Competition tab only", async () => {

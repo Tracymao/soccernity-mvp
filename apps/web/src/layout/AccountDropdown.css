@@ -77,6 +77,11 @@ button.sn-account-dropdown__item {
   outline-offset: -2px;
 }
 
+.sn-account-dropdown__item--active {
+  background-color: var(--sn-green-tint-12);
+  font-weight: 600;
+}
+
 .sn-account-dropdown__item--disabled {
   color: var(--sn-text-secondary);
   cursor: not-allowed;

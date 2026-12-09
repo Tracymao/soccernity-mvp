@@ -128,6 +128,11 @@ export const drawerNavItems: DrawerNavItem[] = [
   { label: "Blog", to: "/blog" },
   { label: "Bants", to: "/banter" },
   { label: "Leaderboard", to: "/leaderboard" },
+  // CH-H52: the Contest used to be reachable only from the Create Post Contest tab, the Leaderboard Contest
+  // tab, notifications and the direct address. A signed-in row here (this drawer is signed-in only; the
+  // logged-out list below is separate). The desktop header's 9-icon set is closed and has no Contest glyph,
+  // so on desktop the link sits in the account dropdown beside Groups (accountMenuItems).
+  { label: "Contest", to: "/contest" },
   { label: "Clubs", to: "/clubs" },
   // Community Groups (Decision Log #1, #281) does not get a navbar icon
   // -- the founder placed it in the account surface instead (Decision Log
@@ -167,6 +172,8 @@ export const accountMenuItems: DrawerNavItem[] = [
   { label: "Notification", to: "/notifications" },
   { label: "Settings", to: "/settings" },
   { label: "Groups", to: "/groups" },
+  // CH-H52: signed-in only (this menu is). See the note on the drawer's Contest row.
+  { label: "Contest", to: "/contest" },
 ];
 
 // FC4 (Decision Log #408 item 8, B-178): the logged-out mobile drawer, as drawn in Figma
