@@ -11,6 +11,7 @@ import { ContestVotingService } from './contest-voting.service';
 import { ContestService } from './contest.service';
 import { CarouselQueryDto } from './dto/carousel-query.dto';
 import { CurrentContestQueryDto } from './dto/current-contest-query.dto';
+import { PastCyclesQueryDto } from './dto/past-cycles-query.dto';
 import { RecordImpressionDto } from './dto/record-impression.dto';
 import { SubmitEntryDto } from './dto/submit-entry.dto';
 import { SubmitFinalEntryDto } from './dto/submit-final-entry.dto';
@@ -40,6 +41,14 @@ export class ContestController {
   async current(@CurrentUser() user: AccessTokenPayload, @Query() query: CurrentContestQueryDto) {
     // `?region=` (Decision Log #662) narrows the people lists only, for the Leaderboard Contest tab.
     return this.contestService.getCurrentContest(user.sub, undefined, query.region);
+  }
+
+  // GET /contest/cycles -- the ended contests, newest first, paged (CH-H53, Decision Log #862). Declared BEFORE
+  // `cycles/:id` for clarity; the two never collide (one has a segment, one does not).
+  @Get('cycles')
+  @UseGuards(JwtAuthGuard)
+  async pastCycles(@Query() query: PastCyclesQueryDto) {
+    return this.contestService.listPastCycles(query);
   }
 
   // GET /contest/cycles/:id -- one cycle in full, for the "past months" view. Declared AFTER `current`

@@ -9,7 +9,7 @@ import { openContest, roundSummary } from "./contest/contestFixtures";
 
 vi.mock("../api/contest", async () => {
   const actual = await vi.importActual<typeof import("../api/contest")>("../api/contest");
-  return { ...actual, getCurrentContest: vi.fn() };
+  return { ...actual, getCurrentContest: vi.fn(), getRoundEntries: vi.fn().mockResolvedValue({ items: [], nextCursor: null }) };
 });
 
 import { getCurrentContest } from "../api/contest";
@@ -174,6 +174,14 @@ describe("ContestPage", () => {
       await loaded({});
       expect(screen.getByRole("link", { name: "Emeka John" }).getAttribute("href")).toBe("/users/u1");
     });
+  });
+
+  it("links to the past contests (CH-H53)", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getCurrentContest).mockResolvedValueOnce(response());
+    renderPage();
+    const link = await screen.findByRole("link", { name: /past contests/i });
+    expect(link.getAttribute("href")).toBe("/contest/past");
   });
 
   describe("Contest rules modal (Decision Log #227)", () => {

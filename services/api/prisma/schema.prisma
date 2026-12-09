@@ -3853,3 +3853,14 @@ model TournamentStageAdvance {
   @@unique([stageId, entryId])
   @@index([stageId, areaId])
 }
+
+// Admin-editable platform settings (CH-H53, Decision Log #862): a tiny key-value table. Today it holds only the two
+// daily point caps (keys points.daily_cap_given and points.daily_cap_received, whole points). A key with no row means
+// "use the environment value, then the built-in default", so the table is empty until an admin saves a value.
+// A value change applies from the next award only; past ledger rows are never rewritten.
+model PlatformSetting {
+  key              String   @id
+  intValue         Int
+  updatedAt        DateTime @updatedAt
+  updatedByAdminId String?
+}

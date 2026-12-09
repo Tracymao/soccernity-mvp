@@ -12,7 +12,7 @@
 // What the page shows is driven by `calendarState` from GET /contest/current -- the clock-driven
 // answer, not the old derived phase:
 //   upcoming        before week 1 opens (including 00:00-08:00 on day 1: "Week 1 opens at 08:00")
-//   week_entries    Phase 1: this week's task and "Join Contest"
+//   week_entries    Phase 1: this week's task, "Join Contest" and the "Entries so far" list (CH-H51)
 //   week_voting     Phase 2: "Vote now" -> /contest/voting
 //   week_forfeited  fewer than 3 entries: nothing to vote on
 //   between_weeks   20:00 lock to the next 08:00 opening: the week's result and when the next opens
@@ -31,6 +31,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { getCurrentContest, type CurrentContestResponse } from "../api/contest";
 import { getStoredAccessToken } from "../lib/session";
+import ContestEntriesSection from "./contest/ContestEntriesSection";
+import WinnerRow from "./contest/WinnerRow";
 import ContestRulesModal from "./contest/ContestRulesModal";
 import ForfeitPopups from "./contest/ForfeitPopups";
 import { londonClock, londonDayOfMonth, londonLongDate, ordinalPlace } from "./contest/contestTime";
@@ -38,31 +40,6 @@ import "./contest/ContestPage.css";
 import LoadingState from "../components/loading/LoadingState";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
-
-function initialsFor(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
-
-function WinnerRow({ name, label, to }: { name: string; label: string; to?: string }) {
-  return (
-    <li className="contest-winner">
-      <span className="contest-winner__avatar" aria-hidden="true">
-        {initialsFor(name)}
-      </span>
-      {to ? (
-        <Link to={to} className="contest-winner__name contest-winner__name--link">
-          {name}
-        </Link>
-      ) : (
-        <span className="contest-winner__name">{name}</span>
-      )}
-      <span className="contest-winner__round">{label}</span>
-    </li>
-  );
-}
 
 function StateSection({ data }: { data: CurrentContestResponse }) {
   const state = data.calendarState;
@@ -155,8 +132,10 @@ function StateSection({ data }: { data: CurrentContestResponse }) {
           </p>
           <div className="contest-result" data-testid="between-weeks-result">
             <p className="contest-result__title">This week&rsquo;s result</p>
-            {state.result === "forfeited" || winners.length === 0 ? (
+            {state.result === "forfeited" ? (
               <p className="contest-result__row">Week {state.afterWeek} was forfeited.</p>
+            ) : winners.length === 0 ? (
+              <p className="contest-result__row">Week {state.afterWeek} had no winners.</p>
             ) : (
               <ul className="contest-result__list">
                 {winners.map((w) => (
@@ -283,6 +262,11 @@ export default function ContestPage() {
   }
 
   const { cycle, weeklyWinners, monthlyStandings } = data;
+  const calendar = data.calendarState;
+  const entriesRoundId =
+    calendar?.kind === "week_entries"
+      ? (data.activeRound?.id ?? data.rounds.find((r) => r.weekNumber === calendar.weekNumber)?.id ?? null)
+      : null;
 
   return (
     <div className="contest-page">
@@ -306,6 +290,9 @@ export default function ContestPage() {
       </section>
 
       <StateSection data={data} />
+
+      {/* Phase 1 only (CH-H51): the entries so far. No engagement figure is shown (spec section 12). */}
+      {entriesRoundId && token && <ContestEntriesSection accessToken={token} roundId={entriesRoundId} />}
 
       {weeklyWinners.length > 0 && (
         <section className="contest-section">
@@ -350,6 +337,10 @@ export default function ContestPage() {
 
       <p className="contest-footnote">
         <Link to="/leaderboard?tab=contest">View leaderboard &rsaquo;</Link>
+      </p>
+
+      <p className="contest-footnote">
+        <Link to="/contest/past">Past contests &rsaquo;</Link>
       </p>
 
       {rulesOpen && <ContestRulesModal onClose={() => setRulesOpen(false)} />}

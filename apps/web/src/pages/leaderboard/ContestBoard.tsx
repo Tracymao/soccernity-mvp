@@ -171,6 +171,24 @@ function FinalRankingTable({ rows }: { rows: ContestFinalRankingRow[] }) {
   );
 }
 
+// CH-H52: has at least one weekly round locked? Read from the calendar state the page already receives:
+// between weeks, any week after week 1, or the final stretch all mean week 1 (at least) has locked.
+function aWeekHasLocked(state: CurrentContestResponse["calendarState"]): boolean {
+  if (!state) return false;
+  switch (state.kind) {
+    case "between_weeks":
+    case "final_upload":
+    case "final_live":
+      return true;
+    case "week_entries":
+    case "week_voting":
+    case "week_forfeited":
+      return state.weekNumber > 1;
+    default:
+      return false;
+  }
+}
+
 export default function ContestBoard({
   contest,
   contestError,
@@ -284,6 +302,13 @@ export default function ContestBoard({
         {kind === "completed" && contest.finalOutcome !== "no_winner" ? "This month's contest is over." : "No winner this month."}
       </p>
     );
+  } else if (aWeekHasLocked(state)) {
+    // CH-H52: week 1 has closed and nothing came of it, so "the first round is running" would be wrong.
+    body = (
+      <p className="lb-status lb-status--inline" role="status">
+        No weekly winners yet this month.
+      </p>
+    );
   } else {
     body = (
       <p className="lb-status lb-status--inline" role="status">
@@ -312,6 +337,9 @@ export default function ContestBoard({
 
       <p className="lb-contest__footer">
         <Link to="/contest">View this week&rsquo;s contest &rsaquo;</Link>
+      </p>
+      <p className="lb-contest__footer">
+        <Link to="/contest/past">Past contests &rsaquo;</Link>
       </p>
     </div>
   );

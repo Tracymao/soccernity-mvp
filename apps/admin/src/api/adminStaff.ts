@@ -123,7 +123,7 @@ export function listStaff(
 // POST /admin/staff (feat/admin-staff-create, PR #340, Decision Log #191) — superadmin-only. Mirrors
 // services/api CreateAdminStaffDto: email (valid, <= 254), fullName (1-120), role, and an OPTIONAL
 // temporaryPassword (8-128). Omitted -> the server generates one and returns it ONCE as `temporaryPassword`;
-// supplied -> it is never returned. No email is sent to the new admin. 409 = an account with that email exists.
+// supplied -> it is never returned. An "account created" email is sent to the new person (best effort) but never contains the password. 409 = an account with that email exists.
 export const ADMIN_STAFF_EMAIL_MAX = 254;
 export const ADMIN_STAFF_NAME_MAX = 120;
 export const ADMIN_STAFF_PASSWORD_MIN = 8;

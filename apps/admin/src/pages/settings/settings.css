@@ -294,3 +294,32 @@
   font-size: 13px;
   font-weight: 500;
 }
+
+/* CH-H53: the Daily point caps form. */
+.rl-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 520px;
+}
+
+.rl-field input {
+  height: 44px;
+  padding: 0 12px;
+  border-radius: var(--sn-radius-md);
+  border: 2px solid transparent;
+  background-color: var(--sn-green-tint-12);
+  color: var(--sn-text-primary);
+  font: inherit;
+  font-size: 14px;
+}
+
+.rl-field input[aria-invalid="true"] {
+  border-color: var(--sn-semantic-alert);
+}
+
+.rl-help {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--sn-text-secondary);
+}

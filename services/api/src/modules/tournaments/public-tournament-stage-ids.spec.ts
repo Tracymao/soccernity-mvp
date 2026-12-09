@@ -51,7 +51,7 @@ describe('the public tournament read carries each stage id', () => {
     const list = await tournaments.list({});
     expect(Object.keys(detail.stages[0]).sort()).toEqual(['id', 'name', 'status']);
     expect(Object.keys(detail).sort()).toEqual(
-      ['areaLabel', 'areas', 'country', 'id', 'maxAgeYears', 'name', 'regionName', 'registrationOpen', 'stages', 'startDate', 'status'],
+      ['areaLabel', 'areas', 'country', 'id', 'maxAgeYears', 'name', 'regionName', 'registrationOpen', 'stages', 'startDate', 'startedOn', 'status'],
     );
     // The list does not carry the id: the web reads a stage id from the detail only.
     expect(Object.keys(list.items[0].stages[0]).sort()).toEqual(['name', 'status']);

@@ -152,6 +152,72 @@ function current(over: Partial<AdminContestCycleDetail> = {}): AdminCurrentConte
 
 // ---- Contest console: read-only status -----------------------------------
 
+// CH-H51: the two warnings are computed by the API; the console renders them as given.
+describe("ContestConsolePage: warnings (CH-H51)", () => {
+  it("shows the next-month reminder, linking to Create a contest, and nothing else when the sweep is fine", async () => {
+    vi.mocked(getCurrentContest).mockResolvedValue({
+      ...current(),
+      warnings: { nextMonthMissing: { monthKey: "2026-12" }, sweepStale: null },
+    });
+    renderAt(<ContestConsolePage />, "/contest", "/contest");
+    const banner = await screen.findByTestId("warning-next-month");
+    expect(banner.textContent).toContain("Next month\u2019s contest has not been created yet.");
+    const link = banner.querySelector("a");
+    expect(link?.getAttribute("href")).toBe("/contest/cycles/new");
+    expect(link?.textContent).toBe("Create the December 2026 contest");
+    expect(screen.queryByTestId("warning-sweep")).toBeNull();
+  });
+
+  it("shows the sweep warning with the London time of the last sweep", async () => {
+    vi.mocked(getCurrentContest).mockResolvedValue({
+      ...current(),
+      warnings: { nextMonthMissing: null, sweepStale: { lastSweepAt: "2026-11-10T12:00:00.000Z" } },
+    });
+    renderAt(<ContestConsolePage />, "/contest", "/contest");
+    const banner = await screen.findByTestId("warning-sweep");
+    expect(banner.textContent).toContain("has not run for more than 10 minutes");
+    expect(banner.textContent).toContain("10 Nov, 12:00 (London time)");
+    expect(screen.queryByTestId("warning-next-month")).toBeNull();
+  });
+
+  it("says none was recorded when the API has no sweep time", async () => {
+    vi.mocked(getCurrentContest).mockResolvedValue({
+      ...current(),
+      warnings: { nextMonthMissing: null, sweepStale: { lastSweepAt: null } },
+    });
+    renderAt(<ContestConsolePage />, "/contest", "/contest");
+    expect((await screen.findByTestId("warning-sweep")).textContent).toContain("Last sweep: none recorded.");
+  });
+
+  it("shows both, and neither when the API sends none (or the older shape without the field)", async () => {
+    vi.mocked(getCurrentContest).mockResolvedValue({
+      ...current(),
+      warnings: { nextMonthMissing: { monthKey: "2026-12" }, sweepStale: { lastSweepAt: null } },
+    });
+    const first = renderAt(<ContestConsolePage />, "/contest", "/contest");
+    await screen.findByTestId("warning-next-month");
+    expect(screen.getByTestId("warning-sweep")).toBeTruthy();
+    first.unmount?.();
+    cleanup();
+
+    vi.mocked(getCurrentContest).mockResolvedValue({ ...current(), warnings: { nextMonthMissing: null, sweepStale: null } });
+    renderAt(<ContestConsolePage />, "/contest", "/contest");
+    await screen.findByText("Edit contest");
+    expect(screen.queryByTestId("warning-next-month")).toBeNull();
+    expect(screen.queryByTestId("warning-sweep")).toBeNull();
+  });
+
+  it("shows the reminder even when no contest has ever been created", async () => {
+    vi.mocked(getCurrentContest).mockResolvedValue({
+      ...NO_CONTEST,
+      warnings: { nextMonthMissing: { monthKey: "2026-12" }, sweepStale: null },
+    });
+    renderAt(<ContestConsolePage />, "/contest", "/contest");
+    await screen.findByTestId("warning-next-month");
+    expect(screen.getByText("No contest yet")).toBeTruthy();
+  });
+});
+
 describe("ContestConsolePage — read-only status", () => {
   it("no cycle: says so and offers Create a contest", async () => {
     vi.mocked(getCurrentContest).mockResolvedValue({

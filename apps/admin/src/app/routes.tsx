@@ -54,6 +54,7 @@ import ContestImpressionsPage from "../pages/contest/ContestImpressionsPage";
 import ContestCycleDetailPage from "../pages/contest/ContestCycleDetailPage";
 import ContestHistoryPage from "../pages/contest/ContestHistoryPage";
 import SettingsRolesPage from "../pages/settings/SettingsRolesPage";
+import PointsCapsPage from "../pages/settings/PointsCapsPage";
 import { AddRolePage, EditRolePage, DeleteRolePage } from "../pages/settings/RoleFormPages";
 import ModerationQueuePage from "../pages/moderation/ModerationQueuePage";
 import ReportDetailPage from "../pages/moderation/ReportDetailPage";
@@ -223,6 +224,8 @@ export const adminRoutes: RouteObject[] = [
           { path: "settings/roles/new", element: <AddRolePage /> },
           { path: "settings/roles/edit/:id", element: <EditRolePage /> },
           { path: "settings/roles/delete", element: <DeleteRolePage /> },
+          // CH-H53 (Decision Log #862): the two daily point caps, GET / PUT /admin/settings/points-caps.
+          { path: "settings/points-caps", element: <PointsCapsPage /> },
           // Real screen (sprint-2/admin-profile-and-password) — GET/PATCH
           // /admin/profile + POST /admin/auth/change-password are built
           // (Decision Log #54).
