@@ -8521,8 +8521,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Admin Images area (upload, library, alt, caption, insert, remove, "N of 5", submit gates). Web `ArticleBody` renders figures; Comments untouched.
 - Not done here: Figma frames (A17-D, #867); no article edit screen exists; no real database or browser check beyond mocked screenshots.
 
-## 405. Updates 2026-12-09 (A17-D, part 1: Figma frames for Remove staff account; Decision Log #867; counter: register size +0)
+## 405. Updates 2026-12-09 (A17-D, parts 1 and 2: Figma frames for Remove staff account and Users / invitations; Decision Log #867; counter: register size +0)
 
 - Decision Log #867, branch `figma/admin-staff-invites-article-images`, one pull request, not merged by the agent. Report: `docs/figma-admin-staff-invites-article-images-report.md`.
 - Drawn (page 1 of 5, admin Roles, desktop): Edit role with Remove account, the inline "Remove this staff account?" confirm and its "Could not remove" state, and the Roles list with the "Account removed." line. Archived: the old "Delete Role" stub and the two W8 modal frames for the same states.
-- NOT reached in this pass: Users and invitations, Create article Images area, web sign-up/opt-out/article, invitation email. The report lists each state as `not reached`.
+- Page 2 (desktop): Users with Invite members, Invite One person (default and daily-limit notice), Many people with preview, Invitations list, Cancel confirm. Several invitation states have no Dev screenshot and were not drawn.
+- NOT reached in this pass: Create article Images area, web sign-up/opt-out/article, invitation email. The report lists each state as `not reached`.
