@@ -32,6 +32,7 @@ import { Link } from "react-router";
 import { getCurrentContest, type CurrentContestResponse } from "../api/contest";
 import { getStoredAccessToken } from "../lib/session";
 import ContestEntriesSection from "./contest/ContestEntriesSection";
+import WinnerRow from "./contest/WinnerRow";
 import ContestRulesModal from "./contest/ContestRulesModal";
 import ForfeitPopups from "./contest/ForfeitPopups";
 import { londonClock, londonDayOfMonth, londonLongDate, ordinalPlace } from "./contest/contestTime";
@@ -39,31 +40,6 @@ import "./contest/ContestPage.css";
 import LoadingState from "../components/loading/LoadingState";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
-
-function initialsFor(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
-
-function WinnerRow({ name, label, to }: { name: string; label: string; to?: string }) {
-  return (
-    <li className="contest-winner">
-      <span className="contest-winner__avatar" aria-hidden="true">
-        {initialsFor(name)}
-      </span>
-      {to ? (
-        <Link to={to} className="contest-winner__name contest-winner__name--link">
-          {name}
-        </Link>
-      ) : (
-        <span className="contest-winner__name">{name}</span>
-      )}
-      <span className="contest-winner__round">{label}</span>
-    </li>
-  );
-}
 
 function StateSection({ data }: { data: CurrentContestResponse }) {
   const state = data.calendarState;
@@ -361,6 +337,10 @@ export default function ContestPage() {
 
       <p className="contest-footnote">
         <Link to="/leaderboard?tab=contest">View leaderboard &rsaquo;</Link>
+      </p>
+
+      <p className="contest-footnote">
+        <Link to="/contest/past">Past contests &rsaquo;</Link>
       </p>
 
       {rulesOpen && <ContestRulesModal onClose={() => setRulesOpen(false)} />}

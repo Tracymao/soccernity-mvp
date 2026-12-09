@@ -151,7 +151,7 @@ Everyday engagement, outside any contest.
 - SELF-ENGAGEMENT IS EXEMPT from baseline points (a user's own views / likes / comments on their own content earn nothing).
 - Points are REVOKED when the engagement is removed (unlike, comment deleted or removed, post removed, account later restricted). Revocation also reduces that day's cap counter (ASSUMED detail, open item d). **CONFIRMED 2026-10-15 (#393): revoking a point also reduces that day's cap counter; a removed-then-restored engagement earns its point once.**
 - Storage and display: points are stored internally in quarter-point units (1 point = 4 units) and DISPLAYED rounded to the nearest whole number (half rounds up). RANKING uses the exact stored value, so rounding never creates false ties.
-- DAILY CAPS (founder confirmed 2026-10-14; admin-configurable settings, not hardcoded; Europe/London calendar day): **40 points per day earned for GIVING and 20 points per day earned for RECEIVING** (about 1,800 per month maximum from baseline). Revisit after two weeks of live data.
+- DAILY CAPS (founder confirmed 2026-10-14; admin-configurable settings, not hardcoded; Europe/London calendar day): **40 points per day earned for GIVING and 20 points per day earned for RECEIVING** (about 1,800 per month maximum from baseline). Revisit after two weeks of live data. **Admin-editable since 2026-12-09 (Decision Log #862, founder decision):** Settings > Daily point caps; two whole numbers, 1 to 1000; the environment values `POINTS_DAILY_CAP_GIVEN` / `POINTS_DAILY_CAP_RECEIVED` and then 40 / 20 are the fallback; a change applies from the next award only and never rewrites past awards; the change is audit-logged with who and the old and new values.
 - A verified email is required; restricted accounts never earn. Same rules for minors.
 - A comment earns points only if it passes the existing content screening.
 
@@ -289,6 +289,8 @@ Re-sync work added 2026-10-16 (Decision Log #403; carried by build register B-11
 | Delete the ten hidden legacy absolute layers inside the ten rebuilt Create Post frames (only those) | #403 (item 6) |
 
 **[2026-12-09, Decision Log #854, founder-adopted default, veto-able: the admin Contest console shows two warning banners computed by `GET /admin/contest/current`: next month's contest not yet created (from day 20, and early on day 1 before 08:00 London), and the contest lifecycle sweep not having run for more than 10 minutes. No push, email or in-app notification is sent.]**
+
+**Past contests (Decision Log #862, founder decision 2026-12-09):** `/contest/past` lists the ended months, newest first (the month, the monthly top 3 by public name or "No winner this month"); `/contest/past/:cycleId` shows one month: the weekly winners week by week, then the final top 3 or "No winner this month". Names only (public name, no club); no view, like, comment or impression counts and no minimum tally. Linked from the Contest page ("Past contests") and the Leaderboard Contest tab. Back links: "← Contest" on the list, "← Past contests" on a month. Empty state "No past contests yet."
 
 ## 13. Backend implications (planning only, no code)
 
@@ -533,3 +535,4 @@ Changes versus chat 9 (Aug 2026) and chat 11 (Sept 2026):
 
 - Decision Log #854 (CH-H51, closes the gaps in `docs/contest-build-status-audit-2026-12-09.md`): comment screening v1 (9a); no-vote podium rule (7, 8); admin warning banners (13); the stored video length, not the client's claim, sets the view threshold; entry validation (video only, made while the week is open, one entry per person per round); the Contest tab stays visible after the final closes; the Phase 1 "Entries so far" list (no engagement counts shown); the poster's own views on their own contest entry count.
 - Not changed: calendar, placement point values, baseline points, tie-breaks.
+- Decision Log #862 (CH-H53, founder decisions 2026-12-09): past contests pages (section 12) and admin-editable daily point caps (section 9b). Figma follow-up: CH-F23 draws the Past contests pages and the admin caps screen.

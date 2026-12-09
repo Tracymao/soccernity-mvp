@@ -127,7 +127,7 @@ Status is exactly one of `BUILT`, `BUILT, DIFFERS`, `PARTIAL`, `NOT BUILT`, `SUP
 | 9b.3 | Self-engagement exempt from baseline points | BUILT | Outcome `'self'` | `engagement-points.util.spec.ts` | |
 | 9b.4 | Revocation on removal; also frees the day's cap; restored earns once | BUILT | Cap sums `revokedAt: null` rows; restore clears the mark | `engagement-points.removal.spec.ts`, `engagement-points.util.spec.ts` | |
 | 9b.5 | Quarter-unit storage, rounded display, rank on exact value | BUILT | `quarter-points.util.ts`; rollup sums `quarterPoints`; `WEB/lib/points.ts` `roundPoints` (half up) | `quarter-points.util.spec.ts`, `leaderboard-rollup.service.spec.ts` | |
-| 9b.6 | Daily caps 40 given / 20 received, London day, admin-configurable | BUILT, DIFFERS | Caps read from `POINTS_DAILY_CAP_GIVEN` / `_RECEIVED` per use (`BE/points/points-config.service.ts`), London day via `londonDayBounds`. No admin screen; a change is an environment change | `points-config.service.spec.ts`, `engagement-points.util.spec.ts` | Fix only if the founder wants an admin screen. |
+| 9b.6 | Daily caps 40 given / 20 received, London day, admin-configurable | BUILT, DIFFERS | Caps read from `POINTS_DAILY_CAP_GIVEN` / `_RECEIVED` per use (`BE/points/points-config.service.ts`), London day via `londonDayBounds`. No admin screen; a change is an environment change | `points-config.service.spec.ts`, `engagement-points.util.spec.ts` | Fix only if the founder wants an admin screen. Fixed in CH-H53 (Decision Log #862, 2026-12-09). |
 | 9b.7 | Verified email required, restricted never earn, same for minors | BUILT | Outcome `'ineligible'` via `CONTEST_ELIGIBLE_USER` | `engagement-points.util.spec.ts` | |
 | 9b.8 | A comment earns baseline points only if it passes screening | NOT BUILT | Same seam as 9a.6 (`feed.service.ts:1116-1125`) | — | Same fix as 9a.6. **Fixed in CH-H51 (2026-12-09): comment screening v1, also for baseline points.** |
 | 9c.1 | Baseline: photo 3 s, text 3 s, video min(length, 60) | BUILT | `view-thresholds.util.ts` `baselineRequiredSeconds` | `view-thresholds.util.spec.ts` | |
@@ -296,7 +296,7 @@ Says plainly: no contest decision depends on someone opening a page, except the 
 | Final week carousel | `FinalWeekCarousel.tsx` | `/community` | `GET /contest/final-week/carousel` | Reachable, final week only |
 | Pinned entry | `PinnedEntry.tsx` | Both profile pages | `GET /contest/users/:id/pinned-entry` | Reachable |
 | Notification rows | `NotificationCentrePage.tsx` | Notification centre | `Notification` | Reachable |
-| Past months | none | — | `GET /contest/cycles/:id` | **Data with no screen** |
+| Past months | none | — | `GET /contest/cycles/:id` | **Data with no screen** Fixed in CH-H53 (Decision Log #862, 2026-12-09). |
 | Admin console, form, detail, history, impressions | `ADM/pages/contest/*` | `/contest`, `/contest/cycles/new`, `/contest/cycles/:id`, `/contest/history`, `/contest/impressions` | admin endpoints | Reachable from `ContestConsolePage.tsx` links |
 
 No screen exists in code that cannot be reached. No reachable screen was found with no backing data.
@@ -343,3 +343,7 @@ No screen exists in code that cannot be reached. No reachable screen was found w
 ## Update 2026-12-09 (CH-H51)
 
 Rows 6.9, 8.8, 9a.4, 9a.6, 9b.8, 9c.3, 12.2, 12.11 and 13.3 carry a "Fixed in CH-H51" note; the original findings above are unchanged. Figma follow-up: CH-F22 draws the Entries section, the closed Contest tab, the empty podium places and the admin banners.
+
+## Update 2026-12-09 (CH-H53)
+
+Row 9b.6 (daily caps admin-configurable) and the "Past months" row carry a "Fixed in CH-H53" note; the original findings above are unchanged. Past months: `GET /contest/cycles` and the web pages `/contest/past` and `/contest/past/:cycleId`. Caps: Settings > Daily point caps (`GET`/`PUT /admin/settings/points-caps`). Figma follow-up: CH-F23 draws the Past contests pages and the admin caps screen.

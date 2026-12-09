@@ -313,6 +313,9 @@ export default function ContestBoard({
       <p className="lb-contest__footer">
         <Link to="/contest">View this week&rsquo;s contest &rsaquo;</Link>
       </p>
+      <p className="lb-contest__footer">
+        <Link to="/contest/past">Past contests &rsaquo;</Link>
+      </p>
     </div>
   );
 }

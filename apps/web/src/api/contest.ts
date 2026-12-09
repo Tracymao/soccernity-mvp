@@ -264,6 +264,35 @@ export async function getCurrentContest(
   return (await response.json()) as CurrentContestResponse;
 }
 
+// GET /contest/cycles -- the ended contests, newest first, paged (CH-H53, Decision Log #862). Names only, no counts.
+export interface PastContestSummary {
+  id: string;
+  /** "YYYY-MM", the Europe/London month. */
+  monthKey: string;
+  title: string;
+  outcome: "winners" | "no_winner" | "no_final";
+  topThree: ContestStandingSummary[];
+  weeklyWinnersCount: number;
+}
+
+export interface PastContestsResponse {
+  items: PastContestSummary[];
+  nextCursor: string | null;
+}
+
+export async function listPastContests(
+  accessToken: string,
+  query: { cursor?: string | null; limit?: number } = {},
+): Promise<PastContestsResponse> {
+  const params = new URLSearchParams();
+  if (query.cursor) params.set("cursor", query.cursor);
+  if (query.limit) params.set("limit", String(query.limit));
+  const search = params.toString() ? `?${params.toString()}` : "";
+  const response = await authedFetch(`/contest/cycles${search}`, accessToken);
+  if (!response.ok) throw await failure(response, `Couldn't load past contests (${response.status}).`);
+  return (await response.json()) as PastContestsResponse;
+}
+
 // GET /contest/cycles/:id -- one cycle in full, for a "past months" view.
 export async function getContestCycle(accessToken: string, cycleId: string): Promise<ContestCycleDetailResponse> {
   const response = await authedFetch(`/contest/cycles/${cycleId}`, accessToken);

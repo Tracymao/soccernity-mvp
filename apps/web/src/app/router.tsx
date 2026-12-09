@@ -40,6 +40,8 @@ import MatchCentrePage from "../pages/sports-hub/MatchCentrePage";
 import BlogPage from "../pages/BlogPage";
 import ArticleDetailPage from "../pages/blog/ArticleDetailPage";
 import LeaderboardPage from "../pages/LeaderboardPage";
+import PastContestsPage from "../pages/contest/PastContestsPage";
+import PastContestPage from "../pages/contest/PastContestPage";
 import ContestPage from "../pages/ContestPage";
 import ContestVotingPage from "../pages/ContestVotingPage";
 import CompetitionsPage from "../pages/competitions/CompetitionsPage";
@@ -405,6 +407,9 @@ const pageRoutes: RouteObject[] = [
       { path: "contest", element: <ContestPage /> },
       // Phase 2 voting (B-098): the entries and the one-vote toggle. No site footer, like /contest.
       { path: "contest/voting", element: <ContestVotingPage /> },
+      // Past contests (CH-H53, Decision Log #862): the ended months, then one month. Login required, no site footer.
+      { path: "contest/past", element: <PastContestsPage /> },
+      { path: "contest/past/:cycleId", element: <PastContestPage /> },
 
       // Report a concern -- an unauthenticated public reporting page
       // (POST /reports/public, ModerationModule's PublicReportsController).

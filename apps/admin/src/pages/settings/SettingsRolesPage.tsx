@@ -145,7 +145,9 @@ export default function SettingsRolesPage() {
       <AdminPageHeader title="Roles" />
       <div className="rl-page">
         <div className="rl-action-row">
-          <span aria-hidden />
+          <Link to="/settings/points-caps" className="rl-link">
+            Daily point caps
+          </Link>
           <Link to="/settings/roles/new" className="rl-btn rl-btn--primary">
             Add Role
           </Link>

@@ -176,6 +176,14 @@ describe("ContestPage", () => {
     });
   });
 
+  it("links to the past contests (CH-H53)", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getCurrentContest).mockResolvedValueOnce(response());
+    renderPage();
+    const link = await screen.findByRole("link", { name: /past contests/i });
+    expect(link.getAttribute("href")).toBe("/contest/past");
+  });
+
   describe("Contest rules modal (Decision Log #227)", () => {
     async function renderLoaded() {
       seedSession(fakeAccessToken());
