@@ -5,7 +5,6 @@ import { AdminActionLogModule } from '../admin-action-log/admin-action-log.modul
 import { AdminAuthFoundationModule } from '../admin/admin-auth-foundation.module';
 import { AuthRateLimitModule } from '../auth/rate-limit/rate-limit.module';
 import { RegistrationEmailService } from '../auth/registration/email/registration-email.service';
-import { UserInvitationAcceptanceService } from './user-invitation-acceptance.service';
 import { UserInvitationsRetentionService } from './user-invitations-retention.service';
 import { UserInvitationsAdminController } from './user-invitations.admin.controller';
 import { UserInvitationsPublicController } from './user-invitations.public.controller';
