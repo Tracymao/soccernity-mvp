@@ -8498,8 +8498,31 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Still open: the link is missing from 36 other Contest page and Leaderboard Contest tab frames (listed in the report); no browser or real-device check.
 - Forward pointer: the CH-H53 follow-up (Section 400, row B-451, #862) is done in CH-F23. #863 supersedes no entry.
 
-## 402. Updates 2026-12-09 (CH-Q2: Contest month QA run; B-453; no Decision Log entry; counter: register size 425 to 426)
+## 402. Updates 2026-12-09 (A17-A: remove a staff account, was "Delete role"; B-453; Decision Log #864; counter: register size 425 to 426)
+
+- Decision Log #864, branch `sprint-6/admin-remove-staff-account`, one pull request, not merged by the agent. Report: `docs/admin-remove-staff-account-report.md`. Founder decision 2026-12-09.
+- B-453: `DELETE /admin/staff/:id` (superadmin only) anonymises and removes a staff account and keeps its history (`accountStatus` `removed`, `removedAt`, `removedByAdminId`; name "Former staff member"; placeholder email; unusable password; two-factor cleared; sessions revoked; one `admin_user.staff_removed` audit row). Refused for yourself, an already-removed account and the last active superadmin. Admin screen `/settings/roles/delete/:id`; "Remove account" card on Edit role; the stub parts are gone from `RoleFormPages.tsx`.
+- Migration: `20261214090000_admin_remove_staff_account`, two nullable columns, additive. Rollback in the file.
+- Forward pointer: #864 supersedes the "Delete Role is a soft remove (deactivate)" reading of #472 for the Roles list "Delete" link; the older list-level "Remove account" (deactivate) button is unchanged.
+- Not done here: Figma frames (A17-D, #867); no real database or browser check beyond the mocked screenshots.
+
+## 403. Updates 2026-12-09 (A17-B: Users > Invite members by email; B-454; Decision Log #865; counter: register size 426 to 427 once #864 is merged)
+
+- Decision Log #865, branch `sprint-6/user-invitations`, one pull request, not merged by the agent. Report: `docs/user-invitations-report.md`. Founder decision 2026-12-09. Supersedes the "Add Member" stub button on the Users page.
+- B-454: `/admin/user-invitations` (create, list, resend, cancel; moderator and superadmin) and public `/auth/invitations/preview` and `/auth/invitations/opt-out`. One Postmark batch call per submission, 500 addresses at most; attestation required; per-admin daily cap (default 1000, `INVITATION_DAILY_CAP_PER_ADMIN`); hashed tokens; one pending invitation per email; 7-day expiry; 90-day retention job; HMAC opt-out token (GET changes nothing, POST opts out). Acceptance is recorded only on verified email; age gate, guardian consent and verification are unchanged.
+- Admin: `/users/invite` (one person, many people, .csv/.xlsx read in the browser) and `/users/invitations`. Web: `/signup?invite=` prefill and notice, `/invitations/opt-out`. New email template `member-invitation`.
+- Migration: `20261214100000_user_invitations`, two new tables and a partial unique index, additive. One new dependency, `read-excel-file`, in `apps/admin` only.
+- Not done here: Figma frames (A17-D, #867); no real Postmark or browser check beyond mocked screenshots; daily cap value awaits founder confirmation.
+## 404. Updates 2026-12-09 (A17-C: images placed inside the article text; B-455; Decision Log #866; counter: register size +1)
+
+- Decision Log #866, branch `sprint-6/article-inline-images`, one pull request, not merged by the agent. Report: `docs/article-inline-images-report.md`. Founder decision 2026-12-09. Replaces the disabled "Upload Images" stub on Create article.
+- B-455: `POST` and `PATCH /admin/articles` accept `images` (up to 5; alt text 1 to 200 required; caption up to 200; each image placed once by a `[[image:N]]` line of its own; 422 with a plain message on any breach). Public article read returns `images` and the body unchanged; excerpts and share previews never contain a marker. Uses the Media library upload; no second upload path.
+- Migration: `20261214110000_article_inline_images`, one new table `ArticleImage`, additive. Rollback in the file.
+- Admin Images area (upload, library, alt, caption, insert, remove, "N of 5", submit gates). Web `ArticleBody` renders figures; Comments untouched.
+- Not done here: Figma frames (A17-D, #867); no article edit screen exists; no real database or browser check beyond mocked screenshots.
+
+## 405. Updates 2026-12-09 (CH-Q2: Contest month QA run; B-456; no Decision Log entry; counter: register size +1)
 
 - Branch `qa-contest-staging-run`, docs and two new e2e specs only, one pull request, not merged by the agent. Report: `docs/contest-staging-run-report.md`.
-- B-453: the Contest run on staging for today's date (admin only; no contest on staging, no player session) and the whole shortened month locally (specs 16, 17, and new 50 and 51). Verdict pass with issues. Staging clock and verified-account blockers recorded as by design.
+- B-456: the Contest run on staging for today's date (admin only; no contest on staging, no player session) and the whole shortened month locally (specs 16, 17, and new 50 and 51). Verdict pass with issues. Staging clock and verified-account blockers recorded as by design.
 - Open: spec 17 fails at its first month scene (text post refused since CH-H51) and skips 11 tests, fixed only in the copy `51-ch-q2-spec17-with-seeded-joiner.spec.ts`; to verify whether the "Entries so far" list shows counts; cold-start API health wait of 120 seconds.

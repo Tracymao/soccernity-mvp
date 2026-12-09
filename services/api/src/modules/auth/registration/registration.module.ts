@@ -4,6 +4,7 @@ import { PrismaModule } from '../../../prisma/prisma.module';
 import { RedisModule } from '../../../redis/redis.module';
 import { AccountEmailsModule } from '../../account-emails/account-emails.module';
 import { ClubsModule } from '../../clubs/clubs.module';
+import { UserInvitationAcceptanceModule } from '../../user-invitations/user-invitation-acceptance.module';
 import { AuthFoundationModule } from '../auth-foundation.module';
 import { GuardianConsentModule } from '../guardian-consent/guardian-consent.module';
 import { EmailVerificationTokenStore } from './email-verification/email-verification-token.store';
@@ -38,7 +39,7 @@ import { RegistrationService } from './registration.service';
 // ClubsModule, GuardianConsentModule does not import AuthRegistrationModule
 // (or any module that does) — see guardian-consent.module.ts's own comment.
 @Module({
-  imports: [PrismaModule, AuthFoundationModule, RedisModule, ClubsModule, GuardianConsentModule, GeoIpModule, AccountEmailsModule],
+  imports: [PrismaModule, AuthFoundationModule, RedisModule, ClubsModule, GuardianConsentModule, GeoIpModule, AccountEmailsModule, UserInvitationAcceptanceModule],
   controllers: [RegistrationController],
   providers: [
     RegistrationService,

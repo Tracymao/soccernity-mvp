@@ -325,6 +325,22 @@ If this was you, there is nothing to do.
 If it was not you, reset your password: https://app.soccernity.com/forgot-password"
 `;
 
+exports[`plain-text email bodies member-invitation is unchanged 1`] = `
+"Hi,
+
+A Soccernity team member has invited you to join Soccernity.
+
+Join Soccernity: https://app.soccernity.com/signup?invite=sample-token
+
+This link works for 7 days.
+
+We'll ask a few questions when you sign up, including your date of birth.
+
+Not expecting this? Ignore this email. If you don't want invitations from us, opt out here: https://app.soccernity.com/invitations/opt-out?token=sample-token
+
+The Soccernity Team"
+`;
+
 exports[`plain-text email bodies password-changed is unchanged 1`] = `
 "Hi Ada,
 

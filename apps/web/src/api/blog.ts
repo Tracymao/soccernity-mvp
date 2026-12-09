@@ -39,8 +39,20 @@ export interface ArticleSummary {
   coverImage: ArticleCoverImage | null;
 }
 
+// sprint-6/article-inline-images (Decision Log #866): an image placed in the body by a [[image:N]] line; N is `position`.
+export interface ArticleBodyImage {
+  position: number;
+  url: string;
+  alt: string;
+  caption: string | null;
+  width: number | null;
+  height: number | null;
+}
+
 export interface Article extends ArticleSummary {
   body: string;
+  /** Absent on responses from before this existed; treated as no images. */
+  images?: ArticleBodyImage[];
 }
 
 export interface ArticleListPage {

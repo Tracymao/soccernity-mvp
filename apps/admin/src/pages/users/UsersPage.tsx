@@ -21,11 +21,11 @@ import {
   type AdminUserListItem,
   type AdminUserFilterStatus,
 } from "../../api/adminUsers";
-import { StubButton } from "../../components/stub/AdminStub";
 import SuspendAccountDialog from "../moderation/SuspendAccountDialog";
 import { formatDate, useAsyncData } from "./usersShared";
 import "../moderation/moderation.css";
 import "./users.css";
+import "./invitations.css";
 
 type Tab = "all" | "active" | "suspended";
 
@@ -209,17 +209,15 @@ export default function UsersPage() {
               Suspended
             </button>
           </div>
-          {/* Section 4.8 defines no admin-user-creation endpoint, and
-              users self-register on this platform by design — left
-              disabled rather than inventing a registration path (a
-              Decision Log candidate for the founder, see
-              admin-users/README.md). */}
           <div className="us-actions__row">
             {/* B-120: entry to the guardians' incorrect-details reports (sidebar host: Users). */}
             <Link to="/users/incorrect-details-reports" className="us-btn us-btn--outline">
               Incorrect-details reports
             </Link>
-            <StubButton>Add Member</StubButton>
+            {/* Decision Log #865: members are invited by email (no account is created here); the person signs up themselves. */}
+            <Link to="/users/invite" className="inv-btn inv-btn--primary">
+              Invite members
+            </Link>
           </div>
         </div>
 

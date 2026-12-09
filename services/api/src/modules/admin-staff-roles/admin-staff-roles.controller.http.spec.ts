@@ -19,6 +19,7 @@ describe('AdminStaffRolesController (HTTP layer)', () => {
     updateAdminStatus: jest.fn(),
     createStaff: jest.fn(),
     resetTwoFactor: jest.fn(),
+    removeStaff: jest.fn(),
   };
 
   let currentAdmin: { sub: string; role: string; aud: string };
@@ -47,6 +48,21 @@ describe('AdminStaffRolesController (HTTP layer)', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  describe('DELETE /admin/staff/:id (Decision Log #864)', () => {
+    it.each(['editor', 'moderator', 'tournament_coordinator'])('rejects %s with 403', async (role) => {
+      currentAdmin = { sub: 'admin-1', role, aud: 'admin-console' };
+      await request(app.getHttpServer()).delete('/admin/staff/target-1').expect(403);
+      expect(adminStaffRolesService.removeStaff).not.toHaveBeenCalled();
+    });
+
+    it('lets a superadmin through, passing the target, caller id and role', async () => {
+      currentAdmin = { sub: 'super-1', role: 'superadmin', aud: 'admin-console' };
+      adminStaffRolesService.removeStaff.mockResolvedValue({ id: 'target-1', removed: true });
+      await request(app.getHttpServer()).delete('/admin/staff/target-1').expect(200, { id: 'target-1', removed: true });
+      expect(adminStaffRolesService.removeStaff).toHaveBeenCalledWith('target-1', 'super-1', 'superadmin');
+    });
+  });
 
   describe('role gating (superadmin ONLY — not moderator, not editor)', () => {
     it('rejects an editor with 403 on GET /admin/staff', async () => {

@@ -185,6 +185,11 @@ export const PLAIN_USER_REFERENCES: Readonly<Record<string, PlainReferenceClass>
   // anonymisation (deleteBehaviouralRows) and by the check's own cleanup, so none is left; classified 'content' so a
   // survivor blocks the purge rather than being silently dropped.
   'ProfileImageCheck.userId': 'content',
+  // sprint-6/user-invitations (#865): the account an invitation led to, a plain column with no foreign key. The row holds the
+  // invited address and is NOT cleared at anonymisation: the invitations retention job deletes it 90 days after it was sent. It is
+  // 'content' so a survivor blocks the purge (retried each run) rather than being silently dropped. Founder decision candidate:
+  // whether anonymisation should delete the user's invitation rows itself.
+  'UserInvitation.acceptedUserId': 'content',
   'AdminActionLog.targetId': 'content', // targetType 'user'; veto-able default
   'ContestVoteEvent.voterId': 'content', // append-only audit of this user's votes
   // R116: deleted by anonymizeUser with the votes; 'content' so a survivor blocks the purge.

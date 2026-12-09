@@ -293,7 +293,7 @@ describe("CreateArticlePage", () => {
     expect(screen.getByRole("button", { name: "Publish" }).hasAttribute("disabled")).toBe(true);
   });
 
-  it("renders the image-upload control disabled with a disclosed note", async () => {
+  it("shows the Images area (sprint-6/article-inline-images, #866) where the disabled upload stub was", async () => {
     vi.mocked(listCategories).mockResolvedValue({ items: [], nextCursor: null });
 
     render(
@@ -302,8 +302,10 @@ describe("CreateArticlePage", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("button", { name: "Upload Images" }).hasAttribute("disabled")).toBe(true);
-    expect(screen.getByText(/uploading images from this form is not available yet/i)).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Upload Images" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Images" })).not.toBeNull();
+    expect(screen.getByText("0 of 5")).not.toBeNull();
+    expect((screen.getByRole("button", { name: "Upload image" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   // Decision Log #334, resolved — the cover image picker.
