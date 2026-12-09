@@ -156,8 +156,10 @@ function StateSection({ data }: { data: CurrentContestResponse }) {
           </p>
           <div className="contest-result" data-testid="between-weeks-result">
             <p className="contest-result__title">This week&rsquo;s result</p>
-            {state.result === "forfeited" || winners.length === 0 ? (
+            {state.result === "forfeited" ? (
               <p className="contest-result__row">Week {state.afterWeek} was forfeited.</p>
+            ) : winners.length === 0 ? (
+              <p className="contest-result__row">Week {state.afterWeek} had no winners.</p>
             ) : (
               <ul className="contest-result__list">
                 {winners.map((w) => (
