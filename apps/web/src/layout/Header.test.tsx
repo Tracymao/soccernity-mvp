@@ -144,6 +144,7 @@ describe("navigation config", () => {
       "Blog",
       "Bants",
       "Leaderboard",
+      "Contest",
       "Clubs",
       "Groups",
       "Grassroots",
@@ -251,6 +252,8 @@ describe("Header -- logged in (desktop)", () => {
     // Groups now resolves (sprint-3/community-groups-frontend, Decision
     // Log #1/#281/#282) -> a real link.
     expect(within(menu).getByRole("link", { name: "Groups" }).getAttribute("href")).toBe("/groups");
+    // CH-H52: the Contest link, signed-in only (the account dropdown is not rendered when logged out).
+    expect(within(menu).getByRole("link", { name: "Contest" }).getAttribute("href")).toBe("/contest");
     expect(within(menu).getByRole("button", { name: "Log out" })).not.toBeNull();
     expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull();
   });
@@ -333,6 +336,14 @@ describe("Header -- logged in (desktop)", () => {
     fireEvent.mouseDown(document.body);
     expect(screen.queryByRole("navigation", { name: "Account" })).toBeNull();
   });
+
+  it("CH-H52: the Contest row is the active one on /contest", () => {
+    renderHeader("/contest");
+    fireEvent.click(screen.getByRole("button", { name: "Account menu" }));
+    const menu = screen.getByRole("navigation", { name: "Account" });
+    expect(within(menu).getByRole("link", { name: "Contest" }).getAttribute("aria-current")).toBe("page");
+    expect(within(menu).getByRole("link", { name: "Settings" }).getAttribute("aria-current")).toBeNull();
+  });
 });
 
 describe("Header -- logged in (mobile)", () => {
@@ -366,8 +377,16 @@ describe("Header -- logged in (mobile)", () => {
     // Groups now resolves (sprint-3/community-groups-frontend, Decision
     // Log #1/#281/#282) -> a real link.
     expect(within(nav).getByRole("link", { name: "Groups" }).getAttribute("href")).toBe("/groups");
+    // CH-H52: the Contest row sits after Leaderboard.
+    expect(within(nav).getByRole("link", { name: "Contest" }).getAttribute("href")).toBe("/contest");
     expect(within(drawer).getByRole("button", { name: "Log out" })).not.toBeNull();
   });
+
+  it("CH-H52: the Contest link is not in the logged-out drawer list", () => {
+    expect(loggedOutDrawerNavItems.some((i) => i.to === "/contest")).toBe(false);
+    expect(primaryNavItems.some((i) => i.to === "/contest")).toBe(false);
+  });
+
 
   it("shows a real unread badge on the drawer's Notifications row when the count is > 0 (Decision Log #291)", async () => {
     vi.mocked(getUnreadCount).mockResolvedValue(2);

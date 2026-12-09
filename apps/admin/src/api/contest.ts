@@ -161,7 +161,17 @@ export interface AdminContestCycleDetail {
 }
 
 // cycle / settings / editable null and arrays empty ONLY when no cycle has ever been created.
+// CH-H51: the two console warnings, computed by the API (admin only) and rendered as given.
+export interface AdminContestWarnings {
+  /** The month (YYYY-MM) whose contest has not been created yet; null when there is nothing to warn about. */
+  nextMonthMissing: { monthKey: string } | null;
+  /** Set when the contest sweep is overdue: the last successful sweep (ISO), or null when none was ever recorded. */
+  sweepStale: { lastSweepAt: string | null } | null;
+}
+
 export interface AdminCurrentContest {
+  /** Optional only so older fixtures still type-check; the API always sends it. */
+  warnings?: AdminContestWarnings;
   cycle: ContestCycleSummary | null;
   settings: AdminContestSettings | null;
   editable: AdminContestEditability | null;

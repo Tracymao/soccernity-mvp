@@ -11,7 +11,8 @@ import {
   encodePublicTournamentCursor,
 } from './tournament.cursor';
 import { CLEARANCE_SELECT, TournamentPlayerClearanceService } from './tournament-player-clearance.service';
-import { dateToDay } from './tournament-time.util';
+import { dateToDay, todayIn } from './tournament-time.util';
+import { ADMIN_ACTION_LOG_ACTIONS as ACTIONS } from '../admin-action-log/admin-action-log.constants';
 
 // TRN-2A. What a signed-out visitor may read. Allow-rules, the public-talents precedent: a field or a row is shown
 // only if it is named here, and anything unclear is left out.
@@ -110,6 +111,7 @@ export class PublicTournamentsService {
       ...PUBLIC_TOURNAMENT_SELECT,
       stages: { orderBy: [{ position: 'asc' }, { id: 'asc' }], select: { id: true, name: true, status: true } },
       areas: { orderBy: [{ position: 'asc' }, { id: 'asc' }], select: { id: true, name: true } },
+      timezone: true,
     });
     const counts = await this.prisma.tournamentEntry.groupBy({
       by: ['areaId'],
@@ -117,13 +119,27 @@ export class PublicTournamentsService {
       _count: { _all: true },
     });
     const byArea = new Map(counts.map((c) => [c.areaId, c._count._all]));
-    const { areas, ...rest } = t;
+    const { areas, timezone, ...rest } = t;
     return {
       ...shape(rest),
+      // TRN-4L1 (Decision Log #853): the day the tournament was really started, in its own timezone, read from the
+      // `tournament.started` audit row. An added field only. Null for a tournament that has not started, or one whose
+      // start left no row; the web then keeps saying only "Started". No column, no migration.
+      startedOn: await this.startedOn(id, t.status, timezone),
       // TRN-4E: the detail read adds each stage's id (see the note at the top). Nothing else of a stage is added.
       stages: t.stages.map((s) => ({ id: s.id, name: s.name, status: s.status })),
       areas: areas.map((a) => ({ id: a.id, name: a.name, approvedTeamCount: byArea.get(a.id) ?? 0 })),
     };
+  }
+
+  private async startedOn(id: string, status: string, timezone: string): Promise<string | null> {
+    if (status !== 'running' && status !== 'finished') return null;
+    const row = await this.prisma.adminActionLog.findFirst({
+      where: { action: ACTIONS.TOURNAMENT_STARTED, targetType: 'tournament', targetId: id },
+      orderBy: { createdAt: 'asc' },
+      select: { createdAt: true },
+    });
+    return row ? todayIn(timezone, row.createdAt) : null;
   }
 
   async areaTeams(id: string, areaId: string, query: PublicAreaTeamsQueryDto = {}) {

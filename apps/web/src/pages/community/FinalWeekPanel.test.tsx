@@ -86,8 +86,29 @@ describe("FinalWeekPanel", () => {
   it("a non-finalist sees 'finalists only' and nothing to upload (the tab is not hidden)", () => {
     renderPanel({ callerIsFinalist: false });
     expect(screen.getByText(/FINALISTS ONLY/)).not.toBeNull();
+    expect(screen.getByText("This portal is open to finalists only.")).not.toBeNull();
     expect(screen.queryByRole("button", { name: /submit entry/i })).toBeNull();
     expect(screen.queryByLabelText(/caption/i)).toBeNull();
+  });
+
+  it("closed: everyone, finalists included, sees the entries-closed panel linking to the Community feed", () => {
+    for (const callerIsFinalist of [false, true]) {
+      const { unmount } = render(
+        <MemoryRouter>
+          <FinalWeekPanel accessToken="t" authorName="Ada Player" closed contest={openContest({ callerIsFinalist })} />
+        </MemoryRouter>,
+      );
+      expect(screen.getByText("CONTEST ENTRIES CLOSED")).not.toBeNull();
+      expect(
+        screen.getByText(/Entries for this month.s contest are closed\. You can watch the finalists. videos in the Final week carousel/),
+      ).not.toBeNull();
+      expect(screen.getByRole("link", { name: "Community feed" }).getAttribute("href")).toBe("/community");
+      expect(document.querySelector('a[href="/contest"]')).toBeNull();
+      expect(screen.queryByText(/open to finalists only/i)).toBeNull();
+      expect(screen.queryByText(/FINALISTS ONLY/)).toBeNull();
+      expect(screen.queryByRole("button", { name: /submit entry/i })).toBeNull();
+      unmount();
+    }
   });
 
   it("a finalist who has already uploaded sees a confirmation, not the form", () => {

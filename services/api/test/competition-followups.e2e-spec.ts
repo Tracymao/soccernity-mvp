@@ -13,6 +13,7 @@ import { SportsDataClient } from '../src/sports-data/sports-data-client';
 import { DirectUploadStorageService } from '../src/storage/direct-upload-storage.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
+import { seedContestVideoPost } from './support/contest-entry-post';
 
 // R120 (B-100 / B-052): the list's sections and topThree, own posts, the entry list's media fields, a
 // minor's club, the region filter, a pickless Prediction entry, one post in one of Contest or Competition,
@@ -254,17 +255,18 @@ describe('Competition follow-ups (e2e)', () => {
     const id = await openCompetition(editor, { type: 'commentary', maxEntriesPerUser: 3 });
 
     const video = await newPost(ann.id, 'with video');
+    await prisma().post.update({ where: { id: video }, data: { createdAt: new Date(T0) } }); // CH-H51: inside the week's entry window
     const media = await attachPendingVideo(ann.id, video);
-    const forContest = await newPost(ann.id, 'for the contest');
+    const forContest = await seedContestVideoPost(prisma(), ann.id, new Date(T0), 'for the contest'); // CH-H51: entries are videos
     const plain = await newPost(ann.id, 'plain');
     await newPost(ben.id, 'not hers');
 
     await ann.post(`/competitions/${id}/entries`, { postId: video }).expect(201);
-    await ann.post('/contest/entries', { postId: forContest }).expect(201);
 
-    // Competition first, then Contest.
+    // Competition first, then Contest (before Ann has a Contest entry, which would be refused first).
     const toContest = await ann.post('/contest/entries', { postId: video }).expect(409);
     expect(toContest.body.code).toBe('contest_post_in_competition');
+    await ann.post('/contest/entries', { postId: forContest }).expect(201);
     // Contest first, then Competition.
     const toCompetition = await ann.post(`/competitions/${id}/entries`, { postId: forContest }).expect(409);
     expect(toCompetition.body.code).toBe('competition_post_not_eligible');

@@ -40,3 +40,54 @@ describe("PostComposer during the Week 4 upload window", () => {
     expect(container.querySelectorAll("form")).toHaveLength(1);
   });
 });
+
+// CH-H51 (spec section 12): after the day-24 deadline the Contest tab stays, closed, for everyone.
+describe("PostComposer after the final deadline (final_live)", () => {
+  const LIVE = { kind: "final_live", revealedAt: "2026-09-24T23:00:00.000Z", endsAt: "2026-09-30T23:00:00.000Z" } as const;
+
+  function renderLive(over: Parameters<typeof openContest>[0] = {}) {
+    return renderComposer({ calendarState: LIVE as never, isAcceptingEntries: false, ...over });
+  }
+
+  it("keeps the tab row and shows the closed panel to a non-finalist", async () => {
+    renderLive({ callerIsFinalist: false });
+    expect(await screen.findByRole("tab", { name: /contest/i })).toBeTruthy();
+    expect(screen.getByText("CONTEST ENTRIES CLOSED")).toBeTruthy();
+    expect(screen.queryByText(/FINALISTS ONLY/)).toBeNull();
+    expect(screen.queryByLabelText(/caption for your final entry/i)).toBeNull();
+  });
+
+  it("shows the same closed panel to a finalist, with nothing to upload", async () => {
+    renderLive({ callerIsFinalist: true });
+    expect(await screen.findByText("CONTEST ENTRIES CLOSED")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Community feed" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /submit entry/i })).toBeNull();
+    expect(screen.queryByLabelText(/caption for your final entry/i)).toBeNull();
+  });
+
+  it("the Create a Post tab still works", async () => {
+    renderLive({ callerIsFinalist: false });
+    const tabs = await screen.findAllByRole("tab");
+    expect(tabs.map((t) => t.textContent)).toEqual(expect.arrayContaining([expect.stringMatching(/Create a Post/)]));
+  });
+
+  it.each([
+    ["upcoming", { kind: "upcoming", opensAt: "2026-10-01T07:00:00.000Z" }],
+    ["week_voting", { kind: "week_voting", weekNumber: 1, locksAt: "2026-09-07T19:00:00.000Z" }],
+    ["no_final", { kind: "no_final" }],
+    ["completed", { kind: "completed", endedAt: "2026-09-30T23:00:00.000Z" }],
+  ])("keeps today's behaviour in %s: no tab row", (_name, calendarState) => {
+    const { container } = renderComposer({ calendarState: calendarState as never, isAcceptingEntries: false, callerIsFinalist: false });
+    expect(container.querySelector(".composer__tabs")).toBeNull();
+    expect(screen.queryByText(/FINALISTS ONLY/)).toBeNull();
+  });
+
+  it("with no contest at all there is no tab row", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <PostComposer accessToken="t" authorName="Ada Player" contest={null} onCreated={() => undefined} />
+      </MemoryRouter>,
+    );
+    expect(container.querySelector(".composer__tabs")).toBeNull();
+  });
+});

@@ -70,6 +70,7 @@ export function actionLogErrorCode(body: unknown): string | null {
 // ---------------------------------------------------------------------------------------------------------------
 
 export const ACTION_KINDS: { value: string; label: string }[] = [
+  { value: "platform_setting.points_caps_updated", label: "Daily point caps changed" },
   { value: "report.actioned", label: "Report actioned" },
   { value: "report.appeal_decided", label: "Appeal decided" },
   { value: "report.appeal_recorded", label: "Appeal recorded" },
@@ -201,6 +202,7 @@ export const TARGET_TYPE_LABELS: Record<string, string> = {
   admin_user: "Staff",
   user: "User",
   contest_cycle: "Contest",
+  platform_setting: "Setting",
   competition: "Competition",
   post_media: "Media",
   profile_image: "Profile picture",

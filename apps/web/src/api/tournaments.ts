@@ -46,6 +46,8 @@ export interface PublicTournamentArea {
 /** GET /public/tournaments/:id. */
 export interface PublicTournamentDetail extends PublicTournament {
   areas: PublicTournamentArea[];
+  /** TRN-4L1: the day it was really started (YYYY-MM-DD, the tournament's own timezone). Null or absent when not known. */
+  startedOn?: string | null;
 }
 
 /**

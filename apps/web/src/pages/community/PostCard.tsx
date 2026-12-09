@@ -324,10 +324,16 @@ export default function PostCard({
   }, [initialCommentsOpen, engagementLocked]);
 
   // View qualification (B-093): while this post is on screen the client reports that it is active, and
-  // the server decides what counts. Not for the viewer's own post (self-engagement earns nothing) or a
-  // locked final entry; and only a real player counts for a video (see lib/useViewHeartbeat).
+  // the server decides what counts. Not for a locked final entry (nothing is recorded before the reveal);
+  // and only a real player counts for a video (see lib/useViewHeartbeat).
+  // CH-H51 (docs/contest-spec.md 9a): the viewer's OWN post is reported ONLY when it is a contest entry (a
+  // weekly entry, or a final entry once revealed), because the author's own engagement counts in the contest
+  // tally. The server alone decides what that earns: a self-view never earns baseline points (it is excluded
+  // there, view-qualification.service.ts `baselineApplies`), and a final entry records no view at all. Any
+  // other post of the viewer's own is not reported.
+  const countsAsOwnContestView = isOwnPost && post.contest != null;
   useViewHeartbeat(articleRef, {
-    enabled: !deleted && !isOwnPost && !engagementLocked,
+    enabled: !deleted && !engagementLocked && (!isOwnPost || countsAsOwnContestView),
     hasVideo: post.media.some((m) => m.kind === "video"),
     send: (beat) => recordViewHeartbeat(accessToken, post.id, beat),
   });

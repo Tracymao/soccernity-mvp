@@ -16,6 +16,7 @@ import { FEED_DEFAULT_PAGE_SIZE, FEED_MAX_PAGE_SIZE, FeedQueryDto } from '../fee
 import { FeedPost, FeedService, visibleToViewer } from '../feed/feed.service';
 import { POST_NOT_REMOVED } from '../moderation/content-removal.filters';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
+import { postMediaFacts } from '../view-qualification/view-thresholds.util';
 import { CONTEST_ELIGIBLE_USER } from './contest-eligibility';
 import { freezeFinalistsIfDue, readFinalistUserIds } from './contest-finalists.util';
 import { CYCLE_GRAPH_INCLUDE, ContestReadModel, CycleGraph } from './contest-read-model.service';
@@ -25,12 +26,15 @@ import {
   isWithinFinalUploadWindow,
   monthKeyOf,
 } from './contest-schedule.util';
+import { PAST_CYCLES_DEFAULT_LIMIT, PAST_CYCLES_MAX_LIMIT } from './dto/past-cycles-query.dto';
 import { SubmitFinalEntryDto } from './dto/submit-final-entry.dto';
 import {
   ContestCycleDetailResponse,
   ContestEntryView,
   ContestRoundEntriesResponse,
   CurrentContestResponse,
+  PastContestSummary,
+  PastContestsResponse,
   PinnedEntryResponse,
 } from './contest.types';
 
@@ -40,6 +44,8 @@ export const CONTEST_ENTRIES_CLOSED_CODE = 'contest_entries_closed';
 export const CONTEST_FINAL_UPLOAD_CLOSED_CODE = 'contest_final_upload_closed';
 export const CONTEST_NOT_FINALIST_CODE = 'contest_not_finalist';
 export const CONTEST_POST_IN_COMPETITION_CODE = 'contest_post_in_competition';
+export const CONTEST_ENTRY_NOT_VIDEO_CODE = 'contest_entry_not_video';
+export const CONTEST_ENTRY_POST_NOT_NEW_CODE = 'contest_entry_post_not_new';
 
 const conflict = (code: string, message: string) =>
   new ConflictException({ statusCode: 409, error: 'Conflict', code, message });
@@ -212,6 +218,41 @@ export class ContestService {
     };
   }
 
+  // GET /contest/cycles (CH-H53, Decision Log #862) -- the ended contests, newest month first, paged. Each row is
+  // distilled from the SAME read model as cycles/:id (viewer 'public'), so what is hidden there is hidden here.
+  async listPastCycles(
+    query: { limit?: number; cursor?: string },
+    now: Date = this.clock.now(),
+  ): Promise<PastContestsResponse> {
+    const limit = Math.min(query.limit ?? PAST_CYCLES_DEFAULT_LIMIT, PAST_CYCLES_MAX_LIMIT);
+    const rows = await this.prisma.contestCycle.findMany({
+      where: {
+        status: 'completed',
+        monthKey: query.cursor ? { lt: query.cursor, not: null } : { not: null },
+      },
+      orderBy: { monthKey: 'desc' },
+      take: limit + 1,
+      include: CYCLE_GRAPH_INCLUDE,
+    });
+    const page = rows.slice(0, limit);
+    const items: PastContestSummary[] = [];
+    for (const cycle of page) {
+      const parts = await this.readModel.build(cycle, now, 'public');
+      const topThree = parts.monthlyStandings.filter((s) => s.position <= 3).slice(0, 3);
+      const outcome: PastContestSummary['outcome'] =
+        topThree.length > 0 ? 'winners' : parts.finalOutcome === 'no_final' ? 'no_final' : 'no_winner';
+      items.push({
+        id: cycle.id,
+        monthKey: cycle.monthKey as string,
+        title: cycle.title,
+        outcome,
+        topThree,
+        weeklyWinnersCount: parts.weeklyWinners.length,
+      });
+    }
+    return { items, nextCursor: rows.length > limit ? (page[page.length - 1].monthKey as string) : null };
+  }
+
   // GET /contest/cycles/:id -- one cycle in full, for the "past months" view.
   async getCycleById(cycleId: string, now: Date = this.clock.now()): Promise<ContestCycleDetailResponse> {
     const cycle = await this.prisma.contestCycle.findUnique({ where: { id: cycleId }, include: CYCLE_GRAPH_INCLUDE });
@@ -286,12 +327,40 @@ export class ContestService {
 
     const post = await this.prisma.post.findUnique({
       where: { id: postId },
-      select: { id: true, authorId: true, removedByModerationAt: true },
+      select: {
+        id: true,
+        authorId: true,
+        removedByModerationAt: true,
+        createdAt: true,
+        mediaUrls: true,
+        media: { select: { kind: true, durationSeconds: true } },
+        contestEntry: { select: { id: true } },
+      },
     });
     // B-289: a post a moderator removed cannot be submitted as an entry (it is gone, like a deleted one).
     if (!post || post.removedByModerationAt) throw new NotFoundException('Post not found');
     if (post.authorId !== userId) {
       throw new ForbiddenException('You can only submit your own post as a contest entry');
+    }
+    // CH-H51 (spec 6): the server agrees with the composer. The entry must be a VIDEO (the server's stored media
+    // kind, the same one view qualification uses), made inside THIS week's entry window (not before the 08:00
+    // London opening, not after Phase 1 ended), not already an entry in any week, and the caller must have no
+    // entry in this week's round yet. The unique indexes below stay as the race backstop.
+    if (postMediaFacts(post.media, post.mediaUrls).kind !== 'video') {
+      throw conflict(CONTEST_ENTRY_NOT_VIDEO_CODE, 'Only a video can be entered in the Contest.');
+    }
+    if (!isWithinEntryWindow(week, post.createdAt)) {
+      throw conflict(CONTEST_ENTRY_POST_NOT_NEW_CODE, 'Only a post made while this week is open can be entered.');
+    }
+    if (post.contestEntry) {
+      throw conflict('contest_post_already_entered', 'This post has already been submitted as a contest entry');
+    }
+    const existing = await this.prisma.contestEntry.findUnique({
+      where: { roundId_userId: { roundId: round.id, userId } },
+      select: { id: true },
+    });
+    if (existing) {
+      throw conflict('contest_already_entered', 'You have already submitted an entry for this contest round');
     }
 
     try {
