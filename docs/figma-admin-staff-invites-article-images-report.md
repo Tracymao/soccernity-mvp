@@ -1,6 +1,6 @@
 # A17-D Figma pass: admin staff removal, invitations, article images (PARTS 1 TO 4; EMAIL NOT DONE)
 
-**Read this first.** Pages 1 (admin Roles / Remove staff account), 2 (Users and invitations, desktop) and 3 (Create article Images area) are done. Pages 4 and 5 (web sign-up/opt-out/article, invitation email) were **not reached**: no frame was changed or drawn for them. Page 2 states with no Dev screenshot were drawn from the shipped code (copy and values from `InviteMembersPage.tsx`, `InvitationsPage.tsx`, `invitations.css`) and are marked `rule only`. Dev screenshots were on `main` (all three folders) when I started, so I worked from them, not from code alone.
+**Read this first.** Pages 1 (admin Roles / Remove staff account), 2 (Users and invitations, desktop) 3 (Create article Images area) and 4 (web, desktop and mobile) are done. Page 5 (the invitation email) was **not reached**: no frame was changed or drawn for it. Page 2 states with no Dev screenshot were drawn from the shipped code (copy and values from `InviteMembersPage.tsx`, `InvitationsPage.tsx`, `invitations.css`) and are marked `rule only`. Dev screenshots were on `main` (all three folders) when I started, so I worked from them, not from code alone.
 
 Counts: states in scope about 43 (estimated from the Dev screenshot names, not counted state by state); opened both 18; measured 0; rule only 23 (7 on page 2 drawn from code, 10 on page 3, 6 on page 4); no code state (resend confirm) 1; not reached (email) 1; frames changed 8 (G4-1 to G4-8, Images area swapped in place); frames drawn 33; layers archived 3 whole frames + 8 layers (old disabled block in G4-1 to G4-8) (whole frames, hidden, moved to y + height + 400).
 
@@ -24,7 +24,7 @@ Counts: states in scope about 43 (estimated from the Dev screenshot names, not c
 | Removing | `removing-1280.png` | none | not reached (not in the prompt's list) | code only |
 | Edit role, own account | `edit-role-own-account-1280.png` | none | not reached (not in the prompt's list) | code only |
 
-Pages 4 and 5 states, all `not reached`: web sign-up with invitation, expired notice, opt-out and done (desktop and mobile); article with inline images (desktop, mobile, with and without caption); the invitation email. Dev shots for them exist in `docs/screens/user-invitations/` and `docs/screens/article-inline-images/`.
+Page 5 `not reached`: the invitation email in the emails family. Its Dev shots are `email-640.png` and `email-390.png` in `docs/screens/user-invitations/`.
 
 ## Ledger, page 2 (admin Users and invitations, desktop only)
 
