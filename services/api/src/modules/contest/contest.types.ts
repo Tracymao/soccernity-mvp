@@ -194,8 +194,9 @@ export interface ContestEntryView {
     contentText: string;
     mediaUrls: string[];
     createdAt: Date;
-    likeCount: number;
-    commentCount: number;
+    /** Absent while the round is in Phase 1: the list shows no counts there. */
+    likeCount?: number;
+    commentCount?: number;
   };
   submittedAt: Date;
   /** Whether this entry reached the top 10 and can be voted on. */

@@ -167,8 +167,9 @@ export interface ContestEntryView {
     contentText: string;
     mediaUrls: string[];
     createdAt: string;
-    likeCount: number;
-    commentCount: number;
+    /** Absent while the round is in Phase 1: the list shows no counts there. */
+    likeCount?: number;
+    commentCount?: number;
   };
   submittedAt: string;
   qualified: boolean;
