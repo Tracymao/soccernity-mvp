@@ -8536,3 +8536,8 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Page 4 (web): sign-up with invitation and expired notice, opt-out confirm and done, article with inline images; desktop and mobile; 10 new frames, copy fixes listed in the report. Follow-up: the opt-out frames were redrawn after the page's missing stylesheet was fixed (pull request 1231, section 406), and the date-of-birth note tag was removed from 8 older frames.
 - Page 5: invitation email (desktop width), cloned from the password-reset email frame.
 - Counts: states in scope about 43; opened both 19; rule only 23; not reached 0; frames changed 8; frames drawn 34; layers archived 3 frames + 8 layers. The report lists each state as `not reached`.
+
+## 406. Updates 2026-12-09 (opt-out page styling fix; B-457; no Decision Log entry; counter: register size +1)
+- `apps/web/src/pages/InvitationOptOutPage.tsx` imported `VerifyEmail.css` but not `styles/authForm.css`, so the 440px column, title size, button height and radius variables were undefined, and its heading and paragraph had no `verify-heading` / `verify-subheading` class. The desktop page rendered unstyled and disagreed with the mobile one. Added the import and the two classes; no new colour or copy.
+- Checked: `InvitationOptOutPage.test.tsx` 4 passed. Screenshots in `docs/screens/user-invitations/web-opt-out*` are from before the fix and need retaking.
+- Number note: the A17-D Figma entry is section 407, so this one is 406.

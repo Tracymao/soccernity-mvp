@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { checkOptOutLink, confirmOptOut } from "../api/invitations";
 import { verifyThemeVars } from "./verify-email/verifyEmailThemeVars";
+import "../styles/authForm.css";
 import "./verify-email/VerifyEmail.css";
 
 type View = "checking" | "ask" | "done" | "invalid" | "failed";
@@ -48,23 +49,23 @@ export default function InvitationOptOutPage() {
         <section className="verify-card">
           <header className="verify-header">
             {view === "done" ? (
-              <h1>You won't get invitations from Soccernity</h1>
+              <h1 className="verify-heading">You won't get invitations from Soccernity</h1>
             ) : view === "invalid" ? (
-              <h1>This link is not valid</h1>
+              <h1 className="verify-heading">This link is not valid</h1>
             ) : (
-              <h1>Stop invitations from Soccernity?</h1>
+              <h1 className="verify-heading">Stop invitations from Soccernity?</h1>
             )}
             {view === "ask" || view === "checking" ? (
-              <p>We'll stop sending invitation emails to your address.</p>
+              <p className="verify-subheading">We'll stop sending invitation emails to your address.</p>
             ) : null}
             {view === "done" ? (
-              <p>We won't send invitation emails to this address any more.</p>
+              <p className="verify-subheading">We won't send invitation emails to this address any more.</p>
             ) : null}
             {view === "invalid" ? (
-              <p>The link may be old. Use the link in the latest email.</p>
+              <p className="verify-subheading">The link may be old. Use the link in the latest email.</p>
             ) : null}
             {view === "failed" ? (
-              <p role="alert">
+              <p className="verify-subheading" role="alert">
                 We couldn't do that just now. Try again in a moment.
               </p>
             ) : null}
