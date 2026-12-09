@@ -1,4 +1,4 @@
-# Duplicate Decision Log numbers #834 and #841 (A14-C, Decision Log #848, register Section 387)
+# Duplicate Decision Log numbers #834 and #841 (A14-C, Decision Log #852, register Section 389)
 
 Branch `docs/decision-log-duplicates-834-841`. Docs only, plus one comment line in a CSS file. The Build Plan docx and the Inventor's Log Book were not touched. Pull request not merged.
 
@@ -23,13 +23,13 @@ Section-number mismatch found: the status log said A12-M1 was Section 372; the r
 
 ## New numbers
 
-`main` (64a9e97b) holds no number above #841, so the A13 round (#842 to #845) and the A14 round (#846 to #849) are not merged. As instructed: A12-M2 takes #850, A12-D3 takes #851. #848 stays with this pass. If A13 or A14 land with a clash, those numbers are the ones to move.
+`main` now holds #842 to #849 (A13 and A14 merged while this pass was open; highest register section 388), so #850 and #851 are the first free numbers: A12-M2 takes #850, A12-D3 takes #851. This pass was first numbered #848 and Section 387; A14-B took both on `main`, so it is #852 and Section 389.
 
 ## Files changed
 
 | File | Change |
 |---|---|
-| `docs/build-register.md` | Section 372 (A12-M2): #834 to #850. Line 27 counter chain (A12-D3 clause): #841 to #851. Row B-438: #841 to #851 (both places). Decision Log table row for A12-D3: #841 to #851 (row id and "supersedes no entry"). Section 380 (A12-D3): #841 to #851 (three places). New Section 387 for this pass. |
+| `docs/build-register.md` | Section 372 (A12-M2): #834 to #850. Line 27 counter chain (A12-D3 clause): #841 to #851. Row B-438: #841 to #851 (both places). Decision Log table row for A12-D3: #841 to #851 (row id and "supersedes no entry"). Section 380 (A12-D3): #841 to #851 (three places). New Section 389 for this pass. |
 | `docs/project-status-log.md` | A12-M1 line: Section 372 to 371. A12-M2 line: #834 to #850. A12-D3 line: #841 to #851. New line for this pass. |
 | `docs/figma-web-motion-spec-report.md` | Header and line 49: #834 to #850 (Section 372 unchanged). |
 | `docs/figma-web-profile-edit-dialogs-report.md` | Header: #841 to #851. |
