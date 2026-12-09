@@ -95,6 +95,23 @@ export async function seedWeeklyEntry(
   return entry.id;
 }
 
+/**
+ * A VIDEO post (not yet entered) stamped at `at`. The API stamps createdAt from the real clock, not the test
+ * clock, so a post made through the browser can never be "made while this week is open" in a test month.
+ */
+export async function seedVideoPost(member: ContestMember, at: Date, name: string): Promise<string> {
+  const post = await db().post.create({
+    data: {
+      authorId: member.userId,
+      contentText: `${name} by ${member.username}`,
+      mediaUrls: [`https://videos.example.org/qa/${name}-${member.userId}.mp4`],
+      createdAt: at,
+    },
+    select: { id: true },
+  });
+  return post.id;
+}
+
 /** A Phase 2 vote, stamped just after Phase 1 ends and before the lock. */
 export async function seedVote(
   cycle: JourneyCycle,

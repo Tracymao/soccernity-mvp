@@ -69,6 +69,14 @@ const ENTRY_VIEW_SELECT = {
 } satisfies Prisma.ContestEntrySelect;
 type EntryViewRow = Prisma.ContestEntryGetPayload<{ select: typeof ENTRY_VIEW_SELECT }>;
 
+/** The same entry view with the post's like and comment counts taken out. */
+function withoutEngagementCounts(view: ContestEntryView): ContestEntryView {
+  const post = { ...view.post };
+  delete post.likeCount;
+  delete post.commentCount;
+  return { ...view, post };
+}
+
 /**
  * The user-facing Contest (B-091; Decision Log #381, #386, #387, #400, #404-#406). Reads, the weekly
  * entry, the finalist's final upload, the per-round entry list and the profile pin.
@@ -575,10 +583,17 @@ export class ContestService {
     ]);
     const countByEntry = new Map(counts.map((c) => [c.entryId, c._count._all]));
 
+    // CH-Q3: while a weekly round is still in Phase 1 the "Entries so far" list shows no counts, so the
+    // response carries none (no likes, no comments; voteCount is already null until voting opens).
+    const phaseOne = round.weekNumber !== 4 && round.status === 'open';
+
     return {
       round: roundSummary,
       calendarState: parts.calendarState,
-      items: rows.map((r) => this.toEntryView(r, now, voting ? (countByEntry.get(r.id) ?? 0) : null, mine?.entryId === r.id)),
+      items: rows.map((r) => {
+        const view = this.toEntryView(r, now, voting ? (countByEntry.get(r.id) ?? 0) : null, mine?.entryId === r.id);
+        return phaseOne ? withoutEngagementCounts(view) : view;
+      }),
       nextCursor,
       callerVote: mine?.entryId ?? null,
     };

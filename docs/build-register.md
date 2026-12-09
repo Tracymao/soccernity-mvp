@@ -8526,3 +8526,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Branch `qa-contest-staging-run`, docs and two new e2e specs only, one pull request, not merged by the agent. Report: `docs/contest-staging-run-report.md`.
 - B-456: the Contest run on staging for today's date (admin only; no contest on staging, no player session) and the whole shortened month locally (specs 16, 17, and new 50 and 51). Verdict pass with issues. Staging clock and verified-account blockers recorded as by design.
 - Open: spec 17 fails at its first month scene (text post refused since CH-H51) and skips 11 tests, fixed only in the copy `51-ch-q2-spec17-with-seeded-joiner.spec.ts`; to verify whether the "Entries so far" list shows counts; cold-start API health wait of 120 seconds.
+
+## 408. Updates 2026-12-09 (CH-Q3: Contest spec 17 repaired, missing month checks, Entries payload; B-458; Decision Log #868; counter: register size +1; Sections 406 and 407 are taken by open pull requests)
+
+- Decision Log #868, branch `ch-q3-contest-e2e-gaps`, one pull request, not merged by the agent. Report: `docs/contest-q3-report.md`. While a weekly round is in Phase 1, `GET /contest/rounds/:roundId/entries` sends no like or comment count (`voteCount` is already null); from voting onwards the response is unchanged.
+- B-458: spec 17 repaired and spec 51 deleted; new specs 74 to 77 (top-ten cut and tie, entry window edges, week 4 settings, restart at the lock, notification texts and timing, removal re-award); API health wait 240 seconds with a redacted log tail. No product fault found; no schema change.
+- Open: member responses still carry the finalists' points (`finalRanking`) in a "No winner this month" month; no page shows them (founder to decide).
