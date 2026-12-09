@@ -2,7 +2,7 @@
 
 **Read this first.** Only page 1 (admin Roles / Remove staff account) was done. Pages 2 to 5 (Users and invitations, Create article Images area, web sign-up/opt-out/article, invitation email) were **not reached**: no frame was changed or drawn for them. They need a second session. Dev screenshots were on `main` (all three folders) when I started, so I worked from them, not from code alone.
 
-Counts: states in scope 43 (see ledger); opened both 4; measured 0; rule only 0; not reached 39; frames changed 0; frames drawn 4; layers archived 3 (whole frames, hidden, moved to y + height + 400).
+Counts: states in scope about 43 (estimated from the Dev screenshot names, not counted state by state); opened both 4; measured 0; rule only 0; not reached 39; frames changed 0; frames drawn 4; layers archived 3 (whole frames, hidden, moved to y + height + 400).
 
 ## Standing check (page 0:1)
 
