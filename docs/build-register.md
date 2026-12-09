@@ -8497,3 +8497,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Ten backups `ARCHIVED — ... (before CH-F23)`. Hashes unchanged (admin 3527024778 by this pass's reading, Sports Hub 06d6918e, originals aa78acaa). Top-level count 4307 to 4336.
 - Still open: the link is missing from 36 other Contest page and Leaderboard Contest tab frames (listed in the report); no browser or real-device check.
 - Forward pointer: the CH-H53 follow-up (Section 400, row B-451, #862) is done in CH-F23. #863 supersedes no entry.
+
+## 402. Updates 2026-12-09 (CH-Q2: Contest month QA run; B-453; no Decision Log entry; counter: register size 425 to 426)
+
+- Branch `qa-contest-staging-run`, docs and two new e2e specs only, one pull request, not merged by the agent. Report: `docs/contest-staging-run-report.md`.
+- B-453: the Contest run on staging for today's date (admin only; no contest on staging, no player session) and the whole shortened month locally (specs 16, 17, and new 50 and 51). Verdict pass with issues. Staging clock and verified-account blockers recorded as by design.
+- Open: spec 17 fails at its first month scene (text post refused since CH-H51) and skips 11 tests, fixed only in the copy `51-ch-q2-spec17-with-seeded-joiner.spec.ts`; to verify whether the "Entries so far" list shows counts; cold-start API health wait of 120 seconds.
