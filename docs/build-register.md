@@ -8541,3 +8541,10 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - `apps/web/src/pages/InvitationOptOutPage.tsx` imported `VerifyEmail.css` but not `styles/authForm.css`, so the 440px column, title size, button height and radius variables were undefined, and its heading and paragraph had no `verify-heading` / `verify-subheading` class. The desktop page rendered unstyled and disagreed with the mobile one. Added the import and the two classes; no new colour or copy.
 - Checked: `InvitationOptOutPage.test.tsx` 4 passed. Screenshots in `docs/screens/user-invitations/web-opt-out*` are from before the fix and need retaking.
 - Number note: the A17-D Figma entry is section 407, so this one is 406.
+
+## 408. Updates 2026-12-09 (accepted invitations go with the anonymised account; B-458; founder decision given in chat 2026-12-09, no Decision Log entry yet; counter: register size +1)
+- Decision: an invitation an account accepted lives exactly as long as that account's anonymised row (30 days after anonymisation), then goes with it.
+- `AnonymizedRowPurgeService.purgeOne` now deletes the user's rows where `UserInvitation.acceptedUserId` is that user, in the purge transaction before the blocker check. Before this the accepted row was kept for good (the invitation retention job only deletes pending, expired, cancelled and failed rows), so it kept the invited address and a dangling account id after the account was purged. Invitations never accepted keep the retention job's own 90-day clock.
+- `findFirstBlocker` now also looks for a surviving row (the reference was classified `content` but had no lookup), so one written between the delete and the check holds the purge for the next run.
+- Checked: account-deletion and user-invitations Jest suites, 6 suites, 259 tests passed; `tsc --noEmit` clean. No database run.
+- Open: a Decision Log row for this is still to be added by whoever owns the log.

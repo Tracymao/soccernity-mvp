@@ -236,6 +236,12 @@ export class AnonymizedRowPurgeService {
         // retried on the next one -- and a record is never left behind pointing at a purged row.
         await tx.revokedUsername.deleteMany({ where: { userId, holdUntil: { lte: now } } });
 
+        // sprint-6/user-invitations: an invitation this account accepted holds the invited address and the account's id.
+        // It lives exactly as long as the anonymised row (this 30-day period), so it is deleted here, in the same
+        // transaction and before the check below, and the row is then never held back by it. Invitations that were
+        // never accepted are not this user's and keep the retention job's own clock.
+        await tx.userInvitation.deleteMany({ where: { acceptedUserId: userId } });
+
         const blocker = await findFirstBlocker(tx, userId);
         if (blocker) return { outcome: 'kept', blocker: blocker.label, kind: blocker.kind };
 
