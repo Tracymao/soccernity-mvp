@@ -84,7 +84,7 @@ Not matched on page 3: focus ring on the caption field (Dev shows it focused; in
 | Sign-up, invited, mobile | `web-signup-invited-390.png` | 8045:248225 | Dev opened, Figma not opened | rule only |
 | Sign-up, expired notice, desktop | `web-signup-expired-1280.png` | 8045:247920 | Dev opened, Figma not opened | rule only |
 | Sign-up, expired notice, mobile | `web-signup-expired-390.png` (not opened) | 8045:248350 | Figma opened, Dev not opened | rule only |
-| Opt-out "Stop invitations from Soccernity?", desktop | `web-opt-out-1280.png` | 8046:247311 | opened both | matches the shot (see note) |
+| Opt-out "Stop invitations from Soccernity?", desktop | `web-opt-out-1280.png` | 8046:247311 | opened both | follows the fixed page, not the old shot (see note) |
 | Opt-out confirm, mobile | `web-opt-out-390.png` | 8046:247517 | opened both | matches except the navbar copy has no menu icon |
 | Opt-out done, desktop | `web-opt-out-done-1280.png` | 8046:247415 | Dev opened, Figma not opened | rule only |
 | Opt-out done, mobile | `web-opt-out-done-390.png` (not opened) | 8046:247535 | not opened either side | rule only |
@@ -94,10 +94,10 @@ Not matched on page 3: focus ring on the caption field (Dev shows it focused; in
 
 Built by cloning: Register desktop 407:1051 and mobile 1625:2333; Article Detail logged-out 5997:11224 and mobile 6000:11377 (originals untouched). Opt-out frames are new, with the Navbar instances copied from the article frames.
 
-Copy fixes (code wins), on the four sign-up frames: removed the `[COPY PENDING LEGAL REVIEW]` tag from the date-of-birth note (the code string `Set when you signed up and cannot be changed here.` has none; the original Register frames still carry it and were left alone); emptied the dotted password field; date of birth 04 / 09 / 2011 to 04 / 09 / 1990 to match the shot.
+Copy fixes (code wins), on the four sign-up frames: removed the `[COPY PENDING LEGAL REVIEW]` tag from the date-of-birth note (the code string `Set when you signed up and cannot be changed here.` has none). The tag was then also removed from the same sentence in the 8 older frames that carried it (407:1051, 2924:7112, 1466:15934, 5649:8176, 5702:8317, 6965:46204, 6989:49962, 6989:50344); no other tag was touched; emptied the dotted password field; date of birth 04 / 09 / 2011 to 04 / 09 / 1990 to match the shot.
 
 Not matched on page 4:
-- The Dev desktop opt-out shot (full-width layout, white shadowed button) does not match the Dev mobile shot (bordered card, green button) or the page's own CSS (`.verify-card`, green primary button). Both were drawn as shown. The title and paragraph are bare `<h1>`/`<p>` in the code, so they use browser defaults, not the Montserrat title of the Verify Email frames. The title size (32 Inter Bold) was judged by eye, not measured.
+- Dev's desktop opt-out shot disagreed with its mobile one. Cause: `InvitationOptOutPage.tsx` never imported `styles/authForm.css` and its heading and paragraph had no `verify-heading` / `verify-subheading` class. Fixed in code (pull request 1231). The four opt-out frames (8046:247311, 8046:247415, 8046:247517, 8046:247535) were then redrawn to the fixed page: a card (440 wide on desktop, 342 on mobile), Montserrat SemiBold title, green primary button on the confirm frames. The Dev opt-out screenshots in `docs/screens/user-invitations/` still show the old page and need retaking; the frames follow the code, not those shots. Title size 32 desktop / 26 mobile is from `authForm.css` variables read by eye, not measured.
 - Mobile navbar copy lacks the menu icon the Dev shot shows; sign-up frames keep the old Register illustration and Top Bar.
 - Article frames keep the old comment, trending and footer blocks unmatched to pixel; image swatches are placeholders; mobile article was not looked at in either tool.
 
@@ -117,10 +117,10 @@ Not matched on page 5: the frame is 680 wide with 40px margins like the other em
 
 ## Archived (hidden, moved to y + height + 400, not deleted)
 - 5403:7205 "Settings - Delete Role" (stub, superseded). Its own "ARCHIVED Content" layer was already archived.
-- 6991:56553 W8 "Remove account — Confirm" and 6991:56951 "Could not remove": modal on the Roles list, which the code does not ship.
+- Nothing else. The W8 frames 6991:56553 and 6991:56951 were archived by mistake earlier in this pass and restored (visible again, original y, names without "superseded"). `RemoveAccountDialog.tsx` is shipped, and the Roles-list row "Remove account" buttons still open it.
 
 ## Not matched or not checked
-- W8 frames 6991:56752 (Removing), 6991:57150 (own account), 6991:57349 (last super admin), 6991:57548 (Done) still draw the old modal. No new frame replaces them yet, so they were left. They are stale.
+- W8 frames (6991:56553 Confirm, 6991:56752 Removing, 6991:56951 Could not remove, 6991:57150 own account, 6991:57349 last super admin, 6991:57548 Done): not stale. Their dialog text and the Done banner were compared with `RemoveAccountDialog.tsx` and `SettingsRolesPage.tsx` and match word for word. They are the older soft-remove (deactivate) modal on the Roles list; the A17-A anonymise flow on the Edit role page is a separate feature. No change made to them.
 - The old Roles frames (7403:69931, 7403:70052, 7403:70176) do not show the "Daily point caps" link or the Remove account buttons in rows.
 - Shell search bar, Log Out button and page background come from the Admin Shell instance, not the Dev screenshot (Dev shows a white content area; the shell's page tint is kept).
 - Premium rail check and copy fixes: nothing in scope was restyled, so zero.
