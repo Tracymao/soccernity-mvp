@@ -166,6 +166,31 @@ describe("Players section (manager)", () => {
     expect(vi.mocked(listTournamentPlayers).mock.calls.length).toBeGreaterThan(1);
   });
 
+  it("offers Add players on a draft or open tournament, and on no other (TRN-4J2)", async () => {
+    vi.mocked(listTournamentPlayers).mockResolvedValue(rows);
+    for (const [tournamentStatus, offered] of [["draft", true], ["open", true], ["running", false], ["finished", false], ["cancelled", false]] as const) {
+      const view = render(
+        <MemoryRouter>
+          <TournamentPlayersPanel token="tok" entry={{ ...ENTRY, tournamentStatus }} />
+        </MemoryRouter>,
+      );
+      await screen.findByText("kai_9");
+      expect(screen.queryByRole("link", { name: "Add players" }) !== null, tournamentStatus).toBe(offered);
+      view.unmount();
+    }
+  });
+
+  it("does not offer Add players in the empty state of a running tournament", async () => {
+    vi.mocked(listTournamentPlayers).mockResolvedValue([]);
+    render(
+      <MemoryRouter>
+        <TournamentPlayersPanel token="tok" entry={{ ...ENTRY, tournamentStatus: "running" }} />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("This tournament has started, so its players can’t be changed here.")).not.toBeNull();
+    expect(screen.queryByRole("link", { name: "Add players" })).toBeNull();
+  });
+
   it("leaves a clearance it does not know undrawn", async () => {
     vi.mocked(listTournamentPlayers).mockResolvedValue([{ id: "p9", publicName: "x_1", username: "x_1", clearance: "from_the_future" as never }]);
     panel();
@@ -232,6 +257,22 @@ describe("Add players (manager)", () => {
     open();
     expect(await screen.findByText("This tournament is over, so its players can’t be changed.")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Add mia_keeper" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("says a running tournament has started, not that it is over (TRN-4J2)", async () => {
+    vi.mocked(getMyTournamentEntries).mockResolvedValue([{ ...ENTRY, tournamentStatus: "running" }]);
+    vi.mocked(getRoster).mockResolvedValue(page([person(2, "mia_keeper")]) as never);
+    open();
+    expect(await screen.findByText("This tournament has started, so its players can’t be changed here.")).not.toBeNull();
+    expect(screen.queryByText(/is over/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Add mia_keeper" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("says a cancelled tournament was cancelled (TRN-4J2)", async () => {
+    vi.mocked(getMyTournamentEntries).mockResolvedValue([{ ...ENTRY, tournamentStatus: "cancelled" }]);
+    vi.mocked(getRoster).mockResolvedValue(page([person(2, "mia_keeper")]) as never);
+    open();
+    expect(await screen.findByText("This tournament was cancelled, so its players can’t be changed.")).not.toBeNull();
   });
 });
 

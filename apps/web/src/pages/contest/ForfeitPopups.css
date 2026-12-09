@@ -18,11 +18,8 @@
   flex-direction: column;
   gap: 12px;
   background-color: var(--sn-background-surface);
-  border-radius: 12px;
-  box-shadow:
-    0 2px 6px var(--sn-shadow-ambient),
-    0 8px 24px var(--sn-shadow-elevated),
-    0 24px 56px var(--sn-shadow-key);
+  border-radius: var(--sn-radius-lg);
+  box-shadow: var(--sn-elevation-3);
 }
 
 /* semantic/alert as an accent bar only, never text (Decision Log #408 item 4). */
@@ -34,22 +31,28 @@
 
 .forfeit-dialog__title {
   margin: 0;
-  font: 600 20px "Inter", sans-serif;
+  font: 600 var(--sn-text-title-sm-size) var(--sn-font-display);
   color: var(--sn-text-primary);
 }
 
 .forfeit-dialog__body {
   margin: 0;
-  font: 400 14px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / 1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .forfeit-dialog__ok {
   height: 44px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-sm);
   background-color: var(--sn-brand-navy);
-  color: var(--sn-background-surface);
-  font: 600 14px "Inter", sans-serif;
+  color: var(--sn-text-on-navy);
+  font: 600 var(--sn-text-body-size) var(--sn-font-ui);
   cursor: pointer;
+}
+
+/* Residual sweep, Decision Log #832 (A12-C2). */
+.forfeit-dialog__ok:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }

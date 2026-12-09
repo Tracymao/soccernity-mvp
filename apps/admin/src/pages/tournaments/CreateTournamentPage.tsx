@@ -4,13 +4,13 @@
 //
 // Frame difference: the frames draw a Singular and a Plural field for the word for an area. The API stores ONE
 // `areaLabel`, so there is one field and no copy on any screen needs a plural.
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { AREA_LABEL_MAX, MAX_AGE, MIN_AGE, NAME_MAX, REGION_MAX, createTournament } from "../../api/tournaments";
 import { profileCountryOptions } from "../../lib/countries";
 import { AreaEditor, StageEditor } from "./TournamentEditors";
-import { emptyTournamentForm, hasErrors, toCreateInput, validateTournament, type TournamentFormValues } from "./tournamentForm";
+import { START_DATE_NOT_FUTURE, emptyTournamentForm, hasErrors, toCreateInput, validateTournament, type TournamentFormValues } from "./tournamentForm";
 import { ErrorCallout, messageOf, useCanManageTournaments } from "./tournamentShared";
 import { timeZoneOptions } from "./timezones";
 
@@ -32,8 +32,12 @@ export default function CreateTournamentPage() {
   const countries = useMemo(profileCountryOptions, []);
   const zones = useMemo(timeZoneOptions, []);
 
+  const startDateRef = useRef<HTMLInputElement>(null);
+  // The API's own refusal of a start date that is not ahead (the form checks it first, so this is the backstop).
+  const [serverStartDateError, setServerStartDateError] = useState(false);
+
   const errors = validateTournament(values);
-  const shown = submitted ? errors : {};
+  const shown = submitted ? { ...errors, ...(serverStartDateError && !errors.startDate ? { startDate: START_DATE_NOT_FUTURE } : {}) } : {};
   const set = <K extends keyof TournamentFormValues>(key: K, value: TournamentFormValues[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
 
@@ -41,13 +45,25 @@ export default function CreateTournamentPage() {
     event.preventDefault();
     setSubmitted(true);
     setError(null);
-    if (hasErrors(errors)) return;
+    setServerStartDateError(false);
+    if (hasErrors(errors)) {
+      // The message sits by the date field, so move there; the other fields keep their existing behaviour.
+      if (errors.startDate) startDateRef.current?.focus();
+      return;
+    }
     setSaving(true);
     try {
       const created = await createTournament(toCreateInput(values));
       navigate(`/tournaments/${created.id}`);
     } catch (err) {
-      setError(messageOf(err, "Couldn’t create the tournament. Please try again."));
+      const text = messageOf(err, "Couldn’t create the tournament. Please try again.");
+      if (/start date must be in the future/i.test(text)) {
+        setServerStartDateError(true);
+        setSaving(false);
+        startDateRef.current?.focus();
+        return;
+      }
+      setError(text);
       setSaving(false);
     }
   }
@@ -121,7 +137,17 @@ export default function CreateTournamentPage() {
               </label>
               <label className="ct-field">
                 <span className="ct-field__label">Start date (optional)</span>
-                <input type="date" value={values.startDate} onChange={(e) => set("startDate", e.target.value)} />
+                <input
+                  ref={startDateRef}
+                  type="date"
+                  value={values.startDate}
+                  aria-invalid={shown.startDate ? true : undefined}
+                  onChange={(e) => {
+                    set("startDate", e.target.value);
+                    setServerStartDateError(false);
+                  }}
+                />
+                <FieldError message={shown.startDate} />
                 <span className="ct-field__hint">A tournament cannot open without a start date.</span>
               </label>
               <label className="ct-field">

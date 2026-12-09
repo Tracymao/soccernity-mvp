@@ -17,7 +17,7 @@ import { submitTournamentEntry, TournamentsApiError } from "../../../api/tournam
 import { getStoredAccessToken } from "../../../lib/session";
 import { GUARDIAN_CONSENT_PENDING_CODE } from "../../community/writeRefusal";
 import "../GrassrootsPage.css";
-import { NotFound, lowerLabel, messageOf, usePublicTournament, type LoadState } from "./tournamentShared";
+import { NotFound, messageOf, usePublicTournament, withArticle, type LoadState } from "./tournamentShared";
 
 export default function EnterTeamPage() {
   const { id } = useParams();
@@ -237,7 +237,7 @@ export default function EnterTeamPage() {
           }}
         >
           <option value="" disabled>
-            Choose a {lowerLabel(tournament.areaLabel)}
+            Choose {withArticle(tournament.areaLabel)}
           </option>
           {tournament.areas.map((a) => (
             <option key={a.id} value={a.id}>

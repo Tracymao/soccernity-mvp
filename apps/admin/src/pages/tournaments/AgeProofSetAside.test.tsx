@@ -36,6 +36,7 @@ const as = (role: string) => vi.mocked(useAdminAuth).mockReturnValue({ admin: { 
 const VETTING = { code: "child_safety_vetting_required" };
 const NAME = "Jamie Carter";
 const REASON = "The file does not look like a document and may show a child in danger.";
+const COULD_NOT_SHOW = "We couldn’t show this document, so it can’t be approved. Try again, or reject it.";
 const RECORD_ID = "5a1b2c3d-0000-4000-8000-0000000000aa";
 
 const proof = (over: Partial<AgeProofDetail> = {}, maxAgeYears = 17): AgeProofDetail => ({
@@ -105,6 +106,8 @@ async function openDialog() {
   return screen.getByRole("dialog");
 }
 const type = (dialog: HTMLElement, text: string) => fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: text } });
+// Approve waits until the browser has shown the document (TRN-4J1); jsdom never loads an image, so the specs say it did.
+const showDocument = async () => fireEvent.load(await screen.findByAltText("Age proof document from kai_9"));
 const confirm = (dialog: HTMLElement) => within(dialog).getByRole("button", { name: /^(Confirm|Setting aside…)$/ });
 
 describe("Review: Name on the account", () => {
@@ -163,6 +166,7 @@ describe("Review: Name on the account", () => {
   it("an error message from a refused decision does not carry it", async () => {
     vi.mocked(approveAgeProof).mockRejectedValue(new AdminApiError(500, "Server error"));
     page();
+    await showDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
     await screen.findByRole("alert");
     expect(screen.getByRole("alert").textContent).not.toContain(NAME);
@@ -349,12 +353,13 @@ describe("Not vetted", () => {
     expect(await screen.findByText(NOTICE)).not.toBeNull();
     expect(adminFetchBlob).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("button", { name: /try again|retry/i })).toBeNull();
-    expect(screen.queryByText("The file could not be loaded")).toBeNull();
+    expect(screen.queryByText(COULD_NOT_SHOW)).toBeNull();
   });
 
   it("Review: a coded 403 on Approve shows the message", async () => {
     vi.mocked(approveAgeProof).mockRejectedValue(new AdminApiError(403, "Forbidden", VETTING));
     page();
+    await showDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
     expect(await screen.findByText(NOTICE)).not.toBeNull();
   });
@@ -370,8 +375,9 @@ describe("Not vetted", () => {
   it("Review: any other file failure keeps its own state and its retry", async () => {
     vi.mocked(adminFetchBlob).mockRejectedValue(new Error("down"));
     page();
-    expect(await screen.findByText("The file could not be loaded")).not.toBeNull();
+    expect(await screen.findByText(COULD_NOT_SHOW)).not.toBeNull();
     expect(screen.getByRole("button", { name: "Try again" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Approve" }).hasAttribute("disabled")).toBe(true);
     expect(screen.queryByText(NOTICE)).toBeNull();
   });
 });

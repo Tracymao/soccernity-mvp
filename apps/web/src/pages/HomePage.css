@@ -24,14 +24,14 @@
 /* --- shared bits --------------------------------------------------- */
 
 .home-eyebrow {
-  font: 600 12px "Inter", sans-serif;
+  font: 600 var(--sn-text-caption-size) var(--sn-font-ui);
   letter-spacing: 1.4px;
   color: var(--sn-text-secondary);
   margin: 0 0 8px;
 }
 
 .home-eyebrow--on-navy {
-  color: #fff;
+  color: var(--sn-text-on-navy);
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -50,8 +50,8 @@
   justify-content: center;
   min-height: 40px;
   padding: 0 32px;
-  border-radius: 8px;
-  font: 600 16px "Inter", sans-serif;
+  border-radius: var(--sn-radius-md);
+  font: 600 var(--sn-text-body-lg-size) var(--sn-font-ui);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -62,8 +62,8 @@
 }
 
 .home-btn--ghost-on-navy {
-  border: 1.5px solid #fff;
-  color: #fff;
+  border: 1.5px solid var(--sn-text-on-navy);
+  color: var(--sn-text-on-navy);
 }
 
 .home-cta-row {
@@ -75,11 +75,11 @@
 .home-pill {
   display: inline-flex;
   align-items: center;
-  font: 500 12px "Inter", sans-serif;
+  font: 500 var(--sn-text-caption-size) var(--sn-font-ui);
   letter-spacing: 0.8px;
   min-height: 24px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
 }
 
 .home-pill--live {
@@ -117,20 +117,20 @@
   width: 38px;
   height: 38px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   background: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font: 700 13px "Montserrat", "Inter", sans-serif;
+  font: 700 var(--sn-text-body-sm-size) var(--sn-font-display);
 }
 
 .home-badge--sm {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
-  font-size: 12px;
+  border-radius: var(--sn-radius-md);
+  font-size: var(--sn-text-caption-size);
 }
 
 /* A real club logo in place of the monogram. */
@@ -149,7 +149,7 @@
 .home-team-row__name {
   flex: 1;
   min-width: 0;
-  font: 600 15px "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -158,7 +158,7 @@
 }
 
 .home-team-row__score {
-  font: 800 20px "Montserrat", "Inter", sans-serif;
+  font: 800 var(--sn-text-title-sm-size) var(--sn-font-display);
   color: var(--sn-text-primary);
 }
 
@@ -189,15 +189,15 @@
 }
 
 .home-hero__title {
-  font: 800 clamp(40px, 5vw, 62px)/1.1 "Montserrat", "Inter", sans-serif;
-  color: #fff;
+  font: 800 clamp(40px, 5vw, 62px)/1.1 var(--sn-font-display);
+  color: var(--sn-text-on-navy);
   letter-spacing: -1.2px;
   margin: 20px 0 22px;
 }
 
 .home-hero__lede {
-  font: 400 18px/1.7 "Inter", sans-serif;
-  color: #fff;
+  font: 400 var(--sn-text-lead-size) / 1.7 var(--sn-font-ui);
+  color: var(--sn-text-on-navy);
   max-width: 560px;
   margin: 0 0 36px;
 }
@@ -205,7 +205,7 @@
 .home-hero__card {
   flex: 0 1 440px;
   background: var(--sn-background-surface);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -222,7 +222,7 @@
 
 .home-fixture-card__league,
 .home-fixture__league {
-  font: 500 12px "Inter", sans-serif;
+  font: 500 var(--sn-text-caption-size) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -233,7 +233,7 @@
 }
 
 .home-fixture-card__venue {
-  font: 400 13px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -271,25 +271,25 @@
 }
 
 .home-section__title {
-  font: 700 clamp(24px, 3vw, 32px)/1.25 "Montserrat", "Inter", sans-serif;
+  font: 700 clamp(24px, 3vw, 32px)/1.25 var(--sn-font-display);
   color: var(--sn-text-primary);
   letter-spacing: -0.6px;
   margin: 0;
 }
 
 .home-section__sub {
-  font: 400 16px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-lg-size) / 1.6 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 14px 0 0;
 }
 
 .home-section__link {
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) var(--sn-font-ui);
   display: inline-flex;
   align-items: center;
   min-height: 40px;
   padding: 0 18px;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   white-space: nowrap;
 }
 
@@ -300,7 +300,7 @@
 
 .home-section__link--navy {
   background: var(--sn-brand-navy);
-  color: #fff;
+  color: var(--sn-text-on-navy);
 }
 
 /* --- fixtures grid --------------------------------------------- */
@@ -329,7 +329,7 @@
 .home-fixture {
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 16px;
+  border-radius: var(--sn-radius-xl);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -340,27 +340,31 @@
 
 a.home-fixture {
   transition:
-    border-color 150ms ease-out,
-    transform 150ms ease-out;
+    border-color var(--social-fast, 150ms) ease-out,
+    transform var(--social-fast, 150ms) ease-out;
 }
 
-a.home-fixture:hover {
-  border-color: var(--sn-brand-navy);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  a.home-fixture:hover {
+    border-color: var(--sn-brand-navy);
+  }
+
+  a.home-fixture:hover .home-team-row__name {
+    text-decoration: underline;
+  }
+}
+
+/* The 1px lift only for people who have not asked for reduced motion. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  a.home-fixture:hover {
+    transform: translateY(-1px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   a.home-fixture {
     transition: none;
   }
-
-  a.home-fixture:hover {
-    transform: none;
-  }
-}
-
-a.home-fixture:hover .home-team-row__name {
-  text-decoration: underline;
 }
 
 a.home-fixture:focus-visible {
@@ -382,13 +386,13 @@ a.home-fixture:focus-visible {
 }
 
 .home-fixture__venue {
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
 
 .home-empty {
-  font: 400 16px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-lg-size) / 1.6 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -402,24 +406,24 @@ a.home-fixture:focus-visible {
  * jumps when the data arrives. */
 .home-skeleton {
   background: var(--sn-green-tint-12);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   min-height: 200px;
   animation: home-skeleton-pulse 1.4s ease-in-out infinite;
 }
 
 /* Beats the .home-skeleton radius above; the border comes from .home-fixture. */
 .home-fixture.home-skeleton {
-  border-radius: 16px;
+  border-radius: var(--sn-radius-xl);
 }
 
 .home-skeleton--featured {
   min-height: 460px;
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
 }
 
 .home-skeleton--story {
   min-height: 88px;
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   margin: 12px 0;
 }
 
@@ -447,7 +451,7 @@ a.home-fixture:focus-visible {
 
 .home-pillar {
   background: var(--sn-green-tint-12);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -457,23 +461,23 @@ a.home-fixture:focus-visible {
 .home-pillar__badge {
   width: 48px;
   height: 48px;
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   background: var(--sn-brand-green);
   color: var(--sn-text-on-green);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font: 800 17px "Montserrat", "Inter", sans-serif;
+  font: 800 17px var(--sn-font-display);
 }
 
 .home-pillar__title {
-  font: 700 20px/1.4 "Montserrat", "Inter", sans-serif;
+  font: 700 var(--sn-text-title-sm-size) / 1.4 var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
 .home-pillar__body {
-  font: 400 15px/1.65 "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size) / 1.65 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -494,7 +498,7 @@ a.home-fixture:focus-visible {
 
 .home-featured {
   background: var(--sn-background-page);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   overflow: hidden;
 }
 
@@ -535,7 +539,7 @@ a.home-fixture:focus-visible {
 }
 
 .home-featured__title {
-  font: 700 26px/1.4 "Montserrat", "Inter", sans-serif;
+  font: 700 26px / 1.4 var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
 }
@@ -545,26 +549,31 @@ a.home-fixture:focus-visible {
   text-decoration: none;
 }
 
-.home-featured__title a:hover,
+@media (hover: hover) {
+  .home-featured__title a:hover {
+    text-decoration: underline;
+  }
+}
+
 .home-featured__title a:focus-visible {
   text-decoration: underline;
 }
 
 .home-featured__excerpt {
-  font: 400 15px/1.65 "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size) / 1.65 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
 
 .home-featured__meta {
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
 
 .home-story-list {
   background: var(--sn-background-page);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   padding: 20px;
 }
 
@@ -578,7 +587,12 @@ a.home-fixture:focus-visible {
   color: inherit;
 }
 
-a.home-story:hover .home-story__title,
+@media (hover: hover) {
+  a.home-story:hover .home-story__title {
+    text-decoration: underline;
+  }
+}
+
 a.home-story:focus-visible .home-story__title {
   text-decoration: underline;
 }
@@ -591,7 +605,7 @@ a.home-story:focus-visible .home-story__title {
   width: 88px;
   height: 88px;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   background: var(--sn-brand-navy);
 }
 
@@ -603,13 +617,13 @@ a.home-story:focus-visible .home-story__title {
 }
 
 .home-story__title {
-  font: 600 15px/1.45 "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size) / 1.45 var(--sn-font-ui);
   color: var(--sn-text-primary);
   margin: 0;
 }
 
 .home-story__meta {
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -628,16 +642,16 @@ a.home-story:focus-visible .home-story__title {
 }
 
 .home-closing__title {
-  font: 800 clamp(30px, 4vw, 44px)/1.25 "Montserrat", "Inter", sans-serif;
-  color: #fff;
+  font: 800 clamp(30px, 4vw, 44px)/1.25 var(--sn-font-display);
+  color: var(--sn-text-on-navy);
   letter-spacing: -1px;
   margin: 0;
   text-wrap: balance;
 }
 
 .home-closing__sub {
-  font: 400 17px/1.6 "Inter", sans-serif;
-  color: #fff;
+  font: 400 17px / 1.6 var(--sn-font-ui);
+  color: var(--sn-text-on-navy);
   max-width: 640px;
   margin: 0 0 4px;
 }
@@ -649,7 +663,7 @@ a.home-story:focus-visible .home-story__title {
 /* ---- Hero live-scores card (HomeHeroCard.tsx; Decision Log #570) ---------
  * White card, 440px wide on desktop, radius 16. Brand tokens only. */
 .home-hero-card.home-hero__card {
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   padding: 20px;
   gap: 12px;
   text-decoration: none;
@@ -664,13 +678,13 @@ a.home-story:focus-visible .home-story__title {
 
 .home-hero-card__title {
   margin: 0;
-  font: 700 18px/1.3 "Montserrat", "Inter", sans-serif;
+  font: 700 var(--sn-text-lead-size) / 1.3 var(--sn-font-display);
   color: var(--sn-text-primary);
 }
 
 .home-hero-card__league {
   margin: -4px 0 0;
-  font: 500 13px/1.4 "Inter", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) / 1.4 var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -680,10 +694,10 @@ a.home-story:focus-visible .home-story__title {
   gap: 6px;
   min-height: 24px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
-  font: 500 12px/1.2 "Inter", sans-serif;
+  font: 500 var(--sn-text-caption-size) / 1.2 var(--sn-font-ui);
   white-space: nowrap;
 }
 
@@ -711,10 +725,10 @@ a.home-story:focus-visible .home-story__title {
   max-width: 190px;
   padding: 6px 12px;
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-background-surface);
   color: var(--sn-text-primary);
-  font: 600 12px/1.3 "Inter", sans-serif;
+  font: 600 var(--sn-text-caption-size) / 1.3 var(--sn-font-ui);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -725,7 +739,7 @@ a.home-story:focus-visible .home-story__title {
 .home-hero-tab--active {
   background: var(--sn-brand-navy);
   border-color: var(--sn-brand-navy);
-  color: #fff;
+  color: var(--sn-text-on-navy);
 }
 
 .home-hero-tab--more {
@@ -760,8 +774,10 @@ a.home-story:focus-visible .home-story__title {
   border-bottom: 0;
 }
 
-.home-hero-row:hover .home-hero-row__name {
-  text-decoration: underline;
+@media (hover: hover) {
+  .home-hero-row:hover .home-hero-row__name {
+    text-decoration: underline;
+  }
 }
 
 .home-hero-row__team {
@@ -769,7 +785,7 @@ a.home-story:focus-visible .home-story__title {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font: 600 13px/1.3 "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / 1.3 var(--sn-font-ui);
 }
 
 .home-hero-row__team--home {
@@ -792,7 +808,7 @@ a.home-story:focus-visible .home-story__title {
 }
 
 .home-hero-row__score {
-  font: 500 17px/1.2 "Montserrat", "Inter", sans-serif;
+  font: 500 17px / 1.2 var(--sn-font-display);
   white-space: nowrap;
 }
 
@@ -801,8 +817,8 @@ a.home-story:focus-visible .home-story__title {
   align-items: center;
   min-height: 24px;
   padding: 0 8px;
-  border-radius: 999px;
-  font: 500 12px/1.2 "Inter", sans-serif;
+  border-radius: var(--sn-radius-full);
+  font: 500 var(--sn-text-caption-size) / 1.2 var(--sn-font-ui);
   white-space: nowrap;
 }
 
@@ -826,7 +842,7 @@ a.home-story:focus-visible .home-story__title {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font: 700 12px "Montserrat", "Inter", sans-serif;
+  font: 700 var(--sn-text-caption-size) var(--sn-font-display);
 }
 
 .home-hero-crest--img {
@@ -842,13 +858,13 @@ a.home-story:focus-visible .home-story__title {
 
 .home-hero-card__caption {
   margin: 0;
-  font: 400 12px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / 1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .home-hero-card__link {
   align-self: flex-start;
-  font: 600 13px/1.4 "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) / 1.4 var(--sn-font-ui);
   color: var(--sn-text-primary);
   text-decoration: underline;
 }
@@ -948,7 +964,7 @@ a.home-story:focus-visible .home-story__title {
 .home-clip {
   min-width: 0;
   background: var(--sn-background-surface);
-  border-radius: 12px;
+  border-radius: var(--sn-radius-lg);
   overflow: hidden;
 }
 
@@ -974,7 +990,7 @@ a.home-story:focus-visible .home-story__title {
 .home-clip__sponsored,
 .home-clip__source {
   margin: 0;
-  font: 400 12px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) / 1.5 var(--sn-font-ui);
   color: var(--home-clip-meta, inherit);
 }
 
@@ -998,10 +1014,10 @@ a.home-story:focus-visible .home-story__title {
   left: 8px;
   bottom: 28px;
   padding: 4px 8px;
-  border-radius: 999px;
+  border-radius: var(--sn-radius-full);
   background: var(--sn-brand-navy);
-  color: #fff;
-  font: 600 12px/1.2 "Inter", sans-serif;
+  color: var(--sn-text-on-navy);
+  font: 600 var(--sn-text-caption-size) / 1.2 var(--sn-font-ui);
   pointer-events: none;
 }
 
@@ -1011,14 +1027,40 @@ a.home-story:focus-visible .home-story__title {
 
 .home-clip__name {
   margin: 0;
-  font: 700 16px/1.4 "Montserrat", "Inter", sans-serif;
+  font: 700 var(--sn-text-body-lg-size) / 1.4 var(--sn-font-display);
   color: var(--sn-text-primary);
   overflow-wrap: anywhere;
 }
 
 .home-clip__caption {
   margin: 6px 0 0;
-  font: 400 13px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) / 1.5 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   overflow-wrap: anywhere;
+}
+
+/* Residual sweep, Decision Log #832 (A12-C2). */
+.home-section__link:focus-visible,
+.home-empty a:focus-visible,
+.home-featured__title a:focus-visible,
+a.home-story:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+/* Both .home-btn variants sit on navy sections, so their ring is white (a navy ring would not show). */
+.home-btn:focus-visible {
+  outline: 2px solid var(--sn-text-on-navy);
+  outline-offset: 2px;
+}
+
+/* 40px buttons: the 44px hit area comes from ::after. */
+.home-btn {
+  position: relative;
+}
+
+.home-btn::after {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
 }

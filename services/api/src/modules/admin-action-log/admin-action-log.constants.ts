@@ -190,6 +190,10 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   TOURNAMENT_STANDINGS_ORDER_SET: 'tournament.standings_order_set',
   // POST /admin/tournaments/:id/stages/:stageId/progression (not a preview). Notes: stage, area, advanced, slotsFilled.
   TOURNAMENT_PROGRESSION_APPLIED: 'tournament.progression_applied',
+  // R131 club catalogue. targetType 'club', targetId the ClubPage id. NOT child-safety rows: a club is not about any
+  // person. Notes carry the name, league and country (created) or each changed field old to new (updated).
+  CLUB_CREATED: 'club.created',
+  CLUB_UPDATED: 'club.updated',
 } as const;
 
 export type AdminActionLogAction = (typeof ADMIN_ACTION_LOG_ACTIONS)[keyof typeof ADMIN_ACTION_LOG_ACTIONS];
@@ -218,6 +222,8 @@ export const ADMIN_ACTION_LOG_TARGET_TYPES = {
   TOURNAMENT_PLAYER: 'tournament_player',
   // TRN-4A: targetId is the TournamentMatch id.
   TOURNAMENT_MATCH: 'tournament_match',
+  // R131: targetId is the ClubPage id.
+  CLUB: 'club',
 } as const;
 
 export type AdminActionLogTargetType =

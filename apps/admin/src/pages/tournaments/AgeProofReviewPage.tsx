@@ -7,7 +7,12 @@
 // header, never from a stored URL, and asked for with `cache: "no-store"`. It is shown in the page from an object URL that
 // this page makes and REVOKES when the page is left or the file is replaced. Nothing is put in localStorage or
 // sessionStorage and no service worker is involved. Images show in an <img>, a PDF in an <iframe>; any other type the API
-// might send is treated as a file that could not be shown.
+// might send is treated as a file that could not be shown. The Admin site's Content-Security-Policy must allow `blob:` in
+// `img-src` and `frame-src` for this to display (render.yaml, TRN-4J1).
+//
+// APPROVE NEEDS A DOCUMENT THE REVIEWER HAS SEEN (TRN-4J1). Approving deletes the file, so Approve stays switched off until
+// the document has actually displayed: the image's `load` has fired, or the PDF frame's. If the file cannot be fetched or the
+// image cannot display, the page says so and Approve stays off; Reject and "Suspected illegal imagery" are never gated on it.
 //
 // THE DATE OF BIRTH. The account's date of birth is shown beside the document, with the tournament's start date and its
 // maximum age, so the reviewer can compare. The page never computes an age or an eligibility date.
@@ -61,7 +66,8 @@ import { ErrorCallout, NotVettedNotice, formatDay, formatWhen, messageOf, useCan
 
 type FileState =
   | { status: "loading" }
-  | { status: "ready"; url: string; kind: "image" | "pdf" }
+  // `display` is whether the browser has actually shown it: Approve waits for "shown" and never opens on "failed".
+  | { status: "ready"; url: string; kind: "image" | "pdf"; display: "pending" | "shown" | "failed" }
   | { status: "error" }
   // A coded 403 child_safety_vetting_required: the page shows the full-page message, with no retry.
   | { status: "not-vetted" }
@@ -94,10 +100,22 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
  * Loads the document and owns its object URL. The URL is revoked when the page unmounts, when the player changes, and
  * before a retry replaces it, so no copy of the document outlives the page.
  */
-function useAgeProofFile(playerId: string, enabled: boolean): { file: FileState; retry: () => void } {
+function useAgeProofFile(
+  playerId: string,
+  enabled: boolean,
+): { file: FileState; retry: () => void; markDisplay: (url: string, display: "shown" | "failed") => void } {
   const [file, setFile] = useState<FileState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  // Reported by the <img> / <iframe> for the object URL it was given; a report for a URL no longer on the page is ignored.
+  const markDisplay = useCallback((url: string, display: "shown" | "failed") => {
+    setFile((prev) => {
+      if (prev.status !== "ready" || prev.url !== url) return prev;
+      // "failed" always wins (and is final until a retry); "shown" only follows "pending".
+      if (display === "failed" ? prev.display === "failed" : prev.display !== "pending") return prev;
+      return { ...prev, display };
+    });
+  }, []);
 
   useEffect(() => {
     // Turning the hook off runs the previous effect's cleanup first (which revokes the URL); then a shown file is dropped.
@@ -117,7 +135,7 @@ function useAgeProofFile(playerId: string, enabled: boolean): { file: FileState;
           return;
         }
         url = URL.createObjectURL(blob);
-        setFile({ status: "ready", url, kind });
+        setFile({ status: "ready", url, kind, display: "pending" });
       })
       .catch((err: unknown) => {
         if (live) setFile(isChildSafetyVettingRequiredError(err) ? { status: "not-vetted" } : { status: "error" });
@@ -128,7 +146,7 @@ function useAgeProofFile(playerId: string, enabled: boolean): { file: FileState;
     };
   }, [playerId, enabled, attempt]);
 
-  return { file, retry };
+  return { file, retry, markDisplay };
 }
 
 export default function AgeProofReviewPage() {
@@ -188,7 +206,7 @@ export default function AgeProofReviewPage() {
   }, [canReview, playerId, attempt]);
 
   // The document is read once the details are known to be this reviewer's to open.
-  const { file, retry: retryFile } = useAgeProofFile(playerId, canReview && loadState === "loaded" && !closed);
+  const { file, retry: retryFile, markDisplay } = useAgeProofFile(playerId, canReview && loadState === "loaded" && !closed);
 
   if (!canReview || loadState === "forbidden") return <NotAllowedCard />;
 
@@ -241,7 +259,11 @@ export default function AgeProofReviewPage() {
 
   const who = detail.username ?? detail.publicName ?? "Unnamed player";
 
+  // Approve is only possible once the document has displayed (see the header). The button is disabled too; this is the backstop.
+  const documentShown = file.status === "ready" && file.display === "shown";
+
   async function decide(kind: "approve" | "reject") {
+    if (kind === "approve" && !documentShown) return;
     setBusy(kind);
     setDecisionError(null);
     try {
@@ -309,18 +331,29 @@ export default function AgeProofReviewPage() {
                 <p className="ct-note">The document is no longer available.</p>
               ) : file.status === "loading" ? (
                 <p className="ct-loading">Loading the document…</p>
-              ) : file.status === "error" ? (
+              ) : file.status === "error" || file.display === "failed" ? (
                 <div className="tn-viewer__error" role="alert">
-                  <p className="tn-viewer__title">The file could not be loaded</p>
-                  <p className="ct-note">The age proof is still waiting. Try again, or ask the player to upload it again.</p>
+                  <p className="ct-note">We couldn’t show this document, so it can’t be approved. Try again, or reject it.</p>
                   <button type="button" className="ct-btn ct-btn--outline ct-btn--sm" onClick={retryFile}>
                     Try again
                   </button>
                 </div>
               ) : file.kind === "image" ? (
-                <img className="tn-viewer__image" src={file.url} alt={`Age proof document from ${who}`} />
+                <img
+                  className="tn-viewer__image"
+                  src={file.url}
+                  alt={`Age proof document from ${who}`}
+                  onLoad={() => markDisplay(file.url, "shown")}
+                  onError={() => markDisplay(file.url, "failed")}
+                />
               ) : (
-                <iframe className="tn-viewer__pdf" src={file.url} title={`Age proof document from ${who}`} referrerPolicy="no-referrer" />
+                <iframe
+                  className="tn-viewer__pdf"
+                  src={file.url}
+                  title={`Age proof document from ${who}`}
+                  referrerPolicy="no-referrer"
+                  onLoad={() => markDisplay(file.url, "shown")}
+                />
               )}
             </div>
             <p className="ct-note">Only moderators and superadmins can open this file.</p>
@@ -356,7 +389,7 @@ export default function AgeProofReviewPage() {
             {recordId ? null : !rejecting ? (
               <div className="tn-set-aside">
               <div className="ct-form-actions">
-                <button type="button" className="ct-btn ct-btn--primary" disabled={locked} onClick={() => void decide("approve")}>
+                <button type="button" className="ct-btn ct-btn--primary" disabled={locked || !documentShown} onClick={() => void decide("approve")}>
                   {busy === "approve" ? "Approving…" : "Approve"}
                 </button>
                 <button type="button" className="ct-btn ct-btn--outline" disabled={locked} onClick={() => setRejecting(true)}>

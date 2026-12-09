@@ -1,0 +1,213 @@
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { encodeClubCursor } from '../clubs/cursor.util';
+import { AdminClubsService } from './admin-clubs.service';
+
+type Club = { id: string; name: string; league: string | null; country: string | null; memberCount: number };
+
+function setup(clubs: Club[]) {
+  const norm = (s: string | null) => (s ?? '').toLowerCase();
+  const prisma = {
+    $queryRaw: jest.fn(async () => clubs.map((c) => ({ id: c.id }))),
+    clubPage: {
+      findMany: jest.fn(async (args: { where?: { country?: { equals: string }; league?: { equals: string }; id?: { not: string } } }) => {
+        const w = args.where ?? {};
+        return clubs.filter(
+          (c) =>
+            (!w.country || norm(c.country) === norm(w.country.equals)) &&
+            (!w.league || norm(c.league) === norm(w.league.equals)) &&
+            (!w.id?.not || c.id !== w.id.not),
+        );
+      }),
+      findUnique: jest.fn(async ({ where }: { where: { id: string } }) => clubs.find((c) => c.id === where.id) ?? null),
+      create: jest.fn(async ({ data }: { data: Partial<Club> }) => ({ id: 'new-1', memberCount: 0, ...data })),
+      update: jest.fn(async ({ where, data }: { where: { id: string }; data: Partial<Club> }) => ({ ...clubs.find((c) => c.id === where.id), ...data })),
+    },
+  };
+  const auditLog = { record: jest.fn(async () => ({})) };
+  const service = new AdminClubsService(prisma as never, auditLog as never);
+  return { service, prisma, auditLog };
+}
+
+const ARSENAL: Club = { id: 'c1', name: 'Arsenal', league: 'Premier League', country: 'England', memberCount: 7 };
+const RANGERS_PL: Club = { id: 'c2', name: 'Rangers', league: 'Scottish Premiership', country: 'Scotland', memberCount: 0 };
+
+describe('AdminClubsService', () => {
+  describe('createClub', () => {
+    it('creates the club and writes an Activity entry (club created, name, league, country)', async () => {
+      const { service, prisma, auditLog } = setup([ARSENAL]);
+      const club = await service.createClub('admin-1', { name: 'Chelsea', league: 'Premier League', country: 'England' });
+      expect(prisma.clubPage.create).toHaveBeenCalledWith(expect.objectContaining({ data: { name: 'Chelsea', league: 'Premier League', country: 'England' } }));
+      expect(club.memberCount).toBe(0);
+      expect(auditLog.record).toHaveBeenCalledWith('admin-1', 'club.created', 'club', 'new-1', 'name "Chelsea"; league "Premier League"; country "England"');
+    });
+
+    it('rejects the same normalised name, country and league with 409 and the plain message, and logs nothing', async () => {
+      const { service, prisma, auditLog } = setup([ARSENAL]);
+      const attempt = service.createClub('admin-1', { name: 'ARSENAL', league: 'premier league', country: 'england' });
+      await expect(attempt).rejects.toBeInstanceOf(ConflictException);
+      await expect(attempt).rejects.toMatchObject({ message: 'A club with that name already exists in premier league, england.' });
+      expect(prisma.clubPage.create).not.toHaveBeenCalled();
+      expect(auditLog.record).not.toHaveBeenCalled();
+    });
+
+    it('treats accents and punctuation as the same name', async () => {
+      const { service } = setup([{ ...ARSENAL, id: 'c9', name: 'Atlético Madrid', league: 'La Liga', country: 'Spain' }]);
+      await expect(service.createClub('a', { name: 'Atletico  Madrid', league: 'La Liga', country: 'Spain' })).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('accepts the same name and country in a DIFFERENT league', async () => {
+      const { service, prisma } = setup([RANGERS_PL]);
+      await service.createClub('a', { name: 'Rangers', league: 'Scottish Championship', country: 'Scotland' });
+      expect(prisma.clubPage.create).toHaveBeenCalled();
+    });
+
+    it('accepts the same name and league in a different country', async () => {
+      const { service, prisma } = setup([ARSENAL]);
+      await service.createClub('a', { name: 'Arsenal', league: 'Premier League', country: 'Wales' });
+      expect(prisma.clubPage.create).toHaveBeenCalled();
+    });
+
+    it('a race the pre-check missed (the unique index fires, P2002) is the same 409', async () => {
+      const { service, prisma } = setup([]);
+      prisma.clubPage.create.mockRejectedValueOnce(new Prisma.PrismaClientKnownRequestError('x', { code: 'P2002', clientVersion: 'test' }));
+      await expect(service.createClub('a', { name: 'Chelsea', league: 'Premier League', country: 'England' })).rejects.toMatchObject({
+        status: 409,
+        message: 'A club with that name already exists in Premier League, England.',
+      });
+    });
+
+    it('any other database error is not turned into a 409', async () => {
+      const { service, prisma } = setup([]);
+      prisma.clubPage.create.mockRejectedValueOnce(new Error('connection lost'));
+      await expect(service.createClub('a', { name: 'Chelsea', league: 'L', country: 'C' })).rejects.toThrow('connection lost');
+    });
+
+    it('rejects a name with no letters or digits', async () => {
+      const { service } = setup([]);
+      await expect(service.createClub('a', { name: '--', league: 'League', country: 'Land' })).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
+
+  describe('updateClub', () => {
+    it('edits a subset, never touches memberCount, and logs old and new values', async () => {
+      const { service, prisma, auditLog } = setup([ARSENAL]);
+      const club = await service.updateClub('admin-1', 'c1', { name: 'Arsenal Football Club' });
+      expect(prisma.clubPage.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'c1' }, data: { name: 'Arsenal Football Club' } }));
+      expect(club.memberCount).toBe(7);
+      expect(auditLog.record).toHaveBeenCalledWith('admin-1', 'club.updated', 'club', 'c1', 'name "Arsenal" -> "Arsenal Football Club"');
+    });
+
+    it('logs every changed field old to new', async () => {
+      const { service, auditLog } = setup([ARSENAL]);
+      await service.updateClub('admin-1', 'c1', { league: 'Championship', country: 'Wales' });
+      expect(auditLog.record).toHaveBeenCalledWith('admin-1', 'club.updated', 'club', 'c1', 'league "Premier League" -> "Championship"; country "England" -> "Wales"');
+    });
+
+    it('404 for an unknown id', async () => {
+      const { service } = setup([ARSENAL]);
+      await expect(service.updateClub('a', 'nope', { name: 'Zed' })).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('400 for an empty body', async () => {
+      const { service } = setup([ARSENAL]);
+      await expect(service.updateClub('a', 'c1', {})).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('rejects an edit that makes it a duplicate (same name, country AND league) with 409', async () => {
+      const { service, prisma, auditLog } = setup([ARSENAL, { id: 'c3', name: 'Chelsea', league: 'Premier League', country: 'England', memberCount: 0 }]);
+      await expect(service.updateClub('a', 'c3', { name: 'arsenal' })).rejects.toMatchObject({
+        status: 409,
+        message: 'A club with that name already exists in Premier League, England.',
+      });
+      expect(prisma.clubPage.update).not.toHaveBeenCalled();
+      expect(auditLog.record).not.toHaveBeenCalled();
+    });
+
+    it('rejects moving a club into a league and country that already hold its name', async () => {
+      const { service } = setup([ARSENAL, { id: 'c4', name: 'Arsenal', league: 'Championship', country: 'England', memberCount: 0 }]);
+      await expect(service.updateClub('a', 'c4', { league: 'Premier League' })).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('a race on edit (P2002) is the same 409 and writes no Activity entry', async () => {
+      const { service, prisma, auditLog } = setup([ARSENAL]);
+      prisma.clubPage.update.mockRejectedValueOnce(new Prisma.PrismaClientKnownRequestError('x', { code: 'P2002', clientVersion: 'test' }));
+      await expect(service.updateClub('a', 'c1', { name: 'Gunners FC' })).rejects.toMatchObject({ status: 409 });
+      expect(auditLog.record).not.toHaveBeenCalled();
+    });
+
+    it('accepts an edit into a DIFFERENT league that holds the same name and country', async () => {
+      const { service, prisma } = setup([RANGERS_PL, { id: 'c5', name: 'Rangers', league: 'Scottish Championship', country: 'Scotland', memberCount: 0 }]);
+      await service.updateClub('a', 'c5', { name: 'Rangers Reserves' });
+      expect(prisma.clubPage.update).toHaveBeenCalled();
+    });
+
+    it('does not count the club itself as a duplicate (a case-only rename)', async () => {
+      const { service, prisma } = setup([ARSENAL]);
+      await service.updateClub('a', 'c1', { name: 'ARSENAL' });
+      expect(prisma.clubPage.update).toHaveBeenCalled();
+    });
+
+    it('sending the same values back writes nothing and logs nothing', async () => {
+      const { service, prisma, auditLog } = setup([ARSENAL]);
+      await service.updateClub('a', 'c1', { name: 'Arsenal', country: 'England' });
+      expect(prisma.clubPage.update).not.toHaveBeenCalled();
+      expect(auditLog.record).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getFilters', () => {
+    it('returns distinct countries and leagues, sorted case-insensitively, leagues unique by name plus country', async () => {
+      const { service, prisma } = setup([]);
+      prisma.clubPage.findMany
+        .mockResolvedValueOnce([{ country: 'scotland' }, { country: 'England' }, { country: 'Nigeria' }] as never)
+        .mockResolvedValueOnce([
+          { league: 'Premier League', country: 'England' },
+          { league: 'premiership', country: 'Scotland' },
+          { league: 'Championship', country: 'England' },
+          { league: 'Premier League', country: 'Scotland' },
+        ] as never);
+      const out = await service.getFilters();
+      expect(out.countries).toEqual(['England', 'Nigeria', 'scotland']);
+      expect(out.leagues).toEqual([
+        { name: 'Championship', country: 'England' },
+        { name: 'Premier League', country: 'England' },
+        { name: 'Premier League', country: 'Scotland' },
+        { name: 'premiership', country: 'Scotland' },
+      ]);
+      expect(prisma.clubPage.findMany).toHaveBeenCalledWith(expect.objectContaining({ distinct: ['country'] }));
+      expect(prisma.clubPage.findMany).toHaveBeenCalledWith(expect.objectContaining({ distinct: ['league', 'country'] }));
+    });
+
+    it('an empty catalogue gives empty lists', async () => {
+      const { service, prisma } = setup([]);
+      prisma.clubPage.findMany.mockResolvedValueOnce([] as never).mockResolvedValueOnce([] as never);
+      expect(await service.getFilters()).toEqual({ countries: [], leagues: [] });
+    });
+  });
+
+  describe('listClubs', () => {
+    it('pages 20 by default, 50 at most, with a next cursor, and returns only the five fields', async () => {
+      const { service, prisma } = setup([]);
+      prisma.clubPage.findMany.mockResolvedValueOnce(Array.from({ length: 21 }, (_, i) => ({ id: `i${i}`, name: `C${i}`, league: 'L', country: 'X', memberCount: 0 })) as never);
+      const page = await service.listClubs({});
+      expect(prisma.clubPage.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 21, orderBy: [{ name: 'asc' }, { id: 'asc' }], select: { id: true, name: true, league: true, country: true, memberCount: true } }));
+      expect(page.items).toHaveLength(20);
+      expect(page.nextCursor).toBe(encodeClubCursor({ name: 'C19', id: 'i19' }));
+      await service.listClubs({ limit: 500 });
+      expect(prisma.clubPage.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ take: 51 }));
+    });
+
+    it('filters by country and league (case insensitive) and by a substring name search', async () => {
+      const { service, prisma } = setup([ARSENAL]);
+      await service.listClubs({ country: 'england', league: 'premier league', q: 'senal' });
+      const where = (prisma.clubPage.findMany.mock.calls.at(-1) as unknown as [{ where: { AND: unknown[] } }])[0].where;
+      expect(where.AND).toEqual([
+        { country: { equals: 'england', mode: 'insensitive' } },
+        { league: { equals: 'premier league', mode: 'insensitive' } },
+        { id: { in: ['c1'] } },
+      ]);
+      expect(prisma.$queryRaw).toHaveBeenCalled();
+    });
+  });
+});

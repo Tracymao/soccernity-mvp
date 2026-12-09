@@ -177,6 +177,7 @@ describe("adminRoutes (integration)", () => {
     "/tournaments/new",
     "/tournaments/abc",
     "/tournaments/abc/entries",
+    "/clubs",
     "/media",
     "/media/upload",
     "/settings",

@@ -23,6 +23,8 @@ const ALLOWED = [
   "/tournaments/t1/schedule",
   "/tournaments/t1/standings",
   "/tournaments/t1/progression",
+  "/clubs",
+  "/clubs/",
   "/profile",
 ];
 const REFUSED = [
@@ -44,6 +46,8 @@ const REFUSED = [
   "/tournaments/age-proofs",
   "/tournaments/age-proofs/p1",
   "/tournaments/t1/entries/e1/players",
+  "/clubs/c1",
+  "/clubs/new",
   "/anything-else",
 ];
 

@@ -21,7 +21,7 @@
   align-items: flex-start;
   background-color: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 16px;
+  border-radius: var(--sn-radius-xl);
   padding: 32px;
 }
 
@@ -34,7 +34,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 40px "Inter", sans-serif;
+  font: 600 40px var(--sn-font-display);
   color: var(--sn-brand-navy);
   overflow: hidden;
 }
@@ -55,13 +55,13 @@
 }
 
 .profile-header__name {
-  font: 600 24px "Inter", sans-serif;
+  font: 600 var(--sn-text-title-size) var(--sn-font-display);
   margin: 0;
   color: var(--sn-text-primary);
 }
 
 .profile-header__meta {
-  font: 400 14px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -73,9 +73,9 @@
 }
 
 .profile-badge {
-  font: 600 12px "Inter", sans-serif;
+  font: 600 var(--sn-text-caption-size) var(--sn-font-ui);
   padding: 4px 10px;
-  border-radius: 99px;
+  border-radius: var(--sn-radius-full);
   background-color: var(--sn-green-tint-12);
   color: var(--sn-brand-navy);
 }
@@ -98,13 +98,18 @@
   align-items: center;
   min-height: 44px;
   border-radius: var(--sn-radius-sm);
-  font: 500 14px "Inter", sans-serif;
+  font: 500 var(--sn-text-body-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
   text-decoration: none;
   text-underline-offset: 2px;
 }
 
-.profile-stat:hover,
+@media (hover: hover) {
+  .profile-stat:hover {
+    text-decoration: underline;
+  }
+}
+
 .profile-stat:focus-visible {
   text-decoration: underline;
 }
@@ -117,11 +122,11 @@
 .profile-edit-button {
   height: 44px;
   padding: 0 20px;
-  border-radius: 8px;
+  border-radius: var(--sn-radius-md);
   border: none;
   background-color: var(--sn-brand-navy);
-  color: white;
-  font: 600 14px "Inter", sans-serif;
+  color: var(--sn-text-on-navy);
+  font: 600 var(--sn-text-body-size) var(--sn-font-ui);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -129,18 +134,18 @@
 .profile-section {
   background-color: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 16px;
+  border-radius: var(--sn-radius-xl);
   padding: 24px 32px;
 }
 
 .profile-section__title {
-  font: 600 16px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) var(--sn-font-display);
   margin: 0 0 8px;
   color: var(--sn-text-primary);
 }
 
 .profile-section__body {
-  font: 400 15px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size) / 1.6 var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
 }
@@ -159,12 +164,12 @@
 
 .profile-field-row__label {
   color: var(--sn-text-secondary);
-  font: 400 14px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) var(--sn-font-ui);
 }
 
 .profile-field-row__value {
   color: var(--sn-text-primary);
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) var(--sn-font-ui);
   text-align: right;
 }
 
@@ -185,7 +190,7 @@
   background: none;
   border: none;
   padding: 12px 4px;
-  font: 600 14px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-size) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   cursor: pointer;
   border-bottom: 2px solid transparent;
@@ -200,7 +205,7 @@
   padding: 48px 24px;
   text-align: center;
   color: var(--sn-text-secondary);
-  font: 400 14px/1.6 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / 1.6 var(--sn-font-ui);
 }
 
 .profile-follow-list {
@@ -216,14 +221,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font: 400 14px "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
   padding: 8px 0;
   border-bottom: 1px solid var(--sn-icon-inactive);
 }
 
 .profile-status-message {
-  font: 400 15px "Inter", sans-serif;
+  font: 400 var(--sn-text-nav-size) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   padding: 48px 0;
   text-align: center;
@@ -320,7 +325,7 @@
   width: 100%;
   aspect-ratio: 796 / 192;
   object-fit: cover;
-  border-radius: 16px;
+  border-radius: var(--sn-radius-xl);
 }
 
 .profile-header__avatar-image {
@@ -350,4 +355,11 @@
   .profile-post-tab__error .profile-load-more {
     min-height: 44px;
   }
+}
+
+/* Residual sweep, Decision Log #832 (A12-C2). */
+.profile-edit-button:focus-visible,
+.profile-tab:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }

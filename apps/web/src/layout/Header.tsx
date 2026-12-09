@@ -61,6 +61,7 @@
 // search box, which does not fit beside nine 44px icons there); Header.css shows one or the other.
 import { useEffect, useRef, useState, type FocusEvent, type FormEvent } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
+import { topLevelLinkProps } from "../components/loading/usePageArrival";
 import logoMark from "../assets/icons/soccernity-logo-mark.svg";
 import searchIcon from "../assets/icons/search.svg";
 import messagesIcon from "../assets/icons/messages.svg";
@@ -238,7 +239,7 @@ export default function Header() {
   return (
     <header className={["sn-header", isMobile ? "sn-header--mobile" : "", hasSession ? "" : "sn-header--guest"].filter(Boolean).join(" ")}>
       <div className="sn-header__brand">
-        <NavLink to="/" className="sn-header__logo-link" aria-label="Soccernity home">
+        <NavLink to="/" className="sn-header__logo-link" aria-label="Soccernity home" {...topLevelLinkProps()}>
           <img src={logoMark} alt="" className="sn-header__logo-mark" width={32} height={32} />
           <span className="sn-header__wordmark sn-wordmark">Soccernity</span>
         </NavLink>
@@ -271,6 +272,7 @@ export default function Header() {
                   <NavLink
                     to={item.to}
                     aria-label={item.label}
+                    {...topLevelLinkProps()}
                     {...headerTip.bind(item.label)}
                     className={({ isActive }) =>
                       isActive ? "sn-header__nav-link sn-header__nav-link--active" : "sn-header__nav-link"

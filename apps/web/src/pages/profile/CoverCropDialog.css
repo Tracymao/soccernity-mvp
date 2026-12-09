@@ -25,20 +25,20 @@
   gap: 16px;
   padding: 24px 20px;
   background-color: var(--sn-background-page);
-  border-radius: 12px;
-  box-shadow: 0 8px 24px var(--sn-shadow-key);
+  border-radius: var(--sn-radius-lg);
+  box-shadow: var(--sn-elevation-3);
 }
 
 .cover-crop__title {
   margin: 0;
-  font: 600 16px "Montserrat", sans-serif;
+  font: 600 var(--sn-text-body-lg-size) var(--sn-font-display);
   color: var(--sn-text-primary);
 }
 
 .cover-crop__lead,
 .cover-crop__caption {
   margin: 0;
-  font: 400 12px "Montserrat", sans-serif;
+  font: 400 var(--sn-text-caption-size) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -50,7 +50,7 @@
 
 .cover-crop__stage {
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   background-color: var(--sn-background-surface);
 }
 
@@ -165,10 +165,10 @@
   top: 50%;
   transform: translate(-50%, -50%);
   padding: 6px 12px;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-sm);
   background-color: var(--sn-background-surface);
   color: var(--sn-text-primary);
-  font: 400 12px "Montserrat", sans-serif;
+  font: 400 var(--sn-text-caption-size) var(--sn-font-ui);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -181,7 +181,7 @@
 }
 
 .cover-crop__zoom-label {
-  font: 500 13px "Montserrat", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) var(--sn-font-ui);
 }
 
 .cover-crop__zoom-step {
@@ -191,12 +191,13 @@
   border: 0;
   background: none;
   color: var(--sn-text-primary);
-  font: 500 18px "Montserrat", sans-serif;
+  font: 500 var(--sn-text-lead-size) var(--sn-font-ui);
   cursor: pointer;
 }
 
 .cover-crop__zoom-step:disabled {
-  opacity: 0.4;
+  background-color: var(--sn-icon-inactive);
+  color: var(--sn-brand-navy);
   cursor: not-allowed;
 }
 
@@ -217,12 +218,12 @@
 .cover-crop__zoom-ends {
   display: flex;
   justify-content: space-between;
-  font: 400 11px "Montserrat", sans-serif;
+  font: 400 var(--sn-text-caption-size) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
 .cover-crop__zoom-value {
-  font: 400 13px "Montserrat", sans-serif;
+  font: 400 var(--sn-text-body-sm-size) var(--sn-font-ui);
   color: var(--sn-text-secondary);
 }
 
@@ -238,7 +239,7 @@
   max-width: 400px;
   aspect-ratio: 796 / 192;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   background-color: var(--sn-green-tint-12);
 }
 
@@ -261,21 +262,23 @@
 .cover-crop__button {
   height: 36px;
   padding: 0 16px;
-  border-radius: 6px;
+  border-radius: var(--sn-radius-sm);
   border: 1px solid var(--sn-brand-navy);
   background-color: var(--sn-background-surface);
   color: var(--sn-text-primary);
-  font: 500 13px "Montserrat", sans-serif;
+  font: 500 var(--sn-text-body-sm-size) var(--sn-font-ui);
   cursor: pointer;
 }
 
 .cover-crop__button--primary {
   background-color: var(--sn-brand-navy);
-  color: var(--sn-background-surface);
+  color: var(--sn-text-on-navy);
 }
 
 .cover-crop__button:disabled {
-  opacity: 0.6;
+  background-color: var(--sn-icon-inactive);
+  border-color: var(--sn-icon-inactive);
+  color: var(--sn-brand-navy);
   cursor: not-allowed;
 }
 
@@ -283,7 +286,7 @@
   margin: 0;
   padding-left: 10px;
   border-left: 3px solid var(--sn-semantic-alert);
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 
@@ -296,7 +299,7 @@
   .cover-crop {
     max-width: none;
     max-height: 100vh;
-    border-radius: 12px 12px 0 0;
+    border-radius: var(--sn-radius-lg) var(--sn-radius-lg) 0 0;
   }
 
   /* Cover-fit result on the phone profile: the 390:120 slot the mobile profile uses. */
@@ -308,4 +311,21 @@
   .cover-crop__zoom-track {
     max-width: 170px;
   }
+}
+
+/* Residual sweep, Decision Log #832 (A12-C2). */
+.cover-crop__zoom-step:focus-visible,
+.cover-crop__button:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+.cover-crop__button {
+  position: relative;
+}
+
+.cover-crop__button::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
 }

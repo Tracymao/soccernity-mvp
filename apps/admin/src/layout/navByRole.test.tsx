@@ -49,11 +49,11 @@ describe("the nav rows each role is shown (navItemsFor)", () => {
 });
 
 describe("the drawn shell", () => {
-  it("a coordinator sees the Tournaments row, the role chip and Log Out, and no other row, no Settings and no search", () => {
+  it("a coordinator sees the Tournaments and Clubs rows, the role chip and Log Out, and no other row, no Settings and no search", () => {
     shellFor("tournament_coordinator");
-    // The signed-in identity links to the person's own profile (allowed); the Tournaments row is the only nav row.
+    // The signed-in identity links to the person's own profile (allowed); Tournaments and Clubs are the only nav rows.
     const links = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
-    expect(links).toEqual(["/profile", "/tournaments"]);
+    expect(links).toEqual(["/profile", "/tournaments", "/clubs"]);
     expect(screen.getByText("Tournament coordinator")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Log Out" })).not.toBeNull();
     expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();

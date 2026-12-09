@@ -354,6 +354,22 @@
   padding: 0 16px;
 }
 
+/* Cancel matches the Report dialog's Cancel: a full navy 1px border (the other panel buttons keep the 60% one).
+   Disabled keeps the grey border from .media-item__action:disabled (same specificity, later rule would win, so it is restated). */
+.media-report__buttons .media-report__cancel {
+  border-color: var(--sn-brand-navy);
+}
+
+@media (hover: hover) {
+  .media-report__buttons .media-report__cancel:hover:not(:disabled) {
+    border-color: var(--sn-brand-navy);
+  }
+}
+
+.media-report__buttons .media-report__cancel:disabled {
+  border-color: var(--sn-icon-inactive);
+}
+
 .media-report__buttons .media-item__action::before {
   inset: -3px 0;
 }

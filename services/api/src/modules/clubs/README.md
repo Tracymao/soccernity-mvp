@@ -38,6 +38,47 @@ per `CLAUDE.md`, not touched by either branch.
 
 ---
 
+## How clubs are created (R131, Decision Log #828)
+
+Before R131 nothing created a club: `ClubPage` was filled only by test specs, so a fresh database had an empty
+catalogue. Two ways now, both create a club with `memberCount` 0 and `logoUrl` null:
+
+1. **The seed script** (`npm run seed:clubs`, `src/scripts/seed-clubs.ts`). Reads `prisma/seed-data/clubs.csv`
+   (header `name,league,country`; where each league's list came from is in `clubs.sources.md` beside it).
+   `-- --dry-run` prints how many would be created, skipped and invalid and writes nothing; a real run needs
+   `-- --yes`. Every row is validated first and a bad or duplicate row stops the run with its line number before
+   anything is written. A row is matched to an existing club by normalised name plus country in ANY league (so a
+   league staff later corrected is never re-created); a match is left exactly as it is. The seed never updates and
+   never deletes, so running it twice creates nothing the second time. Writes go in transactions of 100. The founder
+   runs it on staging; it is never run from CI or on deploy.
+2. **The admin endpoints** (`modules/admin-clubs`), for everything the list does not cover (grassroots clubs
+   especially) and for corrections:
+   `GET /admin/clubs` (search by name, substring, case and accent insensitive; filter by `country` and `league`;
+   cursor pages of 20, at most 50), `POST /admin/clubs` and `PATCH /admin/clubs/:id` (`name`, `league`, `country`;
+   2 to 80, 2 to 80 and 2 to 60 characters after trimming and collapsing spaces; `memberCount`, `members` and
+   `logoUrl` are refused). Each write adds an Activity log entry (`club.created`, `club.updated` with old and new
+   values). `GET /admin/clubs/filters` (R134) returns `{ countries, leagues: [{ name, country }] }`, the distinct values
+   in the catalogue sorted case-insensitively, for the admin Clubs screen's two selects; same read gate as the list.
+
+**Roles.** Write (create, edit): editor, superadmin and admin (the gate names `editor` and `superadmin`; the admin
+passes any gate that names `superadmin`). View only (the list): moderator and tournament coordinator as well. A
+moderator or a coordinator gets 403 on POST and PATCH. The list is the same for everyone (a club is not about any
+child).
+
+**The duplicate rule.** Same normalised name (lower case, no accents, letters and digits only), same country AND same
+league: 409 "A club with that name already exists in <league>, <country>." The same name and country in a DIFFERENT
+league is allowed. The service checks first (for the friendly message) and the unique index `ClubPage_name_country_league_key`
+(migration `20261212090000`, an expression index on the same fold plus lower-cased country and league, so it is not in
+`schema.prisma`) guarantees it: two requests at the same instant get the same 409.
+
+**No delete endpoint, on purpose.** A club with members is never removed: removing one would orphan feeds, banter
+posts, leaderboard filters and represented-club settings. A wrong club is renamed or moved with PATCH.
+
+**Official names only.** No nicknames or aliases, and no crests or logos (typographic marks stay, B-189) until
+Soccernity holds a licence.
+
+---
+
 ## A pre-existing schema bug, found and fixed by this PR
 
 Before writing any endpoint code, this PR's brief called for directly
@@ -826,3 +867,12 @@ club "joined" state is currently locally tracked is a separate follow-up
 deactivated no longer surfaces by `displayName` in the roster. Same
 `memberCount`-can-exceed-the-visible-roster note as the restricted-pending
 case (Decision Log #217); reverses on reactivation.
+
+## Club name search (one rule everywhere, R133, Decision Log #829)
+
+`findClubIdsByName` (`club-name-search.ts`) is the only club-name matcher used by people-facing search: the typed
+text must start a word of the official name; case, accents, `&` and punctuation are ignored; no nicknames or
+aliases. It is used by `GET /clubs?q=` (the web Clubs page, the sign-up club picker and the Leaderboard club filter
+all call it, each debounced and server side across the whole catalogue) and by `GET /search` (clubs scope,
+`SearchService.searchClubs`, same ids then the usual name/id keyset). The admin list (`GET /admin/clubs`) keeps
+`'substring'` on purpose. Mid-word text ("ham" for Fulham) matches nothing in any of them.

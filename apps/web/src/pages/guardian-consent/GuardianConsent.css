@@ -23,7 +23,7 @@
   padding: 64px 32px;
   background-color: var(--consent-bg);
   color: var(--consent-text-primary);
-  font-family: "Inter", sans-serif;
+  font-family: var(--sn-font-ui);
   display: flex;
   justify-content: center;
 }
@@ -41,10 +41,10 @@
   align-items: center;
   align-self: flex-start;
   padding: 6px 12px;
-  border-radius: 99px;
+  border-radius: var(--sn-radius-full);
   background-color: var(--consent-green-tint-28);
   color: var(--consent-brand-navy);
-  font: 600 12px "Inter", sans-serif;
+  font: 600 var(--sn-text-caption-size) var(--sn-font-ui);
 }
 
 .consent-card {
@@ -86,7 +86,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: var(--sn-text-body-size);
   font-weight: 700;
 }
 
@@ -109,21 +109,21 @@
 }
 
 .consent-row__title {
-  font: 600 15px/1.5 "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size) / 1.5 var(--sn-font-ui);
   color: var(--consent-text-primary);
 }
 
 .consent-row__body {
-  font: 400 14px/1.5 "Inter", sans-serif;
+  font: 400 var(--sn-text-body-size) / 1.5 var(--sn-font-ui);
   color: var(--consent-text-secondary);
 }
 
 .consent-pill--status {
   flex-shrink: 0;
   padding: 6px 12px;
-  border-radius: 99px;
+  border-radius: var(--sn-radius-full);
   border: 1px solid var(--consent-icon-inactive);
-  font: 600 12px "Inter", sans-serif;
+  font: 600 var(--sn-text-caption-size) var(--sn-font-ui);
   color: var(--consent-text-secondary);
 }
 
@@ -149,7 +149,7 @@
 
 /* Confirm page (guardian's view) specific bits */
 .consent-eyebrow {
-  font: 600 13px "Inter", sans-serif;
+  font: 600 var(--sn-text-body-sm-size) var(--sn-font-ui);
   color: var(--consent-text-secondary);
   margin: 0 0 4px;
 }
@@ -172,7 +172,7 @@
 }
 
 .consent-checkbox-row label {
-  font: 600 15px/1.5 "Inter", sans-serif;
+  font: 600 var(--sn-text-nav-size) / 1.5 var(--sn-font-ui);
   color: var(--consent-text-primary);
   min-height: 44px;
   display: flex;
@@ -182,7 +182,7 @@
 }
 
 .consent-fineprint {
-  font: 400 12px "Inter", sans-serif;
+  font: 400 var(--sn-text-caption-size) var(--sn-font-ui);
   color: var(--consent-text-secondary);
   font-style: italic;
 }
@@ -204,7 +204,7 @@
 
 .consent-icon-circle--approved {
   background-color: var(--consent-green-tint-28);
-  color: var(--consent-brand-green);
+  color: var(--consent-brand-navy);
 }
 
 /* B-021 / B-029: request summary rows and the "Report incorrect details"
@@ -220,7 +220,7 @@
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  font-size: 14px;
+  font-size: var(--sn-text-body-size);
 }
 
 .consent-summary__row dt {
@@ -282,4 +282,11 @@
   .consent-actions--single .consent-button {
     flex: 1;
   }
+}
+
+/* Residual sweep, Decision Log #832 (A12-C2). */
+.consent-button:focus-visible,
+.consent-checkbox-row label:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
 }

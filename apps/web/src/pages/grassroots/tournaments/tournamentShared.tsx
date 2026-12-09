@@ -17,6 +17,12 @@ export type LoadState = "loading" | "loaded" | "error" | "not-found";
 /** The area label in running text ("any county"). The API stores one label and no plural. */
 export const lowerLabel = (areaLabel: string) => areaLabel.trim().toLowerCase();
 
+/** "a area" is wrong: "an area", "a region". Only the article changes; the label is whatever the organiser typed. */
+export const withArticle = (areaLabel: string) => {
+  const word = lowerLabel(areaLabel);
+  return `${/^[aeiou]/.test(word) ? "an" : "a"} ${word}`;
+};
+
 /** "14 March 2027" from a calendar day (YYYY-MM-DD). The day has no time zone of its own, so none is applied. */
 export function formatDay(day: string): string {
   const [y, m, d] = day.split("-").map(Number);
@@ -35,13 +41,17 @@ export function placeLine(t: Pick<PublicTournament, "regionName" | "country">): 
 }
 
 /** The date line under a tournament's name. The API has a start date only, so a finished one says "Started". */
-export function whenLine(t: Pick<PublicTournament, "status" | "startDate">): string | null {
+export function whenLine(t: Pick<PublicTournament, "status" | "startDate">, now: Date = new Date()): string | null {
   if (!t.startDate) return t.status === "open" || t.status === "draft" ? "Start date to be confirmed" : null;
   const day = formatDay(t.startDate);
   switch (t.status) {
     case "running":
-    case "finished":
-      return `Started ${day}`;
+    case "finished": {
+      // The API sends the planned start date only. A tournament can be started early, so a date still ahead of today
+      // would read "Started 9 December" on 8 December. The real date is not known here, so say "Started" alone then.
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      return t.startDate > today ? "Started" : `Started ${day}`;
+    }
     case "cancelled":
       return `Was due to start ${day}`;
     default:
