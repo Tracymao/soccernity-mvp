@@ -321,3 +321,7 @@ same stroke, not a separate unrelated change bundled in.
 - **No category-deletion endpoint.** The active/inactive status toggle
   covers the real underlying need (retire a category without orphaning
   its `Article` rows) — see the schema-addition section above.
+
+## Images inside the article text (sprint-6/article-inline-images, Decision Log #866)
+
+`POST /admin/articles` and `PATCH /admin/articles/:id` accept `images: [{ mediaAssetId, alt, caption?, width?, height? }]`. The array order is the position. The body places each image with a line of its own that is exactly `[[image:N]]` (N is 1 to 5). Rules, each a 422 with a plain message: at most 5 images; alt text 1 to 200 characters; caption up to 200; every image placed exactly once; no marker without an image. A PATCH that changes the text or the images re-checks the pair against what is stored; omitted `images` leaves them, an empty array clears them (replacement runs in one transaction). Images must be `image` rows in the Media library (the existing upload path); there is no second upload. `ArticleImage` rows cascade with the article; the media row is `RESTRICT`. The public detail read returns `images` and the body with markers unchanged; the list and every excerpt (curated or computed) never contain a marker (`blog/article-image-markers.util.ts`). `width` and `height` are optional because the Media library does not record them; the admin form sends what the browser measured.

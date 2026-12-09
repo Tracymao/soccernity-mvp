@@ -8513,3 +8513,10 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Admin: `/users/invite` (one person, many people, .csv/.xlsx read in the browser) and `/users/invitations`. Web: `/signup?invite=` prefill and notice, `/invitations/opt-out`. New email template `member-invitation`.
 - Migration: `20261214100000_user_invitations`, two new tables and a partial unique index, additive. One new dependency, `read-excel-file`, in `apps/admin` only.
 - Not done here: Figma frames (A17-D, #867); no real Postmark or browser check beyond mocked screenshots; daily cap value awaits founder confirmation.
+## 404. Updates 2026-12-09 (A17-C: images placed inside the article text; B-455; Decision Log #866; counter: register size +1)
+
+- Decision Log #866, branch `sprint-6/article-inline-images`, one pull request, not merged by the agent. Report: `docs/article-inline-images-report.md`. Founder decision 2026-12-09. Replaces the disabled "Upload Images" stub on Create article.
+- B-455: `POST` and `PATCH /admin/articles` accept `images` (up to 5; alt text 1 to 200 required; caption up to 200; each image placed once by a `[[image:N]]` line of its own; 422 with a plain message on any breach). Public article read returns `images` and the body unchanged; excerpts and share previews never contain a marker. Uses the Media library upload; no second upload path.
+- Migration: `20261214110000_article_inline_images`, one new table `ArticleImage`, additive. Rollback in the file.
+- Admin Images area (upload, library, alt, caption, insert, remove, "N of 5", submit gates). Web `ArticleBody` renders figures; Comments untouched.
+- Not done here: Figma frames (A17-D, #867); no article edit screen exists; no real database or browser check beyond mocked screenshots.
