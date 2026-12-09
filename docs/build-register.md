@@ -8498,6 +8498,14 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Still open: the link is missing from 36 other Contest page and Leaderboard Contest tab frames (listed in the report); no browser or real-device check.
 - Forward pointer: the CH-H53 follow-up (Section 400, row B-451, #862) is done in CH-F23. #863 supersedes no entry.
 
+## 402. Updates 2026-12-09 (A17-A: remove a staff account, was "Delete role"; B-453; Decision Log #864; counter: register size 425 to 426)
+
+- Decision Log #864, branch `sprint-6/admin-remove-staff-account`, one pull request, not merged by the agent. Report: `docs/admin-remove-staff-account-report.md`. Founder decision 2026-12-09.
+- B-453: `DELETE /admin/staff/:id` (superadmin only) anonymises and removes a staff account and keeps its history (`accountStatus` `removed`, `removedAt`, `removedByAdminId`; name "Former staff member"; placeholder email; unusable password; two-factor cleared; sessions revoked; one `admin_user.staff_removed` audit row). Refused for yourself, an already-removed account and the last active superadmin. Admin screen `/settings/roles/delete/:id`; "Remove account" card on Edit role; the stub parts are gone from `RoleFormPages.tsx`.
+- Migration: `20261214090000_admin_remove_staff_account`, two nullable columns, additive. Rollback in the file.
+- Forward pointer: #864 supersedes the "Delete Role is a soft remove (deactivate)" reading of #472 for the Roles list "Delete" link; the older list-level "Remove account" (deactivate) button is unchanged.
+- Not done here: Figma frames (A17-D, #867); no real database or browser check beyond the mocked screenshots.
+
 ## 404. Updates 2026-12-09 (A17-C: images placed inside the article text; B-455; Decision Log #866; counter: register size +1)
 
 - Decision Log #866, branch `sprint-6/article-inline-images`, one pull request, not merged by the agent. Report: `docs/article-inline-images-report.md`. Founder decision 2026-12-09. Replaces the disabled "Upload Images" stub on Create article.

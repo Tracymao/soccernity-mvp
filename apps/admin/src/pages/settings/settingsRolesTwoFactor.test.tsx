@@ -93,10 +93,11 @@ describe("Edit admin page", () => {
     );
   }
 
-  it("keeps the card order Account, Account status, Two-factor, Child safety vetting", () => {
+  it("keeps the card order Account, Account status, Two-factor, Remove account, Child safety vetting", () => {
     renderEdit({ admin: staff() });
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-    expect(headings.slice(0, 4)).toEqual(["Account", "Account status", copy.CARD_TITLE, "Child safety vetting"]);
+    // Remove account (sprint-6/admin-remove-staff-account, #864) sits after Two-factor and before vetting for a super admin.
+    expect(headings.slice(0, 5)).toEqual(["Account", "Account status", copy.CARD_TITLE, "Remove account", "Child safety vetting"]);
   });
 
   it("two-factor on (from router state): On, the on line, Reset enabled", () => {

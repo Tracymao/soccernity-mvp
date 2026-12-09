@@ -17,17 +17,18 @@
 //
 // AddRolePage lives in AddRolePage.tsx (B-057: POST /admin/staff, PR #340,
 // Decision Log #191, is wired) and is re-exported below so the route table
-// and tests keep importing it from here. DeleteRolePage remains a
-// disclosed stub: there is still no DELETE /admin/staff/:id. Delete Role is
-// navy, not red — no destructive token (CLAUDE.md non-negotiable #3).
-import { useEffect, useState, type ReactNode } from "react";
+// and tests keep importing it from here. DeleteRolePage is real now
+// (sprint-6/admin-remove-staff-account, Decision Log #864): DELETE
+// /admin/staff/:id removes the staff account and keeps its history. The
+// button is navy, not red — no destructive token (CLAUDE.md non-negotiable #3).
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
-import { StubBanner, StubButton } from "../../components/stub/AdminStub";
 import {
   ADMIN_ROLE_DETAILS,
   assignableRolesFor,
   findStaffById,
+  removeStaffAccount,
   roleLabel,
   staffErrorMessage,
   staffRowAllows,
@@ -39,24 +40,10 @@ import {
 } from "../../api/adminStaff";
 import { setChildSafetyVetting } from "../../api/adminStaffVetting";
 import { SUPERADMIN_ONLY_MESSAGE, can, useAdminRole } from "../../auth/adminRoles";
+import { useOptionalAdminAuth } from "../../auth/AdminAuthContext";
 import ResetTwoFactorCard from "../two-factor/ResetTwoFactorCard";
 import { formatDateTime } from "./settingsShared";
 import "./settings.css";
-
-function StubShell({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <>
-      <div className="rl-back">
-        <Link to="/settings">← Roles</Link>
-      </div>
-      <AdminPageHeader title={title} />
-      <StubBanner>
-        Admin and moderator accounts can't be added or removed from this screen yet.
-      </StubBanner>
-      <div className="admin-stub__body">{children}</div>
-    </>
-  );
-}
 
 export { default as AddRolePage } from "./AddRolePage";
 
@@ -67,6 +54,7 @@ export function EditRolePage() {
   const location = useLocation() as { state?: { admin?: AdminStaffListItem } };
   const navigate = useNavigate();
   const viewerRole = useAdminRole();
+  const myId = useOptionalAdminAuth()?.admin?.id;
 
   const [admin, setAdmin] = useState<AdminStaffListItem | null>(location.state?.admin ?? null);
   const [loadState, setLoadState] = useState<LoadState>(admin ? "loaded" : "loading");
@@ -228,6 +216,10 @@ export function EditRolePage() {
   const mayChangeRole = staffRowAllows(viewerRole, admin, "changeRole");
   const mayDeactivate = staffRowAllows(viewerRole, admin, "deactivate");
   const mayResetTwoFactor = staffRowAllows(viewerRole, admin, "resetTwoFactor");
+  // Remove account (Decision Log #864): superadmin only; hidden for your own account and for the last active super admin, with a
+  // one-line reason instead. Before the viewer's profile has loaded nothing is known, so the server decides.
+  const removeReason = admin.id === myId ? "self" : admin.removeBlockedReason ?? null;
+  const mayRemove = viewerRole === undefined || viewerRole === "superadmin";
   const roleOptions = Array.from(new Set([admin.role, ...assignableRolesFor(viewerRole, admin)]));
 
   return (
@@ -332,6 +324,32 @@ export function EditRolePage() {
         />
         ) : null}
 
+        {mayRemove ? (
+          <div className="rl-card">
+            <h2 className="rl-card__title">Remove account</h2>
+            {removeReason === "self" ? (
+              <p className="rl-note" data-testid="remove-blocked-note">
+                You can't remove your own account. Ask another super admin to do it.
+              </p>
+            ) : removeReason === "last_superadmin" ? (
+              <p className="rl-note" data-testid="remove-blocked-note">
+                This is the last active super admin account, so it can't be removed.
+              </p>
+            ) : (
+              <>
+                <p className="rl-note">
+                  Signs this person out everywhere and removes their access. Their articles and past decisions stay.
+                </p>
+                <div className="rl-action-row">
+                  <Link to={`/settings/roles/delete/${admin.id}`} state={{ admin }} className="rl-btn rl-btn--outline">
+                    Remove account
+                  </Link>
+                </div>
+              </>
+            )}
+          </div>
+        ) : null}
+
         {/* Recording vetting names @SuperadminOnly() on the API: the admin is refused, so only a super admin is shown the control. */}
         {can.recordVetting(viewerRole) || viewerRole === undefined ? (
         <div className="rl-card">
@@ -382,18 +400,106 @@ export function EditRolePage() {
   );
 }
 
+// /settings/roles/delete/:id — "Remove this staff account?" (Decision Log #864). The name comes from the Edit page's router state,
+// else the same bounded list fetch the Edit page falls back to. Success returns to the Roles list with a quiet line.
 export function DeleteRolePage() {
+  const { id = "" } = useParams();
+  const location = useLocation() as { state?: { admin?: AdminStaffListItem } };
+  const navigate = useNavigate();
+  const [admin, setAdmin] = useState<AdminStaffListItem | null>(location.state?.admin ?? null);
+  const [loadState, setLoadState] = useState<LoadState>(admin ? "loaded" : "loading");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (admin) return;
+    let cancelled = false;
+    findStaffById(id)
+      .then((found) => {
+        if (cancelled) return;
+        if (found) {
+          setAdmin(found);
+          setLoadState("loaded");
+        } else setLoadState("not-found");
+      })
+      .catch(() => {
+        if (!cancelled) setLoadState("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, admin]);
+
+  async function handleRemove() {
+    setError(null);
+    setBusy(true);
+    try {
+      await removeStaffAccount(id);
+      navigate("/settings", { state: { accountRemoved: true } });
+    } catch (err) {
+      setError(staffErrorMessage(err, "Couldn't remove this account."));
+      setBusy(false);
+    }
+  }
+
+  const back = (
+    <div className="rl-back">
+      <Link to="/settings">← Roles</Link>
+    </div>
+  );
+
+  if (loadState !== "loaded" || !admin) {
+    return (
+      <>
+        <AdminPageHeader title="Remove this staff account?" />
+        <div className="rl-page">
+          {back}
+          {loadState === "loading" ? (
+            <p className="rl-loading">Loading this account…</p>
+          ) : (
+            <div className="rl-card">
+              <p className="rl-note">
+                {loadState === "error"
+                  ? "Couldn't load this account."
+                  : "This account isn't in the Roles list. It may already have been removed."}
+              </p>
+              <div className="rl-action-row">
+                <button type="button" className="rl-btn rl-btn--primary" onClick={() => navigate("/settings")}>
+                  Back to Roles
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </>
+    );
+  }
+
   return (
-    <StubShell title="Delete this role?">
-      <p className="admin-stub__note">
-        Members currently assigned this role would lose its permissions.
-      </p>
-      <div className="admin-stub__actions">
-        <StubButton>Delete Role</StubButton>
-        <Link to="/settings" className="admin-stub__linkbtn">
-          Cancel
-        </Link>
+    <>
+      <AdminPageHeader title="Remove this staff account?" />
+      <div className="rl-page">
+        {back}
+        <div className="rl-card">
+          <p className="rl-note" data-testid="remove-body">
+            {admin.fullName} will be signed out everywhere and lose all access. Their articles and past decisions stay, shown as “Former
+            staff member”. This can’t be undone.
+          </p>
+          {error ? (
+            <p className="rl-error" role="alert">
+              {error} <button type="button" className="rl-link" onClick={handleRemove} disabled={busy}>Try again</button>
+            </p>
+          ) : null}
+          <div className="rl-action-row">
+            <button type="button" className="rl-btn rl-btn--primary" onClick={handleRemove} disabled={busy} aria-busy={busy}>
+              {busy ? "Removing…" : "Remove account"}
+            </button>
+            <Link to={`/settings/roles/edit/${admin.id}`} state={{ admin }} className="rl-btn rl-btn--outline">
+              Cancel
+            </Link>
+          </div>
+        </div>
       </div>
-    </StubShell>
+    </>
   );
 }
