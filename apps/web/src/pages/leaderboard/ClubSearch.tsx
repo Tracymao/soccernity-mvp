@@ -16,6 +16,11 @@ export interface ClubOption {
 
 export const CLUB_SEARCH_DEBOUNCE_MS = 250;
 
+// The browser's rejection for a fetch whose AbortController fired ("AbortError: signal is aborted without reason").
+function isAbortError(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as { name?: unknown }).name === "AbortError";
+}
+
 // Mirrors services/api clubs/club-name-search.ts, to decide whether "Your club" matches what was typed.
 function fold(value: string): string {
   return value
@@ -77,8 +82,11 @@ export default function ClubSearch({
             setResults(page.items.map((c) => ({ id: c.id, name: c.name })));
             setStatus("ready");
           })
-          .catch(() => {
-            if (!controller.signal.aborted) setStatus("error");
+          .catch((error: unknown) => {
+            // A request we cancelled (a newer keystroke, the picker closing, the page leaving) is not a failure:
+            // no error line, nothing logged. Only a real failure of the current request shows one.
+            if (controller.signal.aborted || isAbortError(error)) return;
+            setStatus("error");
           });
       },
       search ? CLUB_SEARCH_DEBOUNCE_MS : 0,

@@ -118,7 +118,9 @@ describe('RegistrationEmailService, B-069 account emails', () => {
         const m = sent();
         expect(m.To).toBe('new@soccernity.com');
         expect(m.Subject).toBe(`Your Soccernity ${details.label} account`);
+        const article = { editor: 'An', moderator: 'A', superadmin: 'A', admin: 'An', tournament_coordinator: 'A' }[role];
         for (const body of [m.TextBody, m.HtmlBody]) {
+          expect(body).toContain(`${article} ${details.label} account has been created for you on Soccernity.`);
           expect(body).toContain('Hi Sam,');
           expect(body).toContain(details.sentence);
           expect(body).toContain('https://admin.soccernity.com/login');
