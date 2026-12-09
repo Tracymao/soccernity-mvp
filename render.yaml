@@ -163,6 +163,10 @@ services:
       # (docs/deployment.md, launch-gate check B-267).
       - key: ADMIN_2FA_ENFORCED
         sync: false
+      # INVITATION_OPT_OUT_SECRET (sprint-6/user-invitations, #865): signs the opt-out link in an invitation email. Set by hand in
+      # the dashboard (sync: false). Unset = the API falls back to JWT_SECRET, so opt-out links still work.
+      - key: INVITATION_OPT_OUT_SECRET
+        sync: false
       # MEDIA_UPLOADS_ENABLED (B-306, Decision Log #501): user uploads of images and video (post media, contest
       # entries, profile picture, cover photo) answer 403 media_uploads_disabled unless this is exactly "true".
       # Render sets NODE_ENV=production on staging too, so it is off on BOTH services until set by hand. Set by hand
@@ -531,6 +535,10 @@ services:
       # switch it back off. Unset = off, with a warning logged at start; it MUST be "true" in production at launch
       # (docs/deployment.md, launch-gate check B-267).
       - key: ADMIN_2FA_ENFORCED
+        sync: false
+      # INVITATION_OPT_OUT_SECRET (sprint-6/user-invitations, #865): signs the opt-out link in an invitation email. Set by hand in
+      # the dashboard (sync: false). Unset = the API falls back to JWT_SECRET, so opt-out links still work.
+      - key: INVITATION_OPT_OUT_SECRET
         sync: false
       # MEDIA_UPLOADS_ENABLED (B-306, Decision Log #501): user uploads of images and video (post media, contest
       # entries, profile picture, cover photo) answer 403 media_uploads_disabled unless this is exactly "true".
