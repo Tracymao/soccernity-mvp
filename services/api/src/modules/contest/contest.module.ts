@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../prisma/prisma.module';
+import { RedisModule } from '../../redis/redis.module';
 import { AdminActionLogModule } from '../admin-action-log/admin-action-log.module';
 import { AdminAuthFoundationModule } from '../admin/admin-auth-foundation.module';
 import { AuthFoundationModule } from '../auth/auth-foundation.module';
@@ -25,7 +26,7 @@ import { ContestService } from './contest.service';
 // ContestLifecycleService carries the @Cron job (ScheduleModule.forRoot() is registered once,
 // globally, in app.module.ts). The clock comes from the global ClockModule.
 @Module({
-  imports: [PrismaModule, AuthFoundationModule, AdminAuthFoundationModule, FeedModule, AdminActionLogModule],
+  imports: [PrismaModule, RedisModule, AuthFoundationModule, AdminAuthFoundationModule, FeedModule, AdminActionLogModule],
   controllers: [ContestController, ContestAdminController],
   providers: [
     ContestService,
