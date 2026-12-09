@@ -8527,7 +8527,17 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - B-456: the Contest run on staging for today's date (admin only; no contest on staging, no player session) and the whole shortened month locally (specs 16, 17, and new 50 and 51). Verdict pass with issues. Staging clock and verified-account blockers recorded as by design.
 - Open: spec 17 fails at its first month scene (text post refused since CH-H51) and skips 11 tests, fixed only in the copy `51-ch-q2-spec17-with-seeded-joiner.spec.ts`; to verify whether the "Entries so far" list shows counts; cold-start API health wait of 120 seconds.
 
-## 408. Updates 2026-12-09 (CH-Q3: Contest spec 17 repaired, missing month checks, Entries payload; B-458; Decision Log #868; counter: register size +1; Sections 406 and 407 are taken by open pull requests)
+## 407. Updates 2026-12-09 (A17-D, parts 1 to 5: all Figma frames for Remove staff account, Users / invitations, the Create article Images area, the web frames and the invitation email; Decision Log #867; counter: register size +0)
+
+- Decision Log #867, branch `figma/admin-staff-invites-article-images`, one pull request, not merged by the agent. Report: `docs/figma-admin-staff-invites-article-images-report.md`.
+- Drawn (page 1 of 5, admin Roles, desktop): Edit role with Remove account, the inline "Remove this staff account?" confirm and its "Could not remove" state, and the Roles list with the "Account removed." line. Archived: the old "Delete Role" stub only. The W8 modal frames are still valid (they draw the shipped Roles-list "Remove account" modal) and were left visible; two were archived by mistake and restored.
+- Page 2 (desktop): Users with Invite members, Invite One person (default and daily-limit notice), Many people with preview, Invitations list, Cancel confirm. Seven more page-2 states have no Dev screenshot and were drawn from the shipped code (marked rule only in the report).
+- Page 3 (desktop): Images area swapped into G4-1 to G4-8 in place (old disabled block archived) and six new state frames (uploading, upload error, two images, five of five, library picker, library load error).
+- Page 4 (web): sign-up with invitation and expired notice, opt-out confirm and done, article with inline images; desktop and mobile; 10 new frames, copy fixes listed in the report. Follow-up: the opt-out frames were redrawn after the page's missing stylesheet was fixed (pull request 1231, section 406), and the date-of-birth note tag was removed from 8 older frames.
+- Page 5: invitation email (desktop width), cloned from the password-reset email frame.
+- Counts: states in scope about 43; opened both 19; rule only 23; not reached 0; frames changed 8; frames drawn 34; layers archived 3 frames + 8 layers. The report lists each state as `not reached`.
+
+## 408. Updates 2026-12-09 (CH-Q3: Contest spec 17 repaired, missing month checks, Entries payload; B-458; Decision Log #868; counter: register size +1; Section 406 is taken by open pull request #1231)
 
 - Decision Log #868, branch `ch-q3-contest-e2e-gaps`, one pull request, not merged by the agent. Report: `docs/contest-q3-report.md`. While a weekly round is in Phase 1, `GET /contest/rounds/:roundId/entries` sends no like or comment count (`voteCount` is already null); from voting onwards the response is unchanged.
 - B-458: spec 17 repaired and spec 51 deleted; new specs 74 to 77 (top-ten cut and tie, entry window edges, week 4 settings, restart at the lock, notification texts and timing, removal re-award); API health wait 240 seconds with a redacted log tail. No product fault found; no schema change.
