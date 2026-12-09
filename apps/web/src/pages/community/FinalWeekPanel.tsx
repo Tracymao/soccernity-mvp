@@ -29,7 +29,7 @@ interface Props {
   contest: CurrentContestResponse;
   /**
    * CH-H51: the entry window is over (after the day-24 deadline). EVERYONE, finalists included, sees the
-   * closed panel below, with its existing wording and nothing to upload.
+   * "Contest entries closed" panel below (CH-H52 wording), with nothing to upload.
    */
   closed?: boolean;
   onSubmitted?: () => void;
@@ -47,7 +47,25 @@ export default function FinalWeekPanel({ accessToken, authorName, contest, close
 
   const isFinalist = contest.callerIsFinalist;
 
-  if (closed || !isFinalist) {
+  // CH-H52: after the deadline (reveal to month end) the entry window is over for everyone, finalists
+  // included. Finalist videos are not on the Contest page; they show in the Final week carousel at the top
+  // of the Community feed (Decision Log #400 E10, #403 item 11, #405 item 7). The panel cannot tell a
+  // restricted viewer (for whom the carousel answers live: false), so the sentence is the same for all.
+  if (closed) {
+    return (
+      <div className="composer__final">
+        <div className="composer__banner" role="status">
+          <p className="composer__banner-title">CONTEST ENTRIES CLOSED</p>
+          <p className="composer__banner-body">
+            Entries for this month&rsquo;s contest are closed. You can watch the finalists&rsquo; videos in the Final week
+            carousel at the top of the <Link to="/community">Community feed</Link>.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isFinalist) {
     return (
       <div className="composer__final">
         <div className="composer__banner" role="status">
