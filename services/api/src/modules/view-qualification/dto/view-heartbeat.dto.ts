@@ -24,8 +24,9 @@ export class ViewHeartbeatDto {
   @Max(86_400)
   positionSeconds?: number;
 
-  // Video only: the media's length in seconds, as the player reports it. UNVERIFIABLE by the server
-  // (it cannot open an arbitrary media URL), so it is only bounded; see the report for the residual risk.
+  // Video only: the media's length as the player reports it. IGNORED since CH-H51: the server uses the
+  // length the upload pipeline stored for the post's media, and requires the full limit when it has none.
+  // Still accepted (and bounded) so an older client that sends it does not get a 400.
   @IsOptional()
   @Type(() => Number)
   @IsNumber({ allowNaN: false, allowInfinity: false })
