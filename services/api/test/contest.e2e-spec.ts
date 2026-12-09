@@ -11,6 +11,7 @@ import { ContestNotificationSweepService } from '../src/modules/contest-notifica
 import { ContestLifecycleService } from '../src/modules/contest/contest-lifecycle.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { seedContestVideoPost } from './support/contest-entry-post';
 
 // backend/w7-contest (B-091). The self-running Contest, driven against REAL Postgres through a whole
 // month on a FAKE CLOCK (APP_CLOCK is overridden; the crons are stopped so only the explicit
@@ -118,8 +119,8 @@ describe('Contest e2e: the self-running month', () => {
   }
 
   async function post(user: TestUser, text = `skill ${rand()}`): Promise<string> {
-    const res = await request(server()).post('/posts').set(auth(user.token)).send({ contentText: text }).expect(201);
-    return res.body.id as string;
+    // CH-H51: an entry must be a video made inside the week's window, so seed one at the test clock.
+    return seedContestVideoPost(prisma(), user.userId, new Date(clockNow), text);
   }
 
   async function enter(user: TestUser): Promise<{ entryId: string; postId: string }> {
@@ -208,8 +209,12 @@ describe('Contest e2e: the self-running month', () => {
     expect((await current(A)).body.calendarState).toMatchObject({ kind: 'week_entries', weekNumber: 1 });
     const week1 = await current(A);
     expect(JSON.stringify(week1.body.rounds)).toMatch(/Juggling/); // visible now it has opened
-    const entryA = await request(server()).post('/contest/entries').set(auth(A.token)).send({ postId: early }).expect(201);
-    const eA = { entryId: entryA.body.id as string, postId: early };
+    // CH-H51: only a post made while the week is open can be entered, so the one made at 06:59 cannot be.
+    const notNew = await request(server()).post('/contest/entries').set(auth(A.token)).send({ postId: early }).expect(409);
+    expect(notNew.body.code).toBe('contest_entry_post_not_new');
+    const openPost = await post(A);
+    const entryA = await request(server()).post('/contest/entries').set(auth(A.token)).send({ postId: openPost }).expect(201);
+    const eA = { entryId: entryA.body.id as string, postId: openPost };
     const [eB, eC, eD, eE] = [await enter(B), await enter(C), await enter(D), await enter(E)];
 
     // one entry per account per round; only your own post
@@ -386,9 +391,9 @@ describe('Contest e2e: the self-running month', () => {
     expect(week3.weeklyWinners.filter((w: { weekNumber: number }) => w.weekNumber === 3).map((w: { position: number; userId: string }) => [w.position, w.userId])).toEqual([
       [1, D.userId],
       [2, E.userId],
-      [3, C.userId], // zero votes: the Phase 1 rank breaks the tie (flagged OPEN in the report)
+      // CH-H51: C had zero votes in week 3, so there is no third place (it used to go to C by Phase 1 rank)
     ]);
-    // finalists = the DISTINCT weekly winners: C won twice, so 5 people, not 6
+    // finalists = the DISTINCT weekly winners: 5 people
     expect(week3.finalists.map((f: { userId: string }) => f.userId).sort()).toEqual([A, B, C, D, E].map((u) => u.userId).sort());
     expect((await prisma().contestCycle.findUniqueOrThrow({ where: { id: cycleId } })).finalistsSelectedAt?.toISOString()).toBe(
       '2026-10-21T19:00:00.000Z',
@@ -677,7 +682,7 @@ describe('Contest e2e: the self-running month', () => {
     expect(detail.weeklyWinners.map((w: { position: number; entryId: string }) => [w.position, w.entryId])).toEqual([
       [1, eC.entryId], // 2 votes
       [2, eA.entryId], // 1 vote
-      [3, eB.entryId], // 0 votes
+      // CH-H51: B had 0 votes, so there is no third place (an entry with no votes never takes a podium place)
     ]);
     expect((await ledger(C.userId, 'contest_weekly_win')).map((r) => r.quarterPoints)).toEqual([2000]);
     expect(detail.forfeitedWeeks.map((w: { weekNumber: number }) => w.weekNumber)).toEqual([2, 3]);
@@ -687,7 +692,7 @@ describe('Contest e2e: the self-running month', () => {
     // running it again changes nothing
     const again = await tick();
     expect(again).toMatchObject({ weeksLocked: 0, completed: 0, phase1Closed: 0 });
-    expect(await prisma().pointsLedgerEntry.count({ where: { source: 'contest_weekly_win' } })).toBe(3);
+    expect(await prisma().pointsLedgerEntry.count({ where: { source: 'contest_weekly_win' } })).toBe(2); // C and A; B had no votes (CH-H51)
   }, 120_000);
 
   // =============================================================================================

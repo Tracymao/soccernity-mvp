@@ -288,6 +288,50 @@ describe("PostCard — view heartbeats (B-093)", () => {
     expect(recordViewHeartbeat).not.toHaveBeenCalled();
   });
 
+  it("reports the viewer's own post when it is a weekly contest entry (self-views count in the contest tally)", () => {
+    const own = post({
+      authorId: "user-1",
+      author: { id: "user-1", publicName: "Me", isFollowing: false },
+      contest: { entryId: "e1", kind: "weekly", weekNumber: 2, pinned: true, label: "Contest post" },
+    });
+    renderPost(own, "user-1");
+    act(() => FakeObserver.last?.show(1));
+    expect(recordViewHeartbeat).toHaveBeenCalledWith("tok", "post-1", expect.objectContaining({ active: true }));
+  });
+
+  it("reports the viewer's own REVEALED final entry", () => {
+    const own = post({
+      authorId: "user-1",
+      author: { id: "user-1", publicName: "Me", isFollowing: false },
+      contest: { entryId: "e4", kind: "final", weekNumber: 4, pinned: true, label: "Contest post" },
+    });
+    renderPost(own, "user-1");
+    act(() => FakeObserver.last?.show(1));
+    expect(recordViewHeartbeat).toHaveBeenCalled();
+  });
+
+  it("never reports the viewer's own HIDDEN final entry before the reveal (engagement is locked)", () => {
+    const own = post({
+      authorId: "user-1",
+      author: { id: "user-1", publicName: "Me", isFollowing: false },
+      contest: { entryId: "e4", kind: "final", weekNumber: 4, pinned: false, label: "Contest post" },
+    });
+    render(
+      <MemoryRouter>
+        <PostCard post={own} accessToken="tok" currentUserId="user-1" engagementLocked />
+      </MemoryRouter>,
+    );
+    expect(FakeObserver.last).toBeNull();
+    expect(recordViewHeartbeat).not.toHaveBeenCalled();
+  });
+
+  it("still does not report the viewer's own post when it is not a contest entry", () => {
+    const own = post({ authorId: "user-1", author: { id: "user-1", publicName: "Me", isFollowing: false }, contest: null });
+    renderPost(own, "user-1");
+    expect(FakeObserver.last).toBeNull();
+    expect(recordViewHeartbeat).not.toHaveBeenCalled();
+  });
+
   it("does not report a locked final entry", () => {
     render(
       <MemoryRouter>

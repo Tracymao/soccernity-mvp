@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { EngagementEvent, EngagementKind } from './contest-ranking.util';
+import { commentPassesScreening } from './comment-screening.util';
 import { buildContestScheduleForKey } from './contest-schedule.util';
 
 // backend/w7-contest (B-091, Decision Log #382, #386, #400; docs/contest-spec.md sections 9a, 10).
@@ -103,14 +104,34 @@ export function assertFinalEntryUnlocked(ctx: ContestEntryContext | null, now: D
 }
 
 /**
- * A comment counts toward a contest only if it passes the existing content screening (spec 9a).
- * THERE IS NO SUCH SCREENING ON COMMENTS TODAY (the only text screen in the codebase,
- * sensitive-content.util.ts, is scoped to Grassroots records), so this is a seam that is always
- * true. OPEN, listed in docs/backend-w7-contest-report.md: when comment screening exists, this is
- * the one place to call it.
+ * A comment counts only if it passes the v1 comment screening (spec 9a, 9b; comment-screening.util.ts
+ * holds the rule): it contains no blocked WHOLE word from the username profanity list, after accents and
+ * the username check's digit-for-letter swaps are normalised. Ordinary words that merely contain a blocked
+ * string (Scunthorpe) pass.
+ *
+ * ONE function decides both halves, and every path uses it so they stay symmetric:
+ *  - a new or unhidden comment that fails records NO contest engagement and earns NO baseline points;
+ *  - a deleted or hidden comment un-counts through hasCountingComment, which asks this same function
+ *    about the account's remaining comments, so it removes exactly what a passing comment added.
+ * A failing comment is still posted normally; the commenter is told nothing (silent by design).
  */
-export function commentCountsForContest(_contentText: string): boolean {
-  return true;
+export function commentCountsForContest(contentText: string): boolean {
+  return commentPassesScreening(contentText);
+}
+
+/**
+ * Does the account still have a visible comment on the post that counts (visible AND passes the screen)?
+ * The single contest and baseline comment point stays while this is true and goes when it turns false.
+ */
+export async function hasCountingComment(
+  db: Pick<Prisma.TransactionClient, 'comment'>,
+  input: { postId: string; commentAuthorId: string },
+): Promise<boolean> {
+  const rows = await db.comment.findMany({
+    where: { postId: input.postId, authorId: input.commentAuthorId, hidden: false },
+    select: { contentText: true },
+  });
+  return rows.some((r) => commentCountsForContest(r.contentText));
 }
 
 /**
@@ -167,7 +188,7 @@ export async function removeEntryEngagement(
 
 /**
  * After a comment is deleted or hidden: the account's single comment point stays while it still has
- * ANY visible comment on the post ("ten comments = 1"), and goes when the last one goes. The
+ * ANY visible, screening-passing comment on the post ("ten comments = 1"), and goes when the last one goes. The
  * surviving row keeps its original timestamp and follow snapshot (spec silent; default recorded in
  * the report).
  */
@@ -177,10 +198,7 @@ export async function syncCommentEngagement(
   input: { postId: string; commentAuthorId: string },
 ): Promise<void> {
   if (!ctx) return;
-  const remaining = await db.comment.count({
-    where: { postId: input.postId, authorId: input.commentAuthorId, hidden: false },
-  });
-  if (remaining === 0) {
+  if (!(await hasCountingComment(db, input))) {
     await removeEntryEngagement(db, ctx, { giverId: input.commentAuthorId, kind: 'comment' });
   }
 }

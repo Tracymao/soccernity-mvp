@@ -1,6 +1,6 @@
 # Status log leftovers after A14-C (A15, docs only)
 
-Branch `docs/status-log-leftovers`. Decision Log #854, register Section 392. No code, no Figma, no tests run.
+Branch `docs/status-log-leftovers`. Decision Log #855, register Section 393. No code, no Figma, no tests run.
 
 ## What changed in `docs/project-status-log.md`
 
@@ -26,11 +26,11 @@ Branch `docs/status-log-leftovers`. Decision Log #854, register Section 392. No 
 Duplicate check: `groups 0` after the fix.
 Final `git diff --stat` is in the PR; it lists `.md` files only.
 
-Final `git diff --stat` against `origin/main`:
+Final `git diff --stat` against `origin/main` (after merging `main`; `ch-h51-contest-gaps` took #854 and Section 392 first, so this pass is #855 and Section 393):
 
 ```
- docs/build-register.md              |  6 ++++++
+ docs/build-register.md              |  8 ++++++++
  docs/project-status-log.md          |  7 ++++---
- docs/status-log-leftovers-report.md | 33 +++++++++++++++++++++++++++
- 3 files changed, 37 insertions(+), 3 deletions(-)
+ docs/status-log-leftovers-report.md | 36 ++++++++++++++++++++++++++++++++++++
+ 3 files changed, 48 insertions(+), 3 deletions(-)
 ```

@@ -2,10 +2,12 @@ import { BadRequestException, ConflictException, Inject, Injectable, NotFoundExc
 import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
+import { RedisService } from '../../redis/redis.service';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
 import { AdminActionLogService } from '../admin-action-log/admin-action-log.service';
 import { POST_NOT_REMOVED } from '../moderation/content-removal.filters';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
+import { computeAdminContestWarnings, monthKeysToCheck, readLastSweep } from './contest-admin-warnings.util';
 import { CONTEST_ELIGIBLE_USER } from './contest-eligibility';
 import { computeEditability } from './contest-editability.util';
 import {
@@ -78,6 +80,8 @@ export class ContestAdminService {
     private readonly readModel: ContestReadModel,
     private readonly auditLog: AdminActionLogService,
     @Optional() @Inject(APP_CLOCK) private readonly clock: Clock = systemClock,
+    // CH-H51: only the "sweep overdue" warning reads it (the last successful sweep time).
+    @Optional() private readonly redis?: RedisService,
   ) {}
 
   // -------------------------------------------------------------------------------------------
@@ -373,7 +377,21 @@ export class ContestAdminService {
 
   // GET /admin/contest/current -- the contest of the current London month, else the latest past one,
   // else the nearest upcoming one; all-null only when none has ever been created.
+  // CH-H51: the two admin-console warnings (contest-admin-warnings.util.ts): "next month's contest has not been
+  // created" and "the sweep has not run". Admin-only.
+  private async warningsFor(now: Date) {
+    const { current, reminder } = monthKeysToCheck(now);
+    const keys = [...new Set([current, ...(reminder ? [reminder] : [])])];
+    const existing = await this.prisma.contestCycle.findMany({ where: { monthKey: { in: keys } }, select: { monthKey: true } });
+    return computeAdminContestWarnings({
+      now,
+      existingMonthKeys: new Set(existing.flatMap((c) => (c.monthKey ? [c.monthKey] : []))),
+      lastSweepAt: await readLastSweep(this.redis),
+    });
+  }
+
   async getCurrentContestForAdmin(now: Date = this.clock.now()): Promise<AdminCurrentContestResponse> {
+    const warnings = await this.warningsFor(now);
     const key = monthKeyOf(now);
     const cycle =
       (await this.prisma.contestCycle.findUnique({ where: { monthKey: key }, include: CYCLE_GRAPH_INCLUDE })) ??
@@ -394,6 +412,7 @@ export class ContestAdminService {
       }));
     if (!cycle) {
       return {
+        warnings,
         cycle: null,
         settings: null,
         editable: null,
@@ -408,7 +427,7 @@ export class ContestAdminService {
         finalOutcome: null,
       };
     }
-    return this.detail(cycle, now);
+    return { warnings, ...(await this.detail(cycle, now)) };
   }
 
   private async detail(cycle: CycleGraph, now: Date): Promise<AdminContestCycleDetailResponse> {

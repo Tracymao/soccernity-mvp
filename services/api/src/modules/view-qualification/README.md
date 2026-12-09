@@ -31,7 +31,11 @@ nothing.
 
 "Watched" is active playback while visible and in the foreground; muted autoplay counts (mute is neither
 sent nor stored); skipping ahead earns no credit; a loop counts once. The server decides the media kind from
-the post (`Post.mediaUrls`, extension heuristic, the same one `apps/web` uses), never from the client.
+the post, never from the client: the stored `PostMedia` rows (`kind`, and a video's `durationSeconds` probed at
+upload) win; a post with none (it predates the upload pipeline) falls back to the `Post.mediaUrls` extension
+heuristic and has no known length. **A video with no stored length must earn the full requirement** (the weekly
+limit for a contest view, 60 s for a baseline point). The `durationSeconds` a client may still send is ignored
+(CH-H51).
 
 ## How the server keeps the clock (`view-session.util.ts`)
 
@@ -47,10 +51,10 @@ what the **server** measured, and only if both beats were `active`:
   (a short Redis lock; the second is ignored); a per-viewer ceiling of 240 beats a minute returns 429.
 
 **What this cannot prove:** a determined client can send `active: true` with a moving playhead for a muted,
-off-screen video, and the **claimed video length is unverifiable** (the server cannot open an arbitrary media
-URL). The server bounds the cost, it does not remove it: real elapsed time is always required (a view takes
-at least its threshold in wall-clock time), the minimum for any view is 1 s whatever length is claimed, one
-point per account per post, and the 40-point daily cap on giving.
+off-screen video. The video length is no longer client-claimed (CH-H51): it is the stored upload probe. Real
+elapsed time is always required (a view takes at least its threshold in wall-clock time), the 1 s floor applies
+only to a video the server knows is very short, one point per account per post, and the 40-point daily cap on
+giving.
 
 ## What is stored about the viewer (for the DPIA drafter)
 

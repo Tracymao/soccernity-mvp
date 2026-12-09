@@ -329,7 +329,7 @@ describe('Contest notifications e2e: scheduled in-app fan-out', () => {
       const entry = await prisma.contestEntry.create({
         data: { cycleId, roundId: roundIds[0], postId: post.id, userId: winner, qualified: true, phase1Tally: 1, phase1Rank: 1 },
       });
-      await prisma.contestVote.create({ data: { roundId: roundIds[0], voterId: voter, entryId: entry.id } });
+      await prisma.contestVote.create({ data: { roundId: roundIds[0], voterId: voter, entryId: entry.id, createdAt: new Date('2026-11-07T10:00:00Z') } }); // cast before the lock (CH-H51: a zero-vote entry cannot place)
       const at = new Date('2026-11-07T20:00:00Z');
       await app.get(ContestLifecycleService).runOnce(at);
 

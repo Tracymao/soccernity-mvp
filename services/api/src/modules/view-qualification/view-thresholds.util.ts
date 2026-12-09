@@ -18,9 +18,13 @@ export const BASELINE_IMAGE_OR_TEXT_SECONDS = 3;
 export const BASELINE_VIDEO_MAX_REQUIRED_SECONDS = 60;
 export const CONTEST_IMAGE_SECONDS = 5;
 
-// A claimed video length is client-reported and the server has no way to read a file at an arbitrary
-// URL, so it can only be bounded. A view never qualifies in under this many seconds whatever length is
-// claimed: it stops a claimed "0.5 second video" from earning a point from a single beat.
+// CH-H51 (docs/contest-spec.md sections 9c and 13): the video length is a SERVER fact, never the client's.
+// The upload pipeline probes every video when it is confirmed and stores PostMedia.kind and
+// PostMedia.durationSeconds (post-media.service.ts), so a post's media kind and length come from those rows
+// (see postMediaFacts below). A length the client reports is ignored. When the server has no stored length
+// for a video (a post that predates the pipeline, a probe that stored nothing) the view must earn the FULL
+// requirement: the weekly watch limit for a contest view, the 60 second baseline maximum for a point. The
+// 1 second floor therefore applies only to a video the server KNOWS is very short.
 export const MIN_REQUIRED_SECONDS = 1;
 
 // v1 HEURISTIC, the same one apps/web/src/lib/media.ts uses and for the same reason: Post.mediaUrls is a
@@ -46,21 +50,53 @@ export function classifyPostMedia(mediaUrls: readonly string[]): PostMediaKind {
   return mediaUrls.length > 0 ? 'photo' : 'text';
 }
 
+/** What the server knows about a post's media: its kind, and a video's stored length (null = not known). */
+export interface PostMediaFacts {
+  kind: PostMediaKind;
+  serverDurationSeconds: number | null;
+}
+
+export interface StoredMediaRow {
+  kind: string;
+  durationSeconds: number | null;
+}
+
+/**
+ * The server's own view of a post's media. The stored PostMedia rows win when the post has any: 'video' if
+ * any attached file is a video, else 'photo'; a video's length is the LONGEST stored length among its video
+ * files (the safest reading), and unknown (null) if ANY video file has no usable stored length. A post with
+ * no stored rows (it predates the upload pipeline) falls back to the extension guess for its kind and has
+ * no known length.
+ */
+export function postMediaFacts(stored: readonly StoredMediaRow[] | null | undefined, mediaUrls: readonly string[]): PostMediaFacts {
+  const rows = stored ?? [];
+  if (rows.length === 0) return { kind: classifyPostMedia(mediaUrls), serverDurationSeconds: null };
+  const videos = rows.filter((r) => r.kind === 'video');
+  if (videos.length === 0) return { kind: 'photo', serverDurationSeconds: null };
+  const lengths = videos.map((v) => v.durationSeconds);
+  const usable = lengths.every((d) => typeof d === 'number' && Number.isFinite(d) && d > 0);
+  return {
+    kind: 'video',
+    serverDurationSeconds: usable ? Math.max(...(lengths as number[])) : null,
+  };
+}
+
 /** Seconds of active viewing for the BASELINE view point (spec 9c, "Baseline" table). */
-export function baselineRequiredSeconds(kind: PostMediaKind, claimedDurationSeconds: number | undefined): number {
+export function baselineRequiredSeconds(kind: PostMediaKind, serverDurationSeconds: number | null | undefined): number {
   if (kind !== 'video') return BASELINE_IMAGE_OR_TEXT_SECONDS;
-  // Shorter than 60 seconds: the full length. Otherwise (or if no length was claimed): 60 seconds.
-  const length = claimedDurationSeconds ?? BASELINE_VIDEO_MAX_REQUIRED_SECONDS;
-  return Math.max(MIN_REQUIRED_SECONDS, Math.min(length, BASELINE_VIDEO_MAX_REQUIRED_SECONDS));
+  // No stored length: the full 60 seconds. Shorter than 60: the full length. Otherwise 60.
+  if (serverDurationSeconds == null) return BASELINE_VIDEO_MAX_REQUIRED_SECONDS;
+  return Math.max(MIN_REQUIRED_SECONDS, Math.min(serverDurationSeconds, BASELINE_VIDEO_MAX_REQUIRED_SECONDS));
 }
 
 /** Seconds of active viewing for the CONTEST view (spec 9c, "Contest and competition tallies"). */
 export function contestRequiredSeconds(
   kind: PostMediaKind,
-  claimedDurationSeconds: number | undefined,
+  serverDurationSeconds: number | null | undefined,
   weeklyLimitSeconds: number,
 ): number {
   if (kind !== 'video') return CONTEST_IMAGE_SECONDS;
-  const length = claimedDurationSeconds ?? weeklyLimitSeconds;
-  return Math.max(MIN_REQUIRED_SECONDS, Math.min(length, weeklyLimitSeconds));
+  // No stored length: the whole weekly watch limit.
+  if (serverDurationSeconds == null) return weeklyLimitSeconds;
+  return Math.max(MIN_REQUIRED_SECONDS, Math.min(serverDurationSeconds, weeklyLimitSeconds));
 }
