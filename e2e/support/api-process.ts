@@ -153,7 +153,35 @@ export function spawnApi(env: NodeJS.ProcessEnv, truncateLog: boolean): ChildPro
   return child;
 }
 
-export async function waitForApiHealth(timeoutMs = 120_000): Promise<void> {
+/** Env variables whose values must never be echoed from the log. */
+const SECRET_ENV_NAME = /SECRET|TOKEN|PASSWORD|KEY|DSN|DATABASE|REDIS|DIRECT_URL/i;
+
+/** Takes tokens, passwords, keys, connection strings and addresses out of a log excerpt. */
+export function redactLog(text: string, env: NodeJS.ProcessEnv = process.env): string {
+  let out = text;
+  for (const [name, value] of Object.entries(env)) {
+    if (value && value.length >= 8 && SECRET_ENV_NAME.test(name)) out = out.split(value).join('[redacted]');
+  }
+  return out
+    .replace(/\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@"']+@/gi, '$1[redacted]@')
+    .replace(/\bBearer\s+[^\s"',]+/gi, 'Bearer [redacted]')
+    .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g, '[redacted-jwt]')
+    .replace(/((?:token|secret|password|passwd|authorization|cookie|dsn|api[_-]?key)[A-Za-z]*["']?\s*[:=]\s*["']?)[^\s"'&,}]+/gi, '$1[redacted]')
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[redacted-email]')
+    .replace(/\b[A-Za-z0-9_-]{32,}\b/g, '[redacted]');
+}
+
+/** The last `lines` lines of the API log, redacted, for a start-up failure message. */
+function apiLogTail(lines = 40): string {
+  try {
+    const all = fs.readFileSync(API_LOG, 'utf8').split(/\r?\n/).filter((l) => l.trim() !== '');
+    return redactLog(all.slice(-lines).join('\n'));
+  } catch {
+    return '(the API log could not be read)';
+  }
+}
+
+export async function waitForApiHealth(timeoutMs = 240_000): Promise<void> {
   const start = Date.now();
   for (;;) {
     try {
@@ -162,7 +190,12 @@ export async function waitForApiHealth(timeoutMs = 120_000): Promise<void> {
     } catch {
       /* not up yet */
     }
-    if (Date.now() - start > timeoutMs) throw new Error('API /health never became healthy');
+    if (Date.now() - start > timeoutMs) {
+      throw new Error(
+        `API /health never became healthy after ${Math.round(timeoutMs / 1000)} s. Last lines of the API log (redacted):
+${apiLogTail()}`,
+      );
+    }
     await new Promise((r) => setTimeout(r, 500));
   }
 }

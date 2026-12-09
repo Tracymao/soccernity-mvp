@@ -22,6 +22,7 @@ import {
   sceneInstant,
   seedFinalEntry,
   seedPodiumVotes,
+  seedVideoPost,
   seedWeeklyEntry,
   waitForCycleStatus,
   waitForFinalistsSelected,
@@ -193,11 +194,19 @@ test.describe.serial('Contest month on the API test clock: every phase in real C
     await page.getByLabel('Add a caption for your contest entry').fill('My week 1 skill: the outside-of-the-boot curl');
     await page.getByRole('button', { name: 'Submit entry' }).click();
 
-    await expect
-      .poll(async () =>
-        db().contestEntry.count({ where: { cycleId: nov.id, roundId: nov.roundId(1), userId: joiner.userId } }),
-      )
-      .toBe(1);
+    // A text post is published but refused as an entry: only a video can be entered (CH-H51).
+    await expect(page.getByText('Your post was published, but only a video can be entered in the Contest.')).toBeVisible();
+    const entryCount = () =>
+      db().contestEntry.count({ where: { cycleId: nov.id, roundId: nov.roundId(1), userId: joiner.userId } });
+    expect(await entryCount()).toBe(0);
+
+    // The joiner's video is entered through the real API, with the server's own entry checks. The post itself is
+    // seeded: createdAt comes from the real clock, so a browser-made post is never inside this test month's week.
+    const opensAt = scheduleFor(NOV).weeks[0].opensAt.getTime();
+    const video = await seedVideoPost(joiner, new Date(opensAt + 30 * 60_000), 'week1-entry');
+    const entered = await api('POST', '/contest/entries', { token: await freshToken(joiner), body: { postId: video } });
+    expect(entered.status, JSON.stringify(entered.body)).toBe(201);
+    expect(await entryCount()).toBe(1);
     await page.goto('/contest');
     await expect(page.getByText(/Your entry for week 1 is in/)).toBeVisible();
     await expect(page.getByRole('link', { name: 'Join Contest' })).toHaveCount(0);
@@ -205,15 +214,11 @@ test.describe.serial('Contest month on the API test clock: every phase in real C
     expect(mine.callerEntry?.weekNumber).toBe(1);
     expect(mine.calendarState.kind).toBe('week_entries');
 
-    // A member who already entered cannot enter twice, and the API says why.
-    const second = await api('POST', '/posts', { token: await freshToken(joiner), body: { contentText: 'second try' } });
-    expect(second.status).toBe(201);
-    const dup = await api('POST', '/contest/entries', {
-      token: await freshToken(joiner),
-      body: { postId: second.body.id },
-    });
-    expect(dup.status).toBeGreaterThanOrEqual(400);
-    expect(dup.status).toBeLessThan(500);
+    // A member who already entered cannot enter a second video this week, and the API says why.
+    const second = await seedVideoPost(joiner, new Date(opensAt + 45 * 60_000), 'second-try');
+    const dup = await api('POST', '/contest/entries', { token: await freshToken(joiner), body: { postId: second } });
+    expect([dup.status, dup.body?.code]).toEqual([409, 'contest_already_entered']);
+    expect(await entryCount()).toBe(1);
   });
 
   // ---- week 1, Phase 2: the vote toggle -------------------------------------------------------------
