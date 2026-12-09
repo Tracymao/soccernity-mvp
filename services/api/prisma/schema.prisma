@@ -3860,6 +3860,38 @@ model TournamentStageAdvance {
   @@index([stageId, areaId])
 }
 
+// sprint-6/user-invitations (Decision Log #865): an admin invites people by email; the link goes to the normal sign-up. No
+// account exists until the person signs up and verifies their email. Plain-string ids (no FK) for the inviting admin and the
+// accepting user: both rows may later be removed or anonymised and the invitation must still be deletable by retention.
+// tokenHash is a SHA-256 of a random 32-byte token; the token itself is shown once, in the email link. status: pending |
+// accepted | expired | cancelled | failed. One PENDING invitation per email is enforced by a partial unique index created in
+// the migration (Prisma cannot express it), so re-inviting after expiry or cancellation is never blocked.
+model UserInvitation {
+  id               String    @id @default(uuid())
+  email            String
+  tokenHash        String    @unique
+  invitedByAdminId String
+  batchId          String
+  status           String    @default("pending")
+  sendError        String?
+  createdAt        DateTime  @default(now())
+  lastSentAt       DateTime?
+  expiresAt        DateTime
+  acceptedAt       DateTime?
+  acceptedUserId   String?
+
+  @@index([email, status])
+  @@index([invitedByAdminId, createdAt])
+  @@index([status, expiresAt])
+  @@index([createdAt, id])
+}
+
+// An address that asked not to be invited again. Kept for good (it is a suppression list, not an invitation record).
+model InvitationOptOut {
+  email     String   @id
+  createdAt DateTime @default(now())
+}
+
 // Admin-editable platform settings (CH-H53, Decision Log #862): a tiny key-value table. Today it holds only the two
 // daily point caps (keys points.daily_cap_given and points.daily_cap_received, whole points). A key with no row means
 // "use the environment value, then the built-in default", so the table is empty until an admin saves a value.

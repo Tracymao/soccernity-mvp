@@ -161,6 +161,10 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
       data: { firstName: 'Ada', link: link('/forgot-password') },
     },
     welcome: { subject: 'Welcome to Soccernity', data: { firstName: 'Ada', link: link('/login') } },
+    'member-invitation': {
+      subject: "You're invited to join Soccernity",
+      data: { link: link('/signup?invite=sample-token'), optOutLink: link('/invitations/opt-out?token=sample-token') },
+    },
     'staff-account-created': {
       subject: 'Your Soccernity moderator account',
       data: {

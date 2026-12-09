@@ -39,6 +39,8 @@ import TalentWeeksPage from "../pages/talents/TalentWeeksPage";
 import TalentWeekPage from "../pages/talents/TalentWeekPage";
 import AddCategoryPage from "../pages/categories/AddCategoryPage";
 import UsersPage from "../pages/users/UsersPage";
+import InviteMembersPage from "../pages/users/InviteMembersPage";
+import InvitationsPage from "../pages/users/InvitationsPage";
 import UserDetailPage from "../pages/users/UserDetailPage";
 import CorrectDobPage from "../pages/users/CorrectDobPage";
 import IncorrectDetailsReportsPage from "../pages/users/IncorrectDetailsReportsPage";
@@ -115,6 +117,9 @@ export const adminRoutes: RouteObject[] = [
           { path: "articles/new", element: <CreateArticlePage /> },
           // Stub (sprint-2/admin-users-stub) — no GET/PATCH /admin/users.
           { path: "users", element: <UsersPage /> },
+          // Decision Log #865: invite people by email, and the list of invitations sent.
+          { path: "users/invite", element: <InviteMembersPage /> },
+          { path: "users/invitations", element: <InvitationsPage /> },
           // Real screens (fc2/gates-routing, B-109 / B-103 / B-104) -- the
           // audited single-user read (GET /admin/users/:id) and the audited
           // date-of-birth correction (POST /admin/users/:id/dob-correction).

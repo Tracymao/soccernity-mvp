@@ -122,6 +122,8 @@ export interface RegisterRequest {
    */
   /** sprint-1/coppa-card-verification: self-declared ISO country, minors only. */
   countryCode?: string;
+  /** sprint-6/user-invitations: the token from an invitation link, sent only when the link is present. */
+  inviteToken?: string;
   guardian?: {
     name: string;
     email: string;

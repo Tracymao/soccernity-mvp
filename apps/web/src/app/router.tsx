@@ -81,6 +81,7 @@ import RecoveryConfirmPage from "../pages/twoFactor/recovery/RecoveryConfirmPage
 import RecoveryCancelPage from "../pages/twoFactor/recovery/RecoveryCancelPage";
 import RecoveryGuardianPage from "../pages/twoFactor/recovery/RecoveryGuardianPage";
 import VerifyEmailPage from "../pages/VerifyEmailPage";
+import InvitationOptOutPage from "../pages/InvitationOptOutPage";
 import VerifyEmailPromptPage from "../pages/VerifyEmailPromptPage";
 import CreateProfilePage from "../pages/CreateProfilePage";
 import ContinuePage from "../pages/ContinuePage";
@@ -513,6 +514,8 @@ const pageRoutes: RouteObject[] = [
       // Added during a Sprint 1 cleanup review -- was missing entirely,
       // not a pre-existing placeholder. See VerifyEmailPage.tsx.
       { path: "verify-email", element: <VerifyEmailPage /> }, // F7
+      // sprint-6/user-invitations (#865): the opt-out link in an invitation email. Public.
+      { path: "invitations/opt-out", element: <InvitationOptOutPage /> },
       // Public legal pages: render the draft legal copy document (with its
       // own "NOT APPROVED" banner while that status holds). No login gate.
       { path: "terms", element: <TermsPage /> },
