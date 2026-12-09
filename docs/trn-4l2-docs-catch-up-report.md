@@ -1,6 +1,6 @@
 # TRN-4L2: docs catch-up after TRN-4H and TRN-4J2
 
-Docs only. Decision Log #855, register Section 393. Branch `claude/trn-4l2-docs-catch-up`, from `main` `f58b05a`. No application code, migration or CSS. The pull request is not merged. Numbers: #854 and Section 392 were the next free on `main`; the paired TRN-4L1 pass took them, so this pass uses #855 and Section 393 (renumber if TRN-4L1 is merged after a change of numbers).
+Docs only. Decision Log #860, register Section 398. Branch `claude/trn-4l2-docs-catch-up`, from `main` `f58b05a`. No application code, migration or CSS. The pull request is not merged. Numbers: first numbered #855 and Section 393; `main` took #854 to #858 and Sections 392 to 396 while this was open and the paired TRN-4L1 pass takes #859 and Section 397, so this pass uses #860 and Section 398.
 
 ## Part 1: the founder's approvals (2026-12-09)
 
@@ -10,7 +10,7 @@ Each item moved from a default awaiting approval to "founder approved 2026-12-09
 2. TRN-4J2, #827 Part C (reworded verify-email pages, no admin verify action, no resend button on the "link invalid" page, which sends the person to sign in).
 3. The two TRN-4J2 left-as-built points (a result can be confirmed before kick-off; an emergency contact is reachable only for a cleared player on that match's team sheet).
 
-Items 2 and 3 were never a row of their own: the register has no Section 7 row for #827 (only the B-426 row and Section 364) and the Word file has no #827 row. They are recorded in the B-426 row, in a dated line in Section 364, and in the #855 row (register and Word). I did not add a #827 row to the Word file: that is the "numbers with no row" question for #821 onward, which this pass was not asked to open.
+Items 2 and 3 were never a row of their own: the register has no Section 7 row for #827 (only the B-426 row and Section 364) and the Word file has no #827 row. They are recorded in the B-426 row, in a dated line in Section 364, and in the #860 row (register and Word). I did not add a #827 row to the Word file: that is the "numbers with no row" question for #821 onward, which this pass was not asked to open.
 
 ## Part 2: the five stale sentences (Word file only)
 
@@ -115,16 +115,16 @@ One row was added to the register's Section 7 table and one to the Word table fo
 
 **Numbers left out and why: none.** No number was named in two places with different meanings, and every one had a clear owner. Two had no bullet starting "Decision Log #N" (#707 and #708: their Update sections open with a paragraph "Decision Log #707." and "Decision Log #708."); both were read from that paragraph, the section heading and the status log line.
 
-Also added: the row for this pass, #855 (register Section 7 and Word, at the end of each table).
+Also added: the row for this pass, #860 (register Section 7 and Word, at the end of each table).
 
 ## Part 4
 
-Decision recorded in the #855 row (register and Word), Section 393 and the status log: the 87 rows whose wording differs between the register and the Word file stay as they are; the Word file keeps its own style and the register is the source for numbers and facts. No row was changed for this.
+Decision recorded in the #860 row (register and Word), Section 398 and the status log: the 87 rows whose wording differs between the register and the Word file stay as they are; the Word file keeps its own style and the register is the source for numbers and facts. No row was changed for this.
 
 ## Checks
 
-- **Word file:** only `word/document.xml` differs from `main`'s copy (every other zip part is byte-identical; `testzip` is clean; the other nine tables and every paragraph are identical). The Decision Log table went from 735 to 816 rows (81 added: 80 plus #855). Of the 735 earlier rows (header included), 729 are identical; the six that changed are #703, #711, #730, #815, #816 (the stale sentence) and #817 (lines 2 and 3). Rows are in numeric order with no duplicate, all with the same four columns.
-- **Register:** compared with `main` line by line: 4 lines changed (the #817 Section 7 row, the B-420 row, the B-426 row, the Section 7 heading), everything else is additions: 81 Section 7 rows, one dated line each in Sections 354 and 364, and the new Section 393. Section 7 has 464 rows and no duplicate number.
+- **Word file:** only `word/document.xml` differs from `main`'s copy (every other zip part is byte-identical; `testzip` is clean; the other nine tables and every paragraph are identical). The Decision Log table went from 735 to 816 rows (81 added: 80 plus #860). Of the 735 earlier rows (header included), 729 are identical; the six that changed are #703, #711, #730, #815, #816 (the stale sentence) and #817 (lines 2 and 3). Rows are in numeric order with no duplicate, all with the same four columns.
+- **Register:** compared with `main` line by line: 4 lines changed (the #817 Section 7 row, the B-420 row, the B-426 row, the Section 7 heading), everything else is additions: 81 Section 7 rows, one dated line each in Sections 354 and 364, and the new Section 398. Section 7 has 464 rows and no duplicate number.
 - **Section 7 heading** now says which numbers in #367 to #817 still have no row there (#638, #661, #662, #664, #670, #679, #736, #776, #800 to #802); it used to claim a contiguous range.
 - Not run: any code test (docs only). The docx was not opened in Word.
 
@@ -132,5 +132,5 @@ Decision recorded in the #855 row (register and Word), Section 393 and the statu
 
 - Word rows exist for #661, #662, #664, #679, #776 and #800 to #802, but the register has no Section 7 row for them.
 - #638, #670 and #736 have no row anywhere and no record names them as Decision Log entries; they look like real gaps in the numbering.
-- #819 has a Section 7 row but no Word row; the Word file stops at #820 (plus #855), so #821 onward (including #827) is not in it.
+- #819 has a Section 7 row but no Word row; the Word file stops at #820 (plus #860), so #821 onward (including #827) is not in it.
 - The Waves table in the register's Section 1 is still not updated (as in the last passes).

@@ -1,6 +1,6 @@
 # Contest and leaderboard points specification
 
-Version: 2026-10-14, updated 2026-10-15 (Decision Log #393) and 2026-10-16 (Decision Log #394-#401, and #402 for the week-4 scope of the exposure settings). Docs only: no code, schema or Figma is changed by this file. Everything below is DECIDED, NOT BUILT, unless a section says otherwise. Follow-up 2026-10-16 (Decision Log #403): non-finalist tab visible, forfeit pop-up, final task text, Final-week carousel, Voting page design. Follow-up 2026-10-17 (Decision Log #404): pop-up reading, vote-toggle count, carousel impressions, final-week journey, pinned-entry lifecycle, day-1 Contest tab, Contest notifications (Section 14e). Follow-up 2026-10-17, second round (Decision Log #405): the final entry becomes an ordinary feed post after the pin is removed, notification destinations, impression threshold (Section 14f). Follow-up 2026-10-18 (Decision Log #406): the time of the pin removal and the continuous-second rule of the carousel impression (section 14g).
+Version: 2026-10-14, updated 2026-10-15 (Decision Log #393) and 2026-10-16 (Decision Log #394-#401, and #402 for the week-4 scope of the exposure settings). Docs only: no code, schema or Figma is changed by this file. Everything below is DECIDED, NOT BUILT, unless a section says otherwise. **Update 2026-12-09 (Decision Log #854, CH-H51): the Contest is built; what was still missing at the audit of 2026-12-09 is listed in `docs/contest-build-status-audit-2026-12-09.md` and closed by CH-H51 (see section 16).** Follow-up 2026-10-16 (Decision Log #403): non-finalist tab visible, forfeit pop-up, final task text, Final-week carousel, Voting page design. Follow-up 2026-10-17 (Decision Log #404): pop-up reading, vote-toggle count, carousel impressions, final-week journey, pinned-entry lifecycle, day-1 Contest tab, Contest notifications (Section 14e). Follow-up 2026-10-17, second round (Decision Log #405): the final entry becomes an ordinary feed post after the pin is removed, notification destinations, impression threshold (Section 14f). Follow-up 2026-10-18 (Decision Log #406): the time of the pin removal and the continuous-second rule of the carousel impression (section 14g).
 
 ## 1. Status and sources
 
@@ -122,6 +122,7 @@ All boundaries are evaluated in Europe/London time, including across the BST/GMT
 - **The vote control is ONE button with two states (vote / un-vote): click to vote, click again to un-vote (Decision Log #401, E9).** There is NO separate "Change vote" control; changing a vote = un-voting, then voting for another entrant. A retracted vote reduces the entrant's tally. A restricted account cannot perform ANY function, including voting, so NO restricted Voting state is drawn. OPEN (not stated): whether the Already Voted page and the page navigation above remain now that the control is a toggle. **[2026-10-16, #403 item 7: the OPEN point is closed - the Already Voted page does not remain as a separate screen; its design moves to the Voting page.]**
 - Minors can vote even if they are not entrants.
 - ACCOUNTS WITH RESTRICTIONS CANNOT VOTE (founder confirmed; consistent with the restricted-pending write block, Decision Log #370).
+- **NO-VOTE PODIUM RULE (Decision Log #854, founder-adopted default 2026-12-09, veto-able): an entry with zero votes can never take a podium place, however many entries there are. A week with one or two voted entries has a podium of one or two; unfilled places stay empty, positions stay contiguous, and no points, finalist place or notice goes to an unfilled place. A week with no votes at all has no winners.**
 - Tie-break: earliest vote reached. The entrant whose tally first reached the tied number ranks higher, computed from the current non-retracted vote log by timestamp. **INTERPRETATION** (open item a), for founder confirmation. **CONFIRMED 2026-10-15 (#393)** (previously an interpretation).
 - ASSUMED (open item h): votes lock at 23:59:59 on day 7; weekly winners are confirmed at that point. **CONFIRMED 2026-10-15 (#393): votes lock at 23:59:59 on day 7 and winners are confirmed then.** **SUPERSEDED 2026-10-16 by Decision Log #400 (E6), for the lock time only: votes lock at 20:00:00 on days 7, 14 and 21; the tally freezes and the weekly result is calculated at that moment; the next week opens at 08:00:00 on days 8, 15 and 22.**
 
@@ -136,7 +137,7 @@ Applies to EVERY engagement-based contest, challenge or competition and to every
 - There is NO flat cap of 2. The signals available depend on the contest: Phase 1 = views + likes + comments (up to 3 per account per entry); the final = likes + comments (up to 2).
 - In contest and competition tallies SELF-ENGAGEMENT COUNTS.
 - Accounts with restrictions never count. Accounts without a verified email never count.
-- A comment counts only if it passes the existing content screening.
+- A comment counts only if it passes the existing content screening. **[2026-12-09, Decision Log #854, founder-adopted default, veto-able: the screening is a whole-word check against the profanity lists in `username-rules.constants.ts`, with accents folded and `@`/`$` read as letters (`comment-screening.util.ts`). A comment that fails is still posted and shown, silently; it just does not count for the contest or for baseline points. Reserved handle words are not applied to comments. Known limits: spaced or repeated letters, non-Latin scripts, multi-word phrases.]**
 - Non-engagement-based competition types (Prediction accuracy-scored, Commentary community-voted) are unaffected.
 
 ### 9b. Baseline leaderboard points (Decision Log #383; AMENDS #130)
@@ -286,6 +287,8 @@ Re-sync work added 2026-10-16 (Decision Log #403; carried by build register B-11
 | Final task text on the live-ranking and uploading states only (remove from other states) | #403 (item 10) |
 | Community-feed 'Final week' module (6661:26929 / 6661:29200): remove the dead 'View on the Contest page' link; videos as a carousel at the current frame size; final contest week only | #403 (item 11) |
 | Delete the ten hidden legacy absolute layers inside the ten rebuilt Create Post frames (only those) | #403 (item 6) |
+
+**[2026-12-09, Decision Log #854, founder-adopted default, veto-able: the admin Contest console shows two warning banners computed by `GET /admin/contest/current`: next month's contest not yet created (from day 20, and early on day 1 before 08:00 London), and the contest lifecycle sweep not having run for more than 10 minutes. No push, email or in-app notification is sent.]**
 
 ## 13. Backend implications (planning only, no code)
 
@@ -525,3 +528,8 @@ Changes versus chat 9 (Aug 2026) and chat 11 (Sept 2026):
 - Decision Log #406 (founder decisions 2026-10-18): the pin is removed, and the final entry becomes an ordinary Community-feed post, at 00:00 Europe/London on the 1st of the following month (section 14g); the one-second impression view is continuous and re-entry counts again within the per-viewer daily cap (section 14g).
 - Not changed: calendar, placement points, baseline points, view qualification, the week-4 upload deadline (23:59:59 on day 24), the vote lock (20:00:00).
 - Decision Log #406 also records non-contest decisions; see `docs/build-register.md` Section 22.
+
+### 2026-12-09
+
+- Decision Log #854 (CH-H51, closes the gaps in `docs/contest-build-status-audit-2026-12-09.md`): comment screening v1 (9a); no-vote podium rule (7, 8); admin warning banners (13); the stored video length, not the client's claim, sets the view threshold; entry validation (video only, made while the week is open, one entry per person per round); the Contest tab stays visible after the final closes; the Phase 1 "Entries so far" list (no engagement counts shown); the poster's own views on their own contest entry count.
+- Not changed: calendar, placement point values, baseline points, tie-breaks.

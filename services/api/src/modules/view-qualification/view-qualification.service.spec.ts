@@ -45,7 +45,7 @@ const SESSION = '22222222-2222-4222-8222-222222222222';
 const CAPS = { givenQuarters: 160, receivedQuarters: 80 };
 
 function setup(
-  post: { authorId?: string; mediaUrls?: string[] } | null = { authorId: 'author', mediaUrls: [] },
+  post: { authorId?: string; mediaUrls?: string[]; media?: { kind: string; durationSeconds: number | null }[] } | null = { authorId: 'author', mediaUrls: [] },
   startIso = '2026-11-10T12:00:00.000Z',
 ) {
   let nowMs = Date.parse(startIso);
@@ -152,8 +152,12 @@ describe('ViewQualificationService (B-093, spec 9c)', () => {
     expect(award).not.toHaveBeenCalled();
   });
 
-  it('a video needs its playhead, and its required time is the full length when shorter than 60 seconds', async () => {
-    const { service, advance } = setup({ authorId: 'author', mediaUrls: ['https://x.test/clip.mp4'] });
+  it('a video needs its playhead, and its required time is the STORED full length when shorter than 60 seconds', async () => {
+    const { service, advance } = setup({
+      authorId: 'author',
+      mediaUrls: ['https://x.test/clip.mp4'],
+      media: [{ kind: 'video', durationSeconds: 10 }],
+    });
     await expect(service.heartbeat('viewer', 'post-1', beat({ durationSeconds: 10 }))).rejects.toBeInstanceOf(
       BadRequestException,
     );
@@ -168,8 +172,53 @@ describe('ViewQualificationService (B-093, spec 9c)', () => {
     expect(award).toHaveBeenCalledTimes(1);
   });
 
-  it('a skipped-ahead video earns no credit for the skip', async () => {
+  // CH-H51: the length is the server's. A client claiming 2 seconds on a 60 second video earns nothing in 2.
+  it('a client claiming a 2 second length on a stored 60 second video does not qualify in 2 seconds', async () => {
+    const { service, advance } = setup({
+      authorId: 'author',
+      mediaUrls: ['https://x.test/clip.mp4'],
+      media: [{ kind: 'video', durationSeconds: 60 }],
+    });
+    await service.heartbeat('viewer', 'post-1', beat({ positionSeconds: 0, durationSeconds: 2 }));
+    advance(2);
+    await service.heartbeat('viewer', 'post-1', beat({ positionSeconds: 2, durationSeconds: 2 }));
+    advance(2);
+    expect(await service.heartbeat('viewer', 'post-1', beat({ positionSeconds: 4, durationSeconds: 2 }))).toEqual({ done: false });
+    expect(award).not.toHaveBeenCalled();
+  });
+
+  it('a video with no stored length needs the full 60 second baseline, whatever length the client claims', async () => {
     const { service, advance } = setup({ authorId: 'author', mediaUrls: ['https://x.test/clip.mp4'] });
+    await service.heartbeat('viewer', 'post-1', beat({ positionSeconds: 0, durationSeconds: 2 }));
+    for (let i = 1; i <= 19; i++) {
+      advance(3);
+      await service.heartbeat('viewer', 'post-1', beat({ positionSeconds: i * 3, durationSeconds: 2 }));
+    }
+    expect(award).not.toHaveBeenCalled(); // 57 s credited
+    advance(3);
+    await service.heartbeat('viewer', 'post-1', beat({ positionSeconds: 60, durationSeconds: 2 }));
+    expect(award).toHaveBeenCalledTimes(1);
+  });
+
+  it('the stored media kind wins over the file extension (a stored photo with a .mp4 name is a photo)', async () => {
+    const { service, advance } = setup({
+      authorId: 'author',
+      mediaUrls: ['https://x.test/clip.mp4'],
+      media: [{ kind: 'image', durationSeconds: null }],
+    });
+    // No playhead needed for a photo, and 3 seconds earn the baseline point.
+    await service.heartbeat('viewer', 'post-1', beat());
+    advance(3);
+    await service.heartbeat('viewer', 'post-1', beat());
+    expect(award).toHaveBeenCalledTimes(1);
+  });
+
+  it('a skipped-ahead video earns no credit for the skip', async () => {
+    const { service, advance } = setup({
+      authorId: 'author',
+      mediaUrls: ['https://x.test/clip.mp4'],
+      media: [{ kind: 'video', durationSeconds: 100 }],
+    });
     await service.heartbeat('viewer', 'post-1', beat({ positionSeconds: 0, durationSeconds: 100 }));
     advance(3);
     await service.heartbeat('viewer', 'post-1', beat({ positionSeconds: 90, durationSeconds: 100 }));
@@ -279,6 +328,37 @@ describe('ViewQualificationService (B-093, spec 9c)', () => {
       await service.heartbeat('viewer', 'post-1', beat());
       expect(recordView).not.toHaveBeenCalled();
       expect(award).toHaveBeenCalledTimes(1); // the everyday point still applies
+    });
+
+    it('a contest video view needs the STORED length (8 s here), not the 2 s a client claims', async () => {
+      loadEntry.mockResolvedValue(entry()); // L = 30
+      const { service, advance } = setup(
+        { authorId: 'author', mediaUrls: ['https://x.test/c.mp4'], media: [{ kind: 'video', durationSeconds: 8 }] },
+        PHASE_1,
+      );
+      await service.heartbeat('viewer', 'post-1', beat({ positionSeconds: 0, durationSeconds: 2 }));
+      for (let i = 1; i <= 2; i++) {
+        advance(3);
+        await service.heartbeat('viewer', 'post-1', beat({ positionSeconds: i * 3, durationSeconds: 2 }));
+      }
+      expect(recordView).not.toHaveBeenCalled(); // 6 s credited of 8
+      advance(3);
+      await service.heartbeat('viewer', 'post-1', beat({ positionSeconds: 9, durationSeconds: 2 }));
+      expect(recordView).toHaveBeenCalledTimes(1);
+    });
+
+    it('no stored length: a client claiming 2 seconds still has to watch the full weekly limit', async () => {
+      loadEntry.mockResolvedValue(entry()); // L = 30
+      const { service, advance } = setup({ authorId: 'author', mediaUrls: ['https://x.test/c.mp4'] }, PHASE_1);
+      await service.heartbeat('viewer', 'post-1', beat({ positionSeconds: 0, durationSeconds: 2 }));
+      for (let i = 1; i <= 9; i++) {
+        advance(3);
+        await service.heartbeat('viewer', 'post-1', beat({ positionSeconds: i * 3, durationSeconds: 2 }));
+      }
+      expect(recordView).not.toHaveBeenCalled(); // 27 s of 30 s
+      advance(3);
+      await service.heartbeat('viewer', 'post-1', beat({ positionSeconds: 30, durationSeconds: 2 }));
+      expect(recordView).toHaveBeenCalledTimes(1);
     });
 
     it('the author\'s own view of their entry COUNTS in the contest tally but earns no baseline point', async () => {

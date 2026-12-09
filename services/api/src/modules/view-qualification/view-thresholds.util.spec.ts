@@ -1,4 +1,4 @@
-import { baselineRequiredSeconds, classifyPostMedia, contestRequiredSeconds } from './view-thresholds.util';
+import { baselineRequiredSeconds, classifyPostMedia, contestRequiredSeconds, postMediaFacts } from './view-thresholds.util';
 
 describe('classifyPostMedia', () => {
   it('video by extension (query and fragment ignored), photo for other media, text for none', () => {
@@ -28,11 +28,12 @@ describe('baseline view thresholds (spec 9c)', () => {
     expect(baselineRequiredSeconds('video', 600)).toBe(60);
   });
 
-  it('a video with no claimed length is treated as long (60 seconds), never as instant', () => {
+  it('a video with no stored length needs the full 60 seconds, never an instant view', () => {
     expect(baselineRequiredSeconds('video', undefined)).toBe(60);
+    expect(baselineRequiredSeconds('video', null)).toBe(60);
   });
 
-  it('a tiny claimed length never qualifies in under one second', () => {
+  it('the 1 second floor applies only to a video the server knows is very short', () => {
     expect(baselineRequiredSeconds('video', 0.5)).toBe(1);
   });
 });
@@ -53,7 +54,37 @@ describe('contest view thresholds (spec 9c)', () => {
     expect(contestRequiredSeconds('video', 30, 30)).toBe(30);
   });
 
-  it('a video with no claimed length needs L', () => {
+  it('a video with no stored length needs the whole weekly limit L', () => {
     expect(contestRequiredSeconds('video', undefined, 45)).toBe(45);
+    expect(contestRequiredSeconds('video', null, 45)).toBe(45);
+  });
+
+  it('the 1 second floor applies only to a video the server knows is very short', () => {
+    expect(contestRequiredSeconds('video', 0.4, 45)).toBe(1);
+  });
+});
+
+describe('postMediaFacts (the server is the source of kind and length)', () => {
+  it('uses the stored rows: kind video with the stored length', () => {
+    expect(postMediaFacts([{ kind: 'video', durationSeconds: 61.2 }], ['https://x.test/a'])).toEqual({
+      kind: 'video',
+      serverDurationSeconds: 61.2,
+    });
+  });
+
+  it('the stored kind beats the extension guess in both directions', () => {
+    expect(postMediaFacts([{ kind: 'image', durationSeconds: null }], ['https://x.test/a.mp4']).kind).toBe('photo');
+    expect(postMediaFacts([{ kind: 'video', durationSeconds: 5 }], ['https://x.test/a.jpg']).kind).toBe('video');
+  });
+
+  it('a post with no stored rows falls back to the extension guess and has no known length', () => {
+    expect(postMediaFacts([], ['https://x.test/a.mp4'])).toEqual({ kind: 'video', serverDurationSeconds: null });
+    expect(postMediaFacts(undefined, [])).toEqual({ kind: 'text', serverDurationSeconds: null });
+  });
+
+  it('several videos: the longest stored length; any video without a usable length makes it unknown', () => {
+    expect(postMediaFacts([{ kind: 'video', durationSeconds: 10 }, { kind: 'video', durationSeconds: 40 }], []).serverDurationSeconds).toBe(40);
+    expect(postMediaFacts([{ kind: 'video', durationSeconds: 10 }, { kind: 'video', durationSeconds: null }], []).serverDurationSeconds).toBeNull();
+    expect(postMediaFacts([{ kind: 'video', durationSeconds: 0 }], []).serverDurationSeconds).toBeNull();
   });
 });

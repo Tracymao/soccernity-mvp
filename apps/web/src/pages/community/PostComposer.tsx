@@ -34,6 +34,14 @@
 // weekly flow above does not apply (POST /contest/entries is refused outside the weekly windows).
 // FinalWeekPanel renders instead: a finalist uploads a final entry (POST /contest/final-entry, which
 // creates the hidden post itself), a non-finalist sees the "finalists only" closed state.
+//
+// CLOSED TAB AFTER THE DEADLINE (CH-H51, docs/contest-spec.md section 12): from 00:00 on day 25 the entry window
+// is over, so `isAcceptingEntries` is false, but the Contest tab is NOT removed any more. While
+// `calendarState.kind === "final_live"` (reveal to month end) the tab row stays and the tab shows the same
+// closed panel the non-finalist sees (FinalWeekPanel `closed`), for EVERYONE, finalists included. What the tab
+// does in each calendarState (nothing else changed): upcoming, week_voting, week_forfeited, between_weeks,
+// no_final, completed and "no contest" keep today's behaviour (no tab row, plain post form); week_entries shows
+// the weekly tab; final_upload shows the finalist or non-finalist panel; final_live shows the closed tab.
 import { useEffect, useLayoutEffect, useRef, useState, type ElementType, type FormEvent } from "react";
 import { Link } from "react-router";
 import { createPost, FeedApiError, type CreatedPost } from "../../api/feed";
@@ -78,17 +86,20 @@ export default function PostComposer({
   const contestOpen = contest?.isAcceptingEntries === true;
   const alreadyEntered = contest?.callerEntry != null;
   const finalWeek = contest?.calendarState?.kind === "final_upload";
+  // CH-H51: after the day-24 deadline (reveal to month end) the tab stays, closed, for everyone.
+  const closedFinal = contest?.calendarState?.kind === "final_live";
+  const tabsShown = contestOpen || closedFinal;
 
-  const [mode, setMode] = useState<Mode>(contestOpen && initialMode === "contest" ? "contest" : "post");
+  const [mode, setMode] = useState<Mode>(tabsShown && initialMode === "contest" ? "contest" : "post");
   // GET /contest/current usually resolves AFTER this component first mounts, so a
   // ?compose=contest deep-link can't be honoured at useState-init time. Apply it once,
   // when the contest first shows as open, unless the user has already picked a tab.
   const userPickedMode = useRef(false);
   useEffect(() => {
-    if (contestOpen && initialMode === "contest" && !userPickedMode.current) {
+    if (tabsShown && initialMode === "contest" && !userPickedMode.current) {
       setMode("contest");
     }
-  }, [contestOpen, initialMode]);
+  }, [tabsShown, initialMode]);
 
   const [text, setText] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -99,7 +110,7 @@ export default function PostComposer({
   const [featureOnHome, setFeature] = useState(false);
 
   // If the contest closes (or wasn't open to begin with), never sit in contest mode.
-  const effectiveMode: Mode = contestOpen ? mode : "post";
+  const effectiveMode: Mode = tabsShown ? mode : "post";
 
   // The active tab's underline is one bar that slides to the chosen tab (CommunityPage.css .composer__tabs::after).
   // Measure the tab here and hand its position to the CSS; transform only, so nothing reflows.
@@ -117,7 +128,7 @@ export default function PostComposer({
     window.addEventListener("resize", place);
     void document.fonts?.ready.then(place);
     return () => window.removeEventListener("resize", place);
-  }, [effectiveMode, contestOpen]);
+  }, [effectiveMode, tabsShown]);
 
   const uploads = useMediaUploads({ accessToken, only: effectiveMode === "contest" ? "video" : undefined });
 
@@ -193,13 +204,13 @@ export default function PostComposer({
   // in a real browser, a click on the inner submit button reaches the OUTER form's handler (which has
   // no caption, so it does nothing) and the entry is never sent. So while that panel is showing the
   // composer's root is a plain <div>, and only the panel's own form exists. Found by e2e spec 17.
-  const showsFinalPanel = effectiveMode === "contest" && finalWeek && contest != null;
+  const showsFinalPanel = effectiveMode === "contest" && (finalWeek || closedFinal) && contest != null;
   const Root: ElementType = showsFinalPanel ? "div" : "form";
   const rootProps = showsFinalPanel ? {} : { onSubmit: handleSubmit };
 
   return (
     <Root className="composer" {...rootProps}>
-      {contestOpen && (
+      {tabsShown && (
         <div className="composer__tabs" role="tablist" aria-label="Post type" ref={tabsRef}>
           <button
             type="button"
@@ -241,6 +252,7 @@ export default function PostComposer({
           accessToken={accessToken}
           authorName={authorName}
           contest={contest}
+          closed={closedFinal}
           onSubmitted={onContestSubmitted}
         />
       ) : effectiveMode === "contest" && alreadyEntered ? (

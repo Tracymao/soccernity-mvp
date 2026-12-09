@@ -9,6 +9,7 @@ import {
 import { DEFAULT_EMAIL_VERIFICATION_TTL_MS } from '../email-verification/email-verification-token.store';
 import { emailLogoUrl, renderEmailButton, renderEmailFallback, renderEmailLayout, renderEmailList } from './email-layout';
 import { escapeHtml } from './escape-html';
+import { indefiniteArticle } from './indefinite-article.util';
 import { buildWebAppLink } from './web-app-link.util';
 import { GUARDIAN_APPROVAL_STATEMENTS } from '../../../tournaments/tournament-player.constants';
 
@@ -123,6 +124,8 @@ const RECOVERY_TEMPLATES: ReadonlySet<RegistrationEmailTemplate> = new Set<Regis
 // unlike the not-live branch (which deliberately logs the raw token for
 // dev/manual testing), the live branch never logs email content or
 // tokens — only send success/failure and Postmark's MessageID.
+const capitalise = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
+
 @Injectable()
 export class RegistrationEmailService {
   private readonly logger = new Logger(RegistrationEmailService.name);
@@ -1038,7 +1041,7 @@ function renderTextBody(template: RegistrationEmailTemplate, data: Record<string
     case 'staff-account-created':
       return (
         `Hi ${data.firstName},\n\n` +
-        `A ${data.roleLabel} account has been created for you on Soccernity.\n\n` +
+        `${capitalise(indefiniteArticle(data.roleLabel))} ${data.roleLabel} account has been created for you on Soccernity.\n\n` +
         `${data.roleSentence}\n\n` +
         `Your sign-in email: ${data.email}\n` +
         (data.link ? `Sign in here: ${data.link}\n` : '') +
@@ -1504,7 +1507,7 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
     case 'staff-account-created':
       return (
         `<p>Hi ${escapeHtml(data.firstName)},</p>` +
-        `<p>A ${escapeHtml(data.roleLabel)} account has been created for you on Soccernity.</p>` +
+        `<p>${capitalise(indefiniteArticle(data.roleLabel))} ${escapeHtml(data.roleLabel)} account has been created for you on Soccernity.</p>` +
         `<p>${escapeHtml(data.roleSentence)}</p>` +
         `<p>Your sign-in email: ${escapeHtml(data.email)}</p>` +
         (data.link ? renderEmailButton('Sign in to the admin console', data.link) : '') +

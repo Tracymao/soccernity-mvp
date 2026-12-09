@@ -865,3 +865,31 @@
   outline: 2px solid var(--sn-brand-navy);
   outline-offset: 2px;
 }
+
+/* --- loading skeleton (LeaderboardSkeleton.tsx): same table, grey cell contents ----------------------- */
+
+.lb-skeleton-control {
+  height: 44px;
+  border-radius: var(--sn-radius-md);
+}
+
+.lb-skeleton-control--scope {
+  width: 180px;
+}
+
+.lb-skeleton-control--club {
+  width: 240px;
+  max-width: 100%;
+}
+
+.lb-skeleton-control--period {
+  width: 176px;
+}
+
+.lb-skeleton-name {
+  gap: 6px;
+}
+
+.lb-skeleton-points {
+  margin-left: auto;
+}

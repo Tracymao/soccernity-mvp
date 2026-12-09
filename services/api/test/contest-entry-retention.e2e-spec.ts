@@ -13,6 +13,7 @@ import { ReportRetentionService } from '../src/modules/moderation/report-retenti
 import { DEFAULT_REPORT_APPEAL_WINDOW_DAYS } from '../src/modules/account-hold/account-hold.config';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { seedContestVideoPost } from './support/contest-entry-post';
 
 // backend/b307-contest-entry-retention-lift (B-307; Decision Log #493 (c), #495 (g)).
 //
@@ -123,9 +124,10 @@ describe('Contest entry retention e2e (b307-contest-entry-retention-lift)', () =
   }
 
   async function enter(user: TestUser): Promise<{ entryId: string; postId: string }> {
-    const post = await request(server()).post('/posts').set(auth(user.token)).send({ contentText: `skill ${rand()}` }).expect(201);
-    const res = await request(server()).post('/contest/entries').set(auth(user.token)).send({ postId: post.body.id }).expect(201);
-    return { entryId: res.body.id as string, postId: post.body.id as string };
+    // CH-H51: a video made at the test clock (see test/support/contest-entry-post.ts).
+    const postId = await seedContestVideoPost(prisma(), user.userId, new Date(clockNow), `skill ${rand()}`);
+    const res = await request(server()).post('/contest/entries').set(auth(user.token)).send({ postId }).expect(201);
+    return { entryId: res.body.id as string, postId };
   }
 
   const like = (u: TestUser, postId: string) => request(server()).post(`/posts/${postId}/like`).set(auth(u.token));
@@ -228,7 +230,7 @@ describe('Contest entry retention e2e (b307-contest-entry-retention-lift)', () =
   // =============================================================================================================
   it('a revoked WEEKLY entry (removed before Phase 1 closed): the report is purged and every thing that counts is identical afterwards', async () => {
     const mod = await createAdmin('m1');
-    const [A, B, C, D, L1, L2, L3, R] = await Promise.all(['A', 'B', 'C', 'D', 'L1', 'L2', 'L3', 'R'].map((l) => createUser(l)));
+    const [A, B, C, D, L1, L2, L3, L4, R] = await Promise.all(['A', 'B', 'C', 'D', 'L1', 'L2', 'L3', 'L4', 'R'].map((l) => createUser(l)));
     const { cycle } = await createCycle(mod.token);
     at('2026-10-01T07:00:00Z');
     const eA = await enter(A);
@@ -249,6 +251,8 @@ describe('Contest entry retention e2e (b307-contest-entry-retention-lift)', () =
     await vote(L1, eA.entryId).expect(200);
     await vote(L2, eA.entryId).expect(200);
     await vote(L3, eC.entryId).expect(200);
+    bump();
+    await vote(L4, eD.entryId).expect(200); // CH-H51: a zero-vote entry cannot place, so D needs a vote to be third
     at('2026-10-07T19:00:00Z');
     await tick();
     expect((await prisma().contestRoundWinner.findMany({ where: { round: { cycleId: cycle.id, weekNumber: 1 } }, orderBy: { position: 'asc' } })).map((w) => w.userId)).toEqual([A.userId, C.userId, D.userId]);
@@ -279,8 +283,8 @@ describe('Contest entry retention e2e (b307-contest-entry-retention-lift)', () =
   // =============================================================================================================
   it('a revoked WINNER after the lock (podium promoted in place): purging the report changes no winner, no points, no board', async () => {
     const mod = await createAdmin('m1');
-    const [A, B, C, D, L1, L2, L3, L4, L5, L6, R] = await Promise.all(
-      ['A', 'B', 'C', 'D', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'R'].map((l) => createUser(l)),
+    const [A, B, C, D, L1, L2, L3, L4, L5, L6, L7, R] = await Promise.all(
+      ['A', 'B', 'C', 'D', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'R'].map((l) => createUser(l)),
     );
     const { cycle } = await createCycle(mod.token);
     at('2026-10-01T07:00:00Z');
@@ -299,6 +303,8 @@ describe('Contest entry retention e2e (b307-contest-entry-retention-lift)', () =
     for (const v of [L1, L2, L3]) await vote(v, eA.entryId).expect(200);
     for (const v of [L4, L5]) await vote(v, eB.entryId).expect(200);
     await vote(L6, eC.entryId).expect(200);
+    bump();
+    await vote(L7, eD.entryId).expect(200); // CH-H51: D needs a vote to be promoted (a zero-vote entry never places)
     at('2026-10-07T19:00:00Z');
     await tick();
     at('2026-10-08T10:00:00Z');
