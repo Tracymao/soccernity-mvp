@@ -1,6 +1,6 @@
 # Figma web motion spec (A12-M2)
 
-Branch `figma/web-motion-spec`. Decision Log #834, register Section 372. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. The Dev half is A12-M1. The pull request is not merged.
+Branch `figma/web-motion-spec`. Decision Log #850, register Section 372. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. The Dev half is A12-M1. The pull request is not merged.
 
 **Counts:** states in scope 0 (no existing state restyled); opened both 0 (the Dev screenshots do not apply to a documentation frame); measured 0; rule only 0; not reached 0; frames changed 0; frames drawn 1; layers archived 0. Nothing was skipped. The new frame was opened in a Figma screenshot (the durations section at 900 wide, the full frame at 467 wide).
 
@@ -46,4 +46,4 @@ One defect was found and fixed during the build: the 320 and 240 ms bars overflo
 ## Not matched or not checked
 - The "where it is used" wording for each easing (out, in, standard, linear) and for distance/lg is my reading of the brief and the token comment, not checked against every CSS use in `apps/web`.
 - The brief's wording was followed for all behaviour rules; the Dev half (A12-M1) was not read, so the frame is not confirmed against its shipped code.
-- Decision Log #834 is recorded in the register section and the status log only; the Build Plan docx was not edited.
+- Decision Log #850 is recorded in the register section and the status log only; the Build Plan docx was not edited.
