@@ -1,0 +1,252 @@
+/* Images area under the article body (sprint-6/article-inline-images, Decision Log #866). Tokens from the admin theme only; the one
+ * green is the tint fill. Error text is navy. Fields are 48px high, inline buttons 40px; a disabled button is navy text on a grey fill. */
+.ai-area {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ai-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ai-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--sn-text-primary);
+}
+
+.ai-count {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--sn-text-primary);
+}
+
+.ai-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--sn-text-secondary);
+}
+
+.ai-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.ai-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ai-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: var(--sn-radius-md);
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--sn-duration-fast) var(--sn-ease-standard);
+}
+
+.ai-btn--outline {
+  background-color: var(--sn-background-surface);
+  border-color: var(--sn-brand-navy);
+  color: var(--sn-brand-navy);
+}
+
+.ai-btn--outline:hover:not(:disabled) {
+  background-color: var(--sn-green-tint-12);
+}
+
+.ai-btn:disabled {
+  background-color: var(--sn-icon-inactive);
+  border-color: transparent;
+  color: var(--sn-brand-navy);
+  cursor: default;
+}
+
+.ai-btn:focus-visible,
+.ai-field input:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+.ai-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--sn-radius-md);
+  background-color: var(--sn-green-tint-12);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--sn-text-primary);
+}
+
+.ai-upload__buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.ai-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  vertical-align: -3px;
+  border: 2px solid var(--sn-icon-inactive);
+  border-top-color: var(--sn-brand-navy);
+  border-radius: 50%;
+  animation: ai-spin 0.9s linear infinite;
+}
+
+@keyframes ai-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ai-error-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--sn-brand-navy);
+}
+
+.ai-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ai-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 14px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-md);
+  background-color: var(--sn-background-surface);
+}
+
+.ai-thumb {
+  flex: 0 0 96px;
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: var(--sn-radius-md);
+  background-color: var(--sn-green-tint-12);
+}
+
+.ai-fields {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-row__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ai-row__name {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--sn-text-primary);
+}
+
+.ai-chip {
+  padding: 2px 10px;
+  border-radius: var(--sn-radius-md);
+  background-color: var(--sn-icon-inactive);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--sn-brand-navy);
+}
+
+.ai-chip--placed {
+  background-color: var(--sn-green-tint-12);
+}
+
+.ai-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ai-field > span {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--sn-text-secondary);
+}
+
+.ai-field input {
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 12px;
+  border-radius: var(--sn-radius-md);
+  border: 1px solid var(--sn-icon-inactive);
+  background-color: var(--sn-background-surface);
+  color: var(--sn-text-primary);
+  font: inherit;
+  font-size: 14px;
+}
+
+.ai-field input[aria-invalid="true"] {
+  border-color: var(--sn-brand-navy);
+  box-shadow: 0 0 0 1px var(--sn-brand-navy);
+}
+
+/* Phone: the thumbnail sits above the fields so the inputs have the full width. */
+@media (max-width: 600px) {
+  .ai-row {
+    flex-direction: column;
+  }
+  .ai-thumb {
+    flex-basis: auto;
+    width: 100%;
+    height: 160px;
+  }
+  .ai-actions .ai-btn {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-btn {
+    transition: none;
+  }
+  .ai-spinner {
+    animation: none;
+  }
+}

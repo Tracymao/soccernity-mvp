@@ -11,6 +11,7 @@ import {
 import { ListPublicArticlesQueryDto } from './dto/list-articles-query.dto';
 import { ListPublicCategoriesQueryDto } from './dto/list-categories-query.dto';
 import { truncateExcerpt } from './excerpt.util';
+import { textForExcerpt } from './article-image-markers.util';
 
 // Public read-only Article select — deliberately narrower than
 // admin-content.service.ts's own ARTICLE_LIST_SELECT: no
@@ -42,7 +43,17 @@ const PUBLIC_ARTICLE_SELECT = {
   coverImage: { select: { url: true, type: true } },
 } as const;
 
+// sprint-6/article-inline-images (#866): only the detail read carries the images (the list stays lean).
+const PUBLIC_ARTICLE_DETAIL_SELECT = {
+  ...PUBLIC_ARTICLE_SELECT,
+  images: {
+    orderBy: { position: 'asc' },
+    select: { position: true, alt: true, caption: true, width: true, height: true, mediaAsset: { select: { url: true } } },
+  },
+} as const;
+
 type PublicArticleRow = Prisma.ArticleGetPayload<{ select: typeof PUBLIC_ARTICLE_SELECT }>;
+type PublicArticleDetailRow = Prisma.ArticleGetPayload<{ select: typeof PUBLIC_ARTICLE_DETAIL_SELECT }>;
 
 export interface PublicArticleCategoryRef {
   id: string;
@@ -68,8 +79,20 @@ export interface PublicArticleListItem {
   coverImage: PublicArticleCoverImage | null;
 }
 
+export interface PublicArticleImage {
+  /** 1-based; the N of the [[image:N]] line in `body` that places it. */
+  position: number;
+  url: string;
+  alt: string;
+  caption: string | null;
+  width: number | null;
+  height: number | null;
+}
+
 export interface PublicArticleDetail extends PublicArticleListItem {
+  /** The text as written, [[image:N]] marker lines included; the page turns them into pictures. */
   body: string;
+  images: PublicArticleImage[];
 }
 
 export interface PublicArticleListPage {
@@ -87,7 +110,8 @@ function toPublicArticleListItem(row: PublicArticleRow): PublicArticleListItem {
   return {
     id: row.id,
     title: row.title,
-    excerpt: row.excerpt ?? truncateExcerpt(row.body),
+    // A marker never reaches a summary, curated or computed.
+    excerpt: textForExcerpt(row.excerpt ?? '').trim() || truncateExcerpt(textForExcerpt(row.body)),
     // Non-null by PUBLISHED_ARTICLE_FILTER's own WHERE clause (every row
     // reaching this function was queried with `publishedAt: { not: null }`).
     publishedAt: row.publishedAt as Date,
@@ -97,8 +121,19 @@ function toPublicArticleListItem(row: PublicArticleRow): PublicArticleListItem {
   };
 }
 
-function toPublicArticleDetail(row: PublicArticleRow): PublicArticleDetail {
-  return { ...toPublicArticleListItem(row), body: row.body };
+function toPublicArticleDetail(row: PublicArticleDetailRow): PublicArticleDetail {
+  return {
+    ...toPublicArticleListItem(row),
+    body: row.body,
+    images: (row.images ?? []).map((image) => ({
+      position: image.position,
+      url: image.mediaAsset.url,
+      alt: image.alt,
+      caption: image.caption,
+      width: image.width,
+      height: image.height,
+    })),
+  };
 }
 
 // Every published-article query in this service is gated by this.
@@ -210,7 +245,7 @@ export class BlogService {
   async getArticleById(id: string): Promise<PublicArticleDetail> {
     const row = await this.prisma.article.findFirst({
       where: { id, ...PUBLISHED_ARTICLE_FILTER },
-      select: PUBLIC_ARTICLE_SELECT,
+      select: PUBLIC_ARTICLE_DETAIL_SELECT,
     });
     if (!row) {
       throw new NotFoundException('Article not found');

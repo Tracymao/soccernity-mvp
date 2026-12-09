@@ -2,10 +2,10 @@
 //
 // Real data: POST /admin/articles (Build Plan Section 4.8, built by
 // sprint-5/admin-articles-categories-backend). Title/body/category are
-// wired and submittable. The composer's own INLINE "Upload Images"
-// attachment control is DELIBERATELY still a disabled stub — attaching
-// images inline to the article body has no endpoint at all, separate
-// from the cover image field below.
+// wired and submittable. Images placed INSIDE the text (the "Images" area under the body;
+// sprint-6/article-inline-images, Decision Log #866) replace the old disabled "Upload Images" stub:
+// [[image:N]] on a line of its own places image N; see ArticleImagesEditor.tsx. Separate from the
+// cover image field below.
 //
 // Excerpt (Decision Log #333, resolved by feat/article-excerpt-field) —
 // a real, optional field, not on the original Figma frame, now drawn in G4-1 to G4-8
@@ -31,7 +31,7 @@
 // exists, build plainly and flag it" precedent (AdminProfilePage.tsx's
 // Change Password panel, PR #245's ReportAction component). Both call
 // the same createArticle(), differing only in the `status` sent.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, Link } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { AdminApiError } from "../../api/adminClient";
@@ -39,6 +39,7 @@ import { createArticle, listCategories, type ArticleStatus, type Category } from
 import type { MediaAsset } from "../../api/adminMedia";
 import { useAsyncData } from "../content/adminContentShared";
 import CoverImagePicker from "./CoverImagePicker";
+import ArticleImagesEditor, { imageProblems, type EditorImage } from "./ArticleImagesEditor";
 import "../content/content.css";
 
 export default function CreateArticlePage() {
@@ -54,18 +55,22 @@ export default function CreateArticlePage() {
   const [categoryId, setCategoryId] = useState("");
   const [excerpt, setExcerpt] = useState("");
   const [coverImage, setCoverImage] = useState<MediaAsset | null>(null);
+  // sprint-6/article-inline-images (#866): images placed in the body by [[image:N]] lines.
+  const [images, setImages] = useState<EditorImage[]>([]);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const problems = imageProblems(images, body);
   const [error, setError] = useState<string | null>(null);
   // Which target status is currently in flight — null when idle. Tracked
   // per-status (not a plain boolean) so only the button that was actually
   // clicked shows its own "…ing" label while the other stays disabled.
   const [saving, setSaving] = useState<ArticleStatus | null>(null);
 
-  const canSubmit = title.trim().length > 0 && body.trim().length > 0 && categoryId.length > 0;
+  const canSubmit = title.trim().length > 0 && body.trim().length > 0 && categoryId.length > 0 && problems.length === 0;
 
   const handleSubmit = async (status: ArticleStatus) => {
     setError(null);
     if (!canSubmit) {
-      setError("Title, article body, and category are all required.");
+      setError(problems.length > 0 ? problems.join(" ") : "Title, article body, and category are all required.");
       return;
     }
     setSaving(status);
@@ -77,6 +82,17 @@ export default function CreateArticlePage() {
         status,
         excerpt: excerpt.trim() || undefined,
         coverImageId: coverImage?.id,
+        ...(images.length > 0
+          ? {
+              images: images.map((i) => ({
+                mediaAssetId: i.media.id,
+                alt: i.alt.trim(),
+                caption: i.caption.trim() || undefined,
+                width: i.width,
+                height: i.height,
+              })),
+            }
+          : {}),
       });
       navigate("/articles", { state: { createdArticleId: created.id } });
     } catch (err) {
@@ -106,7 +122,7 @@ export default function CreateArticlePage() {
 
         <label className="ac-field">
           <span>Article body</span>
-          <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={10} disabled={saving !== null} />
+          <textarea ref={bodyRef} value={body} onChange={(e) => setBody(e.target.value)} rows={10} disabled={saving !== null} />
         </label>
 
         {/* Not `<label className="ac-field">...</label>` like the fields
@@ -155,15 +171,20 @@ export default function CreateArticlePage() {
           ) : null}
         </label>
 
-        <div className="ac-attach">
-          <p className="ac-note">Add up to 5 images, each no larger than 50 MB.</p>
-          <div className="ac-action-row">
-            <button type="button" className="ac-btn ac-btn--outline" disabled title="Not available yet">
-              Upload Images
-            </button>
-          </div>
-          <p className="ac-hint">Uploading images from this form is not available yet.</p>
-        </div>
+        <ArticleImagesEditor
+          images={images}
+          onImagesChange={setImages}
+          body={body}
+          onBodyChange={setBody}
+          bodyRef={bodyRef}
+          disabled={saving !== null}
+        />
+
+        {problems.length > 0 ? (
+          <p className="ac-error" role="alert" data-testid="image-problems">
+            Before you save: {problems.join(" ")}
+          </p>
+        ) : null}
 
         <div className="ac-action-row">
           <button

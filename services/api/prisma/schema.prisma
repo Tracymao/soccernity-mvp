@@ -2067,6 +2067,8 @@ model MediaAsset {
   // the cover of more than one Article (no uniqueness constraint stops
   // that, and nothing in this ticket's brief asked for one).
   coverForArticles Article[]
+  // sprint-6/article-inline-images (Decision Log #866): the reverse side of ArticleImage.mediaAsset.
+  articleImages    ArticleImage[]
 }
 
 // ---------- Admin & Operations Console (Log Book Section 6.6) ----------
@@ -2116,6 +2118,30 @@ model Article {
   // so this is presently the ONLY way that happens.
   coverImageId  String?
   coverImage    MediaAsset? @relation(fields: [coverImageId], references: [id], onDelete: SetNull)
+  // sprint-6/article-inline-images (Decision Log #866): images placed inside the body by [[image:N]] marker lines.
+  images        ArticleImage[]
+}
+
+// sprint-6/article-inline-images (Decision Log #866). Flagged schema addition (not in Build Plan Section 3). One row per image
+// attached to an article; `position` is the 1-based N of its [[image:N]] marker. Reuses the Media library (MediaAsset) for the
+// file itself, so there is no second upload path. `alt` is required text for the picture; `caption` is optional. width and height are
+// optional because MediaAsset does not record them; the admin form sends what the browser measured. Deleting the article removes its
+// rows; a MediaAsset still used here cannot be deleted (RESTRICT), so a published article never shows a broken image.
+model ArticleImage {
+  id           String     @id @default(uuid())
+  articleId    String
+  article      Article    @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  mediaAssetId String
+  mediaAsset   MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Restrict)
+  alt          String
+  caption      String?
+  position     Int
+  width        Int?
+  height       Int?
+  createdAt    DateTime   @default(now())
+
+  @@unique([articleId, position])
+  @@index([mediaAssetId])
 }
 
 model Category {

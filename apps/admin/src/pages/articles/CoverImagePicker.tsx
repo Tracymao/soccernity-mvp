@@ -40,13 +40,15 @@ function formatBytes(bytes: number): string {
 
 interface CoverImagePickerPanelProps {
   onPick: (media: MediaAsset) => void;
+  /** sprint-6/article-inline-images: the article-images editor reuses this panel with its own label. */
+  ariaLabel?: string;
 }
 
 // A separate inner component so its data fetch only ever runs while the
 // picker is actually open — CoverImagePicker below conditionally mounts
 // this, rather than fetching GET /admin/media every time the composer
 // itself loads, whether or not the editor ever opens the picker.
-function CoverImagePickerPanel({ onPick }: CoverImagePickerPanelProps) {
+export function CoverImagePickerPanel({ onPick, ariaLabel = "Choose a cover image" }: CoverImagePickerPanelProps) {
   const [items, setItems] = useState<MediaAsset[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -95,7 +97,7 @@ function CoverImagePickerPanel({ onPick }: CoverImagePickerPanelProps) {
   }
 
   return (
-    <div className="ac-cover-picker__panel" role="group" aria-label="Choose a cover image">
+    <div className="ac-cover-picker__panel" role="group" aria-label={ariaLabel}>
       {loading ? <p className="ac-loading">Loading images…</p> : null}
       {error ? (
         <p className="ac-error" role="alert">

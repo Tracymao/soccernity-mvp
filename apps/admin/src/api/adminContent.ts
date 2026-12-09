@@ -53,7 +53,28 @@ export interface ArticleListItem {
   coverImage: ArticleCoverImageRef | null;
 }
 
+// sprint-6/article-inline-images (Decision Log #866): an image placed in the body by a [[image:N]] line; N is `position`.
+export interface ArticleImageDetail {
+  id: string;
+  mediaAssetId: string;
+  url: string;
+  alt: string;
+  caption: string | null;
+  position: number;
+  width: number | null;
+  height: number | null;
+}
+
+export interface ArticleImageInput {
+  mediaAssetId: string;
+  alt: string;
+  caption?: string;
+  width?: number;
+  height?: number;
+}
+
 export interface Article extends ArticleListItem {
+  images?: ArticleImageDetail[];
   body: string;
   // Curated summary (Decision Log #333, resolved) — `null` when the
   // admin hasn't set one, in which case the public /articles feed falls
@@ -113,6 +134,8 @@ export function createArticle(dto: {
   status?: ArticleStatus;
   excerpt?: string;
   coverImageId?: string;
+  /** The array order is the image's position (image 1 first); each must be placed once in `body` by a [[image:N]] line. */
+  images?: ArticleImageInput[];
 }): Promise<Article> {
   return adminFetch<Article>("/admin/articles", { method: "POST", body: dto });
 }

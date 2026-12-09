@@ -8497,3 +8497,11 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Ten backups `ARCHIVED — ... (before CH-F23)`. Hashes unchanged (admin 3527024778 by this pass's reading, Sports Hub 06d6918e, originals aa78acaa). Top-level count 4307 to 4336.
 - Still open: the link is missing from 36 other Contest page and Leaderboard Contest tab frames (listed in the report); no browser or real-device check.
 - Forward pointer: the CH-H53 follow-up (Section 400, row B-451, #862) is done in CH-F23. #863 supersedes no entry.
+
+## 404. Updates 2026-12-09 (A17-C: images placed inside the article text; B-455; Decision Log #866; counter: register size +1)
+
+- Decision Log #866, branch `sprint-6/article-inline-images`, one pull request, not merged by the agent. Report: `docs/article-inline-images-report.md`. Founder decision 2026-12-09. Replaces the disabled "Upload Images" stub on Create article.
+- B-455: `POST` and `PATCH /admin/articles` accept `images` (up to 5; alt text 1 to 200 required; caption up to 200; each image placed once by a `[[image:N]]` line of its own; 422 with a plain message on any breach). Public article read returns `images` and the body unchanged; excerpts and share previews never contain a marker. Uses the Media library upload; no second upload path.
+- Migration: `20261214110000_article_inline_images`, one new table `ArticleImage`, additive. Rollback in the file.
+- Admin Images area (upload, library, alt, caption, insert, remove, "N of 5", submit gates). Web `ArticleBody` renders figures; Comments untouched.
+- Not done here: Figma frames (A17-D, #867); no article edit screen exists; no real database or browser check beyond mocked screenshots.

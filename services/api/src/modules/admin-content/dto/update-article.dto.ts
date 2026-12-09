@@ -1,5 +1,7 @@
-import { IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength, ValidateNested } from 'class-validator';
 import { ARTICLE_EXCERPT_MAX_LENGTH, ARTICLE_STATUSES, ArticleStatus } from '../admin-content.constants';
+import { ArticleImageInputDto } from './article-image-input.dto';
 
 // PATCH /admin/articles/:id (Build Plan Section 4.8's literal line).
 // Every field optional — a partial update, same shape as
@@ -55,4 +57,13 @@ export class UpdateArticleDto {
   @IsOptional()
   @IsUUID()
   coverImageId?: string | null;
+
+  // sprint-6/article-inline-images (Decision Log #866): the images placed in the body by [[image:N]] lines. On PATCH, omitted leaves
+  // the images as they are; an array (empty clears them) replaces them. The limit of 5 and the other rules answer 422 in the service.
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => ArticleImageInputDto)
+  images?: ArticleImageInputDto[];
 }
