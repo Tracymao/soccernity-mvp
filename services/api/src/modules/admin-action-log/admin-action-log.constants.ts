@@ -87,6 +87,10 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   // account (anonymised, history kept). Written in the SAME transaction as the removal. targetType 'admin_user'; notes are
   // 'staff_removed' only: no name, email or other personal data of the target.
   ADMIN_STAFF_REMOVED: 'admin_user.staff_removed',
+  // sprint-6/user-invitations (Decision Log #865). POST /admin/user-invitations: one entry per BATCH (targetType 'user_invitation_batch',
+  // targetId the batch id; notes carry the count and attested=true, never an address). Cancel: one entry per invitation.
+  USER_INVITATIONS_SENT: 'user_invitations.sent',
+  USER_INVITATION_CANCELLED: 'user_invitation.cancelled',
   // POST /admin/contest/cycles (backend/w7-contest, B-091) -- an admin created a month's Contest.
   // targetType 'contest_cycle'. Notes carry the month and the title, never the minimum tally.
   CONTEST_CYCLE_CREATED: 'contest_cycle.created',
@@ -214,6 +218,8 @@ export type AdminActionLogAction = (typeof ADMIN_ACTION_LOG_ACTIONS)[keyof typeo
 export const ADMIN_ACTION_LOG_TARGET_TYPES = {
   REPORT: 'report',
   ADMIN_USER: 'admin_user',
+  USER_INVITATION: 'user_invitation',
+  USER_INVITATION_BATCH: 'user_invitation_batch',
   USER: 'user',
   CONTEST_CYCLE: 'contest_cycle',
   PLATFORM_SETTING: 'platform_setting',

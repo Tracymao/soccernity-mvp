@@ -66,9 +66,25 @@ export type RegistrationEmailTemplate =
   | 'password-reset-completed'
   | 'welcome'
   | 'staff-account-created'
+  | 'member-invitation'
   | 'account-deletion-requested'
   | 'account-suspended'
   | 'account-reinstated';
+
+export const INVITATION_SUBJECT = "You're invited to join Soccernity";
+
+export interface InvitationEmailItem {
+  to: string;
+  /** The sign-up link carrying the token (`/signup?invite=<token>`). */
+  link: string;
+  /** The public opt-out page link. */
+  optOutLink: string;
+}
+export interface InvitationSendResult {
+  to: string;
+  ok: boolean;
+  errorCode: string | null;
+}
 
 export interface OutboundRegistrationEmail {
   to: string;
@@ -89,6 +105,9 @@ const RECOVERY_TEMPLATES: ReadonlySet<RegistrationEmailTemplate> = new Set<Regis
   'two-factor-recovery-completed',
   'two-factor-recovery-approved',
   'two-factor-recovery-declined',
+  // sprint-6/user-invitations (Decision Log #865): carries a single-use sign-up link and goes to an address that has NOT
+  // asked to be on any list; no recipient, link or token reaches a log.
+  'member-invitation',
   // backend/email-change: the verify email carries a single-use link that changes the account's address; the link
   // must not reach a log. The notice (to the OLD address) is quiet too: it names an account holder's mailbox.
   'email-change-verify',
@@ -946,6 +965,43 @@ export class RegistrationEmailService {
     });
   }
 
+  // sprint-6/user-invitations (Decision Log #865). ONE Postmark POST /email/batch call for up to 500 invitations on the same
+  // message stream as the other transactional mail, then one result per message. Never throws: a message that could not be
+  // sent comes back ok:false with a short code (Postmark's ErrorCode as `postmark_<n>`, or `email_not_configured`,
+  // `send_error`). `items` must hold at most INVITATION_BATCH_MAX_CEILING (500) entries: the caller enforces it.
+  async sendInvitationBatch(items: InvitationEmailItem[]): Promise<InvitationSendResult[]> {
+    if (items.length === 0) return [];
+    if (!this.isConfigured || !this.postmarkClient) {
+      this.logger.log(`[email] EMAIL_PROVIDER_API_KEY not set: wired but inactive. Would send ${items.length} "member-invitation" emails.`);
+      return items.map((i) => ({ to: i.to, ok: false, errorCode: 'email_not_configured' }));
+    }
+    const webBase = this.config.get<string>('WEB_APP_BASE_URL');
+    try {
+      const responses = await this.postmarkClient.sendEmailBatch(
+        items.map((i) => {
+          const email = { subject: INVITATION_SUBJECT, template: 'member-invitation' as const, data: { link: i.link, optOutLink: i.optOutLink } };
+          return {
+            From: this.fromEmail ?? '',
+            To: i.to,
+            Subject: email.subject,
+            HtmlBody: renderEmailHtml(email, webBase),
+            TextBody: renderTextBody(email.template, email.data),
+            MessageStream: 'outbound',
+          };
+        }),
+      );
+      this.logger.log(`[email] sent batch of ${items.length} "member-invitation" emails`);
+      return items.map((i, idx) => {
+        const r = responses[idx];
+        if (!r) return { to: i.to, ok: false, errorCode: 'send_error' };
+        return r.ErrorCode === 0 ? { to: i.to, ok: true, errorCode: null } : { to: i.to, ok: false, errorCode: `postmark_${r.ErrorCode}` };
+      });
+    } catch (err) {
+      this.logger.error(`[email] failed to send a batch of ${items.length} "member-invitation" emails: ${(err as Error).message}`);
+      return items.map((i) => ({ to: i.to, ok: false, errorCode: 'send_error' }));
+    }
+  }
+
   // B-016. Builds the apps/web link for a token email, or refuses. When
   // WEB_APP_BASE_URL is unset/placeholder the email's only call to action would
   // be a dead link, so NOTHING is sent and an error is logged (without the
@@ -1037,6 +1093,16 @@ function renderTextBody(template: RegistrationEmailTemplate, data: Record<string
         `Sign in to Soccernity: ${data.link}\n\n` +
         `See you on the pitch,\nThe Soccernity Team\n\n` +
         `You are receiving this email because you have a Soccernity account.`
+      );
+    case 'member-invitation':
+      return (
+        `Hi,\n\n` +
+        `A Soccernity team member has invited you to join Soccernity.\n\n` +
+        `Join Soccernity: ${data.link}\n\n` +
+        `This link works for 7 days.\n\n` +
+        `We'll ask a few questions when you sign up, including your date of birth.\n\n` +
+        `Not expecting this? Ignore this email. If you don't want invitations from us, opt out here: ${data.optOutLink}\n\n` +
+        `The Soccernity Team`
       );
     case 'staff-account-created':
       return (
@@ -1503,6 +1569,17 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         `<p>Soccernity is where grassroots football lives: follow the clubs and communities you care about, and keep up with the game as it happens.</p>` +
         renderEmailButton('Sign in to Soccernity', data.link) +
         `<p>See you on the pitch,<br>The Soccernity Team</p>`
+      );
+    case 'member-invitation':
+      return (
+        `<p>Hi,</p>` +
+        `<p>A Soccernity team member has invited you to join Soccernity.</p>` +
+        renderEmailButton('Join Soccernity', data.link) +
+        renderEmailFallback('If the button does not work, copy this into your browser:', data.link) +
+        `<p>This link works for 7 days.</p>` +
+        `<p>We'll ask a few questions when you sign up, including your date of birth.</p>` +
+        `<p>Not expecting this? Ignore this email. If you don't want invitations from us, <a href="${escapeHtml(data.optOutLink)}">opt out here</a>.</p>` +
+        `<p>The Soccernity Team</p>`
       );
     case 'staff-account-created':
       return (

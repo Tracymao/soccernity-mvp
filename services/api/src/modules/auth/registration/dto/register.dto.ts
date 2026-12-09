@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsDateString, IsEmail, IsOptional, IsString, IsUUID, Matches, MinLength, ValidateNested } from 'class-validator';
+import { IsDateString, IsEmail, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength, ValidateNested } from 'class-validator';
 import { GuardianDetailsDto } from './guardian-details.dto';
 
 // Build Plan Section 4.1 (POST /auth/register) and Section 3 (User entity
@@ -58,4 +58,12 @@ export class RegisterDto {
   // (RegisterDto validation, before any user or guardian row exists).
   @Matches(/^[A-Za-z]{2}$/, { message: 'countryCode must be a 2-letter ISO country code' })
   countryCode!: string;
+
+  // sprint-6/user-invitations (Decision Log #865): the token from a `/signup?invite=` link. Optional and never read by any
+  // sign-up rule (age gate, guardian consent, verification). It is accepted so the form can send what the link carried;
+  // acceptance is matched on the VERIFIED email, so a person who changed the address on the form is simply not matched.
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  inviteToken?: string;
 }

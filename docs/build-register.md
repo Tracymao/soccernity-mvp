@@ -8506,6 +8506,13 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Forward pointer: #864 supersedes the "Delete Role is a soft remove (deactivate)" reading of #472 for the Roles list "Delete" link; the older list-level "Remove account" (deactivate) button is unchanged.
 - Not done here: Figma frames (A17-D, #867); no real database or browser check beyond the mocked screenshots.
 
+## 403. Updates 2026-12-09 (A17-B: Users > Invite members by email; B-454; Decision Log #865; counter: register size 426 to 427 once #864 is merged)
+
+- Decision Log #865, branch `sprint-6/user-invitations`, one pull request, not merged by the agent. Report: `docs/user-invitations-report.md`. Founder decision 2026-12-09. Supersedes the "Add Member" stub button on the Users page.
+- B-454: `/admin/user-invitations` (create, list, resend, cancel; moderator and superadmin) and public `/auth/invitations/preview` and `/auth/invitations/opt-out`. One Postmark batch call per submission, 500 addresses at most; attestation required; per-admin daily cap (default 1000, `INVITATION_DAILY_CAP_PER_ADMIN`); hashed tokens; one pending invitation per email; 7-day expiry; 90-day retention job; HMAC opt-out token (GET changes nothing, POST opts out). Acceptance is recorded only on verified email; age gate, guardian consent and verification are unchanged.
+- Admin: `/users/invite` (one person, many people, .csv/.xlsx read in the browser) and `/users/invitations`. Web: `/signup?invite=` prefill and notice, `/invitations/opt-out`. New email template `member-invitation`.
+- Migration: `20261214100000_user_invitations`, two new tables and a partial unique index, additive. One new dependency, `read-excel-file`, in `apps/admin` only.
+- Not done here: Figma frames (A17-D, #867); no real Postmark or browser check beyond mocked screenshots; daily cap value awaits founder confirmation.
 ## 404. Updates 2026-12-09 (A17-C: images placed inside the article text; B-455; Decision Log #866; counter: register size +1)
 
 - Decision Log #866, branch `sprint-6/article-inline-images`, one pull request, not merged by the agent. Report: `docs/article-inline-images-report.md`. Founder decision 2026-12-09. Replaces the disabled "Upload Images" stub on Create article.

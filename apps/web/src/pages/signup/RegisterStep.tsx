@@ -38,6 +38,8 @@ interface RegisterStepProps {
   country: string;
   isMinor: boolean;
   guardianDetails: GuardianDetailsValues | null;
+  /** sprint-6/user-invitations: token from the invitation link, the address it was sent to, and a notice line. */
+  invite?: { token: string; email: string | null; notice: string } | null;
   // CH-H45: called when the API refuses the typed guardian relationship ("Other" text), with the API's own
   // message. SignupFlow returns to Guardian details with the values kept. Without it, the message stays here.
   // eslint-disable-next-line no-unused-vars -- named param in a function-type signature.
@@ -48,11 +50,11 @@ function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
-export default function RegisterStep({ dob, country, isMinor, guardianDetails, onGuardianRefusal }: RegisterStepProps) {
+export default function RegisterStep({ dob, country, isMinor, guardianDetails, invite, onGuardianRefusal }: RegisterStepProps) {
   const navigate = useNavigate();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(invite?.email ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -80,6 +82,7 @@ export default function RegisterStep({ dob, country, isMinor, guardianDetails, o
       dateOfBirth: toIsoDate(dob),
       // Self-declared at the Age Gate, sent for every registrant (B-073).
       countryCode: country,
+      ...(invite?.token && invite.email ? { inviteToken: invite.token } : {}),
       ...(isMinor && guardianDetails
         ? {
             guardian: {
@@ -132,6 +135,11 @@ export default function RegisterStep({ dob, country, isMinor, guardianDetails, o
     <SignupSplitScreen variant="light" themeVars={lightAuthThemeVars} rightPanel={rightPanel}>
       <h1 className="signup-split__heading">Register</h1>
       <p className="signup-split__subheading">Create your Soccernity account.</p>
+      {invite ? (
+        <p className="signup-split__subheading" role="status">
+          {invite.notice}
+        </p>
+      ) : null}
 
       <form className="signup-form" onSubmit={handleSubmit} noValidate>
         <div className="signup-form__group">

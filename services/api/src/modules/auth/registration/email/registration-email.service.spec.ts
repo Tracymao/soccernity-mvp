@@ -941,3 +941,40 @@ describe('RegistrationEmailService: suspension emails (B-291)', () => {
     log.mockRestore();
   });
 });
+
+// sprint-6/user-invitations (Decision Log #865): the invitation batch goes through ONE Postmark batch call on the transactional stream.
+describe('RegistrationEmailService.sendInvitationBatch', () => {
+  it('makes one sendEmailBatch call on MessageStream outbound and maps per-message results by ErrorCode', async () => {
+    const config = { get: (k: string) => ({ EMAIL_PROVIDER_API_KEY: 'real-key', POSTMARK_FROM_EMAIL: 'hello@soccernity.com', WEB_APP_BASE_URL: 'https://app.soccernity.com' })[k] };
+    const service = new RegistrationEmailService(config as never);
+    const sendEmailBatch = jest.fn().mockResolvedValue([
+      { ErrorCode: 0, To: 'a@b.com', Message: 'OK' },
+      { ErrorCode: 406, To: 'c@d.com', Message: 'inactive' },
+    ]);
+    (service as unknown as { postmarkClient: unknown }).postmarkClient = { sendEmailBatch };
+    const results = await service.sendInvitationBatch([
+      { to: 'a@b.com', link: 'https://app.soccernity.com/signup?invite=t1', optOutLink: 'https://app.soccernity.com/invitations/opt-out?token=o1' },
+      { to: 'c@d.com', link: 'https://app.soccernity.com/signup?invite=t2', optOutLink: 'https://app.soccernity.com/invitations/opt-out?token=o2' },
+    ]);
+    expect(sendEmailBatch).toHaveBeenCalledTimes(1);
+    const messages = sendEmailBatch.mock.calls[0][0];
+    expect(messages).toHaveLength(2);
+    expect(messages[0]).toMatchObject({ To: 'a@b.com', Subject: "You're invited to join Soccernity", MessageStream: 'outbound', From: 'hello@soccernity.com' });
+    expect(messages[0].TextBody).toContain('This link works for 7 days.');
+    expect(messages[0].HtmlBody).toContain('Join Soccernity');
+    expect(messages[0].HtmlBody).not.toMatch(/<img[^>]*(width="1"|height="1")/);
+    expect(results).toEqual([
+      { to: 'a@b.com', ok: true, errorCode: null },
+      { to: 'c@d.com', ok: false, errorCode: 'postmark_406' },
+    ]);
+  });
+
+  it('reports every message as failed (and does not throw) when the whole call fails, or when no provider key is set', async () => {
+    const live = new RegistrationEmailService({ get: (k: string) => ({ EMAIL_PROVIDER_API_KEY: 'real-key' })[k] } as never);
+    (live as unknown as { postmarkClient: unknown }).postmarkClient = { sendEmailBatch: jest.fn().mockRejectedValue(new Error('boom')) };
+    const item = { to: 'a@b.com', link: 'https://x/y', optOutLink: 'https://x/z' };
+    await expect(live.sendInvitationBatch([item])).resolves.toEqual([{ to: 'a@b.com', ok: false, errorCode: 'send_error' }]);
+    const off = new RegistrationEmailService({ get: () => undefined } as never);
+    await expect(off.sendInvitationBatch([item])).resolves.toEqual([{ to: 'a@b.com', ok: false, errorCode: 'email_not_configured' }]);
+  });
+});

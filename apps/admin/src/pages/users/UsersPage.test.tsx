@@ -204,7 +204,7 @@ describe("UsersPage", () => {
     expect(screen.getByRole("button", { name: "Delete" })).not.toBeNull();
   });
 
-  it('the "Add Member" button is disabled (Section 4.8 has no user-creation endpoint)', async () => {
+  it('the disabled "Add Member" stub is now an "Invite members" link to /users/invite (Decision Log #865)', async () => {
     vi.mocked(listUsers).mockResolvedValue({ items: [], nextCursor: null });
 
     render(
@@ -213,8 +213,9 @@ describe("UsersPage", () => {
       </MemoryRouter>,
     );
 
-    const addMember = await screen.findByRole("button", { name: "Add Member" });
-    expect(addMember.hasAttribute("disabled")).toBe(true);
+    const invite = await screen.findByRole("link", { name: "Invite members" });
+    expect(invite.getAttribute("href")).toBe("/users/invite");
+    expect(screen.queryByRole("button", { name: "Add Member" })).toBeNull();
   });
 
   it("loads more users via cursor pagination", async () => {
