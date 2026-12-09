@@ -140,6 +140,24 @@ describe('planContestNotifications', () => {
       expect(plan([forfeited], '2026-11-07T20:05:00Z').filter((x) => x.event === 'week_result')).toEqual([]);
     });
 
+    // CH-H51: a judged, NOT forfeited week with zero voted entries has no winners (an entry with zero votes
+    // cannot place), so the result notice is not sent and nobody is told they placed.
+    it('sends no week result when a judged week ended with no placed entry (no votes at all)', () => {
+      const noVotes = cycle({
+        rounds: [round(1, { status: 'judged', judgedAt: at('2026-11-07T20:00:00Z'), winnerUserIds: [] }), round(2), round(3)],
+      });
+      expect(plan([noVotes], '2026-11-07T20:00:00Z').filter((x) => x.event === 'week_result')).toEqual([]);
+    });
+
+    it('sends the week result when only one place was filled, and names no unfilled place', () => {
+      const oneWinner = cycle({
+        rounds: [round(1, { status: 'judged', judgedAt: at('2026-11-07T20:00:00Z'), winnerUserIds: ['u1'] }), round(2), round(3)],
+      });
+      const p = plan([oneWinner], '2026-11-07T20:00:00Z').filter((x) => x.event === 'week_result');
+      expect(p).toHaveLength(1);
+      expect(p[0].audience).toEqual({ kind: 'everyone' });
+    });
+
     it('sends nothing for a week that is not judged', () => {
       expect(plan([cycle()], '2026-11-07T20:05:00Z').filter((x) => x.event === 'week_result')).toEqual([]);
     });

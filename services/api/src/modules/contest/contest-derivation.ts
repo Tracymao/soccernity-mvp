@@ -66,6 +66,12 @@ export async function rankPhase1Entries(
 /**
  * The weekly top 3 from the frozen tally: the qualified, NON-removed entries of eligible authors, ranked by
  * votes cast strictly before the lock by eligible voters.
+ *
+ * CH-H51 (founder decision 2026-12-09): an entry with ZERO current votes cannot place. Only entries with at
+ * least one non-retracted vote from an eligible voter take a place, so with fewer than 3 voted entries the
+ * unfilled places stay EMPTY (no row, so no placement points and no finalist). Positions are always the
+ * contiguous 1..n of the voted entries. A removal that drops a voted entry re-derives through here too, so
+ * the next voted entry moves up and an entry that has no votes never fills the gap.
  */
 export async function deriveWeeklyPodium(
   db: Db,
@@ -100,7 +106,10 @@ export async function deriveWeeklyPodium(
     })),
   );
   const byEntry = new Map(entries.map((e) => [e.id, e]));
-  return ranked.slice(0, 3).map((r, i) => ({ entryId: r.entryId, userId: byEntry.get(r.entryId)!.userId, position: i + 1 }));
+  return ranked
+    .filter((r) => r.voteCount > 0)
+    .slice(0, 3)
+    .map((r, i) => ({ entryId: r.entryId, userId: byEntry.get(r.entryId)!.userId, position: i + 1 }));
 }
 
 export interface MonthlyOutcome {
