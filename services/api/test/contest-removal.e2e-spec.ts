@@ -10,6 +10,7 @@ import { TokenService } from '../src/modules/auth/token/token.service';
 import { ContestLifecycleService } from '../src/modules/contest/contest-lifecycle.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { seedContestVideoPost } from './support/contest-entry-post';
 
 // backend/b300-contest-entry-removal (Decision Log #488, extending #483). When a moderator removes (or an overturned
 // appeal restores) the post of a CONTEST ENTRY, the contest follows: ranking, votes, podiums, points. Driven through
@@ -113,9 +114,10 @@ describe('Contest entry removal e2e (b300-contest-entry-removal)', () => {
   }
 
   async function enter(user: TestUser): Promise<{ entryId: string; postId: string }> {
-    const post = await request(server()).post('/posts').set(auth(user.token)).send({ contentText: `skill ${rand()}` }).expect(201);
-    const res = await request(server()).post('/contest/entries').set(auth(user.token)).send({ postId: post.body.id }).expect(201);
-    return { entryId: res.body.id as string, postId: post.body.id as string };
+    // CH-H51: a video made at the test clock (see test/support/contest-entry-post.ts).
+    const postId = await seedContestVideoPost(prisma(), user.userId, new Date(clockNow), `skill ${rand()}`);
+    const res = await request(server()).post('/contest/entries').set(auth(user.token)).send({ postId }).expect(201);
+    return { entryId: res.body.id as string, postId };
   }
 
   const like = (u: TestUser, postId: string) => request(server()).post(`/posts/${postId}/like`).set(auth(u.token));
@@ -318,8 +320,8 @@ describe('Contest entry removal e2e (b300-contest-entry-removal)', () => {
   it('after the lock: the podium is recomputed from the frozen tally, everyone is paid for the place they end up in, a restore reverses it', async () => {
     const mod1 = await createAdmin('m1');
     const mod2 = await createAdmin('m2');
-    const [A, B, C, D, L1, L2, L3, L4, L5, L6, R] = await Promise.all(
-      ['A', 'B', 'C', 'D', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'R'].map((l) => createUser(l)),
+    const [A, B, C, D, L1, L2, L3, L4, L5, L6, L7, R] = await Promise.all(
+      ['A', 'B', 'C', 'D', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'R'].map((l) => createUser(l)),
     );
     const { cycle } = await createCycle(mod1.token);
     at('2026-10-01T07:00:00Z');
@@ -337,7 +339,9 @@ describe('Contest entry removal e2e (b300-contest-entry-removal)', () => {
     at('2026-10-05T10:00:00Z');
     for (const v of [L1, L2, L3]) await vote(v, eA.entryId).expect(200); // A 3
     for (const v of [L4, L5]) await vote(v, eB.entryId).expect(200); // B 2
-    await vote(L6, eC.entryId).expect(200); // C 1; D 0
+    await vote(L6, eC.entryId).expect(200); // C 1
+    bump();
+    await vote(L7, eD.entryId).expect(200); // D 1, later than C's, so 4th (CH-H51: a zero-vote entry cannot be promoted)
     at('2026-10-07T19:00:00Z');
     expect((await tick()).weeksLocked).toBe(1);
     const round = await prisma().contestRound.findFirstOrThrow({ where: { cycleId: cycle.id, weekNumber: 1 } });
@@ -348,7 +352,7 @@ describe('Contest entry removal e2e (b300-contest-entry-removal)', () => {
     const notices = (u: TestUser) => prisma().notification.count({ where: { type: 'contest_win', userId: u.userId } });
     expect([await notices(A), await notices(B), await notices(C), await notices(D)]).toEqual([1, 1, 1, 0]);
 
-    // ---- A's post is removed: B 1st, C 2nd, D 3rd (never placed before) ---------------------------------------------
+    // ---- A's post is removed: B 1st, C 2nd, D 3rd (never placed before; D has one vote) ---------------------------------------------
     at('2026-10-08T10:00:00Z');
     const report = await removePost(R, mod1, eA.postId);
     expect((await winners()).map((w) => [w.userId, w.position])).toEqual([

@@ -26,7 +26,7 @@ vi.mock("../../api/users", async () => {
 });
 vi.mock("../../api/contest", async () => {
   const actual = await vi.importActual<typeof import("../../api/contest")>("../../api/contest");
-  return { ...actual, getCurrentContest: vi.fn(), submitContestEntry: vi.fn() };
+  return { ...actual, getCurrentContest: vi.fn(), submitContestEntry: vi.fn(), getRoundEntries: vi.fn() };
 });
 vi.mock("../../api/clubs", async () => {
   const actual = await vi.importActual<typeof import("../../api/clubs")>("../../api/clubs");
@@ -35,7 +35,7 @@ vi.mock("../../api/clubs", async () => {
 
 import { getFeed, createPost } from "../../api/feed";
 import { getUser } from "../../api/users";
-import { getCurrentContest, submitContestEntry } from "../../api/contest";
+import { getCurrentContest, getRoundEntries, submitContestEntry } from "../../api/contest";
 import { listClubs } from "../../api/clubs";
 import { seedSession, clearSession } from "../../test/session";
 
@@ -75,6 +75,7 @@ beforeEach(() => {
   vi.mocked(createPost).mockReset();
   vi.mocked(getCurrentContest).mockReset();
   vi.mocked(submitContestEntry).mockReset();
+  vi.mocked(getRoundEntries).mockReset().mockResolvedValue({ items: [], nextCursor: null } as never);
 });
 
 describe("contest posting flow", () => {

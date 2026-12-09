@@ -32,7 +32,7 @@ function buildDb(followRow: unknown = null) {
   return {
     contestEngagement: { createMany: jest.fn(), deleteMany: jest.fn(), findMany: jest.fn() },
     follow: { findUnique: jest.fn().mockResolvedValue(followRow) },
-    comment: { count: jest.fn() },
+    comment: { count: jest.fn(), findMany: jest.fn() },
     contestEntry: { findUnique: jest.fn() },
   };
 }
@@ -125,23 +125,37 @@ describe('removeEntryEngagement / syncCommentEngagement', () => {
 
   it('removing a comment keeps the account\'s one comment point while a visible comment remains', async () => {
     const db = buildDb();
-    db.comment.count.mockResolvedValue(1);
+    db.comment.findMany.mockResolvedValue([{ contentText: 'Great goal' }]);
     await syncCommentEngagement(asTx(db), weekly(), { postId: 'p', commentAuthorId: 'u' });
-    expect(db.comment.count).toHaveBeenCalledWith({ where: { postId: 'p', authorId: 'u', hidden: false } });
+    expect(db.comment.findMany).toHaveBeenCalledWith({
+      where: { postId: 'p', authorId: 'u', hidden: false },
+      select: { contentText: true },
+    });
     expect(db.contestEngagement.deleteMany).not.toHaveBeenCalled();
   });
 
   it('removing the last visible comment removes the point', async () => {
     const db = buildDb();
-    db.comment.count.mockResolvedValue(0);
+    db.comment.findMany.mockResolvedValue([]);
     await syncCommentEngagement(asTx(db), weekly(), { postId: 'p', commentAuthorId: 'u' });
     expect(db.contestEngagement.deleteMany).toHaveBeenCalledWith({ where: { entryId: 'entry-1', userId: 'u', kind: 'comment' } });
+  });
+
+  it('a remaining comment that fails the screen does not keep the point (same function as on the way in)', async () => {
+    const db = buildDb();
+    db.comment.findMany.mockResolvedValue([{ contentText: 'you absolute f4cking idiot, shit' }]);
+    await syncCommentEngagement(asTx(db), weekly(), { postId: 'p', commentAuthorId: 'u' });
+    expect(db.contestEngagement.deleteMany).toHaveBeenCalledTimes(1);
+    db.contestEngagement.deleteMany.mockClear();
+    db.comment.findMany.mockResolvedValue([{ contentText: 'shit' }, { contentText: 'Lovely strike' }]);
+    await syncCommentEngagement(asTx(db), weekly(), { postId: 'p', commentAuthorId: 'u' });
+    expect(db.contestEngagement.deleteMany).not.toHaveBeenCalled();
   });
 
   it('is a no-op for a post that is not an entry', async () => {
     const db = buildDb();
     await syncCommentEngagement(asTx(db), null, { postId: 'p', commentAuthorId: 'u' });
-    expect(db.comment.count).not.toHaveBeenCalled();
+    expect(db.comment.findMany).not.toHaveBeenCalled();
   });
 });
 
@@ -209,8 +223,10 @@ describe('loadContestEntryForPost / helpers', () => {
     expect(await loadContestEntryForPost(asTx(db), 'q')).toBeNull();
   });
 
-  it('comment screening is a seam that always passes today (no comment screening exists)', () => {
-    expect(commentCountsForContest('anything')).toBe(true);
+  it('commentCountsForContest is the v1 screen: ordinary text counts, a blocked whole word does not', () => {
+    expect(commentCountsForContest('Great finish')).toBe(true);
+    expect(commentCountsForContest('Scunthorpe')).toBe(true);
+    expect(commentCountsForContest('what a shit pass')).toBe(false);
   });
 
   it('groups engagement rows into per-entry event lists', () => {

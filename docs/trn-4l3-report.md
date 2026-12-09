@@ -2,7 +2,7 @@
 
 Figma only. No application code, string, API or test changed. The Build Plan docx is not edited. Nothing built was redesigned: every frame draws what `main` already does, and existing tokens, Pill and Button components and the Admin Shell — Narrow component were used (no new colour, no new font, light mode only).
 
-Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, section `TOURNAMENT (phase 4)` = `7843:177126`. All 55 new nodes (27 frames, 27 labels, 1 note) are children of that section, placed beside the existing tournament frames and named like them. Decision Log #854, register Section 392, row B-444.
+Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`, section `TOURNAMENT (phase 4)` = `7843:177126`. All 55 new nodes (27 frames, 27 labels, 1 note) are children of that section, placed beside the existing tournament frames and named like them. Decision Log #858, register Section 396, row B-449.
 
 ## Node ids
 

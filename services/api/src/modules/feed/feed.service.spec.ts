@@ -84,7 +84,7 @@ function buildPrismaMock() {
     },
     comment: {
       create: jest.fn(),
-      findMany: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
       findUnique: jest.fn(),
       delete: jest.fn(),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -1951,7 +1951,7 @@ describe('FeedService', () => {
     it('setCommentHidden: only the post author; hide decrements, unhide increments, repeat is a no-op', async () => {
       const prisma = buildPrismaMock();
       (prisma.post.findUnique as jest.Mock).mockResolvedValue({ id: 'p', authorId: 'owner' });
-      (prisma.comment.findUnique as jest.Mock).mockResolvedValue({ id: 'c', postId: 'p' });
+      (prisma.comment.findUnique as jest.Mock).mockResolvedValue({ id: 'c', postId: 'p', contentText: 'hi' });
       const service = new FeedService(prisma, FIXED_CLOCK);
 
       await expect(service.setCommentHidden('p', 'c', 'other', true)).rejects.toBeInstanceOf(ForbiddenException);
@@ -2585,6 +2585,24 @@ describe('FeedService: contest entries (B-091)', () => {
       }
     });
 
+    it('a comment that fails the screen is still posted, silently, but records no contest engagement and earns no points', async () => {
+      const prisma = buildPrismaMock();
+      postExists(prisma);
+      mocks(prisma).contestEntry.findUnique.mockResolvedValue(entryRow(1));
+      (prisma.comment.create as jest.Mock).mockResolvedValue({ id: 'c', postId: 'post-1', authorId: 'fan-1', author: AUTHOR, contentText: 'x', hidden: false, createdAt: new Date() });
+      (awardEngagementPoints as jest.Mock).mockClear();
+      const service = new FeedService(prisma, clockAt('2026-08-03T12:00:00.000Z'));
+
+      await expect(service.addComment('post-1', 'fan-1', { contentText: 'what a load of shit' })).resolves.toBeDefined();
+      expect(prisma.comment.create).toHaveBeenCalledTimes(1);
+      expect(prisma.post.update).toHaveBeenCalledWith(expect.objectContaining({ data: { commentCount: { increment: 1 } } }));
+      expect(mocks(prisma).contestEngagement.createMany).not.toHaveBeenCalled();
+      expect(awardEngagementPoints).not.toHaveBeenCalled();
+
+      await service.addComment('post-1', 'fan-1', { contentText: 'Scunthorpe lad, class finish' });
+      expect(mocks(prisma).contestEngagement.createMany).toHaveBeenCalledTimes(1);
+    });
+
     it('refuses a comment on a FINAL entry before the reveal', async () => {
       const prisma = buildPrismaMock();
       postExists(prisma);
@@ -2596,13 +2614,13 @@ describe('FeedService: contest entries (B-091)', () => {
     });
 
     it('deleting the last visible comment removes the commenter\'s point; deleting one of several keeps it', async () => {
-      for (const [remaining, removed] of [[0, true], [2, false]] as const) {
+      for (const [remaining, removed] of [[[], true], [[{ contentText: 'a' }, { contentText: 'b' }], false], [[{ contentText: 'shit' }], true]] as const) {
         const prisma = buildPrismaMock();
         mocks(prisma).contestEntry.findUnique.mockResolvedValue(entryRow(1));
         (prisma.comment.findUnique as jest.Mock).mockResolvedValue({
           id: 'c1', postId: 'post-1', authorId: 'fan-1', hidden: false, post: { authorId: 'author-1' },
         });
-        (prisma.comment as unknown as { count: jest.Mock }).count = jest.fn().mockResolvedValue(remaining);
+        (prisma.comment.findMany as jest.Mock).mockResolvedValue(remaining);
         await new FeedService(prisma, FIXED_CLOCK).deleteComment('post-1', 'c1', 'fan-1');
         expect(mocks(prisma).contestEngagement.deleteMany).toHaveBeenCalledTimes(removed ? 1 : 0);
       }
@@ -2734,11 +2752,18 @@ describe('FeedService: baseline points wiring (B-093)', () => {
     (prisma.post.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
     const service = buildService(prisma);
 
-    (prisma.comment.count as jest.Mock).mockResolvedValue(2); // two other visible comments remain
+    // two other visible comments remain
+    (prisma.comment.findMany as jest.Mock).mockResolvedValue([{ contentText: 'a' }, { contentText: 'b' }]);
     await service.deleteComment('post-1', 'c', 'commenter-1');
     expect(revokeEngagementPoints).not.toHaveBeenCalled();
 
-    (prisma.comment.count as jest.Mock).mockResolvedValue(0);
+    // CH-H51: a remaining comment that fails the screen does not keep the point alive.
+    (prisma.comment.findMany as jest.Mock).mockResolvedValue([{ contentText: 'what a load of shit' }]);
+    await service.deleteComment('post-1', 'c', 'commenter-1');
+    expect(revokeEngagementPoints).toHaveBeenCalledTimes(1);
+    (revokeEngagementPoints as jest.Mock).mockClear();
+
+    (prisma.comment.findMany as jest.Mock).mockResolvedValue([]);
     await service.deleteComment('post-1', 'c', 'commenter-1');
     expect(revokeEngagementPoints).toHaveBeenCalledWith(
       expect.anything(),
@@ -2758,7 +2783,7 @@ describe('FeedService: baseline points wiring (B-093)', () => {
     (prisma.comment.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
     (prisma.post.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
     (prisma.post.update as jest.Mock).mockResolvedValue({});
-    (prisma.comment.count as jest.Mock).mockResolvedValue(0);
+    (prisma.comment.findMany as jest.Mock).mockResolvedValue([]);
     const service = buildService(prisma);
 
     await service.setCommentHidden('post-1', 'c', 'owner', true);

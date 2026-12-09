@@ -24,7 +24,7 @@ import {
   meetsRequirement,
   newSession,
 } from './view-session.util';
-import { baselineRequiredSeconds, classifyPostMedia, contestRequiredSeconds } from './view-thresholds.util';
+import { baselineRequiredSeconds, contestRequiredSeconds, postMediaFacts } from './view-thresholds.util';
 
 // backend/w12-points (B-093; Decision Log #384; docs/contest-spec.md sections 9a, 9b, 9c, 13).
 // Server-validated view heartbeats. A viewer's client reports that a post is on screen; the SERVER
@@ -85,11 +85,12 @@ export class ViewQualificationService {
         author: { is: notBlockedWith(viewerId) },
         AND: [visibleToViewer(viewerId, now)],
       },
-      select: { id: true, authorId: true, mediaUrls: true },
+      select: { id: true, authorId: true, mediaUrls: true, media: { select: { kind: true, durationSeconds: true } } },
     });
     if (!post) throw new NotFoundException('Post not found');
 
-    const kind = classifyPostMedia(post.mediaUrls);
+    // The media kind and a video's length are the SERVER's (the stored upload probe), never the client's.
+    const { kind, serverDurationSeconds } = postMediaFacts(post.media, post.mediaUrls);
     if (kind === 'video' && dto.positionSeconds === undefined) {
       throw new BadRequestException('positionSeconds is required for a video');
     }
@@ -123,14 +124,14 @@ export class ViewQualificationService {
       let state: SessionState = raw ? (JSON.parse(raw) as SessionState) : newSession(now.getTime(), beat);
       if (raw) state = applyBeat(state, beat, now.getTime(), kind);
 
-      const baselineRequired = baselineRequiredSeconds(kind, dto.durationSeconds);
+      const baselineRequired = baselineRequiredSeconds(kind, serverDurationSeconds);
       const baselineMet = baselineApplies && !state.baselineDone && meetsRequirement(state.creditedSeconds, baselineRequired, kind);
       const contestMet =
         contestApplies &&
         !state.contestDone &&
         meetsRequirement(
           state.creditedSeconds,
-          contestRequiredSeconds(kind, dto.durationSeconds, contest!.viewWatchLimitSeconds as number),
+          contestRequiredSeconds(kind, serverDurationSeconds, contest!.viewWatchLimitSeconds as number),
           kind,
         );
 

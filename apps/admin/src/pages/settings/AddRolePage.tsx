@@ -9,8 +9,9 @@
 // The frame draws Email, Name, Role, Create Password, Confirm Password and Submit. The server's password is
 // OPTIONAL (omitted -> it generates one and returns it once), so the two password fields are optional here:
 // leave both empty to have one generated and shown once. If either is filled, both are required, they must
-// match, and the length rule is the server's (8 to 128). No email is sent to the new admin — whoever adds the
-// account has to pass the password on themselves.
+// match, and the length rule is the server's (8 to 128). An "account created" email IS sent to the new person
+// (best effort), but it never contains the password — whoever adds the account has to pass the password on
+// themselves.
 //
 // The frame has no success or error states; they are built plainly from the same card. Errors are chosen by
 // HTTP status (the endpoint sends no error codes): 409 = email already used, 403 = not allowed, 400 = the
@@ -253,8 +254,9 @@ export default function AddRolePage() {
                 <span className="rl-callout__bar" aria-hidden />
                 <div className="ar-generated">
                   <p>
-                    A password was generated for this account. It is shown <strong>only once</strong> and no email
-                    is sent, so copy it and give it to {created.fullName} yourself.
+                    A password was generated for this account. It is shown <strong>only once</strong>. We email
+                    them to say the account exists, but the email doesn't include the password, so copy it and give it to{" "}
+                    {created.fullName} yourself.
                   </p>
                   <code className="ar-generated__value" data-testid="generated-password">
                     {created.temporaryPassword}
@@ -275,7 +277,7 @@ export default function AddRolePage() {
                 </div>
               </div>
             ) : (
-              <p className="rl-note">They sign in with the password you set. No email was sent, so tell them yourself.</p>
+              <p className="rl-note">They sign in with the password you set. We email them to say the account exists, but the email doesn't include the password, so tell them yourself.</p>
             )}
 
             <div className="ar-actions ar-actions--split">

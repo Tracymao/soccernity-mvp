@@ -10,7 +10,7 @@ import { Link } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { getCurrentContest } from "../../api/contest";
 import CycleOverview from "./CycleOverview";
-import { useAsyncData } from "./contestShared";
+import { formatDateTime, monthLabel, useAsyncData } from "./contestShared";
 
 export default function ContestConsolePage() {
   const { data, loading, error, reload } = useAsyncData(getCurrentContest);
@@ -40,6 +40,31 @@ export default function ContestConsolePage() {
             </Link>
           </div>
         </div>
+
+        {/* CH-H51: the two warnings are computed by the API; this only shows them. Nothing is pushed or emailed. */}
+        {data?.warnings?.nextMonthMissing ? (
+          <div className="ct-callout ct-callout--alert" role="status" data-testid="warning-next-month">
+            <span className="ct-callout__bar" aria-hidden />
+            <p>
+              Next month&rsquo;s contest has not been created yet.{" "}
+              <Link className="ct-link" to="/contest/cycles/new">
+                Create the {monthLabel(data.warnings.nextMonthMissing.monthKey)} contest
+              </Link>
+            </p>
+          </div>
+        ) : null}
+        {data?.warnings?.sweepStale ? (
+          <div className="ct-callout ct-callout--alert" role="alert" data-testid="warning-sweep">
+            <span className="ct-callout__bar" aria-hidden />
+            <p>
+              The contest sweep has not run for more than 10 minutes. Last sweep:{" "}
+              {data.warnings.sweepStale.lastSweepAt
+                ? `${formatDateTime(data.warnings.sweepStale.lastSweepAt)} (London time)`
+                : "none recorded"}
+              .
+            </p>
+          </div>
+        ) : null}
 
         {loading ? <p className="ct-loading">Loading the Contest…</p> : null}
         {error ? (

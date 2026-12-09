@@ -27,12 +27,17 @@ interface Props {
   accessToken: string;
   authorName: string;
   contest: CurrentContestResponse;
+  /**
+   * CH-H51: the entry window is over (after the day-24 deadline). EVERYONE, finalists included, sees the
+   * closed panel below, with its existing wording and nothing to upload.
+   */
+  closed?: boolean;
   onSubmitted?: () => void;
 }
 
 const MAX_CAPTION = 3000;
 
-export default function FinalWeekPanel({ accessToken, authorName, contest, onSubmitted }: Props) {
+export default function FinalWeekPanel({ accessToken, authorName, contest, closed = false, onSubmitted }: Props) {
   const [text, setText] = useState("");
   const uploads = useMediaUploads({ accessToken, only: "video" });
   const videoInput = useRef<HTMLInputElement>(null);
@@ -42,7 +47,7 @@ export default function FinalWeekPanel({ accessToken, authorName, contest, onSub
 
   const isFinalist = contest.callerIsFinalist;
 
-  if (!isFinalist) {
+  if (closed || !isFinalist) {
     return (
       <div className="composer__final">
         <div className="composer__banner" role="status">

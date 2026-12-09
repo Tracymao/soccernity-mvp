@@ -273,7 +273,7 @@ describe("AddRolePage — success", () => {
     expect(screen.getByText("New Admin can now sign in as Moderator.")).toBeTruthy();
     expect(screen.getByText("new.admin@soccernity.com")).toBeTruthy();
     expect(screen.getByTestId("generated-password").textContent).toBe("gen-pass-123");
-    expect(screen.getByText(/shown/).textContent).toMatch(/only once.*no email/);
+    expect(screen.getByText(/shown/).textContent).toMatch(/only once\. We email them to say the account exists, but the email doesn't include the password, so copy it and give it to New Admin yourself\./);
     fireEvent.click(screen.getByRole("button", { name: "Copy password" }));
     await screen.findByText("Copied.");
     expect(writeText).toHaveBeenCalledWith("gen-pass-123");
@@ -299,7 +299,9 @@ describe("AddRolePage — success", () => {
     await screen.findByText("Account created");
     expect(screen.queryByTestId("generated-password")).toBeNull();
     expect(screen.queryByText("set-by-admin-1")).toBeNull();
-    expect(screen.getByText(/They sign in with the password you set. No email was sent/)).toBeTruthy();
+    expect(screen.getByText(
+        "They sign in with the password you set. We email them to say the account exists, but the email doesn't include the password, so tell them yourself.",
+      )).toBeTruthy();
   });
 
   it("'Add another' returns to an empty form with no password left behind", async () => {
