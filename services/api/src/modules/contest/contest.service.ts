@@ -16,6 +16,7 @@ import { FEED_DEFAULT_PAGE_SIZE, FEED_MAX_PAGE_SIZE, FeedQueryDto } from '../fee
 import { FeedPost, FeedService, visibleToViewer } from '../feed/feed.service';
 import { POST_NOT_REMOVED } from '../moderation/content-removal.filters';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
+import { postMediaFacts } from '../view-qualification/view-thresholds.util';
 import { CONTEST_ELIGIBLE_USER } from './contest-eligibility';
 import { freezeFinalistsIfDue, readFinalistUserIds } from './contest-finalists.util';
 import { CYCLE_GRAPH_INCLUDE, ContestReadModel, CycleGraph } from './contest-read-model.service';
@@ -40,6 +41,8 @@ export const CONTEST_ENTRIES_CLOSED_CODE = 'contest_entries_closed';
 export const CONTEST_FINAL_UPLOAD_CLOSED_CODE = 'contest_final_upload_closed';
 export const CONTEST_NOT_FINALIST_CODE = 'contest_not_finalist';
 export const CONTEST_POST_IN_COMPETITION_CODE = 'contest_post_in_competition';
+export const CONTEST_ENTRY_NOT_VIDEO_CODE = 'contest_entry_not_video';
+export const CONTEST_ENTRY_POST_NOT_NEW_CODE = 'contest_entry_post_not_new';
 
 const conflict = (code: string, message: string) =>
   new ConflictException({ statusCode: 409, error: 'Conflict', code, message });
@@ -286,12 +289,40 @@ export class ContestService {
 
     const post = await this.prisma.post.findUnique({
       where: { id: postId },
-      select: { id: true, authorId: true, removedByModerationAt: true },
+      select: {
+        id: true,
+        authorId: true,
+        removedByModerationAt: true,
+        createdAt: true,
+        mediaUrls: true,
+        media: { select: { kind: true, durationSeconds: true } },
+        contestEntry: { select: { id: true } },
+      },
     });
     // B-289: a post a moderator removed cannot be submitted as an entry (it is gone, like a deleted one).
     if (!post || post.removedByModerationAt) throw new NotFoundException('Post not found');
     if (post.authorId !== userId) {
       throw new ForbiddenException('You can only submit your own post as a contest entry');
+    }
+    // CH-H51 (spec 6): the server agrees with the composer. The entry must be a VIDEO (the server's stored media
+    // kind, the same one view qualification uses), made inside THIS week's entry window (not before the 08:00
+    // London opening, not after Phase 1 ended), not already an entry in any week, and the caller must have no
+    // entry in this week's round yet. The unique indexes below stay as the race backstop.
+    if (postMediaFacts(post.media, post.mediaUrls).kind !== 'video') {
+      throw conflict(CONTEST_ENTRY_NOT_VIDEO_CODE, 'Only a video can be entered in the Contest.');
+    }
+    if (!isWithinEntryWindow(week, post.createdAt)) {
+      throw conflict(CONTEST_ENTRY_POST_NOT_NEW_CODE, 'Only a post made while this week is open can be entered.');
+    }
+    if (post.contestEntry) {
+      throw conflict('contest_post_already_entered', 'This post has already been submitted as a contest entry');
+    }
+    const existing = await this.prisma.contestEntry.findUnique({
+      where: { roundId_userId: { roundId: round.id, userId } },
+      select: { id: true },
+    });
+    if (existing) {
+      throw conflict('contest_already_entered', 'You have already submitted an entry for this contest round');
     }
 
     try {
