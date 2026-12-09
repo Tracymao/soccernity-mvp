@@ -8304,3 +8304,14 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Decision Log #852, branch `docs/decision-log-duplicates-834-841` (first numbered #848 and Section 387; `main` gave those to A14-B, so this pass took the next free numbers). #834 was used by A12-M1 and A12-M2 and #841 by A12-D5 and A12-D3. The earlier-merged work keeps its number: A12-M1 keeps #834 and A12-D5 keeps #841. A12-M2 moves to #850 (Section 372) and A12-D3 to #851 (B-438, Section 380); #850 and #851 are the first free numbers above #849 on `main`. Report: `docs/decision-log-duplicates-834-841-report.md`.
 - The A12-M1 status-log line said Section 372; it is Section 371, as here and in its report.
 - Forward pointers: none needed. #852 supersedes no entry.
+
+## 391. Updates 2026-12-09 (CH-Q1: Contest build-status audit against `docs/contest-spec.md`; docs only; open items listed, no counter change)
+
+- Read-only audit, report `docs/contest-build-status-audit-2026-12-09.md` (170 rows: 149 BUILT, 4 BUILT DIFFERS, 5 PARTIAL, 2 NOT BUILT, 6 SUPERSEDED, 4 NOT VERIFIABLE FROM CODE). No Decision Log entry: nothing was decided. The audit found these open items; none has a B-ID yet, the owner assigns IDs when scheduling:
+  1. Comment content screening is an always-true seam (`commentCountsForContest`); spec 9a, 9b and 14 item 9 are not met for contest tallies or baseline points.
+  2. View qualification trusts a client-claimed video length and a file-extension media guess (spec 9c, 13); Phase 1 views can be gamed.
+  3. No Phase 1 Entries page in the web app (spec section 12); the endpoint exists.
+  4. Weekly podium with zero or few votes, and the Phase 1-rank vote tie fallback: spec silent, founder decision needed.
+  5. Weekly entry is not checked server-side as a new video; the composer Contest tab disappears after the day-24 deadline instead of showing a closed state.
+  6. Smaller: own-entry self-view never sent by the web client (spec 9a); daily points caps are an environment setting, not an admin setting; `GET /contest/cycles/:id` has no web consumer; no alerting if the lifecycle cron stops.
+- Forward pointers: none needed. This supersedes no entry.
