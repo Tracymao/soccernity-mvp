@@ -1,6 +1,6 @@
 # TRN-4L1: "Not played" in a finished tournament, and the real start date
 
-Agent: figma-to-code (front end), with one added API field for Part B. Decision Log #854, register Section 392. Leftovers from TRN-4J2 (`docs/trn-4j2-staging-fixes-report.md`, "Not done" and Part D item 4). The pull request is not merged. No colours, no new copy beyond "Not played" and the date line, no behaviour change, `render.yaml` untouched.
+Agent: figma-to-code (front end), with one added API field for Part B. Decision Log #859, register Section 397. Leftovers from TRN-4J2 (`docs/trn-4j2-staging-fixes-report.md`, "Not done" and Part D item 4). The pull request is not merged. No colours, no new copy beyond "Not played" and the date line, no behaviour change, `render.yaml` untouched.
 
 ## Part A: where a match status is drawn
 
