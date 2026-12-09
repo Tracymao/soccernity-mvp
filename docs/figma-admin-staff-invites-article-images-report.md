@@ -1,8 +1,8 @@
-# A17-D Figma pass: admin staff removal, invitations, article images (PARTS 1 AND 2 ONLY)
+# A17-D Figma pass: admin staff removal, invitations, article images (PARTS 1 TO 3 ONLY)
 
-**Read this first.** Pages 1 (admin Roles / Remove staff account) and 2 (Users and invitations, desktop) are done for every state that has a Dev screenshot. Pages 3 to 5 (Create article Images area, web sign-up/opt-out/article, invitation email) were **not reached**: no frame was changed or drawn for them. Page 2 states with no Dev screenshot were drawn from the shipped code (copy and values from `InviteMembersPage.tsx`, `InvitationsPage.tsx`, `invitations.css`) and are marked `rule only`. Dev screenshots were on `main` (all three folders) when I started, so I worked from them, not from code alone.
+**Read this first.** Pages 1 (admin Roles / Remove staff account), 2 (Users and invitations, desktop) and 3 (Create article Images area) are done. Pages 4 and 5 (web sign-up/opt-out/article, invitation email) were **not reached**: no frame was changed or drawn for them. Page 2 states with no Dev screenshot were drawn from the shipped code (copy and values from `InviteMembersPage.tsx`, `InvitationsPage.tsx`, `invitations.css`) and are marked `rule only`. Dev screenshots were on `main` (all three folders) when I started, so I worked from them, not from code alone.
 
-Counts: states in scope about 43 (estimated from the Dev screenshot names, not counted state by state); opened both 10; measured 0; rule only 7 (page 2, drawn from code, 2 of them opened in Figma only); no code state (resend confirm) 1; not reached (pages 3 to 5) about 27; frames changed 0; frames drawn 17; layers archived 3 (whole frames, hidden, moved to y + height + 400).
+Counts: states in scope about 43 (estimated from the Dev screenshot names, not counted state by state); opened both 10; measured 0; rule only 7 (page 2, drawn from code, 2 of them opened in Figma only); no code state (resend confirm) 1; not reached (pages 3 to 5) about 27; frames changed 8 (G4-1 to G4-8, Images area swapped in place); frames drawn 23; layers archived 3 whole frames + 8 layers (old disabled block in G4-1 to G4-8) (whole frames, hidden, moved to y + height + 400).
 
 ## Standing check (page 0:1)
 
@@ -10,8 +10,8 @@ Counts: states in scope about 43 (estimated from the Dev screenshot names, not c
 |---|---|---|
 | djb2-xor hash (ids minus `7230:71662`, first 2027) | 3527024778 | 3527024778 |
 | Queue `5794:8710` | 1100 x 620 | 1100 x 620 |
-| Top-level count | 4336 | 4353 (17 new frames) |
-| Text under 12px / outside frame / overlapping, on the 17 new frames | | 0 / 0 / 0 |
+| Top-level count | 4336 | 4359 (23 new frames) |
+| Text under 12px / outside frame / overlapping, on the 23 new frames and the 8 updated G4 frames | | 0 / 0 / 0 |
 
 ## Ledger, page 1 (admin Roles, desktop only)
 
@@ -24,7 +24,7 @@ Counts: states in scope about 43 (estimated from the Dev screenshot names, not c
 | Removing | `removing-1280.png` | none | not reached (not in the prompt's list) | code only |
 | Edit role, own account | `edit-role-own-account-1280.png` | none | not reached (not in the prompt's list) | code only |
 
-Pages 3 to 5 states, all `not reached`: Create article G4-1 to G4-8 and the Images area (empty, uploading, two images with one unplaced and error, five of five, library picker, load error); web sign-up with invitation, expired notice, opt-out and done (desktop and mobile); article with inline images (desktop, mobile, with and without caption); the invitation email. Dev shots for them exist in `docs/screens/user-invitations/` and `docs/screens/article-inline-images/`.
+Pages 4 and 5 states, all `not reached`: web sign-up with invitation, expired notice, opt-out and done (desktop and mobile); article with inline images (desktop, mobile, with and without caption); the invitation email. Dev shots for them exist in `docs/screens/user-invitations/` and `docs/screens/article-inline-images/`.
 
 ## Ledger, page 2 (admin Users and invitations, desktop only)
 
@@ -52,6 +52,29 @@ Old "Add Member" frames: no top-level frame is named "Add Member", so nothing wa
 Fixes made while checking: grey fills (navy at 12%) rendered solid navy when bound to the variable, so they use a literal unbound paint at the same value (the known alpha gotcha); table column positions on the list and preview.
 
 Frames drawn (page 2, y 738200): 8038:246156, 8038:246304, 8038:246454, 8038:246619, 8038:246925, 8038:247121. The frames 8038:246619 has the shell detached (tall frame).
+
+## Ledger, page 3 (admin Create article, desktop only)
+
+| state | Dev shot (1280) | Figma frame id | how checked | result |
+|---|---|---|---|---|
+| Images area, empty (G4-1 Default) | `editor-empty-1280.png` | 7122:69271 | opened both | matches |
+| G4-2 Cover picker loading | none (cover picker not in this folder) | 7122:69435 | rule only | same Images block swapped in; cover-picker part not rechecked |
+| G4-3 Cover picker with images | none | 7122:69602 | rule only | as above |
+| G4-4 Cover image chosen | none | 7122:69786 | rule only | as above |
+| G4-5 Cover picker load error | none | 7122:69954 | rule only | as above |
+| G4-6 Saving as draft | none | 7122:70123 | rule only | as above |
+| G4-7 Publishing | none | 7122:70291 | rule only | as above |
+| G4-8 Submit error | none | 7122:70459 | rule only | as above |
+| Uploading | `editor-uploading-1280.png` | 8042:247357 | Dev opened, Figma not opened | rule only |
+| Upload error | `editor-upload-error-1280.png` | 8042:247715 | opened both | matches |
+| Two images, one unplaced, error | `editor-two-images-one-unplaced-1280.png` | 8042:248074 | opened both | matches; Title, body and Category values from the Dev shot not drawn (fields left empty) |
+| Five of five | `editor-five-of-five-1280.png` | 8042:248462 | Dev opened, Figma not opened | rule only |
+| Library picker | `editor-library-1280.png` | 8042:248896 | opened both | matches; the fifth thumbnail is drawn navy, not the darker Dev swatch, to avoid a new colour |
+| Library load error | `editor-library-load-error-1280.png` | 8042:249275 | Dev opened, Figma not opened | rule only |
+
+Archived: the old disabled "Attach images (disabled)" block in each of G4-1 to G4-8 (ids 7442:69504, 69546, 69610, 69655, 69702, 69746, 69789, 69835), hidden, renamed ARCHIVED, moved to y + height + 400. The older hidden "ARCHIVED Content" layers inside each frame already held an "Upload Images" button; untouched.
+
+Not matched on page 3: focus ring on the caption field (Dev shows it focused; interaction state, not drawn); the filled values of Title, Article body and Category in the two-images and five frames; the extra bottom padding of the new frames (about 100px more than Dev); thumbnails are placeholder swatches. The Create article frames have the admin nav "Articles" row selected, as in Dev's shell. The mobile `*-390.png` shots are not used (admin is desktop only).
 
 ## Frames drawn, page 1 (new, y 736000)
 8037:246289, 8037:246596, 8037:246739, 8037:246885. Built from the Admin Shell (the Edit role frame has the shell detached so the sidebar reaches 1757px). Every paint is bound to an existing `Soccernity Theme` variable; no new hue.
