@@ -21,7 +21,7 @@
 // accountStatus straight off the same AdminStaffListItem this page's
 // GET /admin/staff already fetches — no second request. Reassigning it
 // happens on EditRolePage, not inline here.
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useState } from "react";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { listStaff, roleLabel, staffRowAllows, type AdminStaffListItem } from "../../api/adminStaff";
@@ -75,7 +75,7 @@ function StaffRow({ admin, canRemove, onRemove }: RowProps) {
           Edit
         </Link>
         <span aria-hidden> · </span>
-        <Link to="/settings/roles/delete" className="rl-link">
+        <Link to={`/settings/roles/delete/${admin.id}`} state={{ admin }} className="rl-link">
           Delete
         </Link>
         {canRemove && !removed ? (
@@ -101,6 +101,8 @@ export default function SettingsRolesPage() {
   const [loadingMore, setLoadingMore] = useState(false);
 
   const auth = useOptionalAdminAuth();
+  // Decision Log #864: set by the Remove this staff account page on success.
+  const accountRemoved = Boolean((useLocation().state as { accountRemoved?: boolean } | null)?.accountRemoved);
   // Per row (TRN-4D): an admin may remove an editor, moderator or coordinator account but never an admin or super admin one; the
   // API's `actionsAllowed.deactivate` hint decides, and before the profile has loaded the server decides.
   const callerRole = auth?.admin?.role;
@@ -159,6 +161,12 @@ export default function SettingsRolesPage() {
           change or deactivate an admin or super admin account. Demoting the last active
           superadmin is rejected, since there would then be no way to promote anyone back.
         </p>
+
+        {accountRemoved ? (
+          <p className="rl-success" role="status">
+            Account removed.
+          </p>
+        ) : null}
 
         {removedName ? (
           <div className="rl-callout" role="status">

@@ -83,3 +83,6 @@ export type AdminStaffAccountStatus = (typeof ADMIN_STAFF_ACCOUNT_STATUSES)[numb
 // followed regardless rather than special-cased away.
 export const ADMIN_STAFF_ROLES_DEFAULT_PAGE_SIZE = 20;
 export const ADMIN_STAFF_ROLES_MAX_PAGE_SIZE = 50;
+
+/** The name every display shows for a removed staff account (Decision Log #864). Stored in AdminUser.fullName on removal. */
+export const FORMER_STAFF_NAME = 'Former staff member';

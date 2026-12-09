@@ -30,6 +30,7 @@ existed (a plain Postgres `String`, not a Prisma/Postgres enum).
 | `PATCH /admin/staff/:id/role` | `AdminJwtAuthGuard` + `AdminRolesGuard('superadmin')` | Reassign the TARGET `AdminUser`'s `role` to one of `editor`/`moderator`/`superadmin`/`tournament_coordinator`. |
 | `PATCH /admin/staff/:id/status` | `AdminJwtAuthGuard` + `AdminRolesGuard('superadmin')` | Set the TARGET `AdminUser`'s `accountStatus` to `active`/`deactivated` (Decision Log #193). |
 
+| `DELETE /admin/staff/:id` | `AdminJwtAuthGuard` + `AdminRolesGuard('superadmin')` | Remove a staff account and keep its history (Decision Log #864). See "Removing a staff account" below. |
 | `POST /admin/staff` | `AdminJwtAuthGuard` + `AdminRolesGuard('superadmin')` | Provision a new `AdminUser` (Decision Log #191). Body: `email`, `fullName`, `role`, optional `temporaryPassword`. |
 
 ---
@@ -427,3 +428,28 @@ An admin manages `editor`, `moderator` and `tournament_coordinator` accounts, an
 The one rule is `admin-staff-roles.rules.ts` (pure, no database); `AdminStaffRolesService.assertMayManage` applies it. The target's role is read **fresh from the database inside the transaction that writes**, never from the request body or the token: the role and status writes are a compare-and-swap on the role just read (a role that moved in between is a 409 and nothing is written), and the two-factor reset re-reads the role inside the reset transaction (a refusal rolls the clearing back). The check runs before the last-active-superadmin and "two-factor not enabled" 409s, so the route order never changes the answer. A superadmin is unchanged. The child-safety vetting route (`PATCH admin/users/:id/child-safety-vetting`) is the only other route that acts on another staff account, and it stays `@SuperadminOnly()`. An admin's own password, profile and two-factor settings (the self routes) are unchanged.
 
 **`actionsAllowed` on each list row.** `GET /admin/staff` still returns admin and superadmin rows to an admin, so the screen can show them, and each row carries `actionsAllowed: { changeRole, assignableRoles, deactivate, resetTwoFactor }` for the CALLER (`deactivate` covers reactivate, one route does both; `assignableRoles` is the roles the caller may change that row to, empty when `changeRole` is false). It is a hint of the role rule only, so the Console does not have to guess; the server enforces every rule again on the request and also applies the state guards the hint does not model (the last active superadmin, a reset of an account with no two-factor). The create, role and status responses do not carry it. `admin-role-matrix.spec.ts` asserts the rank rule across every controller, and `admin-staff-roles.admin-rule.spec.ts` checks the rule for every route and role pair and the hint against a real attempt.
+
+---
+
+## Removing a staff account (sprint-6/admin-remove-staff-account, Decision Log #864)
+
+`DELETE /admin/staff/:id`, superadmin only. A role cannot be deleted (the roles are a fixed list); this removes a staff
+**member** and keeps what they did. The row is **not** deleted: every `AdminUser` reference is `onDelete: Restrict`
+(Report x5 FKs, AccountHold x2, ContactEnquiry, Article, Tournament x2, TournamentEntry, TournamentPlayer, TournamentMatch x2,
+Competition, GuardianNoticeWithhold, AdminActionLog, plus plain-string columns such as `revokedByAdminId` and
+`setAsideByAdminId`, and the self-relation `vettedByAdminId`). In one transaction:
+
+- `accountStatus` becomes `removed`; `removedAt` and `removedByAdminId` (plain columns, migration `20261214090000`) are set.
+- `fullName` becomes `Former staff member` (so every place that shows a name, including the Blog byline, the Articles list,
+  Activity and moderation history, shows that); `email` becomes `removed-<id>@removed.invalid` (unique, never deliverable,
+  and the real address can be added as a new staff account later); `phone` is cleared; `passwordHash` becomes an unusable
+  value; the two-factor secret fields are cleared and every `AdminBackupCode` row is deleted.
+- Kept: the vetting fact and date (`childSafetyVetted`, `vettedAt`, `vettedByAdminId`), a safeguarding record. `AdminUser`
+  holds no personal vetting notes.
+- One `admin_user.staff_removed` audit row (actor, target id, notes `staff_removed`; no personal data of the target).
+- After the commit every access and refresh token of the target is revoked.
+
+Refused with no side effect: yourself (409), an account already removed (409), the last active superadmin (409), an unknown or
+removed id on every other staff route (404). `GET /admin/staff` and the admin search exclude removed accounts; `PATCH
+role/status` and the two-factor reset treat a removed account as not found, so it cannot be reactivated. No email is sent.
+The schema has no moderation claim, review assignment or coordinator assignment keyed to an admin, so there is nothing to release.

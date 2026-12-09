@@ -258,6 +258,6 @@ describe("Remove account — who sees it", () => {
     renderPage();
     const edits = await screen.findAllByRole("link", { name: "Edit" });
     expect(edits.length).toBe(2);
-    expect(screen.getAllByRole("link", { name: "Delete" })[0].getAttribute("href")).toBe("/settings/roles/delete");
+    expect(screen.getAllByRole("link", { name: "Delete" })[0].getAttribute("href")).toBe("/settings/roles/delete/me");
   });
 });

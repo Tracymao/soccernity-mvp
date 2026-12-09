@@ -100,6 +100,8 @@ export interface AdminStaffListItem {
   twoFactorEnabled: boolean;
   /** TRN-4A2. Present on every row of GET /admin/staff; not on the create, role and status answers. */
   actionsAllowed?: StaffActionsAllowed;
+  /** Decision Log #864. Present on GET /admin/staff rows: why Remove account would be refused on a state basis. */
+  removeBlockedReason?: "self" | "last_superadmin" | null;
 }
 
 export interface AdminStaffListPage {
@@ -165,6 +167,12 @@ export function updateAdminStatus(id: string, status: AdminStaffAccountStatus): 
   return adminFetch<AdminStaffListItem>(`/admin/staff/${id}/status`, { method: "PATCH", body: { status } });
 }
 
+// DELETE /admin/staff/:id (sprint-6/admin-remove-staff-account, Decision Log #864) — removes the staff account and keeps its
+// history. A 409 (yourself, already removed, the last active super admin) carries a plain message, shown verbatim.
+export function removeStaffAccount(id: string): Promise<{ id: string; removed: true }> {
+  return adminFetch<{ id: string; removed: true }>(`/admin/staff/${id}`, { method: "DELETE" });
+}
+
 // There is no GET /admin/staff/:id anywhere in services/api —
 // EditRolePage is reached from SettingsRolesPage's own row "Edit" link,
 // which passes the row's already-fetched AdminStaffListItem via router
@@ -223,5 +231,6 @@ export const isSuperadminOnlyError = (err: unknown): boolean =>
 /** The words for a staff-route refusal: the Console's own sentence for `superadmin_only`, else the API's message, else `fallback`. */
 export function staffErrorMessage(err: unknown, fallback: string): string {
   if (isSuperadminOnlyError(err)) return SUPERADMIN_ONLY_MESSAGE;
+  if (err instanceof AdminApiError && err.status === 404) return "This account was already removed or can't be found.";
   return err instanceof AdminApiError ? err.message : fallback;
 }
