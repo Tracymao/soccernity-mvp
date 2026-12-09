@@ -8520,3 +8520,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Migration: `20261214110000_article_inline_images`, one new table `ArticleImage`, additive. Rollback in the file.
 - Admin Images area (upload, library, alt, caption, insert, remove, "N of 5", submit gates). Web `ArticleBody` renders figures; Comments untouched.
 - Not done here: Figma frames (A17-D, #867); no article edit screen exists; no real database or browser check beyond mocked screenshots.
+
+## 405. Updates 2026-12-09 (CH-Q2: Contest month QA run; B-456; no Decision Log entry; counter: register size +1)
+
+- Branch `qa-contest-staging-run`, docs and two new e2e specs only, one pull request, not merged by the agent. Report: `docs/contest-staging-run-report.md`.
+- B-456: the Contest run on staging for today's date (admin only; no contest on staging, no player session) and the whole shortened month locally (specs 16, 17, and new 50 and 51). Verdict pass with issues. Staging clock and verified-account blockers recorded as by design.
+- Open: spec 17 fails at its first month scene (text post refused since CH-H51) and skips 11 tests, fixed only in the copy `51-ch-q2-spec17-with-seeded-joiner.spec.ts`; to verify whether the "Entries so far" list shows counts; cold-start API health wait of 120 seconds.
