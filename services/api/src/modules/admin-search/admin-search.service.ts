@@ -395,7 +395,7 @@ export class AdminSearchService {
     const or: Prisma.AdminUserWhereInput[] = [{ fullName: { contains: escapeLike(q.text), mode: 'insensitive' } }];
     if (q.isEmail) or.push({ email: { equals: q.text, mode: 'insensitive' } });
     const rows = await this.prisma.adminUser.findMany({
-      where: { OR: or },
+      where: { OR: or, accountStatus: { not: 'removed' } },
       select: STAFF_HIT_SELECT,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: ADMIN_SEARCH_GROUP_CAP + 1,
