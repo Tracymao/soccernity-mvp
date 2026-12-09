@@ -97,6 +97,24 @@ describe('PublicTournamentsService.detail and areaTeams', () => {
     expect(t.areas[0]).toEqual({ id: areas[0], name: 'Ward 1', approvedTeamCount: 2 });
   });
 
+  it('TRN-4L1: the detail read says the day a tournament was really started, in its own timezone; the list read does not', async () => {
+    const { world, service } = setup();
+    world.seed('r', 'running', SMALL, 1, { startDate: new Date('2026-12-20T00:00:00Z'), timezone: 'Pacific/Auckland' });
+    world.seed('f', 'finished', SMALL, 1, { timezone: 'Europe/London' });
+    world.seed('o', 'open', SMALL, 1);
+    world.seed('legacy', 'running', SMALL, 1);
+    // 22:30 UTC on 8 December is already 9 December in Auckland, still 8 December in London.
+    const row = (targetId: string, createdAt: string) => ({ id: `log-${targetId}`, adminId: 'a', action: 'tournament.started', targetType: 'tournament', targetId, notes: null, createdAt: new Date(createdAt) });
+    world.logs.push(row('r', '2026-12-08T22:30:00Z'), row('f', '2026-12-08T22:30:00Z'), row('o', '2026-12-08T22:30:00Z'));
+    expect((await service.detail('r')).startedOn).toBe('2026-12-09');
+    expect((await service.detail('f')).startedOn).toBe('2026-12-08');
+    expect((await service.detail('o')).startedOn).toBeNull();
+    expect((await service.detail('legacy')).startedOn).toBeNull();
+    const { items } = await service.list({});
+    expect(Object.keys(items[0])).not.toContain('startedOn');
+    expect(JSON.stringify(await service.detail('r'))).not.toContain('Pacific/Auckland');
+  });
+
   it('lists an area’s approved teams by name and city only', async () => {
     const { world, service } = setup();
     const [a, b] = world.seed('t1', 'running', SMALL, 1);

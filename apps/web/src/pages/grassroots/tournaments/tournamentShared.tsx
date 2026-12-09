@@ -40,8 +40,14 @@ export function placeLine(t: Pick<PublicTournament, "regionName" | "country">): 
   return [t.regionName?.trim(), countryName(t.country)].filter(Boolean).join(", ");
 }
 
-/** The date line under a tournament's name. The API has a start date only, so a finished one says "Started". */
-export function whenLine(t: Pick<PublicTournament, "status" | "startDate">, now: Date = new Date()): string | null {
+/**
+ * The date line under a tournament's name. TRN-4L1: when the detail read carries `startedOn` (the day it was really started,
+ * in the tournament's own timezone) a running or finished tournament says "Started 8 December 2026" with that day. Without
+ * it (the list read, or a tournament whose start left no record) the planned start date is used, and "Started" stands alone
+ * while that date is still ahead.
+ */
+export function whenLine(t: Pick<PublicTournament, "status" | "startDate"> & { startedOn?: string | null }, now: Date = new Date()): string | null {
+  if (t.startedOn && (t.status === "running" || t.status === "finished")) return `Started ${formatDay(t.startedOn)}`;
   if (!t.startDate) return t.status === "open" || t.status === "draft" ? "Start date to be confirmed" : null;
   const day = formatDay(t.startDate);
   switch (t.status) {

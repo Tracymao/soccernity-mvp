@@ -158,7 +158,7 @@ export default function EntryMatchesPanel({ token, entry }: { token: string; ent
                       {m.result?.type === "walkover" && <span className="tm-note-line">Walkover</span>}
                     </div>
                     <div className="tm-mrow__actions">
-                      <MatchStatusChip status={m.status} />
+                      <MatchStatusChip status={m.status} tournamentFinished={entry.tournamentStatus === "finished"} />
                       {tab === "fixtures" && m.status !== "cancelled" && (
                         <button type="button" className="tm-link" onClick={() => openFixture(m)}>
                           {m.result ? "Result" : "Team sheet"}

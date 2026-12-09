@@ -12,7 +12,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { getPublicMatch, type PublicMatchDetail } from "../../../api/tournamentMatches";
-import { TournamentsApiError } from "../../../api/tournaments";
+import { TournamentsApiError, getPublicTournament } from "../../../api/tournaments";
 import LoadingState from "../../../components/loading/LoadingState";
 import "../GrassrootsPage.css";
 import { MatchStatusChip, matchMeta, penaltiesLine, scoreText, sideLabel, walkoverLine } from "./matchShared";
@@ -25,14 +25,21 @@ export default function TournamentMatchPage() {
   const { id = "", matchId = "" } = useParams();
   const [state, setState] = useState<LoadState>("loading");
   const [match, setMatch] = useState<PublicMatchDetail | null>(null);
+  // The match answer does not say whether its tournament is finished, so that is read beside it. If that read fails the page
+  // still draws, as for a tournament that is not finished (the chip keeps the match's own word).
+  const [tournamentFinished, setTournamentFinished] = useState(false);
 
   useEffect(() => {
     let live = true;
     setState("loading");
-    getPublicMatch(id, matchId)
-      .then((m) => {
+    setTournamentFinished(false);
+    // The tournament read never fails the page: its answer only decides one word on the chip.
+    const tournamentRead = getPublicTournament(id).then((t) => t.status === "finished", () => false);
+    Promise.all([getPublicMatch(id, matchId), tournamentRead])
+      .then(([m, finished]) => {
         if (!live) return;
         setMatch(m);
+        setTournamentFinished(finished);
         setState("loaded");
       })
       .catch((err) => {
@@ -85,7 +92,7 @@ export default function TournamentMatchPage() {
       <section className="tm-card" aria-label="Match">
         <div className="tm-card__top">
           <span className="tn-meta">{matchMeta(match, true)}</span>
-          <MatchStatusChip status={match.status} />
+          <MatchStatusChip status={match.status} tournamentFinished={tournamentFinished} />
         </div>
         <h1 className="tm-scoreline">
           <span>{teamOf("home")}</span>
