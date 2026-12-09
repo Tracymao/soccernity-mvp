@@ -8315,3 +8315,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
   5. Weekly entry is not checked server-side as a new video; the composer Contest tab disappears after the day-24 deadline instead of showing a closed state.
   6. Smaller: own-entry self-view never sent by the web client (spec 9a); daily points caps are an environment setting, not an admin setting; `GET /contest/cycles/:id` has no web consumer; no alerting if the lifecycle cron stops.
 - Forward pointers: none needed. This supersedes no entry.
+
+## 392. Updates 2026-12-09 (A15: status-log leftovers after A14-C; docs only; no counter change)
+
+- Decision Log #854, branch `docs/status-log-leftovers`. In `docs/project-status-log.md`: the stale second A12-D3 row (it said #841) was removed, the #851 row stays; "PR not merged" was removed from the A12-M1 row and the A14-C row. No other row was changed. Report: `docs/status-log-leftovers-report.md`.
+- Open: about 490 other status-log lines still say "not merged" for PRs that have since merged; they record the state when written and were left unchanged (listed by class in the report; founder to say whether to sweep them).
+- Forward pointers: none needed. #854 supersedes no entry.
