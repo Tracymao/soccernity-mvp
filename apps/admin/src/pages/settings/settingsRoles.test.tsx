@@ -166,7 +166,7 @@ describe("SettingsRolesPage", () => {
     expect(editLink.getAttribute("href")).toBe(`/settings/roles/edit/${a.id}`);
   });
 
-  it("each row's Delete link still points at the disclosed stub (no delete endpoint)", async () => {
+  it("each row's Delete link opens the Remove this staff account screen for that person (Decision Log #864)", async () => {
     vi.mocked(listStaff).mockResolvedValue({ items: [admin()], nextCursor: null });
 
     render(
@@ -176,7 +176,7 @@ describe("SettingsRolesPage", () => {
     );
 
     const deleteLink = await screen.findByRole("link", { name: "Delete" });
-    expect(deleteLink.getAttribute("href")).toBe("/settings/roles/delete");
+    expect(deleteLink.getAttribute("href")).toBe(`/settings/roles/delete/${admin().id}`);
   });
 
   it("loads more staff accounts via cursor pagination", async () => {
@@ -199,24 +199,12 @@ describe("SettingsRolesPage", () => {
   });
 });
 
-// ---- DeleteRolePage (stays a disclosed stub; AddRolePage is covered in addRole.test.tsx) ----
+// ---- AddRolePage export (DeleteRolePage is covered in removeStaff.test.tsx) ----
 
-describe("Delete Role — disclosed stub, no DELETE /admin/staff/:id", () => {
-  it("AddRolePage is still exported from RoleFormPages for the route table", () => {
+describe("RoleFormPages exports", () => {
+  it("AddRolePage and DeleteRolePage are still exported for the route table", () => {
     expect(typeof AddRolePage).toBe("function");
-  });
-
-  it("Delete Role: reproduced, disabled, navy (not red)", () => {
-    render(
-      <MemoryRouter>
-        <DeleteRolePage />
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole("note").textContent).toMatch(/can.t be added or removed from this screen yet/i);
-    expect(screen.getByRole("note").textContent).not.toMatch(/Decision Log|endpoint|DB insert/i);
-    const del = screen.getByRole("button", { name: "Delete Role" });
-    expect(del.hasAttribute("disabled")).toBe(true);
-    expect(del.className).toContain("admin-stub__btn--primary"); // navy, not a red variant
+    expect(typeof DeleteRolePage).toBe("function");
   });
 });
 

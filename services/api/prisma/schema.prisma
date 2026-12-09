@@ -2177,7 +2177,13 @@ model AdminUser {
   // is that action — it sets this field, revoking every existing session
   // for the target admin on a deactivation, and is rejected with a 409
   // if it would deactivate the last remaining active superadmin.
+  //
+  // sprint-6/admin-remove-staff-account (Decision Log #864): a third value, "removed" -- DELETE /admin/staff/:id. The row is
+  // KEPT (every AdminUser reference is RESTRICT) but anonymised; a removed account never signs in and is never reactivated.
   accountStatus         String    @default("active")
+  // When a superadmin removed this account, and which one (a plain string, no FK: the remover may later be removed too).
+  removedAt             DateTime?
+  removedByAdminId      String?
   role                       String // editor | moderator | superadmin | tournament_coordinator | admin (TRN-4A)
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt

@@ -18,6 +18,7 @@ import { TwoFactorService } from '../two-factor/two-factor.service';
 import { TransactionClient } from '../two-factor/two-factor.repository';
 import {
   ADMIN_ROLE_EMAIL_DETAILS,
+  FORMER_STAFF_NAME,
   ADMIN_STAFF_ROLES_DEFAULT_PAGE_SIZE,
   ADMIN_STAFF_ROLES_MAX_PAGE_SIZE,
 } from './admin-staff-roles.constants';
@@ -75,7 +76,13 @@ export type AdminStaffListItem = Omit<AdminStaffRow, 'totpEnabledAt'> & { twoFac
 
 // TRN-4A2 (Decision Log #803): a list row also says which management actions the CALLER may take on it, so the Console
 // does not have to guess. A hint only: the server enforces every rule again on each request.
-export type AdminStaffListRow = AdminStaffListItem & { actionsAllowed: StaffActionsAllowed };
+// `removeBlockedReason` (Decision Log #864): why DELETE /admin/staff/:id would be refused for this row on a state basis, so the
+// Console can hide the button and say why. 'self' = the caller's own row; 'last_superadmin' = no other active superadmin.
+export type StaffRemoveBlockedReason = 'self' | 'last_superadmin' | null;
+export type AdminStaffListRow = AdminStaffListItem & {
+  actionsAllowed: StaffActionsAllowed;
+  removeBlockedReason: StaffRemoveBlockedReason;
+};
 
 function toStaffItem(row: AdminStaffRow): AdminStaffListItem {
   const { totpEnabledAt, ...rest } = row;
@@ -232,7 +239,8 @@ export class AdminStaffRolesService {
   async listStaff(query: ListStaffQueryDto, caller: { id: string; role: string }): Promise<AdminStaffListPage> {
     const limit = Math.min(query.limit ?? ADMIN_STAFF_ROLES_DEFAULT_PAGE_SIZE, ADMIN_STAFF_ROLES_MAX_PAGE_SIZE);
 
-    const conditions: Prisma.AdminUserWhereInput[] = [];
+    // A removed account (Decision Log #864) is never listed.
+    const conditions: Prisma.AdminUserWhereInput[] = [{ accountStatus: { not: 'removed' } }];
     if (query.role) {
       conditions.push({ role: query.role });
     }
@@ -253,9 +261,21 @@ export class AdminStaffRolesService {
     });
 
     const hasMore = rows.length > limit;
-    const items = (hasMore ? rows.slice(0, limit) : rows).map((row) => {
+    const page = hasMore ? rows.slice(0, limit) : rows;
+    // One extra COUNT, only when the page holds an active superadmin (a row the last-superadmin guard could apply to).
+    const hasActiveSuperadmin = page.some((r) => r.role === 'superadmin' && r.accountStatus === 'active');
+    const activeSuperadmins = hasActiveSuperadmin
+      ? await this.prisma.adminUser.count({ where: { role: 'superadmin', accountStatus: 'active' } })
+      : null;
+    const items = page.map((row): AdminStaffListRow => {
       const item = toStaffItem(row);
-      return { ...item, actionsAllowed: staffActionsAllowed(caller, item) };
+      const removeBlockedReason: StaffRemoveBlockedReason =
+        item.id === caller.id
+          ? 'self'
+          : item.role === 'superadmin' && item.accountStatus === 'active' && activeSuperadmins === 1
+            ? 'last_superadmin'
+            : null;
+      return { ...item, actionsAllowed: staffActionsAllowed(caller, item), removeBlockedReason };
     });
     const last = items[items.length - 1];
     const nextCursor = hasMore && last ? encodeAdminStaffRolesCursor({ createdAt: last.createdAt, id: last.id }) : null;
@@ -459,6 +479,89 @@ export class AdminStaffRolesService {
     return { id: targetAdminId, twoFactorEnabled: false };
   }
 
+  // -------------------------------------------------------------------
+  // DELETE /admin/staff/:id (sprint-6/admin-remove-staff-account, Decision Log #864; founder 2026-12-09). Removes a staff
+  // account and KEEPS the history. The row is not deleted: every AdminUser reference (articles, reports, holds, enquiries,
+  // tournaments, guardian notices, audit log) is RESTRICT. In ONE transaction the row is anonymised (name becomes
+  // FORMER_STAFF_NAME, a unique non-deliverable placeholder email so the real address can be a new staff account later, no
+  // phone, an unusable password hash, no two-factor secret or backup codes), marked accountStatus 'removed' with removedAt
+  // and removedByAdminId, and one audit row is written. Every session is then ended. The vetting fact and date stay (a
+  // safeguarding record; AdminUser holds no vetting notes). The schema holds no moderation claim, review assignment or
+  // coordinator assignment keyed to an admin, so nothing needs releasing. No email is sent; there is no way back.
+  // Refused with no side effect: yourself (409), an account already removed (409), the last active superadmin (409), an
+  // unknown id (404).
+  // -------------------------------------------------------------------
+  async removeStaff(targetAdminId: string, callerAdminId: string, callerRole: string): Promise<{ id: string; removed: true }> {
+    // Founder 2026-12-09: removal is for a superadmin ONLY. AdminRolesGuard('superadmin') also admits the `admin` role (ranked
+    // next to it), so the narrower rule is enforced here, before anything is read.
+    if (callerRole !== 'superadmin') {
+      throw new ForbiddenException({
+        statusCode: 403,
+        error: 'Forbidden',
+        code: 'superadmin_only',
+        message: 'Only a super admin can remove a staff account.',
+      });
+    }
+    if (targetAdminId === callerAdminId) {
+      throw new ConflictException('You cannot remove your own account. Ask another super admin to do it.');
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      const target = await this.assertAdminExists(targetAdminId, tx, true);
+      this.assertMayManage(callerRole, target.role);
+      if (target.accountStatus === 'removed') {
+        throw new ConflictException('This account has already been removed.');
+      }
+      if (target.role === 'superadmin' && target.accountStatus === 'active') {
+        await this.assertNotLastActiveSuperadmin(
+          targetAdminId,
+          'Cannot remove this account: it belongs to the last active super admin.',
+          tx,
+        );
+      }
+
+      try {
+        await tx.adminUser.update({
+          // Compare-and-swap on role and "not removed": a concurrent change or removal gives P2025 below.
+          where: { id: targetAdminId, role: target.role, accountStatus: { not: 'removed' } },
+          data: {
+            accountStatus: 'removed',
+            removedAt: new Date(),
+            removedByAdminId: callerAdminId,
+            fullName: FORMER_STAFF_NAME,
+            email: `removed-${targetAdminId}@removed.invalid`,
+            phone: null,
+            // Not a valid argon2 string: PasswordService.verify() returns false for it, so no password ever matches.
+            passwordHash: '!removed',
+            totpSecretEncrypted: null,
+            totpEnabledAt: null,
+            totpLastUsedStep: null,
+          },
+        });
+      } catch (err) {
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
+          throw new ConflictException('This account was changed by someone else just now. Reload the list and try again.');
+        }
+        throw err;
+      }
+      await tx.adminBackupCode.deleteMany({ where: { adminId: targetAdminId } });
+      await tx.adminActionLog.create({
+        data: {
+          adminId: callerAdminId,
+          action: ADMIN_ACTION_LOG_ACTIONS.ADMIN_STAFF_REMOVED,
+          targetType: ADMIN_ACTION_LOG_TARGET_TYPES.ADMIN_USER,
+          targetId: targetAdminId,
+          notes: 'staff_removed',
+        },
+      });
+    });
+
+    // Ends every access and refresh token of the removed account (after the commit, like the status endpoint).
+    await this.adminTokenService.revokeAllSessionsForAdmin(targetAdminId);
+    this.logger.log(`Admin ${callerAdminId} removed staff account ${targetAdminId}.`);
+    return { id: targetAdminId, removed: true };
+  }
+
   // Shared by updateAdminRole (demoting) and updateAdminStatus
   // (deactivating) — both are, from this guard's point of view, the same
   // question: "would this leave zero active superadmins able to reach
@@ -527,12 +630,14 @@ export class AdminStaffRolesService {
   private async assertAdminExists(
     id: string,
     db: Pick<TransactionClient, 'adminUser'> = this.prisma,
+    // A removed account (Decision Log #864) is gone for every route except the removal itself, which says so plainly.
+    allowRemoved = false,
   ): Promise<{ id: string; role: string; accountStatus: string }> {
     const admin = await db.adminUser.findUnique({
       where: { id },
       select: { id: true, role: true, accountStatus: true },
     });
-    if (!admin) {
+    if (!admin || (!allowRemoved && admin.accountStatus === 'removed')) {
       throw new NotFoundException('Admin account not found');
     }
     return admin;

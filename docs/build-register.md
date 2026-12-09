@@ -8497,6 +8497,15 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Ten backups `ARCHIVED — ... (before CH-F23)`. Hashes unchanged (admin 3527024778 by this pass's reading, Sports Hub 06d6918e, originals aa78acaa). Top-level count 4307 to 4336.
 - Still open: the link is missing from 36 other Contest page and Leaderboard Contest tab frames (listed in the report); no browser or real-device check.
 - Forward pointer: the CH-H53 follow-up (Section 400, row B-451, #862) is done in CH-F23. #863 supersedes no entry.
+
+## 402. Updates 2026-12-09 (A17-A: remove a staff account, was "Delete role"; B-453; Decision Log #864; counter: register size 425 to 426)
+
+- Decision Log #864, branch `sprint-6/admin-remove-staff-account`, one pull request, not merged by the agent. Report: `docs/admin-remove-staff-account-report.md`. Founder decision 2026-12-09.
+- B-453: `DELETE /admin/staff/:id` (superadmin only) anonymises and removes a staff account and keeps its history (`accountStatus` `removed`, `removedAt`, `removedByAdminId`; name "Former staff member"; placeholder email; unusable password; two-factor cleared; sessions revoked; one `admin_user.staff_removed` audit row). Refused for yourself, an already-removed account and the last active superadmin. Admin screen `/settings/roles/delete/:id`; "Remove account" card on Edit role; the stub parts are gone from `RoleFormPages.tsx`.
+- Migration: `20261214090000_admin_remove_staff_account`, two nullable columns, additive. Rollback in the file.
+- Forward pointer: #864 supersedes the "Delete Role is a soft remove (deactivate)" reading of #472 for the Roles list "Delete" link; the older list-level "Remove account" (deactivate) button is unchanged.
+- Not done here: Figma frames (A17-D, #867); no real database or browser check beyond the mocked screenshots.
+
 ## 403. Updates 2026-12-09 (A17-B: Users > Invite members by email; B-454; Decision Log #865; counter: register size 426 to 427 once #864 is merged)
 
 - Decision Log #865, branch `sprint-6/user-invitations`, one pull request, not merged by the agent. Report: `docs/user-invitations-report.md`. Founder decision 2026-12-09. Supersedes the "Add Member" stub button on the Users page.

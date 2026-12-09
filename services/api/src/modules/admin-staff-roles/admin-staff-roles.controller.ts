@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { AdminJwtAuthGuard } from '../admin/guards/admin-jwt-auth.guard';
 import { AdminRoles } from '../admin/guards/admin-roles.decorator';
 import { AdminRolesGuard } from '../admin/guards/admin-roles.guard';
@@ -75,5 +75,12 @@ export class AdminStaffRolesController {
     @Body() dto: UpdateAdminStatusDto,
   ) {
     return this.adminStaffRolesService.updateAdminStatus(id, admin.sub, admin.role, dto);
+  }
+
+  // DELETE /admin/staff/:id (sprint-6/admin-remove-staff-account, Decision Log #864). Removes the staff account and keeps
+  // its history; superadmin-only like the rest of this controller. See AdminStaffRolesService.removeStaff.
+  @Delete(':id')
+  async remove(@Param('id') id: string, @CurrentAdmin() admin: AdminAccessTokenPayload) {
+    return this.adminStaffRolesService.removeStaff(id, admin.sub, admin.role);
   }
 }

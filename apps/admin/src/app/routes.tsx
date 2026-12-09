@@ -228,7 +228,9 @@ export const adminRoutes: RouteObject[] = [
           { path: "settings", element: <SettingsRolesPage /> },
           { path: "settings/roles/new", element: <AddRolePage /> },
           { path: "settings/roles/edit/:id", element: <EditRolePage /> },
-          { path: "settings/roles/delete", element: <DeleteRolePage /> },
+          // Decision Log #864: removing a staff account needs the person, so the id is in the path; the old path goes back to the list.
+          { path: "settings/roles/delete/:id", element: <DeleteRolePage /> },
+          { path: "settings/roles/delete", element: <Navigate to="/settings" replace /> },
           // CH-H53 (Decision Log #862): the two daily point caps, GET / PUT /admin/settings/points-caps.
           { path: "settings/points-caps", element: <PointsCapsPage /> },
           // Real screen (sprint-2/admin-profile-and-password) — GET/PATCH
