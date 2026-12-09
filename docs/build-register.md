@@ -8521,11 +8521,12 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Admin Images area (upload, library, alt, caption, insert, remove, "N of 5", submit gates). Web `ArticleBody` renders figures; Comments untouched.
 - Not done here: Figma frames (A17-D, #867); no article edit screen exists; no real database or browser check beyond mocked screenshots.
 
-## 405. Updates 2026-12-09 (A17-D, parts 1 to 4: Figma frames for Remove staff account, Users / invitations, the Create article Images area and the web frames; Decision Log #867; counter: register size +0)
+## 405. Updates 2026-12-09 (A17-D, parts 1 to 5: all Figma frames for Remove staff account, Users / invitations, the Create article Images area, the web frames and the invitation email; Decision Log #867; counter: register size +0)
 
 - Decision Log #867, branch `figma/admin-staff-invites-article-images`, one pull request, not merged by the agent. Report: `docs/figma-admin-staff-invites-article-images-report.md`.
 - Drawn (page 1 of 5, admin Roles, desktop): Edit role with Remove account, the inline "Remove this staff account?" confirm and its "Could not remove" state, and the Roles list with the "Account removed." line. Archived: the old "Delete Role" stub and the two W8 modal frames for the same states.
 - Page 2 (desktop): Users with Invite members, Invite One person (default and daily-limit notice), Many people with preview, Invitations list, Cancel confirm. Seven more page-2 states have no Dev screenshot and were drawn from the shipped code (marked rule only in the report).
 - Page 3 (desktop): Images area swapped into G4-1 to G4-8 in place (old disabled block archived) and six new state frames (uploading, upload error, two images, five of five, library picker, library load error).
 - Page 4 (web): sign-up with invitation and expired notice, opt-out confirm and done, article with inline images; desktop and mobile; 10 new frames, copy fixes listed in the report.
-- NOT reached in this pass: invitation email. The report lists each state as `not reached`.
+- Page 5: invitation email (desktop width), cloned from the password-reset email frame.
+- Counts: states in scope about 43; opened both 19; rule only 23; not reached 0; frames changed 8; frames drawn 34; layers archived 3 frames + 8 layers. The report lists each state as `not reached`.

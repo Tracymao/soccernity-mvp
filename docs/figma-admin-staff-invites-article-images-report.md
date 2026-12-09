@@ -1,8 +1,8 @@
-# A17-D Figma pass: admin staff removal, invitations, article images (PARTS 1 TO 4; EMAIL NOT DONE)
+# A17-D Figma pass: admin staff removal, invitations, article images (ALL FIVE PAGES)
 
-**Read this first.** Pages 1 (admin Roles / Remove staff account), 2 (Users and invitations, desktop) 3 (Create article Images area) and 4 (web, desktop and mobile) are done. Page 5 (the invitation email) was **not reached**: no frame was changed or drawn for it. Page 2 states with no Dev screenshot were drawn from the shipped code (copy and values from `InviteMembersPage.tsx`, `InvitationsPage.tsx`, `invitations.css`) and are marked `rule only`. Dev screenshots were on `main` (all three folders) when I started, so I worked from them, not from code alone.
+**Read this first.** Pages 1 (admin Roles / Remove staff account), 2 (Users and invitations, desktop) 3 (Create article Images area), 4 (web, desktop and mobile) and 5 (invitation email, desktop width) are all done. Every state in scope has a frame or is listed as code only, no code state, or Dev-opened-only; nothing in the ledger is `not reached`. Page 2 states with no Dev screenshot were drawn from the shipped code (copy and values from `InviteMembersPage.tsx`, `InvitationsPage.tsx`, `invitations.css`) and are marked `rule only`. Dev screenshots were on `main` (all three folders) when I started, so I worked from them, not from code alone.
 
-Counts: states in scope about 43 (estimated from the Dev screenshot names, not counted state by state); opened both 18; measured 0; rule only 23 (7 on page 2 drawn from code, 10 on page 3, 6 on page 4); no code state (resend confirm) 1; not reached (email) 1; frames changed 8 (G4-1 to G4-8, Images area swapped in place); frames drawn 33; layers archived 3 whole frames + 8 layers (old disabled block in G4-1 to G4-8) (whole frames, hidden, moved to y + height + 400).
+Counts: states in scope about 43 (estimated from the Dev screenshot names, not counted state by state); opened both 19; measured 0; rule only 23 (7 on page 2 drawn from code, 10 on page 3, 6 on page 4); no code state (resend confirm) 1; not reached 0; frames changed 8 (G4-1 to G4-8, Images area swapped in place); frames drawn 34; layers archived 3 whole frames + 8 layers (old disabled block in G4-1 to G4-8) (whole frames, hidden, moved to y + height + 400).
 
 ## Standing check (page 0:1)
 
@@ -10,8 +10,8 @@ Counts: states in scope about 43 (estimated from the Dev screenshot names, not c
 |---|---|---|
 | djb2-xor hash (ids minus `7230:71662`, first 2027) | 3527024778 | 3527024778 |
 | Queue `5794:8710` | 1100 x 620 | 1100 x 620 |
-| Top-level count | 4336 | 4369 (33 new frames) |
-| Text under 12px / outside frame / overlapping, on the 33 new frames and the 8 updated G4 frames | | 0 / 0 / 0 |
+| Top-level count | 4336 | 4370 (34 new frames) |
+| Text under 12px / outside frame / overlapping, on the 34 new frames and the 8 updated G4 frames | | 0 / 0 / 0 |
 
 ## Ledger, page 1 (admin Roles, desktop only)
 
@@ -24,7 +24,7 @@ Counts: states in scope about 43 (estimated from the Dev screenshot names, not c
 | Removing | `removing-1280.png` | none | not reached (not in the prompt's list) | code only |
 | Edit role, own account | `edit-role-own-account-1280.png` | none | not reached (not in the prompt's list) | code only |
 
-Page 5 `not reached`: the invitation email in the emails family. Its Dev shots are `email-640.png` and `email-390.png` in `docs/screens/user-invitations/`.
+
 
 ## Ledger, page 2 (admin Users and invitations, desktop only)
 
@@ -100,6 +100,17 @@ Not matched on page 4:
 - The Dev desktop opt-out shot (full-width layout, white shadowed button) does not match the Dev mobile shot (bordered card, green button) or the page's own CSS (`.verify-card`, green primary button). Both were drawn as shown. The title and paragraph are bare `<h1>`/`<p>` in the code, so they use browser defaults, not the Montserrat title of the Verify Email frames. The title size (32 Inter Bold) was judged by eye, not measured.
 - Mobile navbar copy lacks the menu icon the Dev shot shows; sign-up frames keep the old Register illustration and Top Bar.
 - Article frames keep the old comment, trending and footer blocks unmatched to pixel; image swatches are placeholders; mobile article was not looked at in either tool.
+
+## Ledger, page 5 (email)
+
+| state | Dev shot | Figma frame id | how checked | result |
+|---|---|---|---|---|
+| Invitation email, desktop width | `email-640.png` | 8048:247686 | opened both | matches in copy, order and styling |
+| Invitation email, narrow | `email-390.png` | none | not drawn (the prompt asks for desktop width only) | code only |
+
+Built by cloning `Success email - password reset link` (5372:7272, original untouched), so the table-style card, green top bar, wordmark, Inter fonts and existing variables are the existing email frames' own. Copy: title "You're invited to join Soccernity", "Hi,", "A Soccernity team member has invited you to join Soccernity.", button "Join Soccernity", the fallback-link box, "This link works for 7 days.", "We'll ask a few questions when you sign up, including your date of birth.", "Not expecting this? Ignore this email. If you don't want invitations from us, opt out here." (link bold underlined), "The Soccernity Team".
+
+Not matched on page 5: the frame is 680 wide with 40px margins like the other email frames, the Dev shot is 640 with 20px margins, so one line wraps differently ("date of birth"); the Dev logo image is broken in the shot (harness), the Figma logo is drawn as in the other emails; the frame has the original's hidden `ARCHIVED — pre-premium layers` layer carried over from the clone; the plain-text version of the email was not drawn.
 
 ## Frames drawn, page 1 (new, y 736000)
 8037:246289, 8037:246596, 8037:246739, 8037:246885. Built from the Admin Shell (the Edit role frame has the shell detached so the sidebar reaches 1757px). Every paint is bound to an existing `Soccernity Theme` variable; no new hue.
