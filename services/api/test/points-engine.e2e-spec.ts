@@ -673,7 +673,7 @@ describe('Points engine e2e: giver/receiver, caps, revocation, view heartbeats',
       expect(await prisma().contestEngagement.count({ where: { kind: 'view' } })).toBe(0);
       advance(5);
       const done = await hb(10);
-      expect(done.body).toEqual({ done: true });
+      expect(done.body).toEqual({ done: false }); // the contest view fired; the everyday point needs the full 20 s of the video
       const viewRows = await prisma().contestEngagement.findMany({ where: { kind: 'view' } });
       expect(viewRows).toHaveLength(1);
       expect(viewRows[0]).toMatchObject({ userId: viewer.userId, followedAtEngagement: false });
