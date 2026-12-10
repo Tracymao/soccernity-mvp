@@ -2,12 +2,13 @@ import { MyTournamentPlayersService } from './my-tournament-players.service';
 import { TournamentConsentService } from './tournament-consent.service';
 import { TournamentPlayersService } from './tournament-players.service';
 import { CONTACT, playerWorld } from './test-support/player-world';
-import { AGE_PROOF_FILE_REFUSED_MESSAGE, AGE_PROOF_NOT_ALLOWED_MESSAGE, AGE_PROOF_REASON_SENTENCES, SELF_APPROVAL_STATEMENTS } from './tournament-player.constants';
+import { A_PDF, DAMAGED_PNG, GOOD_JPEG, GOOD_PNG, GOOD_WEBP } from './tournament-age-proof.fixtures';
+import { AGE_PROOF_FILE_DAMAGED_MESSAGE, AGE_PROOF_FILE_REFUSED_MESSAGE, AGE_PROOF_NOT_ALLOWED_MESSAGE, AGE_PROOF_REASON_SENTENCES, SELF_APPROVAL_STATEMENTS } from './tournament-player.constants';
 
 // TRN-3A, stage 5: the player's own screens and the age-proof upload.
 
-const PDF = Buffer.from('%PDF-1.7\nbody');
-const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
+const PDF = GOOD_JPEG; // a real image: the upload decodes it (TRN-4N). Name kept so the rest of this spec is unchanged.
+const PNG = GOOD_PNG;
 
 function setup() {
   const w = playerWorld();
@@ -97,8 +98,8 @@ describe('MyTournamentPlayersService.submitAgeProof', () => {
     expect(result).toEqual({ ageProofStatus: 'submitted' });
     const [buf, key, type] = s.storage.upload.mock.calls[0];
     expect(buf).toBe(PDF);
-    expect(key).toMatch(new RegExp(`^tournament-age-proof/${added.id}/[0-9a-f-]{36}\\.pdf$`));
-    expect(type).toBe('application/pdf');
+    expect(key).toMatch(new RegExp(`^tournament-age-proof/${added.id}/[0-9a-f-]{36}\\.jpg$`));
+    expect(type).toBe('image/jpeg');
     expect(JSON.stringify(s.world.players[0])).not.toContain('passport-of-real-name');
     expect(s.world.players[0]).toMatchObject({ ageProofStatus: 'submitted', ageProofKey: key, ageProofSubmittedAt: expect.any(Date) });
   });
@@ -113,10 +114,37 @@ describe('MyTournamentPlayersService.submitAgeProof', () => {
     expect(s.world.players[0].ageProofStatus).toBe('none');
   });
 
+  it('refuses a PDF with the plain sentence, and stores nothing (TRN-4N)', async () => {
+    const s = setup();
+    const added = await s.players.add('org', 'team-1', s.e30, { userId: 'ad' });
+    const refused = await refusal(s.mine.submitAgeProof('ad', added.id, { buffer: A_PDF, mimetype: 'application/pdf', originalname: 'id.pdf' }));
+    expect(refused).toEqual({ status: 400, message: AGE_PROOF_FILE_REFUSED_MESSAGE });
+    expect(AGE_PROOF_FILE_REFUSED_MESSAGE).toBe('Please send a photo of the document (JPG, PNG or WEBP, up to 5 MB). If it is a PDF, take a screenshot or a photo of it.');
+    expect(s.storage.upload).not.toHaveBeenCalled();
+  });
+
+  it('refuses an image that cannot be decoded, with a plain sentence, and stores nothing (TRN-4N)', async () => {
+    const s = setup();
+    const added = await s.players.add('org', 'team-1', s.e30, { userId: 'ad' });
+    const refused = await refusal(s.mine.submitAgeProof('ad', added.id, { buffer: DAMAGED_PNG }));
+    expect(refused).toEqual({ status: 400, message: AGE_PROOF_FILE_DAMAGED_MESSAGE });
+    expect(s.storage.upload).not.toHaveBeenCalled();
+    expect(s.world.players[0].ageProofStatus).toBe('none');
+  });
+
+  it('accepts a good JPEG, PNG and WebP (TRN-4N)', async () => {
+    for (const [buffer, type] of [[GOOD_JPEG, 'image/jpeg'], [GOOD_PNG, 'image/png'], [GOOD_WEBP, 'image/webp']] as const) {
+      const s = setup();
+      const added = await s.players.add('org', 'team-1', s.e30, { userId: 'ad' });
+      await expect(s.mine.submitAgeProof('ad', added.id, { buffer })).resolves.toEqual({ ageProofStatus: 'submitted' });
+      expect(s.storage.upload.mock.calls[0][2]).toBe(type);
+    }
+  });
+
   it('refuses a file over 5 MB', async () => {
     const s = setup();
     const added = await s.players.add('org', 'team-1', s.e30, { userId: 'ad' });
-    const big = Buffer.concat([PDF, Buffer.alloc(5 * 1024 * 1024)]);
+    const big = Buffer.concat([GOOD_JPEG, Buffer.alloc(5 * 1024 * 1024)]);
     expect((await refusal(s.mine.submitAgeProof('ad', added.id, { buffer: big }))).status).toBe(400);
     expect(s.storage.upload).not.toHaveBeenCalled();
   });

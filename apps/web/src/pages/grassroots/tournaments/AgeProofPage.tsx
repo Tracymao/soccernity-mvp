@@ -5,8 +5,8 @@
 // 7823:173221) and error (7823:173276 / 7823:173424). Route: /grassroots/my-tournaments/:playerId/age-proof.
 //
 // Real data: GET /users/me/tournament-players (the registration, its age-proof status and the API's own rejection
-// sentence) and POST /users/me/tournament-players/:playerId/age-proof (one multipart file, up to 5 MB, JPEG, PNG, WebP or
-// PDF; the server checks the file's first bytes again).
+// sentence) and POST /users/me/tournament-players/:playerId/age-proof (one multipart file, up to 5 MB, JPEG, PNG or WebP;
+// no PDF since TRN-4N; the server checks the file's first bytes and that it decodes as an image).
 //
 // THE DOCUMENT IS NEVER KEPT. The page holds the chosen File in memory only until it is sent or removed. It makes no
 // preview, no object URL, and writes nothing to localStorage, sessionStorage, IndexedDB or a cache. There is no service
@@ -38,9 +38,9 @@ import { myTournamentsPath } from "./MyTournamentsPage";
 type Problem = { kind: "too-large" | "wrong-type" | "error"; message: string | null };
 
 // The rule the frames end both file refusals with, and the API's own sentence for them (AGE_PROOF_FILE_REFUSED_MESSAGE).
-const FILE_RULE = "Please send a JPEG, PNG, WebP or PDF file of 5 MB or less.";
+const FILE_RULE = "Please send a photo of the document (JPG, PNG or WEBP, up to 5 MB). If it is a PDF, take a screenshot or a photo of it.";
 
-const TYPE_LABEL: Record<string, string> = { "application/pdf": "PDF", "image/jpeg": "JPG", "image/png": "PNG", "image/webp": "WEBP" };
+const TYPE_LABEL: Record<string, string> = { "image/jpeg": "JPG", "image/png": "PNG", "image/webp": "WEBP" };
 
 function sizeLabel(bytes: number): string {
   return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -64,10 +64,10 @@ function WhatWeAccept() {
       </h2>
       <ul className="tp-bullets">
         <li>
-          A photo or PDF of any legal document that shows your name and date of birth, for example a passport, a birth certificate or a
+          A photo of any legal document that shows your name and date of birth, for example a passport, a birth certificate or a
           school ID.
         </li>
-        <li>JPEG, PNG, WebP or PDF, up to 5 MB.</li>
+        <li>JPG, PNG or WEBP, up to 5 MB. If your document is a PDF, take a screenshot or a photo of it.</li>
         <li>Only Soccernity staff see it, and it is deleted once it has been checked.</li>
       </ul>
     </section>
@@ -193,7 +193,7 @@ function Uploader({ token, player, onSent }: { token: string; player: MyTourname
             <span className="tp-drop__icon" aria-hidden="true">
               ↑
             </span>
-            <p className="tn-meta">Choose a photo or PDF of your document, or drop it here.</p>
+            <p className="tn-meta">Choose a photo of your document, or drop it here.</p>
             <button type="button" className="grassroots-btn grassroots-btn--primary grassroots-btn--inline" onClick={() => input.current?.click()}>
               Choose a file
             </button>

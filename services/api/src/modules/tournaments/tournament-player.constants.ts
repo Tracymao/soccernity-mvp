@@ -43,7 +43,7 @@ export const AGE_PROOF_REASON_SENTENCES: Record<AgeProofRejectReason, string> = 
 
 export const AGE_PROOF_MAX_BYTES = 5 * 1024 * 1024;
 // Checked by the file's own first bytes, never by its name or the type the client declared (age-proof-file.util.ts).
-export const AGE_PROOF_ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] as const;
+export const AGE_PROOF_ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export type AgeProofContentType = (typeof AGE_PROOF_ALLOWED_TYPES)[number];
 export const ADMIN_AGE_PROOFS_PAGE_SIZE = 30;
 
@@ -87,7 +87,9 @@ export const RESEND_NOT_AVAILABLE_MESSAGE = 'A new link can’t be sent for this
 // Every constant below is read by the player or the guardian. Plain, in the voice of the roster guardian messages.
 export const DEAD_CONSENT_LINK_MESSAGE = 'This link has expired or has already been used.';
 export const CONSENT_NOT_AVAILABLE_MESSAGE = 'This can’t be done right now.';
-export const AGE_PROOF_FILE_REFUSED_MESSAGE = 'Please send a JPEG, PNG, WebP or PDF file of 5 MB or less.';
+export const AGE_PROOF_FILE_REFUSED_MESSAGE = 'Please send a photo of the document (JPG, PNG or WEBP, up to 5 MB). If it is a PDF, take a screenshot or a photo of it.';
+/** TRN-4N. A file with an image signature that cannot be decoded as an image. */
+export const AGE_PROOF_FILE_DAMAGED_MESSAGE = 'We could not read that photo. Please take it again or choose another one (JPG, PNG or WEBP, up to 5 MB).';
 export const AGE_PROOF_NOT_ALLOWED_MESSAGE = 'Your document has already been accepted.';
 
 // What approving means, in the guardian's own words, and nothing else. The consent page returns this list; the emails

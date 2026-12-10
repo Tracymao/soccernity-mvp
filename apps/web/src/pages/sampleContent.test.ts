@@ -1,4 +1,4 @@
-// Decision Log #872: no illustrative sample content ships. Fails if "Sample content", "Sample, not", "lorem" or
+// Decision Log #879: no illustrative sample content ships. Fails if "Sample content", "Sample, not", "lorem" or
 // "SAMPLE_" appears in any non-test source file under apps/web/src and apps/admin/src, apart from the allow-list.
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";

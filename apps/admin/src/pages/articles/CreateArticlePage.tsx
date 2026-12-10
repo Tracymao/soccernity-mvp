@@ -88,8 +88,7 @@ export default function CreateArticlePage() {
                 mediaAssetId: i.media.id,
                 alt: i.alt.trim(),
                 caption: i.caption.trim() || undefined,
-                width: i.width,
-                height: i.height,
+                // No width or height: the API reads them from the stored file (the browser's measurement is for the preview only).
               })),
             }
           : {}),

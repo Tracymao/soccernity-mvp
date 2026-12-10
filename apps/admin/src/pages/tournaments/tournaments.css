@@ -431,13 +431,6 @@
   background: var(--sn-background-surface);
 }
 
-.tn-viewer__pdf {
-  width: 100%;
-  height: 640px;
-  border: 1px solid var(--sn-icon-inactive);
-  background: var(--sn-background-surface);
-}
-
 .tn-viewer__error {
   display: flex;
   flex-direction: column;

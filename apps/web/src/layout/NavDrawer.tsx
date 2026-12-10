@@ -51,13 +51,15 @@ import { useFocusTrap } from "../lib/useFocusTrap";
 import "../styles/socialControls.css";
 import "./wordmark.css";
 import "./NavDrawer.css";
+import { prefersReducedMotionNow } from "../lib/accessibilityPrefs";
+
+// No matchMedia (jsdom) counts as reduced, as before: the drawer closes at once.
+function prefersReducedMotion(): boolean {
+  return typeof window.matchMedia !== "function" || prefersReducedMotionNow();
+}
 
 /** The longest the exit animation may take before the drawer is unmounted anyway (the animation is 150ms). */
 const CLOSE_BACKSTOP_MS = 200;
-
-function prefersReducedMotion(): boolean {
-  return typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 interface NavDrawerProps {
   /** Close the drawer (scrim tap / Escape / item chosen). */

@@ -15,7 +15,7 @@
 //                  comments (GET/POST), follow author (api/feed.ts + api/users.ts)
 //
 // The left "Trends for you" rail is the real search/TrendsForYou panel
-// (public GET /trending, Decision Log #872), with its own loading, empty and
+// (public GET /trending, Decision Log #879), with its own loading, empty and
 // error states.
 //
 // The right rail is the message sidebar + chat pop-ups (B-066, Figma frame

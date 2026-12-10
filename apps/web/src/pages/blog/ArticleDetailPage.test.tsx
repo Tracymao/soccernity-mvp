@@ -90,7 +90,7 @@ describe("ArticleDetailPage", () => {
     expect(screen.queryByRole("heading", { name: /article not found/i })).toBeNull();
   });
 
-  it("has no Comments section (Decision Log #872)", async () => {
+  it("has no Comments section (Decision Log #879)", async () => {
     vi.mocked(getArticleById).mockResolvedValueOnce(ZAHA);
     vi.mocked(listArticles).mockResolvedValueOnce({ items: [], nextCursor: null });
 

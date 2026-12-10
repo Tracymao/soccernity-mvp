@@ -1,6 +1,6 @@
 # Remove all sample content; side rails use real data (A16-B)
 
-Branch `sprint-6/web-remove-sample-content`. Decision Log #872, register Section 413 (the brief's numbers; `main` ends at 411 and the parallel A16-A branch takes 412). Web and admin front ends only, no backend, no API call, route or safeguarding rule changed. Pull request not merged.
+Branch `sprint-6/web-remove-sample-content`. Decision Log #879, register Section 419 (renumbered after merging `main`: A16-A took #878 and 418). Web and admin front ends only, no backend, no API call, route or safeguarding rule changed. Pull request not merged.
 
 ## What changed
 

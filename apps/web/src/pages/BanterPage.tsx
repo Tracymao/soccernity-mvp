@@ -19,7 +19,7 @@
 // precedent as ClubFanPage/EditProfileModal's "no screen exists, built
 // plain" convention).
 //
-// SIDE RAILS (Decision Log #872): everything is real. The left rail is the
+// SIDE RAILS (Decision Log #879): everything is real. The left rail is the
 // caller's own profile card (name via GET /users/:id) and the real Trending
 // News panel; the right rail is the real Fixtures and Suggested people
 // panels. The three panels are the Search page's own (./search/*), reused

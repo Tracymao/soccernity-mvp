@@ -4,7 +4,7 @@
 // /banter-rooms and POST/DELETE /banter-rooms/:id/join are all real
 // merged endpoints (sprint-3/banter-rooms-backend) -- exercising them
 // live is services/api's e2e layer's job. TRENDS/FIXTURES/SUGGESTED
-// are the real search panels (Decision Log #872) -- no local dummy data remains for any
+// are the real search panels (Decision Log #879) -- no local dummy data remains for any
 // of that.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -25,7 +25,7 @@ vi.mock("../api/banter", async () => {
   };
 });
 
-// Decision Log #872: the side rails are the Search page's real panels (they have their own tests and call
+// Decision Log #879: the side rails are the Search page's real panels (they have their own tests and call
 // their own APIs). Stubbed here so their unmocked requests cannot add alerts to the rooms-list assertions.
 vi.mock("./search/TrendingNewsPanel", () => ({ default: () => <section data-testid="rail-news"><h2>Trending News</h2></section> }));
 vi.mock("./search/FixturesPanel", () => ({ default: () => <section data-testid="rail-fixtures"><h2>Fixtures</h2></section> }));
@@ -544,7 +544,7 @@ describe("BanterPage: the Filters dialog's keyboard handling", () => {
   });
 });
 
-describe("BanterPage: the side rails (Decision Log #872)", () => {
+describe("BanterPage: the side rails (Decision Log #879)", () => {
   afterEach(() => cleanup());
   it("shows the real Trending News, Fixtures and Suggested panels and no sample content", async () => {
     seedSession(fakeAccessToken());

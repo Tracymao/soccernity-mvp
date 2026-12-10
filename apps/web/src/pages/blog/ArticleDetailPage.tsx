@@ -27,7 +27,7 @@
 // SHARE ROWS: real links to Facebook, X and WhatsApp (see ShareLinks.tsx),
 // under the title and again after the body, in the loaded state only.
 //
-// NO COMMENTS SECTION (Decision Log #872): the article's body, title and
+// NO COMMENTS SECTION (Decision Log #879): the article's body, title and
 // category are real. The whole Comments section (heading, disabled box, sample
 // thread) was removed until real comments are built; there is no comments
 // endpoint anywhere in Section 4.

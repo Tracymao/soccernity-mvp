@@ -56,6 +56,8 @@ export function monthLabel(monthKey: string | null | undefined): string {
 
 /** What a round is doing right now, from the round's own fields and the calendar state. */
 export function roundStatusLabel(round: AdminContestRoundSummary, calendar: ContestCalendarState | null): string {
+  // CH-H54: a week of a late-start contest that opened before the contest existed. Never "Forfeited".
+  if (round.notRun || round.status === "not_run") return "Did not run";
   if (round.forfeited) return "Forfeited";
   if (round.status === "judged") return round.weekNumber === 4 ? "Final decided" : "Winners confirmed";
   const week = round.weekNumber;

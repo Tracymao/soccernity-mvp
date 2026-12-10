@@ -201,12 +201,13 @@ describe('render.yaml static sites (B-179)', () => {
         expect(hs).toContainEqual({ path: '/sw.js', name: 'Cache-Control', value: 'no-cache' });
       });
     } else {
-      it('admin: no Stripe, blob-only frames, no service worker rule; storage origins for the review queue links', () => {
+      it('admin: no Stripe, no frames at all, no service worker rule; storage origins for the review queue links', () => {
         const d = directives(csp.value);
         expect(csp.value).not.toContain('stripe');
-        // TRN-4J1: the age-proof review page shows the document from an object URL, in an <img> or a PDF <iframe>. blob: and
-        // nothing else; the document is never framed from a network origin, and nothing else was widened to allow it.
-        expect(d.get('frame-src')).toEqual(['blob:']);
+        // TRN-4N: age proofs are photos only, shown from an object URL in an <img> (img-src has blob:). No frame is ever
+        // rendered, so frame-src is 'none' again (TRN-4J1 had opened it to blob: for PDFs).
+        expect(d.get('frame-src')).toEqual(["'none'"]);
+        expect(d.get('img-src')).toContain('blob:');
         expect(d.get('object-src')).toEqual(["'none'"]);
         expect(d.get('default-src')).toEqual(["'none'"]);
         expect(d.get('script-src')).toEqual(["'self'"]);

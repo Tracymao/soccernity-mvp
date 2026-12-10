@@ -115,7 +115,7 @@ Not checked. Only Chromium was used; no other engine was installed or tried.
 
 ## 11. What the Accessibility toggles do today
 
-"Reduce motion" and "Increase contrast" are static `role="img"` spans labelled "off (not adjustable yet)". They control nothing: there is no client-side preference store, no data attribute and no CSS keyed to either (searched `apps/web/src`; the only matches are the two pages themselves). The app honours the operating-system `prefers-reduced-motion` only. Nothing was wired to them. Data usage's "Autoplay videos" shows On but is equally static (the status log's note on Decision Log #715 already records that this row is not wired).
+"Reduce motion" and "Increase contrast" are static `role="img"` spans labelled "off (not adjustable yet)". They controlled nothing at the time (no client-side preference store, no data attribute, no CSS keyed to either); both are live since Decision Log #878 (`lib/accessibilityPrefs.ts`, `data-motion` / `data-contrast`). The app honours the operating-system `prefers-reduced-motion` only. Nothing was wired to them. Data usage's "Autoplay videos" shows On but is equally static (the status log's note on Decision Log #715 already records that this row is not wired).
 
 ## 12. Not checked
 

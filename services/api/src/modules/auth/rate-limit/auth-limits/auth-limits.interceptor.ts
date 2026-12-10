@@ -67,6 +67,9 @@ export class AuthLimitsInterceptor implements NestInterceptor {
       case 'forgot-password':
         await this.limits.enforceForgotPassword(ip, email);
         return null;
+      case 'admin-reset-password':
+        await this.limits.enforceAdminResetUse(ip);
+        return null;
       case 'login':
         return this.limits.beginLogin(ip, email);
       default:

@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { ContestSchedule } from './contest-schedule.util';
-import { resolveFinalistUserIds } from './contest-removal.rules';
+import { isWeeklyRoundDecided, resolveFinalistUserIds } from './contest-removal.rules';
 
 // backend/b300-contest-entry-removal (Decision Log #488). THE FINALIST FREEZE.
 //
@@ -44,7 +44,7 @@ export async function freezeFinalistsIfDue(
   if (cycle.finalistsFrozenAt) return true;
   // resolveFinalistUserIds returns [] while a weekly round is undecided: not knowable yet, so not frozen.
   const weekly = cycle.rounds;
-  if (weekly.length !== 3 || weekly.some((r) => r.status !== 'judged')) return false;
+  if (weekly.length !== 3 || weekly.some((r) => !isWeeklyRoundDecided(r.status))) return false;
   const userIds = resolveFinalistUserIds({ finalistsFrozenAt: null, finalists: [], rounds: weekly });
   if (userIds.length > 0) {
     await tx.contestFinalist.createMany({ data: userIds.map((userId) => ({ cycleId, userId })), skipDuplicates: true });
