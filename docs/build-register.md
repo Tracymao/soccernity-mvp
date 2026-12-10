@@ -8547,3 +8547,10 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Decision Log #868, branch `ch-q3-contest-e2e-gaps`, one pull request, not merged by the agent. Report: `docs/contest-q3-report.md`. While a weekly round is in Phase 1, `GET /contest/rounds/:roundId/entries` sends no like or comment count (`voteCount` is already null); from voting onwards the response is unchanged.
 - B-458: spec 17 repaired and spec 51 deleted; new specs 74 to 77 (top-ten cut and tie, entry window edges, week 4 settings, restart at the lock, notification texts and timing, removal re-award); API health wait 240 seconds with a redacted log tail. No product fault found; no schema change.
 - Open: member responses still carry the finalists' points (`finalRanking`) in a "No winner this month" month; no page shows them (founder to decide).
+
+## 409. Updates 2026-12-09 (accepted invitations go with the anonymised account; B-458; founder decision given in chat 2026-12-09, no Decision Log entry yet; counter: register size +1)
+- Decision: an invitation an account accepted lives exactly as long as that account's anonymised row (30 days after anonymisation), then goes with it.
+- `AnonymizedRowPurgeService.purgeOne` now deletes the user's rows where `UserInvitation.acceptedUserId` is that user, in the purge transaction before the blocker check. Before this the accepted row was kept for good (the invitation retention job only deletes pending, expired, cancelled and failed rows), so it kept the invited address and a dangling account id after the account was purged. Invitations never accepted keep the retention job's own 90-day clock.
+- `findFirstBlocker` now also looks for a surviving row (the reference was classified `content` but had no lookup), so one written between the delete and the check holds the purge for the next run.
+- Checked: account-deletion and user-invitations Jest suites, 6 suites, 259 tests passed; `tsc --noEmit` clean. No database run.
+- Open: a Decision Log row for this is still to be added by whoever owns the log.
