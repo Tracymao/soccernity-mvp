@@ -11,6 +11,12 @@ import type { FeedPost } from "../api/feed";
 // unmocked request cannot add an alert to the feed-error assertions.
 vi.mock("./search/TrendsForYou", () => ({ default: () => <section data-testid="rail-trends"><h2>Trends for you</h2></section> }));
 
+// Decision Log #886: the right rail is the Search page's Fixtures then Suggested panels (their own tests cover them).
+vi.mock("./search/FixturesPanel", () => ({ default: () => <section data-testid="rail-fixtures"><h2>Fixtures</h2></section> }));
+vi.mock("./search/SuggestedPeoplePanel", () => ({
+  default: () => <section data-testid="rail-suggested"><h2>Suggested</h2></section>,
+}));
+
 vi.mock("../api/feed", async () => {
   const actual = await vi.importActual<typeof import("../api/feed")>("../api/feed");
   return {
@@ -116,7 +122,7 @@ beforeEach(() => {
 });
 
 function renderPage(path = "/community") {
-  render(
+  return render(
     <MemoryRouter initialEntries={[path]}>
       <CommunityPage />
     </MemoryRouter>,
@@ -319,8 +325,27 @@ describe("CommunityPage", () => {
     expect(likePost).not.toHaveBeenCalled();
   });
 
-  // B-066 (Figma frame 1306:354): the right rail is the message sidebar.
-  it("shows the message sidebar in the right rail at desktop width, wired to GET /conversations", async () => {
+  // Decision Log #886 (reverses #378): left Trends, right Fixtures then Suggested, Messages floating and collapsed.
+  it("puts Trends in the left rail and Fixtures then Suggested in the right rail, 12px apart in a column", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getFeed).mockResolvedValue({ items: [post()], nextCursor: null });
+    vi.mocked(getUser).mockResolvedValue({ publicName: "Ada Player" } as never);
+
+    const { container } = renderPage();
+    await screen.findByText(/first goal of the season/i);
+
+    const left = container.querySelector(".community__left") as HTMLElement;
+    const right = container.querySelector(".community__right") as HTMLElement;
+    expect(left.querySelector('[data-testid="rail-trends"]')).not.toBeNull();
+    const order = Array.from(right.children).map((el) => el.getAttribute("data-testid"));
+    expect(order).toEqual(["rail-fixtures", "rail-suggested"]);
+    // Messages is not a grid column: nothing of it inside either rail.
+    expect(right.querySelector(".msg-panel, .msg-bar")).toBeNull();
+    expect(left.querySelector(".msg-panel, .msg-bar")).toBeNull();
+  });
+
+  // B-066 (Figma frame 1306:354): the Messages window, floating and collapsed by default (#886).
+  it("shows the Messages bar collapsed at desktop width, still wired to GET /conversations, and opens the window from it", async () => {
     seedSession(fakeAccessToken("user-1"));
     vi.mocked(getFeed).mockResolvedValue({ items: [post()], nextCursor: null });
     vi.mocked(getUser).mockResolvedValue({ publicName: "Ada Player" } as never);
@@ -340,9 +365,14 @@ describe("CommunityPage", () => {
 
     renderPage();
 
+    const bar = await screen.findByRole("button", { name: "Messages, unread messages" });
+    expect(bar.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("complementary", { name: "Messages" })).toBeNull();
+    await waitFor(() => expect(listConversations).toHaveBeenCalledWith(expect.any(String)));
+
+    fireEvent.click(bar);
     expect(await screen.findByText("Kingsley Chukwudi")).not.toBeNull();
     expect(screen.getByRole("complementary", { name: "Messages" })).not.toBeNull();
-    expect(listConversations).toHaveBeenCalledWith(expect.any(String));
     // The old sample right-rail cards are gone.
     expect(screen.queryByText("Who to follow")).toBeNull();
   });
@@ -359,6 +389,7 @@ describe("CommunityPage", () => {
 
       expect(await screen.findByText(/first goal of the season/i)).not.toBeNull();
       expect(screen.queryByRole("complementary", { name: "Messages" })).toBeNull();
+      expect(screen.queryByRole("button", { name: /^Messages/ })).toBeNull();
       expect(listConversations).not.toHaveBeenCalled();
     } finally {
       Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: original });

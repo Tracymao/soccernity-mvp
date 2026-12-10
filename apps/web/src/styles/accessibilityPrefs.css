@@ -502,6 +502,7 @@
 :root[data-motion="reduced"] .chat-window__input,
 :root[data-motion="reduced"] .chat-window__send,
 :root[data-motion="reduced"] .chat-minimised,
+:root[data-motion="reduced"] .msg-bar,
 :root[data-motion="reduced"] .msg-panel__link-button,
 :root[data-motion="reduced"] .chat-window__status .chat-window__retry {
   transition: none;
@@ -517,6 +518,7 @@
     transform: none;
   }
 }
+:root[data-motion="reduced"] .msg-window,
 :root[data-motion="reduced"] .chat-window,
 :root[data-motion="reduced"] .chat-window--closing,
 :root[data-motion="reduced"] .msg-panel__list--enter > li:nth-child(-n + 8),
