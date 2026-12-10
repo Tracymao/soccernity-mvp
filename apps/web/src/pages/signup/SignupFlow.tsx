@@ -22,7 +22,9 @@
 // workflow this implements steps 1-2 of (steps 3-6 -- the consent email,
 // the guardian's own confirmation screen, and activation -- are backend
 // and PR F5's guardian-consent route, not this PR's scope).
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
+import { previewInvitation } from "../../api/invitations";
 import AgeGateStep from "./AgeGateStep";
 import GuardianDetailsStep from "./GuardianDetailsStep";
 import RegisterStep from "./RegisterStep";
@@ -42,6 +44,27 @@ export default function SignupFlow() {
   const [guardianDetails, setGuardianDetails] = useState<GuardianDetailsValues>(EMPTY_GUARDIAN);
   // CH-H45: the API's refusal of the typed relationship, shown on Guardian details when Register sends the person back.
   const [guardianRefusal, setGuardianRefusal] = useState<string | null>(null);
+
+  // sprint-6/user-invitations: /signup?invite=<token>. A valid link pre-fills the invited address and says so; a link
+  // that is not valid says that and leaves the form as it was. The age gate still runs for everyone.
+  const [searchParams] = useSearchParams();
+  const inviteToken = searchParams.get("invite");
+  const [invite, setInvite] = useState<{ token: string; email: string | null; notice: string } | null>(null);
+  useEffect(() => {
+    if (!inviteToken) return;
+    let live = true;
+    void previewInvitation(inviteToken).then((found) => {
+      if (!live) return;
+      setInvite(
+        found
+          ? { token: inviteToken, email: found.email, notice: "You've been invited to join Soccernity." }
+          : { token: inviteToken, email: null, notice: "This invitation link has expired. You can still sign up below." },
+      );
+    });
+    return () => {
+      live = false;
+    };
+  }, [inviteToken]);
 
   switch (step) {
     case "age-gate":
@@ -91,6 +114,9 @@ export default function SignupFlow() {
           country={country}
           isMinor={isMinor}
           guardianDetails={isMinor ? guardianDetails : null}
+          // key: the register step reads the invited address once, when it mounts.
+          key={invite?.email ?? "no-invite"}
+          invite={invite}
           onGuardianRefusal={(message) => {
             // CH-H45: the guardian values stay in state; only the message is added.
             setGuardianRefusal(message);

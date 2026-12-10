@@ -43,6 +43,7 @@ import { UserCoverController } from './modules/users/user-cover.controller';
 import { EmailChangeController } from './modules/email-change/email-change.controller';
 import { UsernameReviewController } from './modules/username-review/username-review.controller';
 import { DataExportController } from './modules/data-export/data-export.controller';
+import { UserInvitationsPublicController } from './modules/user-invitations/user-invitations.public.controller';
 import { UsersController } from './modules/users/users.controller';
 import { ViewQualificationController } from './modules/view-qualification/view-qualification.controller';
 
@@ -78,6 +79,9 @@ const OPEN_ROUTES: Record<string, string> = {
   'POST /reports': 'report/appeal stay open to a restricted-pending user (#370)',
   'POST /reports/:id/appeal': 'report/appeal stay open to a restricted-pending user (#370)',
   'POST /reports/public': 'unauthenticated public report',
+  // sprint-6/user-invitations (#865): the opt-out link in an invitation email. The signed token in the link is the credential, so there is
+  // no sign-in guard by design; it can only add the token's own address to the do-not-invite list.
+  'POST /auth/invitations/opt-out': 'unauthenticated by design: the signed token in the emailed link is the credential',
   // backend/w7-contact-us-enquiry (B-046): everyone must be able to write to support, a restricted-pending or
   // unverified account included; OptionalJwtAuthGuard only links the enquiry to the account when signed in.
   'POST /contact': 'public Contact Us form; open to every caller by design',
@@ -293,6 +297,7 @@ const CONTROLLERS = [
   PostMediaController,
   PostMediaReportController,
   TwoFactorRecoveryController,
+  UserInvitationsPublicController,
 ];
 
 // Controller files deliberately NOT in CONTROLLERS, with the reason. A new

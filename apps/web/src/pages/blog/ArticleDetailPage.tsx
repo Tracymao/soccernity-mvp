@@ -39,6 +39,7 @@ import { useParams, Link } from "react-router";
 import { getArticleById, listArticles, BlogApiError, type Article, type ArticleSummary } from "../../api/blog";
 import CoverMedia from "./CoverMedia";
 import ShareLinks from "./ShareLinks";
+import ArticleBody from "./ArticleBody";
 import { SAMPLE_COMMENTS } from "./blogData";
 import "./ArticleDetailPage.css";
 import LoadingState from "../../components/loading/LoadingState";
@@ -51,13 +52,6 @@ function formatDate(iso: string): string {
 
 function formatTime(iso: string): string {
   return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-}
-
-function bodyParagraphs(body: string): string[] {
-  return body
-    .split(/\n+/)
-    .map((p) => p.trim())
-    .filter(Boolean);
 }
 
 function RelatedCard({
@@ -183,9 +177,7 @@ export default function ArticleDetailPage() {
       <CoverMedia coverImage={article.coverImage} className="article-detail__hero" />
 
       <div className="article-detail__body">
-        {bodyParagraphs(article.body).map((paragraph, i) => (
-          <p key={i}>{paragraph}</p>
-        ))}
+        <ArticleBody body={article.body} images={article.images ?? []} />
       </div>
 
       <ShareLinks articleId={article.id} title={article.title} />

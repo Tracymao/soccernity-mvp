@@ -8497,3 +8497,64 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Ten backups `ARCHIVED — ... (before CH-F23)`. Hashes unchanged (admin 3527024778 by this pass's reading, Sports Hub 06d6918e, originals aa78acaa). Top-level count 4307 to 4336.
 - Still open: the link is missing from 36 other Contest page and Leaderboard Contest tab frames (listed in the report); no browser or real-device check.
 - Forward pointer: the CH-H53 follow-up (Section 400, row B-451, #862) is done in CH-F23. #863 supersedes no entry.
+
+## 402. Updates 2026-12-09 (A17-A: remove a staff account, was "Delete role"; B-453; Decision Log #864; counter: register size 425 to 426)
+
+- Decision Log #864, branch `sprint-6/admin-remove-staff-account`, one pull request, not merged by the agent. Report: `docs/admin-remove-staff-account-report.md`. Founder decision 2026-12-09.
+- B-453: `DELETE /admin/staff/:id` (superadmin only) anonymises and removes a staff account and keeps its history (`accountStatus` `removed`, `removedAt`, `removedByAdminId`; name "Former staff member"; placeholder email; unusable password; two-factor cleared; sessions revoked; one `admin_user.staff_removed` audit row). Refused for yourself, an already-removed account and the last active superadmin. Admin screen `/settings/roles/delete/:id`; "Remove account" card on Edit role; the stub parts are gone from `RoleFormPages.tsx`.
+- Migration: `20261214090000_admin_remove_staff_account`, two nullable columns, additive. Rollback in the file.
+- Forward pointer: #864 supersedes the "Delete Role is a soft remove (deactivate)" reading of #472 for the Roles list "Delete" link; the older list-level "Remove account" (deactivate) button is unchanged.
+- Not done here: Figma frames (A17-D, #867); no real database or browser check beyond the mocked screenshots.
+
+## 403. Updates 2026-12-09 (A17-B: Users > Invite members by email; B-454; Decision Log #865; counter: register size 426 to 427 once #864 is merged)
+
+- Decision Log #865, branch `sprint-6/user-invitations`, one pull request, not merged by the agent. Report: `docs/user-invitations-report.md`. Founder decision 2026-12-09. Supersedes the "Add Member" stub button on the Users page.
+- B-454: `/admin/user-invitations` (create, list, resend, cancel; moderator and superadmin) and public `/auth/invitations/preview` and `/auth/invitations/opt-out`. One Postmark batch call per submission, 500 addresses at most; attestation required; per-admin daily cap (default 1000, `INVITATION_DAILY_CAP_PER_ADMIN`); hashed tokens; one pending invitation per email; 7-day expiry; 90-day retention job; HMAC opt-out token (GET changes nothing, POST opts out). Acceptance is recorded only on verified email; age gate, guardian consent and verification are unchanged.
+- Admin: `/users/invite` (one person, many people, .csv/.xlsx read in the browser) and `/users/invitations`. Web: `/signup?invite=` prefill and notice, `/invitations/opt-out`. New email template `member-invitation`.
+- Migration: `20261214100000_user_invitations`, two new tables and a partial unique index, additive. One new dependency, `read-excel-file`, in `apps/admin` only.
+- Not done here: Figma frames (A17-D, #867); no real Postmark or browser check beyond mocked screenshots; daily cap value awaits founder confirmation.
+## 404. Updates 2026-12-09 (A17-C: images placed inside the article text; B-455; Decision Log #866; counter: register size +1)
+
+- Decision Log #866, branch `sprint-6/article-inline-images`, one pull request, not merged by the agent. Report: `docs/article-inline-images-report.md`. Founder decision 2026-12-09. Replaces the disabled "Upload Images" stub on Create article.
+- B-455: `POST` and `PATCH /admin/articles` accept `images` (up to 5; alt text 1 to 200 required; caption up to 200; each image placed once by a `[[image:N]]` line of its own; 422 with a plain message on any breach). Public article read returns `images` and the body unchanged; excerpts and share previews never contain a marker. Uses the Media library upload; no second upload path.
+- Migration: `20261214110000_article_inline_images`, one new table `ArticleImage`, additive. Rollback in the file.
+- Admin Images area (upload, library, alt, caption, insert, remove, "N of 5", submit gates). Web `ArticleBody` renders figures; Comments untouched.
+- Not done here: Figma frames (A17-D, #867); no article edit screen exists; no real database or browser check beyond mocked screenshots.
+
+## 405. Updates 2026-12-09 (CH-Q2: Contest month QA run; B-456; no Decision Log entry; counter: register size +1)
+
+- Branch `qa-contest-staging-run`, docs and two new e2e specs only, one pull request, not merged by the agent. Report: `docs/contest-staging-run-report.md`.
+- B-456: the Contest run on staging for today's date (admin only; no contest on staging, no player session) and the whole shortened month locally (specs 16, 17, and new 50 and 51). Verdict pass with issues. Staging clock and verified-account blockers recorded as by design.
+- Open: spec 17 fails at its first month scene (text post refused since CH-H51) and skips 11 tests, fixed only in the copy `51-ch-q2-spec17-with-seeded-joiner.spec.ts`; to verify whether the "Entries so far" list shows counts; cold-start API health wait of 120 seconds.
+
+## 407. Updates 2026-12-09 (A17-D, parts 1 to 5: all Figma frames for Remove staff account, Users / invitations, the Create article Images area, the web frames and the invitation email; Decision Log #867; counter: register size +0)
+
+- Decision Log #867, branch `figma/admin-staff-invites-article-images`, one pull request, not merged by the agent. Report: `docs/figma-admin-staff-invites-article-images-report.md`.
+- Drawn (page 1 of 5, admin Roles, desktop): Edit role with Remove account, the inline "Remove this staff account?" confirm and its "Could not remove" state, and the Roles list with the "Account removed." line. Archived: the old "Delete Role" stub only. The W8 modal frames are still valid (they draw the shipped Roles-list "Remove account" modal) and were left visible; two were archived by mistake and restored.
+- Page 2 (desktop): Users with Invite members, Invite One person (default and daily-limit notice), Many people with preview, Invitations list, Cancel confirm. Seven more page-2 states have no Dev screenshot and were drawn from the shipped code (marked rule only in the report).
+- Page 3 (desktop): Images area swapped into G4-1 to G4-8 in place (old disabled block archived) and six new state frames (uploading, upload error, two images, five of five, library picker, library load error).
+- Page 4 (web): sign-up with invitation and expired notice, opt-out confirm and done, article with inline images; desktop and mobile; 10 new frames, copy fixes listed in the report. Follow-up: the opt-out frames were redrawn after the page's missing stylesheet was fixed (pull request 1231, section 406), and the date-of-birth note tag was removed from 8 older frames.
+- Page 5: invitation email (desktop width), cloned from the password-reset email frame.
+- Counts: states in scope about 43; opened both 19; rule only 23; not reached 0; frames changed 8; frames drawn 34; layers archived 3 frames + 8 layers. The report lists each state as `not reached`.
+
+## 406. Updates 2026-12-09 (opt-out page styling fix; B-457; no Decision Log entry; counter: register size +1)
+- `apps/web/src/pages/InvitationOptOutPage.tsx` imported `VerifyEmail.css` but not `styles/authForm.css`, so the 440px column, title size, button height and radius variables were undefined, and its heading and paragraph had no `verify-heading` / `verify-subheading` class. The desktop page rendered unstyled and disagreed with the mobile one. Added the import and the two classes; no new colour or copy.
+- Checked: `InvitationOptOutPage.test.tsx` 4 passed. Screenshots in `docs/screens/user-invitations/web-opt-out*` are from before the fix and need retaking.
+- Number note: the A17-D Figma entry is section 407, so this one is 406.
+
+## 408. Updates 2026-12-09 (CH-Q3: Contest spec 17 repaired, missing month checks, Entries payload; B-458; Decision Log #868; counter: register size +1; Sections 406 and 407 came from pull requests #1231 and #1230)
+
+- Decision Log #868, branch `ch-q3-contest-e2e-gaps`, one pull request, not merged by the agent. Report: `docs/contest-q3-report.md`. While a weekly round is in Phase 1, `GET /contest/rounds/:roundId/entries` sends no like or comment count (`voteCount` is already null); from voting onwards the response is unchanged.
+- B-458: spec 17 repaired and spec 51 deleted; new specs 74 to 77 (top-ten cut and tie, entry window edges, week 4 settings, restart at the lock, notification texts and timing, removal re-award); API health wait 240 seconds with a redacted log tail. No product fault found; no schema change.
+- Open: member responses still carry the finalists' points (`finalRanking`) in a "No winner this month" month; no page shows them (founder to decide).
+
+## 409. Updates 2026-12-09 (accepted invitations go with the anonymised account; B-458; founder decision given in chat 2026-12-09, no Decision Log entry yet; counter: register size +1)
+- Decision: an invitation an account accepted lives exactly as long as that account's anonymised row (30 days after anonymisation), then goes with it.
+- `AnonymizedRowPurgeService.purgeOne` now deletes the user's rows where `UserInvitation.acceptedUserId` is that user, in the purge transaction before the blocker check. Before this the accepted row was kept for good (the invitation retention job only deletes pending, expired, cancelled and failed rows), so it kept the invited address and a dangling account id after the account was purged. Invitations never accepted keep the retention job's own 90-day clock.
+- `findFirstBlocker` now also looks for a surviving row (the reference was classified `content` but had no lookup), so one written between the delete and the check holds the purge for the next run.
+- Checked: account-deletion and user-invitations Jest suites, 6 suites, 259 tests passed; `tsc --noEmit` clean. No database run.
+- Open: a Decision Log row for this is still to be added by whoever owns the log.
+
+## 410. Updates 2026-12-09 (opt-out screenshots retaken; B-459; no Decision Log entry; counter: register size +1)
+- `web-opt-out-1280.png`, `web-opt-out-390.png`, `web-opt-out-done-1280.png` and `web-opt-out-done-390.png` in `docs/screens/user-invitations/` retaken from the page after the stylesheet fix (section 406): 440px card, Montserrat title, green button on the confirm view. Taken with the web dev server and the API mocked in the browser; no real API.
+- Follow-up for Figma: the redrawn opt-out frames use navy for the paragraph and no menu icon in the mobile navbar; the page uses the secondary text colour and shows a menu icon. Not redrawn here.

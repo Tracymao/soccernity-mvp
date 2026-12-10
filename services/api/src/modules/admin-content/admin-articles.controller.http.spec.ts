@@ -339,4 +339,40 @@ describe('AdminArticlesController (HTTP layer)', () => {
       expect(adminContentService.updateArticle).not.toHaveBeenCalled();
     });
   });
+
+  // sprint-6/article-inline-images (#866): the images array through the real ValidationPipe. The plain-message 422 rules live in the
+  // service (article-inline-images.spec.ts); here only the shape and the whitelist are proved.
+  describe('images (sprint-6/article-inline-images)', () => {
+    const base = { title: 'A title', body: '[[image:1]]', categoryId: '123e4567-e89b-42d3-a456-426614174000' };
+    const media = '223e4567-e89b-42d3-a456-426614174001';
+
+    it('passes a well-formed images array to the service as typed entries, in order', async () => {
+      currentAdmin = { sub: 'admin-1', role: 'editor', aud: 'admin-console' };
+      adminContentService.createArticle.mockResolvedValue({ id: 'a1' });
+      await request(app.getHttpServer())
+        .post('/admin/articles')
+        .send({ ...base, images: [{ mediaAssetId: media, alt: 'A dog', caption: 'Rex', width: 800, height: 600 }] })
+        .expect(201);
+      expect(adminContentService.createArticle.mock.calls[0][1].images).toEqual([
+        { mediaAssetId: media, alt: 'A dog', caption: 'Rex', width: 800, height: 600 },
+      ]);
+    });
+
+    it('a missing alt reaches the service (which answers 422 with a plain message); a bad id, extra field or non-array is a 400', async () => {
+      currentAdmin = { sub: 'admin-1', role: 'editor', aud: 'admin-console' };
+      adminContentService.createArticle.mockResolvedValue({ id: 'a1' });
+      await request(app.getHttpServer()).post('/admin/articles').send({ ...base, images: [{ mediaAssetId: media }] }).expect(201);
+      for (const images of [[{ mediaAssetId: 'nope', alt: 'x' }], [{ mediaAssetId: media, alt: 'x', url: 'https://evil' }], 'not-an-array', [{ mediaAssetId: media, alt: 'x', width: 0 }]]) {
+        await request(app.getHttpServer()).post('/admin/articles').send({ ...base, images }).expect(400);
+      }
+      expect(adminContentService.createArticle).toHaveBeenCalledTimes(1);
+    });
+
+    it('PATCH accepts images, including an empty array that clears them', async () => {
+      currentAdmin = { sub: 'admin-1', role: 'editor', aud: 'admin-console' };
+      adminContentService.updateArticle.mockResolvedValue({ id: 'a1' });
+      await request(app.getHttpServer()).patch('/admin/articles/a1').send({ body: 'Text', images: [] }).expect(200);
+      expect(adminContentService.updateArticle.mock.calls[0][1].images).toEqual([]);
+    });
+  });
 });

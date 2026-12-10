@@ -2067,6 +2067,8 @@ model MediaAsset {
   // the cover of more than one Article (no uniqueness constraint stops
   // that, and nothing in this ticket's brief asked for one).
   coverForArticles Article[]
+  // sprint-6/article-inline-images (Decision Log #866): the reverse side of ArticleImage.mediaAsset.
+  articleImages    ArticleImage[]
 }
 
 // ---------- Admin & Operations Console (Log Book Section 6.6) ----------
@@ -2116,6 +2118,30 @@ model Article {
   // so this is presently the ONLY way that happens.
   coverImageId  String?
   coverImage    MediaAsset? @relation(fields: [coverImageId], references: [id], onDelete: SetNull)
+  // sprint-6/article-inline-images (Decision Log #866): images placed inside the body by [[image:N]] marker lines.
+  images        ArticleImage[]
+}
+
+// sprint-6/article-inline-images (Decision Log #866). Flagged schema addition (not in Build Plan Section 3). One row per image
+// attached to an article; `position` is the 1-based N of its [[image:N]] marker. Reuses the Media library (MediaAsset) for the
+// file itself, so there is no second upload path. `alt` is required text for the picture; `caption` is optional. width and height are
+// optional because MediaAsset does not record them; the admin form sends what the browser measured. Deleting the article removes its
+// rows; a MediaAsset still used here cannot be deleted (RESTRICT), so a published article never shows a broken image.
+model ArticleImage {
+  id           String     @id @default(uuid())
+  articleId    String
+  article      Article    @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  mediaAssetId String
+  mediaAsset   MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Restrict)
+  alt          String
+  caption      String?
+  position     Int
+  width        Int?
+  height       Int?
+  createdAt    DateTime   @default(now())
+
+  @@unique([articleId, position])
+  @@index([mediaAssetId])
 }
 
 model Category {
@@ -2177,7 +2203,13 @@ model AdminUser {
   // is that action — it sets this field, revoking every existing session
   // for the target admin on a deactivation, and is rejected with a 409
   // if it would deactivate the last remaining active superadmin.
+  //
+  // sprint-6/admin-remove-staff-account (Decision Log #864): a third value, "removed" -- DELETE /admin/staff/:id. The row is
+  // KEPT (every AdminUser reference is RESTRICT) but anonymised; a removed account never signs in and is never reactivated.
   accountStatus         String    @default("active")
+  // When a superadmin removed this account, and which one (a plain string, no FK: the remover may later be removed too).
+  removedAt             DateTime?
+  removedByAdminId      String?
   role                       String // editor | moderator | superadmin | tournament_coordinator | admin (TRN-4A)
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
@@ -3852,6 +3884,38 @@ model TournamentStageAdvance {
 
   @@unique([stageId, entryId])
   @@index([stageId, areaId])
+}
+
+// sprint-6/user-invitations (Decision Log #865): an admin invites people by email; the link goes to the normal sign-up. No
+// account exists until the person signs up and verifies their email. Plain-string ids (no FK) for the inviting admin and the
+// accepting user: both rows may later be removed or anonymised and the invitation must still be deletable by retention.
+// tokenHash is a SHA-256 of a random 32-byte token; the token itself is shown once, in the email link. status: pending |
+// accepted | expired | cancelled | failed. One PENDING invitation per email is enforced by a partial unique index created in
+// the migration (Prisma cannot express it), so re-inviting after expiry or cancellation is never blocked.
+model UserInvitation {
+  id               String    @id @default(uuid())
+  email            String
+  tokenHash        String    @unique
+  invitedByAdminId String
+  batchId          String
+  status           String    @default("pending")
+  sendError        String?
+  createdAt        DateTime  @default(now())
+  lastSentAt       DateTime?
+  expiresAt        DateTime
+  acceptedAt       DateTime?
+  acceptedUserId   String?
+
+  @@index([email, status])
+  @@index([invitedByAdminId, createdAt])
+  @@index([status, expiresAt])
+  @@index([createdAt, id])
+}
+
+// An address that asked not to be invited again. Kept for good (it is a suppression list, not an invitation record).
+model InvitationOptOut {
+  email     String   @id
+  createdAt DateTime @default(now())
 }
 
 // Admin-editable platform settings (CH-H53, Decision Log #862): a tiny key-value table. Today it holds only the two

@@ -1,0 +1,23 @@
+/* Pictures inside the article text (sprint-6/article-inline-images, Decision Log #866). Sits in .article-detail__body, whose flex gap
+ * spaces it like a paragraph. Width and height attributes on the <img> give the box its shape before the file loads, so the page
+ * does not jump; the image never grows past the text column. Radius 12, no shadow at rest. No colour is introduced. */
+.article-body__figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.article-body__img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--sn-radius-lg);
+  background-color: var(--sn-green-tint-12);
+}
+
+.article-body__caption {
+  color: var(--sn-text-secondary);
+  font: 400 14px/1.5 var(--sn-font-ui);
+}

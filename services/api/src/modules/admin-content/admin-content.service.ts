@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -12,6 +12,7 @@ import { ListArticlesQueryDto } from './dto/list-articles-query.dto';
 import { ListCategoriesQueryDto } from './dto/list-categories-query.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
+import { ArticleImageInput, validateArticleImages } from './article-images.validation';
 import { slugify } from './slug.util';
 
 // GET /admin/articles response shape — lean, list-appropriate columns
@@ -68,9 +69,60 @@ const ARTICLE_DETAIL_SELECT = {
   ...ARTICLE_LIST_SELECT,
   body: true,
   excerpt: true,
+  // sprint-6/article-inline-images (#866): the images placed in the body, in position order.
+  images: {
+    orderBy: { position: 'asc' },
+    select: {
+      id: true,
+      mediaAssetId: true,
+      alt: true,
+      caption: true,
+      position: true,
+      width: true,
+      height: true,
+      mediaAsset: { select: { url: true } },
+    },
+  },
 } as const;
 
-export type ArticleDetail = Prisma.ArticleGetPayload<{ select: typeof ARTICLE_DETAIL_SELECT }>;
+type ArticleDetailRow = Prisma.ArticleGetPayload<{ select: typeof ARTICLE_DETAIL_SELECT }>;
+type ArticleImageRow = ArticleDetailRow['images'][number];
+
+export interface ArticleImageDetail {
+  id: string;
+  mediaAssetId: string;
+  url: string;
+  alt: string;
+  caption: string | null;
+  position: number;
+  width: number | null;
+  height: number | null;
+}
+
+export type ArticleDetail = Omit<ArticleDetailRow, 'images'> & { images: ArticleImageDetail[] };
+
+// The response carries a flat `url` per image (the Media library's own url), not the nested mediaAsset relation.
+function toArticleDetail(row: ArticleDetailRow): ArticleDetail {
+  const { images, ...rest } = row;
+  return {
+    ...rest,
+    images: (images ?? []).map((image: ArticleImageRow) => {
+      const { mediaAsset, ...own } = image;
+      return { ...own, url: mediaAsset.url };
+    }),
+  };
+}
+
+function toImageCreate(image: ArticleImageInput, index: number): Prisma.ArticleImageCreateWithoutArticleInput {
+  return {
+    mediaAsset: { connect: { id: image.mediaAssetId } },
+    alt: (image.alt ?? '').trim(),
+    caption: image.caption?.trim() || null,
+    position: index + 1,
+    width: image.width ?? null,
+    height: image.height ?? null,
+  };
+}
 
 // GET /admin/categories response shape. `articleCount` is a computed
 // field (Prisma's own `_count`, a cheap aggregate — no Article rows
@@ -178,8 +230,13 @@ export class AdminContentService {
       await this.assertMediaAssetExists(dto.coverImageId);
     }
 
+    // sprint-6/article-inline-images (#866): the rules run before anything is written, so a refused article leaves nothing behind.
+    const images = dto.images ?? [];
+    validateArticleImages(dto.body, images);
+    await this.assertImageAssets(images);
+
     const status = dto.status ?? 'draft';
-    return this.prisma.article.create({
+    const created = await this.prisma.article.create({
       data: {
         title: dto.title,
         body: dto.body,
@@ -189,9 +246,24 @@ export class AdminContentService {
         publishedAt: status === 'published' ? new Date() : null,
         excerpt: dto.excerpt?.trim() || null,
         coverImageId: dto.coverImageId ?? null,
+        ...(images.length > 0 ? { images: { create: images.map(toImageCreate) } } : {}),
       },
       select: ARTICLE_DETAIL_SELECT,
     });
+    return toArticleDetail(created);
+  }
+
+  // Every attached image must be a real image in the Media library (the existing upload path processed it already).
+  private async assertImageAssets(images: ArticleImageInput[]): Promise<void> {
+    if (images.length === 0) return;
+    const ids = [...new Set(images.map((i) => i.mediaAssetId))];
+    const found = await this.prisma.mediaAsset.findMany({ where: { id: { in: ids } }, select: { id: true, type: true } });
+    if (found.length !== ids.length) {
+      throw new NotFoundException('One of the images was not found in the Media library.');
+    }
+    if (found.some((m) => m.type !== 'image')) {
+      throw new UnprocessableEntityException('Only images can be placed in the text.');
+    }
   }
 
   // GET /admin/articles (AdminRolesGuard('editor', 'superadmin') — see
@@ -266,6 +338,23 @@ export class AdminContentService {
       await this.assertMediaAssetExists(dto.coverImageId);
     }
 
+    // sprint-6/article-inline-images (#866): changing the text OR the images re-checks the pair, so a text edit cannot leave a
+    // marker pointing at nothing and an images edit cannot leave an image unplaced. Images omitted = left as they are.
+    let replaceImages: ArticleImageInput[] | null = null;
+    if (dto.body !== undefined || dto.images !== undefined) {
+      const current = await this.prisma.article.findUnique({
+        where: { id },
+        select: { body: true, images: { orderBy: { position: 'asc' }, select: { mediaAssetId: true, alt: true, caption: true, width: true, height: true } } },
+      });
+      const effectiveBody = dto.body ?? current?.body ?? '';
+      const effectiveImages: ArticleImageInput[] = dto.images ?? current?.images ?? [];
+      validateArticleImages(effectiveBody, effectiveImages);
+      if (dto.images !== undefined) {
+        await this.assertImageAssets(dto.images);
+        replaceImages = dto.images;
+      }
+    }
+
     const data: Prisma.ArticleUpdateInput = {};
     if (dto.title !== undefined) data.title = dto.title;
     if (dto.body !== undefined) data.body = dto.body;
@@ -297,7 +386,20 @@ export class AdminContentService {
       data.coverImage = dto.coverImageId === null ? { disconnect: true } : { connect: { id: dto.coverImageId } };
     }
 
-    return this.prisma.article.update({ where: { id }, data, select: ARTICLE_DETAIL_SELECT });
+    if (replaceImages === null) {
+      return toArticleDetail(await this.prisma.article.update({ where: { id }, data, select: ARTICLE_DETAIL_SELECT }));
+    }
+    // New set of images: the old rows go and the new ones are written in the same transaction as the text.
+    const replacement = replaceImages;
+    const [, updated] = await this.prisma.$transaction([
+      this.prisma.articleImage.deleteMany({ where: { articleId: id } }),
+      this.prisma.article.update({
+        where: { id },
+        data: { ...data, ...(replacement.length > 0 ? { images: { create: replacement.map(toImageCreate) } } : {}) },
+        select: ARTICLE_DETAIL_SELECT,
+      }),
+    ]);
+    return toArticleDetail(updated);
   }
 
   // -------------------------------------------------------------------

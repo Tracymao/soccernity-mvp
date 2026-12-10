@@ -67,7 +67,7 @@ describe('AdminStaffRolesService', () => {
 
       expect(prisma.adminUser.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { AND: [{ role: 'moderator' }] },
+          where: { AND: [{ accountStatus: { not: 'removed' } }, { role: 'moderator' }] },
           take: 11,
         }),
       );
@@ -115,6 +115,7 @@ describe('AdminStaffRolesService', () => {
         expect.objectContaining({
           where: {
             AND: [
+              { accountStatus: { not: 'removed' } },
               {
                 OR: [
                   { createdAt: { lt: new Date('2026-09-01T00:00:00.000Z') } },
