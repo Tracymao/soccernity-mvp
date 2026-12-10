@@ -8694,6 +8694,12 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Geometry at 1440 (read from the live file): left rail x38 w270, centre x322 w796, right rail x1132 w270 (Fixtures then Suggested, 12 apart), gaps 14, Messages window 360 wide, right edge 40, top 96. Top-level nodes on page `0:1`: 4417 (4413 before the round).
 - Report: `docs/figma-community-messages-floating-report.md`. Forward pointer: reverses the Figma side of #378; supersedes no other entry.
 
+## 430. Updates 2026-12-10 (Figma: Contest page compared with the Dev shots; Decision Log #890; counter: register size +1)
+
+- Decision Log #890, branch `figma/web-contest-compare`, one pull request, not merged by the agent. Figma only. 54 states in scope: 9 `opened both`, 14 `no screenshot`, 31 `not reached`, 0 `rule only`, 0 `measured`; 17 frames changed, 2 drawn, 0 layers archived. The `not reached 0` target was missed (Competition detail, Final week, showcase sets and the Promo banner were not started).
+- Contest details, rules modal, voting, vote toggle aligned to the Dev shots and the shipped CSS; "No contest right now" drawn (desktop and mobile); "Past contests ›" added to 7 frames; forfeit pop-ups set to the CSS.
+- Report: `docs/figma-web-contest-compare-report.md`. Forward pointer: continues A13-D; supersedes no other entry (the brief's #878 / 419 was renumbered).
+
 ## 431. Updates 2026-12-10 (Community Messages window: the header icon is always the link to /messages; Decision Log #891; counter: register size unchanged)
 
 - Decision Log #891, branch `claude/peaceful-ritchie-dal3ha`, one pull request, not merged by the agent. Takes the next numbers after #889 and Section 429 on `origin/main`; the open pull request 1260 holds #890 and Section 430.
