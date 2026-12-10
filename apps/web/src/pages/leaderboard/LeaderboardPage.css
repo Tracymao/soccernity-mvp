@@ -17,7 +17,7 @@ html.lb-scrollbar-gutter {
      them and the page never shifts sideways when it appears or goes (Decision Log #869). The chrome variable is
      the header height set in AppShell.css; the footer under the page keeps the document taller than the window. */
   min-height: calc(100vh - var(--sn-chrome-height, 90px));
-  max-width: 1100px;
+  max-width: 1240px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
