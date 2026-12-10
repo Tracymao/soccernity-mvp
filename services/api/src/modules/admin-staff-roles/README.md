@@ -454,7 +454,7 @@ removed id on every other staff route (404). `GET /admin/staff` and the admin se
 role/status` and the two-factor reset treat a removed account as not found, so it cannot be reactivated. No email is sent.
 The schema has no moderation claim, review assignment or coordinator assignment keyed to an admin, so there is nothing to release.
 
-## Staff password recovery (TRN-4O1, Decision Log #870; founder-approved 2026-12-10)
+## Staff password recovery (TRN-4O1, Decision Log #871; founder-approved 2026-12-10)
 
 A staff member who forgets their password used to be locked out: the only staff reset was two-factor, and a temporary password could only be set at creation. Now a superadmin can send them a one-time "set a new password" link. Nobody sees a password or a link except the person who receives the email.
 

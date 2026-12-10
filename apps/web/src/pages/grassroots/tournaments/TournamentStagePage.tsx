@@ -64,6 +64,9 @@ export default function TournamentStagePage({ kind }: { kind: Kind }) {
   const [skippedStageIds, setSkippedStageIds] = useState<string[]>([]);
   const [state, setState] = useState<"idle" | "loading" | "loaded" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
+  // TRN-4N. The stage cannot answer this tab at all (a round-robin stage has no bracket, a knockout stage no table).
+  // Trying again cannot change that, so the sentence shows with a link to the other tab and no Try again.
+  const [cannotAnswer, setCannotAnswer] = useState(false);
   const [standings, setStandings] = useState<PublicStandings | null>(null);
   const [bracket, setBracket] = useState<PublicBracket | null>(null);
   const more = useShowMore();
@@ -81,6 +84,7 @@ export default function TournamentStagePage({ kind }: { kind: Kind }) {
     more.reset();
     setState("loading");
     setError(null);
+    setCannotAnswer(false);
     try {
       if (kind === "tables") {
         const s = await getPublicStandings(id, stage.id, { areaId: area || undefined });
@@ -107,6 +111,7 @@ export default function TournamentStagePage({ kind }: { kind: Kind }) {
         setOverallStageIds((ids) => (ids.includes(stage.id) ? ids : [...ids, stage.id]));
         return;
       }
+      setCannotAnswer(err instanceof TournamentsApiError && err.code === (kind === "tables" ? NO_TABLE : NO_BRACKET));
       setError(messageOf(err, kind === "tables" ? "Couldn’t load the table." : "Couldn’t load the bracket."));
       setState("error");
     }
@@ -186,9 +191,15 @@ export default function TournamentStagePage({ kind }: { kind: Kind }) {
               <p className="grassroots-status grassroots-status--error" role="alert">
                 {error}
               </p>
-              <button type="button" className="grassroots-btn grassroots-btn--secondary grassroots-btn--inline" onClick={() => void load()}>
-                Try again
-              </button>
+              {cannotAnswer ? (
+                <Link to={`/grassroots/tournaments/${encodeURIComponent(id)}/${kind === "tables" ? "bracket" : "tables"}`} className="tn-back">
+                  {kind === "tables" ? "Go to the Bracket tab" : "Go to the Tables tab"}
+                </Link>
+              ) : (
+                <button type="button" className="grassroots-btn grassroots-btn--secondary grassroots-btn--inline" onClick={() => void load()}>
+                  Try again
+                </button>
+              )}
             </>
           )}
           {state === "loaded" && kind === "tables" && standings && (

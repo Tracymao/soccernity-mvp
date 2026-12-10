@@ -1,6 +1,6 @@
 # TRN-4O1: staff password recovery, API (report)
 
-Branch `claude/tender-edison-uqksmf`, from `origin/main` `14b4356`. Decision Log #870, register Section 412, B-461. Founder-approved 2026-12-10. The screens are TRN-4O3.
+Branch `claude/tender-edison-uqksmf`, from `origin/main` `14b4356`. Decision Log #871, register Section 413, B-462. Founder-approved 2026-12-10. The screens are TRN-4O3.
 
 ## Routes and codes
 
