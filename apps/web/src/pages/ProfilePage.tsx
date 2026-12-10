@@ -4,7 +4,7 @@
 // SCOPE NOTE (flagged, not silently narrowed): the source frame is a full
 // social-network profile page -- a cover photo, a "Trending News" sidebar,
 // a "Suggested" follows sidebar, a "Fixtures" sidebar, and a large
-// "Comments and Replies" mock feed, all populated with static lorem-ipsum
+// "Comments and Replies" mock feed, all populated with static placeholder text
 // content with no backing endpoint anywhere in Build Plan Section 4. This
 // task's own brief scopes "Profile 1" to "wired to GET /users/:id"
 // specifically, and reproducing that mock content as if it were real,

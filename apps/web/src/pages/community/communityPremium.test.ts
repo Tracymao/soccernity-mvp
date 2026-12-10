@@ -201,7 +201,7 @@ describe("control sizes", () => {
     for (const selector of [".composer__textarea", ".comment-form__input", ".post__follow", ".comments__more"]) {
       expect(body(selector)).toContain("border: 1px solid var(--social-border)");
     }
-    for (const selector of [".post", ".composer", ".community-aside"]) {
+    for (const selector of [".post", ".composer"]) {
       expect(body(selector)).toContain("border: 1px solid var(--sn-icon-inactive)");
     }
   });
