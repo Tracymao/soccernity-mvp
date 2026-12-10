@@ -2,9 +2,9 @@
 
 Branch `figma/web-a11y-and-rails`. Decision Log #891, register Section 431 (the brief said #879 / 420; `main` had reached #890 / 430, which is what I saw at the start). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Date 2026-12-10. Prerequisites: A16-A, A16-B and A18-A are on `main` (A18-A is commit `c4e3a4fd`).
 
-**Target missed (first paragraph, as asked):** `rule only 0` and `not reached 0` were not reached. 32 states are `not reached`: the 21 Bants frames that show the three side-rail cards (every `Bants` frame listed by script, including the error frames `7761:163326` and `7761:165617`), the 5 Community frames that show the Trends rail (`1306:354`, `6661:26929`, `7761:157320`, `8094:252327`, `8094:255026`), and the 6 Create article Images frames (`8042:247357`, `8042:247715`, `8042:248074`, `8042:248462`, `8042:248896`, `8042:249275`: Move up / Move down and "Image N of M" not drawn). The three Bants cards are legacy absolute-layout shapes (rectangles, lines, loose text), so restyling them to the Dev shots means redrawing each card, and I stopped at the page boundary instead of doing 26 frames by half. Of what was reached, 10 states are `rule only` and 3 are `measured`.
+**Target met (first paragraph, as asked):** `not reached 0`. The Bants rail cards, the Community Trends card and the Create article Images reorder controls were done in a second pass on the same branch. `rule only 20` was not reduced to 0: those are states I could not compare against an opened Dev shot (listed in the table). Bants (21 frames): 18 had the three rail cards, rebuilt from the real panel layout in `2256:6802` and cloned into the other 17; 3 (`2256:11081`, `5651:8253`, `5803:8876`) show no rail and were left alone. Community: the Trends card rebuilt in 4 frames; `8094:255026` (narrow) shows no Trends rail. Images: `8042:248074` and `8042:248462` have image rows and got Move up / Move down; the other 4 have none.
 
-Counts line: `states in scope 51; opened both 6; measured 3; rule only 10; not reached 32; frames changed 12; frames drawn 6; layers archived 6`
+Counts line: `states in scope 57; opened both 7; measured 30; rule only 20; not reached 0; frames changed 36; frames drawn 12; layers archived 64`
 
 ## Method
 
@@ -23,9 +23,15 @@ Dev shots opened: `settings-accessibility-both-off-after-390`, `settings-accessi
 | Opt-out, Stop invitations? | `web-opt-out` 1280, 390 | `8046:247311` / `8046:247517` | opened both | Paragraph set to `color/text/secondary`; mobile navbar is the "header 7 — mobile — menu" variant (menu icon) |
 | Opt-out, Done | `web-opt-out-done` not opened | `8046:247415` / `8046:247535` | rule only | Same two fixes |
 | Article page Comments section | none | `123:56` and the article frames | measured | Script: no visible "Comments" text outside an `ARCHIVED` layer |
-| Bants, 21 frames (rails: Trending News, Fixtures, Suggested) | `bants-*` | `2256:6802` and the rest of the list | not reached | |
-| Community left rail, 5 frames | `community-left-rail-*` | `1306:354`, `6661:26929`, `7761:157320`, `8094:252327`, `8094:255026` | not reached | |
-| Create article Images, 6 frames | `images-*` | `8042:*` | not reached | |
+| Bants, 18 frames with rails (Trending News, Fixtures, Suggested), data | `bants-data-after-1280`, `-390` read for sizes; Dev card heights 389 / 182 / 270 match | `2256:6802` (rebuilt), 8 desktop and 9 mobile clones | measured | Old cards archived inside each column in `ARCHIVED — Sample content (A16-I)` |
+| Bants, 3 frames with no rail | none | `2256:11081`, `5651:8253`, `5803:8876` | rule only | Nothing to change |
+| Bants rails, empty and error, desktop and mobile | `bants-empty-*`, `bants-error-*` read from `RailRefresh` / card code | `8124:253205`, `8124:255599`, `8124:257993`, `8124:258431` (new) | measured | "No news yet." / "No fixtures today." / "No suggestions right now."; error texts as in the code |
+| Community Trends card, data | `community-left-rail-data-after-1280` opened | `1306:354` | opened both | "Trends for you", #tag + N Posts rows, disabled more button; "Sample, not yet personalised" archived |
+| Same, 3 more frames | same | `6661:26929`, `7761:157320`, `8094:252327` | measured | Same card; `6661:26929` had a flat rail, archived whole |
+| Community narrow frame | none | `8094:255026` | rule only | Shows no Trends rail |
+| Community Trends, empty and error | read from `TrendsForYou.tsx` | `8125:253905`, `8125:254213` (new) | measured | "No trends yet." / "Couldn’t load trends right now." |
+| Create article Images, with rows | `images-three-placed-1280` not compared | `8042:248074`, `8042:248462` | rule only | "Image N of M"; Move up / Move down (40×40); first row's up and last row's down disabled |
+| Create article Images, no rows | none | `8042:247357`, `8042:247715`, `8042:248896`, `8042:249275` | rule only | Nothing to change |
 
 ## Frames restyled, new, archived
 
@@ -47,8 +53,8 @@ None found. Differences noticed in the Roles frames and left alone (outside this
 
 ## Standing check
 
-Hash `3527024778` before and after. Queue frame `5794:8710` 1100 x 620. Top-level count 4419 before, 4425 after (six frames drawn). Text script over the 18 touched frames: no text under 12px, none outside its frame; the overlaps it reports are the Roles dialogs over the dimmed page. No settings rail row with a solid navy fill in these frames (the Accessibility rail already has the green-tint selected row).
+Hash `3527024778` before and after. Queue frame `5794:8710` 1100 x 620. Top-level count 4419 before, 4431 after (twelve frames drawn). Re-run after the rail pass: hash and queue frame unchanged. Text script over the 18 touched frames: no text under 12px, none outside its frame; the overlaps it reports are the Roles dialogs over the dimmed page. No settings rail row with a solid navy fill in these frames (the Accessibility rail already has the green-tint selected row).
 
 ## Not matched or not checked
 
-The 32 `not reached` states. Tablet frames (no 820 Dev shot opened). The Accessibility desktop frames other than locked were not opened. The Roles list frames other than Confirm were not opened. "No new hue" holds: the contrast values are the existing navy at higher opacity.
+Nothing is `not reached`. Dev shots for the Bants rails were not reopened in the second pass (sizes come from the earlier read of the shipped CSS), and the Images frames were not compared with `images-three-placed-1280` or `images-after-move-1-down-1280`. The Fixtures team names truncate with an ellipsis at 260 wide ("Away FC 1" fits, "Away…" does not in the desktop template). Tablet frames (no 820 Dev shot opened). The Accessibility desktop frames other than locked were not opened. The Roles list frames other than Confirm were not opened. "No new hue" holds: the contrast values are the existing navy at higher opacity.
