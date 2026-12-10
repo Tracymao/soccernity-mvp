@@ -21,16 +21,14 @@
 // otherwise -- the same fallback SportsHubPage.tsx's TeamCrest uses. Each
 // row links to its match-centre page.
 import { safeImageUrl } from "../../lib/safeImageUrl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback } from "react";
 import { Link } from "react-router";
 import { listFixtures, SportsApiError, type MatchSummary, type TeamRef } from "../../api/sports";
 import { formatKickoffTime, monogramFor, todayIso } from "../sports-hub/format";
-import refreshIcon from "../../assets/icons/trends-refresh.svg";
 import LoadingState from "../../components/loading/LoadingState";
+import { RailError, RailUpdated, RefreshButton, useRailFeed } from "./RailRefresh";
 
 export const FIXTURES_COUNT = 7;
-
-type LoadState = "loading" | "loaded" | "error";
 
 function Crest({ team }: { team: TeamRef }) {
   const safeLogo = safeImageUrl(team.logo);
@@ -52,55 +50,35 @@ function hasScore(match: MatchSummary): boolean {
   );
 }
 
+function describeError(err: unknown): string {
+  return err instanceof SportsApiError ? err.message : "Couldn't load fixtures right now.";
+}
+
 export default function FixturesPanel() {
-  const [items, setItems] = useState<MatchSummary[]>([]);
-  const [state, setState] = useState<LoadState>("loading");
-  const [error, setError] = useState<string | null>(null);
-  // Guards against an older, slower response overwriting a newer one.
-  const requestId = useRef(0);
-
-  const load = useCallback(async () => {
-    const id = ++requestId.current;
-    setState((prev) => (prev === "loaded" ? prev : "loading"));
-    setError(null);
-    try {
-      const page = await listFixtures(todayIso());
-      if (id !== requestId.current) return;
-      setItems(page.items.slice(0, FIXTURES_COUNT));
-      setState("loaded");
-    } catch (err) {
-      if (id !== requestId.current) return;
-      setError(err instanceof SportsApiError ? err.message : "Couldn't load fixtures right now.");
-      setState("error");
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const fetchFixtures = useCallback(async () => (await listFixtures(todayIso())).items.slice(0, FIXTURES_COUNT), []);
+  const feed = useRailFeed(fetchFixtures, undefined, describeError);
+  const items: MatchSummary[] = feed.data ?? [];
+  const state = feed.status;
 
   return (
     <section className="trends-card" aria-labelledby="fixtures-title">
       <header className="trends-card__header">
-        <h2 id="fixtures-title" className="trends-card__title">
-          Fixtures
-        </h2>
-        <button type="button" className="trends-card__refresh" aria-label="Refresh fixtures" onClick={load}>
-          <img src={refreshIcon} alt="" width={24} height={24} />
-        </button>
+        <div className="trends-card__heading">
+          <h2 id="fixtures-title" className="trends-card__title">
+            Fixtures
+          </h2>
+          <RailUpdated updatedAt={feed.updatedAt} />
+        </div>
+        <RefreshButton label="Refresh fixtures" refreshing={feed.refreshing} onRefresh={feed.refresh} />
       </header>
 
       {state === "loading" && items.length === 0 && (
         <LoadingState variant="section" className="trends-card__status" label="Loading fixtures…" />
       )}
 
-      {state === "error" && (
-        <p className="trends-card__status trends-card__status--error" role="alert">
-          {error}
-        </p>
-      )}
+      <RailError message={feed.error} />
 
-      {state === "loaded" && items.length === 0 && (
+      {state === "loaded" && items.length === 0 && !feed.error && (
         <p className="trends-card__status" role="status">
           No fixtures today.
         </p>
