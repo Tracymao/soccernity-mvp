@@ -1,4 +1,4 @@
-// The message sidebar on the Community page (B-066). Figma source:
+// The Messages window on the Community page (B-066; floating since Decision Log #885). Figma source:
 // "Messages Window" (1306:2548) inside frame 1306:354, "Soccernity-MVP"
 // file (weZWWqggy9j13eX8bhFgs6). Presentational: CommunityMessages.tsx owns
 // the conversation list and the open chats; this renders the panel.
@@ -46,6 +46,8 @@ export interface MessagesSidebarProps {
   onRetry: () => void;
   openIds: string[];
   onOpen: (conversation: Conversation) => void;
+  /** Collapses the floating window (Decision Log #885). Omitted where the panel is not floating. */
+  onCollapse?: () => void;
 }
 
 // Set once the list has shown rows, so coming back to the page in the same session does not replay the
@@ -71,6 +73,7 @@ export default function MessagesSidebar({
   onRetry,
   openIds,
   onOpen,
+  onCollapse,
 }: MessagesSidebarProps) {
   const term = search.trim().toLowerCase();
   const visible = term ? conversations.filter((c) => nameFor(c).toLowerCase().includes(term)) : conversations;
@@ -90,9 +93,18 @@ export default function MessagesSidebar({
     <aside className="msg-panel" aria-label="Messages">
       <header className="msg-panel__header">
         <h2 className="msg-panel__title">Messages</h2>
-        <Link to="/messages/new" className="msg-panel__compose" aria-label="New message">
-          <img src={msgCompose} alt="" width={16.1959} height={16.1962} />
-        </Link>
+        <div className="msg-panel__actions">
+          <Link to="/messages/new" className="msg-panel__compose" aria-label="New message">
+            <img src={msgCompose} alt="" width={16.1959} height={16.1962} />
+          </Link>
+          {onCollapse && (
+            <button type="button" className="msg-panel__compose msg-panel__collapse" aria-label="Collapse messages" onClick={onCollapse}>
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                <path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          )}
+        </div>
       </header>
 
       <input

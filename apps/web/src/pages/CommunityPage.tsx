@@ -18,10 +18,17 @@
 // (public GET /trending, Decision Log #879), with its own loading, empty and
 // error states.
 //
-// The right rail is the message sidebar + chat pop-ups (B-066, Figma frame
-// 1306:354), wired to the Messaging endpoints (api/messaging.ts) -- see
-// community/messages/CommunityMessages.tsx. Desktop only; on a phone-width
-// viewport the right rail is hidden and /messages is the messaging screen.
+// The right rail is Fixtures then Suggested (Decision Log #885), the Search
+// page's own FixturesPanel (GET /sports/fixtures) and SuggestedPeoplePanel
+// (GET /users/suggested), unchanged: same refresh, "Updated" line, real data
+// and safeguarding rules. It is hidden below 1080px.
+//
+// Messages are NOT a column. The floating Messages window + chat pop-ups
+// (B-066, Figma frame 1306:354; floating and collapsed by default since
+// Decision Log #885, reversing #378) are wired to the Messaging endpoints
+// (api/messaging.ts) -- see community/messages/CommunityMessages.tsx.
+// Desktop only; on a phone-width viewport nothing floats and /messages is the
+// messaging screen.
 //
 // No-session handling mirrors ProfilePage.tsx: a visit with no stored
 // access token renders an explicit "log in to see your feed" prompt and
@@ -41,6 +48,8 @@ import CommunityMessages from "./community/messages/CommunityMessages";
 import "../styles/socialControls.css";
 import "./community/CommunityPage.css";
 import TrendsForYou from "./search/TrendsForYou";
+import FixturesPanel from "./search/FixturesPanel";
+import SuggestedPeoplePanel from "./search/SuggestedPeoplePanel";
 import "./search/SearchTrendingPage.css";
 import { COMPETITION_PLAY_COPY } from "./competitions/competitionCopy";
 import { SkeletonList } from "../components/loading/Skeleton";
@@ -271,12 +280,16 @@ export default function CommunityPage() {
         )}
       </div>
 
-      {/* B-066: the message sidebar replaces the sample right rail (Figma 1306:354). Desktop only. */}
+      {/* Right rail: Fixtures, then Suggested (Decision Log #885). */}
       {token && decoded && (
         <div className="community__right">
-          <CommunityMessages accessToken={token} currentUserId={decoded.sub} />
+          <FixturesPanel />
+          <SuggestedPeoplePanel accessToken={token} currentUserId={decoded.sub} />
         </div>
       )}
+
+      {/* B-066: the floating Messages window (collapsed by default) and chat pop-ups. Desktop only. */}
+      {token && decoded && <CommunityMessages accessToken={token} currentUserId={decoded.sub} />}
     </div>
   );
 }

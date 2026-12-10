@@ -40,12 +40,16 @@ function conversation(id: string, name: string): Conversation {
   };
 }
 
-function renderDock() {
-  return render(
+// The window is collapsed by default (Decision Log #885), so these tests open it from the bar first, unless
+// asked to leave it collapsed.
+function renderDock(options: { open?: boolean } = {}) {
+  const view = render(
     <MemoryRouter>
       <CommunityMessages accessToken="token-1" currentUserId={ME} />
     </MemoryRouter>,
   );
+  if (options.open !== false) fireEvent.click(screen.getByRole("button", { name: /^Messages/ }));
+  return view;
 }
 
 const originalWidth = window.innerWidth;

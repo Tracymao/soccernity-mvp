@@ -6,11 +6,14 @@ import postcss, { type AtRule, type Declaration, type Rule } from "postcss";
 import { MOBILE_MAX_WIDTH } from "../../layout/useIsMobile";
 
 // The tablet review of Community and Messages (Decision Log #778): 178 screenshots at 768, 820 and 1024 were
-// each opened. The layout needed no change; the one defect found (a menu, a dialog and the chat window that lose
-// their shadow, and so their edge, in forced colours) is fixed in the forced-colors block of two sheets. These
-// tests keep what those screenshots showed from drifting:
-// the breakpoint set (no new one), the column counts at each tablet width, the 640px Messages column, the
-// composer row that only stacks at 600, the tray position, and the order the stylesheets load in. jsdom lays
+// each opened. The one defect found (a menu, a dialog and the chat window that lose their shadow, and so their
+// edge, in forced colours) is fixed in the forced-colors block of two sheets. Decision Log #885 then changed the
+// Community layout (reverses #378): left 270 / centre / right 270 (Fixtures, Suggested), gap 14, max-width 1364,
+// and Messages floating and collapsed by default instead of docked as the right rail; the breakpoints became
+// 1279, 1079 and 820. These tests keep that from drifting:
+// the breakpoint set (no new one), the column counts at each width, the 640px Messages column, the
+// composer row that only stacks at 600, the floating window, the bar, the tray position, and the order the
+// stylesheets load in. jsdom lays
 // nothing out, so they read the CSS text, in the same way as communityPremium.test.ts and messagesPremium.test.ts.
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (file: string) => readFileSync(path.join(SRC, file), "utf8");
@@ -65,20 +68,31 @@ const decl = (rules: Rule[], prop: string): string | undefined => {
 };
 
 describe("breakpoints", () => {
-  it("uses only the values main already had: 560, 600, 820 and 1080, all max-width", () => {
+  it("uses only 560, 600, 820, 1079 and 1279 (#885 moved 1080 to 1079 and added 1279), all max-width", () => {
     const all = SHEETS.flatMap((file) => widthQueries(file));
     expect(all.length).toBeGreaterThan(0);
     for (const query of all) {
-      expect(query, `unexpected breakpoint ${query}`).toMatch(/^\(max-width: (560|600|820|1080)px\)$/);
+      expect(query, `unexpected breakpoint ${query}`).toMatch(/^\(max-width: (560|600|820|1079|1279)px\)$/);
     }
     expect(new Set(all)).toEqual(
-      new Set(["(max-width: 560px)", "(max-width: 600px)", "(max-width: 820px)", "(max-width: 1080px)"]),
+      new Set([
+        "(max-width: 560px)",
+        "(max-width: 600px)",
+        "(max-width: 820px)",
+        "(max-width: 1079px)",
+        "(max-width: 1279px)",
+      ]),
     );
   });
 
   it("keeps each sheet on the values it had", () => {
     const set = (file: string) => [...new Set(widthQueries(file))].sort();
-    expect(set(COMMUNITY)).toEqual(["(max-width: 1080px)", "(max-width: 560px)", "(max-width: 820px)"]);
+    expect(set(COMMUNITY)).toEqual([
+      "(max-width: 1079px)",
+      "(max-width: 1279px)",
+      "(max-width: 560px)",
+      "(max-width: 820px)",
+    ]);
     expect(set("pages/community/FinalWeekCarousel.css")).toEqual(["(max-width: 820px)"]);
     expect(set("pages/community/SensitiveMedia.css")).toEqual(["(max-width: 820px)"]);
     expect(set("pages/community/MediaUpload.css")).toEqual(["(max-width: 600px)"]);
@@ -94,17 +108,28 @@ describe("breakpoints", () => {
   });
 });
 
-describe("Community columns at the tablet widths", () => {
-  it("has three columns above 1080, two (feed + 320px rail) from 821 to 1080, one at 820 and below", () => {
-    expect(decl(rulesAt(COMMUNITY, null, ".community"), "grid-template-columns")).toBe(
-      "minmax(0, 260px) minmax(0, 1fr) minmax(0, 320px)",
+describe("Community columns (Decision Log #885)", () => {
+  it("has three columns 270 / fluid / 270 from 1280, centre + right 270 from 1080 to 1279, centre only from 821 to 1079, one at 820 and below", () => {
+    const grid = rulesAt(COMMUNITY, null, ".community");
+    expect(decl(grid, "grid-template-columns")).toBe("minmax(0, 270px) minmax(0, 1fr) minmax(0, 270px)");
+    expect(decl(grid, "gap")).toBe("14px");
+    expect(decl(grid, "max-width")).toBe("1364px");
+    expect(decl(grid, "margin")).toBe("0 auto");
+    expect(decl(rulesAt(COMMUNITY, "(max-width: 1279px)", ".community"), "grid-template-columns")).toBe(
+      "minmax(0, 1fr) minmax(0, 270px)",
     );
-    expect(decl(rulesAt(COMMUNITY, "(max-width: 1080px)", ".community"), "grid-template-columns")).toBe(
-      "minmax(0, 1fr) minmax(0, 320px)",
-    );
-    expect(decl(rulesAt(COMMUNITY, "(max-width: 1080px)", ".community__left"), "display")).toBe("none");
+    expect(decl(rulesAt(COMMUNITY, "(max-width: 1279px)", ".community__left"), "display")).toBe("none");
+    expect(decl(rulesAt(COMMUNITY, "(max-width: 1079px)", ".community"), "grid-template-columns")).toBe("minmax(0, 1fr)");
+    expect(decl(rulesAt(COMMUNITY, "(max-width: 1079px)", ".community__right"), "display")).toBe("none");
     expect(decl(rulesAt(COMMUNITY, "(max-width: 820px)", ".community"), "grid-template-columns")).toBe("1fr");
     expect(decl(rulesAt(COMMUNITY, "(max-width: 820px)", ".community__right"), "display")).toBe("none");
+  });
+
+  it("stacks the right rail Fixtures then Suggested, 12px apart", () => {
+    const right = rulesAt(COMMUNITY, null, ".community__right");
+    expect(decl(right, "display")).toBe("flex");
+    expect(decl(right, "flex-direction")).toBe("column");
+    expect(decl(right, "gap")).toBe("12px");
   });
 
   it("lets the centre column shrink, so a long unbroken word cannot widen the page", () => {
@@ -138,14 +163,45 @@ describe("Messages at the tablet widths", () => {
   });
 });
 
-describe("chat tray at the tablet widths", () => {
-  it("floats at the bottom, in the gutter left of the 320px rail, 388px wide and never wider than the viewport", () => {
+describe("floating Messages window, bar and chat tray (Decision Log #885)", () => {
+  it("floats the window: fixed, 360 wide, right 40, top 96, height min(1059px, viewport - 96 - 16)", () => {
+    const win = rulesAt(TRAY, null, ".msg-window");
+    expect(decl(win, "position")).toBe("fixed");
+    expect(decl(win, "width")).toBe("360px");
+    expect(decl(win, "right")).toBe("40px");
+    expect(decl(win, "top")).toBe("96px");
+    expect(decl(win, "height")).toBe("min(1059px, calc(100vh - 96px - 16px))");
+    // The panel inside fills it and the list scrolls; it no longer sticks in a grid column.
+    expect(decl(rulesAt(TRAY, null, ".msg-panel"), "position")).toBeUndefined();
+    expect(decl(rulesAt(TRAY, null, ".msg-panel__list"), "overflow-y")).toBe("auto");
+  });
+
+  it("draws the collapsed bar 360 x 56, right 40, flush with the bottom, on the minimised chat bar's surface", () => {
+    const bar = rulesAt(TRAY, null, ".msg-bar");
+    expect(decl(bar, "position")).toBe("fixed");
+    expect(decl(bar, "width")).toBe("360px");
+    expect(decl(bar, "height")).toBe("56px");
+    expect(decl(bar, "right")).toBe("40px");
+    expect(decl(bar, "bottom")).toBe("0");
+    expect(decl(bar, "background")).toBe(decl(rulesAt(TRAY, null, ".chat-window"), "background"));
+    expect(decl(bar, "border-radius")).toBe(decl(rulesAt(TRAY, null, ".chat-window--minimised"), "border-radius"));
+    expect(decl(bar, "box-shadow")).toBe(decl(rulesAt(TRAY, null, ".chat-window"), "box-shadow"));
+  });
+
+  it("floats the tray at the bottom, left of the window (40 + 360 + 20), 388px wide and never wider than the viewport", () => {
     const tray = rulesAt(TRAY, null, ".chat-tray");
     expect(decl(tray, "position")).toBe("fixed");
     expect(decl(tray, "bottom")).toBe("0");
-    expect(decl(tray, "right")).toBe("calc(max(32px, (100vw - 1180px) / 2) + 336px)");
+    expect(decl(tray, "right")).toBe("calc(40px + 360px + 20px)");
     expect(decl(tray, "width")).toBe("388px");
     expect(decl(tray, "max-width")).toBe("calc(100vw - 32px)");
+  });
+
+  it("stops the window's rise and the bar's hover fade under reduced motion", () => {
+    const text = read(TRAY);
+    const reduced = text.slice(text.indexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(reduced).toContain(".msg-window");
+    expect(reduced).toContain(".msg-bar");
   });
 
   it("caps a chat window to the viewport height", () => {
@@ -158,7 +214,7 @@ describe("forced colours", () => {
   // gets a real 1px CanvasText edge, and only inside the forced-colors media query (nothing else changes).
   const EDGES: Array<[string, string[]]> = [
     [ACTIONS, [".msg-menu", ".msg-modal"]],
-    [TRAY, [".chat-window"]],
+    [TRAY, [".chat-window", ".msg-bar"]],
   ];
 
   it.each(EDGES)("%s draws a 1px CanvasText edge on its floating surfaces", (file, selectors) => {

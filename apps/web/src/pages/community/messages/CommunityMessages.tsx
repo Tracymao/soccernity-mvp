@@ -1,21 +1,29 @@
-// Message sidebar + chat pop-ups for the Community page (B-066, Decision
-// Log #378). Figma: frame "Community homepage with message sidebar and chat
-// pop up" (1306:354) -- the "Messages Window" panel replaces the right rail,
-// and "Chat Window" (1456:8885) / its minimised bar (1456:8930) float over
-// the page.
+// Messages window + chat pop-ups for the Community page (B-066, Decision Log #378; layout reversed by
+// Decision Log #885). Figma: frame "Community homepage with message sidebar and chat pop up" (1306:354) --
+// "Messages Window" (1306:2548), "Chat Window" (1456:8885) and its minimised bar (1456:8930).
 //
-// This file owns the state: the conversation list (GET /conversations,
-// api/messaging.ts) and the open chats. Opening a conversation expands its
-// chat and minimises any other open one; at most two chats are open (the
-// frame shows one expanded and one minimised), so opening a third closes the
-// oldest. Reading or sending in a chat updates the sidebar row (unread dot,
-// preview, order) without refetching.
+// The Messages window is FLOATING, not a grid column (#885 reverses #378's "docked as the right rail"; the right
+// rail is now Fixtures then Suggested, see CommunityPage.tsx). It is position: fixed, 360 wide, right edge 40
+// from the viewport edge, top 96 (below the header), scrolling inside.
 //
-// DESKTOP ONLY. The Figma frame has no mobile variant, so on a phone-width
-// viewport (useIsMobile, 820px, the point where CommunityPage.css already
-// drops its side rails) nothing is rendered and nothing is fetched: the
-// existing /messages pages (MessagesPage.tsx, ConversationPage.tsx) remain
-// the mobile experience, reached from the header's messages icon.
+// The default state is COLLAPSED: a Messages bar sits bottom-right (360 x 56, right 40, flush with the bottom),
+// with the title, a chevron and a small dot if any conversation is unread. The bar (aria-expanded), and the
+// header's messages icon while on Community (aria-pressed, layout/Header.tsx), toggle the window; the state is
+// shared through messagesWindow.ts. Escape collapses the window and returns focus to whichever control opened it;
+// focus is not trapped. While the window is open the bar is hidden (the window covers its place) and the
+// window's own Collapse button does the same as the bar.
+//
+// This file owns the state: the conversation list (GET /conversations, api/messaging.ts) and the open chats.
+// The list loads whether or not the window is open (the bar's dot needs it). Opening a conversation expands its
+// chat and minimises any other open one; at most two chats are open (the frame shows one expanded and one
+// minimised), so opening a third closes the oldest. Collapsing the window does NOT close or minimise an open
+// chat: the chat windows (388 wide, to the left of the window's position) stay where they are. Reading or sending
+// in a chat updates the list row (unread dot, preview, order) without refetching.
+//
+// DESKTOP ONLY (821px and wider). The Figma frame has no mobile variant, so on a phone-width viewport
+// (useIsMobile, 820px) nothing is rendered and nothing is fetched: the existing /messages pages
+// (MessagesPage.tsx, ConversationPage.tsx) remain the mobile experience, reached from the header's messages
+// icon, which keeps its link to /messages there and on every page other than Community.
 //
 // The safeguarding rules are the server's and are not re-derived here: a
 // refused list (under-16) or send (guardian consent, a block, a minor
@@ -34,9 +42,17 @@ import ChatWindow from "./ChatWindow";
 import MessagesSidebar, { type ListState } from "./MessagesSidebar";
 import "../../../styles/socialControls.css";
 import "./CommunityMessages.css";
+import {
+  collapseMessagesWindow,
+  getMessagesOpener,
+  registerMessagesHost,
+  toggleMessagesWindow,
+  useMessagesWindow,
+} from "./messagesWindow";
 import { prefersReducedMotionNow as prefersReducedMotion } from "../../../lib/accessibilityPrefs";
 
 const MAX_OPEN_CHATS = 2;
+const WINDOW_ID = "community-messages-window";
 
 // How long a closing chat window stays mounted so its fade-out can play. Matches --social-fast (150ms)
 // in styles/socialControls.css, plus a frame. With reduced motion the window is removed at once.
@@ -70,6 +86,45 @@ function DesktopMessages({ accessToken, currentUserId }: CommunityMessagesProps)
   // Chats whose close button was pressed and whose fade-out is playing; they leave openChats when it ends.
   const [closing, setClosing] = useState<ReadonlySet<string>>(() => new Set());
   const closeTimers = useRef(new Map<string, number>());
+  const { open } = useMessagesWindow();
+  const barRef = useRef<HTMLButtonElement>(null);
+  const windowRef = useRef<HTMLDivElement>(null);
+  // Set when Escape or the Collapse button closes the window: focus then goes back to the control that opened it.
+  const restoreFocus = useRef(false);
+
+  useEffect(() => registerMessagesHost(), []);
+
+  // Opened from the bar: the bar is hidden while the window is open, so focus moves to the window's search field (not trapped).
+  // Opened from the header icon: focus stays on the icon. Collapsed by Escape or the Collapse button: focus goes
+  // back to the opener (the bar is shown again in the same commit).
+  useEffect(() => {
+    if (open) {
+      if (getMessagesOpener() === barRef.current) windowRef.current?.querySelector<HTMLElement>(".msg-panel__search")?.focus();
+      return;
+    }
+    if (!restoreFocus.current) return;
+    restoreFocus.current = false;
+    const opener = getMessagesOpener();
+    (opener && opener.isConnected ? opener : barRef.current)?.focus();
+  }, [open]);
+
+  function collapse() {
+    restoreFocus.current = true;
+    collapseMessagesWindow();
+  }
+
+  useEffect(() => {
+    if (!open) return undefined;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      // Escape inside a chat window belongs to that chat, not to the list window.
+      if (event.target instanceof Element && event.target.closest(".chat-tray")) return;
+      restoreFocus.current = true;
+      collapseMessagesWindow();
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
   useEffect(() => {
     const timers = closeTimers.current;
@@ -199,23 +254,46 @@ function DesktopMessages({ accessToken, currentUserId }: CommunityMessagesProps)
     closeChat(id);
   }
 
+  const anyUnread = conversations.some((c) => c.unreadCount > 0);
+
   return (
     <>
-      <MessagesSidebar
-        currentUserId={currentUserId}
-        state={state}
-        restrictedMessage={restrictedMessage}
-        conversations={conversations}
-        search={search}
-        onSearchChange={setSearch}
-        hasMore={cursor !== null}
-        loadingMore={loadingMore}
-        loadMoreError={loadMoreError}
-        onLoadMore={loadMore}
-        onRetry={load}
-        openIds={openChats.filter((c) => !closing.has(c.conversation.id)).map((c) => c.conversation.id)}
-        onOpen={openChat}
-      />
+      <button
+        ref={barRef}
+        type="button"
+        className={open ? "msg-bar msg-bar--open" : "msg-bar"}
+        aria-expanded={open}
+        aria-controls={WINDOW_ID}
+        aria-label={anyUnread ? "Messages, unread messages" : "Messages"}
+        onClick={(e) => toggleMessagesWindow(e.currentTarget)}
+      >
+        <span className="msg-bar__title">Messages</span>
+        {anyUnread && <span className="msg-bar__dot" aria-hidden="true" />}
+        <svg className="msg-bar__chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path d="M3.5 10 8 5.5 12.5 10" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+
+      {open && (
+        <div id={WINDOW_ID} ref={windowRef} className="msg-window">
+          <MessagesSidebar
+            currentUserId={currentUserId}
+            state={state}
+            restrictedMessage={restrictedMessage}
+            conversations={conversations}
+            search={search}
+            onSearchChange={setSearch}
+            hasMore={cursor !== null}
+            loadingMore={loadingMore}
+            loadMoreError={loadMoreError}
+            onLoadMore={loadMore}
+            onRetry={load}
+            openIds={openChats.filter((c) => !closing.has(c.conversation.id)).map((c) => c.conversation.id)}
+            onOpen={openChat}
+            onCollapse={collapse}
+          />
+        </div>
+      )}
 
       {openChats.length > 0 && (
         <div className="chat-tray">

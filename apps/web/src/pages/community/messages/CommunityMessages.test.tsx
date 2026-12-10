@@ -59,12 +59,16 @@ function setWidth(width: number) {
   Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: width });
 }
 
-function renderDock() {
-  return render(
+// The window is collapsed by default (Decision Log #885), so these tests open it from the bar first, unless
+// asked to leave it collapsed.
+function renderDock(options: { open?: boolean } = {}) {
+  const view = render(
     <MemoryRouter>
       <CommunityMessages accessToken="token-1" currentUserId={ME} />
     </MemoryRouter>,
   );
+  if (options.open !== false) fireEvent.click(screen.getByRole("button", { name: /^Messages/ }));
+  return view;
 }
 
 const originalWidth = window.innerWidth;
@@ -170,7 +174,7 @@ describe("message sidebar", () => {
 
   it("renders nothing and fetches nothing at phone width (the frame has no mobile variant)", () => {
     setWidth(500);
-    const { container } = renderDock();
+    const { container } = renderDock({ open: false });
     expect(container.innerHTML).toBe("");
     expect(vi.mocked(listConversations)).not.toHaveBeenCalled();
   });

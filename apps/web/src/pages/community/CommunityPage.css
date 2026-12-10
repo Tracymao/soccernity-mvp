@@ -6,11 +6,21 @@
  * src/theme/applyTheme.ts -- do not hardcode hex. Light theme, matching
  * the app's single active mode.
  *
- * The Figma template is a three-column social layout. Only the centre
- * column (composer + feed) is wired to real data (Build Plan Section 4.3
- * Feed + 4.2 Follow). The left "Trends for you" rail is the real
- * search/TrendsForYou panel (Decision Log #879). The
- * right rail is the message sidebar (B-066, community/messages/).
+ * The Figma template is a three-column social layout. The centre column
+ * (composer + feed) is wired to real data (Build Plan Section 4.3 Feed + 4.2
+ * Follow). Layout since Decision Log #885 (reverses #378, which docked Messages
+ * as the right rail): LEFT is the real "Trends for you" panel (search/TrendsForYou,
+ * Decision Log #879); RIGHT is Fixtures then Suggested, 12px apart (the Search
+ * page's FixturesPanel and SuggestedPeoplePanel, unchanged); Messages is no
+ * longer a grid column -- it is a FLOATING window, collapsed by default as a
+ * bar bottom-right (community/messages/, B-066).
+ *
+ * Grid at 1440: left 270 / centre fluid (796) / right 270, column gap 14,
+ * container max-width 1364, centred (was 260 / 1fr / 320, gap 24, 1180).
+ * Breakpoints: 1280 and up three columns; 1080 to 1279 the left rail is
+ * hidden (centre + right 270); 821 to 1079 centre only, both rails hidden
+ * (the Messages bar still shows); 820 and below is unchanged (one column,
+ * nothing floating, the existing /messages pages).
  *
  * Premium pass (Decision Log #703): the same control standard as the sign-in,
  * guardian and two-factor pages -- 48 fields, 40 inline buttons with a 44 hit
@@ -25,18 +35,35 @@
 
 .community {
   display: grid;
-  grid-template-columns: minmax(0, 260px) minmax(0, 1fr) minmax(0, 320px);
-  gap: 24px;
-  max-width: 1180px;
+  grid-template-columns: minmax(0, 270px) minmax(0, 1fr) minmax(0, 270px);
+  gap: 14px;
+  max-width: 1364px;
   margin: 0 auto;
   align-items: start;
 }
 
-@media (max-width: 1080px) {
+/* Fixtures, then Suggested, 12px apart. */
+.community__right {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+@media (max-width: 1279px) {
   .community {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 270px);
   }
   .community__left {
+    display: none;
+  }
+}
+
+@media (max-width: 1079px) {
+  .community {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .community__right {
     display: none;
   }
 }
