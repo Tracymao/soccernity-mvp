@@ -117,8 +117,10 @@ function DesktopMessages({ accessToken, currentUserId }: CommunityMessagesProps)
     if (!open) return undefined;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      // Escape inside a chat window belongs to that chat, not to the list window.
+      // Escape inside a chat window, or while a menu or dialog opened from one is up (those listen on the document
+      // and render outside the tray), belongs to that surface, not to the list window.
       if (event.target instanceof Element && event.target.closest(".chat-tray")) return;
+      if (document.querySelector("[role='menu'], [role='dialog'], [role='alertdialog']")) return;
       restoreFocus.current = true;
       collapseMessagesWindow();
     }
