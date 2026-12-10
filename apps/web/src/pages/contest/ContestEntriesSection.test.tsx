@@ -74,8 +74,8 @@ describe("Contest page: Entries so far (week_entries)", () => {
   });
 
   it("never shows a like, comment, view or impression figure", async () => {
-    // The server leaves the counts out in Phase 1; even if a response carried them, the page must not show them.
-    const withCounts = entry(1, { post: { ...entry(1).post, likeCount: 777, commentCount: 888 } });
+    // The server leaves the counts out in every phase (CH-H54); even if a response carried them, the page must not show them.
+    const withCounts = entry(1, { post: { ...entry(1).post, likeCount: 777, commentCount: 888 } as never });
     vi.mocked(getRoundEntries).mockResolvedValue({ items: [withCounts], nextCursor: null } as never);
     renderPage();
     await screen.findByText("Player1");

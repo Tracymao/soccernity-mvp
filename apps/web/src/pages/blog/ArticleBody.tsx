@@ -2,6 +2,8 @@
 // paragraph, as before. A line that is exactly [[image:N]] is a marker and becomes a <figure> with the Nth image. A marker inside a
 // sentence is not a marker (it stays text); a marker with no matching image, or whose address is not one this app may draw
 // (lib/safeImageUrl.ts), renders nothing. Only this renderer and its styles changed; the page around it did not.
+// sprint-6/a17-followups (Decision Log #876): the picture always reserves its box (aspect-ratio from the size the API read from the
+// stored file), so nothing shifts when it loads.
 import { useState } from "react";
 import type { ArticleBodyImage } from "../../api/blog";
 import { safeImageUrl } from "../../lib/safeImageUrl";
@@ -23,6 +25,14 @@ export function parseArticleBody(body: string): BodyBlock[] {
   return blocks;
 }
 
+/** Used only for an image stored before the API began reading sizes from the file; every newer image has its real ratio. */
+export const FALLBACK_ASPECT_RATIO = "4 / 3";
+
+/** The box the picture always gets, so nothing shifts when it loads: the stored size as `w / h`, else the fallback. */
+export function imageAspectRatio(image: Pick<ArticleBodyImage, "width" | "height">): string {
+  return image.width && image.height ? `${image.width} / ${image.height}` : FALLBACK_ASPECT_RATIO;
+}
+
 function BodyFigure({ image }: { image: ArticleBodyImage }) {
   const src = safeImageUrl(image.url);
   const [failed, setFailed] = useState(false);
@@ -37,6 +47,7 @@ function BodyFigure({ image }: { image: ArticleBodyImage }) {
         loading="lazy"
         decoding="async"
         {...sized}
+        style={{ aspectRatio: imageAspectRatio(image) }}
         onError={() => setFailed(true)}
       />
       {image.caption ? <figcaption className="article-body__caption">{image.caption}</figcaption> : null}

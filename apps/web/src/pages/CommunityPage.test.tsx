@@ -7,6 +7,10 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import CommunityPage from "./CommunityPage";
 import type { FeedPost } from "../api/feed";
 
+// Decision Log #879: the left rail is the real TrendsForYou panel (its own test covers it). Stubbed here so its
+// unmocked request cannot add an alert to the feed-error assertions.
+vi.mock("./search/TrendsForYou", () => ({ default: () => <section data-testid="rail-trends"><h2>Trends for you</h2></section> }));
+
 vi.mock("../api/feed", async () => {
   const actual = await vi.importActual<typeof import("../api/feed")>("../api/feed");
   return {
@@ -545,5 +549,18 @@ describe("feed load error: Try again (Decision Log #721)", () => {
       expect((screen.getByRole("button", { name: "Try again" }) as HTMLButtonElement).disabled).toBe(false),
     );
     expect(screen.getByRole("alert").textContent).toContain("Couldn’t load your feed");
+  });
+});
+
+describe("CommunityPage: the left rail (Decision Log #879)", () => {
+  afterEach(() => cleanup());
+  it("uses the real Trends panel, not sample content", async () => {
+    seedSession(fakeAccessToken("user-1"));
+    vi.mocked(getFeed).mockResolvedValue({ items: [], nextCursor: null });
+    vi.mocked(getUser).mockResolvedValue({ publicName: "Ada Player" } as never);
+    renderPage();
+    expect(await screen.findByTestId("rail-trends")).not.toBeNull();
+    expect(screen.queryByText(/Sample, not yet personalised/)).toBeNull();
+    expect(screen.queryByText("#ChelseaVsArsenal")).toBeNull();
   });
 });

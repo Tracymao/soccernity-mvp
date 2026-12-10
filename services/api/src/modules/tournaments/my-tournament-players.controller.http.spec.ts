@@ -1,3 +1,4 @@
+import { GOOD_JPEG } from './tournament-age-proof.fixtures';
 import { ExecutionContext, INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
@@ -13,7 +14,7 @@ import { TournamentConsentService } from './tournament-consent.service';
 
 const BASE = '/users/me/tournament-players';
 const CONTACT = { emergencyName: 'Sam Self', emergencyRelationship: 'Sibling', emergencyPhone: '+44 7000 000002' };
-const PDF = Buffer.from('%PDF-1.7\nbody');
+const PDF = GOOD_JPEG; // a real image (TRN-4N: the upload decodes it)
 
 describe('My tournament player routes (HTTP layer)', () => {
   let app: INestApplication;

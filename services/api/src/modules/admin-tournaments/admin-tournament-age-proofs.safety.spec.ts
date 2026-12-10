@@ -11,7 +11,7 @@ import { AdminTournamentAgeProofsService } from './admin-tournament-age-proofs.s
 // child-safety work) and stage 4 (a vetted admin sets an age proof aside as suspected illegal imagery; the file is HELD).
 // Against the in-memory database, with the REAL SuspectedIllegalMediaService doing the set-aside.
 
-const KEY = 'tournament-age-proof/p1/abc.pdf';
+const KEY = 'tournament-age-proof/p1/abc.png';
 const REASON = 'staff-only reason text that must never leave the record';
 
 function setup() {
@@ -20,13 +20,13 @@ function setup() {
   w.world.addAdmin('vetted-super', { role: 'superadmin', childSafetyVetted: true });
   w.world.addAdmin('unvetted-mod', { role: 'moderator', childSafetyVetted: false });
   w.world.addAdmin('unvetted-super', { role: 'superadmin', childSafetyVetted: false });
-  const files = { downloadToFile: jest.fn(async (_key: string, dest: string) => fs.writeFile(dest, 'pdf bytes')) };
+  const files = { downloadToFile: jest.fn(async (_key: string, dest: string) => fs.writeFile(dest, 'image bytes')) };
   const suspected = new SuspectedIllegalMediaService(w.prisma, {} as never, {} as never, { suspectedMediaPreserveDays: 365 } as never, w.world.clock);
   const service = new AdminTournamentAgeProofsService(w.prisma, w.world.dobEncryption() as never, w.storage as never, files as never, w.world.clock, suspected);
   const submitted = (userId: string, entryId: string, tournamentId: string, extra: Record<string, unknown> = {}) =>
     w.world.addPlayer(tournamentId, entryId, userId, {
       ageProofStatus: 'submitted',
-      ageProofKey: `tournament-age-proof/${userId}/${userId}.pdf`,
+      ageProofKey: `tournament-age-proof/${userId}/${userId}.png`,
       ageProofSubmittedAt: new Date(w.world.now.getTime() - 1000),
       consentBy: w.world.users.find((u) => u.id === userId)!.isMinor ? 'guardian' : 'self',
       ...extra,
@@ -97,12 +97,12 @@ describe('stage 2: age-proof review is vetted-only', () => {
     for (const admin of ['vetted-mod', 'vetted-super']) {
       const s = setup();
       const a = s.submitted('kid', s.e17, 't17', { ageProofKey: KEY });
-      const b = s.submitted('ad', s.e30, 't30', { ageProofKey: 'tournament-age-proof/ad/ad.pdf' });
-      const c = s.submitted('senior', s.e30, 't30', { ageProofKey: 'tournament-age-proof/senior/s.pdf' });
-      const d = s.submitted('thirty', s.e30, 't30', { ageProofKey: 'tournament-age-proof/thirty/t.pdf' });
+      const b = s.submitted('ad', s.e30, 't30', { ageProofKey: 'tournament-age-proof/ad/ad.png' });
+      const c = s.submitted('senior', s.e30, 't30', { ageProofKey: 'tournament-age-proof/senior/s.png' });
+      const d = s.submitted('thirty', s.e30, 't30', { ageProofKey: 'tournament-age-proof/thirty/t.png' });
       expect((await s.service.list(admin, {})).items).toHaveLength(4);
       await expect(s.service.detail(admin, a)).resolves.toMatchObject({ playerId: a });
-      await expect(s.service.file(admin, a)).resolves.toMatchObject({ contentType: 'application/pdf' });
+      await expect(s.service.file(admin, a)).resolves.toMatchObject({ contentType: 'image/png' });
       await expect(s.service.approve(admin, b)).resolves.toEqual({ ageProofStatus: 'approved' });
       await expect(s.service.reject(admin, c, { reason: 'other' })).resolves.toEqual({ ageProofStatus: 'rejected' });
       await expect(s.service.setAsideSuspectedIllegal(admin, d, { reason: REASON })).resolves.toMatchObject({ kind: 'tournament_age_proof' });
@@ -262,7 +262,7 @@ describe('stage 4: suspected illegal imagery on an age proof', () => {
     const id = s.submitted('kid', s.e17, 't17', { ageProofKey: KEY });
     await s.service.setAsideSuspectedIllegal('vetted-mod', id, { reason: REASON });
     // The player sends another file, which is waiting again.
-    Object.assign(s.world.players.find((p) => p.id === id)!, { ageProofStatus: 'submitted', ageProofKey: 'tournament-age-proof/kid/second.pdf' });
+    Object.assign(s.world.players.find((p) => p.id === id)!, { ageProofStatus: 'submitted', ageProofKey: 'tournament-age-proof/kid/second.png' });
     expect(await refusal(s.service.setAsideSuspectedIllegal('vetted-mod', id, { reason: REASON }))).toEqual({
       status: 409,
       code: 'suspected_illegal_already_recorded',

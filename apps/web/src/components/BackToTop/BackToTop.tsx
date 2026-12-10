@@ -14,6 +14,7 @@ import { useBackToTopSuppressed } from "./backToTopRoutes";
 import { useBackToTopTarget } from "./scrollTarget";
 import "../../styles/socialControls.css";
 import "./BackToTop.css";
+import { prefersReducedMotionNow as prefersReducedMotion } from "../../lib/accessibilityPrefs";
 
 /** Show after scrolling more than this many viewport heights. */
 export const BACK_TO_TOP_THRESHOLD_VIEWPORTS = 1.5;
@@ -26,10 +27,6 @@ export const BACK_TO_TOP_RELEASE_MARGIN_PX = 16;
 const VIDEO_BAR_SELECTOR = ".vp__bar";
 
 const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]";
-
-function prefersReducedMotion(): boolean {
-  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 // True when `arrow`, grown by `margin` px on every side, meets the box of any video progress bar on the page. The
 // bars are looked up on every call (a handful per screen, and the feed adds and removes videos), and a bar with no

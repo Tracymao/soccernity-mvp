@@ -139,7 +139,12 @@ describe('ContestAdminService.getCurrentContestForAdmin carries the warnings', (
     const service = new ContestAdminService(prisma as never, {} as never, {} as never, { now: () => at('2026-11-21T10:00:00Z') } as never, redis as never);
     const res = await service.getCurrentContestForAdmin();
     expect(res.cycle).toBeNull();
-    expect(res.warnings).toEqual({ nextMonthMissing: { monthKey: '2026-12' }, sweepStale: null });
+    // day 21 with no contest for November: the cutoff (08:00 on day 15) has passed (CH-H54)
+    expect(res.warnings).toEqual({
+      nextMonthMissing: { monthKey: '2026-12' },
+      currentMonthMissing: { monthKey: '2026-11', cutoffPassed: true, cutoffAt: '2026-11-15T08:00:00.000Z' },
+      sweepStale: null,
+    });
     expect(prisma.contestCycle.findMany).toHaveBeenCalledWith({ where: { monthKey: { in: ['2026-11', '2026-12'] } }, select: { monthKey: true } });
   });
 });

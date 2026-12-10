@@ -91,3 +91,51 @@ describe("PostComposer after the final deadline (final_live)", () => {
     expect(container.querySelector(".composer__tabs")).toBeNull();
   });
 });
+
+// CH-H54 clean-up C: the "1" badge ("One contest entry per week") sits beside the Contest tab only while an entry is
+// possible. From day 25 the tab reads CONTEST ENTRIES CLOSED, so the badge goes.
+describe("the Contest tab's entry badge", () => {
+  const badge = (container: HTMLElement) => container.querySelector(".composer__tab-badge");
+  const LIVE = { kind: "final_live", revealedAt: "2026-09-24T23:00:00.000Z", endsAt: "2026-09-30T23:00:00.000Z" } as const;
+
+  it("is shown beside the tab while a weekly entry is possible", async () => {
+    const { container } = renderComposer({
+      calendarState: { kind: "week_entries", weekNumber: 1, entriesCloseAt: "2026-09-05T00:00:00.000Z" } as never,
+      callerIsFinalist: false,
+      callerCanEnter: true,
+    });
+    await screen.findByRole("tab", { name: /contest/i });
+    expect(badge(container)?.textContent).toBe("1");
+    expect(badge(container)?.getAttribute("title")).toBe("One contest entry per week");
+  });
+
+  it.each([
+    ["a non-finalist", false],
+    ["a finalist", true],
+  ])("is hidden from day 25 to the month end, when the tab is CONTEST ENTRIES CLOSED, for %s", async (_who, isFinalist) => {
+    const { container } = renderComposer({
+      calendarState: LIVE as never,
+      isAcceptingEntries: false,
+      callerIsFinalist: isFinalist,
+      callerCanEnter: true, // even if a stale response said so: the closed state wins
+    });
+    await screen.findByText("CONTEST ENTRIES CLOSED");
+    expect(screen.getByRole("tab", { name: /contest/i })).toBeTruthy();
+    expect(badge(container)).toBeNull();
+    expect(screen.getByRole("tab", { name: /contest/i }).textContent).toBe("Contest");
+  });
+
+  it("is hidden when this caller cannot enter (already entered this week, or not a finalist during the upload)", async () => {
+    const entered = renderComposer({
+      calendarState: { kind: "week_entries", weekNumber: 1, entriesCloseAt: "2026-09-05T00:00:00.000Z" } as never,
+      callerIsFinalist: false,
+      callerCanEnter: false,
+    });
+    await screen.findByRole("tab", { name: /contest/i });
+    expect(badge(entered.container)).toBeNull();
+    cleanup();
+    const nonFinalist = renderComposer({ callerIsFinalist: false, callerCanEnter: false });
+    await screen.findByRole("tab", { name: /contest/i });
+    expect(badge(nonFinalist.container)).toBeNull();
+  });
+});

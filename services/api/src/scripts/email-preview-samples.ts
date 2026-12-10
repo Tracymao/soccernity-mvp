@@ -176,6 +176,10 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
         twoFactorRequired: 'yes',
       },
     },
+    'staff-password-reset': {
+      subject: 'Set a new password for your Soccernity account',
+      data: { firstName: 'Ada', link: link('/reset-password?token=sample-token'), expiryText: '1 hour' },
+    },
     'account-deletion-requested': {
       subject: 'Your Soccernity account deletion request',
       data: { firstName: 'Ada', graceDays: '30' },

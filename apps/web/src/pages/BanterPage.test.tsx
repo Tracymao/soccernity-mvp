@@ -4,7 +4,7 @@
 // /banter-rooms and POST/DELETE /banter-rooms/:id/join are all real
 // merged endpoints (sprint-3/banter-rooms-backend) -- exercising them
 // live is services/api's e2e layer's job. TRENDS/FIXTURES/SUGGESTED
-// remain local dummy data (banterData.ts) -- no endpoint exists for any
+// are the real search panels (Decision Log #879) -- no local dummy data remains for any
 // of that.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -24,6 +24,12 @@ vi.mock("../api/banter", async () => {
     leaveRoom: vi.fn(),
   };
 });
+
+// Decision Log #879: the side rails are the Search page's real panels (they have their own tests and call
+// their own APIs). Stubbed here so their unmocked requests cannot add alerts to the rooms-list assertions.
+vi.mock("./search/TrendingNewsPanel", () => ({ default: () => <section data-testid="rail-news"><h2>Trending News</h2></section> }));
+vi.mock("./search/FixturesPanel", () => ({ default: () => <section data-testid="rail-fixtures"><h2>Fixtures</h2></section> }));
+vi.mock("./search/SuggestedPeoplePanel", () => ({ default: () => <section data-testid="rail-suggested"><h2>Suggested</h2></section> }));
 
 vi.mock("../api/clubs", async () => {
   const actual = await vi.importActual<typeof import("../api/clubs")>("../api/clubs");
@@ -535,5 +541,20 @@ describe("BanterPage: the Filters dialog's keyboard handling", () => {
     expect(document.activeElement).toBe(first);
     fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(last);
+  });
+});
+
+describe("BanterPage: the side rails (Decision Log #879)", () => {
+  afterEach(() => cleanup());
+  it("shows the real Trending News, Fixtures and Suggested panels and no sample content", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getUser).mockResolvedValue(profile());
+    vi.mocked(listRooms).mockResolvedValue(page([room()]));
+    renderPage();
+    expect(await screen.findByTestId("rail-news")).not.toBeNull();
+    expect(screen.getByTestId("rail-fixtures")).not.toBeNull();
+    expect(screen.getByTestId("rail-suggested")).not.toBeNull();
+    expect(screen.queryByText("Sample content")).toBeNull();
+    expect(screen.queryByText("Emeka John")).toBeNull();
   });
 });

@@ -137,13 +137,92 @@ describe('ContestAdminService.createCycle', () => {
     expect(prisma.contestCycle.create.mock.calls[0][0].data.rounds.create[3].task).toBeNull();
   });
 
-  it('refuses a month whose first week has already opened (exactly at 08:00 on day 1 is too late)', async () => {
-    const { prisma, service } = build();
-    await expect(service.createCycle('a', dto(), new Date(WEEK_1_OPENS.getTime() - 1))).resolves.toBeDefined();
-    await expect(service.createCycle('a', dto(), WEEK_1_OPENS)).rejects.toMatchObject({
-      response: expect.objectContaining({ code: 'contest_month_started' }),
+  // CH-H54 (founder 2026-12-10): the LATE START. November 2026 is GMT: weeks open 1, 8, 15 Nov at 08:00Z.
+  describe('the late start (CH-H54)', () => {
+    const WEEK_3_OPENS = new Date('2026-11-15T08:00:00Z');
+    const week = (weekNumber: number) => ({ weekNumber, task: `Task ${weekNumber}`, viewWatchLimitSeconds: 10 });
+    const lateDto = (weeks: number[]) => dto({ weeks: weeks.map(week) });
+
+    it('created before 08:00 on day 1: weeks 1, 2, 3 all run, startsAt is week 1 (unchanged)', async () => {
+      const { prisma, service } = build();
+      await service.createCycle('a', dto(), new Date(WEEK_1_OPENS.getTime() - 1));
+      const data = prisma.contestCycle.create.mock.calls[0][0].data;
+      expect(data.startsAt).toEqual(WEEK_1_OPENS);
+      expect(data.rounds.create.map((r: { status: string }) => r.status)).toEqual(['open', 'open', 'open', 'open']);
     });
-    expect(prisma.contestCycle.create).toHaveBeenCalledTimes(1);
+
+    it('created from exactly 08:00 on day 1 (until before 08:00 on day 8): week 1 did not run; weeks 2, 3 and the final do', async () => {
+      const { prisma, audit, service } = build();
+      await service.createCycle('a', lateDto([2, 3]), WEEK_1_OPENS);
+      const data = prisma.contestCycle.create.mock.calls[0][0].data;
+      expect(data.startsAt).toEqual(WEEK_2_OPENS);
+      const rounds = data.rounds.create;
+      expect(rounds.map((r: { status: string }) => r.status)).toEqual(['not_run', 'open', 'open', 'open']);
+      // the calendar is NOT shifted: every week keeps its fixed instants
+      expect(rounds[0]).toMatchObject({ opensAt: WEEK_1_OPENS, closesAt: new Date('2026-11-07T20:00:00Z'), task: null, viewWatchLimitSeconds: null });
+      expect(rounds[1]).toMatchObject({ opensAt: WEEK_2_OPENS, task: 'Task 2', viewWatchLimitSeconds: 10 });
+      expect(rounds[3]).toMatchObject({ opensAt: WEEK_4_OPENS, closesAt: new Date('2026-11-25T00:00:00Z') });
+      expect(audit.record).toHaveBeenCalledWith('a', 'contest_cycle.created', 'contest_cycle', 'c1', expect.stringContaining('first week 2'));
+      // the last millisecond before 08:00 on day 8 is still the same window
+      await service.createCycle('a', lateDto([2, 3]), new Date(WEEK_2_OPENS.getTime() - 1));
+      expect(prisma.contestCycle.create).toHaveBeenCalledTimes(2);
+    });
+
+    it('created from 08:00 on day 8 (until before 08:00 on day 15): weeks 1 and 2 did not run; week 3 and the final do', async () => {
+      const { prisma, service } = build();
+      await service.createCycle('a', lateDto([3]), WEEK_2_OPENS);
+      const data = prisma.contestCycle.create.mock.calls[0][0].data;
+      expect(data.startsAt).toEqual(WEEK_3_OPENS);
+      expect(data.rounds.create.map((r: { status: string }) => r.status)).toEqual(['not_run', 'not_run', 'open', 'open']);
+      await expect(service.createCycle('a', lateDto([3]), new Date(WEEK_3_OPENS.getTime() - 1))).resolves.toBeDefined();
+    });
+
+    it('from 08:00 on day 15 no contest can be created for that month: contest_month_started, with the new message', async () => {
+      const { prisma, service } = build();
+      await expect(service.createCycle('a', lateDto([3]), WEEK_3_OPENS)).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'contest_month_started',
+          message: 'That month’s contest can no longer be started. Choose a later month.',
+        }),
+      });
+      await expect(service.createCycle('a', dto(), new Date('2026-11-29T12:00:00Z'))).rejects.toMatchObject({
+        response: expect.objectContaining({ code: 'contest_month_started' }),
+      });
+      expect(prisma.contestCycle.create).not.toHaveBeenCalled();
+    });
+
+    it('validates that exactly the weeks that will run are supplied', async () => {
+      const { prisma, service } = build();
+      // day 9: only week 3 runs. Sending 1-3 (an old caller), 2-3 or nothing useful is a 400
+      await expect(service.createCycle('a', dto(), WEEK_2_OPENS)).rejects.toThrow('weeks must cover exactly week 3');
+      await expect(service.createCycle('a', lateDto([2, 3]), WEEK_2_OPENS)).rejects.toBeInstanceOf(BadRequestException);
+      // day 3: weeks 2 and 3
+      await expect(service.createCycle('a', dto(), WEEK_1_OPENS)).rejects.toThrow('weeks must cover exactly weeks 2 and 3');
+      await expect(service.createCycle('a', lateDto([1, 3]), WEEK_1_OPENS)).rejects.toBeInstanceOf(BadRequestException);
+      // before the month: the old message is unchanged
+      await expect(service.createCycle('a', lateDto([2, 3]), BEFORE_LAUNCH)).rejects.toThrow('weeks must cover exactly weeks 1, 2 and 3');
+      expect(prisma.contestCycle.create).not.toHaveBeenCalled();
+    });
+
+    it('the clock is the BST-aware London clock: October 2027 (BST) opens at 07:00Z, March 2027 (GMT) at 08:00Z', async () => {
+      const { prisma, service } = build();
+      const oct = (d: Partial<CreateCycleDto> = {}) => dto({ month: '2027-10', ...d });
+      // 07:00Z on 1 Oct 2027 IS 08:00 London: week 1 has opened. 06:59:59.999Z is still before it.
+      await service.createCycle('a', oct(), new Date('2027-10-01T06:59:59.999Z'));
+      await service.createCycle('a', oct({ weeks: [week(2), week(3)] }), new Date('2027-10-01T07:00:00Z'));
+      expect(prisma.contestCycle.create.mock.calls[1][0].data.startsAt).toEqual(new Date('2027-10-08T07:00:00Z'));
+      // cutoff: 08:00 BST on 15 Oct = 07:00Z
+      await service.createCycle('a', oct({ weeks: [week(3)] }), new Date('2027-10-15T06:59:59.999Z'));
+      await expect(service.createCycle('a', oct({ weeks: [week(3)] }), new Date('2027-10-15T07:00:00Z'))).rejects.toMatchObject({
+        response: expect.objectContaining({ code: 'contest_month_started' }),
+      });
+      // March 2027: GMT until 28 March, so the cutoff is 08:00Z
+      const mar = (weeks: number[]) => dto({ month: '2027-03', weeks: weeks.map(week) });
+      await service.createCycle('a', mar([3]), new Date('2027-03-15T07:59:59.999Z'));
+      await expect(service.createCycle('a', mar([3]), new Date('2027-03-15T08:00:00Z'))).rejects.toMatchObject({
+        response: expect.objectContaining({ code: 'contest_month_started' }),
+      });
+    });
   });
 
   it('refuses a malformed month and a weeks list that is not exactly 1, 2, 3', async () => {
@@ -284,6 +363,31 @@ describe('ContestAdminService.updateCycle: the locking rules of spec section 4a'
     prisma.contestCycle.findUnique.mockResolvedValue(storedCycle({ monthKey: null }));
     await expect(update(service, { description: 'x' }, BEFORE_LAUNCH)).rejects.toMatchObject({
       response: expect.objectContaining({ code: 'contest_legacy_cycle' }),
+    });
+  });
+
+  it('a contest created late stays editable until ITS first week opens, and a week that did not run cannot be edited (CH-H54)', async () => {
+    const { prisma, service } = build();
+    const late = storedCycle({
+      rounds: [
+        { id: 'r1', weekNumber: 1, status: 'not_run', task: null, viewWatchLimitSeconds: null },
+        { id: 'r2', weekNumber: 2, status: 'not_run', task: null, viewWatchLimitSeconds: null },
+        { id: 'r3', weekNumber: 3, status: 'open', task: 'Finishing', viewWatchLimitSeconds: 30 },
+        { id: 'r4', weekNumber: 4, status: 'open', task: 'Best goal', viewWatchLimitSeconds: null },
+      ],
+    });
+    prisma.contestCycle.findUnique.mockResolvedValue(late);
+    // day 9: week 1 opened long ago, but the contest has not launched: tally and week 3's task are still editable
+    await expect(
+      update(service, { minimumTally: 2, weeks: [{ weekNumber: 3, task: 'New task' }] }, new Date('2026-11-09T12:00:00Z')),
+    ).resolves.toBeDefined();
+    // a not-run week has nothing to change
+    await expect(update(service, { weeks: [{ weekNumber: 1, task: 'x' }] }, new Date('2026-11-09T12:00:00Z'))).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    // from 08:00 on day 15 it has launched: the tally locks as always
+    await expect(update(service, { minimumTally: 3 }, new Date('2026-11-15T08:00:00Z'))).rejects.toMatchObject({
+      response: expect.objectContaining({ code: 'contest_field_locked' }),
     });
   });
 

@@ -5,6 +5,7 @@
 // loaded ones by construction and nothing shifts when the data arrives. Only the cell contents are grey
 // shapes (the shared Skeleton, so prefers-reduced-motion in loading.css still applies). No new colour or style.
 import Skeleton from "../../components/loading/Skeleton";
+import LeaderboardColumns from "./LeaderboardColumns";
 import "./LeaderboardPage.css";
 
 const BOARD_ROWS = 8;
@@ -26,6 +27,7 @@ export function LeaderboardRowsSkeleton({
         className={isMobile ? "lb-table lb-table--overall lb-table--compact" : "lb-table lb-table--overall"}
         aria-hidden="true"
       >
+        <LeaderboardColumns kind="overall" isMobile={isMobile} />
         <thead>
           <tr>
             <th scope="col">{isMobile ? "#" : "Rank"}</th>

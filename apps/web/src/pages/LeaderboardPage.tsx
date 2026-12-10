@@ -55,6 +55,7 @@ import type { CompetitionType } from "../api/competitions";
 import { COMPETITION_COPY, COMPETITION_RESULTS_COPY } from "./competitions/competitionCopy";
 import "./leaderboard/LeaderboardPage.css";
 import { SkeletonList } from "../components/loading/Skeleton";
+import LeaderboardColumns from "./leaderboard/LeaderboardColumns";
 import LeaderboardPageSkeleton, { LeaderboardRowsSkeleton } from "./leaderboard/LeaderboardSkeleton";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
@@ -479,6 +480,7 @@ export default function LeaderboardPage() {
           </div>
         ) : (
           <table className={isMobile ? "lb-table lb-table--overall lb-table--compact" : "lb-table lb-table--overall"}>
+            <LeaderboardColumns kind="overall" isMobile={isMobile} />
             <thead>
               <tr>
                 <th scope="col">{isMobile ? "#" : "Rank"}</th>
@@ -511,14 +513,22 @@ export default function LeaderboardPage() {
                         </span>
                         <span className="lb-player__text">
                           <span className="lb-player__name">
-                            {row.publicName}
+                            <span className="lb-player__name-text" title={row.publicName}>
+                              {row.publicName}
+                            </span>
                             {isYou && <span className="lb-you-tag">You</span>}
                           </span>
-                          {isMobile && <span className="lb-player__handle">{clubName ?? "—"}</span>}
+                          {isMobile && (
+                            <span className="lb-player__handle" title={clubName ?? undefined}>
+                              {clubName ?? "—"}
+                            </span>
+                          )}
                         </span>
                       </div>
                     </td>
-                    {!isMobile && <td className="lb-club">{clubName ?? "—"}</td>}
+                    {!isMobile && <td className="lb-club" title={clubName ?? undefined}>
+                        {clubName ?? "—"}
+                      </td>}
                     {!isMobile && (
                       <td>
                         <RankChange value={row.rankChange7d} />
