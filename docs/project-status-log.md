@@ -10931,3 +10931,5 @@ Rows that say a pull request was not merged describe the state when the row was 
 - 2026-12-10, `claude/tender-turing-bjz39s` (Decision Log #886, register Section 426; web only): Community is left Trends / centre feed / right Fixtures then Suggested (270 / fluid / 270, gap 14, max 1364); Messages is a floating window, collapsed to a bottom-right bar by default, toggled by the bar or the header icon on Community, Escape returns focus; reverses #378. Leaderboard `.lb-page` max-width 1240px.
 
 - 2026-12-10 (A16-F, Figma only): profile family compared with the Dev shots and aligned to the Dev fixture text (72 states; 14 opened both, 18 rule only, 0 not reached; Own Media and Saved compared with my own throwaway-harness shots). Decision Log #887, register Section 427. See `docs/figma-web-profile-compare-report.md`.
+
+- 2026-12-10 (A16-G, Figma only): Edit Profile, Create Profile, crop dialog, Username Review and Muted accounts frames compared and fixed (59 states: 9 opened both, 17 measured, 9 rule only, 18 not reached, 6 no screenshot). Decision Log #888, register Section 428. See `docs/figma-web-profile-dialogs-compare-report.md`.
