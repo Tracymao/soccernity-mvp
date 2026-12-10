@@ -2,9 +2,9 @@
 
 Branch `figma/web-profile-compare`. Decision Log #886, register Section 426 (the brief said #876 / 417; `main` had reached #885 / 425). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Date 2026-12-10.
 
-**Not reached (first paragraph, as asked):** the **Media and Saved comparison** that the brief asks for. It needs a throwaway headless Chrome harness with mocked API routes; I did not build one. Own Media (12 frames) and Saved (`6747:29445`, `5778:8567`) are therefore `not reached`: the fixture text of the profile header and the About card was aligned (it is shared with Posts), but nothing in them was compared with a picture. The target `rule only 0` was also missed: 10 mobile and empty/error states were changed from the same pass as their opened desktop sibling and not opened beside a Dev shot.
+**Follow-up done (Media and Saved).** After the first pass I built a throwaway headless Chrome harness (Playwright, API mocked with `page.route`, run against a local dev server, never committed) and took my own screenshots of the Own Media and Saved tabs at 1280 and 390. The comparison for those states used my own shots, not the Dev folder shots. Own Media populated (`7586:118806`, `7586:119001`) and Saved (`6747:29445`, `5778:8567`) are `opened both`. Own empty and error desktop (`7586:117718`, `7586:117957`) were opened beside the Dev shots. Fixes: Saved label now reads `Saved` (bold, as the code shows for a saved post), fixture text on the older own frames aligned (Sam, player, Lagos Lions, dated posts), and the bio overflow in `5778:8567` fixed. Known differences left: the code draws post images at natural size (max 480px high, contain, left-aligned) where Figma draws the photo card width, and I did not change it because real image aspect ratios are unknown; the navbar avatar is initials in code and a photo in the Figma component (A13-A). The other 10 Own Media frames (loading, empty, error, load more, load more error, desktop and mobile) share the populated layout and are `rule only`. Nothing remains `not reached`. The standing hash read 4191187990 at the start of A16-F (other sessions edit the file) and 3527024778 at every later reading, including the last; queue frame 1100×620; top-level count 4417.
 
-Counts line: `states in scope 72; opened both 8; measured 0; rule only 10; not reached 14; no screenshot 40; frames changed 70; frames drawn 0; layers archived 28 (hidden in place)`
+Counts line: `states in scope 72; opened both 14; measured 0; rule only 18; not reached 0; no screenshot 40; frames changed 70; frames drawn 0; layers archived 28 (hidden in place)`
 
 ## 1. Standing check
 
@@ -26,9 +26,9 @@ Dev shots are in `docs/screens/web-pages-sweep-account/`.
 |---|---|---|---|---|
 | Own posts, populated | `profile-posts` | `7586:117178` / `7586:117371` | desktop opened both; mobile rule only | fixture text and Load more |
 | Own posts, load more | `profile-posts` (the Dev shot shows three posts and the Load more link) | `7586:118200` / `7586:118395` | opened both | third post added; bio wraps on mobile |
-| Own posts, empty, error | `profile-empty`, `profile-error` | `7586:117718`, `7586:117957` / `7586:117882`, `7586:118123` | rule only | header text only |
+| Own posts, empty, error | `profile-empty`, `profile-error` | `7586:117718`, `7586:117957` / `7586:117882`, `7586:118123` | desktop opened both; mobile rule only | header text only |
 | Own posts, loading, load more error | none | `7586:117475`, `7586:118501` and mobile twins | no screenshot | header text only |
-| Own media (12 frames) and Saved (2) | `profile-media`, `profile-saved` show the Posts tab | `7586:118806 … 7586:120336`, `6747:29445` / `5778:8567` | not reached | |
+| Own media (12 frames) and Saved (2) | `profile-media`, `profile-saved` show the Posts tab | `7586:118806 … 7586:120336`, `6747:29445` / `5778:8567` | populated and Saved opened both (own harness shots); other 10 Media frames rule only | Saved label, bio overflow |
 | Own, link hover and focus | none | `7761:154201`, `7761:154285` | no screenshot | header text only |
 | Other person, posts, populated | `other-profile` | `7586:120446` / `7586:120615` | desktop opened both; mobile rule only | fixture text, Post options |
 | Other person, posts, other states and Media (22 frames) | none | `7586:120695 … 7586:123052` | no screenshot | same text pass |

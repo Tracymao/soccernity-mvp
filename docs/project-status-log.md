@@ -10929,5 +10929,5 @@ Rows that say a pull request was not merged describe the state when the row was 
 
 - 2026-12-10 (A16-E, Figma only): Search, Notification Centre, Clubs and fan club page frames compared with the Dev shots and rebuilt (32 states, 2 not reached: Which Club Do I Represent and Club Picker). Decision Log #885, register Section 425. See `docs/figma-web-search-notifications-clubs-report.md`.
 
-- 2026-12-10 (A16-F, Figma only): profile family compared with the Dev shots and aligned to the Dev fixture text (72 states; Own Media and Saved not reached because the comparison harness was not run). Decision Log #886, register Section 426. See `docs/figma-web-profile-compare-report.md`.
+- 2026-12-10 (A16-F, Figma only): profile family compared with the Dev shots and aligned to the Dev fixture text (72 states; 14 opened both, 18 rule only, 0 not reached; Own Media and Saved compared with my own throwaway-harness shots). Decision Log #886, register Section 426. See `docs/figma-web-profile-compare-report.md`.
 
