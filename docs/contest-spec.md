@@ -97,7 +97,7 @@ Consequence, accepted by the founder as a result of the fixed calendar: the enga
 
 All boundaries are evaluated in Europe/London time, including across the BST/GMT change.
 
-### 5a. Late start (Decision Log #870, founder decisions 2026-12-10; CH-H54)
+### 5a. Late start (Decision Log #874, founder decisions 2026-12-10; CH-H54)
 
 The calendar stays fixed. A month's contest may be created after day 1 and joins the fixed calendar at the NEXT weekly opening. Never mid-week: a contest created while a week is running starts when the next week opens.
 
@@ -314,7 +314,7 @@ Re-sync work added 2026-10-16 (Decision Log #403; carried by build register B-11
 
 **Past contests (Decision Log #862, founder decision 2026-12-09):** `/contest/past` lists the ended months, newest first (the month, the monthly top 3 by public name or "No winner this month"); `/contest/past/:cycleId` shows one month: the weekly winners week by week, then the final top 3 or "No winner this month". Names only (public name, no club); no view, like, comment or impression counts and no minimum tally. Linked from the Contest page ("Past contests") and the Leaderboard Contest tab. Back links: "← Contest" on the list, "← Past contests" on a month. Empty state "No past contests yet."
 
-### 12a. Late-start states (Decision Log #870)
+### 12a. Late-start states (Decision Log #874)
 
 - Contest page, `upcoming`: "Week N opens at 08:00", where N is the first week that runs. No forfeit, no Between Weeks for a week that did not run.
 - Leaderboard Contest tab: no row and no "Forfeited" for a week that did not run; before the first week locks it shows "No weekly winners yet this month."
@@ -572,6 +572,6 @@ Changes versus chat 9 (Aug 2026) and chat 11 (Sept 2026):
 
 ### 2026-12-10
 
-- Decision Log #870 (CH-H54, founder decisions 2026-12-10): late start, section 5a (and 4a, 7, 10, 12a). The calendar stays fixed; a contest created while a week runs starts at the next opening; creation is refused from 08:00 on day 15; weeks that do not run are "not run", never forfeited. Replaces the earlier rule in the code that refused any month whose first week had already opened. Clean-ups: `finalRanking` only while the final is live (section 10); no like or comment counts in round entries (section 12a); no day-25 badge on the Create Post Contest tab (section 12a).
+- Decision Log #874 (CH-H54, founder decisions 2026-12-10): late start, section 5a (and 4a, 7, 10, 12a). The calendar stays fixed; a contest created while a week runs starts at the next opening; creation is refused from 08:00 on day 15; weeks that do not run are "not run", never forfeited. Replaces the earlier rule in the code that refused any month whose first week had already opened. Clean-ups: `finalRanking` only while the final is live (section 10); no like or comment counts in round entries (section 12a); no day-25 badge on the Create Post Contest tab (section 12a).
 - Not changed: calendar times, placement point values, baseline points, tie-breaks, the day-20 banner.
 - Follow-ups: CH-F24 (Figma: late-start Create form, the two banners, "did not run" states) and CH-Q4 (QA run driving a day-9 creation through to the final on the local harness).

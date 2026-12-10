@@ -96,6 +96,8 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "admin_user.status_updated", label: "Staff account status changed" },
   { value: "admin_user.two_factor_reset", label: "Two-factor reset" },
   { value: "admin_user.staff_removed", label: "Staff account removed" },
+  { value: "admin.staff_password_reset_requested", label: "Staff password reset link sent" },
+  { value: "admin.staff_password_reset_completed", label: "Staff password reset completed" },
   { value: "user_invitations.sent", label: "Invitations sent" },
   { value: "user_invitation.cancelled", label: "Invitation cancelled" },
   { value: "contest_cycle.created", label: "Contest created" },

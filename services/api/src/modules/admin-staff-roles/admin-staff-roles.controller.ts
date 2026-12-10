@@ -68,6 +68,14 @@ export class AdminStaffRolesController {
     return this.adminStaffRolesService.resetTwoFactor(id, admin.sub, admin.role);
   }
 
+  // POST /admin/staff/:id/password-reset (TRN-4O1). Sends the staff member a one-time "set a new password" link at their own
+  // email address. Returns `{ sent: true }`: never the link, the token or a password. See sendPasswordResetLink.
+  @Post(':id/password-reset')
+  @HttpCode(HttpStatus.OK)
+  async sendPasswordReset(@Param('id') id: string, @CurrentAdmin() admin: AdminAccessTokenPayload) {
+    return this.adminStaffRolesService.sendPasswordResetLink(id, admin.sub, admin.role);
+  }
+
   @Patch(':id/status')
   async updateStatus(
     @Param('id') id: string,

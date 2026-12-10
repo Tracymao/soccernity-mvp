@@ -6,12 +6,13 @@ import { AGE_PROOF_REASON_SENTENCES } from '../tournaments/tournament-player.con
 
 // TRN-3A, stage 6: staff review of age proofs, against the in-memory database.
 
-const KEY = 'tournament-age-proof/p1/abc.pdf';
+const KEY = 'tournament-age-proof/p1/abc.png';
+const LEGACY_PDF_KEY = 'tournament-age-proof/p1/old.pdf';
 
 function setup() {
   const w = playerWorld();
   const files = {
-    downloadToFile: jest.fn(async (_key: string, dest: string) => fs.writeFile(dest, 'pdf bytes')),
+    downloadToFile: jest.fn(async (_key: string, dest: string) => fs.writeFile(dest, 'image bytes')),
   };
   // The set-aside is the real SuspectedIllegalMediaService (one transaction, one record): only what it reads is wired.
   const suspected = new SuspectedIllegalMediaService(w.prisma, {} as never, {} as never, { suspectedMediaPreserveDays: 365 } as never, w.world.clock);
@@ -20,7 +21,7 @@ function setup() {
   const submitted = (userId: string, entryId: string, tournamentId: string, extra: Record<string, unknown> = {}) =>
     w.world.addPlayer(tournamentId, entryId, userId, {
       ageProofStatus: 'submitted',
-      ageProofKey: `tournament-age-proof/${userId}/${userId}.pdf`,
+      ageProofKey: `tournament-age-proof/${userId}/${userId}.png`,
       ageProofSubmittedAt: new Date(w.world.now.getTime() - 1000),
       consentBy: w.world.users.find((u) => u.id === userId)!.isMinor ? 'guardian' : 'self',
       ...extra,
@@ -97,7 +98,7 @@ describe('AdminTournamentAgeProofsService.detail', () => {
       tournament: { id: 't17', name: 'Youth Cup', startDate: '2027-06-10', maxAgeYears: 17 },
       teamName: 'Invented FC',
       status: 'submitted',
-      fileType: 'application/pdf',
+      fileType: 'image/png',
     });
     expect(s.world.logs.map((l) => [l.adminId, l.action, l.targetType, l.targetId])).toEqual([
       ['admin-1', 'tournament.age_proof_viewed', 'tournament_player', id],
@@ -138,16 +139,26 @@ describe('AdminTournamentAgeProofsService.detail', () => {
   });
 });
 
+describe('a proof stored as a PDF before TRN-4N', () => {
+  it('reports the type so the page can say so, but its file is never served', async () => {
+    const s = setup();
+    const id = s.submitted('kid', s.e17, 't17', { ageProofKey: LEGACY_PDF_KEY });
+    expect((await s.service.detail('admin-1', id)).fileType).toBe('application/pdf');
+    expect((await refusal(s.service.file('admin-1', id))).status).toBe(404);
+    expect(s.files.downloadToFile).not.toHaveBeenCalled();
+  });
+});
+
 describe('AdminTournamentAgeProofsService.file', () => {
   it('streams the stored document from the private store, typed from the key, and logs each open', async () => {
     const s = setup();
     const id = s.submitted('kid', s.e17, 't17', { ageProofKey: KEY });
     const { stream, contentType } = await s.service.file('admin-1', id);
-    expect(contentType).toBe('application/pdf');
+    expect(contentType).toBe('image/png');
     expect(s.files.downloadToFile).toHaveBeenCalledWith(KEY, expect.stringContaining('soccernity-ageproof-'));
     const chunks: Buffer[] = [];
     for await (const c of stream as AsyncIterable<Buffer>) chunks.push(c);
-    expect(Buffer.concat(chunks).toString()).toBe('pdf bytes');
+    expect(Buffer.concat(chunks).toString()).toBe('image bytes');
     expect(s.world.logs).toMatchObject([{ action: 'tournament.age_proof_file_viewed', targetType: 'tournament_player', targetId: id }]);
     await s.service.file('admin-1', id);
     expect(s.world.logs).toHaveLength(2);
