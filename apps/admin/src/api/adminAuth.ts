@@ -164,3 +164,16 @@ export async function changeAdminPassword(
   }
   return null;
 }
+
+// POST /admin/auth/reset-password (TRN-4O1, Decision Log #871). PUBLIC: the person is signed out, the one-time token from the
+// emailed link is the credential. No bearer header, no cookie, and no 401 refresh-and-replay (`auth: false`). A 401 here is the
+// one answer for a bad, used or expired token; a 400 is a password under 8 characters (the token is NOT used up). The token and
+// the password are passed in and sent, never stored or logged by this client.
+export function resetAdminPassword(token: string, newPassword: string): Promise<{ message: string }> {
+  return adminFetch<{ message: string }>("/admin/auth/reset-password", {
+    method: "POST",
+    auth: false,
+    credentials: "omit",
+    body: { token, newPassword },
+  });
+}
