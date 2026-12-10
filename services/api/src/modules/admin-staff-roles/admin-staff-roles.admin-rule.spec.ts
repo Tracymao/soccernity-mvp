@@ -53,8 +53,18 @@ function setup(targetRole: string, targetId = 'target-1') {
     }),
   };
   const passwords = { hash: jest.fn().mockResolvedValue('hash') };
-  const service = new AdminStaffRolesService(prisma, log as never, passwords as never, tokens as never, twoFactor as never);
-  return { prisma, log, tokens, twoFactor, service };
+  const passwordReset = { sendLink: jest.fn().mockResolvedValue(undefined) };
+  const service = new AdminStaffRolesService(
+    prisma,
+    log as never,
+    passwords as never,
+    tokens as never,
+    twoFactor as never,
+    undefined,
+    undefined,
+    passwordReset as never,
+  );
+  return { prisma, log, tokens, twoFactor, passwordReset, service };
 }
 
 type Attempt = (s: AdminStaffRolesService, callerRole: string, targetId: string, targetRole: string) => Promise<unknown>;
@@ -65,6 +75,7 @@ const ROUTES: Array<{ name: string; attempt: Attempt }> = [
   { name: 'deactivate', attempt: (s, c, id) => s.updateAdminStatus(id, CALLER_ID, c, { status: 'deactivated' }) },
   { name: 'reactivate', attempt: (s, c, id) => s.updateAdminStatus(id, CALLER_ID, c, { status: 'active' }) },
   { name: 'reset two-factor', attempt: (s, c, id) => s.resetTwoFactor(id, CALLER_ID, c) },
+  { name: 'send a password-reset link (TRN-4O1)', attempt: (s, c, id) => s.sendPasswordResetLink(id, CALLER_ID, c) },
 ];
 
 describe('the admin-rule helpers (admin-staff-roles.rules.ts)', () => {
@@ -83,10 +94,11 @@ describe('the admin-rule helpers (admin-staff-roles.rules.ts)', () => {
 describe('AdminStaffRolesService: an admin does not manage admins or superadmins (TRN-4A2)', () => {
   describe.each(ROUTES)('$name', ({ attempt }) => {
     it.each(MANAGED)('an admin gets 403 superadmin_only on a %s target, and nothing is written, revoked or logged', async (role) => {
-      const { prisma, log, tokens, twoFactor, service } = setup(role);
+      const { prisma, log, tokens, twoFactor, passwordReset, service } = setup(role);
       await expect(attempt(service, 'admin', 'target-1', role)).rejects.toMatchObject(SUPERADMIN_ONLY);
       expect(prisma.adminUser.update).not.toHaveBeenCalled();
       expect(twoFactor.resetAdmin).not.toHaveBeenCalled();
+      expect(passwordReset.sendLink).not.toHaveBeenCalled();
       expect(tokens.revokeAllSessionsForAdmin).not.toHaveBeenCalled();
       expect(log.record).not.toHaveBeenCalled();
     });
@@ -222,7 +234,7 @@ describe('the `actionsAllowed` hint matches what the routes allow (every caller 
 
       it.each(cases)('the hint on $label equals what a real attempt does', async ({ targetId }) => {
         const hint = staffActionsAllowed({ id: CALLER_ID, role: callerRole }, { id: targetId, role: targetRole });
-        const attempted = async (fn: () => Promise<unknown>): Promise<'ok' | 'superadmin_only' | 'own_two_factor' | 'other'> => {
+        const attempted = async (fn: () => Promise<unknown>): Promise<'ok' | 'superadmin_only' | 'own_two_factor' | 'own_password' | 'other'> => {
           try {
             await fn();
             return 'ok';
@@ -230,6 +242,7 @@ describe('the `actionsAllowed` hint matches what the routes allow (every caller 
             const code = (err as { response?: { code?: string } }).response?.code;
             if (code === 'superadmin_only') return 'superadmin_only';
             if (code === 'cannot_reset_own_two_factor') return 'own_two_factor';
+            if (code === 'cannot_reset_own_password') return 'own_password';
             return 'other';
           }
         };
@@ -256,6 +269,12 @@ describe('the `actionsAllowed` hint matches what the routes allow (every caller 
         const reset = await attempted(() => service.resetTwoFactor(targetId, CALLER_ID, callerRole));
         expect(reset === 'ok').toBe(hint.resetTwoFactor);
         expect(['ok', 'superadmin_only', 'own_two_factor']).toContain(reset);
+
+        // send a password-reset link (TRN-4O1): allowed, refused as superadmin-only, or refused as the caller's own.
+        const { service: resetService } = setup(targetRole, targetId);
+        const link = await attempted(() => resetService.sendPasswordResetLink(targetId, CALLER_ID, callerRole));
+        expect(link === 'ok').toBe(hint.sendPasswordReset);
+        expect(['ok', 'superadmin_only', 'own_password']).toContain(link);
       });
     });
   });
@@ -263,19 +282,20 @@ describe('the `actionsAllowed` hint matches what the routes allow (every caller 
   it('an admin sees an admin or superadmin row with every action off, and an editor row with every action on', () => {
     const admin = { id: CALLER_ID, role: 'admin' };
     for (const role of MANAGED) {
-      expect(staffActionsAllowed(admin, { id: 'x', role })).toEqual({ changeRole: false, assignableRoles: [], deactivate: false, resetTwoFactor: false });
+      expect(staffActionsAllowed(admin, { id: 'x', role })).toEqual({ changeRole: false, assignableRoles: [], deactivate: false, resetTwoFactor: false, sendPasswordReset: false });
     }
     expect(staffActionsAllowed(admin, { id: 'x', role: 'editor' })).toEqual({
       changeRole: true,
       assignableRoles: ['editor', 'moderator', 'tournament_coordinator'],
       deactivate: true,
       resetTwoFactor: true,
+      sendPasswordReset: true,
     });
   });
 
   it('a superadmin may do everything except reset their own two-factor', () => {
     const own = staffActionsAllowed({ id: CALLER_ID, role: 'superadmin' }, { id: CALLER_ID, role: 'superadmin' });
-    expect(own).toEqual({ changeRole: true, assignableRoles: [...ADMIN_USER_ROLES], deactivate: true, resetTwoFactor: false });
+    expect(own).toEqual({ changeRole: true, assignableRoles: [...ADMIN_USER_ROLES], deactivate: true, resetTwoFactor: false, sendPasswordReset: false });
   });
 
   it('listStaff returns admin and superadmin rows to an admin, each with its hint, on the existing endpoint shape', async () => {
@@ -286,10 +306,10 @@ describe('the `actionsAllowed` hint matches what the routes allow (every caller 
       row({ id: 'e1', role: 'editor' }),
     ]);
     const page = await service.listStaff({ limit: 10 }, { id: CALLER_ID, role: 'admin' });
-    expect(page.items.map((i) => [i.id, i.actionsAllowed.changeRole, i.actionsAllowed.deactivate, i.actionsAllowed.resetTwoFactor])).toEqual([
-      ['s1', false, false, false],
-      [CALLER_ID, false, false, false],
-      ['e1', true, true, true],
+    expect(page.items.map((i) => [i.id, i.actionsAllowed.changeRole, i.actionsAllowed.deactivate, i.actionsAllowed.resetTwoFactor, i.actionsAllowed.sendPasswordReset])).toEqual([
+      ['s1', false, false, false, false],
+      [CALLER_ID, false, false, false, false],
+      ['e1', true, true, true, true],
     ]);
     for (const item of page.items) expect(item).not.toHaveProperty('totpEnabledAt');
   });

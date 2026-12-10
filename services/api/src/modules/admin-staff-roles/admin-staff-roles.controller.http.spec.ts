@@ -20,6 +20,7 @@ describe('AdminStaffRolesController (HTTP layer)', () => {
     createStaff: jest.fn(),
     resetTwoFactor: jest.fn(),
     removeStaff: jest.fn(),
+    sendPasswordResetLink: jest.fn(),
   };
 
   let currentAdmin: { sub: string; role: string; aud: string };
@@ -393,6 +394,30 @@ describe('AdminStaffRolesController (HTTP layer)', () => {
       );
       const res = await request(app.getHttpServer()).post('/admin/staff/super-1/two-factor/reset').expect(403);
       expect(res.body.code).toBe('cannot_reset_own_two_factor');
+    });
+  });
+  describe('POST /admin/staff/:id/password-reset (TRN-4O1)', () => {
+    it('is closed to an editor, a moderator and a coordinator (403) and sends nothing', async () => {
+      for (const role of ['editor', 'moderator', 'tournament_coordinator']) {
+        currentAdmin = { sub: 'admin-1', role, aud: 'admin-console' };
+        await request(app.getHttpServer()).post('/admin/staff/target-1/password-reset').expect(403);
+      }
+      expect(adminStaffRolesService.sendPasswordResetLink).not.toHaveBeenCalled();
+    });
+
+    it('passes the TARGET from the URL and the CALLER from the token, and answers only { sent: true } (never a link or token)', async () => {
+      currentAdmin = { sub: 'super-1', role: 'superadmin', aud: 'admin-console' };
+      adminStaffRolesService.sendPasswordResetLink.mockResolvedValue({ sent: true });
+      const res = await request(app.getHttpServer()).post('/admin/staff/target-1/password-reset').send({ token: 'x' }).expect(200);
+      expect(res.body).toEqual({ sent: true });
+      expect(adminStaffRolesService.sendPasswordResetLink).toHaveBeenCalledWith('target-1', 'super-1', 'superadmin');
+    });
+
+    it('lets an admin reach the service (which applies the managed-role rule)', async () => {
+      currentAdmin = { sub: 'admin-1', role: 'admin', aud: 'admin-console' };
+      adminStaffRolesService.sendPasswordResetLink.mockResolvedValue({ sent: true });
+      await request(app.getHttpServer()).post('/admin/staff/target-1/password-reset').expect(200);
+      expect(adminStaffRolesService.sendPasswordResetLink).toHaveBeenCalledWith('target-1', 'admin-1', 'admin');
     });
   });
 });

@@ -61,7 +61,7 @@ export class MyTournamentPlayersController {
     return this.consent.selfWithdraw(user.sub, playerId);
   }
 
-  // One file, up to 5 MB, JPEG, PNG, WebP or PDF. A guardian can use this on the child's own device: the child is signed
+  // One file, up to 5 MB, JPEG, PNG or WebP (no PDF). A guardian can use this on the child's own device: the child is signed
   // in there, so nothing special is needed. MediaUploadsEnabledGuard is the same kill switch the other upload routes use.
   @Post(':playerId/age-proof')
   @HttpCode(200)

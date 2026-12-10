@@ -41,6 +41,53 @@ describe('RegistrationEmailService', () => {
     expect(mockSendEmail).not.toHaveBeenCalled();
   });
 
+  describe('sendStaffPasswordResetEmail (TRN-4O1)', () => {
+    const LINK = 'https://admin.soccernity.test/reset-password?token=abc.def';
+    const live = () =>
+      new RegistrationEmailService(buildConfig({ EMAIL_PROVIDER_API_KEY: 'a-real-key', POSTMARK_FROM_EMAIL: 'no-reply@soccernity.example', WEB_APP_BASE_URL: 'https://app.soccernity.com' }));
+
+    it('sends to the given address with the link, the first name and the expiry, and carries no password; resolves true', async () => {
+      mockSendEmail.mockResolvedValueOnce({ MessageID: 'm-1' });
+      await expect(live().sendStaffPasswordResetEmail('ada@club.test', 'Ada', LINK, 60)).resolves.toBe(true);
+      const sent = mockSendEmail.mock.calls[0][0];
+      expect(sent.To).toBe('ada@club.test');
+      expect(sent.TextBody).toContain('Hi Ada,');
+      expect(sent.TextBody).toContain(LINK);
+      expect(sent.TextBody).toContain('expires in 1 hour');
+      expect(sent.TextBody).toContain('Nobody has your old password');
+      expect(sent.TextBody).not.toMatch(/PENDING LEGAL REVIEW/);
+      expect(sent.HtmlBody).toContain('reset-password?token=abc.def');
+    });
+
+    it('resolves false when the provider is missing, and sends nothing', async () => {
+      const service = new RegistrationEmailService(buildConfig({ EMAIL_PROVIDER_API_KEY: undefined }));
+      await expect(service.sendStaffPasswordResetEmail('ada@club.test', 'Ada', LINK, 60)).resolves.toBe(false);
+      expect(mockSendEmail).not.toHaveBeenCalled();
+    });
+
+    it('resolves false when the provider call fails', async () => {
+      mockSendEmail.mockRejectedValueOnce(new Error('provider down'));
+      await expect(live().sendStaffPasswordResetEmail('ada@club.test', 'Ada', LINK, 60)).resolves.toBe(false);
+    });
+
+    it('resolves false with no link (unusable ADMIN_APP_BASE_URL), and sends nothing', async () => {
+      await expect(live().sendStaffPasswordResetEmail('ada@club.test', 'Ada', null, 60)).resolves.toBe(false);
+      expect(mockSendEmail).not.toHaveBeenCalled();
+    });
+
+    it('never writes the recipient, the link or the token to a log, sent or failed', async () => {
+      const spies = (['log', 'warn', 'error'] as const).map((m) => jest.spyOn(Logger.prototype, m).mockImplementation());
+      mockSendEmail.mockResolvedValueOnce({ MessageID: 'm-2' });
+      await live().sendStaffPasswordResetEmail('ada@club.test', 'Ada', LINK, 60);
+      mockSendEmail.mockRejectedValueOnce(new Error('provider down'));
+      await live().sendStaffPasswordResetEmail('ada@club.test', 'Ada', LINK, 60);
+      const logged = JSON.stringify(spies.flatMap((s) => s.mock.calls));
+      expect(logged).not.toContain('ada@club.test');
+      expect(logged).not.toContain('abc.def');
+      spies.forEach((s) => s.mockRestore());
+    });
+  });
+
   describe('once a real key is set (Decision Log #17 — Postmark live)', () => {
     it('calls Postmark with the correct recipient, subject, and template data for a verification email', async () => {
       mockSendEmail.mockResolvedValueOnce({ MessageID: 'msg-1' });

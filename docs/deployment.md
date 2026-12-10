@@ -477,8 +477,9 @@ described in step 4. If a final domain differs from this layout, change the API'
     re-check it.
   - **admin:** `connect-src` the API origin only; `img-src` and `media-src` that environment's media host (as above) **and**
     the exact R2 account host (the review queue plays a 5-minute signed link on the S3 endpoint); `img-src` also has
-    `blob:` and `frame-src` is `blob:` only, because the age-proof review page shows the document from an object URL
-    in an `<img>` or `<iframe>` (TRN-4J1); no Stripe, no other frames, no service worker.
+    `blob:` (the age-proof review page shows the photo from an object URL in an `<img>`); `frame-src` is `'none'`
+    (TRN-4N: age proofs are photos only, so no frame is ever rendered; TRN-4J1's `frame-src blob:` is withdrawn); no Stripe,
+    no frames, no service worker.
   - The public media host is `https://media.soccernity.com` on production and `https://media.staging.soccernity.com` on staging (the custom domain on that environment's public bucket, B-265). The R2 wildcards are gone (R106, Decision Log #548): `connect-src` (web) and `img-src`/`media-src` (admin) name the exact host `https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com`, which is the S3 endpoint (the API uses path-style URLs, so every bucket is reached on it). The web sites also carry `VITE_MEDIA_BASE_URL` (the media host, a build-time value) so the app draws an API-supplied image only from its own origin or that host; no third-party image host is contacted (Decision Log #547).
 
 ### Pending-copy gate (B-124) — which build runs where

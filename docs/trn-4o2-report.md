@@ -2,7 +2,7 @@
 
 No application code, tests, schema, legal drafts or docx changed. Agent: figma-screen-builder. Light mode only. No new colour, font, variable or component. The code is TRN-4O3, after TRN-4O1 (the API, pull request 1239, not merged when this was written) and this pass are both on `main`.
 
-File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Decision Log #873, register B-463, Section 414. Those numbers were chosen because open pull requests already hold #870 to #872, B-461, B-462 and Sections 412 and 413 (checked 2026-12-10); renumber if another pull request merges first.
+File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Decision Log #873, register B-463, Section 414. Chosen above the numbers held by pull requests 1238 to 1242 (#870 to #872, B-461, B-462, Sections 412 and 413); 1238 and 1239 have since merged as #870, #871, B-461, B-462, Sections 412 and 413, so these numbers still stand.
 
 ## Standing check (page 0:1)
 

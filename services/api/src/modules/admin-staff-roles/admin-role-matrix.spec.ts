@@ -162,6 +162,8 @@ describe('the admin role matrix', () => {
       'POST admin/auth/login/two-factor/enrol/start',
       'POST admin/auth/logout',
       'POST admin/auth/refresh',
+      // TRN-4O1: the staff set-a-new-password link is used by someone locked out, so it has no session. The token is the credential.
+      'POST admin/auth/reset-password',
     ]);
     expect(unguardedAdminPaths.every((p) => p.includes('admin/auth/'))).toBe(true);
   });

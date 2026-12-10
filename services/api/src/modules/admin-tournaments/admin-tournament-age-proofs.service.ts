@@ -14,7 +14,7 @@ import { decodeAdminContentCursor, encodeAdminContentCursor } from '../admin-con
 import { assertAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
 import { SuspectedIllegalMediaService } from '../suspected-illegal-media/suspected-illegal-media.service';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
-import { deleteAgeProofObjects, servedTypeOf } from '../tournaments/tournament-age-proof-file.util';
+import { deleteAgeProofObjects, isLegacyPdfKey, servedTypeOf } from '../tournaments/tournament-age-proof-file.util';
 import { readDateOfBirth } from '../tournaments/tournament-eligibility.util';
 import { createTournamentNotice } from '../tournaments/tournament-notice';
 import { ADMIN_AGE_PROOFS_PAGE_SIZE, AgeProofRejectReason } from '../tournaments/tournament-player.constants';
@@ -171,7 +171,8 @@ export class AdminTournamentAgeProofsService {
       teamName: row.entry.team.name,
       status: row.ageProofStatus,
       submittedAt: row.ageProofSubmittedAt,
-      fileType: row.ageProofKey ? servedTypeOf(row.ageProofKey) : null,
+      // A proof stored as a PDF before TRN-4N reports 'application/pdf' so the page can say so; its file route is 404.
+      fileType: row.ageProofKey ? (isLegacyPdfKey(row.ageProofKey) ? 'application/pdf' : servedTypeOf(row.ageProofKey)) : null,
     };
   }
 
