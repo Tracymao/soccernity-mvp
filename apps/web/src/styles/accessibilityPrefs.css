@@ -1,0 +1,974 @@
+/*
+ * Accessibility preferences (Decision Log #878, register Section 418). Imported once, last, in main.tsx.
+ * lib/accessibilityPrefs.ts sets <html data-motion="reduced"> and <html data-contrast="more"> before the
+ * first paint, from "the device asks (prefers-reduced-motion / prefers-contrast) OR the person switched it
+ * on in Settings > Accessibility (this device only)". So these rules need no media query of their own: the
+ * device setting reaches them through the attribute, and one rule set serves both.
+ *
+ * Tokens only: no new hue or hex. applyTheme sets the colour tokens as inline styles on <html>, which only
+ * an !important author rule can override, so the colour tokens below carry !important and nothing else does.
+ */
+
+/* ---- Increase contrast ------------------------------------------------------------------------- */
+:root[data-contrast="more"] {
+  /* Control borders: navy 60% -> full navy (3:1 or better on white). */
+  --social-border: var(--sn-brand-navy);
+  --social-border-hover: var(--sn-brand-navy);
+  /* Secondary and placeholder text: navy 70% -> full navy. */
+  --sn-text-secondary: var(--sn-brand-navy) !important;
+  /* Card, row and divider borders and inactive icons: navy 15% -> navy 40% (about 2.3:1 on white, up from 1.2:1).
+     The same token is the disabled grey fill in about 100 rules, so it cannot go further without turning
+     disabled controls dark: navy text on the 40% fill is still about 6:1. Splitting a border token from the
+     fill token (to reach 3:1) is a follow-up, see the report. */
+  --sn-icon-inactive: color-mix(in srgb, var(--sn-brand-navy) 40%, transparent) !important;
+}
+
+/* Focus ring: 2px -> 3px wherever a rule draws an outline. */
+:root[data-contrast="more"] :focus-visible {
+  outline-width: 3px !important;
+}
+
+/* ---- Reduce motion ----------------------------------------------------------------------------- */
+:root[data-motion="reduced"] {
+  --sn-duration-fast: 0.01ms;
+  --sn-duration-base: 0.01ms;
+  --sn-duration-slow: 0.01ms;
+  --sn-distance-sm: 0px;
+  --sn-distance-md: 0px;
+  --sn-distance-lg: 0px;
+  --social-fast: 0.01ms;
+  --social-enter: 0.01ms;
+  --social-stagger: 0ms;
+}
+
+/* One blanket rule: nothing animates for longer than a frame and nothing repeats. Loading spinners and
+   skeletons are stopped by their own mirrored rules below, exactly as the device setting does. */
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Route transitions: no cross-fade (the links also stop opting in, see usePageArrival.ts). */
+:root[data-motion="reduced"]::view-transition-group(*),
+:root[data-motion="reduced"]::view-transition-old(*),
+:root[data-motion="reduced"]::view-transition-new(*) {
+  animation: none;
+}
+
+/* ---- Mirror of every device-only reduced-motion block (generated; see the note at the end of this file) ---- */
+
+/* ---- components/BackToTop/BackToTop.css ---- */
+:root[data-motion="reduced"] .sn-back-to-top,
+:root[data-motion="reduced"] .sn-back-to-top--visible,
+:root[data-motion="reduced"] .sn-back-to-top--visible:active {
+  transition: none;
+  transform: none;
+}
+
+/* ---- components/VideoPlayer/VideoPlayer.css ---- */
+:root[data-motion="reduced"] .vp__play,
+:root[data-motion="reduced"] .vp__track {
+  transition: none;
+}
+:root[data-motion="reduced"] .vp__flash {
+  animation: none;
+}
+
+/* ---- components/loading/loading.css ---- */
+:root[data-motion="reduced"] .sn-spinner,
+:root[data-motion="reduced"] .sn-skeleton {
+  animation: none;
+}
+:root[data-motion="reduced"] .sn-route-progress[data-phase="loading"] {
+  transform: scaleX(1);
+  transition: none;
+}
+:root[data-motion="reduced"] .sn-route-progress[data-phase="done"] {
+  transition: none;
+}
+
+/* ---- components/report/ReportContextStep.css ---- */
+:root[data-motion="reduced"] .report-context__row {
+  transition: none;
+}
+
+/* ---- components/report/ReportFields.css ---- */
+:root[data-motion="reduced"] .report-fields__option,
+:root[data-motion="reduced"] .report-fields__radio::before,
+:root[data-motion="reduced"] .report-fields__textarea {
+  transition: none;
+}
+
+/* ---- layout/AccountDropdown.css ---- */
+:root[data-motion="reduced"] .sn-account-dropdown {
+  animation: none;
+}
+:root[data-motion="reduced"] a.sn-account-dropdown__item,
+:root[data-motion="reduced"] button.sn-account-dropdown__item {
+  transition: none;
+}
+
+/* ---- layout/Footer.css ---- */
+:root[data-motion="reduced"] .sn-footer__social-link,
+:root[data-motion="reduced"] .sn-footer__link,
+:root[data-motion="reduced"] .sn-footer__report a {
+  transition: none;
+}
+
+/* ---- layout/Header.css ---- */
+:root[data-motion="reduced"] .sn-header__search,
+:root[data-motion="reduced"] .sn-header__nav-link,
+:root[data-motion="reduced"] .sn-header__login-button {
+  transition: none;
+}
+:root[data-motion="reduced"] .sn-header__avatar-dot {
+  animation: none;
+}
+
+/* ---- layout/NavDrawer.css ---- */
+:root[data-motion="reduced"] .sn-drawer__scrim,
+:root[data-motion="reduced"] .sn-drawer__panel,
+:root[data-motion="reduced"] .sn-drawer--closing .sn-drawer__scrim,
+:root[data-motion="reduced"] .sn-drawer--closing .sn-drawer__panel {
+  animation: none;
+}
+:root[data-motion="reduced"] .sn-drawer__link,
+:root[data-motion="reduced"] .sn-drawer__logout {
+  transition: none;
+}
+
+/* ---- pages/HomePage.css ---- */
+:root[data-motion="reduced"] a.home-fixture {
+  transition: none;
+}
+:root[data-motion="reduced"] .home-skeleton {
+  animation: none;
+}
+:root[data-motion="reduced"] .home-hero-skel-card > * {
+  animation: none;
+}
+
+/* ---- pages/PostPage.css ---- */
+:root[data-motion="reduced"] .post-page > .post {
+  animation: none;
+}
+:root[data-motion="reduced"] .post-page__back {
+  transition: none;
+}
+:root[data-motion="reduced"] .post-page__back:active {
+  transform: none;
+}
+
+/* ---- pages/ReportPage.css ---- */
+:root[data-motion="reduced"] .report-page__input,
+:root[data-motion="reduced"] .report-page__textarea,
+:root[data-motion="reduced"] .report-page__btn {
+  transition: none;
+}
+:root[data-motion="reduced"] .report-page__btn:active:not(:disabled) {
+  transform: none;
+}
+:root[data-motion="reduced"] .report-page__btn--primary:hover:not(:disabled) {
+  transform: none;
+}
+
+/* ---- pages/account/accountActions.css ---- */
+:root[data-motion="reduced"] .acct-flow .acct-step,
+:root[data-motion="reduced"] .acct-flow .acct-error,
+:root[data-motion="reduced"] .acct-flow .acct-success {
+  animation: none;
+}
+:root[data-motion="reduced"] .acct-flow .acct-input,
+:root[data-motion="reduced"] .acct-flow .acct-btn {
+  transition: none;
+}
+:root[data-motion="reduced"] .acct-flow .acct-btn[aria-busy="true"]::before {
+  animation: none;
+}
+:root[data-motion="reduced"] .acct-flow .acct-success__progress {
+  display: none;
+}
+:root[data-motion="reduced"] .acct-flow .acct-btn:active:not(:disabled) {
+  transform: none;
+}
+@media (hover: hover) {
+  :root[data-motion="reduced"] .acct-flow .acct-btn--primary:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---- pages/banter/BanterFilterForm.css ---- */
+:root[data-motion="reduced"] .banter-filter-overlay,
+:root[data-motion="reduced"] .banter-filter-dialog,
+:root[data-motion="reduced"] .banter-filter__chip,
+:root[data-motion="reduced"] .banter-filter input,
+:root[data-motion="reduced"] .banter-filter select,
+:root[data-motion="reduced"] .banter-filter__apply,
+:root[data-motion="reduced"] .banter-filter__clear {
+  animation: none !important;
+  transition: none !important;
+}
+:root[data-motion="reduced"] .banter-filter__chip:active,
+:root[data-motion="reduced"] .banter-filter__apply:active:not(:disabled),
+:root[data-motion="reduced"] .banter-filter__clear:active {
+  transform: none;
+}
+@media (hover: hover) {
+  :root[data-motion="reduced"] .banter-filter__apply:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---- pages/banter/BanterPage.css ---- */
+:root[data-motion="reduced"] .banter-room-list,
+:root[data-motion="reduced"] .banter-room-list--enter > .banter-room,
+:root[data-motion="reduced"] .banter-room,
+:root[data-motion="reduced"] .banter-room::after,
+:root[data-motion="reduced"] .banter-category,
+:root[data-motion="reduced"] .banter-categories::after,
+:root[data-motion="reduced"] .banter-categories[data-ready="true"]::after,
+:root[data-motion="reduced"] .banter-hero__cta,
+:root[data-motion="reduced"] .banter-search__filters,
+:root[data-motion="reduced"] .banter-join__button,
+:root[data-motion="reduced"] .banter-load-more,
+:root[data-motion="reduced"] .banter-retry,
+:root[data-motion="reduced"] .banter-chip button {
+  animation: none !important;
+  transition: none !important;
+}
+:root[data-motion="reduced"] .banter-join__button:active:not(:disabled),
+:root[data-motion="reduced"] .banter-load-more:active:not(:disabled),
+:root[data-motion="reduced"] .banter-retry:active:not(:disabled),
+:root[data-motion="reduced"] .banter-hero__cta:active {
+  transform: none;
+}
+@media (hover: hover) {
+  :root[data-motion="reduced"] .banter-join__button:hover:not(:disabled) {
+    transform: none;
+  }
+}
+@media (hover: hover) {
+  :root[data-motion="reduced"] .banter-join__button:hover:not(:disabled),
+  :root[data-motion="reduced"] .banter-hero__cta:hover {
+    transform: none;
+  }
+}
+
+/* ---- pages/banter/BanterRoomControls.css ---- */
+:root[data-motion="reduced"] .banter-scrim,
+:root[data-motion="reduced"] .banter-modal,
+:root[data-motion="reduced"] .banter-room-menu__list,
+:root[data-motion="reduced"] .banter-room-menu__kebab,
+:root[data-motion="reduced"] .banter-room-menu__item,
+:root[data-motion="reduced"] .banter-room-page__topic-remove,
+:root[data-motion="reduced"] .banter-room-topic-add,
+:root[data-motion="reduced"] .banter-modal__input,
+:root[data-motion="reduced"] .banter-modal__primary,
+:root[data-motion="reduced"] .banter-modal__secondary,
+:root[data-motion="reduced"] .banter-topics-pick__chip {
+  animation: none !important;
+  transition: none !important;
+}
+:root[data-motion="reduced"] .banter-modal__primary:active:not(:disabled),
+:root[data-motion="reduced"] .banter-modal__secondary:active:not(:disabled) {
+  transform: none;
+}
+@media (hover: hover) {
+  :root[data-motion="reduced"] .banter-modal__primary:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---- pages/banter/BanterRoomPage.css ---- */
+:root[data-motion="reduced"] .banter-room-page__feed > :nth-child(-n + 6),
+:root[data-motion="reduced"] .banter-room-composer__input,
+:root[data-motion="reduced"] .banter-room-composer__submit {
+  animation: none !important;
+  transition: none !important;
+}
+:root[data-motion="reduced"] .banter-room-composer__submit:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+@media (hover: hover) {
+  :root[data-motion="reduced"] .banter-room-composer__submit:hover:not(:disabled) {
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+/* ---- pages/banter/CreateTopicDialog.css ---- */
+:root[data-motion="reduced"] .create-topic__close,
+:root[data-motion="reduced"] .create-topic__emoji {
+  transition: none !important;
+}
+
+/* ---- pages/banter/EmojiPicker.css ---- */
+:root[data-motion="reduced"] .emoji-picker,
+:root[data-motion="reduced"] .emoji-picker__cell {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ---- pages/blog/ShareLinks.css ---- */
+:root[data-motion="reduced"] .share-links__link {
+  transition: none;
+}
+:root[data-motion="reduced"] .share-links__link:active {
+  transform: none;
+}
+@media (hover: hover) {
+  :root[data-motion="reduced"] .share-links__link:hover {
+    transform: none;
+  }
+}
+
+/* ---- pages/community-groups/CommunityGroupsPage.css ---- */
+:root[data-motion="reduced"] :is(
+    .groups-card,
+    .groups-btn--create,
+    .groups-btn,
+    .groups-empty__action,
+    .groups-join__button,
+    .groups-load-more,
+    .groups-roster__follow,
+    .groups-segmented__option,
+    .groups-retry,
+    .groups-filterbar__search-input,
+    .groups-filterbar__input,
+    .groups-field__input
+  ) {
+  transition: none;
+}
+:root[data-motion="reduced"] .groups-retry:active {
+  transform: none;
+}
+@media (hover: hover) {
+  :root[data-motion="reduced"] :is(
+      .groups-card,
+      .groups-btn--create,
+      .groups-btn,
+      .groups-empty__action,
+      .groups-join__button,
+      .groups-load-more,
+      .groups-roster__follow,
+      .groups-segmented__option
+    ):is(:hover, :active) {
+    transform: none;
+  }
+}
+:root[data-motion="reduced"] .groups-grid--intro > .groups-card,
+:root[data-motion="reduced"] .groups-roster--intro > .groups-roster__row {
+  animation: none;
+}
+
+/* ---- pages/community/CommunityPage.css ---- */
+:root[data-motion="reduced"] .community-status,
+:root[data-motion="reduced"] .post--enter-first,
+:root[data-motion="reduced"] .post--enter-own,
+:root[data-motion="reduced"] .comment--enter-own,
+:root[data-motion="reduced"] .comments,
+:root[data-motion="reduced"] .comments--exit,
+:root[data-motion="reduced"] .post__report .report-action,
+:root[data-motion="reduced"] .post__report .report-action__menu,
+:root[data-motion="reduced"] .post__action-icon--pop {
+  animation: none;
+}
+:root[data-motion="reduced"] .community-trend,
+:root[data-motion="reduced"] .composer__tabs::after,
+:root[data-motion="reduced"] .composer__tab,
+:root[data-motion="reduced"] .composer__textarea,
+:root[data-motion="reduced"] .composer__submit,
+:root[data-motion="reduced"] .post__follow,
+:root[data-motion="reduced"] .post__action,
+:root[data-motion="reduced"] .comment-form__input,
+:root[data-motion="reduced"] .comment-form__submit,
+:root[data-motion="reduced"] .comments__more,
+:root[data-motion="reduced"] .community-retry {
+  transition: none;
+}
+:root[data-motion="reduced"] .composer__submit:active:not(:disabled),
+:root[data-motion="reduced"] .comment-form__submit:active:not(:disabled),
+:root[data-motion="reduced"] .post__follow:active:not(:disabled),
+:root[data-motion="reduced"] .post__action:active:not(:disabled),
+:root[data-motion="reduced"] .comments__more:active:not(:disabled),
+:root[data-motion="reduced"] .community-retry:active:not(:disabled) {
+  transform: none;
+}
+@media (hover: hover) {
+  :root[data-motion="reduced"] .composer__submit:hover:not(:disabled),
+  :root[data-motion="reduced"] .comment-form__submit:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---- pages/community/FinalWeekCarousel.css ---- */
+:root[data-motion="reduced"] .fwc__arrow,
+:root[data-motion="reduced"] .fwc__tile-link,
+:root[data-motion="reduced"] .fwc__thumb,
+:root[data-motion="reduced"] .fwc__dot::after {
+  transition: none;
+}
+:root[data-motion="reduced"] .fwc__arrow:active:not(:disabled),
+:root[data-motion="reduced"] .fwc__tile-link:active {
+  transform: none;
+}
+
+/* ---- pages/community/MediaUpload.css ---- */
+:root[data-motion="reduced"] .quiet-progress__fill {
+  animation: none;
+  width: 100%;
+  background: var(--sn-brand-green);
+  opacity: 0.45;
+}
+:root[data-motion="reduced"] .media-report__panel {
+  animation: none;
+}
+:root[data-motion="reduced"] .media-attach__btn,
+:root[data-motion="reduced"] .media-item__action,
+:root[data-motion="reduced"] .media-report__trigger,
+:root[data-motion="reduced"] .media-report__reason {
+  transition: none;
+}
+:root[data-motion="reduced"] .media-attach__btn:active:not(:disabled),
+:root[data-motion="reduced"] .media-item__action:active:not(:disabled) {
+  transform: none;
+}
+@media (hover: hover) {
+  :root[data-motion="reduced"] .media-item__action--primary:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---- pages/community/ReportAction.css ---- */
+:root[data-motion="reduced"] .report-action__menu {
+  animation: none;
+}
+:root[data-motion="reduced"] .report-action__trigger,
+:root[data-motion="reduced"] .report-action__menu-item,
+:root[data-motion="reduced"] .report-action__textarea,
+:root[data-motion="reduced"] .report-action__submit,
+:root[data-motion="reduced"] .report-action__cancel {
+  transition: none;
+}
+:root[data-motion="reduced"] .report-action__trigger:active,
+:root[data-motion="reduced"] .report-action__submit:active:not(:disabled),
+:root[data-motion="reduced"] .report-action__cancel:active:not(:disabled) {
+  transform: none;
+}
+@media (hover: hover) {
+  :root[data-motion="reduced"] .report-action__submit:hover:not(:disabled) {
+    transform: none;
+  }
+}
+:root[data-motion="reduced"] .report-dialog-overlay,
+:root[data-motion="reduced"] .report-dialog {
+  animation: none;
+}
+:root[data-motion="reduced"] .report-dialog__submit,
+:root[data-motion="reduced"] .report-dialog__cancel {
+  transition: none;
+}
+:root[data-motion="reduced"] .report-dialog__submit:active:not(:disabled),
+:root[data-motion="reduced"] .report-dialog__cancel:active:not(:disabled) {
+  transform: none;
+}
+:root[data-motion="reduced"] .report-dialog__submit:hover:not(:disabled) {
+  transform: none;
+}
+
+/* ---- pages/community/SensitiveMedia.css ---- */
+:root[data-motion="reduced"] .sensitive__cover,
+:root[data-motion="reduced"] .sensitive__hide {
+  transition: none;
+}
+:root[data-motion="reduced"] .sensitive__cover:active {
+  transform: translate(-50%, -50%);
+}
+
+/* ---- pages/community/messages/CommunityMessages.css ---- */
+:root[data-motion="reduced"] .msg-panel__compose,
+:root[data-motion="reduced"] .msg-panel__search,
+:root[data-motion="reduced"] .msg-panel__empty-cta,
+:root[data-motion="reduced"] .msg-panel__more,
+:root[data-motion="reduced"] .msg-row,
+:root[data-motion="reduced"] .chat-window__control,
+:root[data-motion="reduced"] .chat-window__input,
+:root[data-motion="reduced"] .chat-window__send,
+:root[data-motion="reduced"] .chat-minimised,
+:root[data-motion="reduced"] .msg-panel__link-button,
+:root[data-motion="reduced"] .chat-window__status .chat-window__retry {
+  transition: none;
+}
+:root[data-motion="reduced"] .msg-panel__empty-cta:active,
+:root[data-motion="reduced"] .msg-panel__more:active:not(:disabled),
+:root[data-motion="reduced"] .chat-window__send:active:not(:disabled) {
+  transform: none;
+}
+@media (hover: hover) {
+  :root[data-motion="reduced"] .msg-panel__empty-cta:hover,
+  :root[data-motion="reduced"] .chat-window__send:hover:not(:disabled) {
+    transform: none;
+  }
+}
+:root[data-motion="reduced"] .chat-window,
+:root[data-motion="reduced"] .chat-window--closing,
+:root[data-motion="reduced"] .msg-panel__list--enter > li:nth-child(-n + 8),
+:root[data-motion="reduced"] .chat-message__bubble--enter-own,
+:root[data-motion="reduced"] .chat-message__bubble--enter-live,
+:root[data-motion="reduced"] .chat-message__bubble--swap {
+  animation: none;
+}
+
+/* ---- pages/competitions/CompetitionPlay.css ---- */
+:root[data-motion="reduced"] .competition-fade {
+  animation: none;
+}
+:root[data-motion="reduced"] .competition-stepper__button {
+  transition: none;
+}
+:root[data-motion="reduced"] .competition-stepper__button:active:not(:disabled) {
+  transform: none;
+}
+
+/* ---- pages/competitions/CompetitionResults.css ---- */
+:root[data-motion="reduced"] .competition-stand__place {
+  animation: none;
+}
+
+/* ---- pages/competitions/Competitions.css ---- */
+:root[data-motion="reduced"] .competition-fade,
+:root[data-motion="reduced"] .competition-stagger,
+:root[data-motion="reduced"] .competition-rules-overlay {
+  animation: none;
+}
+:root[data-motion="reduced"] .competition-card,
+:root[data-motion="reduced"] .competition-card::after,
+:root[data-motion="reduced"] .competition-button {
+  transition: none;
+}
+:root[data-motion="reduced"] a.competition-card:hover,
+:root[data-motion="reduced"] a.competition-card:active,
+:root[data-motion="reduced"] .competition-button:active:not(:disabled) {
+  transform: none;
+}
+
+/* ---- pages/contest/ContestEntries.css ---- */
+:root[data-motion="reduced"] .contest-entries__item {
+  transition: none;
+}
+
+/* ---- pages/grassroots/Roster.css ---- */
+:root[data-motion="reduced"] .roster-button {
+  transition: none;
+}
+
+/* ---- pages/grassroots/tournaments/tournaments.css ---- */
+:root[data-motion="reduced"] .tp-progress progress,
+:root[data-motion="reduced"] .tp-btn,
+:root[data-motion="reduced"] .tp-drop {
+  transition: none;
+  animation: none;
+}
+
+/* ---- pages/guardian-consent/guardianShared.css ---- */
+:root[data-motion="reduced"] .guardian,
+:root[data-motion="reduced"] .guardian *,
+:root[data-motion="reduced"] .guardian *::before,
+:root[data-motion="reduced"] .guardian *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ---- pages/leaderboard/LeaderboardPage.css ---- */
+:root[data-motion="reduced"] .lb-sheet {
+  animation: none;
+}
+
+/* ---- pages/messages/MessagesPage.css ---- */
+:root[data-motion="reduced"] .messages-page__new,
+:root[data-motion="reduced"] .messages-empty__cta,
+:root[data-motion="reduced"] .messages-row,
+:root[data-motion="reduced"] .messages-load-more,
+:root[data-motion="reduced"] .messages-retry,
+:root[data-motion="reduced"] .messages-recipient,
+:root[data-motion="reduced"] .messages-recipient__button,
+:root[data-motion="reduced"] .messages-search,
+:root[data-motion="reduced"] .conversation-page__more,
+:root[data-motion="reduced"] .conversation-page__older,
+:root[data-motion="reduced"] .conversation-composer__input,
+:root[data-motion="reduced"] .conversation-composer__submit {
+  transition: none;
+}
+:root[data-motion="reduced"] .messages-page__new:active,
+:root[data-motion="reduced"] .messages-empty__cta:active,
+:root[data-motion="reduced"] .messages-load-more:active:not(:disabled),
+:root[data-motion="reduced"] .messages-retry:active:not(:disabled),
+:root[data-motion="reduced"] .messages-recipient__button:active:not(:disabled),
+:root[data-motion="reduced"] .conversation-page__older:active:not(:disabled),
+:root[data-motion="reduced"] .conversation-composer__submit:active:not(:disabled) {
+  transform: none;
+}
+@media (hover: hover) {
+  :root[data-motion="reduced"] .messages-page__new:hover,
+  :root[data-motion="reduced"] .messages-empty__cta:hover,
+  :root[data-motion="reduced"] .conversation-composer__submit:hover:not(:disabled) {
+    transform: none;
+  }
+}
+:root[data-motion="reduced"] .messages-list--enter > li:nth-child(-n + 8),
+:root[data-motion="reduced"] .conversation-bubble--enter-own,
+:root[data-motion="reduced"] .conversation-bubble--enter-live,
+:root[data-motion="reduced"] .conversation-bubble--swap,
+:root[data-motion="reduced"] .conversation-bubble__text--swap {
+  animation: none;
+}
+
+/* ---- pages/messages/actions/messageActions.css ---- */
+:root[data-motion="reduced"] .msg-more,
+:root[data-motion="reduced"] .msg-menu__item,
+:root[data-motion="reduced"] .msg-choice,
+:root[data-motion="reduced"] .msg-btn,
+:root[data-motion="reduced"] .msg-edit__cancel,
+:root[data-motion="reduced"] .msg-edit__input {
+  transition: none;
+}
+:root[data-motion="reduced"] .msg-btn:active:not(:disabled) {
+  transform: none;
+}
+@media (hover: hover) {
+  :root[data-motion="reduced"] .msg-btn--primary:hover:not(:disabled) {
+    transform: none;
+  }
+}
+:root[data-motion="reduced"] .msg-menu,
+:root[data-motion="reduced"] .msg-scrim,
+:root[data-motion="reduced"] .msg-modal {
+  animation: none;
+}
+:root[data-motion="reduced"] .msg-toast {
+  animation: none;
+}
+
+/* ---- pages/profile/ProfileImageControl.css ---- */
+:root[data-motion="reduced"] .profile-image__bar-fill {
+  animation: none;
+  width: 100%;
+}
+
+/* ---- pages/profile/ProfilePage.css ---- */
+:root[data-motion="reduced"] .profile-load-more {
+  transition: none;
+}
+
+/* ---- pages/settings/BlockedUsersPage.css ---- */
+:root[data-motion="reduced"] .blocked-users__unblock,
+:root[data-motion="reduced"] .blocked-users__more,
+:root[data-motion="reduced"] .blocked-users__retry {
+  transition: none;
+}
+:root[data-motion="reduced"] .blocked-users__list,
+:root[data-motion="reduced"] .blocked-users__error,
+:root[data-motion="reduced"] .blocked-users__dialog .settings-status,
+:root[data-motion="reduced"] .blocked-users__scrim,
+:root[data-motion="reduced"] .blocked-users__dialog {
+  animation: none;
+}
+:root[data-motion="reduced"] .blocked-users__unblock:active:not(:disabled),
+:root[data-motion="reduced"] .blocked-users__more:active:not(:disabled),
+:root[data-motion="reduced"] .blocked-users__retry:active:not(:disabled) {
+  transform: none;
+}
+:root[data-motion="reduced"] .blocked-users__unblock--primary:hover:not(:disabled) {
+  transform: none;
+}
+
+/* ---- pages/settings/ChangePasswordPage.css ---- */
+:root[data-motion="reduced"] .cpw__back,
+:root[data-motion="reduced"] .cpw__input,
+:root[data-motion="reduced"] .cpw__btn {
+  transition: none;
+}
+:root[data-motion="reduced"] .cpw-error {
+  animation: none;
+}
+:root[data-motion="reduced"] .cpw__btn:active:not(:disabled) {
+  transform: none;
+}
+@media (hover: hover) {
+  :root[data-motion="reduced"] .cpw__btn:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---- pages/settings/ClubRepresentationPage.css ---- */
+:root[data-motion="reduced"] .club-rep__card,
+:root[data-motion="reduced"] .club-rep__radio,
+:root[data-motion="reduced"] .club-rep__radio::after,
+:root[data-motion="reduced"] .club-rep__cta {
+  transition: none;
+}
+:root[data-motion="reduced"] .club-rep__feedback {
+  animation: none;
+}
+:root[data-motion="reduced"] .club-rep__cta:active:not(:disabled) {
+  transform: none;
+}
+@media (hover: hover) {
+  :root[data-motion="reduced"] .club-rep__cta:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---- pages/settings/DataExportPage.css ---- */
+:root[data-motion="reduced"] .data-export,
+:root[data-motion="reduced"] .data-export .cpw-error,
+:root[data-motion="reduced"] .data-export .dex__spinner,
+:root[data-motion="reduced"] .data-export .dex__progress-fill {
+  animation: none;
+}
+:root[data-motion="reduced"] .data-export .cpw__back,
+:root[data-motion="reduced"] .data-export .cpw__input,
+:root[data-motion="reduced"] .data-export .cpw__btn,
+:root[data-motion="reduced"] .data-export .dex__btn-secondary {
+  transition: none;
+}
+:root[data-motion="reduced"] .data-export .cpw__btn:active:not(:disabled),
+:root[data-motion="reduced"] .data-export .dex__btn-secondary:active {
+  transform: none;
+}
+:root[data-motion="reduced"] .data-export .cpw__btn:hover:not(:disabled) {
+  transform: none;
+}
+
+/* ---- pages/settings/EmailChange.css ---- */
+:root[data-motion="reduced"] .ec__back,
+:root[data-motion="reduced"] .ec__input,
+:root[data-motion="reduced"] .ec__btn {
+  transition: none;
+}
+:root[data-motion="reduced"] .ec-error,
+:root[data-motion="reduced"] .ec__ok {
+  animation: none;
+}
+:root[data-motion="reduced"] .ec__btn:active:not(:disabled) {
+  transform: none;
+}
+@media (hover: hover) {
+  :root[data-motion="reduced"] .ec__btn--primary:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* ---- pages/settings/PrivacyLeaves.css ---- */
+:root[data-motion="reduced"] .pvl__back,
+:root[data-motion="reduced"] .pvl-option,
+:root[data-motion="reduced"] .pvl__retry {
+  transition: none;
+}
+:root[data-motion="reduced"] #read-receipts-label,
+:root[data-motion="reduced"] #read-receipts-desc,
+:root[data-motion="reduced"] .pvl__note[role="status"],
+:root[data-motion="reduced"] .pvl-option,
+:root[data-motion="reduced"] .pvl-skeleton,
+:root[data-motion="reduced"] .pvl-banner {
+  animation: none;
+}
+:root[data-motion="reduced"] .pvl__retry:active {
+  transform: none;
+}
+
+/* ---- pages/settings/PrivacySettingsPage.css ---- */
+:root[data-motion="reduced"] .privacy-row,
+:root[data-motion="reduced"] .privacy-row--link .privacy-row__chevron {
+  transition: none;
+}
+:root[data-motion="reduced"] .privacy-row__note {
+  animation: none;
+}
+:root[data-motion="reduced"] .privacy-row--link:active {
+  transform: none;
+}
+:root[data-motion="reduced"] .privacy-row--link:hover .privacy-row__chevron {
+  transform: none;
+}
+
+/* ---- pages/settings/SettingToggle.css ---- */
+:root[data-motion="reduced"] .setting-toggle,
+:root[data-motion="reduced"] .setting-toggle__knob,
+:root[data-motion="reduced"] .setting-toggle__knob::after {
+  transition: none;
+}
+
+/* ---- pages/settings/SettingsLayout.css ---- */
+:root[data-motion="reduced"] .settings-rail__row,
+:root[data-motion="reduced"] .settings-link,
+:root[data-motion="reduced"] .settings-allcard,
+:root[data-motion="reduced"] .settings-rail__chev,
+:root[data-motion="reduced"] .settings-link__chev {
+  transition: none;
+}
+@media (hover: hover) {
+  :root[data-motion="reduced"] .settings-rail__row:hover .settings-rail__chev,
+  :root[data-motion="reduced"] .settings-link:hover .settings-link__chev,
+  :root[data-motion="reduced"] .settings-allcard:hover .settings-link__chev {
+    transform: none;
+  }
+}
+
+/* ---- pages/settings/SettingsNotificationsPage.css ---- */
+:root[data-motion="reduced"] .notif-state,
+:root[data-motion="reduced"] .notif-state__line,
+:root[data-motion="reduced"] .sn-loading.notif-state__line {
+  animation: none;
+}
+:root[data-motion="reduced"] .notif-state__retry {
+  transition: none;
+}
+:root[data-motion="reduced"] .notif-state__retry:active:not(:disabled) {
+  transform: none;
+}
+
+/* ---- pages/settings/SettingsSecurityPage.css ---- */
+:root[data-motion="reduced"] .security-overview .settings-link,
+:root[data-motion="reduced"] .security-overview .settings-link__chev {
+  transition: none;
+}
+:root[data-motion="reduced"] .security-overview .settings-link:active {
+  transform: none;
+}
+:root[data-motion="reduced"] .security-overview .settings-link:hover .settings-link__chev {
+  transform: none;
+}
+
+/* ---- pages/signup/ClubPickerStep.css ---- */
+:root[data-motion="reduced"] .club-picker-page,
+:root[data-motion="reduced"] .club-picker-page *,
+:root[data-motion="reduced"] .club-picker-page *::before,
+:root[data-motion="reduced"] .club-picker-page *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ---- pages/signup/RelationshipOtherField.css ---- */
+:root[data-motion="reduced"] .relationship-other {
+  animation: none;
+}
+
+/* ---- pages/sports-hub/KickoffAlertButton.css ---- */
+:root[data-motion="reduced"] .ka__glyph--spin {
+  animation-duration: 3s;
+}
+
+/* ---- pages/sports-hub/MatchCentrePage.css ---- */
+:root[data-motion="reduced"] .mc-content > *:not(.sn-loading),
+:root[data-motion="reduced"] .mc-pitch__player,
+:root[data-motion="reduced"] .mc-compare__fill,
+:root[data-motion="reduced"] .mc-event--home,
+:root[data-motion="reduced"] .mc-event--away {
+  animation: none;
+}
+:root[data-motion="reduced"] .mc-back,
+:root[data-motion="reduced"] .mc-tab,
+:root[data-motion="reduced"] .mc-tab::after,
+:root[data-motion="reduced"] .mc-subtab,
+:root[data-motion="reduced"] .mc-subtab::before,
+:root[data-motion="reduced"] .mc-retry,
+:root[data-motion="reduced"] .mc-player-toggle button,
+:root[data-motion="reduced"] .mc-standings-table tbody tr,
+:root[data-motion="reduced"] .mc-standings-table tbody td,
+:root[data-motion="reduced"] .mc-player-table tbody tr,
+:root[data-motion="reduced"] .mc-player-table tbody th,
+:root[data-motion="reduced"] .mc-pairs li,
+:root[data-motion="reduced"] .mc-event {
+  transition: none;
+}
+
+/* ---- pages/sports-hub/MatchCentreTabs.css ---- */
+:root[data-motion="reduced"] .mc-h2h-split {
+  animation: none;
+}
+:root[data-motion="reduced"] .mc-h2h-row {
+  transition: none;
+}
+:root[data-motion="reduced"] .mc-mo-col .mc-mo-bar {
+  animation: none;
+}
+:root[data-motion="reduced"] .mc-feed__row--new {
+  animation: none;
+}
+:root[data-motion="reduced"] .mc-chip {
+  transition: none;
+}
+:root[data-motion="reduced"] .mc-video-play,
+:root[data-motion="reduced"] .mc-video-card {
+  transition: none;
+}
+
+/* ---- pages/sports-hub/SportsHubPage.css ---- */
+:root[data-motion="reduced"] .sh-match-list--skeleton,
+:root[data-motion="reduced"] .sh-match-list--fade > li:nth-child(-n + 8) {
+  animation: none;
+}
+:root[data-motion="reduced"] .sh-tab,
+:root[data-motion="reduced"] .sh-pill,
+:root[data-motion="reduced"] .sh-date__step,
+:root[data-motion="reduced"] .sh-date__today,
+:root[data-motion="reduced"] .sh-league,
+:root[data-motion="reduced"] .sh-match,
+:root[data-motion="reduced"] .sh-story,
+:root[data-motion="reduced"] .sh-load-more,
+:root[data-motion="reduced"] .sh-league-toggle__chevron {
+  transition: none;
+}
+
+/* ---- pages/twoFactor/twoFactor.css ---- */
+:root[data-motion="reduced"] :is(.tf-prompt, .tf-block),
+:root[data-motion="reduced"] :is(.tf-prompt, .tf-block) *,
+:root[data-motion="reduced"] :is(.tf-prompt, .tf-block) *::before,
+:root[data-motion="reduced"] :is(.tf-prompt, .tf-block) *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ---- pages/verify-email/VerifyEmail.css ---- */
+:root[data-motion="reduced"] .verify-page,
+:root[data-motion="reduced"] .verify-page *,
+:root[data-motion="reduced"] .verify-page *::before,
+:root[data-motion="reduced"] .verify-page *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ---- styles/authForm.css ---- */
+:root[data-motion="reduced"] :is(.sn-login, .sn-auth, .signup-split, .acct-interstitial),
+:root[data-motion="reduced"] :is(.sn-login, .sn-auth, .signup-split, .acct-interstitial) *,
+:root[data-motion="reduced"] :is(.sn-login, .sn-auth, .signup-split, .acct-interstitial) *::before,
+:root[data-motion="reduced"] :is(.sn-login, .sn-auth, .signup-split, .acct-interstitial) *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* ---- styles/socialControls.css ---- */
+:root[data-motion="reduced"] {
+  --social-fast: 0ms;
+  --social-enter: 0ms;
+  --social-stagger: 0ms;
+}
+
+/* ---- styles/viewTransitions.css ---- */
+:root[data-motion="reduced"]::view-transition-group(*),
+:root[data-motion="reduced"]::view-transition-old(*),
+:root[data-motion="reduced"]::view-transition-new(*) {
+  animation: none;
+}
+
+/* Note: the mirror above is generated from the `@media (prefers-reduced-motion: reduce)` blocks of the other
+   stylesheets, each rule prefixed with :root[data-motion="reduced"]. When one of those blocks changes,
+   regenerate it; accessibilityPrefs.test.ts fails if a block has no mirror. */

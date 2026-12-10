@@ -44,14 +44,11 @@ import { REMOVED_COMMENT_TEXT } from "../../components/removed/removedContent";
 import LoadingState from "../../components/loading/LoadingState";
 import { usePopoverFlip } from "./usePopoverFlip";
 import "../../styles/socialControls.css";
+import { prefersReducedMotionNow as prefersReducedMotion } from "../../lib/accessibilityPrefs";
 
 // How long the comments section stays mounted after you close it so its exit (opacity to 0, a 4px drop) can play.
 // Matches --social-fast (150ms) in styles/socialControls.css. With reduced motion it closes at once.
 const COMMENTS_EXIT_MS = 150;
-
-function prefersReducedMotion(): boolean {
-  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 function initialsFor(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);

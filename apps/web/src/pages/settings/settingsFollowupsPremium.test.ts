@@ -218,13 +218,16 @@ describe("one switch (item 4)", () => {
   });
 
   it("the static switches are disabled and keep the 'Not adjustable yet' notes", () => {
-    for (const [file, count] of [["EmailNotificationsPage.tsx", 2], ["AccessibilityPage.tsx", 2], ["DataUsagePage.tsx", 2]] as const) {
+    for (const [file, count] of [["EmailNotificationsPage.tsx", 2], ["DataUsagePage.tsx", 2]] as const) {
       const source = read(path.join(HERE, file));
       expect(source.match(/<SettingToggle[^>]*\bdisabled\b/g)?.length, file).toBe(count);
       expect(source, file).toContain("Not adjustable yet");
     }
-    // Reduce motion and Increase contrast stay inert labels: nothing is wired to them.
-    expect(read(path.join(HERE, "AccessibilityPage.tsx"))).toContain("function noop() {}");
+    // Reduce motion and Increase contrast are live since Decision Log #878 (saved on this device); only Text size
+    // keeps its "Not adjustable yet" note.
+    const accessibility = read(path.join(HERE, "AccessibilityPage.tsx"));
+    expect(accessibility).not.toContain("function noop() {}");
+    expect(accessibility).toContain("useAccessibilityPrefs");
   });
 });
 
