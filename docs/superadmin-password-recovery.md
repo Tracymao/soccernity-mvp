@@ -1,6 +1,6 @@
 # Superadmin password recovery
 
-For the founder or whoever holds the server and database credentials. Written for TRN-4P (Decision Log #882, register B-468).
+For the founder or whoever holds the server and database credentials. Written for TRN-4P (Decision Log #882, register B-469).
 
 ## Keep at least two active superadmin accounts
 

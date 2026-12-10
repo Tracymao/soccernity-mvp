@@ -1,6 +1,6 @@
 # TRN-4P report: superadmin password recovery
 
-Branch `claude/modest-bardeen-ubnf7a`. Decision Log #882, register B-468, Section 422. Not merged.
+Branch `claude/modest-bardeen-ubnf7a`. Decision Log #882, register B-469, Section 422. Not merged.
 
 ## Command
 
