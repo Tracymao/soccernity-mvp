@@ -38,6 +38,7 @@ function buildPrisma(opts: TxOpts = {}) {
     tx[d].findFirst = jest.fn().mockResolvedValue(null);
   }
   tx.revokedUsername.deleteMany = jest.fn().mockResolvedValue({ count: 0 });
+  tx.userInvitation.deleteMany = jest.fn().mockResolvedValue({ count: 0 });
   tx.consentAuditRecord.findFirst = jest.fn().mockResolvedValue(opts.confirmedConsent ? { id: 'c1' } : null);
   tx.consentAuditRecord.create = jest.fn();
   tx.consentAuditRecord.deleteMany = jest.fn();
@@ -185,6 +186,7 @@ describe('AnonymizedRowPurgeService', () => {
 
     it.each([
       ['RevokedUsername', 'revokedUsername'],
+      ['UserInvitation', 'userInvitation'],
       ['AdminActionLog', 'adminActionLog'],
       ['ContestVoteEvent', 'contestVoteEvent'],
       ['AgeReclassificationLog', 'ageReclassificationLog'],
@@ -204,6 +206,21 @@ describe('AnonymizedRowPurgeService', () => {
       const r = await new AnonymizedRowPurgeService(prisma).purgeAnonymizedRows(NOW);
       expect(r.keptUserIds).toEqual([{ userId: 'u1', blocker: '_ClubMembership', kind: 'anomaly' }]);
       expect(tx.user.deleteMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('accepted invitations', () => {
+    it("purge: deletes the user's accepted invitation rows inside the transaction BEFORE it looks for blockers", async () => {
+      const { prisma, tx } = buildPrisma();
+      const order: string[] = [];
+      tx.userInvitation.deleteMany.mockImplementation(async () => (order.push('deleteInvitations'), { count: 1 }));
+      tx.userInvitation.findFirst.mockImplementation(async () => (order.push('lookup'), null));
+
+      const r = await new AnonymizedRowPurgeService(prisma).purgeAnonymizedRows(NOW);
+
+      expect(tx.userInvitation.deleteMany).toHaveBeenCalledWith({ where: { acceptedUserId: 'u1' } });
+      expect(order).toEqual(['deleteInvitations', 'lookup']);
+      expect(r.purgedUserIds).toEqual(['u1']);
     });
   });
 

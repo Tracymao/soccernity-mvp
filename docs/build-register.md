@@ -8548,6 +8548,13 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - B-458: spec 17 repaired and spec 51 deleted; new specs 74 to 77 (top-ten cut and tie, entry window edges, week 4 settings, restart at the lock, notification texts and timing, removal re-award); API health wait 240 seconds with a redacted log tail. No product fault found; no schema change.
 - Open: member responses still carry the finalists' points (`finalRanking`) in a "No winner this month" month; no page shows them (founder to decide).
 
+## 409. Updates 2026-12-09 (accepted invitations go with the anonymised account; B-458; founder decision given in chat 2026-12-09, no Decision Log entry yet; counter: register size +1)
+- Decision: an invitation an account accepted lives exactly as long as that account's anonymised row (30 days after anonymisation), then goes with it.
+- `AnonymizedRowPurgeService.purgeOne` now deletes the user's rows where `UserInvitation.acceptedUserId` is that user, in the purge transaction before the blocker check. Before this the accepted row was kept for good (the invitation retention job only deletes pending, expired, cancelled and failed rows), so it kept the invited address and a dangling account id after the account was purged. Invitations never accepted keep the retention job's own 90-day clock.
+- `findFirstBlocker` now also looks for a surviving row (the reference was classified `content` but had no lookup), so one written between the delete and the check holds the purge for the next run.
+- Checked: account-deletion and user-invitations Jest suites, 6 suites, 259 tests passed; `tsc --noEmit` clean. No database run.
+- Open: a Decision Log row for this is still to be added by whoever owns the log.
+
 ## 410. Updates 2026-12-09 (opt-out screenshots retaken; B-459; no Decision Log entry; counter: register size +1)
 - `web-opt-out-1280.png`, `web-opt-out-390.png`, `web-opt-out-done-1280.png` and `web-opt-out-done-390.png` in `docs/screens/user-invitations/` retaken from the page after the stylesheet fix (section 406): 440px card, Montserrat title, green button on the confirm view. Taken with the web dev server and the API mocked in the browser; no real API.
 - Follow-up for Figma: the redrawn opt-out frames use navy for the paragraph and no menu icon in the mobile navbar; the page uses the secondary text colour and shows a menu icon. Not redrawn here.

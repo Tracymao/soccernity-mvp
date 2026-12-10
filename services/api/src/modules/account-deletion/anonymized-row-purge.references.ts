@@ -186,9 +186,9 @@ export const PLAIN_USER_REFERENCES: Readonly<Record<string, PlainReferenceClass>
   // survivor blocks the purge rather than being silently dropped.
   'ProfileImageCheck.userId': 'content',
   // sprint-6/user-invitations (#865): the account an invitation led to, a plain column with no foreign key. The row holds the
-  // invited address and is NOT cleared at anonymisation: the invitations retention job deletes it 90 days after it was sent. It is
-  // 'content' so a survivor blocks the purge (retried each run) rather than being silently dropped. Founder decision candidate:
-  // whether anonymisation should delete the user's invitation rows itself.
+  // invited address. It goes with the anonymised account: AnonymizedRowPurgeService.purgeOne deletes the user's accepted
+  // invitation rows inside the purge transaction, just before this check, so none is left to block it. Classified 'content'
+  // so that a row written between that delete and the check blocks this run (retried the next) rather than being dropped.
   'UserInvitation.acceptedUserId': 'content',
   'AdminActionLog.targetId': 'content', // targetType 'user'; veto-able default
   'ContestVoteEvent.voterId': 'content', // append-only audit of this user's votes
@@ -266,6 +266,7 @@ async function plainContentBlocker(db: Prisma.TransactionClient, userId: string)
 
   const checks: [string, () => Promise<unknown>][] = [
     ['RevokedUsername.userId', () => db.revokedUsername.findFirst({ where: { userId }, select: { id: true } })],
+    ['UserInvitation.acceptedUserId', () => db.userInvitation.findFirst({ where: { acceptedUserId: userId }, select: { id: true } })],
     ['UsernameReviewRequest.userId', () => db.usernameReviewRequest.findFirst({ where: { userId }, select: { id: true } })],
     [
       'AdminActionLog.targetId',

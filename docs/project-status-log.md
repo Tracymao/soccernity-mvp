@@ -10896,4 +10896,6 @@ Do NOT open this whole file in a session. Use grep -n and sed -n ranges.
 - Sprint 6 (web only, one file): opt-out page now imports authForm.css and uses the Verify Email heading classes, so desktop matches mobile. Opt-out test 4 passed. Old opt-out screenshots need retaking. Pull request not merged. See register section 406.
 - 2026-12-09, `ch-q3-contest-e2e-gaps` (CH-Q3; register Section 408, B-458, Decision Log #868): Contest e2e spec 17 repaired (spec 51 deleted), new specs 74 to 77 cover the cut, window edges, week 4 settings, lock restart, notifications and re-award; the Phase 1 entries response no longer carries like or comment counts. Pull request not merged. See `docs/contest-q3-report.md`.
 
+- Sprint 6 (api only): an accepted invitation is now deleted when its anonymised account is purged (30 days after anonymisation); before, it was kept for good. Purge blocker check now looks for it. account-deletion + user-invitations suites 259 passed; no database run. Pull request not merged. See register section 409.
+
 - Sprint 6 (screenshots only): the four opt-out screenshots in docs/screens/user-invitations/ retaken from the fixed page (1280 and 390, confirm and done). Pull request not merged. See register section 410.
