@@ -8,7 +8,7 @@
 //
 // The default state is COLLAPSED: a Messages bar sits bottom-right (360 x 56, right 40, flush with the bottom),
 // with the title, a chevron and a small dot if any conversation is unread. The bar (aria-expanded) is the ONLY
-// control for the window (Decision Log #891): the header's messages icon is always the link to /messages, on
+// control for the window (Decision Log #892): the header's messages icon is always the link to /messages, on
 // Community too, and never toggles it. The state is shared through messagesWindow.ts. Escape collapses the window
 // and returns focus to the bar; focus is not trapped. While the window is open the bar is hidden (the window covers its place) and the
 // window's own Collapse button does the same as the bar.

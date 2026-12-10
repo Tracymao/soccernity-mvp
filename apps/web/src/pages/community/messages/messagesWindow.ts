@@ -1,7 +1,7 @@
-// Open / collapsed state of the floating Messages window on the Community page (Decision Log #886, corrected by #891).
+// Open / collapsed state of the floating Messages window on the Community page (Decision Log #886, corrected by #892).
 //
 // The Messages bar (inside CommunityMessages) is the only control for the window. The header's messages icon is
-// not part of it: it is always the link to /messages, on Community and on every other page (#891). The state is
+// not part of it: it is always the link to /messages, on Community and on every other page (#892). The state is
 // still a tiny external store so the bar, the window's own Collapse button and the Escape handler stay in step.
 //
 //   - `open` is false by default (collapsed) and is reset when the Community window unmounts, so every visit to

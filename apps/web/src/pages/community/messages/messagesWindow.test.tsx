@@ -1,4 +1,4 @@
-// The floating Messages window (Decision Log #886, reverses #378; corrected by #891): collapsed by default, the bar
+// The floating Messages window (Decision Log #886, reverses #378; corrected by #892): collapsed by default, the bar
 // bottom-right is the only control for it (aria-expanded), the header icon is always the link to /messages,
 // Escape collapses it and returns focus to the bar, and an open chat survives a collapse. Mocks src/api/messaging.ts; the header is the real Header.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";

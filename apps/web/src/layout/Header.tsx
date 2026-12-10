@@ -308,7 +308,7 @@ export default function Header() {
                 messages half of Decision Log #166. Notifications (the
                 account-dropdown row) stays inert -- separate module, no
                 apps/web conversion yet. */}
-            {/* Always the link to /messages, Community included (Decision Log #891); the floating Messages window on
+            {/* Always the link to /messages, Community included (Decision Log #892); the floating Messages window on
                 Community is controlled only by its own bar. */}
             <Link to="/messages" className="sn-header__messages" aria-label="Messages" {...headerTip.bind("Messages")}>
               <img src={messagesIcon} alt="" width={26} height={25} />
