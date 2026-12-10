@@ -5,7 +5,7 @@ Run 10 December 2026 by qa-reviewer on `staging.soccernity.com` and `admin.stagi
 ## Can a reviewer see the proof before approving?
 
 - **Image proof: yes.** The image displayed, and Approve was disabled until it had loaded.
-- **PDF proof: still not known.** No PDF could be uploaded: signing in as the player needed one password-reset email, which was sent with the founder's approval and had not arrived after about six minutes. This is the check TRN-4J1 could not make, and it is still not made.
+- **PDF proof: still not known.** No PDF could be uploaded: signing in as the player needed one password-reset email, which was requested with the founder's approval and did not arrive: the staging email sending limit has been reached. This is the check TRN-4J1 could not make, and it is still not made.
 
 ## Results
 
@@ -14,7 +14,7 @@ Screenshots are outside the repository, in `D:\Projects\soccernity-trn4m-screens
 | Step | What | Result | Screenshot | Note |
 |---|---|---|---|---|
 | 0 | Content-Security-Policy on the Admin site | **PASS** | none | The live header has `blob:` in `img-src` and `frame-src blob:`. |
-| 1.0 | Upload a PDF (and a corrupt `.jpg`) as Minor A | **NOT POSSIBLE** | none | Reset email did not arrive. Both demo files are made and ready. |
+| 1.0 | Upload a PDF (and a corrupt `.jpg`) as Minor A | **NOT POSSIBLE** | none | No sign-in: email sending limit reached. Both demo files are made and ready. |
 | 1.1 | Open Minor D's image proof | **PASS** | `p1-s1-image-proof.jpg` | Visible. Approve went from disabled to enabled just after the image finished loading (watched in the page; too fast to see by eye). |
 | 1.2 | Open the PDF proof | **NOT POSSIBLE** | none | No PDF to open. |
 | 1.3 | Approve Minor D | **PASS** | `p1-s3-approved-queue-empty.jpg` | Neither approve nor reject sends email (read from the code). The queue went to 0 waiting. |
@@ -43,7 +43,7 @@ Screenshots are outside the repository, in `D:\Projects\soccernity-trn4m-screens
 
 1. **Open: the PDF proof has still never been seen on staging.** If a PDF frame loads but shows nothing, Approve would be enabled on a document the reviewer cannot see. Until this is checked, TRN-4J1 is confirmed for images only.
 2. **Medium: staff accounts have no password recovery.** There is no staff "forgot password" and no superadmin password reset; the only staff reset is two-factor. A temporary password can be set only when a staff account is created. This also blocked step 4.
-3. **Medium (needs a look): a staging password-reset email did not arrive.** One request was made for Minor A; the page showed its usual "Check your email". Nothing new reached the test mailbox, which holds that account's earlier mail. The cause is not known from here: Postmark's activity log for staging should show whether it was refused, suppressed or never sent.
+3. **Blocks the rest of this run: the staging email sending limit has been reached.** The founder confirms no more test emails can be sent until it resets. The one reset request made for Minor A therefore did not arrive, although the page showed its usual "Check your email".
 4. **Low: the public Bracket tab of a round-robin stage offers "Try again"** under "A round-robin stage has no bracket. Read its table instead." Trying again cannot change it (`tabs-320-Beta-Bracket.png`).
 
 ## What was created or changed (nothing deleted)
@@ -65,6 +65,6 @@ Screenshots are outside the repository, in `D:\Projects\soccernity-trn4m-screens
 
 ## To finish this run
 
-1. Find out why the reset email did not arrive.
-2. Then, with one email for Minor A: upload the PDF, open it as superadmin, and record whether it is visible and whether Approve is enabled (steps 1.0, 1.2, 1.4, 1.5).
-3. With one email for the Reds manager: steps 3.1 and 3.5 (3.5 also needs `TRN4M Delta` opened for entries).
+1. Wait for the email sending limit to reset.
+2. With one new reset email for Minor A: upload the PDF, open it as superadmin, and record whether it is visible and whether Approve is enabled (steps 1.0, 1.2, 1.4, 1.5).
+3. With one reset email for the Reds manager: steps 3.1 and 3.5 (3.5 also needs `TRN4M Delta` opened for entries).
