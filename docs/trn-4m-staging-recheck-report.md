@@ -5,7 +5,8 @@ Run 10 December 2026 by qa-reviewer on `staging.soccernity.com` and `admin.stagi
 ## Can a reviewer see the proof before approving?
 
 - **Image proof: yes.** The image displayed, and Approve was disabled until it had loaded.
-- **PDF proof: still not known.** No PDF could be uploaded: signing in as the player needed one password-reset email, which was requested with the founder's approval and did not arrive: the staging email sending limit has been reached. This is the check TRN-4J1 could not make, and it is still not made.
+- **PDF proof: not checked on staging.** No PDF could be uploaded: the staging email sending limit has been reached, so the player could not sign in.
+- **Found in a local check: Approve is enabled on a PDF the reviewer cannot see.** See finding 1.
 
 ## Results
 
@@ -41,10 +42,23 @@ Screenshots are outside the repository, in `D:\Projects\soccernity-trn4m-screens
 
 ## Findings, most serious first
 
-1. **Open: the PDF proof has still never been seen on staging.** If a PDF frame loads but shows nothing, Approve would be enabled on a document the reviewer cannot see. Until this is checked, TRN-4J1 is confirmed for images only.
+1. **High: Approve is enabled when a PDF fails to display, and the approval is sent.** Shown locally (below). With a damaged PDF the viewer reads "Failed to load PDF document" and Approve is on; pressing it sent the approve call. With the frame blocked by the old header, the frame is blank and Approve is also on. The page treats the frame's `load` event as "shown", and that event fires either way. Images fail safe. A damaged PDF can reach the queue because the upload checks only the file's first bytes (`sniffAgeProofType`). Approval deletes the file, so it cannot be checked afterwards. A fix needs the page to know the PDF rendered, for example by drawing it itself, or by making the reviewer confirm they can read it before Approve enables.
 2. **Medium: staff accounts have no password recovery.** There is no staff "forgot password" and no superadmin password reset; the only staff reset is two-factor. A temporary password can be set only when a staff account is created. This also blocked step 4.
 3. **Blocks the rest of this run: the staging email sending limit has been reached.** The founder confirms no more test emails can be sent until it resets. The one reset request made for Minor A therefore did not arrive, although the page showed its usual "Check your email".
 4. **Low: the public Bracket tab of a round-robin stage offers "Try again"** under "A round-robin stage has no bracket. Read its table instead." Trying again cannot change it (`tabs-320-Beta-Bracket.png`).
+
+## Local PDF viewer check (not staging)
+
+Run after the staging steps, with the founder's agreement. The Admin site was built from current `main` and served on this computer with the staging Admin Content-Security-Policy read from `render.yaml` (only the API address changed), in the founder's installed Chrome. A small stand-in answered the API calls. No staging request and no email.
+
+| File | Header | What showed | Approve | Screenshot |
+|---|---|---|---|---|
+| Good PDF | staging | The PDF, readable | on | `local-pdf-good.jpg` |
+| Damaged PDF (`%PDF-` then plain text) | staging | "Failed to load PDF document" | **on** | `local-pdf-damaged-approve-on.jpg` |
+| Corrupt `.jpg` | staging | "We couldn’t show this document, so it can’t be approved." | off (Reject on) | `local-image-corrupt-approve-off.jpg` |
+| Good PDF | control, `frame-src 'none'` | A blank frame with a broken-page icon | **on** | `local-pdf-blocked-approve-on.jpg` |
+
+This shows PDFs do display under the staging header in desktop Chrome. It does not prove the staging file route serves them correctly, and no other browser or phone was tried. `read-excel-file` was missing from this computer's installed packages, so that one import (user invitations only) was stubbed in the local build.
 
 ## What was created or changed (nothing deleted)
 
@@ -65,6 +79,7 @@ Screenshots are outside the repository, in `D:\Projects\soccernity-trn4m-screens
 
 ## To finish this run
 
-1. Wait for the email sending limit to reset.
-2. With one new reset email for Minor A: upload the PDF, open it as superadmin, and record whether it is visible and whether Approve is enabled (steps 1.0, 1.2, 1.4, 1.5).
-3. With one reset email for the Reds manager: steps 3.1 and 3.5 (3.5 also needs `TRN4M Delta` opened for entries).
+1. Fix finding 1 (it does not wait on email).
+2. Wait for the email sending limit to reset.
+3. With one new reset email for Minor A: upload the PDF, open it as superadmin, and record whether it is visible and whether Approve is enabled (steps 1.0, 1.2, 1.4, 1.5).
+4. With one reset email for the Reds manager: steps 3.1 and 3.5 (3.5 also needs `TRN4M Delta` opened for entries).
