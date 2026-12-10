@@ -13,14 +13,16 @@ import { setKickoffAlert } from "../../api/sports";
 
 function Harness({
   started = false,
+  finished = false,
   initialOn = false,
   variant = "icon",
 }: {
   started?: boolean;
+  finished?: boolean;
   initialOn?: boolean;
   variant?: KickoffAlertStyle;
 }) {
-  const alert = useKickoffAlert({ matchId: "m1", initialOn, started });
+  const alert = useKickoffAlert({ matchId: "m1", initialOn, started, finished });
   return <KickoffAlertButton alert={alert} variant={variant} />;
 }
 
@@ -79,6 +81,18 @@ describe("tooltip text per state", () => {
     fireEvent.pointerEnter(screen.getByRole("button"));
     expect(tip()?.textContent).toBe("Match started");
   });
+
+  it("Started and finished: 'Match finished'", () => {
+    render(<Harness started finished />);
+    fireEvent.pointerEnter(screen.getByRole("button"));
+    expect(tip()?.textContent).toBe("Match finished");
+  });
+
+  it("finished does nothing for a match that has not started", () => {
+    render(<Harness finished />);
+    fireEvent.pointerEnter(screen.getByRole("button"));
+    expect(tip()?.textContent).toBe("Alert me at kickoff");
+  });
 });
 
 describe("when it shows", () => {
@@ -128,6 +142,9 @@ describe("when it shows", () => {
     expect(screen.getByRole("button", { name: "Alert me at kickoff" })).not.toBeNull();
     rerender(<Harness started />);
     expect(screen.getByRole("button", { name: "Match started" })).not.toBeNull();
+    rerender(<Harness started finished />);
+    expect(screen.getByRole("button", { name: "Match finished" })).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Match started" })).toBeNull();
   });
 });
 
@@ -151,6 +168,61 @@ describe("Started", () => {
     expect(tip()).toBeNull();
     expect(setKickoffAlert).not.toHaveBeenCalled();
     expect(button.getAttribute("aria-label")).toBe("Match started");
+  });
+});
+
+describe("Started and finished", () => {
+  it("is aria-disabled, and the tooltip, aria-label and tap label all read 'Match finished'", () => {
+    render(<Harness started finished />);
+    const button = screen.getByRole("button", { name: "Match finished" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    act(() => button.focus());
+    expect(tip()?.textContent).toBe("Match finished");
+    act(() => button.blur());
+    expect(tip()).toBeNull();
+
+    fireEvent.click(button);
+    expect(tip()?.textContent).toBe("Match finished");
+    act(() => {
+      vi.advanceTimersByTime(STARTED_TIP_MS);
+    });
+    expect(tip()).toBeNull();
+    expect(setKickoffAlert).not.toHaveBeenCalled();
+  });
+
+  it("the labelled variant prints 'Match finished'", () => {
+    render(<Harness started finished variant="labelled" />);
+    expect(screen.getByRole("button").textContent).toBe("Match finished");
+  });
+});
+
+describe("a first hover shows the tooltip", () => {
+  it("shows on the very first pointer enter of a Started bell, and again on the second", () => {
+    render(<Harness started />);
+    const button = screen.getByRole("button");
+    fireEvent.pointerEnter(button);
+    expect(tip()?.textContent).toBe("Match started");
+    fireEvent.pointerLeave(button);
+    expect(tip()).toBeNull();
+    fireEvent.pointerEnter(button);
+    expect(tip()?.textContent).toBe("Match started");
+  });
+
+  it("a bell that turns Started after mount (409) shows its tooltip on the next first hover", async () => {
+    const { SportsApiError, MATCH_ALREADY_STARTED_CODE } = await import("../../api/sports");
+    vi.mocked(setKickoffAlert).mockRejectedValue(
+      new SportsApiError("started", { status: 409, code: MATCH_ALREADY_STARTED_CODE }),
+    );
+    render(<Harness />);
+    const button = screen.getByRole("button");
+    fireEvent.pointerEnter(button);
+    fireEvent.click(button);
+    await flush();
+    expect(tip()?.textContent).toBe("Match started");
+    fireEvent.pointerLeave(button);
+    fireEvent.pointerEnter(button);
+    expect(tip()?.textContent).toBe("Match started");
   });
 });
 
