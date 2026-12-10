@@ -37,6 +37,8 @@ changes, ...), not just Report review.
 | `ModerationService` | `actionReport` | `report.actioned` | `report` / the report id | the recorded `dto.action` (e.g. `content_removed`) |
 | `ModerationService` | `decideAppeal` | `report.appeal_decided` | `report` / the report id | the recorded `dto.decision` (`upheld`/`overturned`) |
 | `ModerationService` | `escalateReport` | `report.escalated` | `report` / the report id | `escalatedToAuthority=<bool>: <escalationNotes>` |
+| `AdminPasswordResetService` | `sendLink` (TRN-4O1) | `admin.staff_password_reset_requested` | `admin_user` / the staff member's id | none (never an address, link or token) |
+| `AdminPasswordResetService` | `completeReset` (TRN-4O1) | `admin.staff_password_reset_completed` | `admin_user` / the staff member's id (also the actor) | none (never a token or password) |
 | `AdminStaffVettingService` | `setChildSafetyVetting` | `admin_user.child_safety_vetting_updated` | `admin_user` / the **target** admin's id (not the caller) | `childSafetyVetted=<bool>` |
 | `AdminUsersService` | `updateUserStatus` | `user.status_updated` | `user` / the user id | `status=<active\|suspended\|deleted>` |
 | `AdminStaffRolesService` | `updateAdminRole` | `admin_user.role_changed` | `admin_user` / the **target** admin's id | `role=<editor\|moderator\|superadmin>` |

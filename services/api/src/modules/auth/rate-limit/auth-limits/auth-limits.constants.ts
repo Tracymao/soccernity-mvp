@@ -27,9 +27,18 @@ export const AUTH_LIMIT_DEFAULTS = {
   // POST /auth/forgot-password: per email (hashed), every request counts, whether or not the account exists.
   forgotEmailMax: 3,
   forgotEmailWindowMs: 60 * 60_000,
+  // TRN-4O1, POST /admin/staff/:id/password-reset: at most 3 links per TARGET staff account per hour and 10 per SUPERADMIN per
+  // hour (every request that passes the authority checks counts, sent or not). Fixed numbers, not env settings: a
+  // superadmin has no reason to need more, and nobody should be able to raise them by configuration.
+  staffResetTargetMax: 3,
+  staffResetCallerMax: 10,
+  staffResetWindowMs: 60 * 60_000,
+  // TRN-4O1, POST /admin/auth/reset-password (public): per client IP, 10 per 15 minutes (as the admin code check).
+  adminResetUseMax: 10,
+  adminResetUseWindowMs: 15 * 60_000,
 } as const;
 
-export type AuthLimitKind = 'signup' | 'login' | 'forgot-password';
+export type AuthLimitKind = 'signup' | 'login' | 'forgot-password' | 'admin-reset-password';
 export const AUTH_LIMIT_KEY = 'authLimits:kind';
 
 export const AUTH_LIMIT_KEY_PREFIX = 'auth-limit:';

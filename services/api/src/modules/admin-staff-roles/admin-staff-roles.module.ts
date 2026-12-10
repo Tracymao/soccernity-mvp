@@ -3,7 +3,12 @@ import { PrismaModule } from '../../prisma/prisma.module';
 import { RegistrationEmailService } from '../auth/registration/email/registration-email.service';
 import { AdminActionLogModule } from '../admin-action-log/admin-action-log.module';
 import { AdminAuthFoundationModule } from '../admin/admin-auth-foundation.module';
+import { RedisModule } from '../../redis/redis.module';
+import { AuthLimitsModule } from '../auth/rate-limit/auth-limits/auth-limits.module';
 import { TwoFactorModule } from '../two-factor/two-factor.module';
+import { AdminPasswordResetController } from './admin-password-reset.controller';
+import { AdminPasswordResetService } from './admin-password-reset.service';
+import { AdminResetTokenStore } from './admin-reset-token.store';
 import { AdminStaffRolesController } from './admin-staff-roles.controller';
 import { AdminStaffRolesService } from './admin-staff-roles.service';
 
@@ -30,10 +35,11 @@ import { AdminStaffRolesService } from './admin-staff-roles.service';
 // so updateAdminRole/updateAdminStatus can record an audit-log row after
 // each write (modules/admin-action-log/README.md).
 @Module({
-  imports: [PrismaModule, AdminAuthFoundationModule, AdminActionLogModule, TwoFactorModule],
-  controllers: [AdminStaffRolesController],
+  // TRN-4O1: RedisModule for the staff reset token, AuthLimitsModule for the rate limits (and the interceptor on the public route).
+  imports: [PrismaModule, RedisModule, AuthLimitsModule, AdminAuthFoundationModule, AdminActionLogModule, TwoFactorModule],
+  controllers: [AdminStaffRolesController, AdminPasswordResetController],
   // B-069: RegistrationEmailService is provided directly (the way every module outside auth/registration does
   // it) for the "account created" email.
-  providers: [AdminStaffRolesService, RegistrationEmailService],
+  providers: [AdminStaffRolesService, AdminPasswordResetService, AdminResetTokenStore, RegistrationEmailService],
 })
 export class AdminStaffRolesModule {}
