@@ -8554,3 +8554,7 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - `findFirstBlocker` now also looks for a surviving row (the reference was classified `content` but had no lookup), so one written between the delete and the check holds the purge for the next run.
 - Checked: account-deletion and user-invitations Jest suites, 6 suites, 259 tests passed; `tsc --noEmit` clean. No database run.
 - Open: a Decision Log row for this is still to be added by whoever owns the log.
+
+## 410. Updates 2026-12-09 (opt-out screenshots retaken; B-459; no Decision Log entry; counter: register size +1)
+- `web-opt-out-1280.png`, `web-opt-out-390.png`, `web-opt-out-done-1280.png` and `web-opt-out-done-390.png` in `docs/screens/user-invitations/` retaken from the page after the stylesheet fix (section 406): 440px card, Montserrat title, green button on the confirm view. Taken with the web dev server and the API mocked in the browser; no real API.
+- Follow-up for Figma: the redrawn opt-out frames use navy for the paragraph and no menu icon in the mobile navbar; the page uses the secondary text colour and shows a menu icon. Not redrawn here.
