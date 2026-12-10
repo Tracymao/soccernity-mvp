@@ -22,7 +22,7 @@ import { ArticleImageSizeReader } from './article-image-size.service';
 @Module({
   imports: [PrismaModule, AdminAuthFoundationModule, StorageModule],
   controllers: [AdminArticlesController, AdminCategoriesController],
-  // ArticleImageSizeReader (sprint-6/a17-followups, #870) reads an attached image's width and height from the stored file.
+  // ArticleImageSizeReader (sprint-6/a17-followups, #876) reads an attached image's width and height from the stored file.
   providers: [AdminContentService, ArticleImageSizeReader],
 })
 export class AdminContentModule {}

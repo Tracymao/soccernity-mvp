@@ -2,7 +2,7 @@
 // paragraph, as before. A line that is exactly [[image:N]] is a marker and becomes a <figure> with the Nth image. A marker inside a
 // sentence is not a marker (it stays text); a marker with no matching image, or whose address is not one this app may draw
 // (lib/safeImageUrl.ts), renders nothing. Only this renderer and its styles changed; the page around it did not.
-// sprint-6/a17-followups (Decision Log #870): the picture always reserves its box (aspect-ratio from the size the API read from the
+// sprint-6/a17-followups (Decision Log #876): the picture always reserves its box (aspect-ratio from the size the API read from the
 // stored file), so nothing shifts when it loads.
 import { useState } from "react";
 import type { ArticleBodyImage } from "../../api/blog";

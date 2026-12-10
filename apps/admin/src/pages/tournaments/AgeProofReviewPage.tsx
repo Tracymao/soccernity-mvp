@@ -6,12 +6,15 @@
 // THE DOCUMENT. Loaded from the API's file route (GET /admin/tournaments/age-proofs/:playerId/file) with the admin bearer
 // header, never from a stored URL, and asked for with `cache: "no-store"`. It is shown in the page from an object URL that
 // this page makes and REVOKES when the page is left or the file is replaced. Nothing is put in localStorage or
-// sessionStorage and no service worker is involved. Images show in an <img>, a PDF in an <iframe>; any other type the API
-// might send is treated as a file that could not be shown. The Admin site's Content-Security-Policy must allow `blob:` in
-// `img-src` and `frame-src` for this to display (render.yaml, TRN-4J1).
+// sessionStorage and no service worker is involved. Images show in an <img>; any other type the API might send is treated
+// as a file that could not be shown. No frame is ever rendered (TRN-4N): the Admin site's Content-Security-Policy allows
+// `blob:` in `img-src` only and keeps `frame-src 'none'` (render.yaml).
+//
+// A LEGACY PDF (TRN-4N). Age proofs are photos only now. A proof stored as a PDF before that (the detail's `fileType` is
+// application/pdf) is NOT fetched or opened: the page says it cannot be approved and Reject stays available.
 //
 // APPROVE NEEDS A DOCUMENT THE REVIEWER HAS SEEN (TRN-4J1). Approving deletes the file, so Approve stays switched off until
-// the document has actually displayed: the image's `load` has fired, or the PDF frame's. If the file cannot be fetched or the
+// the image has actually displayed (its `load` has fired). If the file cannot be fetched or the
 // image cannot display, the page says so and Approve stays off; Reject and "Suspected illegal imagery" are never gated on it.
 //
 // THE DATE OF BIRTH. The account's date of birth is shown beside the document, with the tournament's start date and its
@@ -67,7 +70,7 @@ import { ErrorCallout, NotVettedNotice, formatDay, formatWhen, messageOf, useCan
 type FileState =
   | { status: "loading" }
   // `display` is whether the browser has actually shown it: Approve waits for "shown" and never opens on "failed".
-  | { status: "ready"; url: string; kind: "image" | "pdf"; display: "pending" | "shown" | "failed" }
+  | { status: "ready"; url: string; kind: "image"; display: "pending" | "shown" | "failed" }
   | { status: "error" }
   // A coded 403 child_safety_vetting_required: the page shows the full-page message, with no retry.
   | { status: "not-vetted" }
@@ -94,6 +97,8 @@ function setAsideRefusal(err: unknown): SetAsideRefusal | null {
   return null;
 }
 
+const LEGACY_PDF_TYPE = "application/pdf";
+const LEGACY_PDF_MESSAGE = "This is a PDF, which we no longer accept, so it can’t be approved. Reject it and ask for a photo.";
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 /**
@@ -129,7 +134,7 @@ function useAgeProofFile(
     adminFetchBlob(ageProofFilePath(playerId))
       .then(({ blob, contentType }) => {
         const type = contentType.split(";")[0].trim().toLowerCase();
-        const kind = IMAGE_TYPES.includes(type) ? "image" : type === "application/pdf" ? "pdf" : null;
+        const kind = IMAGE_TYPES.includes(type) ? "image" : null;
         if (!live || !kind) {
           if (live) setFile({ status: "error" });
           return;
@@ -206,7 +211,9 @@ export default function AgeProofReviewPage() {
   }, [canReview, playerId, attempt]);
 
   // The document is read once the details are known to be this reviewer's to open.
-  const { file, retry: retryFile, markDisplay } = useAgeProofFile(playerId, canReview && loadState === "loaded" && !closed);
+  // A legacy PDF proof is never fetched (TRN-4N).
+  const legacyPdf = detail?.fileType === LEGACY_PDF_TYPE;
+  const { file, retry: retryFile, markDisplay } = useAgeProofFile(playerId, canReview && loadState === "loaded" && !closed && !legacyPdf);
 
   if (!canReview || loadState === "forbidden") return <NotAllowedCard />;
 
@@ -329,6 +336,10 @@ export default function AgeProofReviewPage() {
             <div className="tn-viewer" aria-busy={file.status === "loading"}>
               {closed || file.status === "cleared" ? (
                 <p className="ct-note">The document is no longer available.</p>
+              ) : legacyPdf ? (
+                <p className="ct-note" role="alert">
+                  {LEGACY_PDF_MESSAGE}
+                </p>
               ) : file.status === "loading" ? (
                 <p className="ct-loading">Loading the document…</p>
               ) : file.status === "error" || file.display === "failed" ? (
@@ -338,21 +349,13 @@ export default function AgeProofReviewPage() {
                     Try again
                   </button>
                 </div>
-              ) : file.kind === "image" ? (
+              ) : (
                 <img
                   className="tn-viewer__image"
                   src={file.url}
                   alt={`Age proof document from ${who}`}
                   onLoad={() => markDisplay(file.url, "shown")}
                   onError={() => markDisplay(file.url, "failed")}
-                />
-              ) : (
-                <iframe
-                  className="tn-viewer__pdf"
-                  src={file.url}
-                  title={`Age proof document from ${who}`}
-                  referrerPolicy="no-referrer"
-                  onLoad={() => markDisplay(file.url, "shown")}
                 />
               )}
             </div>

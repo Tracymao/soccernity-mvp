@@ -4,9 +4,10 @@ import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../../storage/storage.service';
 import { CLEARANCE_SELECT, TournamentPlayerClearanceService } from './tournament-player-clearance.service';
-import { ageProofKey, checkAgeProofFile, deleteAgeProofObjects } from './tournament-age-proof-file.util';
+import { ageProofKey, checkAgeProofFile, deleteAgeProofObjects, isDecodableAgeProofImage } from './tournament-age-proof-file.util';
 import { bornOnOrAfter } from './tournament-eligibility.util';
 import {
+  AGE_PROOF_FILE_DAMAGED_MESSAGE,
   AGE_PROOF_FILE_REFUSED_MESSAGE,
   AGE_PROOF_NOT_ALLOWED_MESSAGE,
   AGE_PROOF_REASON_SENTENCES,
@@ -22,7 +23,7 @@ import {
 // after X"). It is a date, computed from the tournament's start date and age limit, not their age and not their date of
 // birth. Nothing here is returned to anyone else.
 //
-// The age proof (a photo or PDF of a document) goes to the PRIVATE bucket under tournament-age-proof/, by the file's
+// The age proof (a photo of a document) goes to the PRIVATE bucket under tournament-age-proof/, by the file's
 // signature and size, with no public URL, never through the post-media or image-check pipeline, and its name and bytes
 // are never logged. The route works the same on a child's own device, where a guardian may use it: the child is signed in
 // there, so nothing special is needed.
@@ -122,6 +123,7 @@ export class MyTournamentPlayersService {
 
     const type = checkAgeProofFile(file);
     if (!type || !file) throw new BadRequestException(AGE_PROOF_FILE_REFUSED_MESSAGE);
+    if (!(await isDecodableAgeProofImage(file.buffer))) throw new BadRequestException(AGE_PROOF_FILE_DAMAGED_MESSAGE);
 
     const key = ageProofKey(playerId, type);
     await this.storage.upload(file.buffer, key, type);

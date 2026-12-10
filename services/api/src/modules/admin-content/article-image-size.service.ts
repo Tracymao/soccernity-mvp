@@ -9,7 +9,7 @@ import { DirectUploadStorageService } from '../../storage/direct-upload-storage.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const sharp = require('sharp') as typeof SharpFactory;
 
-// sprint-6/a17-followups (Decision Log #870). The stored size of an article image comes from the stored file itself, never from the
+// sprint-6/a17-followups (Decision Log #876). The stored size of an article image comes from the stored file itself, never from the
 // browser: the admin form used to send what the browser measured, and an image sent without a size showed without a reserved box,
 // so the public page jumped when it loaded. The file is read back from storage and its header read with sharp (the image library
 // the media pipeline already uses). Only the header is decoded; the pixels are not.

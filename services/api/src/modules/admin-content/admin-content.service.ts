@@ -260,7 +260,7 @@ export class AdminContentService {
   }
 
   // Every attached image must be a real image in the Media library (the existing upload path processed it already), and its width
-  // and height are read from the stored file (sprint-6/a17-followups, #870). Whatever width and height the client sent is dropped:
+  // and height are read from the stored file (sprint-6/a17-followups, #876). Whatever width and height the client sent is dropped:
   // it is never trusted. `known` holds sizes already stored for the same file on this article (an edit that only reorders or
   // re-words does not read the files again). A file that cannot be read refuses the whole request with a plain 422.
   private async withStoredSizes(

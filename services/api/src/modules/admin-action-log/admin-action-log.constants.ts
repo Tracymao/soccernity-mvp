@@ -87,6 +87,13 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   // account (anonymised, history kept). Written in the SAME transaction as the removal. targetType 'admin_user'; notes are
   // 'staff_removed' only: no name, email or other personal data of the target.
   ADMIN_STAFF_REMOVED: 'admin_user.staff_removed',
+  // TRN-4O1 (staff password recovery). POST /admin/staff/:id/password-reset: a superadmin sent a staff member a one-time "set a
+  // new password" link. adminId is the sender, targetType 'admin_user', targetId the staff member. NO notes: never the email
+  // address, the link or the token. Written only once the email was accepted for sending.
+  ADMIN_STAFF_PASSWORD_RESET_REQUESTED: 'admin.staff_password_reset_requested',
+  // POST /admin/auth/reset-password: the staff member used the link and set a new password. The staff member is both adminId
+  // (the person who acted) and targetId. NO notes: never the token or the password.
+  ADMIN_STAFF_PASSWORD_RESET_COMPLETED: 'admin.staff_password_reset_completed',
   // sprint-6/user-invitations (Decision Log #865). POST /admin/user-invitations: one entry per BATCH (targetType 'user_invitation_batch',
   // targetId the batch id; notes carry the count and attested=true, never an address). Cancel: one entry per invitation.
   USER_INVITATIONS_SENT: 'user_invitations.sent',

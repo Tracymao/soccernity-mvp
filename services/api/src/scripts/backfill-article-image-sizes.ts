@@ -5,7 +5,7 @@ import { PrismaClient } from '@prisma/client';
 import { ArticleImageSizeReader } from '../modules/admin-content/article-image-size.service';
 import { S3StorageService } from '../storage/s3-storage.service';
 
-// sprint-6/a17-followups (Decision Log #870). One-off: fills width and height for ArticleImage rows that have none, reading the
+// sprint-6/a17-followups (Decision Log #876). One-off: fills width and height for ArticleImage rows that have none, reading the
 // size from the stored file exactly as the API now does on create and edit.
 //   node dist/scripts/backfill-article-image-sizes.js --dry-run
 //   node dist/scripts/backfill-article-image-sizes.js --yes

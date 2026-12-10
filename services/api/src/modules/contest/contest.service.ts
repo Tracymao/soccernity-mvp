@@ -20,6 +20,7 @@ import { postMediaFacts } from '../view-qualification/view-thresholds.util';
 import { CONTEST_ELIGIBLE_USER } from './contest-eligibility';
 import { freezeFinalistsIfDue, readFinalistUserIds } from './contest-finalists.util';
 import { CYCLE_GRAPH_INCLUDE, ContestReadModel, CycleGraph } from './contest-read-model.service';
+import { ROUND_STATUS_NOT_RUN } from './contest-removal.rules';
 import {
   buildContestScheduleForKey,
   isWithinEntryWindow,
@@ -63,19 +64,12 @@ const ENTRY_VIEW_SELECT = {
   round: { select: { weekNumber: true, status: true, forfeited: true } },
   user: { select: PUBLIC_NAME_SELECT },
   post: {
-    select: { id: true, contentText: true, mediaUrls: true, createdAt: true, likeCount: true, commentCount: true },
+    // CH-H54 clean-up B: no like or comment count in any phase or round (no page draws them).
+    select: { id: true, contentText: true, mediaUrls: true, createdAt: true },
   },
   winner: { select: { position: true } },
 } satisfies Prisma.ContestEntrySelect;
 type EntryViewRow = Prisma.ContestEntryGetPayload<{ select: typeof ENTRY_VIEW_SELECT }>;
-
-/** The same entry view with the post's like and comment counts taken out. */
-function withoutEngagementCounts(view: ContestEntryView): ContestEntryView {
-  const post = { ...view.post };
-  delete post.likeCount;
-  delete post.commentCount;
-  return { ...view, post };
-}
 
 /**
  * The user-facing Contest (B-091; Decision Log #381, #386, #387, #400, #404-#406). Reads, the weekly
@@ -125,6 +119,7 @@ export class ContestService {
         weeklyWinners: [],
         finalists: [],
         forfeitedWeeks: [],
+        notRunWeeks: [],
         finalRanking: null,
         monthlyStandings: [],
         finalOutcome: null,
@@ -210,6 +205,7 @@ export class ContestService {
       weeklyWinners: people(parts.weeklyWinners),
       finalists: people(parts.finalists),
       forfeitedWeeks: parts.forfeitedWeeks,
+      notRunWeeks: parts.notRunWeeks,
       finalRanking: parts.finalRanking && people(parts.finalRanking),
       monthlyStandings: parts.phase === 'crowned' ? people(parts.monthlyStandings) : [],
       finalOutcome: parts.finalOutcome,
@@ -274,6 +270,7 @@ export class ContestService {
       weeklyWinners: parts.weeklyWinners,
       finalists: parts.finalists,
       forfeitedWeeks: parts.forfeitedWeeks,
+      notRunWeeks: parts.notRunWeeks,
       finalRanking: parts.finalRanking,
       monthlyStandings: parts.monthlyStandings,
       finalOutcome: parts.finalOutcome,
@@ -329,9 +326,13 @@ export class ContestService {
     }
     const round = await this.prisma.contestRound.findUnique({
       where: { cycleId_weekNumber: { cycleId: cycle.id, weekNumber: week.weekNumber } },
-      select: { id: true },
+      select: { id: true, status: true },
     });
-    if (!round) throw conflict(CONTEST_ENTRIES_CLOSED_CODE, 'No contest round is currently open for entries');
+    // A week that did not run (CH-H54) is never open, even while its calendar window is "now" (a contest created
+    // on day 3 has no week 1).
+    if (!round || round.status === ROUND_STATUS_NOT_RUN) {
+      throw conflict(CONTEST_ENTRIES_CLOSED_CODE, 'No contest round is currently open for entries');
+    }
 
     const post = await this.prisma.post.findUnique({
       where: { id: postId },
@@ -533,7 +534,8 @@ export class ContestService {
         take: 50,
         select: ENTRY_VIEW_SELECT,
       });
-    } else if (round.forfeited) {
+    } else if (round.forfeited || round.status === ROUND_STATUS_NOT_RUN) {
+      // A forfeited week, or a week that did not run (CH-H54): nothing to list.
       rows = [];
     } else if (round.status === 'open') {
       // Phase 1: every entry, newest first, paged.
@@ -565,7 +567,8 @@ export class ContestService {
       }
     }
 
-    const voting = round.weekNumber <= 3 && round.status !== 'open' && !round.forfeited;
+    const voting =
+      round.weekNumber <= 3 && round.status !== 'open' && round.status !== ROUND_STATUS_NOT_RUN && !round.forfeited;
     const [counts, mine] = await Promise.all([
       voting && rows.length
         ? this.prisma.contestVote.groupBy({
@@ -583,17 +586,14 @@ export class ContestService {
     ]);
     const countByEntry = new Map(counts.map((c) => [c.entryId, c._count._all]));
 
-    // CH-Q3: while a weekly round is still in Phase 1 the "Entries so far" list shows no counts, so the
-    // response carries none (no likes, no comments; voteCount is already null until voting opens).
-    const phaseOne = round.weekNumber !== 4 && round.status === 'open';
-
+    // CH-Q3 / CH-H54: the list carries no like or comment count in any phase or round. voteCount is set only for a
+    // weekly round that is being voted on or is decided (null in Phase 1, a forfeited week and the final).
     return {
       round: roundSummary,
       calendarState: parts.calendarState,
-      items: rows.map((r) => {
-        const view = this.toEntryView(r, now, voting ? (countByEntry.get(r.id) ?? 0) : null, mine?.entryId === r.id);
-        return phaseOne ? withoutEngagementCounts(view) : view;
-      }),
+      items: rows.map((r) =>
+        this.toEntryView(r, now, voting ? (countByEntry.get(r.id) ?? 0) : null, mine?.entryId === r.id),
+      ),
       nextCursor,
       callerVote: mine?.entryId ?? null,
     };
@@ -606,7 +606,13 @@ export class ContestService {
       weekNumber: row.round.weekNumber,
       kind: row.round.weekNumber === 4 ? 'final' : 'weekly',
       entrant: { userId: row.userId, publicName: resolvePublicName(row.user) },
-      post: row.post,
+      // Built field by field so no count can ride along (CH-H54 clean-up B).
+      post: {
+        id: row.post.id,
+        contentText: row.post.contentText,
+        mediaUrls: row.post.mediaUrls,
+        createdAt: row.post.createdAt,
+      },
       submittedAt: row.submittedAt,
       qualified: row.qualified,
       phase1Rank: row.phase1Rank,

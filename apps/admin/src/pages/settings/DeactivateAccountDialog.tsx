@@ -1,5 +1,5 @@
 // B-058: the Deactivate account dialog on the Roles list (Decision Log #472: the account and its history are kept and it can no
-// longer sign in; it can be reactivated). Renamed from "Remove account" by sprint-6/a17-followups (Decision Log #870) so it is not
+// longer sign in; it can be reactivated). Renamed from "Remove account" by sprint-6/a17-followups (Decision Log #876) so it is not
 // confused with the permanent Delete (Decision Log #864). Figma: Confirm 6991:56553, Removing 6991:56752, Could not remove 6991:56951,
 // Blocked: your own account 6991:57150, Blocked: last active super admin 6991:57349 (Done 6991:57548 is the banner and the dimmed
 // row on the list page, not a dialog).

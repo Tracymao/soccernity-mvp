@@ -33,8 +33,9 @@ export interface ConsumedResetToken {
   userId: string;
 }
 
-const tokenKey = (id: string) => `auth:password-reset:token:${id}`;
-const userTokenKey = (userId: string) => `auth:password-reset:user:${userId}`;
+// The default namespace is the User password reset's. TRN-4O1's staff reset subclasses this store with its OWN namespace
+// (admin-staff-roles/admin-reset-token.store.ts), so a user token can never open a staff reset or the other way round.
+export const USER_RESET_NAMESPACE = 'auth:password-reset';
 
 function hashSecret(secret: string): string {
   return createHash('sha256').update(secret).digest('hex');
@@ -60,15 +61,35 @@ function parseRawToken(rawToken: string): { id: string; secret: string } | null 
 export class ResetTokenStore {
   constructor(@Inject(RedisService) private readonly redis: ResetTokenRedisClient) {}
 
+  protected get namespace(): string {
+    return USER_RESET_NAMESPACE;
+  }
+
+  private tokenKey(id: string): string {
+    return `${this.namespace}:token:${id}`;
+  }
+
+  private userTokenKey(userId: string): string {
+    return `${this.namespace}:user:${userId}`;
+  }
+
+  // Withdraws whatever token is outstanding for this owner (nothing happens when there is none). Used when the email
+  // carrying a token could not be sent, so no usable link is left behind.
+  async revokeFor(userId: string): Promise<void> {
+    const id = await this.redis.get(this.userTokenKey(userId));
+    if (id) await this.redis.del(this.tokenKey(id));
+    await this.redis.del(this.userTokenKey(userId));
+  }
+
   // Issues a new single-use reset token for a user, invalidating any
   // previously issued, still-outstanding token for that same user first
   // (only the most recently requested reset link should ever work — an
   // old, forgotten "forgot password" email lying around in an inbox
   // should not remain a live credential once a newer one is requested).
   async issue(userId: string, ttlMinutes: number): Promise<IssuedResetToken> {
-    const previousId = await this.redis.get(userTokenKey(userId));
+    const previousId = await this.redis.get(this.userTokenKey(userId));
     if (previousId) {
-      await this.redis.del(tokenKey(previousId));
+      await this.redis.del(this.tokenKey(previousId));
     }
 
     const id = randomUUID();
@@ -76,8 +97,8 @@ export class ResetTokenStore {
     const record: StoredResetToken = { userId, secretHash: hashSecret(secret) };
     const ttlMs = ttlMinutes * 60 * 1000;
 
-    await this.redis.set(tokenKey(id), JSON.stringify(record), 'PX', ttlMs);
-    await this.redis.set(userTokenKey(userId), id, 'PX', ttlMs);
+    await this.redis.set(this.tokenKey(id), JSON.stringify(record), 'PX', ttlMs);
+    await this.redis.set(this.userTokenKey(userId), id, 'PX', ttlMs);
 
     return { token: `${id}.${secret}`, expiresAt: new Date(Date.now() + ttlMs) };
   }
@@ -90,7 +111,7 @@ export class ResetTokenStore {
     if (!parsed) throw new InvalidResetTokenError('Malformed reset token');
     const { id, secret } = parsed;
 
-    const raw = await this.redis.get(tokenKey(id));
+    const raw = await this.redis.get(this.tokenKey(id));
     if (!raw) throw new InvalidResetTokenError();
 
     const record = JSON.parse(raw) as StoredResetToken;
@@ -98,7 +119,7 @@ export class ResetTokenStore {
       throw new InvalidResetTokenError('Reset token secret mismatch');
     }
 
-    await this.redis.del(tokenKey(id), userTokenKey(record.userId));
+    await this.redis.del(this.tokenKey(id), this.userTokenKey(record.userId));
 
     return { userId: record.userId };
   }

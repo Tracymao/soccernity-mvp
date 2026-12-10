@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import PastContestsPage from "./PastContestsPage";
 import PastContestPage from "./PastContestPage";
 import { cycleSummary } from "./contestFixtures";
-import { monthLabel } from "./contestTime";
+import { monthLabel, notRunLine } from "./contestTime";
 import type { ContestCycleDetailResponse, PastContestSummary } from "../../api/contest";
 import { seedSession, clearSession } from "../../test/session";
 
@@ -118,9 +118,8 @@ function detail(over: Partial<ContestCycleDetailResponse> = {}): ContestCycleDet
     ],
     finalists: [],
     forfeitedWeeks: [{ weekNumber: 2, reason: "too_few_entries" }],
-    finalRanking: [
-      { rank: 1, entryId: "f1", postId: "fp1", userId: "u1", publicName: "first_one", points: 987 },
-    ],
+    // CH-H54 clean-up A: an ended month carries no ranking with points any more.
+    finalRanking: null,
     monthlyStandings: [{ position: 1, userId: "u1", publicName: "first_one" }],
     finalOutcome: "winners",
     ...over,
@@ -155,6 +154,40 @@ describe("PastContestPage", () => {
     expect(screen.queryByText(/votes?\b|likes?\b|comments?\b/i)).toBeNull();
   });
 
+  it("names the weeks that did not run in one plain line above the winners, with no list entry and no forfeit (CH-H54)", async () => {
+    seedSession(token());
+    vi.mocked(getContestCycle).mockResolvedValueOnce(
+      detail({
+        notRunWeeks: [1, 2],
+        weeklyWinners: [{ weekNumber: 3, position: 1, userId: "u3", publicName: "third_one", entryId: "e3", postId: "p3" }],
+        forfeitedWeeks: [],
+      }),
+    );
+    renderMonth();
+    const line = await screen.findByText("Weeks 1 and 2 did not run.");
+    expect(line.getAttribute("data-testid")).toBe("past-not-run");
+    // above the weekly winners (it follows the heading, before the first week)
+    const weekly = screen.getByRole("heading", { name: "Weekly winners" }).closest("section") as HTMLElement;
+    expect(weekly.firstElementChild?.textContent).toBe("Weekly winners");
+    expect(weekly.children[1]).toBe(line);
+    // the weeks that did not run have no heading and no marker; week 3 is listed as usual
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Week 3"]);
+    expect(screen.getByText("third_one")).not.toBeNull();
+    expect(screen.queryByText(/forfeit/i)).toBeNull();
+  });
+
+  it("says 'Week 1 did not run.' for a single week, and nothing at all when every week ran", async () => {
+    seedSession(token());
+    vi.mocked(getContestCycle).mockResolvedValueOnce(detail({ notRunWeeks: [1], forfeitedWeeks: [] }));
+    renderMonth();
+    expect(await screen.findByText("Week 1 did not run.")).not.toBeNull();
+    cleanup();
+    vi.mocked(getContestCycle).mockResolvedValueOnce(detail({ notRunWeeks: [] }));
+    renderMonth();
+    await screen.findByRole("heading", { name: "November Contest" });
+    expect(screen.queryByText(/did not run/)).toBeNull();
+  });
+
   it("says 'No winner this month.' when nobody was ranked", async () => {
     seedSession(token());
     vi.mocked(getContestCycle).mockResolvedValueOnce(detail({ monthlyStandings: [], finalOutcome: "no_winner", weeklyWinners: [], forfeitedWeeks: [] }));
@@ -179,6 +212,15 @@ describe("PastContestPage", () => {
     renderMonth();
     expect(screen.getByText(/log in to see past contests/i)).not.toBeNull();
     expect(getContestCycle).not.toHaveBeenCalled();
+  });
+});
+
+describe("notRunLine", () => {
+  it("words the weeks that did not run, and is null when none", () => {
+    expect(notRunLine([1])).toBe("Week 1 did not run.");
+    expect(notRunLine([1, 2])).toBe("Weeks 1 and 2 did not run.");
+    expect(notRunLine([])).toBeNull();
+    expect(notRunLine(undefined)).toBeNull();
   });
 });
 

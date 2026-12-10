@@ -1,4 +1,4 @@
-// B-058: Deactivate account on the Roles list (Decision Log #472; renamed from "Remove account", Decision Log #870). Every state of the dialog, the server's 409, the
+// B-058: Deactivate account on the Roles list (Decision Log #472; renamed from "Remove account", Decision Log #876). Every state of the dialog, the server's 409, the
 // own-account rule and the hiding for an admin who is not a super admin.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";

@@ -71,7 +71,7 @@ export class PlacementPointsDto {
 
 // POST /admin/contest/cycles -- create the contest for one London calendar month.
 export class CreateCycleDto {
-  /** "YYYY-MM". The month must not have started (its week 1 opens at 08:00 on day 1). */
+  /** "YYYY-MM". A month can be created until 08:00 on day 15 (CH-H54, the late start). */
   @Matches(/^\d{4}-(0[1-9]|1[0-2])$/, { message: 'month must be YYYY-MM' })
   month!: string;
 
@@ -85,9 +85,12 @@ export class CreateCycleDto {
   @MaxLength(CONTEST_DESCRIPTION_MAX_LENGTH)
   description?: string;
 
-  /** Exactly weeks 1, 2 and 3. */
+  /**
+   * Exactly the weeks that will run: weeks 1, 2 and 3 for a contest created before its month, weeks 2 and 3 for one
+   * created from 08:00 on day 1, week 3 alone from 08:00 on day 8 (CH-H54). The service checks which.
+   */
   @IsArray()
-  @ArrayMinSize(3)
+  @ArrayMinSize(1)
   @ArrayMaxSize(3)
   @ValidateNested({ each: true })
   @Type(() => ContestWeekInputDto)

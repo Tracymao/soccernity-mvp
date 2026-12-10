@@ -8,6 +8,7 @@ import { RegistrationEmailService } from '../auth/registration/email/registratio
 import { buildWebAppLink } from '../auth/registration/email/web-app-link.util';
 import { firstNameOf } from '../account-emails/account-email.service';
 import { AdminActionLogService } from '../admin-action-log/admin-action-log.service';
+import { AdminPasswordResetService } from './admin-password-reset.service';
 import {
   ADMIN_ACTION_LOG_ACTIONS,
   ADMIN_ACTION_LOG_TARGET_TYPES,
@@ -139,6 +140,9 @@ export class AdminStaffRolesService {
     // sent. Fire-and-log; it never fails or delays the creation.
     @Optional() private readonly emailService?: RegistrationEmailService,
     @Optional() private readonly config?: ConfigService,
+    // TRN-4O1: the staff password-reset link. Always wired by AdminStaffRolesModule; optional in the signature only so the
+    // older specs, which build this service by hand with five arguments, keep compiling unchanged.
+    @Optional() private readonly passwordReset?: AdminPasswordResetService,
   ) {}
 
   // -------------------------------------------------------------------
@@ -275,7 +279,7 @@ export class AdminStaffRolesService {
           : item.role === 'superadmin' && item.accountStatus === 'active' && activeSuperadmins === 1
             ? 'last_superadmin'
             : null;
-      return { ...item, actionsAllowed: staffActionsAllowed(caller, item), removeBlockedReason };
+      return { ...item, actionsAllowed: staffActionsAllowed(caller, { id: item.id, role: item.role, accountStatus: item.accountStatus }), removeBlockedReason };
     });
     const last = items[items.length - 1];
     const nextCursor = hasMore && last ? encodeAdminStaffRolesCursor({ createdAt: last.createdAt, id: last.id }) : null;
@@ -477,6 +481,44 @@ export class AdminStaffRolesService {
     await this.adminTokenService.revokeAllSessionsForAdmin(targetAdminId);
     this.logger.log(`Admin ${callerAdminId} reset admin ${targetAdminId}'s two-factor authentication.`);
     return { id: targetAdminId, twoFactorEnabled: false };
+  }
+
+  // -------------------------------------------------------------------
+  // POST /admin/staff/:id/password-reset (TRN-4O1; founder-approved 2026-12-10). A superadmin sends a staff member a one-time
+  // "set a new password" link, to that member's OWN email address. Nobody but the recipient ever sees the link or a password:
+  // the response is `{ sent: true }` and nothing else, and neither the log nor the action log holds the token.
+  //
+  // Authority is the same rule as creating and managing staff (assertMayManage, Decision Log #803): a superadmin may do it for
+  // any role; an admin only for editor, moderator and tournament coordinator accounts; anyone else is refused 403
+  // `superadmin_only`. Refused with no side effect: yourself (409, use Change password), an unknown or removed account (404),
+  // a deactivated account (409). Rate limits are charged only after those checks pass (see AuthLimitsService).
+  // -------------------------------------------------------------------
+  async sendPasswordResetLink(targetAdminId: string, callerAdminId: string, callerRole: string): Promise<{ sent: true }> {
+    if (targetAdminId === callerAdminId) {
+      throw new ConflictException({
+        statusCode: 409,
+        error: 'Conflict',
+        code: 'cannot_reset_own_password',
+        message: 'You cannot send yourself a reset link. Use Change password in your own settings.',
+      });
+    }
+    const target = await this.prisma.adminUser.findUnique({
+      where: { id: targetAdminId },
+      select: { id: true, role: true, accountStatus: true, email: true, fullName: true },
+    });
+    if (!target || target.accountStatus === 'removed') throw new NotFoundException('Admin account not found');
+    this.assertMayManage(callerRole, target.role);
+    if (target.accountStatus !== 'active') {
+      throw new ConflictException({
+        statusCode: 409,
+        error: 'Conflict',
+        code: 'staff_account_not_active',
+        message: 'This account is deactivated. Reactivate it before sending a reset link.',
+      });
+    }
+    if (!this.passwordReset) throw new Error('AdminPasswordResetService is not wired');
+    await this.passwordReset.sendLink(callerAdminId, target);
+    return { sent: true };
   }
 
   // -------------------------------------------------------------------

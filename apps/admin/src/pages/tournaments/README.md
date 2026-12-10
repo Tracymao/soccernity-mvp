@@ -21,7 +21,7 @@ TRN-3C rules:
 - **The document.** Review loads it through `GET /admin/tournaments/age-proofs/:playerId/file` with the bearer header
   (`adminFetchBlob`, `cache: "no-store"`), never from a stored URL. It is shown from an object URL that the page revokes
   on leaving, when the player changes and before a retry. Nothing goes to `localStorage` or `sessionStorage`, and there
-  is no service worker. A type other than JPEG, PNG, WebP or PDF is not shown.
+  is no service worker. Photos only (JPEG, PNG, WebP; TRN-4N): no frame is ever rendered. A proof stored as a PDF before TRN-4N is not fetched or opened; the page says it cannot be approved and Reject stays on.
 - **People.** The account's date of birth is shown beside the document on Review and nowhere else. Review also shows a
   "Name on the account" row (the name as the account holder typed it, with the hint "Check it matches the document.").
   It comes from `accountName` on the detail route only (TRN-3D1); a list never carries it. The name is drawn in that

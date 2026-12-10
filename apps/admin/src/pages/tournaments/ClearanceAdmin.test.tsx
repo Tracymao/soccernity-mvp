@@ -216,12 +216,22 @@ describe("Review", () => {
     expect((await screen.findByText("Maximum age")).nextElementSibling?.textContent).toBe("30");
   });
 
-  it("shows a PDF in a frame", async () => {
+  it("never renders a frame, even if the API sends a PDF (TRN-4N)", async () => {
     vi.mocked(adminFetchBlob).mockResolvedValue({ blob: new Blob(["%PDF"], { type: "application/pdf" }), contentType: "application/pdf" });
-    page("/tournaments/age-proofs/p1");
-    const frame = await screen.findByTitle("Age proof document from kai_9");
-    expect(frame.tagName).toBe("IFRAME");
-    expect(frame.getAttribute("src")).toBe("blob:doc-1");
+    const view = page("/tournaments/age-proofs/p1");
+    expect(await screen.findByText(COULD_NOT_SHOW)).not.toBeNull();
+    expect(view.container.querySelector("iframe, embed, object")).toBeNull();
+    expect(screen.getByRole("button", { name: "Approve" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("a legacy PDF proof gets the message, is not fetched, Approve stays off and Reject is on (TRN-4N)", async () => {
+    vi.mocked(getAgeProof).mockResolvedValue(proof({ fileType: "application/pdf" }));
+    const view = page("/tournaments/age-proofs/p1");
+    expect(await screen.findByText("This is a PDF, which we no longer accept, so it can’t be approved. Reject it and ask for a photo.")).not.toBeNull();
+    expect(adminFetchBlob).not.toHaveBeenCalled();
+    expect(view.container.querySelector("iframe, embed, object, img.tn-viewer__image")).toBeNull();
+    expect(screen.getByRole("button", { name: "Approve" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Reject" }).hasAttribute("disabled")).toBe(false);
   });
 
   it("never stores the document: no localStorage, no sessionStorage", async () => {
@@ -384,15 +394,6 @@ describe("Review: Approve waits for the document to display", () => {
     page("/tournaments/age-proofs/p1");
     expect(await screen.findByText(COULD_NOT_SHOW)).not.toBeNull();
     expect(approve().hasAttribute("disabled")).toBe(true);
-  });
-
-  it("waits for a PDF frame to load, too", async () => {
-    vi.mocked(adminFetchBlob).mockResolvedValue({ blob: new Blob(["%PDF"], { type: "application/pdf" }), contentType: "application/pdf" });
-    page("/tournaments/age-proofs/p1");
-    const frame = await screen.findByTitle(DOC_ALT);
-    expect(approve().hasAttribute("disabled")).toBe(true);
-    fireEvent.load(frame);
-    await waitFor(() => expect(approve().hasAttribute("disabled")).toBe(false));
   });
 
   it("keeps Reject and Suspected illegal imagery available throughout, in every state", async () => {

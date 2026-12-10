@@ -2125,7 +2125,7 @@ model Article {
 // sprint-6/article-inline-images (Decision Log #866). Flagged schema addition (not in Build Plan Section 3). One row per image
 // attached to an article; `position` is the 1-based N of its [[image:N]] marker. Reuses the Media library (MediaAsset) for the
 // file itself, so there is no second upload path. `alt` is required text for the picture; `caption` is optional. width and height are
-// nullable in the column (rows from before sprint-6/a17-followups may have none) but always set on write now: the API reads them from the stored file, never from the client (Decision Log #870). Deleting the article removes its
+// nullable in the column (rows from before sprint-6/a17-followups may have none) but always set on write now: the API reads them from the stored file, never from the client (Decision Log #876). Deleting the article removes its
 // rows; a MediaAsset still used here cannot be deleted (RESTRICT), so a published article never shows a broken image.
 model ArticleImage {
   id           String     @id @default(uuid())

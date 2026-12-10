@@ -1,8 +1,8 @@
 # A18-A: follow-ups to remove staff, invitations and article images
 
-Branch `sprint-6/a17-followups`, from `main` at `14b4356`. One pull request, not merged. Register Section 412, B-462, Decision Log #870 and #871. Founder decisions 2026-12-10.
+Branch `sprint-6/a17-followups`, from `main` at `14b4356`. One pull request, not merged. Register Section 417, B-467, Decision Log #876 and #877. Founder decisions 2026-12-10.
 
-**Numbers.** The prompt named Decision Log #869 and Section 411, but `main` already used both for the Leaderboard fix (B-460). This PR therefore takes Section 412, B-462, #870 (the follow-ups) and #871 (the invitation lifetime row the prompt called #870). Section 409's new B number is B-461. Other pairs may renumber after merging.
+**Numbers.** The prompt named Decision Log #869 and Section 411, but `main` already used both for the Leaderboard fix (B-460). This PR therefore takes Section 417, B-467, #876 (the follow-ups) and #877 (the invitation lifetime row the prompt called #870). Section 409's new B number is B-466. Other pairs may renumber after merging.
 
 ## What changed
 
@@ -11,7 +11,7 @@ Branch `sprint-6/a17-followups`, from `main` at `14b4356`. One pull request, not
 - `RemoveAccountDialog.tsx` is now `DeactivateAccountDialog.tsx`; its CSS is `deactivateAccount.css`; its test is `deactivateAccount.test.tsx`. Title "Deactivate this account?", button "Deactivate account", busy "Deactivating…", error title "Couldn’t deactivate the account", own-account title "You can’t deactivate your own account", last-super-admin text "…then deactivate this one." The explanatory sentence ("account and history are kept, but they can no longer sign in") is unchanged. Behaviour is unchanged: `PATCH /admin/staff/:id/status { status: "deactivated" }`. CSS class names (`rm-*`) were left as they are.
 - Left alone on purpose: the Delete link, the "Remove this staff account?" page, the Edit role "Remove account" card and its link (the permanent removal, A17-A), and the "Account removed." line that the Delete flow shows.
 - Edit role page checked: its "Deactivate account" button was already right and nothing else there says remove about deactivation (screenshot `edit-role-1280.png`).
-- `grep -rn "Remove account\|Remove this account" apps/admin/src docs/screens -l` was run and every hit read. Remaining hits are the permanent-removal flow (`RoleFormPages.tsx`, `removeStaff.test.tsx`, `settingsRolesTwoFactor.test.tsx`, `adminStaff.ts` comments) and comments that mention the old name on purpose. Older docs under `docs/` that call the deactivate action "Remove account" (A17-A report, the Figma report, B-058) are corrected in Section 412 rather than rewritten.
+- `grep -rn "Remove account\|Remove this account" apps/admin/src docs/screens -l` was run and every hit read. Remaining hits are the permanent-removal flow (`RoleFormPages.tsx`, `removeStaff.test.tsx`, `settingsRolesTwoFactor.test.tsx`, `adminStaff.ts` comments) and comments that mention the old name on purpose. Older docs under `docs/` that call the deactivate action "Remove account" (A17-A report, the Figma report, B-058) are corrected in Section 417 rather than rewritten.
 
 ### 2. Article images
 Reorder (`ArticleImagesEditor.tsx`, `articleImageMarkers.ts`):
@@ -51,12 +51,12 @@ npx prisma validate
 Not run: the removal through the HTTP route, the invitation service code path (only the index was exercised, in SQL), and any real sign-in as the removed account.
 
 ### 5. Docs
-- Section 409's B-458 (already Section 408's) is now **B-461** in its heading; no other file mentions it by number. Sections 406 and 407 were swapped into numeric order (text moved, nothing else changed in them).
-- Decision Log #871 (founder decision 2026-12-09): "An invitation an account accepted lives exactly as long as that account's anonymised row (30 days after anonymisation), then goes with it." The Decision Log in this repository is kept as the entries inside the register's update sections (the table in the register stops at #863; #864 to #869 were never added to it), so #870 and #871 are added the same way, in Section 412. Section 409's "Open:" line now says none.
-- #864 supersedes #472's "Delete Role is a SOFT remove" for the Delete link (the account is removed and its history kept); Deactivate account keeps #472's behaviour. Said in Section 412.
+- Section 409's B-458 (already Section 408's) is now **B-466** in its heading; no other file mentions it by number. Sections 406 and 407 were swapped into numeric order (text moved, nothing else changed in them).
+- Decision Log #877 (founder decision 2026-12-09): "An invitation an account accepted lives exactly as long as that account's anonymised row (30 days after anonymisation), then goes with it." The Decision Log in this repository is kept as the entries inside the register's update sections (the table in the register stops at #863; #864 to #869 were never added to it), so #876 and #877 are added the same way, in Section 417. Section 409's "Open:" line now says none.
+- #864 supersedes #472's "Delete Role is a SOFT remove" for the Delete link (the account is removed and its history kept); Deactivate account keeps #472's behaviour. Said in Section 417.
 - Status log: one row added, "Pull request opened, not merged".
 
-**For the founder: the Word Decision Log is not edited by builders.** It needs #864 to #871 added by hand, including #864's supersession of #472 for the Delete link and #871's wording above.
+**For the founder: the Word Decision Log is not edited by builders.** It needs #864 to #877 added by hand, including #864's supersession of #472 for the Delete link and #877's wording above.
 
 ## Values and measurements
 Measured in headless Chrome (1280, reduced motion, API mocked with `page.route`; the Chrome process was closed afterwards).
