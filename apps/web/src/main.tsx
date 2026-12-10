@@ -5,6 +5,7 @@ import { applyTheme } from "./theme/applyTheme";
 import { installSilentRefresh } from "./lib/silentRefresh";
 import { installFetchActivity } from "./components/loading/activity";
 import { initSessionChannel } from "./lib/session";
+import { initAccessibilityPrefs } from "./lib/accessibilityPrefs";
 // Self-hosted fonts (@fontsource, latin subset): no request to Google Fonts or any font CDN, so the
 // site needs no extra font-src origin. Inter and Montserrat are the two families the Figma web frames
 // use and the CSS names. Load exactly the weights the CSS uses -- src/fonts.test.ts fails if a CSS rule
@@ -20,6 +21,10 @@ import "@fontsource/montserrat/latin-700.css";
 import "@fontsource/montserrat/latin-800.css";
 import "@soccernity/shared/src/tokens/foundations.css";
 import "./styles/global.css";
+import "./styles/accessibilityPrefs.css";
+
+// Accessibility preferences (Decision Log #871): data-motion / data-contrast on <html> before anything paints.
+initAccessibilityPrefs();
 
 // Sets --sn-* CSS custom properties from packages/shared's design tokens
 // before first paint. See src/theme/applyTheme.ts.

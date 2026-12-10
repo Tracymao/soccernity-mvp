@@ -10901,3 +10901,5 @@ Do NOT open this whole file in a session. Use grep -n and sed -n ranges.
 - Sprint 6 (screenshots only): the four opt-out screenshots in docs/screens/user-invitations/ retaken from the fixed page (1280 and 390, confirm and done). Pull request not merged. See register section 410.
 
 - Web only (Leaderboard): the Overall and competition-results tables have fixed column widths shared by the skeleton and the loaded table, long names cut with an ellipsis, and the page has a minimum height so the scrollbar is the same in every state. Pull request not merged. See register section 411 and Decision Log #869.
+
+- Web only (Settings > Accessibility): "Reduce motion" and "Increase contrast" are live switches saved on this device only (the device setting always wins); they set `data-motion` / `data-contrast` on `<html>` before first paint. Pull request not merged. See register section 412 and Decision Log #871.

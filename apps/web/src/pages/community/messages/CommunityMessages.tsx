@@ -34,16 +34,13 @@ import ChatWindow from "./ChatWindow";
 import MessagesSidebar, { type ListState } from "./MessagesSidebar";
 import "../../../styles/socialControls.css";
 import "./CommunityMessages.css";
+import { prefersReducedMotionNow as prefersReducedMotion } from "../../../lib/accessibilityPrefs";
 
 const MAX_OPEN_CHATS = 2;
 
 // How long a closing chat window stays mounted so its fade-out can play. Matches --social-fast (150ms)
 // in styles/socialControls.css, plus a frame. With reduced motion the window is removed at once.
 const CLOSE_MS = 160;
-
-function prefersReducedMotion(): boolean {
-  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 interface OpenChat {
   conversation: Conversation;

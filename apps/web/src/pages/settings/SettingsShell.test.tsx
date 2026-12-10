@@ -392,7 +392,7 @@ describe("Display, Language & Region section", () => {
     expect(current[0].textContent).toContain("Display, Language & Region");
   });
 
-  it("Accessibility leaf renders 2 disabled toggles and a disabled value row", async () => {
+  it("Accessibility leaf renders 2 live toggles (off by default) and a disabled value row", async () => {
     await renderAt("/settings/display/accessibility");
     expect(screen.getByRole("heading", { name: "Accessibility" })).not.toBeNull();
     for (const label of ["Reduce motion", "Increase contrast", "Text size"]) {
@@ -401,7 +401,7 @@ describe("Display, Language & Region section", () => {
     const toggles = screen.getAllByRole("switch");
     expect(toggles).toHaveLength(2);
     for (const toggle of toggles) {
-      expect((toggle as HTMLButtonElement).disabled).toBe(true);
+      expect((toggle as HTMLButtonElement).disabled).toBe(false);
       expect(toggle.getAttribute("aria-checked")).toBe("false");
     }
     expect(screen.getByText("Default")).not.toBeNull();
