@@ -8698,3 +8698,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Decision Log #890, branch `figma/web-contest-compare`, one pull request, not merged by the agent. Figma only. 54 states in scope: 9 `opened both`, 14 `no screenshot`, 31 `not reached`, 0 `rule only`, 0 `measured`; 17 frames changed, 2 drawn, 0 layers archived. The `not reached 0` target was missed (Competition detail, Final week, showcase sets and the Promo banner were not started).
 - Contest details, rules modal, voting, vote toggle aligned to the Dev shots and the shipped CSS; "No contest right now" drawn (desktop and mobile); "Past contests ›" added to 7 frames; forfeit pop-ups set to the CSS.
 - Report: `docs/figma-web-contest-compare-report.md`. Forward pointer: continues A13-D; supersedes no other entry (the brief's #878 / 419 was renumbered).
+
+## 431. Updates 2026-12-10 (Figma: Accessibility settings states, Roles Deactivate account rename, opt-out fixes; Decision Log #891; counter: register size +1)
+
+- Decision Log #891, branch `figma/web-a11y-and-rails`, one pull request, not merged by the agent. Figma only. 51 states in scope: 6 `opened both`, 3 `measured`, 10 `rule only`, 32 `not reached`; 12 frames changed, 6 drawn, 6 layers archived. The `rule only 0` and `not reached 0` target was missed: the Bants and Community side-rail cards (26 frames) and the Create article Images reorder controls (6 frames) were not drawn.
+- Settings > Accessibility: four states for desktop and mobile (both off, Reduce motion on, Increase contrast on, device asks locked); the "Not adjustable yet" notes archived. Roles list and dialog frames say "Deactivate account". Opt-out frames use the secondary text colour and the mobile menu icon.
+- Report: `docs/figma-web-a11y-and-rails-report.md`. Forward pointer: continues A16-A and A18-A on the Figma side; supersedes no other entry (the brief's #879 / 420 was renumbered).
