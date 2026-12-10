@@ -11,7 +11,8 @@
 //
 // What the page shows is driven by `calendarState` from GET /contest/current -- the clock-driven
 // answer, not the old derived phase:
-//   upcoming        before week 1 opens (including 00:00-08:00 on day 1: "Week 1 opens at 08:00")
+//   upcoming        before the first week that runs opens (week 1 for an ordinary contest, including 00:00-08:00 on
+//                   day 1; a later week for a late-start contest, CH-H54)
 //   week_entries    Phase 1: this week's task, "Join Contest" and the "Entries so far" list (CH-H51)
 //   week_voting     Phase 2: "Vote now" -> /contest/voting
 //   week_forfeited  fewer than 3 entries: nothing to vote on
@@ -57,16 +58,26 @@ function StateSection({ data }: { data: CurrentContestResponse }) {
   }
 
   switch (state.kind) {
-    case "upcoming":
+    case "upcoming": {
+      // CH-H54 (late start): "upcoming" runs to the first week that RUNS, so name that week, not always week 1. A week
+      // that did not run is not mentioned here, as a forfeit or otherwise.
+      const firstWeek =
+        data.rounds
+          .filter((r) => r.weekNumber <= 3 && !r.notRun)
+          .map((r) => r.weekNumber)
+          .sort((a, b) => a - b)[0] ?? 1;
       return (
         <section className="contest-section">
-          <h2 className="contest-section__title">Week 1 opens at {londonClock(state.opensAt)}</h2>
+          <h2 className="contest-section__title">
+            Week {firstWeek} opens at {londonClock(state.opensAt)}
+          </h2>
           <p className="contest-section__body">
             The first weekly challenge opens on {londonLongDate(state.opensAt)} at {londonClock(state.opensAt)}.
             Check back then to join.
           </p>
         </section>
       );
+    }
 
     case "week_entries": {
       const task = round?.task ?? data.rounds.find((r) => r.weekNumber === state.weekNumber)?.task ?? null;

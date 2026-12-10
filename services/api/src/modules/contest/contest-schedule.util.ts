@@ -52,6 +52,47 @@ export interface ContestSchedule {
   final: ContestFinalWindow;
 }
 
+// ---------------------------------------------------------------------------------------------
+// CH-H54 (founder decisions 2026-12-10; docs/contest-spec.md section 5): THE LATE START.
+//
+// The calendar is fixed. A contest created after its month began joins it at the NEXT weekly opening: never
+// mid-week. Weeks that opened before the contest existed DID NOT RUN (not "forfeited": no entries, no vote, no
+// points, no notice). The cutoff is the opening of week 3 (08:00 London on day 15): created before it, the
+// contest can still start; from it on, that month cannot be created.
+//
+//   created before 08:00 day 1            weeks 1, 2, 3 and the final run (unchanged)
+//   from 08:00 day 1 to before 08:00 day 8  weeks 2, 3 and the final run   (week 1 did not run)
+//   from 08:00 day 8 to before 08:00 day 15 week 3 and the final run       (weeks 1 and 2 did not run)
+//   from 08:00 day 15                     refused (contest_month_started)
+// ---------------------------------------------------------------------------------------------
+
+/** The last day of the month on which a contest can still be started: the cutoff is 08:00 London on this day. */
+export const CONTEST_LATE_START_CUTOFF_DAY = 15;
+/** The weekly opening that IS the cutoff (week 3 opens at 08:00 on day 15). */
+export const CONTEST_LATE_START_CUTOFF_WEEK = 3;
+
+/** The instant from which a month's contest can no longer be created (08:00 on day 15, London). */
+export function lateStartCutoffAt(schedule: ContestSchedule): Date {
+  return schedule.weeks[CONTEST_LATE_START_CUTOFF_WEEK - 1].opensAt;
+}
+
+/**
+ * The first week that will run for a contest created at `now`: the next weekly opening strictly after `now`
+ * (a week that has already opened, even a second ago, does not run). null once the cutoff has passed.
+ */
+export function firstRunningWeekAt(schedule: ContestSchedule, now: Date): 1 | 2 | 3 | null {
+  const t = now.getTime();
+  for (const w of schedule.weeks) {
+    if (t < w.opensAt.getTime()) return w.weekNumber;
+  }
+  return null;
+}
+
+/** The weeks (1-3) that did not run for a contest whose first running week is `firstRunningWeek`: always a prefix. */
+export function weeksNotRun(firstRunningWeek: number): number[] {
+  return Array.from({ length: Math.max(0, firstRunningWeek - 1) }, (_, i) => i + 1);
+}
+
 export function formatMonthKey(year: number, month: number): string {
   return `${year}-${String(month).padStart(2, '0')}`;
 }
@@ -139,6 +180,8 @@ export type ContestCalendarState =
 export interface RoundFlags {
   weekNumber: number;
   forfeited: boolean;
+  /** CH-H54: the week did not run (the contest was created after it opened). Absent = it runs. */
+  notRun?: boolean;
 }
 
 export function deriveCalendarState(
@@ -149,15 +192,21 @@ export function deriveCalendarState(
 ): ContestCalendarState {
   const t = now.getTime();
   const forfeited = new Set(rounds.filter((r) => r.forfeited).map((r) => r.weekNumber));
+  const notRun = new Set(rounds.filter((r) => r.notRun).map((r) => r.weekNumber));
 
   if (t >= schedule.final.monthEndAt.getTime()) {
     return { kind: 'completed', endedAt: schedule.final.monthEndAt };
   }
-  if (t < schedule.weeks[0].opensAt.getTime()) {
-    return { kind: 'upcoming', opensAt: schedule.weeks[0].opensAt };
+  // Before the first week that RUNS (week 1 for an ordinary contest, a later one for a late start): the same
+  // upcoming state, with that week's opening. A week that did not run is never "between weeks", never forfeited.
+  const firstRunning = schedule.weeks.find((w) => !notRun.has(w.weekNumber));
+  const firstOpensAt = (firstRunning ?? schedule.final).opensAt;
+  if (t < firstOpensAt.getTime()) {
+    return { kind: 'upcoming', opensAt: firstOpensAt };
   }
 
   for (const w of schedule.weeks) {
+    if (notRun.has(w.weekNumber)) continue;
     if (t < w.phase1EndsAt.getTime()) {
       return { kind: 'week_entries', weekNumber: w.weekNumber, entriesCloseAt: w.phase1EndsAt };
     }

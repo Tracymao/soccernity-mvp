@@ -62,15 +62,22 @@ function Player({
   );
 }
 
+// CH-H54 (late start): the first week that RUNS (1 for an ordinary contest). A week that did not run has no row and
+// is never called forfeited; the tab simply starts at the first running week.
+function firstRunningWeek(contest: CurrentContestResponse): number {
+  const notRun = contest.notRunWeeks ?? [];
+  return [1, 2, 3].find((n) => !notRun.includes(n)) ?? 1;
+}
+
 function bannerFor(contest: CurrentContestResponse): string | null {
   const state = contest.calendarState;
   if (!state) return null;
   switch (state.kind) {
     case "upcoming":
-      return `Week 1 opens at ${londonClock(state.opensAt)} on ${londonLongDate(state.opensAt)}.`;
+      return `Week ${firstRunningWeek(contest)} opens at ${londonClock(state.opensAt)} on ${londonLongDate(state.opensAt)}.`;
     case "week_entries":
-      return state.weekNumber === 1
-        ? "Week 1 entries are open. The board fills as each week's votes lock."
+      return state.weekNumber === firstRunningWeek(contest)
+        ? `Week ${state.weekNumber} entries are open. The board fills as each week's votes lock.`
         : `Week ${state.weekNumber} entries are open. Winners so far are below.`;
     case "week_voting":
       return `Week ${state.weekNumber} voting is open. Votes lock at ${londonClock(state.locksAt)}.`;
@@ -173,7 +180,7 @@ function FinalRankingTable({ rows }: { rows: ContestFinalRankingRow[] }) {
 
 // CH-H52: has at least one weekly round locked? Read from the calendar state the page already receives:
 // between weeks, any week after week 1, or the final stretch all mean week 1 (at least) has locked.
-function aWeekHasLocked(state: CurrentContestResponse["calendarState"]): boolean {
+function aWeekHasLocked(state: CurrentContestResponse["calendarState"], firstWeek = 1): boolean {
   if (!state) return false;
   switch (state.kind) {
     case "between_weeks":
@@ -183,7 +190,7 @@ function aWeekHasLocked(state: CurrentContestResponse["calendarState"]): boolean
     case "week_entries":
     case "week_voting":
     case "week_forfeited":
-      return state.weekNumber > 1;
+      return state.weekNumber > firstWeek;
     default:
       return false;
   }
@@ -302,8 +309,9 @@ export default function ContestBoard({
         {kind === "completed" && contest.finalOutcome !== "no_winner" ? "This month's contest is over." : "No winner this month."}
       </p>
     );
-  } else if (aWeekHasLocked(state)) {
-    // CH-H52: week 1 has closed and nothing came of it, so "the first round is running" would be wrong.
+  } else if (aWeekHasLocked(state, firstRunningWeek(contest)) || (kind === "upcoming" && (contest.notRunWeeks ?? []).length > 0)) {
+    // CH-H52: week 1 has closed and nothing came of it, so "the first round is running" would be wrong. CH-H54: the
+    // same line for a late-start contest before its first running week opens (weeks that did not run have no row).
     body = (
       <p className="lb-status lb-status--inline" role="status">
         No weekly winners yet this month.

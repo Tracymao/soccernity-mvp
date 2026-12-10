@@ -1,7 +1,7 @@
 // TRN-4O3 (Decision Log #875): "Send password reset link" on the Roles list. Shown only when the API's per-row hint allows it; the
 // confirm dialog; the sent, could-not-send and refused results; the double-click guard; nothing about the reset is stored.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { AdminApiError } from "../../api/adminClient";
 

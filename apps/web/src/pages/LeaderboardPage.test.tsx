@@ -83,7 +83,7 @@ import { getCurrentContest } from "../api/contest";
 import { getLeaderboard } from "../api/leaderboard";
 import type { LeaderboardPage as LeaderboardPageData } from "../api/leaderboard";
 import type { CurrentContestResponse } from "../api/contest";
-import { openContest } from "./contest/contestFixtures";
+import { openContest, roundSummary } from "./contest/contestFixtures";
 import { seedSession, clearSession } from "../test/session";
 
 function contestResponse(overrides: Partial<CurrentContestResponse> = {}): CurrentContestResponse {
@@ -319,6 +319,46 @@ describe("LeaderboardPage", () => {
     renderPage("/leaderboard?tab=contest");
 
     expect(await screen.findByText(/first weekly round is running now/i)).not.toBeNull();
+  });
+
+  it("late start (CH-H54): weeks that did not run have no row; the first running week is named, and 'No weekly winners yet' reads before its result", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(listClubs).mockResolvedValue({ items: [], nextCursor: null });
+    const notRunRounds = [
+      { ...roundSummary(1), notRun: true, status: "not_run" },
+      { ...roundSummary(2), notRun: true, status: "not_run" },
+      roundSummary(3),
+    ];
+    vi.mocked(getCurrentContest).mockResolvedValue(
+      contestResponse({
+        phase: "vacant",
+        weeklyWinners: [],
+        notRunWeeks: [1, 2],
+        rounds: notRunRounds,
+        calendarState: { kind: "upcoming", opensAt: "2026-10-15T07:00:00.000Z" },
+      }),
+    );
+    renderPage("/leaderboard?tab=contest");
+    expect(await screen.findByText("No weekly winners yet this month.")).not.toBeNull();
+    expect(screen.getByText(/^Week 3 opens at 08:00 on /)).not.toBeNull();
+    expect(screen.queryByText(/forfeit/i)).toBeNull();
+    expect(screen.queryByRole("cell", { name: /Week [12]\b/ })).toBeNull();
+    cleanup();
+
+    // week 3 is the first week to run: it is "the first weekly round", not a later one
+    vi.mocked(getCurrentContest).mockResolvedValue(
+      contestResponse({
+        phase: "vacant",
+        weeklyWinners: [],
+        notRunWeeks: [1, 2],
+        rounds: notRunRounds,
+        calendarState: { kind: "week_entries", weekNumber: 3, entriesCloseAt: "2026-10-19T00:00:00.000Z" },
+      }),
+    );
+    renderPage("/leaderboard?tab=contest");
+    expect(await screen.findByText(/first weekly round is running now/i)).not.toBeNull();
+    expect(screen.getByText("Week 3 entries are open. The board fills as each week's votes lock.")).not.toBeNull();
+    expect(screen.queryByText("No weekly winners yet this month.")).toBeNull();
   });
 
   it("says there are no weekly winners yet once a week has locked with none, and keeps the running text for week 1", async () => {

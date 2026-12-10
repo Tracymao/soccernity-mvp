@@ -114,13 +114,19 @@ export default function CycleOverview({ data }: { data: Overview }) {
               {formatDateTime(r.opensAt)} → {formatDateTime(r.closesAt)}
             </span>
             <span className="ct-cell--secondary">
-              {r.weekNumber === 4 ? "Uploads, then reveal" : `Until ${formatDateTime(r.entriesCloseAt)}`}
+              {r.notRun ? "—" : r.weekNumber === 4 ? "Uploads, then reveal" : `Until ${formatDateTime(r.entriesCloseAt)}`}
             </span>
             <span className="ct-cell--secondary">
-              {r.weekNumber === 4 ? "No vote: likes and comments rank" : formatDateTime(r.votesLockAt)}
+              {r.notRun ? "—" : r.weekNumber === 4 ? "No vote: likes and comments rank" : formatDateTime(r.votesLockAt)}
             </span>
             <span className="ct-cell--primary">
-              {r.entryCount} <RoundEntries round={r as AdminContestRoundDetail} />
+              {r.notRun ? (
+                "—"
+              ) : (
+                <>
+                  {r.entryCount} <RoundEntries round={r as AdminContestRoundDetail} />
+                </>
+              )}
             </span>
             <span>
               <StatusPill value={roundStatusLabel(r, calendarState)} />
