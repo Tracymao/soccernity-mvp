@@ -10922,3 +10922,5 @@ Rows that say a pull request was not merged describe the state when the row was 
 
 - 2026-12-10 (A16-D, Figma only): Terms, Privacy, Blog, Article and removed-content frames rebuilt to the shipped pages (26 states, `rule only 0`, `not reached 0`); the Article Comments section is archived in all four frames; four Blog frames drawn (empty and load error, desktop and mobile). Decision Log #881, register Section 421. See `docs/figma-web-terms-privacy-blog-article-report.md`.
 
+
+- 2026-12-10 (small fixes, web only): Leaderboard reserves the scrollbar space only while it is open and its header note is left-aligned wherever it stacks under the title; the four Search and Trending rail cards share one refresh button that spins, keeps the rows, shows "Updated HH:MM" and keeps rows on a failed refresh; the Sports Hub kickoff-alert bell explains itself on hover, focus and tap (in-app notification only, no push). Decision Log #883, register Section 423.

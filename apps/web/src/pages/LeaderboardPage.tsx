@@ -97,6 +97,13 @@ function medalClass(rank: number): string | null {
 }
 
 export default function LeaderboardPage() {
+  // Reserve the scrollbar's space on <html> (the element that owns the page scrollbar) only while this page is
+  // mounted, so a shorter board never shifts the page sideways. Removed on unmount: no other page is affected.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("lb-scrollbar-gutter");
+    return () => root.classList.remove("lb-scrollbar-gutter");
+  }, []);
   const token = getStoredAccessToken();
   const [searchParams] = useSearchParams();
 

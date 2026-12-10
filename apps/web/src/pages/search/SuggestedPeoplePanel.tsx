@@ -24,17 +24,15 @@
 // the next refresh drops it server-side. The caller's own account is
 // excluded by the server; `currentUserId` is only a defensive guard
 // against a self-follow (400).
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { followUser, getSuggestedUsers, unfollowUser, UsersApiError, type FollowUserSummary } from "../../api/users";
-import refreshIcon from "../../assets/icons/trends-refresh.svg";
 import LoadingState from "../../components/loading/LoadingState";
+import { RailError, RailUpdated, RefreshButton, useRailFeed } from "./RailRefresh";
 
 // Figma shows three rows; "See more" widens to a larger top-N (the server
 // caps `limit` at 50).
 const INITIAL_LIMIT = 3;
 const EXPANDED_LIMIT = 10;
-
-type LoadState = "loading" | "loaded" | "error";
 
 function initialsFor(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -97,38 +95,22 @@ interface SuggestedPeoplePanelProps {
   currentUserId?: string | null;
 }
 
-export default function SuggestedPeoplePanel({ accessToken, currentUserId }: SuggestedPeoplePanelProps) {
-  const [limit, setLimit] = useState(INITIAL_LIMIT);
-  const [items, setItems] = useState<FollowUserSummary[]>([]);
-  const [state, setState] = useState<LoadState>("loading");
-  const [error, setError] = useState<string | null>(null);
-  // Guards against an older, slower response overwriting a newer one
-  // (rapid refresh clicks, or refresh racing "See more").
-  const requestId = useRef(0);
+function describeError(err: unknown): string {
+  return err instanceof UsersApiError ? err.message : "Couldn't load suggestions right now.";
+}
 
-  const load = useCallback(
-    async (nextLimit: number) => {
-      const id = ++requestId.current;
-      setState((prev) => (prev === "loaded" ? prev : "loading"));
-      setError(null);
-      try {
-        const result = await getSuggestedUsers(accessToken, nextLimit);
-        if (id !== requestId.current) return;
-        setItems(result.items.filter((u) => u.id !== currentUserId));
-        setLimit(nextLimit);
-        setState("loaded");
-      } catch (err) {
-        if (id !== requestId.current) return;
-        setError(err instanceof UsersApiError ? err.message : "Couldn't load suggestions right now.");
-        setState("error");
-      }
+export default function SuggestedPeoplePanel({ accessToken, currentUserId }: SuggestedPeoplePanelProps) {
+  const fetchSuggested = useCallback(
+    async (limit: number) => {
+      const result = await getSuggestedUsers(accessToken, limit);
+      return { ...result, items: result.items.filter((u) => u.id !== currentUserId) };
     },
     [accessToken, currentUserId],
   );
-
-  useEffect(() => {
-    load(INITIAL_LIMIT);
-  }, [load]);
+  const feed = useRailFeed<{ items: FollowUserSummary[] }, number>(fetchSuggested, INITIAL_LIMIT, describeError);
+  const items: FollowUserSummary[] = feed.data?.items ?? [];
+  const state = feed.status;
+  const limit = feed.arg;
 
   // A full page means there may be more beyond it; fewer than requested
   // means the endpoint has already returned everything it will suggest.
@@ -137,30 +119,22 @@ export default function SuggestedPeoplePanel({ accessToken, currentUserId }: Sug
   return (
     <section className="trends-card" aria-labelledby="suggested-people-title">
       <header className="trends-card__header">
-        <h2 id="suggested-people-title" className="trends-card__title">
-          Suggested
-        </h2>
-        <button
-          type="button"
-          className="trends-card__refresh"
-          aria-label="Refresh suggestions"
-          onClick={() => load(limit)}
-        >
-          <img src={refreshIcon} alt="" width={24} height={24} />
-        </button>
+        <div className="trends-card__heading">
+          <h2 id="suggested-people-title" className="trends-card__title">
+            Suggested
+          </h2>
+          <RailUpdated updatedAt={feed.updatedAt} />
+        </div>
+        <RefreshButton label="Refresh suggestions" refreshing={feed.refreshing} onRefresh={feed.refresh} />
       </header>
 
       {state === "loading" && items.length === 0 && (
         <LoadingState variant="section" className="trends-card__status" label="Loading suggestions…" />
       )}
 
-      {state === "error" && (
-        <p className="trends-card__status trends-card__status--error" role="alert">
-          {error}
-        </p>
-      )}
+      <RailError message={feed.error} />
 
-      {state === "loaded" && items.length === 0 && (
+      {state === "loaded" && items.length === 0 && !feed.error && (
         <p className="trends-card__status" role="status">
           No suggestions right now.
         </p>
@@ -175,7 +149,7 @@ export default function SuggestedPeoplePanel({ accessToken, currentUserId }: Sug
       )}
 
       {canSeeMore && (
-        <button type="button" className="trends-card__see-more" onClick={() => load(EXPANDED_LIMIT)}>
+        <button type="button" className="trends-card__see-more" onClick={() => feed.load(EXPANDED_LIMIT)}>
           See more
         </button>
       )}
