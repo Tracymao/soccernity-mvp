@@ -8659,3 +8659,7 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Hashes unchanged (Sports Hub 06d6918e, originals aa78acaa, admin 241387497 by this pass's reading; CH-F23's 3527024778 could not be reproduced). Top-level count 4388 to 4413.
 - Still open: backups sit at the page end, not under the CH-F23 row (that row is boxed in); the existing Create and No Contest frames still carry the older hint and note wording; no browser or real-device check.
 - Forward pointer: the CH-H54 follow-up (Section 415, row B-464, #874) is done in CH-F24. #884 supersedes no entry.
+
+## 425. Updates 2026-12-10 (Figma: Search, Notification Centre, Clubs and the fan club page compared with the Dev shots; Decision Log #885; counter: register size +1)
+
+- Decision Log #885, branch `figma/web-search-notifications-clubs`, one pull request, not merged by the agent. Figma only. 32 states in scope: 12 `opened both`, 4 `measured`, 14 `no screenshot`, `rule only 0`, 2 `not reached` (Which Club Do I Represent, Club Picker); 28 frames changed, 0 drawn, 170 layers archived. Clubs, fan page, Notification Centre and Search frames rebuilt to the Dev fixture data; Search desktop was a pasted home page and is now the three-column search page. Standing hash 3527024778 and queue frame 1100 x 620 before and after. Renumbered to #885 / 425 after A16-D (#881 / 421) merged and main reached #884 / 424. See `docs/figma-web-search-notifications-clubs-report.md`.
