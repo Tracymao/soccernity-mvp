@@ -23,69 +23,46 @@
 // rather than a fabricated image. The blurb is the server-computed
 // `excerpt` (Decision Log #333). Dates use the app's absolute en-GB
 // format rather than the frame's illustrative "08/08/2022" literal.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback } from "react";
 import { Link } from "react-router";
 import { BlogApiError, listArticles, type ArticleSummary } from "../../api/blog";
-import refreshIcon from "../../assets/icons/trends-refresh.svg";
 import timeIcon from "../../assets/icons/news-time.svg";
 import LoadingState from "../../components/loading/LoadingState";
+import { RailError, RailUpdated, RefreshButton, useRailFeed } from "./RailRefresh";
 
 export const TRENDING_NEWS_COUNT = 3;
 
-type LoadState = "loading" | "loaded" | "error";
-
 const DATE_FMT = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
 
+function describeError(err: unknown): string {
+  return err instanceof BlogApiError ? err.message : "Couldn't load news right now.";
+}
+
 export default function TrendingNewsPanel() {
-  const [items, setItems] = useState<ArticleSummary[]>([]);
-  const [state, setState] = useState<LoadState>("loading");
-  const [error, setError] = useState<string | null>(null);
-  // Guards against an older, slower response overwriting a newer one
-  // (rapid refresh clicks).
-  const requestId = useRef(0);
-
-  const load = useCallback(async () => {
-    const id = ++requestId.current;
-    setState((prev) => (prev === "loaded" ? prev : "loading"));
-    setError(null);
-    try {
-      const page = await listArticles();
-      if (id !== requestId.current) return;
-      setItems(page.items.slice(0, TRENDING_NEWS_COUNT));
-      setState("loaded");
-    } catch (err) {
-      if (id !== requestId.current) return;
-      setError(err instanceof BlogApiError ? err.message : "Couldn't load news right now.");
-      setState("error");
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const fetchNews = useCallback(async () => (await listArticles()).items.slice(0, TRENDING_NEWS_COUNT), []);
+  const feed = useRailFeed(fetchNews, undefined, describeError);
+  const items: ArticleSummary[] = feed.data ?? [];
+  const state = feed.status;
 
   return (
     <section className="trends-card" aria-labelledby="trending-news-title">
       <header className="trends-card__header">
-        <h2 id="trending-news-title" className="trends-card__title">
-          Trending News
-        </h2>
-        <button type="button" className="trends-card__refresh" aria-label="Refresh news" onClick={load}>
-          <img src={refreshIcon} alt="" width={24} height={24} />
-        </button>
+        <div className="trends-card__heading">
+          <h2 id="trending-news-title" className="trends-card__title">
+            Trending News
+          </h2>
+          <RailUpdated updatedAt={feed.updatedAt} />
+        </div>
+        <RefreshButton label="Refresh news" refreshing={feed.refreshing} onRefresh={feed.refresh} />
       </header>
 
       {state === "loading" && items.length === 0 && (
         <LoadingState variant="section" className="trends-card__status" label="Loading news…" />
       )}
 
-      {state === "error" && (
-        <p className="trends-card__status trends-card__status--error" role="alert">
-          {error}
-        </p>
-      )}
+      <RailError message={feed.error} />
 
-      {state === "loaded" && items.length === 0 && (
+      {state === "loaded" && items.length === 0 && !feed.error && (
         <p className="trends-card__status" role="status">
           No news yet.
         </p>

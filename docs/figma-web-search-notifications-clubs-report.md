@@ -1,6 +1,6 @@
 # Figma: Search, Notification Centre, Clubs and fan club page compared with the Dev shots (A16-E)
 
-Branch `figma/web-search-notifications-clubs`. Decision Log #882, register Section 422 (the brief said #875 / 416; `main` was at #880 / 420 and A16-D's open pull request holds #881 / 421). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Date 2026-12-10.
+Branch `figma/web-search-notifications-clubs`. Decision Log #885, register Section 425 (the brief said #875 / 416; renumbered after A16-D merged as #881 / 421 and main reached #884 / 424). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Date 2026-12-10.
 
 **Not reached (first paragraph, as asked):** two states. **Which Club Do I Represent** and **Club Picker** were not opened or restyled (they have no Dev shot and I ran out of budget after the three page families that do). The brief also says the Notification Centre has 12 frames and names ten ids plus "two the A13-C table counts"; I found and changed the ten named ones and could not locate the other two from the ledger, so they are not covered. Everything else in the list was reached.
 

@@ -16,10 +16,15 @@
 // "Try again" and a line under it says "Couldn't update the alert. Try again."; the next click
 // repeats the SAME change. A match that is live or finished (or whose kickoff has passed), or a
 // 409 `match_already_started` from the server, shows Started: disabled "Match started".
+// Explaining the control (Decision Log: small-fixes, kickoff-alert bell): the icon variant has no text, so on hover
+// AND keyboard focus it shows a small tooltip with the state's label (the LABELS text), plus "Click to turn off"
+// under "Alert on". Started is aria-disabled, not disabled, so it can take focus and a tap: a tap shows its label
+// for about 2.5s (STARTED_TIP_MS), never calls the API and never toggles. The labelled variant already prints its
+// label and is unchanged. The tooltip is not in the Figma component set 6991:57977 (a Figma follow-up).
 // No colour outside the brand tokens: the Error border/line uses semantic/alert (#408 item 4,
 // error callouts only); the white label on the navy "On" pill is plain #fff (apps/web has no
 // text-on-navy token, same disclosed exception as accountActions.css).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { MATCH_ALREADY_STARTED_CODE, SportsApiError, setKickoffAlert } from "../../api/sports";
 import bellIcon from "../../assets/kickoff-alert/bell.svg";
 import bellOnIcon from "../../assets/kickoff-alert/bell-on.svg";
@@ -38,6 +43,11 @@ const LABELS: Record<KickoffAlertState, string> = {
   started: "Match started",
 };
 
+/** The second tooltip line under "Alert on". */
+export const TURN_OFF_HINT = "Click to turn off";
+/** How long a tap on the Started bell shows its label. */
+export const STARTED_TIP_MS = 2500;
+
 // The Figma frame draws a curly apostrophe.
 export const KICKOFF_ALERT_ERROR_TEXT = "Couldn’t update the alert. Try again.";
 
@@ -46,6 +56,8 @@ type SavePhase = "idle" | "saving" | "error";
 export interface KickoffAlertController {
   state: KickoffAlertState;
   toggle: () => void;
+  /** True for about STARTED_TIP_MS after a tap on the Started bell: the label shows, nothing is saved. */
+  tipOpen?: boolean;
 }
 
 export function useKickoffAlert(options: {
@@ -63,11 +75,14 @@ export function useKickoffAlert(options: {
   // The change a failed save was trying to make, so "Try again" repeats it.
   const intended = useRef<boolean | null>(null);
   const mounted = useRef(true);
+  const [tipOpen, setTipOpen] = useState(false);
+  const tipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      if (tipTimer.current) clearTimeout(tipTimer.current);
     };
   }, []);
 
@@ -85,7 +100,14 @@ export function useKickoffAlert(options: {
   else state = on ? "on" : "off";
 
   function toggle() {
-    if (isStarted || phase === "saving") return;
+    if (isStarted) {
+      // A tap on the Started bell explains itself instead of doing nothing; no request, no state change.
+      setTipOpen(true);
+      if (tipTimer.current) clearTimeout(tipTimer.current);
+      tipTimer.current = setTimeout(() => setTipOpen(false), STARTED_TIP_MS);
+      return;
+    }
+    if (phase === "saving") return;
     const target = phase === "error" && intended.current !== null ? intended.current : !on;
     intended.current = target;
     setPhase("saving");
@@ -106,7 +128,7 @@ export function useKickoffAlert(options: {
       });
   }
 
-  return { state, toggle };
+  return { state, toggle, tipOpen };
 }
 
 const GLYPH: Record<KickoffAlertState, string> = {
@@ -126,28 +148,62 @@ export function KickoffAlertButton({
 }) {
   const { state } = alert;
   const label = LABELS[state];
+  // Pointer hover (a mouse; a touch tap is not a hover) and keyboard focus show the tooltip; Escape hides it.
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const showTip = variant === "icon" && !dismissed && (hover || focus || alert.tipOpen === true);
   const classes = ["ka", `ka--${variant}`, `ka--${state}`].join(" ");
   return (
-    <button
-      type="button"
-      className={classes}
-      aria-label={label}
-      // Off and On are a toggle; Loading, Error and Started are not.
-      aria-pressed={state === "off" || state === "on" ? state === "on" : undefined}
-      aria-busy={state === "loading" ? true : undefined}
-      // Loading stays focusable (aria-disabled) so focus is not dropped mid-save.
-      aria-disabled={state === "loading" ? true : undefined}
-      disabled={state === "started"}
-      onClick={alert.toggle}
-    >
-      <img
-        className={state === "loading" ? "ka__glyph ka__glyph--spin" : "ka__glyph"}
-        src={GLYPH[state]}
-        alt=""
-        aria-hidden="true"
-      />
-      {variant === "labelled" && <span className="ka__label">{label}</span>}
-    </button>
+    <span className="ka-wrap">
+      <button
+        type="button"
+        className={classes}
+        aria-label={label}
+        // Off and On are a toggle; Loading, Error and Started are not.
+        aria-pressed={state === "off" || state === "on" ? state === "on" : undefined}
+        aria-busy={state === "loading" ? true : undefined}
+        // Loading stays focusable (aria-disabled) so focus is not dropped mid-save.
+        // Started is aria-disabled (not disabled) so it keeps focus and can take a tap; toggle() ignores it.
+        aria-disabled={state === "loading" || state === "started" ? true : undefined}
+        onClick={alert.toggle}
+        onPointerEnter={(e: PointerEvent<HTMLButtonElement>) => {
+          if (e.pointerType === "touch" || e.pointerType === "pen") return;
+          setDismissed(false);
+          setHover(true);
+        }}
+        onPointerLeave={() => setHover(false)}
+        onFocus={(e: FocusEvent<HTMLButtonElement>) => {
+          let visible = true;
+          try {
+            visible = e.currentTarget.matches(":focus-visible");
+          } catch {
+            // No :focus-visible support: treat every focus as keyboard focus.
+          }
+          setDismissed(false);
+          setFocus(visible);
+        }}
+        onBlur={() => setFocus(false)}
+        onKeyDown={(e: KeyboardEvent<HTMLButtonElement>) => {
+          if (e.key === "Escape") setDismissed(true);
+        }}
+      >
+        <img
+          className={state === "loading" ? "ka__glyph ka__glyph--spin" : "ka__glyph"}
+          src={GLYPH[state]}
+          alt=""
+          aria-hidden="true"
+        />
+        {variant === "labelled" && <span className="ka__label">{label}</span>}
+      </button>
+      {showTip && (
+        // The button's own aria-label already carries the text, so the tooltip is hidden from assistive tech.
+        <span className="ka__tip" aria-hidden="true" data-testid="ka-tip">
+          <span className="ka__tip-line">{label}</span>
+          {state === "on" && <span className="ka__tip-line ka__tip-line--hint">{TURN_OFF_HINT}</span>}
+        </span>
+      )}
+    </span>
   );
 }
 

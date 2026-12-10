@@ -13,6 +13,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "create-first-superadmin": "node dist/scripts/create-first-superadmin.js",
+    "send-superadmin-password-reset": "node dist/scripts/send-superadmin-password-reset.js",
     "seed:clubs": "node dist/scripts/seed-clubs.js",
     "backfill:article-image-sizes": "node dist/scripts/backfill-article-image-sizes.js",
     "delete-test-users": "node dist/scripts/delete-test-users.js",

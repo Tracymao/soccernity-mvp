@@ -861,6 +861,11 @@
   animation: none;
 }
 
+/* ---- pages/search/SearchTrendingPage.css ---- */
+:root[data-motion="reduced"] .trends-card__refresh-icon--spin {
+  animation: none;
+}
+
 /* ---- pages/sports-hub/KickoffAlertButton.css ---- */
 :root[data-motion="reduced"] .ka__glyph--spin {
   animation-duration: 3s;
