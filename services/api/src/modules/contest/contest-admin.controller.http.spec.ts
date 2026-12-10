@@ -128,8 +128,12 @@ describe('ContestAdminController (HTTP layer)', () => {
       await request(app.getHttpServer()).post('/admin/contest/cycles').send(bad(120)).expect(201);
     });
 
-    it('needs exactly three weeks, each with a task', async () => {
-      await request(app.getHttpServer()).post('/admin/contest/cycles').send({ ...valid(), weeks: valid().weeks.slice(0, 2) }).expect(400);
+    it('needs one to three weeks (the service checks WHICH, from the late-start rule), each with a task', async () => {
+      // CH-H54: a late start sends only the weeks that will run, so two weeks (or one) pass this layer
+      service.createCycle.mockResolvedValue({});
+      await request(app.getHttpServer()).post('/admin/contest/cycles').send({ ...valid(), weeks: valid().weeks.slice(0, 2) }).expect(201);
+      await request(app.getHttpServer()).post('/admin/contest/cycles').send({ ...valid(), weeks: valid().weeks.slice(2) }).expect(201);
+      await request(app.getHttpServer()).post('/admin/contest/cycles').send({ ...valid(), weeks: [] }).expect(400);
       await request(app.getHttpServer())
         .post('/admin/contest/cycles')
         .send({ ...valid(), weeks: valid().weeks.map((w, i) => (i === 1 ? { ...w, task: '' } : w)) })

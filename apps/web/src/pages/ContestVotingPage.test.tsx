@@ -25,7 +25,7 @@ function entry(id: string, name: string, over: Partial<ContestEntryView> = {}): 
     weekNumber: 2,
     kind: "weekly",
     entrant: { userId: `u-${id}`, publicName: name },
-    post: { id: `p-${id}`, contentText: `${name}'s trick`, mediaUrls: [], createdAt: "2026-09-09T10:00:00.000Z", likeCount: 0, commentCount: 0 },
+    post: { id: `p-${id}`, contentText: `${name}'s trick`, mediaUrls: [], createdAt: "2026-09-09T10:00:00.000Z" },
     submittedAt: "2026-09-09T10:00:00.000Z",
     qualified: true,
     phase1Rank: 1,

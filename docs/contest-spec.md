@@ -75,6 +75,7 @@ Each contest is created from the admin panel. The admin Contest tab is redesigne
 - Once week 1 starts, LOCKED: placement points, the minimum tally, and the watch limit, followers switch, tolerance and per-viewer cap of any week that has started. [Tolerance and the per-viewer cap are week-4 settings (#402), so they lock when week 4 starts (day 22), not when week 1 starts; until then they stay editable. The watch limit is unaffected.]
 - Still editable after launch: the description, and the task text of weeks that have not started.
 - Dates are never editable.
+- Late start (section 5a): "launch" is the opening of the first week that runs. A week that did not run has no task text or watch limit and cannot be edited.
 - RESOLVED 2026-10-16 (Decision Log #402, founder-adopted default, veto-able): tolerance and per-viewer cap belong to week 4 ONLY. Earlier text, kept: "OPEN (not stated): whether tolerance and per-viewer cap are per contest or belong to week 4 only (#388 attaches them to the week-4 exposure rule)."
 
 ## 5. Calendar (fixed, Europe/London time)
@@ -96,6 +97,24 @@ Consequence, accepted by the founder as a result of the fixed calendar: the enga
 
 All boundaries are evaluated in Europe/London time, including across the BST/GMT change.
 
+### 5a. Late start (Decision Log #870, founder decisions 2026-12-10; CH-H54)
+
+The calendar stays fixed. A month's contest may be created after day 1 and joins the fixed calendar at the NEXT weekly opening. Never mid-week: a contest created while a week is running starts when the next week opens.
+
+| Created | First week that runs | Weeks that do not run |
+|---|---|---|
+| Before 08:00 on day 1 | Week 1 | none |
+| From 08:00 on day 1 to before 08:00 on day 8 | Week 2 | Week 1 |
+| From 08:00 on day 8 to before 08:00 on day 15 | Week 3 | Weeks 1 and 2 |
+| From 08:00 on day 15 | none: creation is refused (the cutoff, London time) | the whole month |
+
+- A week that does not run is "not run", never "forfeited". It has no entries, no voting, no points, no notifications and no pop-up. Its round row still exists (the calendar is fixed) with status `not_run`; it has no task text and no watch limit.
+- The cycle starts at the opening of the first week that runs. "Launch" in section 4a means that opening.
+- Finalists come only from the weeks that ran. Placement and baseline points are unchanged. With fewer weeks there are fewer finalists, so the admin form shows a hint that a lower minimum tally may suit; the admin still sets the tally.
+- Worked example, November 2026 (GMT): created at 07:59 on 1 November, weeks 1 to 3 and the final run. Created on 3 November, week 1 does not run, the cycle starts on 8 November at 08:00. Created on 9 November, weeks 1 and 2 do not run, the cycle starts on 15 November at 08:00. From 08:00 on 15 November the API refuses with `contest_month_started`.
+- Admin banners (the day-20 "Next month's contest has not been created yet" banner is unchanged): "This month has no contest yet. You can still start it until 08:00 on day 15; it would begin with week N." and, once the cutoff has passed, "This month has no contest. The cutoff for starting it has passed."
+- No schema change: `ContestRound.status` is a free string and `not_run` is a new value of it.
+
 ## 6. Entry
 
 - Entry is via Create Post > Contest tab. One entry per user per week (the 1/0 counter in the design).
@@ -112,6 +131,7 @@ All boundaries are evaluated in Europe/London time, including across the BST/GMT
 - The top 10 qualify for Phase 2.
 - If there are fewer than 10 entries, everyone qualifies.
 - If there are fewer than 3 entries, the week is FORFEITED: the leaderboard shows "Forfeited" for that week's 3 slots and no placement points are awarded. The reason is SHOWN to users, and the forfeit is announced as a POP-UP (Decision Log #400, E11). **[2026-10-16, #403 item 9 (amends #400 E11): the pop-up is shown ONLY on the Contest page, on every load of that page, one pop-up per forfeited week from when the week is deemed forfeited; the reason is shown; nothing is remembered between loads. The leaderboard Contest tab shows the forfeited writing in place of the three names for that week and shows no pop-up.]**
+- A week that did not run (section 5a) has no Phase 1: no entries are accepted, nothing is counted and nobody is announced. It is not forfeited.
 - Tie at the 10th place cutoff: **CONFIRMED 2026-10-15 (#393): exactly ONE user qualifies as 10th. Tie-breaker = whoever reached the tied qualifying-engagement total earliest, by timestamp of the engagement that brought their tally to that total, from the log of qualifying engagement (removed engagement excluded). If still identical, the earlier entry submission wins.**
 
 ## 8. Phase 2 (days 5-7)
@@ -197,6 +217,8 @@ The "minimum tally" (section 10) is an entry bar for the final top 3. "Placement
 ## 10. Week 4 final (Decision Log #386)
 
 - Only the finalists (the weekly winners, about 9: a dynamic count; fewer if weeks were forfeited; none means no final, and the leaderboard states so) get access to the Create Post > Contest tab portal, and only during the upload window (opens 08:00:00 on day 22; days 22-24; deadline 23:59:59 on day 24, unchanged by #400).
+- Finalists come only from the weeks that ran (section 5a); a week that did not run adds no finalist.
+- **Final ranking visibility (CH-H54, clean-up A):** the points of the finalists (`finalRanking`) are sent to a member only while the final is live. Before the reveal, and after the final has ended (including a month with "No winner this month"), the member response carries none. Admin responses keep it. The only member consumer is the leaderboard Contest tab's final ranking table.
 - Each finalist uploads a NEW video. The server flags it as a final entry (no hashtag parsing).
 - FINALIST VIDEOS ARE HIDDEN from everyone except their owner until the reveal at 00:00 on day 25 (founder confirmed). Only engagement made after the reveal counts. The leaderboard shows live ranking from the reveal.
 - The leaderboard ranks only flagged final entries.
@@ -291,6 +313,16 @@ Re-sync work added 2026-10-16 (Decision Log #403; carried by build register B-11
 **[2026-12-09, Decision Log #854, founder-adopted default, veto-able: the admin Contest console shows two warning banners computed by `GET /admin/contest/current`: next month's contest not yet created (from day 20, and early on day 1 before 08:00 London), and the contest lifecycle sweep not having run for more than 10 minutes. No push, email or in-app notification is sent.]**
 
 **Past contests (Decision Log #862, founder decision 2026-12-09):** `/contest/past` lists the ended months, newest first (the month, the monthly top 3 by public name or "No winner this month"); `/contest/past/:cycleId` shows one month: the weekly winners week by week, then the final top 3 or "No winner this month". Names only (public name, no club); no view, like, comment or impression counts and no minimum tally. Linked from the Contest page ("Past contests") and the Leaderboard Contest tab. Back links: "← Contest" on the list, "← Past contests" on a month. Empty state "No past contests yet."
+
+### 12a. Late-start states (Decision Log #870)
+
+- Contest page, `upcoming`: "Week N opens at 08:00", where N is the first week that runs. No forfeit, no Between Weeks for a week that did not run.
+- Leaderboard Contest tab: no row and no "Forfeited" for a week that did not run; before the first week locks it shows "No weekly winners yet this month."
+- Past month page: one line under "Weekly winners", "Week 1 did not run." or "Weeks 1 and 2 did not run."; the week is not listed.
+- Create Post > Contest tab: the day-25 "1" badge is hidden while the final is live and whenever the caller cannot enter (CH-H54, clean-up C).
+- Admin: the Create form offers the current London month until the cutoff, shows the weeks that will not run and the first opening date, and asks for task text and watch limit only for weeks that run. Console and history show "Did not run" for a week that did not run.
+- Entries endpoint (CH-H54, clean-up B): `GET /contest/rounds/:roundId/entries` sends no like or comment count in any phase. `voteCount` is sent only for voting and judged weekly rounds (null in the final and in forfeited rounds). Consumers: the web Voting page and Entries section; there is no mobile consumer.
+- Figma: not drawn yet (follow-up CH-F24).
 
 ## 13. Backend implications (planning only, no code)
 
@@ -537,3 +569,9 @@ Changes versus chat 9 (Aug 2026) and chat 11 (Sept 2026):
 - Not changed: calendar, placement point values, baseline points, tie-breaks.
 - Decision Log #861 (CH-H52, founder decisions 2026-12-09): the Create Post Contest tab from day 25 to month end reads "CONTEST ENTRIES CLOSED" and points to the Final week carousel in the Community feed (finalist videos are not on the Contest page); the Leaderboard Contest tab says "No weekly winners yet this month." once a week has locked with no winners; "Contest" is linked from the account dropdown and the mobile drawer for signed-in users. The Entries list showing public names to every logged-in user, and no club on entries, are confirmed as by design.
 - Decision Log #862 (CH-H53, founder decisions 2026-12-09): past contests pages (section 12) and admin-editable daily point caps (section 9b). Figma follow-up: CH-F23 draws the Past contests pages and the admin caps screen.
+
+### 2026-12-10
+
+- Decision Log #870 (CH-H54, founder decisions 2026-12-10): late start, section 5a (and 4a, 7, 10, 12a). The calendar stays fixed; a contest created while a week runs starts at the next opening; creation is refused from 08:00 on day 15; weeks that do not run are "not run", never forfeited. Replaces the earlier rule in the code that refused any month whose first week had already opened. Clean-ups: `finalRanking` only while the final is live (section 10); no like or comment counts in round entries (section 12a); no day-25 badge on the Create Post Contest tab (section 12a).
+- Not changed: calendar times, placement point values, baseline points, tie-breaks, the day-20 banner.
+- Follow-ups: CH-F24 (Figma: late-start Create form, the two banners, "did not run" states) and CH-Q4 (QA run driving a day-9 creation through to the final on the local harness).

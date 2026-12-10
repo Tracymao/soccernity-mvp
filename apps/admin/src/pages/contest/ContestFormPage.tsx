@@ -6,7 +6,8 @@
 // What the form holds (docs/contest-spec.md section 4):
 //   - a required TITLE (max 80) and a description for the Contest page;
 //   - a month ("YYYY-MM"): chosen at creation, never editable (dates are never editable) -- the weeks
-//     follow the fixed Europe/London calendar and the month must not have started;
+//     follow the fixed Europe/London calendar. CH-H54 (the late start): the month can be created until 08:00
+//     on day 15; weeks that opened before then do not run, so only the weeks that run get a task and a limit;
 //   - the MINIMUM TALLY: required, no default, at least 1. Admin-only; players never see it;
 //   - placement points, weekly and monthly, prefilled with the confirmed defaults and editable;
 //   - for each of weeks 1-3, a free-text task (no option list) and the view-qualifying watch limit in
@@ -40,7 +41,8 @@ import {
   type AdminContestCycleDetail,
   type UpdateCycleInput,
 } from "../../api/contest";
-import { monthLabel } from "./contestShared";
+import { creatableMonths, lateStartFor, londonMonthKey, notRunRangeLabel } from "./contestLateStart";
+import { formatDate, monthLabel } from "./contestShared";
 
 const DEFAULT_WEEKLY = ["500", "300", "150"];
 const DEFAULT_MONTHLY = ["2000", "1200", "600"];
@@ -64,19 +66,10 @@ interface FormState {
   cap: string;
 }
 
-/** The next 12 calendar months, "YYYY-MM". A month that has started cannot be created. */
-function upcomingMonths(now = new Date()): string[] {
-  const out: string[] = [];
-  for (let i = 1; i <= 12; i += 1) {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + i, 1));
-    out.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`);
-  }
-  return out;
-}
-
 function emptyForm(): FormState {
   return {
-    month: upcomingMonths()[0],
+    // Default to the NEXT month; the current one (a late start) is offered but never pre-selected.
+    month: creatableMonths(Date.now()).find((m) => m !== londonMonthKey(Date.now())) ?? creatableMonths(Date.now())[0],
     title: "",
     description: "",
     weeks: [1, 2, 3].map(() => ({ task: "", limit: "" })),
@@ -159,7 +152,13 @@ export default function ContestFormPage({ mode }: { mode: "create" | "edit" }) {
     };
   }, [editing, id]);
 
-  const months = useMemo(upcomingMonths, []);
+  // The current month while its cutoff (08:00 on day 15) has not passed, then the next 12 (CH-H54).
+  const months = useMemo(() => creatableMonths(Date.now()), []);
+  // CH-H54: which weeks will not run. On Create it follows the chosen month and the clock (the server recomputes it);
+  // on Edit it is what the contest was created with.
+  const late = editing ? null : lateStartFor(form.month, Date.now());
+  const notRunWeeks = editing ? (detail?.notRunWeeks ?? []) : (late?.notRun ?? []);
+  const runs = (week: number) => !notRunWeeks.includes(week);
   const e = detail?.editable;
   // A field is editable on create, and on edit only when the server says so.
   const can = (flag: boolean | undefined) => !editing || flag === true;
@@ -184,7 +183,7 @@ export default function ContestFormPage({ mode }: { mode: "create" | "edit" }) {
   const errors = {
     title: !form.title.trim() ? "A contest title is required." : form.title.length > CONTEST_TITLE_MAX_LENGTH ? `Maximum ${CONTEST_TITLE_MAX_LENGTH} characters.` : null,
     tally: !isInt(form.tally) || Number(form.tally) < 1 ? "Enter the minimum tally: at least 1 point. There is no default." : null,
-    weeks: form.weeks.map((w, i) => ({
+    weeks: form.weeks.map((w, i) => !runs(i + 1) ? { task: null, limit: null } : ({
       task: !w.task.trim() ? `Write the week ${i + 1} task.` : w.task.length > CONTEST_TASK_MAX_LENGTH ? `Maximum ${CONTEST_TASK_MAX_LENGTH} characters.` : null,
       limit: !inRange(w.limit, WATCH_LIMIT_MIN_SECONDS, WATCH_LIMIT_MAX_SECONDS)
         ? `Enter ${WATCH_LIMIT_MIN_SECONDS}-${WATCH_LIMIT_MAX_SECONDS} seconds.`
@@ -210,6 +209,7 @@ export default function ContestFormPage({ mode }: { mode: "create" | "edit" }) {
   if (errors.tally) missing.push("minimum tally");
   if (errors.points) missing.push("placement points");
   errors.weeks.forEach((w, i) => {
+    if (!runs(i + 1)) return;
     if (w.task) missing.push(`week ${i + 1} task`);
     if (w.limit) missing.push(`week ${i + 1} watch limit`);
   });
@@ -229,11 +229,14 @@ export default function ContestFormPage({ mode }: { mode: "create" | "edit" }) {
           month: form.month,
           title: form.title.trim(),
           ...(form.description.trim() ? { description: form.description.trim() } : {}),
-          weeks: form.weeks.map((w, i) => ({
-            weekNumber: (i + 1) as 1 | 2 | 3,
-            task: w.task.trim(),
-            viewWatchLimitSeconds: Number(w.limit),
-          })),
+          // Only the weeks that will run (CH-H54).
+          weeks: form.weeks
+            .map((w, i) => ({
+              weekNumber: (i + 1) as 1 | 2 | 3,
+              task: w.task.trim(),
+              viewWatchLimitSeconds: Number(w.limit),
+            }))
+            .filter((w) => runs(w.weekNumber)),
           ...(form.finalTask.trim() ? { finalTask: form.finalTask.trim() } : {}),
           minimumTally: Number(form.tally),
           placementPoints: {
@@ -262,6 +265,7 @@ export default function ContestFormPage({ mode }: { mode: "create" | "edit" }) {
           if (w.limit !== before.weeks[i].limit) entry.viewWatchLimitSeconds = Number(w.limit);
           return entry;
         })
+        .filter((w) => runs(w.weekNumber))
         .filter((w) => w.task !== undefined || w.viewWatchLimitSeconds !== undefined);
       if (weekPatches.length > 0) patch.weeks = weekPatches;
       if (form.finalTask.trim() !== before.finalTask.trim()) patch.finalTask = form.finalTask.trim();
@@ -364,8 +368,14 @@ export default function ContestFormPage({ mode }: { mode: "create" | "edit" }) {
               <span className="ct-field__hint">
                 {editing
                   ? "The month cannot be changed."
-                  : "Weeks follow the fixed Europe/London calendar. A month that has started cannot be created."}
+                  : "Weeks follow the fixed Europe/London calendar. A month can be created until 08:00 on day 15."}
               </span>
+              {!editing && late && late.notRun.length > 0 ? (
+                <span className="ct-field__hint" data-testid="late-start-line">
+                  {notRunRangeLabel(late.notRun)} will not run. The first week opens on{" "}
+                  {formatDate(new Date(late.firstOpensAtMs).toISOString())} at 08:00.
+                </span>
+              ) : null}
             </label>
 
             <label className="ct-field">
@@ -397,6 +407,11 @@ export default function ContestFormPage({ mode }: { mode: "create" | "edit" }) {
                 Points a finalist needs to be considered for the final top 3. If nobody reaches it there is no winner
                 that month. No default. Players never see this number.
               </span>
+              {notRunWeeks.length > 0 ? (
+                <span className="ct-field__hint" data-testid="tally-hint">
+                  Fewer weeks run this month, so there will be fewer finalists. A lower minimum tally may suit.
+                </span>
+              ) : null}
               {show(errors.tally) ? <span className="ct-field__error" role="alert">{errors.tally}</span> : null}
             </label>
 
@@ -425,7 +440,12 @@ export default function ContestFormPage({ mode }: { mode: "create" | "edit" }) {
 
             <div className="ct-divider" />
             <h2 className="ct-form-section-title">Weeks</h2>
-            {form.weeks.map((w, i) => (
+            {form.weeks.map((w, i) => !runs(i + 1) ? (
+              <div className="ct-week" key={i} data-testid={`week-${i + 1}-not-run`}>
+                <h3 className="ct-week__title">Week {i + 1}</h3>
+                <p className="ct-note">Did not run. This contest was created after the week opened, so it has no task or watch limit.</p>
+              </div>
+            ) : (
               <div className="ct-week" key={i}>
                 <h3 className="ct-week__title">Week {i + 1}</h3>
                 <label className="ct-field">
