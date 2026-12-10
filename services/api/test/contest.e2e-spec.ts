@@ -509,10 +509,8 @@ describe('Contest e2e: the self-running month', () => {
     expect(end.finalOutcome).toBe('winners');
     // the minimum tally is 5: A (7) places, B (4) is below it and cannot, however well it did
     expect(end.monthlyStandings.map((s: { position: number; userId: string }) => [s.position, s.userId])).toEqual([[1, A.userId]]);
-    expect(end.finalRanking.map((r: { rank: number; userId: string; points: number }) => [r.rank, r.userId, r.points])).toEqual([
-      [1, A.userId, 7],
-      [2, B.userId, 4],
-    ]);
+    // CH-H54: the finalists' points reach a member only while the final is live, so none are sent once it has ended
+    expect(end.finalRanking).toBeNull();
     expect((await ledger(A.userId, 'contest_monthly_crown')).map((r) => r.quarterPoints)).toEqual([8000]);
     expect(await ledger(B.userId, 'contest_monthly_crown')).toHaveLength(0);
     const done = await prisma().contestCycle.findUniqueOrThrow({ where: { id: cycleId } });
@@ -699,7 +697,7 @@ describe('Contest e2e: the self-running month', () => {
   describe('the admin form: creation rules and post-launch locking (spec 4, 4a)', () => {
     it('refuses a month that has started, a duplicate month, and bad input', async () => {
       const admin = await adminToken();
-      at('2026-11-01T08:00:00Z'); // exactly when November's week 1 opens (GMT)
+      at('2026-11-15T08:00:00Z'); // exactly the late-start cutoff: 08:00 on day 15 (GMT), CH-H54
       const started = await request(server()).post('/admin/contest/cycles').set(auth(admin.token)).send(createPayload('2026-11')).expect(409);
       expect(started.body.code).toBe('contest_month_started');
       at('2026-10-31T12:00:00Z');
