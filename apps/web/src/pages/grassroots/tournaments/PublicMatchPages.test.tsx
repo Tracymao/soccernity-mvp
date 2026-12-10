@@ -492,6 +492,21 @@ describe("Tables and Bracket pages", () => {
       expect(vi.mocked(getPublicBracket)).toHaveBeenCalledTimes(2);
     });
 
+    it("a stage with no bracket shows the sentence and a link to Tables, with no Try again; other errors keep Try again (TRN-4N)", async () => {
+      vi.mocked(getPublicTournament).mockResolvedValue(STAGED);
+      vi.mocked(getPublicBracket).mockRejectedValue(refuse("stage_has_no_bracket", "A round-robin stage has no bracket. Read its table instead."));
+      at("/grassroots/tournaments/t-small/bracket");
+      expect((await screen.findByRole("alert")).textContent).toBe("A round-robin stage has no bracket. Read its table instead.");
+      expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+      expect(screen.getByRole("link", { name: "Go to the Tables tab" }).getAttribute("href")).toBe("/grassroots/tournaments/t-small/tables");
+      // Another error on the same tab keeps its Try again.
+      vi.mocked(getPublicBracket).mockRejectedValue(new TournamentsApiError("Something broke.", { status: 500 }));
+      fireEvent.change(screen.getByLabelText("Stage"), { target: { value: "stage-b" } });
+      expect((await screen.findByRole("alert")).textContent).toBe("Something broke.");
+      expect(screen.getByRole("button", { name: "Try again" })).not.toBeNull();
+      expect(screen.queryByRole("link", { name: "Go to the Tables tab" })).toBeNull();
+    });
+
     it("never moves a stage the visitor chose", async () => {
       vi.mocked(getPublicTournament).mockResolvedValue(STAGED);
       const { bracket } = bracketFor(4);

@@ -88,7 +88,7 @@ describe('Admin tournament player routes (HTTP layer)', () => {
   });
   beforeEach(() => {
     for (const m of [...Object.values(proofs), ...Object.values(players), tournaments.detail]) m.mockClear();
-    proofs.file.mockImplementation(async () => ({ stream: Readable.from([Buffer.from('%PDF-1.7 bytes')]), contentType: 'application/pdf' }));
+    proofs.file.mockImplementation(async () => ({ stream: Readable.from([Buffer.from('PNG bytes')]), contentType: 'image/png' }));
   });
 
   const call = (verb: Verb, path: string, caller: Caller | null, payload?: object) => {
@@ -138,9 +138,9 @@ describe('Admin tournament player routes (HTTP layer)', () => {
       const res = await call('get', '/admin/tournaments/age-proofs/p1/file', 'moderator').expect(200);
       expect(res.headers['cache-control']).toBe('no-store');
       expect(res.headers['content-disposition']).toBe('inline');
-      expect(res.headers['content-type']).toMatch(/^application\/pdf/);
+      expect(res.headers['content-type']).toMatch(/^image\/png/);
       expect(res.headers['x-content-type-options']).toBe('nosniff');
-      expect(res.body.toString()).toBe('%PDF-1.7 bytes');
+      expect(res.body.toString()).toBe('PNG bytes');
       expect(proofs.file).toHaveBeenCalledWith('a-mod', 'p1');
     });
   });

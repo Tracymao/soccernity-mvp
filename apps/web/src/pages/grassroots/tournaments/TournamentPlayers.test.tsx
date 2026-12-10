@@ -388,7 +388,7 @@ describe("Age proof upload (player)", () => {
     open();
     await screen.findByText("Upload your age proof");
     expect(
-      screen.getByText("A photo or PDF of any legal document that shows your name and date of birth, for example a passport, a birth certificate or a school ID."),
+      screen.getByText("A photo of any legal document that shows your name and date of birth, for example a passport, a birth certificate or a school ID."),
     ).not.toBeNull();
     expect(document.body.textContent).not.toMatch(/choose a document type|COPY PENDING/i);
   });
@@ -419,6 +419,18 @@ describe("Age proof upload (player)", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("This file is too large.");
     chooseFile(new File(["x"], "notes.txt", { type: "text/plain" }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("This file type can’t be used."));
+    expect(uploadAgeProof).not.toHaveBeenCalled();
+  });
+
+  it("takes photos only: no PDF in the picker, the list or the page, and one hint for a PDF holder (TRN-4N)", async () => {
+    const { container } = open();
+    await screen.findByText("Upload your age proof");
+    expect(container.querySelector("input[type=file]")?.getAttribute("accept")).toBe("image/jpeg,image/png,image/webp");
+    expect(screen.getByText("JPG, PNG or WEBP, up to 5 MB. If your document is a PDF, take a screenshot or a photo of it.")).not.toBeNull();
+    expect(screen.getByText("Choose a photo of your document, or drop it here.")).not.toBeNull();
+    expect(document.body.textContent).not.toMatch(/PDF or|or PDF|photo or PDF/);
+    chooseFile(new File(["%PDF-1.7"], "id.pdf", { type: "application/pdf" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Please send a photo of the document (JPG, PNG or WEBP, up to 5 MB). If it is a PDF, take a screenshot or a photo of it."));
     expect(uploadAgeProof).not.toHaveBeenCalled();
   });
 
