@@ -10919,3 +10919,6 @@ Rows that say a pull request was not merged describe the state when the row was 
 - Web only (Leaderboard): the Overall and competition-results tables have fixed column widths shared by the skeleton and the loaded table, long names cut with an ellipsis, and the page has a minimum height so the scrollbar is the same in every state. See register section 411 and Decision Log #869.
 
 - 2026-12-10 (A16-C, docs only): status log round two: explanatory line at the top, the duplicate A14-C and stale A12-D3 (#841) rows removed, and the "not merged" wording removed from the 70 dated rows whose pull requests have merged. Decision Log #880, register Section 420. See `docs/status-log-cleanup-2-report.md`.
+
+- 2026-12-10 (A16-D, Figma only): Terms, Privacy, Blog, Article and removed-content frames rebuilt to the shipped pages (26 states, `rule only 0`, `not reached 0`); the Article Comments section is archived in all four frames; four Blog frames drawn (empty and load error, desktop and mobile). Decision Log #881, register Section 421. See `docs/figma-web-terms-privacy-blog-article-report.md`.
+
