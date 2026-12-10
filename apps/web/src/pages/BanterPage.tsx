@@ -19,11 +19,11 @@
 // precedent as ClubFanPage/EditProfileModal's "no screen exists, built
 // plain" convention).
 //
-// STILL DUMMY DATA (unchanged, no endpoint exists for any of this): the
-// caller's own profile card is the one real piece in the left rail (name
-// via GET /users/:id, unchanged); Trending News, Fixtures (Decision Log
-// #6) and Suggested are all illustrative sample content -- see
-// ./banter/banterData.ts's own header comment.
+// SIDE RAILS (Decision Log #872): everything is real. The left rail is the
+// caller's own profile card (name via GET /users/:id) and the real Trending
+// News panel; the right rail is the real Fixtures and Suggested people
+// panels. The three panels are the Search page's own (./search/*), reused
+// as they are with their loading, empty and error states.
 //
 // SEARCH: "All" rooms uses the REAL server-side ?q= filter
 // (GET /banter-rooms, debounced 300ms -- GrassrootsPage's own city-filter
@@ -50,7 +50,10 @@ import {
   type BanterFilters,
 } from "./banter/banterFilters";
 import ReportAction from "./community/ReportAction";
-import { TRENDS, FIXTURES, SUGGESTED } from "./banter/banterData";
+import TrendingNewsPanel from "./search/TrendingNewsPanel";
+import FixturesPanel from "./search/FixturesPanel";
+import SuggestedPeoplePanel from "./search/SuggestedPeoplePanel";
+import "./search/SearchTrendingPage.css";
 import "../styles/socialControls.css";
 import "./banter/BanterPage.css";
 import LoadingState from "../components/loading/LoadingState";
@@ -516,45 +519,12 @@ export default function BanterPage() {
           <p className="banter-profile__note">Follower/post counts aren&rsquo;t part of Bants yet.</p>
         </div>
 
-        <div className="banter-card">
-          <p className="banter-card__title">Trending News</p>
-          <p className="banter-card__note">Sample content</p>
-          {TRENDS.slice(0, 3).map((t) => (
-            <div key={t.topic} className="banter-trend">
-              <span>{t.topic}</span>
-            </div>
-          ))}
-        </div>
+        <TrendingNewsPanel />
       </div>
 
       <div className="banter__right">
-        <div className="banter-card">
-          <p className="banter-card__title">Fixtures</p>
-          <p className="banter-card__note">Sample content</p>
-          {FIXTURES.map((f, i) => (
-            <div key={`${f.home}-${f.away}-${i}`} className="banter-fixture">
-              <span>{f.home}</span>
-              <span className="banter-fixture__time">{f.kickoff}</span>
-              <span>{f.away}</span>
-            </div>
-          ))}
-        </div>
-
-        <div className="banter-card">
-          <p className="banter-card__title">Suggested</p>
-          <p className="banter-card__note">Sample content</p>
-          {SUGGESTED.map((s) => (
-            <div key={s.handle} className="banter-suggest">
-              <span className="banter-suggest__avatar" aria-hidden="true">
-                {initialsFor(s.name)}
-              </span>
-              <span className="banter-suggest__text">
-                <span className="banter-suggest__name">{s.name}</span>
-                <span className="banter-suggest__handle">{s.handle}</span>
-              </span>
-            </div>
-          ))}
-        </div>
+        <FixturesPanel />
+        <SuggestedPeoplePanel accessToken={token} currentUserId={decoded.sub} />
       </div>
 
       {createOpen && (

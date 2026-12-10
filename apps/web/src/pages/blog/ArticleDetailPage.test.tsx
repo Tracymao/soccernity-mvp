@@ -90,17 +90,17 @@ describe("ArticleDetailPage", () => {
     expect(screen.queryByRole("heading", { name: /article not found/i })).toBeNull();
   });
 
-  it("renders the comment composer disabled with an explanatory note", async () => {
+  it("has no Comments section (Decision Log #872)", async () => {
     vi.mocked(getArticleById).mockResolvedValueOnce(ZAHA);
     vi.mocked(listArticles).mockResolvedValueOnce({ items: [], nextCursor: null });
 
     renderAt(`/blog/${ZAHA.id}`);
     await screen.findByRole("heading", { level: 1 });
 
-    expect(screen.getByText(/comments aren.t available yet/i)).not.toBeNull();
-    expect((screen.getByLabelText("Name") as HTMLInputElement).disabled).toBe(true);
-    expect((screen.getByLabelText("Comment") as HTMLTextAreaElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "Comment" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByText(/join the discussion/i)).toBeNull();
+    expect(screen.queryByText(/comments aren.t available yet/i)).toBeNull();
+    expect(screen.queryByText(/sample, not real comments/i)).toBeNull();
+    expect(screen.queryByLabelText("Comment")).toBeNull();
   });
 
   it("lists 'More Trending News' cards from GET /articles, excluding the current article", async () => {

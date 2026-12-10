@@ -27,20 +27,16 @@
 // SHARE ROWS: real links to Facebook, X and WhatsApp (see ShareLinks.tsx),
 // under the title and again after the body, in the loaded state only.
 //
-// STILL PLACEHOLDER: the article's own body, its title and its category
-// are all real; the comment composer is rendered disabled with an
-// explanatory note (there is no comments endpoint anywhere in Section 4,
-// and no social-auth flow) --
-// the sample comments are captioned as such. This mirrors the "render it,
-// but visibly disabled, never faked as working" discipline
-// EditProfileModal.tsx applies to its own unbacked fields.
+// NO COMMENTS SECTION (Decision Log #872): the article's body, title and
+// category are real. The whole Comments section (heading, disabled box, sample
+// thread) was removed until real comments are built; there is no comments
+// endpoint anywhere in Section 4.
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router";
 import { getArticleById, listArticles, BlogApiError, type Article, type ArticleSummary } from "../../api/blog";
 import CoverMedia from "./CoverMedia";
 import ShareLinks from "./ShareLinks";
 import ArticleBody from "./ArticleBody";
-import { SAMPLE_COMMENTS } from "./blogData";
 import "./ArticleDetailPage.css";
 import LoadingState from "../../components/loading/LoadingState";
 
@@ -181,51 +177,6 @@ export default function ArticleDetailPage() {
       </div>
 
       <ShareLinks articleId={article.id} title={article.title} />
-
-      <section className="article-comments" aria-labelledby="article-comments-title">
-        <h2 id="article-comments-title" className="article-comments__title">
-          Join the discussion
-        </h2>
-        <p className="article-comments__note">
-          Comments aren&rsquo;t available yet. The thread below is a sample.
-        </p>
-
-        <form className="article-comment-form" onSubmit={(e) => e.preventDefault()}>
-          <label className="article-comment-form__label" htmlFor="comment-name">
-            Name
-          </label>
-          <input id="comment-name" type="text" disabled />
-          <label className="article-comment-form__label" htmlFor="comment-body">
-            Comment
-          </label>
-          <textarea id="comment-body" rows={4} disabled />
-          <button type="submit" className="article-comment-form__submit" disabled>
-            Comment
-          </button>
-        </form>
-
-        <ul className="article-comment-list">
-          {SAMPLE_COMMENTS.map((c) => (
-            <li key={c.id} className="article-comment">
-              <span className="article-comment__avatar" aria-hidden="true" />
-              <div className="article-comment__body">
-                <p className="article-comment__head">
-                  <span className="article-comment__author">{c.author}</span>
-                  <span className="article-comment__time">&middot; {c.timeAgo}</span>
-                </p>
-                <p className="article-comment__text">{c.body}</p>
-                <p className="article-comment__actions" aria-hidden="true">
-                  <span>{c.likes}</span>
-                  <span>Like</span>
-                  <span>Reply</span>
-                  <span>Share</span>
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <p className="article-comments__sample-caption">Sample, not real comments</p>
-      </section>
 
       {related.length > 0 && (
         <section className="article-related">
