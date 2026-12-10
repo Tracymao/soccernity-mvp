@@ -7,7 +7,12 @@ import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util
 import { CONTEST_ELIGIBLE_USER } from './contest-eligibility';
 import { groupEngagementRows } from './contest-engagement.util';
 import { EngagementEvent, rankFinal } from './contest-ranking.util';
-import { FORFEIT_REASON_TOO_FEW_ENTRIES, resolveFinalistUserIds } from './contest-removal.rules';
+import {
+  FORFEIT_REASON_TOO_FEW_ENTRIES,
+  ROUND_STATUS_NOT_RUN,
+  isWeeklyRoundDecided,
+  resolveFinalistUserIds,
+} from './contest-removal.rules';
 import {
   buildContestScheduleForKey,
   ContestCalendarState,
@@ -70,6 +75,8 @@ export interface ContestReadParts {
   weeklyWinners: ContestWinnerSummary[];
   finalists: ContestFinalistSummary[];
   forfeitedWeeks: ContestForfeitedWeek[];
+  /** CH-H54: the weekly rounds (1-3) that did not run because the contest was created late. Plain week numbers, ascending. */
+  notRunWeeks: number[];
   finalRanking: ContestFinalRankingRow[] | null;
   monthlyStandings: ContestStandingSummary[];
   finalOutcome: ContestFinalOutcome | null;
@@ -84,7 +91,8 @@ export class ContestReadModel {
   constructor(private readonly prisma: PrismaService) {}
 
   // Pure function of (status, how many weekly rounds are decided). A forfeited week counts as
-  // decided. Never reads the clock; the clock-driven answer is calendarState.
+  // decided, and so does a week that did not run (CH-H54). Never reads the clock; the clock-driven
+  // answer is calendarState.
   static derivePhase(status: string, decidedWeeklyRounds: number): ContestPhase {
     if (status === 'completed') return 'crowned';
     if (status === 'final') return 'final_live';
@@ -97,7 +105,7 @@ export class ContestReadModel {
   async build(cycle: CycleGraph, now: Date, viewer: ContestViewer): Promise<ContestReadParts> {
     const schedule = cycle.monthKey ? buildContestScheduleForKey(cycle.monthKey) : null;
     const weekly = cycle.rounds.filter((r) => r.weekNumber <= 3);
-    const decided = weekly.filter((r) => r.status === 'judged').length;
+    const decided = weekly.filter((r) => isWeeklyRoundDecided(r.status)).length;
     const allWeeklyJudged = weekly.length === 3 && decided === 3;
 
     // B-300: the stored finalist set once Week 4 has opened, the derived one (distinct weekly winners) before.
@@ -106,13 +114,22 @@ export class ContestReadModel {
     const calendarState = schedule
       ? deriveCalendarState(
           schedule,
-          weekly.map((r) => ({ weekNumber: r.weekNumber, forfeited: r.forfeited })),
+          weekly.map((r) => ({
+            weekNumber: r.weekNumber,
+            forfeited: r.forfeited,
+            notRun: r.status === ROUND_STATUS_NOT_RUN,
+          })),
           finalistUserIds.length,
           now,
         )
       : null;
 
-    const finalRows = await this.loadFinalRanking(cycle, schedule, calendarState);
+    // CH-H54 clean-up A (founder 2026-12-10): a public viewer gets the week-4 ranking (each finalist's points) ONLY
+    // while the final is live. For an ended month, and so for every "No winner this month" month, it is never drawn
+    // (the standings carry the result) and it would let a reader infer the admin-only minimum tally. An admin
+    // keeps the stored result.
+    const rankingVisible = viewer === 'admin' || (calendarState?.kind === 'final_live' && cycle.status !== 'completed');
+    const finalRows = rankingVisible ? await this.loadFinalRanking(cycle, schedule, calendarState) : null;
     const withdrawn = await this.getWithdrawnConsentUserIds([
       ...cycle.rounds.flatMap((r) => r.winners.map((w) => w.userId)),
       ...cycle.standings.map((s) => s.userId),
@@ -137,6 +154,7 @@ export class ContestReadModel {
       forfeitedWeeks: weekly
         .filter((r) => r.forfeited)
         .map((r) => ({ weekNumber: r.weekNumber, reason: r.forfeitReason ?? FORFEIT_REASON_TOO_FEW_ENTRIES })),
+      notRunWeeks: weekly.filter((r) => r.status === ROUND_STATUS_NOT_RUN).map((r) => r.weekNumber),
       finalRanking: finalRows ? this.toFinalRanking(finalRows, viewer, withdrawn) : null,
       monthlyStandings,
       finalOutcome: this.finalOutcome(cycle, finalistUserIds.length, allWeeklyJudged),
@@ -211,6 +229,7 @@ export class ContestReadModel {
       entriesCloseAt: week ? week.phase1EndsAt : null,
       votesLockAt: week ? week.votesLockAt : null,
       viewWatchLimitSeconds: round.viewWatchLimitSeconds,
+      notRun: round.status === ROUND_STATUS_NOT_RUN,
       forfeited: round.forfeited,
       forfeitReason: round.forfeited ? (round.forfeitReason ?? FORFEIT_REASON_TOO_FEW_ENTRIES) : null,
     };

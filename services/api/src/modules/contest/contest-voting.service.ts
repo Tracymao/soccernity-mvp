@@ -5,6 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { POST_NOT_REMOVED } from '../moderation/content-removal.filters';
 import { CONTEST_ELIGIBLE_USER } from './contest-eligibility';
 import { ContestLifecycleService } from './contest-lifecycle.service';
+import { ROUND_STATUS_NOT_RUN } from './contest-removal.rules';
 import { buildContestScheduleForKey, ContestWeekWindow, isWithinVotingWindow } from './contest-schedule.util';
 import { ContestVoteState } from './contest.types';
 
@@ -58,7 +59,7 @@ export class ContestVotingService {
       await this.lifecycle.ensurePhase1Closed(entry.roundId, now);
       entry = await this.loadEntry(entryId);
     }
-    if (entry.round.forfeited || !entry.qualified) {
+    if (entry.round.forfeited || entry.round.status === ROUND_STATUS_NOT_RUN || !entry.qualified) {
       throw new ConflictException({
         statusCode: 409,
         error: 'Conflict',
@@ -150,7 +151,8 @@ export class ContestVotingService {
   private weekFor(entry: VotableEntry): ContestWeekWindow {
     const schedule = entry.round.cycle.monthKey ? buildContestScheduleForKey(entry.round.cycle.monthKey) : null;
     const week = entry.round.weekNumber <= 3 ? schedule?.weeks[entry.round.weekNumber - 1] : undefined;
-    if (!week) {
+    // A week that did not run (CH-H54) is not open for voting, whatever the calendar says.
+    if (!week || entry.round.status === ROUND_STATUS_NOT_RUN) {
       // The final (week 4) has no vote, and a legacy cycle has no calendar to vote against.
       throw new ConflictException({
         statusCode: 409,

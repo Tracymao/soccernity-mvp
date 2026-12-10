@@ -218,6 +218,84 @@ describe("ContestConsolePage: warnings (CH-H51)", () => {
   });
 });
 
+// CH-H54 (the late start): the current month has no contest. The API decides; the console renders it as given.
+describe("ContestConsolePage: the current month has no contest (CH-H54)", () => {
+  it("before the cutoff: says it can still be started until 08:00 on day 15, and which week it would begin with", async () => {
+    vi.mocked(getCurrentContest).mockResolvedValue({
+      ...NO_CONTEST,
+      warnings: {
+        nextMonthMissing: null,
+        currentMonthMissing: { monthKey: "2026-11", cutoffPassed: false, firstWeek: 3, cutoffAt: "2026-11-15T08:00:00.000Z" },
+        sweepStale: null,
+      },
+    });
+    renderAt(<ContestConsolePage />, "/contest", "/contest");
+    const banner = await screen.findByTestId("warning-current-month");
+    expect(banner.textContent).toContain(
+      "This month has no contest yet. You can still start it until 08:00 on day 15; it would begin with week 3.",
+    );
+    const link = banner.querySelector("a");
+    expect(link?.getAttribute("href")).toBe("/contest/cycles/new");
+    expect(link?.textContent).toBe("Create the November 2026 contest");
+    expect(screen.queryByTestId("warning-current-month-closed")).toBeNull();
+  });
+
+  it("after the cutoff: says the cutoff for starting it has passed, with no link to create it", async () => {
+    vi.mocked(getCurrentContest).mockResolvedValue({
+      ...NO_CONTEST,
+      warnings: {
+        nextMonthMissing: null,
+        currentMonthMissing: { monthKey: "2026-11", cutoffPassed: true, cutoffAt: "2026-11-15T08:00:00.000Z" },
+        sweepStale: null,
+      },
+    });
+    renderAt(<ContestConsolePage />, "/contest", "/contest");
+    const banner = await screen.findByTestId("warning-current-month-closed");
+    expect(banner.textContent).toBe("This month has no contest. The cutoff for starting it has passed.");
+    expect(banner.querySelector("a")).toBeNull();
+    expect(screen.queryByTestId("warning-current-month")).toBeNull();
+  });
+
+  it("is independent of the day-20 reminder, and absent when the API sends none", async () => {
+    vi.mocked(getCurrentContest).mockResolvedValue({
+      ...current(),
+      warnings: {
+        nextMonthMissing: { monthKey: "2026-12" },
+        currentMonthMissing: { monthKey: "2026-11", cutoffPassed: true, cutoffAt: "2026-11-15T08:00:00.000Z" },
+        sweepStale: null,
+      },
+    });
+    renderAt(<ContestConsolePage />, "/contest", "/contest");
+    await screen.findByTestId("warning-next-month");
+    expect(screen.getByTestId("warning-current-month-closed")).toBeTruthy();
+    cleanup();
+    vi.mocked(getCurrentContest).mockResolvedValue({ ...current(), warnings: { nextMonthMissing: null, currentMonthMissing: null, sweepStale: null } });
+    renderAt(<ContestConsolePage />, "/contest", "/contest");
+    await screen.findByText("Edit contest");
+    expect(screen.queryByTestId("warning-current-month")).toBeNull();
+    expect(screen.queryByTestId("warning-current-month-closed")).toBeNull();
+  });
+
+  it("marks a week that did not run as 'Did not run' (never Forfeited) and shows no phase dates or entry count for it", async () => {
+    vi.mocked(getCurrentContest).mockResolvedValue(
+      current({
+        notRunWeeks: [1, 2],
+        rounds: [
+          round(1, { notRun: true, status: "not_run", task: null, viewWatchLimitSeconds: null }),
+          round(2, { notRun: true, status: "not_run", task: null, viewWatchLimitSeconds: null }),
+          round(3),
+          round(4),
+        ],
+        calendarState: { kind: "upcoming", opensAt: "2026-11-15T08:00:00.000Z" },
+      }),
+    );
+    renderAt(<ContestConsolePage />, "/contest", "/contest");
+    await screen.findByText("Edit contest");
+    expect(screen.getAllByText("Did not run")).toHaveLength(2);
+    expect(screen.queryByText("Forfeited")).toBeNull();
+  });
+});
+
 describe("ContestConsolePage — read-only status", () => {
   it("no cycle: says so and offers Create a contest", async () => {
     vi.mocked(getCurrentContest).mockResolvedValue({
@@ -424,6 +502,121 @@ describe("ContestFormPage — create", () => {
   });
 });
 
+// CH-H54 (the late start). The form offers the CURRENT month until 08:00 on day 15 and shows only the weeks that run.
+// The date is faked (Date only) so the cutoff is exact; November 2026 is GMT.
+describe("ContestFormPage — the late start (CH-H54)", () => {
+  const at = (iso: string) => vi.useFakeTimers({ toFake: ["Date"], now: new Date(iso) });
+  afterEach(() => vi.useRealTimers());
+
+  const monthSelect = () => screen.getByLabelText("Contest month") as HTMLSelectElement;
+  const pick = (month: string) => fireEvent.change(monthSelect(), { target: { value: month } });
+  const optionLabels = () => Array.from(monthSelect().options).map((o) => o.textContent);
+
+  it("offers the current month before the cutoff, never pre-selected, with the next month still the default", () => {
+    at("2026-11-10T12:00:00Z");
+    renderAt(<ContestFormPage mode="create" />, "/contest/cycles/new", "/contest/cycles/new");
+    expect(optionLabels()[0]).toBe("November 2026");
+    expect(optionLabels()[1]).toBe("December 2026");
+    expect(optionLabels()).toHaveLength(13);
+    expect(monthSelect().value).toBe("2026-12");
+    expect(screen.queryByTestId("late-start-line")).toBeNull();
+  });
+
+  it("from 08:00 on day 15 the current month is no longer offered (exact to the millisecond)", () => {
+    at("2026-11-15T07:59:59.999Z");
+    renderAt(<ContestFormPage mode="create" />, "/contest/cycles/new", "/contest/cycles/new");
+    expect(optionLabels()[0]).toBe("November 2026");
+    cleanup();
+    vi.useRealTimers();
+    at("2026-11-15T08:00:00Z");
+    renderAt(<ContestFormPage mode="create" />, "/contest/cycles/new", "/contest/cycles/new");
+    expect(optionLabels()[0]).toBe("December 2026");
+    expect(optionLabels()).toHaveLength(12);
+    expect(screen.getByText(/A month can be created until 08:00 on day 15\./)).toBeTruthy();
+  });
+
+  it("day 10 (weeks 1 and 2 did not run): the line, only week 3's fields, and the minimum-tally hint", () => {
+    at("2026-11-10T12:00:00Z");
+    renderAt(<ContestFormPage mode="create" />, "/contest/cycles/new", "/contest/cycles/new");
+    pick("2026-11");
+    expect(screen.getByTestId("late-start-line").textContent).toBe(
+      "Weeks 1 to 2 will not run. The first week opens on 15 Nov 2026 at 08:00.",
+    );
+    expect(screen.queryByLabelText(/Weekly task \(week 1\)/)).toBeNull();
+    expect(screen.queryByLabelText(/Weekly task \(week 2\)/)).toBeNull();
+    expect(screen.queryByLabelText(/watch limit, week 1/)).toBeNull();
+    expect(screen.getByLabelText(/Weekly task \(week 3\)/)).toBeTruthy();
+    expect(screen.getByLabelText(/watch limit, week 3/)).toBeTruthy();
+    expect(screen.getByTestId("week-1-not-run").textContent).toMatch(/Did not run/);
+    expect(screen.getByTestId("tally-hint").textContent).toBe(
+      "Fewer weeks run this month, so there will be fewer finalists. A lower minimum tally may suit.",
+    );
+    // only week 3 is missing from the blocked reason
+    const reason = screen.getByText(/Create is blocked until these are set:/).textContent ?? "";
+    expect(reason).toMatch(/week 3 task/);
+    expect(reason).not.toMatch(/week [12] (task|watch limit)/);
+  });
+
+  it("day 3 (week 1 did not run): the line is singular and week 2 opens on day 8", () => {
+    at("2026-11-03T12:00:00Z");
+    renderAt(<ContestFormPage mode="create" />, "/contest/cycles/new", "/contest/cycles/new");
+    pick("2026-11");
+    expect(screen.getByTestId("late-start-line").textContent).toBe("Week 1 will not run. The first week opens on 8 Nov 2026 at 08:00.");
+    expect(screen.queryByLabelText(/Weekly task \(week 1\)/)).toBeNull();
+    expect(screen.getByLabelText(/Weekly task \(week 2\)/)).toBeTruthy();
+    expect(screen.getByLabelText(/Weekly task \(week 3\)/)).toBeTruthy();
+  });
+
+  it("a month that has not started shows all three weeks, no line and no hint", () => {
+    at("2026-11-10T12:00:00Z");
+    renderAt(<ContestFormPage mode="create" />, "/contest/cycles/new", "/contest/cycles/new");
+    expect(screen.queryByTestId("late-start-line")).toBeNull();
+    expect(screen.queryByTestId("tally-hint")).toBeNull();
+    for (const i of [1, 2, 3]) expect(screen.getByLabelText(new RegExp(`Weekly task [(]week ${i}[)]`))).toBeTruthy();
+  });
+
+  it("sends only the weeks that will run", async () => {
+    at("2026-11-10T12:00:00Z");
+    vi.mocked(createContestCycle).mockResolvedValue(detail());
+    renderAt(<ContestFormPage mode="create" />, "/contest/cycles/new", "/contest/cycles/new");
+    pick("2026-11");
+    fireEvent.change(screen.getByPlaceholderText("e.g. November Challenge"), { target: { value: "Late November" } });
+    fireEvent.change(screen.getByPlaceholderText("Enter points"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText(/Weekly task \(week 3\)/), { target: { value: "Do trick 3" } });
+    fireEvent.change(screen.getByLabelText(/View-qualifying watch limit, week 3/), { target: { value: "15" } });
+    const create = screen.getByRole("button", { name: "Create contest" }) as HTMLButtonElement;
+    expect(create.disabled).toBe(false);
+    fireEvent.click(create);
+    await waitFor(() => expect(createContestCycle).toHaveBeenCalledTimes(1));
+    const body = vi.mocked(createContestCycle).mock.calls[0][0];
+    expect(body.month).toBe("2026-11");
+    expect(body.weeks).toEqual([{ weekNumber: 3, task: "Do trick 3", viewWatchLimitSeconds: 15 }]);
+  });
+
+  it("edit: a contest created late shows its not-run weeks as 'Did not run', with no fields, and keeps the tally hint", async () => {
+    vi.mocked(getContestCycle).mockResolvedValue(
+      detail({
+        notRunWeeks: [1, 2],
+        editable: allOpen,
+        rounds: [
+          round(1, { notRun: true, status: "not_run", task: null, viewWatchLimitSeconds: null }),
+          round(2, { notRun: true, status: "not_run", task: null, viewWatchLimitSeconds: null }),
+          round(3),
+          round(4),
+        ],
+      }),
+    );
+    renderAt(<ContestFormPage mode="edit" />, "/contest/cycles/:id/edit", "/contest/cycles/c1/edit");
+    await screen.findByDisplayValue("November Challenge");
+    expect(screen.getByTestId("week-1-not-run")).toBeTruthy();
+    expect(screen.getByTestId("week-2-not-run")).toBeTruthy();
+    expect(screen.queryByLabelText(/Weekly task \(week 1\)/)).toBeNull();
+    expect(screen.getByLabelText(/Weekly task \(week 3\)/)).toBeTruthy();
+    expect(screen.getByTestId("tally-hint")).toBeTruthy();
+    expect(screen.queryByTestId("late-start-line")).toBeNull();
+  });
+});
+
 // ---- Edit --------------------------------------------------------------
 
 describe("ContestFormPage — edit and locking", () => {
@@ -504,6 +697,31 @@ describe("ContestHistoryPage", () => {
     expect(screen.getByText("12 · 8 · 5 · 3")).toBeTruthy();
     expect(screen.getByText("Won by Ada B.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "View ›" }).getAttribute("href")).toBe("/contest/cycles/c1");
+  });
+
+  it("a week that did not run reads 'Did not run' in its place, not 0 (CH-H54)", async () => {
+    vi.mocked(listContestCycles).mockResolvedValue({
+      items: [
+        {
+          cycle: detail().cycle,
+          settings: detail().settings,
+          phase: "weeks_1_3",
+          calendarState: { kind: "between_weeks", afterWeek: 3, nextWeek: 4, nextOpensAt: "2026-11-22T08:00:00.000Z", result: "winners" },
+          rounds: [
+            round(1, { notRun: true, status: "not_run" }),
+            round(2, { notRun: true, status: "not_run" }),
+            round(3, { entryCount: 5 }),
+            round(4, { entryCount: 0 }),
+          ],
+          weeklyWinners: [],
+          monthlyStandings: [],
+          finalOutcome: "pending",
+        },
+      ],
+    });
+    renderAt(<ContestHistoryPage />, "/contest/history", "/contest/history");
+    await screen.findByText("November Challenge");
+    expect(screen.getByText("Did not run · Did not run · 5 · 0")).toBeTruthy();
   });
 
   it("empty and error states", async () => {
