@@ -389,6 +389,40 @@
   border-radius: var(--sn-radius-full);
 }
 
+.trends-card__heading {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* "Updated 14:32" under the title: the 10px secondary-line style the card already uses (.trends-card__count). */
+.trends-card__updated {
+  margin: 0;
+  font: 600 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
+  color: var(--sn-text-secondary);
+}
+
+.trends-card__refresh[aria-disabled="true"] {
+  cursor: progress;
+}
+
+/* Spins while a refresh is in flight. Same linear loop as the kickoff-alert glyph (KickoffAlertButton.css). */
+.trends-card__refresh-icon--spin {
+  animation: trends-refresh-spin 0.9s linear infinite;
+}
+
+@keyframes trends-refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trends-card__refresh-icon--spin {
+    animation: none;
+  }
+}
+
 .trends-card__list {
   list-style: none;
   margin: 0;

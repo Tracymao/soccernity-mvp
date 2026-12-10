@@ -12,7 +12,88 @@
  * Messages page. Controls are 8px, the panel and chat windows 16, rows 12, chips pills. Shared
  * control values (--social-*) come from styles/socialControls.css, imported ahead of this sheet by
  * CommunityMessages.tsx. Fills, button colours and text colours are the ones the tray had before.
- * messagesPremium.test.ts reads this file. */
+ * messagesPremium.test.ts reads this file.
+ *
+ * Layout (Decision Log #886, reverses #378's docked right rail): the Messages window is FLOATING (.msg-window,
+ * position fixed, 360 wide, right 40, top 96, height min(1059px, 100vh - 112px), scrolling inside) and starts
+ * COLLAPSED as a 360 x 56 bar bottom-right (.msg-bar). Chat windows (388 wide) sit to its left at right 420. */
+
+/* --- floating Messages window + bar (Decision Log #886) -------------- */
+
+/* The window floats: fixed, 360 wide, right edge 40 from the viewport edge, top 96 (below the header),
+ * height min(1059px, viewport height - 96 - 16). It replaces the docked right rail of #378. It opens with the
+ * same 4px rise and fade as a chat window (--social-fast), none under reduced motion. It is not a focus trap. */
+.msg-window {
+  position: fixed;
+  top: 96px;
+  right: 40px;
+  z-index: 30;
+  box-sizing: border-box;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  height: min(1059px, calc(100vh - 96px - 16px));
+  display: flex;
+  flex-direction: column;
+  animation: chat-window-in var(--social-fast) ease-out;
+}
+
+/* The collapsed state: a Messages bar bottom-right, 360 x 56, right 40, flush with the bottom of the viewport.
+ * Same surface, radius and shadow as the minimised chat bar (.chat-window, .chat-window--minimised). Hidden
+ * while the window is open (the window covers its place; its Collapse button and Escape do the same job). */
+.msg-bar {
+  position: fixed;
+  right: 40px;
+  bottom: 0;
+  z-index: 30;
+  box-sizing: border-box;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 22px;
+  background: var(--sn-background-surface);
+  border-width: 0;
+  border-radius: var(--sn-radius-lg);
+  box-shadow: var(--sn-elevation-2);
+  color: var(--sn-text-primary);
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--social-fast) ease;
+}
+
+.msg-bar--open {
+  visibility: hidden;
+}
+
+.msg-bar:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .msg-bar:hover {
+    background: var(--sn-green-tint-12);
+  }
+}
+
+.msg-bar__title {
+  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-display);
+}
+
+.msg-bar__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--sn-radius-full);
+  background: var(--sn-brand-green);
+  flex-shrink: 0;
+}
+
+.msg-bar__chevron {
+  margin-left: auto;
+  flex-shrink: 0;
+}
 
 /* --- sidebar panel --------------------------------------------------- */
 
@@ -20,14 +101,28 @@
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
   border-radius: var(--sn-radius-xl);
+  box-shadow: var(--sn-elevation-2);
   padding: 24px 12px 12px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  max-height: calc(100vh - 130px);
-  position: sticky;
-  top: 16px;
+  flex: 1;
+  min-height: 0;
   min-width: 0;
+}
+
+.msg-panel__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.msg-panel__collapse {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--sn-text-primary);
+  cursor: pointer;
 }
 
 .msg-panel__header {
@@ -403,13 +498,12 @@
 
 /* --- chat tray + windows --------------------------------------------- */
 
-/* Floating, docked to the bottom, to the left of the message sidebar. The
- * offset follows CommunityPage.css: a 1180px centred container, the 320px
- * right rail, a 16px gap. */
+/* Floating, docked to the bottom, to the left of the Messages window and bar: right edge 40, the 360px window,
+ * a 20px gap (Figma 1456:8885 sits at x632, the window at x1040). The position does not change when the window is collapsed, so an open chat never jumps. */
 .chat-tray {
   position: fixed;
   bottom: 0;
-  right: calc(max(32px, (100vw - 1180px) / 2) + 336px);
+  right: calc(40px + 360px + 20px);
   z-index: 30;
   display: flex;
   flex-direction: column;
@@ -835,6 +929,7 @@
   .chat-window__input,
   .chat-window__send,
   .chat-minimised,
+  .msg-bar,
   .msg-panel__link-button,
   .chat-window__status .chat-window__retry {
     transition: none;
@@ -853,6 +948,7 @@
     }
   }
 
+  .msg-window,
   .chat-window,
   .chat-window--closing,
   .msg-panel__list--enter > li:nth-child(-n + 8),
@@ -877,7 +973,8 @@
 
   /* The window and its minimised bar float over the feed and are told from it by a shadow, which forced
    * colours remove: without an edge the page's own outlines run through them. */
-  .chat-window {
+  .chat-window,
+  .msg-bar {
     box-sizing: border-box;
     border: 1px solid CanvasText;
   }

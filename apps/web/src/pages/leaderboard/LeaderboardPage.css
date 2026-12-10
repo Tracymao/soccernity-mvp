@@ -6,12 +6,18 @@
  * #fff, the same disclosed exception HomePage.css uses -- the app's token
  * map has no --sn-text-on-navy equivalent. */
 
+/* Added to <html> by LeaderboardPage while it is mounted (the viewport scrollbar belongs to <html>): keeps the
+   * scrollbar's space whatever the board's height. Scoped to this page, never global. */
+html.lb-scrollbar-gutter {
+  scrollbar-gutter: stable;
+}
+
 .lb-page {
   /* Same document height in the loading, empty and loaded states, so the vertical scrollbar is there in all of
      them and the page never shifts sideways when it appears or goes (Decision Log #869). The chrome variable is
      the header height set in AppShell.css; the footer under the page keeps the document taller than the window. */
   min-height: calc(100vh - var(--sn-chrome-height, 90px));
-  max-width: 1100px;
+  max-width: 1240px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -639,7 +645,10 @@
   text-align: center;
 }
 
-@media (max-width: 720px) {
+/* The note sits right-aligned beside the title (Figma 5172:6656, items-end) only while it fits on the same row.
+ * The row wraps somewhere between about 740 and 770px depending on the font, so stack the header, and left-align
+ * the note, at 800px and below: the note is then never a left-hand block with right-aligned lines. */
+@media (max-width: 800px) {
   .lb-header {
     flex-direction: column;
   }
@@ -647,7 +656,9 @@
   .lb-meta {
     text-align: left;
   }
+}
 
+@media (max-width: 720px) {
   .lb-table thead {
     display: none;
   }

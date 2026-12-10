@@ -123,6 +123,8 @@ const popUp: Surface = {
         </Routes>
       </MemoryRouter>,
     );
+    // The Messages window is collapsed by default (Decision Log #886): open it from the bar.
+    fireEvent.click(screen.getByRole("button", { name: /^Messages/ }));
     fireEvent.click(await screen.findByText("Matthew Amuloko"));
     await screen.findByText(waitForText);
   },

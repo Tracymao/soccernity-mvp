@@ -127,6 +127,8 @@ const popUp: Surface = {
         </Routes>
       </MemoryRouter>,
     );
+    // The Messages window is collapsed by default (Decision Log #886): open it from the bar.
+    fireEvent.click(screen.getByRole("button", { name: /^Messages/ }));
     fireEvent.click(await screen.findByText("Matthew Amuloko"));
     expect((await screen.findAllByText(anchorText)).length).toBeGreaterThan(0);
   },
@@ -286,6 +288,8 @@ describe("the conversation list preview of a removed last message", () => {
         </Routes>
       </MemoryRouter>,
     );
+    // The Messages window is collapsed by default (Decision Log #886): open it from the bar.
+    fireEvent.click(screen.getByRole("button", { name: /^Messages/ }));
     await screen.findByText("Matthew Amuloko");
     expect(screen.getByText(REMOVED_MESSAGE_TEXT)).toBeTruthy();
     expect(screen.queryByText(/You:/)).toBeNull();
@@ -303,6 +307,8 @@ describe("the conversation list preview of a removed last message", () => {
         </Routes>
       </MemoryRouter>,
     );
+    // The Messages window is collapsed by default (Decision Log #886): open it from the bar.
+    fireEvent.click(screen.getByRole("button", { name: /^Messages/ }));
     fireEvent.click(await screen.findByText("Matthew Amuloko"));
     await screen.findByText("Before the removed one");
     // One in the open chat, one in the sidebar row.

@@ -125,7 +125,7 @@ describe("Match Centre header kickoff alert", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: OFF }));
     const started = (await screen.findByRole("button", { name: /^match started$/i })) as HTMLButtonElement;
-    expect(started.disabled).toBe(true);
+    expect(started.getAttribute("aria-disabled")).toBe("true");
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -136,7 +136,7 @@ describe("Match Centre header kickoff alert", () => {
   ])("a %s match shows Match started disabled and never calls the API", async (_l, overrides) => {
     await renderPage(match(overrides));
     const started = screen.getByRole("button", { name: /^match started$/i }) as HTMLButtonElement;
-    expect(started.disabled).toBe(true);
+    expect(started.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(started);
     expect(setKickoffAlert).not.toHaveBeenCalled();
   });

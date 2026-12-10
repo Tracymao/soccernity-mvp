@@ -196,7 +196,7 @@ describe("started", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: OFF }));
     const started = await screen.findByRole("button", { name: /^match started$/i });
-    expect((started as HTMLButtonElement).disabled).toBe(true);
+    expect(started.getAttribute("aria-disabled")).toBe("true");
     expect(screen.queryByRole("alert")).toBeNull();
     fireEvent.click(started);
     expect(setKickoffAlert).toHaveBeenCalledTimes(1);
@@ -209,14 +209,14 @@ describe("started", () => {
   ])("%s shows Match started disabled and never calls the API", async (_label, overrides) => {
     await renderPage([match(overrides)]);
     const started = screen.getByRole("button", { name: /^match started$/i }) as HTMLButtonElement;
-    expect(started.disabled).toBe(true);
+    expect(started.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(started);
     expect(setKickoffAlert).not.toHaveBeenCalled();
   });
 
   it("a live match that already had an alert still shows Match started (the alert has fired)", async () => {
     await renderPage([match({ status: "live", kickoffAlert: true })]);
-    expect((screen.getByRole("button", { name: /^match started$/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: /^match started$/i }).getAttribute("aria-disabled")).toBe("true");
   });
 
   it("a postponed match with a future kickoff is still offered the control", async () => {
