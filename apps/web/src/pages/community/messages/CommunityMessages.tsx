@@ -7,10 +7,10 @@
 // from the viewport edge, top 96 (below the header), scrolling inside.
 //
 // The default state is COLLAPSED: a Messages bar sits bottom-right (360 x 56, right 40, flush with the bottom),
-// with the title, a chevron and a small dot if any conversation is unread. The bar (aria-expanded), and the
-// header's messages icon while on Community (aria-pressed, layout/Header.tsx), toggle the window; the state is
-// shared through messagesWindow.ts. Escape collapses the window and returns focus to whichever control opened it;
-// focus is not trapped. While the window is open the bar is hidden (the window covers its place) and the
+// with the title, a chevron and a small dot if any conversation is unread. The bar (aria-expanded) is the ONLY
+// control for the window (Decision Log #892): the header's messages icon is always the link to /messages, on
+// Community too, and never toggles it. The state is shared through messagesWindow.ts. Escape collapses the window
+// and returns focus to the bar; focus is not trapped. While the window is open the bar is hidden (the window covers its place) and the
 // window's own Collapse button does the same as the bar.
 //
 // This file owns the state: the conversation list (GET /conversations, api/messaging.ts) and the open chats.
@@ -23,7 +23,7 @@
 // DESKTOP ONLY (821px and wider). The Figma frame has no mobile variant, so on a phone-width viewport
 // (useIsMobile, 820px) nothing is rendered and nothing is fetched: the existing /messages pages
 // (MessagesPage.tsx, ConversationPage.tsx) remain the mobile experience, reached from the header's messages
-// icon, which keeps its link to /messages there and on every page other than Community.
+// icon, which is the link to /messages on every page.
 //
 // The safeguarding rules are the server's and are not re-derived here: a
 // refused list (under-16) or send (guardian consent, a block, a minor
@@ -44,7 +44,6 @@ import "../../../styles/socialControls.css";
 import "./CommunityMessages.css";
 import {
   collapseMessagesWindow,
-  getMessagesOpener,
   registerMessagesHost,
   toggleMessagesWindow,
   useMessagesWindow,
@@ -89,23 +88,21 @@ function DesktopMessages({ accessToken, currentUserId }: CommunityMessagesProps)
   const { open } = useMessagesWindow();
   const barRef = useRef<HTMLButtonElement>(null);
   const windowRef = useRef<HTMLDivElement>(null);
-  // Set when Escape or the Collapse button closes the window: focus then goes back to the control that opened it.
+  // Set when Escape or the Collapse button closes the window: focus then goes back to the bar.
   const restoreFocus = useRef(false);
 
   useEffect(() => registerMessagesHost(), []);
 
-  // Opened from the bar: the bar is hidden while the window is open, so focus moves to the window's search field (not trapped).
-  // Opened from the header icon: focus stays on the icon. Collapsed by Escape or the Collapse button: focus goes
-  // back to the opener (the bar is shown again in the same commit).
+  // Opened from the bar: the bar is hidden while the window is open, so focus moves to the window's search field
+  // (not trapped). Collapsed by Escape or the Collapse button: focus goes back to the bar (shown again in the same commit).
   useEffect(() => {
     if (open) {
-      if (getMessagesOpener() === barRef.current) windowRef.current?.querySelector<HTMLElement>(".msg-panel__search")?.focus();
+      windowRef.current?.querySelector<HTMLElement>(".msg-panel__search")?.focus();
       return;
     }
     if (!restoreFocus.current) return;
     restoreFocus.current = false;
-    const opener = getMessagesOpener();
-    (opener && opener.isConnected ? opener : barRef.current)?.focus();
+    barRef.current?.focus();
   }, [open]);
 
   function collapse() {
@@ -267,7 +264,7 @@ function DesktopMessages({ accessToken, currentUserId }: CommunityMessagesProps)
         aria-expanded={open}
         aria-controls={WINDOW_ID}
         aria-label={anyUnread ? "Messages, unread messages" : "Messages"}
-        onClick={(e) => toggleMessagesWindow(e.currentTarget)}
+        onClick={() => toggleMessagesWindow()}
       >
         <span className="msg-bar__title">Messages</span>
         {anyUnread && <span className="msg-bar__dot" aria-hidden="true" />}

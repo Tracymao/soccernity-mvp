@@ -15,7 +15,9 @@
 // States: off -> (click) loading -> on, and back. A failed save shows Error: the control reads
 // "Try again" and a line under it says "Couldn't update the alert. Try again."; the next click
 // repeats the SAME change. A match that is live or finished (or whose kickoff has passed), or a
-// 409 `match_already_started` from the server, shows Started: disabled "Match started".
+// 409 `match_already_started` from the server, shows Started: aria-disabled, with the label "Match started"
+// -- or "Match finished" when the caller says the match is finished (status `finished`, the only finished
+// status the API has). Still one Started state (same glyph, styling, tap); only its text differs.
 // Explaining the control (Decision Log: small-fixes, kickoff-alert bell): the icon variant has no text, so on hover
 // AND keyboard focus it shows a small tooltip with the state's label (the LABELS text), plus "Click to turn off"
 // under "Alert on". Started is aria-disabled, not disabled, so it can take focus and a tap: a tap shows its label
@@ -35,13 +37,22 @@ import "./KickoffAlertButton.css";
 export type KickoffAlertState = "off" | "on" | "loading" | "error" | "started";
 export type KickoffAlertStyle = "icon" | "labelled";
 
+export const STARTED_LABEL = "Match started";
+export const FINISHED_LABEL = "Match finished";
+
 const LABELS: Record<KickoffAlertState, string> = {
   off: "Alert me at kickoff",
   on: "Alert on",
   loading: "Saving…",
   error: "Try again",
-  started: "Match started",
+  started: STARTED_LABEL,
 };
+
+/** The text for a state; the Started state reads "Match finished" for a finished match. One source for the
+ *  tooltip, the aria-label, the labelled variant's text and the tap label. */
+export function kickoffAlertLabel(state: KickoffAlertState, finished: boolean | undefined): string {
+  return state === "started" && finished ? FINISHED_LABEL : LABELS[state];
+}
 
 /** The second tooltip line under "Alert on". */
 export const TURN_OFF_HINT = "Click to turn off";
@@ -58,6 +69,8 @@ export interface KickoffAlertController {
   toggle: () => void;
   /** True for about STARTED_TIP_MS after a tap on the Started bell: the label shows, nothing is saved. */
   tipOpen?: boolean;
+  /** The match is finished (only meaningful with state "started"): the label reads "Match finished". */
+  finished?: boolean;
 }
 
 export function useKickoffAlert(options: {
@@ -66,8 +79,10 @@ export function useKickoffAlert(options: {
   initialOn: boolean;
   /** The match is live, finished or past its kickoff time. */
   started: boolean;
+  /** The match's status is `finished`. Only changes the Started label; it never affects behaviour. */
+  finished?: boolean;
 }): KickoffAlertController {
-  const { matchId, initialOn, started } = options;
+  const { matchId, initialOn, started, finished = false } = options;
   // What this visit has saved, over the server's flag; dropped when a fresh read brings a new flag.
   const [saved, setSaved] = useState<boolean | null>(null);
   const [phase, setPhase] = useState<SavePhase>("idle");
@@ -128,7 +143,7 @@ export function useKickoffAlert(options: {
       });
   }
 
-  return { state, toggle, tipOpen };
+  return { state, toggle, tipOpen, finished };
 }
 
 const GLYPH: Record<KickoffAlertState, string> = {
@@ -147,7 +162,7 @@ export function KickoffAlertButton({
   variant: KickoffAlertStyle;
 }) {
   const { state } = alert;
-  const label = LABELS[state];
+  const label = kickoffAlertLabel(state, alert.finished);
   // Pointer hover (a mouse; a touch tap is not a hover) and keyboard focus show the tooltip; Escape hides it.
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);

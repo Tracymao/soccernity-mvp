@@ -180,6 +180,7 @@ function MatchHeaderAlert({ match }: { match: MatchListItem }) {
     matchId: match.id,
     initialOn: match.kickoffAlert === true,
     started: matchHasStarted(match),
+    finished: match.status === "finished",
   });
   return (
     <div className="mc-header__alert">

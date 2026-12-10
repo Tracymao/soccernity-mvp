@@ -1,6 +1,6 @@
 # Figma: Accessibility settings, side rails, A18 admin changes and opt-out fixes (A16-I)
 
-Branch `figma/web-a11y-and-rails`. Decision Log #891, register Section 431 (the brief said #879 / 420; `main` had reached #890 / 430, which is what I saw at the start). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Date 2026-12-10. Prerequisites: A16-A, A16-B and A18-A are on `main` (A18-A is commit `c4e3a4fd`).
+Branch `figma/web-a11y-and-rails`. Decision Log #893, register Section 433 (the brief said #879 / 420; renumbered twice, to #891 / 431 and then, after `main` took #891 and #892, to #893 / 433). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Date 2026-12-10. Prerequisites: A16-A, A16-B and A18-A are on `main` (A18-A is commit `c4e3a4fd`).
 
 **Target met (first paragraph, as asked):** `not reached 0`. The Bants rail cards, the Community Trends card and the Create article Images reorder controls were done in a second pass on the same branch. `rule only 20` was not reduced to 0: those are states I could not compare against an opened Dev shot (listed in the table). Bants (21 frames): 18 had the three rail cards, rebuilt from the real panel layout in `2256:6802` and cloned into the other 17; 3 (`2256:11081`, `5651:8253`, `5803:8876`) show no rail and were left alone. Community: the Trends card rebuilt in 4 frames; `8094:255026` (narrow) shows no Trends rail. Images: `8042:248074` and `8042:248462` have image rows and got Move up / Move down; the other 4 have none.
 
