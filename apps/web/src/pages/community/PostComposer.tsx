@@ -89,6 +89,10 @@ export default function PostComposer({
   // CH-H51: after the day-24 deadline (reveal to month end) the tab stays, closed, for everyone.
   const closedFinal = contest?.calendarState?.kind === "final_live";
   const tabsShown = contestOpen || closedFinal;
+  // CH-H54 clean-up C: the "1" badge ("One contest entry per week") only means something while an entry is
+  // possible. On day 25 to month end the tab reads CONTEST ENTRIES CLOSED, so it is hidden there, and in any state
+  // where this caller cannot enter (already entered this week, or not a finalist during the final upload).
+  const entryBadgeShown = !closedFinal && contest?.callerCanEnter !== false;
 
   const [mode, setMode] = useState<Mode>(tabsShown && initialMode === "contest" ? "contest" : "post");
   // GET /contest/current usually resolves AFTER this component first mounts, so a
@@ -240,9 +244,11 @@ export default function PostComposer({
             }}
           >
             Contest
-            <span className="composer__tab-badge" title="One contest entry per week">
-              1
-            </span>
+            {entryBadgeShown && (
+              <span className="composer__tab-badge" title="One contest entry per week">
+                1
+              </span>
+            )}
           </button>
         </div>
       )}

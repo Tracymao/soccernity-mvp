@@ -1,8 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
+import type SharpFactory from 'sharp';
 import { PRIVATE_TOURNAMENT_AGE_PROOF_PREFIX } from '../../storage/storage-prefixes';
 import { recordDeferrals, suspectedMediaUnderProtection } from '../post-media/rejected-media-evidence.util';
 import { AGE_PROOF_MAX_BYTES, AgeProofContentType } from './tournament-player.constants';
+
+// sharp 0.35 has ESM-style typings but a CommonJS runtime whose module IS the factory (same as ffmpeg-media-processor.ts).
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const sharp = require('sharp') as typeof SharpFactory;
+sharp.cache(false);
+const AGE_PROOF_PIXEL_LIMIT = 100_000_000; // 100 megapixels, as the media path: refuses a decompression bomb.
 
 // TRN-3A. The age-proof document: what a file must look like to be accepted, and where it is kept.
 //
@@ -14,23 +21,21 @@ const EXTENSION: Record<AgeProofContentType, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
-  'application/pdf': 'pdf',
 };
 
 const startsWith = (b: Buffer, bytes: number[]) => b.length >= bytes.length && bytes.every((v, i) => b[i] === v);
 
-/** The type the bytes really are (JPEG, PNG, WebP or PDF), or null. */
+/** The type the bytes really are (JPEG, PNG or WebP), or null. A PDF is no longer accepted (TRN-4N). */
 export function sniffAgeProofType(file: Buffer): AgeProofContentType | null {
   if (startsWith(file, [0xff, 0xd8, 0xff])) return 'image/jpeg';
   if (startsWith(file, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return 'image/png';
   if (file.length > 12 && file.subarray(0, 4).toString('latin1') === 'RIFF' && file.subarray(8, 12).toString('latin1') === 'WEBP') {
     return 'image/webp';
   }
-  if (startsWith(file, [0x25, 0x50, 0x44, 0x46, 0x2d])) return 'application/pdf'; // "%PDF-"
   return null;
 }
 
-/** Accepts a non-empty file of at most AGE_PROOF_MAX_BYTES whose signature is an allowed type. */
+/** Accepts a non-empty file of at most AGE_PROOF_MAX_BYTES whose signature is an allowed type. (Signature only; see isDecodableAgeProofImage.) */
 export function checkAgeProofFile(file: { buffer?: Buffer; size?: number } | undefined): AgeProofContentType | null {
   if (!file?.buffer || file.buffer.length === 0 || file.buffer.length > AGE_PROOF_MAX_BYTES) return null;
   return sniffAgeProofType(file.buffer);
@@ -45,12 +50,35 @@ const SERVED_TYPE: Record<string, AgeProofContentType> = {
   jpg: 'image/jpeg',
   png: 'image/png',
   webp: 'image/webp',
-  pdf: 'application/pdf',
 };
 
 /** The Content-Type to send for a stored key (from the extension WE wrote, never from a client value). */
 export function servedTypeOf(key: string): AgeProofContentType | null {
   return SERVED_TYPE[key.slice(key.lastIndexOf('.') + 1)] ?? null;
+}
+
+/**
+ * TRN-4N. A proof stored before PDFs were refused. It is never served and never opened; the admin page tells the reviewer to
+ * reject it. Decided by the extension WE wrote, like servedTypeOf.
+ */
+export function isLegacyPdfKey(key: string): boolean {
+  return key.slice(key.lastIndexOf('.') + 1) === 'pdf';
+}
+
+/**
+ * TRN-4N. True when the file can really be decoded as an image (a damaged file with a good signature is refused). Uses sharp,
+ * as the media upload path does (B-205), with the same pixel limit. Nothing is re-encoded and the stored bytes are unchanged.
+ */
+export async function isDecodableAgeProofImage(file: Buffer): Promise<boolean> {
+  try {
+    const meta = await sharp(file, { limitInputPixels: AGE_PROOF_PIXEL_LIMIT, failOn: 'error' }).metadata();
+    if (!meta.width || !meta.height) return false;
+    // metadata() reads only the header; a full decode is what catches a file cut short or damaged in the body.
+    await sharp(file, { limitInputPixels: AGE_PROOF_PIXEL_LIMIT, failOn: 'error' }).raw().toBuffer();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** The registration id a stored age-proof key belongs to ("tournament-age-proof/<player id>/<file>"), or null. */

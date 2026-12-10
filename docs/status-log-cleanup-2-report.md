@@ -1,6 +1,6 @@
 # Status log cleanup, round two (A16-C)
 
-Branch `docs/status-log-cleanup-2`. Decision Log #873, register Section 414. Docs only. Pull request not merged.
+Branch `docs/status-log-cleanup-2`. Decision Log #880, register Section 420. Docs only. Pull request not merged.
 
 ## What was done in `docs/project-status-log.md`
 

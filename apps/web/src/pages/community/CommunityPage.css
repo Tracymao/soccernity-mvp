@@ -8,9 +8,8 @@
  *
  * The Figma template is a three-column social layout. Only the centre
  * column (composer + feed) is wired to real data (Build Plan Section 4.3
- * Feed + 4.2 Follow). The left "Trends" rail has no backing endpoint in
- * Section 4 -- it renders illustrative sample content, clearly labelled,
- * the same discipline ProfilePage.tsx applies to its unbacked tabs. The
+ * Feed + 4.2 Follow). The left "Trends for you" rail is the real
+ * search/TrendsForYou panel (Decision Log #879). The
  * right rail is the message sidebar (B-066, community/messages/).
  *
  * Premium pass (Decision Log #703): the same control standard as the sign-in,
@@ -140,66 +139,6 @@
 }
 
 /* --- side rails ------------------------------------------------- */
-
-.community-aside {
-  background: var(--sn-background-surface);
-  border: 1px solid var(--sn-icon-inactive);
-  border-radius: var(--sn-radius-xl);
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.community-aside + .community-aside {
-  margin-top: 20px;
-}
-
-.community-aside__title {
-  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-display);
-  color: var(--sn-text-primary);
-  margin: 0;
-}
-
-.community-aside__note {
-  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
-  color: var(--sn-text-secondary);
-  font-style: italic;
-  margin: 0;
-}
-
-.community-trend {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  min-height: 40px;
-  box-sizing: border-box;
-  padding: 8px;
-  margin: 0 -8px;
-  border-bottom: 1px solid var(--sn-icon-inactive);
-  transition: background-color var(--social-fast) var(--sn-ease-standard);
-}
-
-@media (hover: hover) {
-  .community-trend:hover {
-    background: var(--sn-green-tint-12);
-  }
-}
-
-.community-trend:last-child {
-  border-bottom: none;
-}
-
-.community-trend__topic {
-  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
-  color: var(--sn-text-primary);
-}
-
-.community-trend__meta {
-  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
-  color: var(--sn-text-secondary);
-}
 
 .community-suggest {
   display: flex;
@@ -1137,7 +1076,6 @@
   .post__action-icon--pop {
     animation: none;
   }
-  .community-trend,
   .composer__tabs::after,
   .composer__tab,
   .composer__textarea,

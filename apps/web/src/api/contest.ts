@@ -72,6 +72,8 @@ export interface ContestRoundSummary {
   entriesCloseAt: string | null;
   votesLockAt: string | null;
   viewWatchLimitSeconds: number | null;
+  /** CH-H54: this weekly round did not run (the contest was created after it opened). Never a forfeit. Optional so older fixtures type-check. */
+  notRun?: boolean;
   forfeited: boolean;
   forfeitReason: string | null;
 }
@@ -132,6 +134,9 @@ export interface CurrentContestResponse {
   finalists: ContestFinalistSummary[];
   /** Forfeited weeks, oldest first (the Contest-page pop-ups). */
   forfeitedWeeks: ContestForfeitedWeek[];
+  /** CH-H54: weeks 1-3 that did not run (a contest created late), ascending. Never a forfeit. Optional so older fixtures type-check; the API always sends it. */
+  notRunWeeks?: number[];
+  /** Only while the final is live (day 25 to the month end); null for an ended month (CH-H54). */
   finalRanking: ContestFinalRankingRow[] | null;
   monthlyStandings: ContestStandingSummary[];
   finalOutcome: ContestFinalOutcome | null;
@@ -151,6 +156,9 @@ export interface ContestCycleDetailResponse {
   weeklyWinners: ContestWinnerSummary[];
   finalists: ContestFinalistSummary[];
   forfeitedWeeks: ContestForfeitedWeek[];
+  /** CH-H54: weeks 1-3 that did not run, ascending. */
+  notRunWeeks?: number[];
+  /** Only while the final is live; null for an ended month (CH-H54). */
   finalRanking: ContestFinalRankingRow[] | null;
   monthlyStandings: ContestStandingSummary[];
   finalOutcome: ContestFinalOutcome | null;
@@ -167,9 +175,7 @@ export interface ContestEntryView {
     contentText: string;
     mediaUrls: string[];
     createdAt: string;
-    /** Absent while the round is in Phase 1: the list shows no counts there. */
-    likeCount?: number;
-    commentCount?: number;
+    // CH-H54: no like or comment count in any phase or round (no page draws them).
   };
   submittedAt: string;
   qualified: boolean;

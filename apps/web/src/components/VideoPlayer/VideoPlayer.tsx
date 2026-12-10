@@ -27,6 +27,7 @@ import {
   type SyntheticEvent,
 } from "react";
 import "./VideoPlayer.css";
+import { prefersReducedMotionNow } from "../../lib/accessibilityPrefs";
 
 const SEEK_STEP_SECONDS = 5;
 /** A feed video starts once this share of it is on screen... */
@@ -53,7 +54,7 @@ export function resetSessionSound() {
 
 /** Feed autoplay is off for a person who asked for less motion or less data. */
 function autoplayAllowed(): boolean {
-  if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+  if (prefersReducedMotionNow()) return false;
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   return !connection?.saveData;
 }

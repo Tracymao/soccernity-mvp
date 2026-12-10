@@ -165,12 +165,6 @@
   margin: 0 0 4px;
 }
 
-.banter-card__note {
-  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
-  color: var(--sn-text-secondary);
-  margin: 0 0 12px;
-}
-
 /* --- profile card ---------------------------------------------------- */
 
 .banter-profile {
@@ -246,69 +240,6 @@
   font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 10px 0 0;
-}
-
-/* --- trend / suggest rows shared with fixture rows -------------------- */
-
-.banter-trend,
-.banter-suggest,
-.banter-fixture {
-  padding: 8px 0;
-  border-top: 1px solid var(--sn-icon-inactive);
-  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
-  color: var(--sn-text-primary);
-}
-
-.banter-trend:first-of-type,
-.banter-suggest:first-of-type,
-.banter-fixture:first-of-type {
-  border-top: none;
-}
-
-.banter-fixture {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.banter-fixture__time {
-  font: 600 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
-  color: var(--sn-text-secondary);
-}
-
-.banter-suggest {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.banter-suggest__avatar {
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--sn-green-tint-12);
-  color: var(--sn-brand-navy);
-  font: 600 var(--sn-text-caption-size) / 1 var(--sn-font-ui);
-}
-
-.banter-suggest__text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.banter-suggest__name {
-  font: 600 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
-}
-
-.banter-suggest__handle {
-  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
-  color: var(--sn-text-secondary);
 }
 
 /* --- centre column: hero, search, categories, room list --------------- */

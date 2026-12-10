@@ -6,6 +6,7 @@
 import { useLayoutEffect, useRef, type AnimationEvent } from "react";
 import { useLocation } from "react-router";
 import "./loading.css";
+import { prefersReducedMotionNow } from "../../lib/accessibilityPrefs";
 
 const CLASS = "sn-page-arrive";
 
@@ -16,7 +17,7 @@ export function supportsViewTransitions(): boolean {
   try {
     if (typeof document === "undefined" || typeof document.startViewTransition !== "function") return false;
     if (!CSS.supports("selector(:active-view-transition)")) return false;
-    return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return !prefersReducedMotionNow();
   } catch {
     return false;
   }
@@ -57,6 +58,8 @@ export function usePageArrival() {
     const popped = element.ownerDocument.documentElement.hasAttribute(POP_ATTR);
     element.ownerDocument.documentElement.removeAttribute(POP_ATTR);
     if (viewTransitionActive() && !popped) return;
+    // Reduce motion (device or the setting on this device): the page simply appears.
+    if (prefersReducedMotionNow()) return;
     void element.offsetWidth; // forces a reflow so the animation restarts
     element.classList.add(CLASS);
   }, [pathname]);

@@ -1,4 +1,4 @@
-/* B-058: the Remove account dialog (Figma 6991:56553 and its state frames). The look of the other admin dialogs
+/* B-058: the Deactivate account dialog (was Remove account) (Figma 6991:56553 and its state frames). The look of the other admin dialogs
  * (pages/moderation/moderation.css .mod-dialog); every colour is a --sn-* token and the buttons are navy, not red
  * (no destructive token exists, non-negotiable #3). */
 
@@ -106,7 +106,7 @@
   color: var(--sn-text-primary);
 }
 
-/* Row action on the Roles list and the removed-row look (Figma 6991:57548). */
+/* Row action on the Roles list and the deactivated-row look (Figma 6991:57548). */
 
 .rl-row-actions {
   display: flex;

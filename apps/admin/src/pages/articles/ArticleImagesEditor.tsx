@@ -9,7 +9,7 @@ import type { RefObject } from "react";
 import { AdminApiError } from "../../api/adminClient";
 import { uploadMedia, type MediaAsset } from "../../api/adminMedia";
 import { CoverImagePickerPanel } from "./CoverImagePicker";
-import { ARTICLE_IMAGE_MAX, insertMarker, markerCounts, removeImageFromBody } from "./articleImageMarkers";
+import { ARTICLE_IMAGE_MAX, insertMarker, markerCounts, removeImageFromBody, swapImagesInBody } from "./articleImageMarkers";
 import "./articleImages.css";
 
 export const IMAGE_TEXT_MAX = 200;
@@ -67,6 +67,8 @@ export default function ArticleImagesEditor({ images, onImagesChange, body, onBo
   const [upload, setUpload] = useState<Upload | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [touched, setTouched] = useState<Set<string>>(new Set());
+  // Announced to screen readers after a move ("Image moved to position 1").
+  const [moveNote, setMoveNote] = useState("");
   const keySeed = useRef(0);
   const counts = markerCounts(body);
   const full = images.length >= ARTICLE_IMAGE_MAX;
@@ -120,6 +122,33 @@ export default function ArticleImagesEditor({ images, onImagesChange, body, onBo
       if (!area) return;
       area.focus();
       area.setSelectionRange(result.cursor, result.cursor);
+    });
+  }
+
+  // Move the image at `index` one place (dir -1 up, +1 down). The list and the markers change in the same event, so React renders them
+  // together and there is no moment when the body and the list disagree. The cursor, selection and scroll are put back after.
+  function move(index: number, dir: -1 | 1) {
+    const to = index + dir;
+    if (to < 0 || to >= images.length) return;
+    const area = bodyRef.current;
+    const saved = area ? { start: area.selectionStart, end: area.selectionEnd, top: area.scrollTop } : null;
+    const next = images.slice();
+    [next[index], next[to]] = [next[to], next[index]];
+    onBodyChange(swapImagesInBody(body, index + 1, to + 1));
+    onImagesChange(next);
+    setMoveNote(`Image moved to position ${to + 1}`);
+    requestAnimationFrame(() => {
+      if (!area || !saved) return;
+      area.scrollTop = saved.top;
+      // Changing the value of a controlled textarea moves its cursor to the end, so put it back (this does not focus it).
+      area.setSelectionRange(saved.start, saved.end);
+    });
+    // Keep keyboard focus on the same picture's button, which is now one row over (or the other one, if that end is now disabled).
+    requestAnimationFrame(() => {
+      const row = document.querySelectorAll<HTMLElement>(".ai-list > .ai-row")[to];
+      const wanted = row?.querySelector<HTMLButtonElement>(dir === -1 ? ".ai-move--up" : ".ai-move--down");
+      const other = row?.querySelector<HTMLButtonElement>(dir === -1 ? ".ai-move--down" : ".ai-move--up");
+      (wanted && !wanted.disabled ? wanted : other)?.focus();
     });
   }
 
@@ -205,6 +234,10 @@ export default function ArticleImagesEditor({ images, onImagesChange, body, onBo
         />
       ) : null}
 
+      <p className="ai-sr-only" role="status" aria-live="polite">
+        {moveNote}
+      </p>
+
       {images.length > 0 ? (
         <ol className="ai-list">
           {images.map((image, index) => {
@@ -217,7 +250,9 @@ export default function ArticleImagesEditor({ images, onImagesChange, body, onBo
                 <img className="ai-thumb" src={image.media.url} alt="" />
                 <div className="ai-fields">
                   <div className="ai-row__top">
-                    <strong className="ai-row__name">Image {n}</strong>
+                    <strong className="ai-row__name">
+                      Image {n} of {images.length}
+                    </strong>
                     <span className={`ai-chip${placed ? " ai-chip--placed" : ""}`}>{placed ? "Placed in text" : "Not placed yet"}</span>
                   </div>
                   <label className="ai-field">
@@ -247,6 +282,24 @@ export default function ArticleImagesEditor({ images, onImagesChange, body, onBo
                     />
                   </label>
                   <div className="ai-actions">
+                    <button
+                      type="button"
+                      className="ai-btn ai-btn--outline ai-move ai-move--up"
+                      aria-label={`Move image ${n} up`}
+                      disabled={disabled || index === 0}
+                      onClick={() => move(index, -1)}
+                    >
+                      <span aria-hidden="true">↑</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="ai-btn ai-btn--outline ai-move ai-move--down"
+                      aria-label={`Move image ${n} down`}
+                      disabled={disabled || index === images.length - 1}
+                      onClick={() => move(index, 1)}
+                    >
+                      <span aria-hidden="true">↓</span>
+                    </button>
                     <button type="button" className="ai-btn ai-btn--outline" disabled={disabled || placed} onClick={() => insertInText(n)}>
                       Insert in text
                     </button>

@@ -33,7 +33,7 @@ export type AgeProofStatus = "none" | "submitted" | "approved" | "rejected";
 
 /** The limits the age-proof route checks (tournament-player.constants.ts). The server checks again by the file's own bytes. */
 export const AGE_PROOF_MAX_BYTES = 5 * 1024 * 1024;
-export const AGE_PROOF_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"] as const;
+export const AGE_PROOF_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 /** For the file picker's `accept`. A hint only: the server decides by the file's first bytes. */
 export const AGE_PROOF_ACCEPT = AGE_PROOF_TYPES.join(",");
 

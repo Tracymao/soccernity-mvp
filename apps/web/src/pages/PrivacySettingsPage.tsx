@@ -19,7 +19,7 @@
 // page pattern to follow. This page sets one, reusing the same --sn-*
 // light-theme tokens and centered-column layout as ClubsPage /
 // ProfilePage. The desktop Figma frame's left profile mini-card and its
-// "Trending News" / "Suggested" sidebars are static lorem-ipsum with no
+// "Trending News" / "Suggested" sidebars are static placeholder text with no
 // backing Section 4 endpoint (identical to ProfilePage's own source
 // frame) and are deliberately NOT reproduced.
 //

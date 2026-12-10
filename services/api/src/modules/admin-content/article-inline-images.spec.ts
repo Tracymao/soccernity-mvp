@@ -4,6 +4,7 @@ import { BlogService } from '../blog/blog.service';
 import { listMarkers, markerNumber, stripMarkerLines, textForExcerpt } from '../blog/article-image-markers.util';
 import { AdminContentService } from './admin-content.service';
 import { validateArticleImages } from './article-images.validation';
+import { ARTICLE_IMAGE_UNREADABLE_MESSAGE, ArticleImageSizeReader, sizeFromMetadata } from './article-image-size.service';
 
 // sprint-6/article-inline-images (Decision Log #866). Mocked Prisma, like the neighbouring specs. The real foreign keys, the
 // (articleId, position) unique index and the transaction against Postgres are not run here (see the report's "Not checked").
@@ -24,6 +25,12 @@ function prismaMock(): Mock {
   };
 }
 const P = (m: Mock) => m as unknown as PrismaService;
+// The stored file's size: what the reader says, whatever the client sent.
+const reader = (result: { width: number; height: number } | null = { width: 800, height: 600 }) => {
+  const read = jest.fn().mockResolvedValue(result);
+  return { read, instance: { read } as unknown as ArticleImageSizeReader };
+};
+const asset = (n: number, over: Record<string, unknown> = {}) => ({ id: IMG(n).mediaAssetId, type: 'image', key: `public/admin-media/u/${n}.jpg`, ...over });
 
 const detailRow = (over: Record<string, unknown> = {}) => ({
   id: 'article-1', title: 'T', status: 'draft', categoryId: 'category-1', category: { id: 'category-1', name: 'C' }, authorAdminId: 'a',
@@ -78,9 +85,12 @@ describe('AdminContentService with images', () => {
 
   it('creates the article with its images in position order and returns a flat url', async () => {
     const prisma = prismaMock();
-    prisma.mediaAsset.findMany.mockResolvedValue([{ id: IMG(1).mediaAssetId, type: 'image' }]);
+    prisma.mediaAsset.findMany.mockResolvedValue([asset(1)]);
     prisma.article.create.mockResolvedValue(detailRow());
-    const result = await new AdminContentService(P(prisma)).createArticle('admin-1', { ...dto, images: [IMG(1, { alt: '  A dog  ', caption: '', width: 800, height: 600 })] });
+    const r = reader();
+    // The client claims 1 x 1; the stored file says 800 x 600, and that is what is written.
+    const result = await new AdminContentService(P(prisma), r.instance).createArticle('admin-1', { ...dto, images: [IMG(1, { alt: '  A dog  ', caption: '', width: 1, height: 1 })] });
+    expect(r.read).toHaveBeenCalledWith('public/admin-media/u/1.jpg');
     const data = prisma.article.create.mock.calls[0][0].data;
     expect(data.images.create).toEqual([
       { mediaAsset: { connect: { id: IMG(1).mediaAssetId } }, alt: 'A dog', caption: null, position: 1, width: 800, height: 600 },
@@ -90,14 +100,64 @@ describe('AdminContentService with images', () => {
 
   it('writes nothing when a rule is broken, and refuses an unknown or non-image asset', async () => {
     const prisma = prismaMock();
-    const service = new AdminContentService(P(prisma));
+    const service = new AdminContentService(P(prisma), reader().instance);
     await expect(service.createArticle('admin-1', { ...dto, images: [IMG(1, { alt: '' })] })).rejects.toThrow(UnprocessableEntityException);
     expect(prisma.article.create).not.toHaveBeenCalled();
     prisma.mediaAsset.findMany.mockResolvedValue([]);
     await expect(service.createArticle('admin-1', { ...dto, images: [IMG(1)] })).rejects.toThrow(NotFoundException);
-    prisma.mediaAsset.findMany.mockResolvedValue([{ id: IMG(1).mediaAssetId, type: 'video' }]);
+    prisma.mediaAsset.findMany.mockResolvedValue([asset(1, { type: 'video' })]);
     await expect(service.createArticle('admin-1', { ...dto, images: [IMG(1)] })).rejects.toThrow(/Only images/);
     expect(prisma.article.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses an image whose file cannot be read with the plain 422 message, and writes nothing', async () => {
+    const prisma = prismaMock();
+    prisma.mediaAsset.findMany.mockResolvedValue([asset(1)]);
+    const unreadable = reader(null);
+    const service = new AdminContentService(P(prisma), unreadable.instance);
+    await expect(service.createArticle('admin-1', { ...dto, images: [IMG(1)] })).rejects.toThrow(new UnprocessableEntityException(ARTICLE_IMAGE_UNREADABLE_MESSAGE));
+    expect(ARTICLE_IMAGE_UNREADABLE_MESSAGE).toBe("That image can't be read. Upload it again.");
+    expect(prisma.article.create).not.toHaveBeenCalled();
+    // The same on an edit, and with no reader at all (nothing can be read).
+    prisma.article.findUnique.mockResolvedValueOnce({ id: 'article-1', status: 'draft', publishedAt: null }).mockResolvedValueOnce({ body: 'Old', images: [] });
+    await expect(service.updateArticle('article-1', { body: '[[image:1]]', images: [IMG(1)] })).rejects.toThrow(ARTICLE_IMAGE_UNREADABLE_MESSAGE);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    await expect(new AdminContentService(P(prisma)).createArticle('admin-1', { ...dto, images: [IMG(1)] })).rejects.toThrow(ARTICLE_IMAGE_UNREADABLE_MESSAGE);
+  });
+
+  it('update: a reordered list with its markers renumbered is accepted; the order sent is the stored position', async () => {
+    const prisma = prismaMock();
+    prisma.article.findUnique
+      .mockResolvedValueOnce({ id: 'article-1', status: 'draft', publishedAt: null })
+      .mockResolvedValueOnce({ body: 'A\n\n[[image:1]]\n\nB\n\n[[image:2]]', images: [IMG(1, { width: 800, height: 600 }), IMG(2, { width: 400, height: 300 })] });
+    prisma.mediaAsset.findMany.mockResolvedValue([asset(1), asset(2)]);
+    prisma.article.update.mockReturnValue('update-op');
+    prisma.$transaction.mockResolvedValue([{}, detailRow()]);
+    const r = reader();
+    // Image 2 moved to the front: the body's markers were swapped in the same edit.
+    await new AdminContentService(P(prisma), r.instance).updateArticle('article-1', { body: 'A\n\n[[image:2]]\n\nB\n\n[[image:1]]', images: [IMG(2), IMG(1)] });
+    const created = prisma.article.update.mock.calls[0][0].data.images.create;
+    expect(created.map((c: { mediaAsset: { connect: { id: string } }; position: number }) => [c.mediaAsset.connect.id, c.position])).toEqual([
+      [IMG(2).mediaAssetId, 1],
+      [IMG(1).mediaAssetId, 2],
+    ]);
+    // Sizes already stored for the same files are reused, so a reorder reads no file.
+    expect(r.read).not.toHaveBeenCalled();
+    expect(created.map((c: { width: number }) => c.width)).toEqual([400, 800]);
+  });
+
+  it('update: markers that no longer match the list are refused with the existing 422', async () => {
+    const prisma = prismaMock();
+    prisma.article.findUnique
+      .mockResolvedValueOnce({ id: 'article-1', status: 'draft', publishedAt: null })
+      .mockResolvedValueOnce({ body: '[[image:1]]', images: [IMG(1)] });
+    // The new list has one image but the body still points at image 2: no matching image.
+    await expect(
+      new AdminContentService(P(prisma), reader().instance).updateArticle('article-1', { body: '[[image:1]]\n\n[[image:2]]', images: [IMG(1)] }),
+    ).rejects.toThrow(new UnprocessableEntityException('[[image:2]] in the text has no matching image.'));
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(() => validateArticleImages('[[image:1]]\n\n[[image:1]]', [IMG(2), IMG(1)])).toThrow(/appears more than once/);
+    expect(() => validateArticleImages('[[image:1]]', [IMG(2), IMG(1)])).toThrow(/Image 2 is not placed in the text/);
   });
 
   it('an article without images is created exactly as before (no images clause)', async () => {
@@ -121,10 +181,10 @@ describe('AdminContentService with images', () => {
     prisma.article.findUnique
       .mockResolvedValueOnce({ id: 'article-1', status: 'draft', publishedAt: null })
       .mockResolvedValueOnce({ body: 'Old', images: [] });
-    prisma.mediaAsset.findMany.mockResolvedValue([{ id: IMG(1).mediaAssetId, type: 'image' }]);
+    prisma.mediaAsset.findMany.mockResolvedValue([asset(1)]);
     prisma.article.update.mockReturnValue('update-op');
     prisma.$transaction.mockResolvedValue([{}, detailRow()]);
-    await new AdminContentService(P(prisma)).updateArticle('article-1', { body: '[[image:1]]', images: [IMG(1)] });
+    await new AdminContentService(P(prisma), reader().instance).updateArticle('article-1', { body: '[[image:1]]', images: [IMG(1)] });
     expect(prisma.articleImage.deleteMany).toHaveBeenCalledWith({ where: { articleId: 'article-1' } });
     expect(prisma.$transaction).toHaveBeenCalledWith(['delete-op', 'update-op']);
   });
@@ -136,6 +196,17 @@ describe('AdminContentService with images', () => {
     await new AdminContentService(P(prisma)).updateArticle('article-1', { title: 'New title' });
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(prisma.article.findUnique).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('sizeFromMetadata', () => {
+  it('reads the size, swaps it for a sideways EXIF orientation, and refuses a missing or zero size', () => {
+    expect(sizeFromMetadata({ width: 800, height: 600 })).toEqual({ width: 800, height: 600 });
+    expect(sizeFromMetadata({ width: 800, height: 600, orientation: 1 })).toEqual({ width: 800, height: 600 });
+    expect(sizeFromMetadata({ width: 800, height: 600, orientation: 6 })).toEqual({ width: 600, height: 800 });
+    expect(sizeFromMetadata({ width: 800 })).toBeNull();
+    expect(sizeFromMetadata({ width: 0, height: 600 })).toBeNull();
+    expect(sizeFromMetadata({})).toBeNull();
   });
 });
 

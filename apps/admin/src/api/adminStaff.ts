@@ -81,6 +81,8 @@ export interface StaffActionsAllowed {
   assignableRoles: AdminStaffRole[];
   deactivate: boolean;
   resetTwoFactor: boolean;
+  /** TRN-4O1. May the caller send this row a "set a new password" link. Optional: an older server does not send it, and the action is then not offered. */
+  sendPasswordReset?: boolean;
 }
 
 // The real AdminUser row, list/write-shaped — services/api's own
@@ -171,6 +173,21 @@ export function updateAdminStatus(id: string, status: AdminStaffAccountStatus): 
 // history. A 409 (yourself, already removed, the last active super admin) carries a plain message, shown verbatim.
 export function removeStaffAccount(id: string): Promise<{ id: string; removed: true }> {
   return adminFetch<{ id: string; removed: true }>(`/admin/staff/${id}`, { method: "DELETE" });
+}
+
+// POST /admin/staff/:id/password-reset (TRN-4O1, Decision Log #871). Emails the staff member a one-time "set a new password"
+// link at their own address. The answer is `{ sent: true }` and nothing else: the link, the token and any password never
+// reach this page. Refusals: 403 superadmin_only, 409 cannot_reset_own_password, 404, 409 staff_account_not_active, 429,
+// 503 staff_reset_email_failed (the mail was not accepted; a new request may be made).
+export function sendStaffPasswordReset(id: string): Promise<{ sent: true }> {
+  return adminFetch<{ sent: true }>(`/admin/staff/${id}/password-reset`, { method: "POST" });
+}
+
+/** The API's own code on an error body (`staff_account_not_active`, `staff_reset_email_failed`, ...), else null. */
+export function staffErrorCode(err: unknown): string | null {
+  if (!(err instanceof AdminApiError) || typeof err.body !== "object" || err.body === null) return null;
+  const code = (err.body as { code?: unknown }).code;
+  return typeof code === "string" ? code : null;
 }
 
 // There is no GET /admin/staff/:id anywhere in services/api —

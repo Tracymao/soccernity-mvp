@@ -3,7 +3,7 @@
 /** Postmark's POST /email/batch takes at most 500 messages per call; the founder's rule is to use 500 as our batch quota. */
 export const INVITATION_BATCH_MAX_CEILING = 500;
 export const INVITATION_BATCH_MAX_DEFAULT = 500;
-/** Founder-to-confirm safeguard: invitations one admin may create in a rolling 24 hours. */
+/** Invitations one admin may create in a rolling 24 hours. Confirmed by the founder, 2026-12-10; changeable with INVITATIONS_PER_ADMIN_PER_DAY. */
 export const INVITATIONS_PER_ADMIN_PER_DAY_DEFAULT = 1000;
 
 export const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000;

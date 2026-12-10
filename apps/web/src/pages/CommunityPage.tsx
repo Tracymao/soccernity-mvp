@@ -14,10 +14,9 @@
 //   - per post  -> like/unlike, save/unsave,
 //                  comments (GET/POST), follow author (api/feed.ts + api/users.ts)
 //
-// The left "Trends" rail has NO backing endpoint anywhere in Build Plan
-// Section 4 (no trending endpoint exists on this screen's data path) and
-// renders illustrative sample content, clearly captioned "Sample", the
-// same discipline ProfilePage.tsx applies to its own unbacked tabs.
+// The left "Trends for you" rail is the real search/TrendsForYou panel
+// (public GET /trending, Decision Log #879), with its own loading, empty and
+// error states.
 //
 // The right rail is the message sidebar + chat pop-ups (B-066, Figma frame
 // 1306:354), wired to the Messaging endpoints (api/messaging.ts) -- see
@@ -41,6 +40,8 @@ import PostComposer from "./community/PostComposer";
 import CommunityMessages from "./community/messages/CommunityMessages";
 import "../styles/socialControls.css";
 import "./community/CommunityPage.css";
+import TrendsForYou from "./search/TrendsForYou";
+import "./search/SearchTrendingPage.css";
 import { COMPETITION_PLAY_COPY } from "./competitions/competitionCopy";
 import { SkeletonList } from "../components/loading/Skeleton";
 
@@ -64,17 +65,6 @@ function claimFeedIntro(): boolean {
     return false;
   }
 }
-
-// Hardcoded sample content for the side rails -- no endpoint backs any of
-// it (see this file's header comment). Kept close to Figma frame
-// 1306:7148's own placeholder content.
-const SAMPLE_TRENDS = [
-  { topic: "#ChelseaVsArsenal", meta: "2,500 posts" },
-  { topic: "Manchester United", meta: "2,325 posts" },
-  { topic: "Alex Ferguson", meta: "1,856 posts" },
-  { topic: "#NPFL", meta: "1,213 posts" },
-  { topic: "#Europa", meta: "998 posts" },
-];
 
 export default function CommunityPage() {
   const token = getStoredAccessToken();
@@ -199,16 +189,7 @@ export default function CommunityPage() {
 
   const leftRail = (
     <div className="community__left">
-      <div className="community-aside">
-        <p className="community-aside__title">Trends for you</p>
-        <p className="community-aside__note">Sample, not yet personalised</p>
-        {SAMPLE_TRENDS.map((t) => (
-          <div key={t.topic} className="community-trend">
-            <span className="community-trend__topic">{t.topic}</span>
-            <span className="community-trend__meta">{t.meta}</span>
-          </div>
-        ))}
-      </div>
+      <TrendsForYou />
     </div>
   );
 

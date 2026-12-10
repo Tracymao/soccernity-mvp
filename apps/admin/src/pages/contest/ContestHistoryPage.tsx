@@ -7,9 +7,10 @@ import AdminPageHeader from "../../layout/AdminPageHeader";
 import { listContestCycles, type AdminContestCycleListItem } from "../../api/contest";
 import { StatusPill, calendarLabel, monthLabel, useAsyncData } from "./contestShared";
 
-function weekCounts(rounds: { weekNumber: number; entryCount: number }[]): string {
-  const byWeek = new Map(rounds.map((r) => [r.weekNumber, r.entryCount]));
-  return [1, 2, 3, 4].map((w) => byWeek.get(w) ?? 0).join(" · ");
+// CH-H54: a week that did not run (a late start) reads "Did not run", never a 0 and never a forfeit.
+function weekCounts(rounds: { weekNumber: number; entryCount: number; notRun?: boolean }[]): string {
+  const byWeek = new Map(rounds.map((r) => [r.weekNumber, r.notRun ? "Did not run" : String(r.entryCount)]));
+  return [1, 2, 3, 4].map((w) => byWeek.get(w) ?? "0").join(" · ");
 }
 
 function outcomeLabel(item: AdminContestCycleListItem): string {

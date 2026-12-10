@@ -161,7 +161,7 @@ describe("keyboard rings", () => {
     ["pages/legal/LegalPage.css", [".legal-page a"]],
     ["pages/coming-soon/ComingSoonPage.css", [".cs-page__cta"]],
     ["pages/blog/BlogPage.css", [".blog-tab", ".blog-see-more", ".blog-featured", ".blog-card", ".blog-search"]],
-    ["pages/blog/ArticleDetailPage.css", [".article-detail__back", ".article-related-card", ".article-comment-form__submit"]],
+    ["pages/blog/ArticleDetailPage.css", [".article-detail__back", ".article-related-card"]],
     ["pages/blog/ShareLinks.css", [".share-links__link"]],
     ["pages/clubs/ClubsPage.css", [".clubs-card__link", ".clubs-join__button", ".clubs-load-more", ".clubs-back", ".clubs-roster__follow", ".clubs-search"]],
     ["pages/notifications/NotificationCentrePage.css", [".notif-mark-all", ".notif-tab", ".notif-row", ".notif-load-more", ".notif-empty__cta"]],

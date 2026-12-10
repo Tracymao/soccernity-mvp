@@ -19,7 +19,7 @@ vi.mock("../../api/adminMedia", async (importOriginal) => {
 import { createArticle, listCategories } from "../../api/adminContent";
 import { listMedia, uploadMedia, type MediaAsset } from "../../api/adminMedia";
 import CreateArticlePage from "./CreateArticlePage";
-import { insertMarker, markerCounts, markerNumber, removeImageFromBody } from "./articleImageMarkers";
+import { insertMarker, markerCounts, markerNumber, removeImageFromBody, swapImagesInBody } from "./articleImageMarkers";
 
 const media = (n: number): MediaAsset => ({ id: `m${n}`, uploaderId: "u", url: `https://m.example.com/${n}.jpg`, type: "image", size: 2048, createdAt: "2026-12-01T00:00:00Z" });
 
@@ -66,6 +66,17 @@ describe("marker helpers", () => {
   });
 });
 
+describe("swapImagesInBody", () => {
+  it("swaps the two numbers on marker lines only and leaves every other character alone", () => {
+    const text = "Intro [[image:1]] stays.\r\n[[image:1]]\r\nMid\n\n[[image:2]]\n\n[[image:3]]\nEnd";
+    expect(swapImagesInBody(text, 1, 2)).toBe("Intro [[image:1]] stays.\r\n[[image:2]]\r\nMid\n\n[[image:1]]\n\n[[image:3]]\nEnd");
+  });
+  it("swapping twice gives the original body back", () => {
+    const text = "A\n\n[[image:2]]\n\nB\n\n[[image:3]]";
+    expect(swapImagesInBody(swapImagesInBody(text, 2, 3), 2, 3)).toBe(text);
+  });
+});
+
 describe("Images area", () => {
   it("starts empty with 0 of 5, and no problems line", () => {
     mount();
@@ -81,7 +92,7 @@ describe("Images area", () => {
     expect(await screen.findByText(/Uploading dog\.jpg/)).not.toBeNull();
     expect((screen.getByRole("button", { name: "Upload image" }) as HTMLButtonElement).disabled).toBe(true);
     finish(media(1));
-    expect(await screen.findByText("Image 1")).not.toBeNull();
+    expect(await screen.findByText("Image 1 of 1")).not.toBeNull();
     expect(screen.getByText("1 of 5")).not.toBeNull();
     expect(uploadMedia).toHaveBeenCalledTimes(1);
   });
@@ -93,7 +104,7 @@ describe("Images area", () => {
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("The file is too large.")).not.toBeNull();
     fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Image 1")).not.toBeNull();
+    expect(await screen.findByText("Image 1 of 1")).not.toBeNull();
     expect(uploadMedia).toHaveBeenCalledTimes(2);
   });
 
@@ -115,7 +126,7 @@ describe("Images area", () => {
     expect(await screen.findByText("Couldn't load the media library.")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Close library/ }));
     await attachFromLibrary(2);
-    expect(await screen.findByText("Image 1")).not.toBeNull();
+    expect(await screen.findByText("Image 1 of 1")).not.toBeNull();
     expect(screen.queryByRole("group", { name: "Choose an image from the library" })).toBeNull();
   });
 
@@ -152,6 +163,116 @@ describe("Images area", () => {
     expect((screen.getByRole("button", { name: "Upload image" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: /Choose from library/ }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/all 5 images/)).not.toBeNull();
+  });
+});
+
+describe("reorder", () => {
+  const up = (n: number) => screen.getByRole("button", { name: `Move image ${n} up` }) as HTMLButtonElement;
+  const down = (n: number) => screen.getByRole("button", { name: `Move image ${n} down` }) as HTMLButtonElement;
+  const altBoxes = () => screen.getAllByLabelText(/Alt text/) as HTMLInputElement[];
+
+  // Insert in text disables itself once an image is placed, so click the next enabled one each time.
+  const insertAll = () => {
+    for (;;) {
+      const next = (screen.getAllByRole("button", { name: "Insert in text" }) as HTMLButtonElement[]).find((b) => !b.disabled);
+      if (!next) return;
+      fireEvent.click(next);
+    }
+  };
+
+  async function three() {
+    mount();
+    fireEvent.change(body(), { target: { value: "Top.\n\nMiddle.\n\nBottom." } });
+    for (const n of [1, 2, 3]) await attachFromLibrary(n);
+    altBoxes().forEach((box, i) => fireEvent.change(box, { target: { value: `Alt ${i + 1}` } }));
+    body().setSelectionRange(0, 0);
+    insertAll();
+    return body().value;
+  }
+
+  it("shows the position in each title, and disables Move up on the first and Move down on the last", async () => {
+    await three();
+    expect(screen.getByText("Image 1 of 3")).not.toBeNull();
+    expect(screen.getByText("Image 3 of 3")).not.toBeNull();
+    expect(up(1).disabled).toBe(true);
+    expect(down(3).disabled).toBe(true);
+    expect(up(2).disabled).toBe(false);
+    expect(down(1).disabled).toBe(false);
+  });
+
+  it("moving an image down swaps the rows and rewrites the markers in the same step, so each marker still points at the same picture", async () => {
+    await three();
+    const before = body().value;
+    expect([...markerCounts(before)]).toEqual([[1, 1], [2, 1], [3, 1]]);
+    const order = (v: string) => v.split("\n").map((l) => markerNumber(l)).filter((n) => n !== null);
+    const firstOrder = order(before);
+    fireEvent.click(down(1));
+    // Rows: the picture that was 1 is now 2.
+    expect(altBoxes().map((b) => b.value)).toEqual(["Alt 2", "Alt 1", "Alt 3"]);
+    // Body: the picture that was marker 1 now says 2 and the other way round, the text itself is unchanged.
+    const after = body().value;
+    expect(after).toBe(swapImagesInBody(before, 1, 2));
+    expect(order(after)).toEqual(firstOrder.map((n) => (n === 1 ? 2 : n === 2 ? 1 : n)));
+    expect(after.replace(/\[\[image:\d\]\]/g, "X")).toBe(before.replace(/\[\[image:\d\]\]/g, "X"));
+    expect(document.querySelector(".ai-sr-only")?.textContent).toBe("Image moved to position 2");
+    // Still agreeing: nothing blocks saving.
+    expect(screen.queryByTestId("image-problems")).toBeNull();
+  });
+
+  it("moving the last image up, then the first down, keeps list and markers agreeing; first and last end up disabled correctly", async () => {
+    await three();
+    fireEvent.click(up(3));
+    expect(altBoxes().map((b) => b.value)).toEqual(["Alt 1", "Alt 3", "Alt 2"]);
+    expect(document.querySelector(".ai-sr-only")?.textContent).toBe("Image moved to position 2");
+    fireEvent.click(up(2));
+    expect(altBoxes().map((b) => b.value)).toEqual(["Alt 3", "Alt 1", "Alt 2"]);
+    expect(document.querySelector(".ai-sr-only")?.textContent).toBe("Image moved to position 1");
+    expect(up(1).disabled).toBe(true);
+    expect(screen.queryByTestId("image-problems")).toBeNull();
+    expect([...markerCounts(body().value)].sort()).toEqual([[1, 1], [2, 1], [3, 1]]);
+  });
+
+  it("puts the cursor and selection in the body back where they were", async () => {
+    await three();
+    await new Promise((r) => requestAnimationFrame(() => r(null))); // let the Insert in text cursor move finish first
+    body().setSelectionRange(5, 9);
+    fireEvent.click(down(2));
+    await new Promise((r) => requestAnimationFrame(() => r(null)));
+    expect(body().selectionStart).toBe(5);
+    expect(body().selectionEnd).toBe(9);
+  });
+
+  it("works from the keyboard: the buttons are real buttons reachable in tab order, and Enter/Space (a click) moves", async () => {
+    await three();
+    const button = down(1);
+    expect(button.tagName).toBe("BUTTON");
+    expect(button.tabIndex).toBe(0);
+    expect(button.getAttribute("aria-label")).toBe("Move image 1 down");
+    button.focus();
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    expect(altBoxes().map((b) => b.value)).toEqual(["Alt 2", "Alt 1", "Alt 3"]);
+  });
+
+  it("sends the images in the new order, with the markers renumbered to match", async () => {
+    vi.mocked(createArticle).mockResolvedValue({} as never);
+    mount();
+    await screen.findByRole("option", { name: "News" });
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "A title" } });
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: "c1" } });
+    fireEvent.change(body(), { target: { value: "Text." } });
+    await attachFromLibrary(1);
+    await attachFromLibrary(2);
+    altBoxes().forEach((box, i) => fireEvent.change(box, { target: { value: `Alt ${i + 1}` } }));
+    insertAll();
+    fireEvent.click(down(1));
+    fireEvent.click(screen.getByRole("button", { name: "Publish" }));
+    await waitFor(() => expect(createArticle).toHaveBeenCalled());
+    const sent = vi.mocked(createArticle).mock.calls[0][0];
+    expect(sent.images?.map((i) => i.mediaAssetId)).toEqual(["m2", "m1"]);
+    // Image m1 was first in the text and is now second in the list, so its marker says 2 and comes first in the text.
+    const lines = sent.body.split("\n").filter((l) => /^\[\[image:\d\]\]$/.test(l));
+    expect(lines).toEqual(["[[image:2]]", "[[image:1]]"]);
   });
 });
 
@@ -199,7 +320,7 @@ describe("submit gates and request", () => {
     expect(screen.getByTestId("image-problems").textContent).toContain("more than once");
   });
 
-  it("sends images in order with trimmed alt and caption, and the measured size when known", async () => {
+  it("sends images in order with trimmed alt and caption, and no browser-measured size (the API reads it from the file)", async () => {
     vi.mocked(createArticle).mockResolvedValue({} as never);
     await ready();
     await attachFromLibrary(1);
@@ -210,7 +331,7 @@ describe("submit gates and request", () => {
     await waitFor(() => expect(createArticle).toHaveBeenCalled());
     const sent = vi.mocked(createArticle).mock.calls[0][0];
     expect(sent.body).toContain("[[image:1]]");
-    expect(sent.images).toEqual([{ mediaAssetId: "m1", alt: "A dog", caption: "Rex", width: undefined, height: undefined }]);
+    expect(sent.images).toEqual([{ mediaAssetId: "m1", alt: "A dog", caption: "Rex" }]);
   });
 
   it("sends no images key for an article without images (unchanged request)", async () => {
@@ -254,6 +375,7 @@ describe("styles", () => {
     expect(css).toMatch(/animation:/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*transition:\s*none[\s\S]*animation:\s*none/);
     expect(css).toMatch(/\.ai-btn:focus-visible/);
+    expect(css).toMatch(/\.ai-move\s*\{[^}]*width:\s*40px/);
     expect(css).toMatch(/\.ai-field input:focus-visible/);
   });
 });

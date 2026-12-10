@@ -175,6 +175,18 @@ export function planPlacementPoints(
 
 // ---- finalists -----------------------------------------------------------------------------------
 
+/**
+ * CH-H54 (founder decision 2026-12-10): a weekly round of a contest that was created late and that opens before the
+ * contest existed. It is NOT a forfeit: nothing ran (no entries, no vote, no points, no notice). It is stored on the
+ * existing `ContestRound.status` string, so no schema change. Always a prefix of weeks 1-3 (never mid-week).
+ */
+export const ROUND_STATUS_NOT_RUN = 'not_run';
+
+/** A weekly round has nothing left to decide: it was judged (a forfeit counts) or it never ran. */
+export function isWeeklyRoundDecided(status: string): boolean {
+  return status === 'judged' || status === ROUND_STATUS_NOT_RUN;
+}
+
 export interface FinalistSource {
   finalistsFrozenAt: Date | null;
   finalists: readonly { userId: string }[];
@@ -188,12 +200,13 @@ export interface FinalistSource {
 /**
  * The cycle's finalists. Once the set is FROZEN (Week 4 opened) it is the stored set and nothing else; before
  * that it is the distinct current weekly winners, in podium order, and only once all three weekly rounds are
- * decided (a forfeited week counts as decided).
+ * decided (a forfeited week counts as decided, and so does a week that did not run: it has no winners, so the
+ * finalists are the winners of the weeks that ran).
  */
 export function resolveFinalistUserIds(cycle: FinalistSource): string[] {
   if (cycle.finalistsFrozenAt) return [...new Set(cycle.finalists.map((f) => f.userId))];
   const weekly = cycle.rounds.filter((r) => r.weekNumber <= 3);
-  if (weekly.length !== 3 || weekly.some((r) => r.status !== 'judged')) return [];
+  if (weekly.length !== 3 || weekly.some((r) => !isWeeklyRoundDecided(r.status))) return [];
   return [
     ...new Set(
       weekly.flatMap((r) => [...r.winners].sort((a, b) => a.position - b.position).map((w) => w.userId)),
