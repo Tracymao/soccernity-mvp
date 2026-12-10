@@ -7,6 +7,10 @@
  * map has no --sn-text-on-navy equivalent. */
 
 .lb-page {
+  /* Same document height in the loading, empty and loaded states, so the vertical scrollbar is there in all of
+     them and the page never shifts sideways when it appears or goes (Decision Log #869). The chrome variable is
+     the header height set in AppShell.css; the footer under the page keeps the document taller than the window. */
+  min-height: calc(100vh - var(--sn-chrome-height, 90px));
   max-width: 1100px;
   margin: 0 auto;
   display: flex;
@@ -347,6 +351,47 @@
   overflow: hidden;
 }
 
+/* Fixed column widths (colgroup from LeaderboardColumns.tsx, shared by the skeleton and the loaded table): cell
+   content never sizes a column. Long names and clubs are cut with an ellipsis on one line; the full text is in the
+   title attribute. */
+.lb-table--overall,
+.lb-table--results {
+  table-layout: fixed;
+}
+
+.lb-table--overall td,
+.lb-table--results td {
+  overflow: hidden;
+}
+
+.lb-table--overall td.lb-club,
+.lb-table--results td.lb-club {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lb-table .lb-player {
+  min-width: 0;
+}
+
+.lb-table .lb-player__text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.lb-table .lb-player__name-text,
+.lb-table .lb-player__handle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-table .lb-you-tag {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .lb-table th {
   height: 40px;
   text-align: left;
@@ -512,14 +557,7 @@
   display: block;
 }
 
-/* The "You" tag moves under a long name instead of breaking. */
-.lb-table--results .lb-player__name {
-  flex-wrap: wrap;
-}
-
-.lb-table--results .lb-you-tag {
-  white-space: nowrap;
-}
+/* The "You" tag stays beside the name; a long name is cut with an ellipsis (see the fixed-width rules above). */
 
 .lb-points__metric {
   display: block;
@@ -622,6 +660,11 @@
     width: 100%;
   }
 
+  /* Rows are flex boxes here; the compact rules below fix the rank and points widths instead. */
+  .lb-table colgroup {
+    display: none;
+  }
+
   .lb-row {
     min-height: 52px;
     padding: 12px 16px;
@@ -684,6 +727,8 @@
   .lb-table--compact th:last-child {
     margin-left: auto;
     text-align: right;
+    flex: 0 0 72px;
+    width: 72px;
   }
 
   .lb-table--compact td:nth-child(2) {
@@ -694,6 +739,8 @@
   .lb-table--compact td.lb-points {
     margin-left: auto;
     text-align: right;
+    flex: 0 0 72px;
+    width: 72px;
   }
 }
 
@@ -846,7 +893,6 @@
 
   .lb-player__text {
     min-width: 0;
-    overflow-wrap: anywhere;
   }
 }
 

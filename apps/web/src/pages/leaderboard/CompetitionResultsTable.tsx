@@ -7,6 +7,7 @@ import { useIsMobile } from "../../layout/useIsMobile";
 import { COMPETITION_RESULTS_COPY as copy } from "../competitions/competitionCopy";
 import { formatMetric, formatScore, metricHeading } from "../competitions/resultsFormat";
 import { initialsFor } from "./leaderboardData";
+import LeaderboardColumns from "./LeaderboardColumns";
 import Medal from "./Medal";
 import "./LeaderboardPage.css";
 
@@ -28,6 +29,7 @@ export default function CompetitionResultsTable({
       className={isMobile ? "lb-table lb-table--results lb-table--compact" : "lb-table lb-table--results"}
       aria-label={label}
     >
+      <LeaderboardColumns kind="results" isMobile={isMobile} hasMetric={metric !== null} />
       <thead>
         <tr>
           <th scope="col">{isMobile ? "#" : copy.rank}</th>
@@ -51,14 +53,20 @@ export default function CompetitionResultsTable({
                   </span>
                   <span className="lb-player__text">
                     <span className="lb-player__name">
-                      {row.publicName}
+                      <span className="lb-player__name-text" title={row.publicName}>
+                        {row.publicName}
+                      </span>
                       {isYou && <span className="lb-you-tag">{copy.you}</span>}
                     </span>
-                    {isMobile && <span className="lb-player__handle">{clubName}</span>}
+                    {isMobile && <span className="lb-player__handle" title={clubName}>
+                        {clubName}
+                      </span>}
                   </span>
                 </div>
               </td>
-              {!isMobile && <td className="lb-club">{clubName}</td>}
+              {!isMobile && <td className="lb-club" title={clubName}>
+                  {clubName}
+                </td>}
               {!isMobile && metric && <td>{formatMetric(metric, row)}</td>}
               <td className="lb-points">
                 <span className="lb-points__value">{formatScore(row.score)}</span>

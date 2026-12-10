@@ -10899,3 +10899,5 @@ Do NOT open this whole file in a session. Use grep -n and sed -n ranges.
 - Sprint 6 (api only): an accepted invitation is now deleted when its anonymised account is purged (30 days after anonymisation); before, it was kept for good. Purge blocker check now looks for it. account-deletion + user-invitations suites 259 passed; no database run. Pull request not merged. See register section 409.
 
 - Sprint 6 (screenshots only): the four opt-out screenshots in docs/screens/user-invitations/ retaken from the fixed page (1280 and 390, confirm and done). Pull request not merged. See register section 410.
+
+- Web only (Leaderboard): the Overall and competition-results tables have fixed column widths shared by the skeleton and the loaded table, long names cut with an ellipsis, and the page has a minimum height so the scrollbar is the same in every state. Pull request not merged. See register section 411 and Decision Log #869.
