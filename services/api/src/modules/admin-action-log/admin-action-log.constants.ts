@@ -94,6 +94,12 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   // POST /admin/auth/reset-password: the staff member used the link and set a new password. The staff member is both adminId
   // (the person who acted) and targetId. NO notes: never the token or the password.
   ADMIN_STAFF_PASSWORD_RESET_COMPLETED: 'admin.staff_password_reset_completed',
+  // TRN-4P. The server-side command `send-superadmin-password-reset` issued the one-time "set a new password" link to the ONLY
+  // way back in for a superadmin who lost their password (docs/superadmin-password-recovery.md). The action log needs an admin id
+  // (a real foreign key), and a command run by an operator has no signed-in admin, so adminId and targetId are both the superadmin
+  // whose link it was (as with the COMPLETED row above). notes is 'server_command' (emailed) or 'server_command_print_link'
+  // (printed to the operator's terminal): never the email address, the link or the token. Written only once the link exists.
+  ADMIN_SUPERADMIN_PASSWORD_RESET_COMMAND: 'admin.superadmin_password_reset_command',
   // sprint-6/user-invitations (Decision Log #865). POST /admin/user-invitations: one entry per BATCH (targetType 'user_invitation_batch',
   // targetId the batch id; notes carry the count and attested=true, never an address). Cancel: one entry per invitation.
   USER_INVITATIONS_SENT: 'user_invitations.sent',
