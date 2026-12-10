@@ -1,6 +1,6 @@
 # CH-F24: Figma frames for the Contest late start
 
-Figma and docs only, no application code. Branch `figma-f24-contest-late-start`, base `origin/main` `c9d0124a` (CH-H54 merged; the brief expected `f58b05a9` or later). Decision Log #882, B-468, register Section 422. The pull request is not merged. Code is the truth (Option C): wording read from `ContestFormPage.tsx`, `ContestConsolePage.tsx`, `ContestHistoryPage.tsx`, `CycleOverview.tsx`, `contestLateStart.ts`, `contest-admin.service.ts` (the refusal), web `ContestPage.tsx`, `ContestBoard.tsx`, `PastContestPage.tsx`, `contestTime.ts` and `PostComposer.tsx`, and `docs/contest-spec.md` section 5a.
+Figma and docs only, no application code. Branch `figma-f24-contest-late-start`, base `origin/main` `c9d0124a` (CH-H54 merged; the brief expected `f58b05a9` or later). Decision Log #884, B-468, register Section 424. The pull request is not merged. Code is the truth (Option C): wording read from `ContestFormPage.tsx`, `ContestConsolePage.tsx`, `ContestHistoryPage.tsx`, `CycleOverview.tsx`, `contestLateStart.ts`, `contest-admin.service.ts` (the refusal), web `ContestPage.tsx`, `ContestBoard.tsx`, `PastContestPage.tsx`, `contestTime.ts` and `PostComposer.tsx`, and `docs/contest-spec.md` section 5a.
 
 ## 1. Where things are (page `0:1`, light mode, existing variables and styles only)
 
