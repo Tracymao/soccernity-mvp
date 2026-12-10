@@ -17,7 +17,7 @@ const positiveInt = (raw: string | undefined): number | null => {
 
 /**
  * INVITATION_BATCH_MAX (default 500, never above 500: Postmark's per-call limit) and INVITATIONS_PER_ADMIN_PER_DAY (default
- * 1000). An unusable value falls back to the default rather than failing start-up.
+ * 1000, confirmed by the founder 2026-12-10). An unusable value falls back to the default rather than failing start-up.
  */
 export function readInvitationConfig(get: (key: string) => string | undefined): InvitationConfig {
   const batch = positiveInt(get('INVITATION_BATCH_MAX')) ?? INVITATION_BATCH_MAX_DEFAULT;

@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException, Optional, UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -13,6 +13,7 @@ import { ListCategoriesQueryDto } from './dto/list-categories-query.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 import { ArticleImageInput, validateArticleImages } from './article-images.validation';
+import { ARTICLE_IMAGE_UNREADABLE_MESSAGE, ArticleImageSizeReader } from './article-image-size.service';
 import { slugify } from './slug.util';
 
 // GET /admin/articles response shape — lean, list-appropriate columns
@@ -158,7 +159,12 @@ function toCategoryListItem(row: CategoryRow): CategoryListItem {
 // Article.createdAt/Category.createdAt schema additions).
 @Injectable()
 export class AdminContentService {
-  constructor(private readonly prisma: PrismaService) {}
+  // `imageSizes` is optional only so the older specs that build this service with a fake prisma alone keep compiling; Nest always
+  // provides it. Without it no image can be read, so attaching one is refused with the plain "can't be read" message.
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly imageSizes?: ArticleImageSizeReader,
+  ) {}
 
   // -------------------------------------------------------------------
   // Articles
@@ -231,9 +237,9 @@ export class AdminContentService {
     }
 
     // sprint-6/article-inline-images (#866): the rules run before anything is written, so a refused article leaves nothing behind.
-    const images = dto.images ?? [];
-    validateArticleImages(dto.body, images);
-    await this.assertImageAssets(images);
+    const given = dto.images ?? [];
+    validateArticleImages(dto.body, given);
+    const images = await this.withStoredSizes(given);
 
     const status = dto.status ?? 'draft';
     const created = await this.prisma.article.create({
@@ -253,17 +259,35 @@ export class AdminContentService {
     return toArticleDetail(created);
   }
 
-  // Every attached image must be a real image in the Media library (the existing upload path processed it already).
-  private async assertImageAssets(images: ArticleImageInput[]): Promise<void> {
-    if (images.length === 0) return;
+  // Every attached image must be a real image in the Media library (the existing upload path processed it already), and its width
+  // and height are read from the stored file (sprint-6/a17-followups, #870). Whatever width and height the client sent is dropped:
+  // it is never trusted. `known` holds sizes already stored for the same file on this article (an edit that only reorders or
+  // re-words does not read the files again). A file that cannot be read refuses the whole request with a plain 422.
+  private async withStoredSizes(
+    images: ArticleImageInput[],
+    known: Map<string, { width: number | null; height: number | null }> = new Map(),
+  ): Promise<ArticleImageInput[]> {
+    if (images.length === 0) return [];
     const ids = [...new Set(images.map((i) => i.mediaAssetId))];
-    const found = await this.prisma.mediaAsset.findMany({ where: { id: { in: ids } }, select: { id: true, type: true } });
+    const found = await this.prisma.mediaAsset.findMany({ where: { id: { in: ids } }, select: { id: true, type: true, key: true } });
     if (found.length !== ids.length) {
       throw new NotFoundException('One of the images was not found in the Media library.');
     }
     if (found.some((m) => m.type !== 'image')) {
       throw new UnprocessableEntityException('Only images can be placed in the text.');
     }
+    const sizes = new Map<string, { width: number; height: number }>();
+    for (const asset of found) {
+      const stored = known.get(asset.id);
+      if (stored?.width && stored?.height) {
+        sizes.set(asset.id, { width: stored.width, height: stored.height });
+        continue;
+      }
+      const read = this.imageSizes ? await this.imageSizes.read(asset.key) : null;
+      if (!read) throw new UnprocessableEntityException(ARTICLE_IMAGE_UNREADABLE_MESSAGE);
+      sizes.set(asset.id, read);
+    }
+    return images.map((i) => ({ ...i, width: sizes.get(i.mediaAssetId)!.width, height: sizes.get(i.mediaAssetId)!.height }));
   }
 
   // GET /admin/articles (AdminRolesGuard('editor', 'superadmin') — see
@@ -350,8 +374,8 @@ export class AdminContentService {
       const effectiveImages: ArticleImageInput[] = dto.images ?? current?.images ?? [];
       validateArticleImages(effectiveBody, effectiveImages);
       if (dto.images !== undefined) {
-        await this.assertImageAssets(dto.images);
-        replaceImages = dto.images;
+        const known = new Map((current?.images ?? []).map((i) => [i.mediaAssetId, { width: i.width, height: i.height }] as const));
+        replaceImages = await this.withStoredSizes(dto.images, known);
       }
     }
 

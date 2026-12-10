@@ -1,5 +1,5 @@
 // The staff screens by viewer (TRN-4D, founder decision 2026-12-06): only a super admin creates or manages an admin or super admin
-// account. The admin sees the full console but is offered neither role, and change role, remove account and reset two-factor are
+// account. The admin sees the full console but is offered neither role, and change role, deactivate account and reset two-factor are
 // off on those rows; the vetting control is the super admin's alone. The per-row `actionsAllowed` hint from the API wins.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -52,12 +52,12 @@ afterEach(() => {
 
 describe("Roles list", () => {
   const open = () => render(<MemoryRouter><SettingsRolesPage /></MemoryRouter>);
-  const removable = () => screen.queryAllByRole("button", { name: /^Remove account: / }).map((b) => b.getAttribute("aria-label")?.replace("Remove account: Person ", ""));
+  const removable = () => screen.queryAllByRole("button", { name: /^Deactivate account: / }).map((b) => b.getAttribute("aria-label")?.replace("Deactivate account: Person ", ""));
 
   it.each([
     ["superadmin", ["editor", "moderator", "tournament_coordinator", "admin", "superadmin"]],
     ["admin", ["editor", "moderator", "tournament_coordinator"]],
-  ])("a %s sees Remove account on exactly these rows", async (viewer, expected) => {
+  ])("a %s sees Deactivate account on exactly these rows", async (viewer, expected) => {
     as(viewer);
     vi.mocked(listStaff).mockResolvedValue({ items: ALL.map((r) => person(r)), nextCursor: null });
     open();

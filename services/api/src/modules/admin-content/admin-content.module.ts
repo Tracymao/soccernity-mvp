@@ -3,7 +3,9 @@ import { PrismaModule } from '../../prisma/prisma.module';
 import { AdminAuthFoundationModule } from '../admin/admin-auth-foundation.module';
 import { AdminArticlesController } from './admin-articles.controller';
 import { AdminCategoriesController } from './admin-categories.controller';
+import { StorageModule } from '../../storage/storage.module';
 import { AdminContentService } from './admin-content.service';
+import { ArticleImageSizeReader } from './article-image-size.service';
 
 // sprint-5/admin-articles-categories-backend — Build Plan Section 4.8
 // (Admin Service), the Article/Category management half. A dedicated
@@ -18,8 +20,9 @@ import { AdminContentService } from './admin-content.service';
 // (Articles, Categories) — mirrors GrassrootsModule's own "one service,
 // two resource-scoped controllers" shape (see grassroots.module.ts).
 @Module({
-  imports: [PrismaModule, AdminAuthFoundationModule],
+  imports: [PrismaModule, AdminAuthFoundationModule, StorageModule],
   controllers: [AdminArticlesController, AdminCategoriesController],
-  providers: [AdminContentService],
+  // ArticleImageSizeReader (sprint-6/a17-followups, #870) reads an attached image's width and height from the stored file.
+  providers: [AdminContentService, ArticleImageSizeReader],
 })
 export class AdminContentModule {}
