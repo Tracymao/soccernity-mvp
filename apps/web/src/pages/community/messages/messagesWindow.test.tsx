@@ -1,6 +1,6 @@
-// The floating Messages window (Decision Log #886, reverses #378): collapsed by default, a bar bottom-right and the
-// header icon toggle it, Escape collapses it and returns focus to the control that opened it, and an open chat
-// survives a collapse. Mocks src/api/messaging.ts; the header is the real Header.
+// The floating Messages window (Decision Log #886, reverses #378; corrected by #891): collapsed by default, the bar
+// bottom-right is the only control for it (aria-expanded), the header icon is always the link to /messages,
+// Escape collapses it and returns focus to the bar, and an open chat survives a collapse. Mocks src/api/messaging.ts; the header is the real Header.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
@@ -63,9 +63,9 @@ function renderCommunity() {
   );
 }
 
-// The bar and the header icon are both buttons called "Messages"; the bar is the one with aria-expanded.
-const bar = () => screen.getAllByRole("button", { name: /^Messages/ }).find((el) => el.hasAttribute("aria-expanded"))!;
-const headerIcon = () => screen.getAllByRole("button", { name: "Messages" }).find((el) => el.hasAttribute("aria-pressed"))!;
+// The bar is the only button called "Messages"; the header icon is a link.
+const bar = () => screen.getByRole("button", { name: /^Messages/ });
+const headerIcon = () => screen.getByRole("link", { name: "Messages" });
 const windowPanel = () => screen.queryByRole("complementary", { name: "Messages" });
 
 const originalWidth = window.innerWidth;
@@ -131,31 +131,29 @@ describe("toggling", () => {
     expect(bar().getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("opens and closes from the header icon, which is a toggle button (aria-pressed) on Community", async () => {
+  it("the header icon is a link to /messages on Community, never a toggle, and clicking it leaves the window alone", async () => {
     renderCommunity();
-    // The link is replaced by the toggle while the Community window is mounted.
-    expect(screen.queryByRole("link", { name: "Messages" })).toBeNull();
     const icon = headerIcon();
-    expect(icon.getAttribute("aria-pressed")).toBe("false");
+    expect(icon.getAttribute("href")).toBe("/messages");
+    expect(icon.hasAttribute("aria-pressed")).toBe(false);
+    expect(screen.getAllByRole("button", { name: /^Messages/ })).toHaveLength(1);
 
+    fireEvent.click(bar());
+    await screen.findByText("Kingsley Chukwudi");
+    expect(icon.hasAttribute("aria-pressed")).toBe(false);
     fireEvent.click(icon);
-    expect(await screen.findByText("Kingsley Chukwudi")).toBeTruthy();
-    expect(icon.getAttribute("aria-pressed")).toBe("true");
-
-    fireEvent.click(icon);
-    expect(windowPanel()).toBeNull();
-    expect(icon.getAttribute("aria-pressed")).toBe("false");
+    expect(windowPanel()).not.toBeNull();
   });
 
-  it("goes back to a link to /messages when the Community window unmounts", () => {
-    const view = renderCommunity();
-    expect(screen.queryByRole("link", { name: "Messages" })).toBeNull();
-    view.rerender(
+  it("the header icon is the same link to /messages where there is no Community window", () => {
+    render(
       <MemoryRouter>
         <Header />
       </MemoryRouter>,
     );
-    expect(screen.getByRole("link", { name: "Messages" }).getAttribute("href")).toBe("/messages");
+    const icon = headerIcon();
+    expect(icon.getAttribute("href")).toBe("/messages");
+    expect(icon.hasAttribute("aria-pressed")).toBe(false);
   });
 
   it("starts collapsed on every visit, even after it was left open", async () => {
@@ -181,18 +179,25 @@ describe("Escape", () => {
     expect(document.activeElement).toBe(bar());
   });
 
-  it("returns focus to the header icon when that is what opened it", async () => {
+  it("returns focus to the bar when Escape is pressed from inside the window", async () => {
     renderCommunity();
-    const icon = headerIcon();
-    icon.focus();
-    fireEvent.click(icon);
+    fireEvent.click(bar());
     await screen.findByText("Kingsley Chukwudi");
-    // Focus moved on (not trapped): put it inside the window, then press Escape from there.
+    // Focus is not trapped: put it inside the window, then press Escape from there.
     (screen.getByLabelText("Search messages") as HTMLElement).focus();
 
     fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
     await waitFor(() => expect(windowPanel()).toBeNull());
-    expect(document.activeElement).toBe(icon);
+    expect(document.activeElement).toBe(bar());
+  });
+
+  it("returns focus to the bar when the Collapse button closes the window", async () => {
+    renderCommunity();
+    fireEvent.click(bar());
+    await screen.findByText("Kingsley Chukwudi");
+    fireEvent.click(screen.getByRole("button", { name: "Collapse messages" }));
+    await waitFor(() => expect(windowPanel()).toBeNull());
+    expect(document.activeElement).toBe(bar());
   });
 
   it("does nothing while the window is collapsed", () => {
