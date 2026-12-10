@@ -10929,3 +10929,5 @@ Rows that say a pull request was not merged describe the state when the row was 
 
 - 2026-12-10 (A16-E, Figma only): Search, Notification Centre, Clubs and fan club page frames compared with the Dev shots and rebuilt (32 states, 2 not reached: Which Club Do I Represent and Club Picker). Decision Log #885, register Section 425. See `docs/figma-web-search-notifications-clubs-report.md`.
 - 2026-12-10, `claude/tender-turing-bjz39s` (Decision Log #886, register Section 426; web only): Community is left Trends / centre feed / right Fixtures then Suggested (270 / fluid / 270, gap 14, max 1364); Messages is a floating window, collapsed to a bottom-right bar by default, toggled by the bar or the header icon on Community, Escape returns focus; reverses #378. Leaderboard `.lb-page` max-width 1240px.
+
+- 2026-12-10 (A16-F, Figma only): profile family compared with the Dev shots and aligned to the Dev fixture text (72 states; 14 opened both, 18 rule only, 0 not reached; Own Media and Saved compared with my own throwaway-harness shots). Decision Log #887, register Section 427. See `docs/figma-web-profile-compare-report.md`.
