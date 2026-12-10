@@ -59,7 +59,7 @@ function setWidth(width: number) {
   Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: width });
 }
 
-// The window is collapsed by default (Decision Log #885), so these tests open it from the bar first, unless
+// The window is collapsed by default (Decision Log #886), so these tests open it from the bar first, unless
 // asked to leave it collapsed.
 function renderDock(options: { open?: boolean } = {}) {
   const view = render(

@@ -1,8 +1,8 @@
 // Messages window + chat pop-ups for the Community page (B-066, Decision Log #378; layout reversed by
-// Decision Log #885). Figma: frame "Community homepage with message sidebar and chat pop up" (1306:354) --
+// Decision Log #886). Figma: frame "Community homepage with message sidebar and chat pop up" (1306:354) --
 // "Messages Window" (1306:2548), "Chat Window" (1456:8885) and its minimised bar (1456:8930).
 //
-// The Messages window is FLOATING, not a grid column (#885 reverses #378's "docked as the right rail"; the right
+// The Messages window is FLOATING, not a grid column (#886 reverses #378's "docked as the right rail"; the right
 // rail is now Fixtures then Suggested, see CommunityPage.tsx). It is position: fixed, 360 wide, right edge 40
 // from the viewport edge, top 96 (below the header), scrolling inside.
 //

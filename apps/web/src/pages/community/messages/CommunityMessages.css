@@ -14,11 +14,11 @@
  * CommunityMessages.tsx. Fills, button colours and text colours are the ones the tray had before.
  * messagesPremium.test.ts reads this file.
  *
- * Layout (Decision Log #885, reverses #378's docked right rail): the Messages window is FLOATING (.msg-window,
+ * Layout (Decision Log #886, reverses #378's docked right rail): the Messages window is FLOATING (.msg-window,
  * position fixed, 360 wide, right 40, top 96, height min(1059px, 100vh - 112px), scrolling inside) and starts
  * COLLAPSED as a 360 x 56 bar bottom-right (.msg-bar). Chat windows (388 wide) sit to its left at right 420. */
 
-/* --- floating Messages window + bar (Decision Log #885) -------------- */
+/* --- floating Messages window + bar (Decision Log #886) -------------- */
 
 /* The window floats: fixed, 360 wide, right edge 40 from the viewport edge, top 96 (below the header),
  * height min(1059px, viewport height - 96 - 16). It replaces the docked right rail of #378. It opens with the

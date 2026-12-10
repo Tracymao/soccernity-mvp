@@ -1,4 +1,4 @@
-// The floating Messages window (Decision Log #885, reverses #378): collapsed by default, a bar bottom-right and the
+// The floating Messages window (Decision Log #886, reverses #378): collapsed by default, a bar bottom-right and the
 // header icon toggle it, Escape collapses it and returns focus to the control that opened it, and an open chat
 // survives a collapse. Mocks src/api/messaging.ts; the header is the real Header.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";

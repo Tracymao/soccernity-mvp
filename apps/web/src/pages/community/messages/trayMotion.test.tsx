@@ -40,7 +40,7 @@ function conversation(id: string, name: string): Conversation {
   };
 }
 
-// The window is collapsed by default (Decision Log #885), so these tests open it from the bar first, unless
+// The window is collapsed by default (Decision Log #886), so these tests open it from the bar first, unless
 // asked to leave it collapsed.
 function renderDock(options: { open?: boolean } = {}) {
   const view = render(

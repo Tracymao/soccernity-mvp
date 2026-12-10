@@ -7,7 +7,7 @@ import { MOBILE_MAX_WIDTH } from "../../layout/useIsMobile";
 
 // The tablet review of Community and Messages (Decision Log #778): 178 screenshots at 768, 820 and 1024 were
 // each opened. The one defect found (a menu, a dialog and the chat window that lose their shadow, and so their
-// edge, in forced colours) is fixed in the forced-colors block of two sheets. Decision Log #885 then changed the
+// edge, in forced colours) is fixed in the forced-colors block of two sheets. Decision Log #886 then changed the
 // Community layout (reverses #378): left 270 / centre / right 270 (Fixtures, Suggested), gap 14, max-width 1364,
 // and Messages floating and collapsed by default instead of docked as the right rail; the breakpoints became
 // 1279, 1079 and 820. These tests keep that from drifting:
@@ -68,7 +68,7 @@ const decl = (rules: Rule[], prop: string): string | undefined => {
 };
 
 describe("breakpoints", () => {
-  it("uses only 560, 600, 820, 1079 and 1279 (#885 moved 1080 to 1079 and added 1279), all max-width", () => {
+  it("uses only 560, 600, 820, 1079 and 1279 (#886 moved 1080 to 1079 and added 1279), all max-width", () => {
     const all = SHEETS.flatMap((file) => widthQueries(file));
     expect(all.length).toBeGreaterThan(0);
     for (const query of all) {
@@ -108,7 +108,7 @@ describe("breakpoints", () => {
   });
 });
 
-describe("Community columns (Decision Log #885)", () => {
+describe("Community columns (Decision Log #886)", () => {
   it("has three columns 270 / fluid / 270 from 1280, centre + right 270 from 1080 to 1279, centre only from 821 to 1079, one at 820 and below", () => {
     const grid = rulesAt(COMMUNITY, null, ".community");
     expect(decl(grid, "grid-template-columns")).toBe("minmax(0, 270px) minmax(0, 1fr) minmax(0, 270px)");
@@ -163,7 +163,7 @@ describe("Messages at the tablet widths", () => {
   });
 });
 
-describe("floating Messages window, bar and chat tray (Decision Log #885)", () => {
+describe("floating Messages window, bar and chat tray (Decision Log #886)", () => {
   it("floats the window: fixed, 360 wide, right 40, top 96, height min(1059px, viewport - 96 - 16)", () => {
     const win = rulesAt(TRAY, null, ".msg-window");
     expect(decl(win, "position")).toBe("fixed");

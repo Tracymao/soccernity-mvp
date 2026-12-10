@@ -1,4 +1,4 @@
-// Community layout screenshots (Decision Log #885). Starts the apps/web Vite dev server and answers every API call
+// Community layout screenshots (Decision Log #886). Starts the apps/web Vite dev server and answers every API call
 // in the browser (page.route), because the database is not available here. The people, posts, fixtures and
 // conversations below exist ONLY in this script, to fill the layout for the pictures; nothing of it is in the app.
 //

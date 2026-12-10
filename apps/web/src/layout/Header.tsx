@@ -311,7 +311,7 @@ export default function Header() {
                 account-dropdown row) stays inert -- separate module, no
                 apps/web conversion yet. */}
             {messagesWindow.hostMounted ? (
-              // On Community (wider than 820px) the icon toggles the floating Messages window (Decision Log #885).
+              // On Community (wider than 820px) the icon toggles the floating Messages window (Decision Log #886).
               <button
                 type="button"
                 className="sn-header__messages"

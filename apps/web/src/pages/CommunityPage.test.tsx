@@ -11,7 +11,7 @@ import type { FeedPost } from "../api/feed";
 // unmocked request cannot add an alert to the feed-error assertions.
 vi.mock("./search/TrendsForYou", () => ({ default: () => <section data-testid="rail-trends"><h2>Trends for you</h2></section> }));
 
-// Decision Log #885: the right rail is the Search page's Fixtures then Suggested panels (their own tests cover them).
+// Decision Log #886: the right rail is the Search page's Fixtures then Suggested panels (their own tests cover them).
 vi.mock("./search/FixturesPanel", () => ({ default: () => <section data-testid="rail-fixtures"><h2>Fixtures</h2></section> }));
 vi.mock("./search/SuggestedPeoplePanel", () => ({
   default: () => <section data-testid="rail-suggested"><h2>Suggested</h2></section>,
@@ -325,7 +325,7 @@ describe("CommunityPage", () => {
     expect(likePost).not.toHaveBeenCalled();
   });
 
-  // Decision Log #885 (reverses #378): left Trends, right Fixtures then Suggested, Messages floating and collapsed.
+  // Decision Log #886 (reverses #378): left Trends, right Fixtures then Suggested, Messages floating and collapsed.
   it("puts Trends in the left rail and Fixtures then Suggested in the right rail, 12px apart in a column", async () => {
     seedSession(fakeAccessToken("user-1"));
     vi.mocked(getFeed).mockResolvedValue({ items: [post()], nextCursor: null });
@@ -344,7 +344,7 @@ describe("CommunityPage", () => {
     expect(left.querySelector(".msg-panel, .msg-bar")).toBeNull();
   });
 
-  // B-066 (Figma frame 1306:354): the Messages window, floating and collapsed by default (#885).
+  // B-066 (Figma frame 1306:354): the Messages window, floating and collapsed by default (#886).
   it("shows the Messages bar collapsed at desktop width, still wired to GET /conversations, and opens the window from it", async () => {
     seedSession(fakeAccessToken("user-1"));
     vi.mocked(getFeed).mockResolvedValue({ items: [post()], nextCursor: null });

@@ -18,14 +18,14 @@
 // (public GET /trending, Decision Log #879), with its own loading, empty and
 // error states.
 //
-// The right rail is Fixtures then Suggested (Decision Log #885), the Search
+// The right rail is Fixtures then Suggested (Decision Log #886), the Search
 // page's own FixturesPanel (GET /sports/fixtures) and SuggestedPeoplePanel
 // (GET /users/suggested), unchanged: same refresh, "Updated" line, real data
 // and safeguarding rules. It is hidden below 1080px.
 //
 // Messages are NOT a column. The floating Messages window + chat pop-ups
 // (B-066, Figma frame 1306:354; floating and collapsed by default since
-// Decision Log #885, reversing #378) are wired to the Messaging endpoints
+// Decision Log #886, reversing #378) are wired to the Messaging endpoints
 // (api/messaging.ts) -- see community/messages/CommunityMessages.tsx.
 // Desktop only; on a phone-width viewport nothing floats and /messages is the
 // messaging screen.
@@ -280,7 +280,7 @@ export default function CommunityPage() {
         )}
       </div>
 
-      {/* Right rail: Fixtures, then Suggested (Decision Log #885). */}
+      {/* Right rail: Fixtures, then Suggested (Decision Log #886). */}
       {token && decoded && (
         <div className="community__right">
           <FixturesPanel />

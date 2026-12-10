@@ -1,4 +1,4 @@
-// Open / collapsed state of the floating Messages window on the Community page (Decision Log #885).
+// Open / collapsed state of the floating Messages window on the Community page (Decision Log #886).
 //
 // Two controls drive it from different parts of the tree: the Messages bar (inside CommunityMessages) and the
 // header's messages icon (layout/Header.tsx). A tiny external store keeps them in step without lifting state

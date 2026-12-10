@@ -1,4 +1,4 @@
-// The Messages window on the Community page (B-066; floating since Decision Log #885). Figma source:
+// The Messages window on the Community page (B-066; floating since Decision Log #886). Figma source:
 // "Messages Window" (1306:2548) inside frame 1306:354, "Soccernity-MVP"
 // file (weZWWqggy9j13eX8bhFgs6). Presentational: CommunityMessages.tsx owns
 // the conversation list and the open chats; this renders the panel.
@@ -46,7 +46,7 @@ export interface MessagesSidebarProps {
   onRetry: () => void;
   openIds: string[];
   onOpen: (conversation: Conversation) => void;
-  /** Collapses the floating window (Decision Log #885). Omitted where the panel is not floating. */
+  /** Collapses the floating window (Decision Log #886). Omitted where the panel is not floating. */
   onCollapse?: () => void;
 }
 
