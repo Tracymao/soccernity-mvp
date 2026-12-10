@@ -2,7 +2,7 @@
 
 For the founder. One command creates the **first** Admin Console account. Every later admin is created from the Admin Console itself (Settings > Roles > Add Role, superadmin only), so this command is used **once per environment**: once on staging, once on production.
 
-It is not a way to add more admins and it is not a password reset. If any superadmin already exists it refuses and writes nothing.
+It is not a way to add more admins and it is not a password reset. If any superadmin already exists it refuses and writes nothing. A superadmin who has lost their password uses `npm run send-superadmin-password-reset`: this command is not a password reset; see `docs/superadmin-password-recovery.md`.
 
 ## Before you start
 

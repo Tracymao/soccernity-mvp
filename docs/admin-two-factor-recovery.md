@@ -8,6 +8,8 @@ Every admin must sign in with a password **and** a code from an authenticator ap
 
 That leaves one case the app cannot fix by itself: **the only superadmin has lost both the phone and the backup codes**, so there is no one left to do the reset. This document is the way out. It is a direct change to the database, done by the person who owns the database.
 
+A lost **password** is a different problem with a different fix: see `docs/superadmin-password-recovery.md` (another superadmin sends a reset link from Settings > Roles, or, for the only superadmin, `npm run send-superadmin-password-reset`). A password reset does not clear two-factor, so someone who lost both needs the password route first and then this document.
+
 ## When you may use it
 
 Use it **only when all of these are true**:

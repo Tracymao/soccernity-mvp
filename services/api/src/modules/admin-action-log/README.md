@@ -39,6 +39,7 @@ changes, ...), not just Report review.
 | `ModerationService` | `escalateReport` | `report.escalated` | `report` / the report id | `escalatedToAuthority=<bool>: <escalationNotes>` |
 | `AdminPasswordResetService` | `sendLink` (TRN-4O1) | `admin.staff_password_reset_requested` | `admin_user` / the staff member's id | none (never an address, link or token) |
 | `AdminPasswordResetService` | `completeReset` (TRN-4O1) | `admin.staff_password_reset_completed` | `admin_user` / the staff member's id (also the actor) | none (never a token or password) |
+| `send-superadmin-password-reset` command (TRN-4P, `src/scripts/`) | server-side, no signed-in admin | `admin.superadmin_password_reset_command` | `admin_user` / the superadmin's id (also the adminId, as the table needs one) | `server_command` or `server_command_print_link` (never an address, link or token) |
 | `AdminStaffVettingService` | `setChildSafetyVetting` | `admin_user.child_safety_vetting_updated` | `admin_user` / the **target** admin's id (not the caller) | `childSafetyVetted=<bool>` |
 | `AdminUsersService` | `updateUserStatus` | `user.status_updated` | `user` / the user id | `status=<active\|suspended\|deleted>` |
 | `AdminStaffRolesService` | `updateAdminRole` | `admin_user.role_changed` | `admin_user` / the **target** admin's id | `role=<editor\|moderator\|superadmin>` |
