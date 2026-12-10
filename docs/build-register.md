@@ -8679,6 +8679,12 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 
 - Decision Log #887, branch `figma/web-profile-compare`, one pull request, not merged by the agent. Figma only. 72 states in scope: 14 `opened both` (Own Media and Saved compared with my own throwaway-harness shots, nothing committed), 18 `rule only`, 0 `not reached`, 40 `no screenshot`; 70 frames changed, 0 drawn, 28 layers hidden in place. The profile family now carries the Dev fixture text (sam_okafor, ade_b), the own Load more frames have three posts, the About bio wraps on mobile, and the other-person post header shows plain "Post options". Standing hash read 4191187990 at the start and 3527024778 at the end (not explained; no frame moved by this run). See `docs/figma-web-profile-compare-report.md`.
 
+## 428. Updates 2026-12-10 (Figma: profile dialogs, crop frames, Username Review, Create Profile and Muted accounts compared; Decision Log #888; counter: register size +1)
+
+- Decision Log #888, branch `figma/web-profile-dialogs-compare`, one pull request, not merged by the agent. Figma only. 82 states in scope: 69 `opened both`, 4 `measured`, 6 `rule only`, 3 `not reached`, 4 `no screenshot`; about 80 frames changed, 0 drawn, 1 layer archived. The `rule only 0` and `not reached 0` target was narrowly missed (see the report).
+- Create Profile and Edit Profile aligned to the Dev fixture; crop dialog frames to the shipped CSS (padding 24/20, title 16, buttons 36 r6, mobile bottom sheet); Username Review cards to the CSS (Montserrat title, 140% body, 48 buttons); Muted accounts mobile now uses the standard mobile navbar. Muted accounts and Username Review compared with my own throwaway-harness shots (nothing committed).
+- Report: `docs/figma-web-profile-dialogs-compare-report.md`. Forward pointer: continues the A13-D follow-up (the brief's #877 / 418 was renumbered).
+
 ## 429. Updates 2026-12-10 (Figma: Community layout, Trends left, Fixtures and Suggested right, Messages floating; B-470; Decision Log #889; counter: register size +1)
 
 - Decision Log #889, branch `claude/sharp-heisenberg-oh9s0r`, one pull request, not merged by the agent. Docs only: this round's Figma frames were changed earlier and this entry and the report were written again from the live file and from main, because the branch that held them was deleted. Numbers taken on 2026-12-10: #889, Section 429 and B-470, because #886 / 426 and #887 / 427 are on main and open pull request 1256 holds #888 / 428; B-469 is the highest B-number on main.
