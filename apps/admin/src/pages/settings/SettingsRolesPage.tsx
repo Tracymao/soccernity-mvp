@@ -8,9 +8,9 @@
 // real-data pattern; see admin-staff-roles/README.md for the full guard
 // reasoning.
 //
-// "Remove account" (B-058, Decision Log #472) is the existing deactivate action relabelled -- PATCH
-// /admin/staff/:id/status { status: "deactivated" }: the account and its history are kept and it can no longer sign in.
-// The row's Delete link still points at the unbuilt Delete Role stub (there is no DELETE /admin/staff/:id).
+// "Deactivate account" (B-058, Decision Log #472; renamed from "Remove account" by Decision Log #876) -- PATCH
+// /admin/staff/:id/status { status: "deactivated" }: the account and its history are kept, it can no longer sign in, and it can be
+// reactivated. The row's Delete link is the permanent removal (Decision Log #864, DELETE /admin/staff/:id) and is unchanged.
 //
 // "Add Role" opens AddRolePage (B-057, POST /admin/staff, PR #340, Decision
 // Log #191). "Delete Role" remains a disclosed stub: there is still no
@@ -28,15 +28,15 @@ import { listStaff, roleLabel, staffRowAllows, type AdminStaffListItem } from ".
 import { SUPERADMIN_ROLE, can } from "../../auth/adminRoles";
 import { useOptionalAdminAuth } from "../../auth/AdminAuthContext";
 import { useAsyncData } from "./settingsShared";
-import RemoveAccountDialog, { type RemoveDialogKind } from "./RemoveAccountDialog";
+import DeactivateAccountDialog, { type DeactivateDialogKind } from "./DeactivateAccountDialog";
 import SendResetLinkDialog, { RESET_COULD_NOT_SEND, RESET_SENT, type ResetLinkOutcome } from "./SendResetLinkDialog";
 import "./settings.css";
-import "./removeAccount.css";
+import "./deactivateAccount.css";
 import "./passwordReset.css";
 
 interface RowProps {
   admin: AdminStaffListItem;
-  /** Whether to offer Remove account on THIS row: the API's `actionsAllowed.deactivate` hint, else the one rule in auth/adminRoles.ts. */
+  /** Whether to offer Deactivate account on THIS row: the API's `actionsAllowed.deactivate` hint, else the one rule in auth/adminRoles.ts. */
   canRemove: boolean;
   onRemove: (admin: AdminStaffListItem) => void;
   /** TRN-4O3: only the API's `actionsAllowed.sendPasswordReset === true` offers Send password reset link on this row. */
@@ -52,7 +52,7 @@ function StaffRow({ admin, canRemove, onRemove, canSendReset, onSendReset }: Row
         <span className="rl-cell--primary rl-cell--truncate" title={admin.email}>
           {admin.fullName}
         </span>
-        {removed ? <span className="rl-pill rl-pill--soft rl-pill--keep-case">Removed</span> : null}
+        {removed ? <span className="rl-pill rl-pill--soft rl-pill--keep-case">Deactivated</span> : null}
       </span>
       <span>
         <span className={`rl-pill rl-pill--keep-case ${admin.role === SUPERADMIN_ROLE ? "rl-pill--strong" : "rl-pill--soft"}`}>
@@ -87,10 +87,10 @@ function StaffRow({ admin, canRemove, onRemove, canSendReset, onSendReset }: Row
           <button
             type="button"
             className="rl-btn rl-btn--outline rl-btn--sm"
-            aria-label={`Remove account: ${admin.fullName}`}
+            aria-label={`Deactivate account: ${admin.fullName}`}
             onClick={() => onRemove(admin)}
           >
-            Remove account
+            Deactivate account
           </button>
         ) : null}
         {canSendReset && !removed ? (
@@ -124,9 +124,9 @@ export default function SettingsRolesPage() {
   const rowCanRemove = (a: AdminStaffListItem) => callerRole === undefined || (can.manageStaff(callerRole) && staffRowAllows(callerRole, a, "deactivate"));
   const myId = auth?.admin?.id;
 
-  // Rows removed in this session (id -> the updated row the server returned), the dialog, and the Done banner.
+  // Rows deactivated in this session (id -> the updated row the server returned), the dialog, and the Done banner.
   const [removedRows, setRemovedRows] = useState<Record<string, AdminStaffListItem>>({});
-  const [dialog, setDialog] = useState<{ admin: AdminStaffListItem; kind: RemoveDialogKind } | null>(null);
+  const [dialog, setDialog] = useState<{ admin: AdminStaffListItem; kind: DeactivateDialogKind } | null>(null);
   const [removedName, setRemovedName] = useState<string | null>(null);
   // TRN-4O3: the reset-link dialog and its result line. Held in memory only; nothing about a reset is written to browser storage.
   const [resetFor, setResetFor] = useState<AdminStaffListItem | null>(null);
@@ -135,7 +135,7 @@ export default function SettingsRolesPage() {
   const items = (data ? [...data.items, ...extraItems] : []).map((a) => removedRows[a.id] ?? a);
 
   function openRemove(admin: AdminStaffListItem) {
-    // Your own row: the dialog explains and never calls the server (a client rule, see RemoveAccountDialog).
+    // Your own row: the dialog explains and never calls the server (a client rule, see DeactivateAccountDialog).
     setDialog({ admin, kind: admin.id === myId ? "own" : "confirm" });
   }
 
@@ -149,7 +149,7 @@ export default function SettingsRolesPage() {
     setResetFor(null);
   }
 
-  function handleRemoved(updated: AdminStaffListItem) {
+  function handleDeactivated(updated: AdminStaffListItem) {
     // Keep the name the admin was shown if the answer carries none.
     const name = updated.fullName || dialog?.admin.fullName || "";
     setRemovedRows((prev) => ({ ...prev, [updated.id]: { ...updated, accountStatus: "deactivated" } }));
@@ -201,7 +201,7 @@ export default function SettingsRolesPage() {
             <span className="rl-callout__bar" aria-hidden />
             <div>
               <p>
-                <strong>Account removed</strong>
+                <strong>Account deactivated</strong>
               </p>
               <p>{removedName} can no longer sign in. Their account and history are kept.</p>
             </div>
@@ -261,10 +261,10 @@ export default function SettingsRolesPage() {
       </div>
       {resetFor ? <SendResetLinkDialog admin={resetFor} onResult={handleResetResult} onClose={() => setResetFor(null)} /> : null}
       {dialog ? (
-        <RemoveAccountDialog
+        <DeactivateAccountDialog
           admin={dialog.admin}
           kind={dialog.kind}
-          onRemoved={handleRemoved}
+          onDeactivated={handleDeactivated}
           onClose={() => setDialog(null)}
         />
       ) : null}

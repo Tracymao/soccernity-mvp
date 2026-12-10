@@ -4,7 +4,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import fs from "node:fs";
 import path from "node:path";
-import ArticleBody, { parseArticleBody } from "./ArticleBody";
+import ArticleBody, { FALLBACK_ASPECT_RATIO, imageAspectRatio, parseArticleBody } from "./ArticleBody";
 import type { ArticleBodyImage } from "../../api/blog";
 
 afterEach(cleanup);
@@ -53,6 +53,16 @@ describe("ArticleBody", () => {
     expect(screen.getByText("Rex on the pitch").tagName).toBe("FIGCAPTION");
     const order = [...container.children].map((el) => el.tagName);
     expect(order).toEqual(["P", "FIGURE", "P"]);
+  });
+
+  it("always reserves the box: the aspect ratio comes from the stored size, and an old row with no size gets the fallback ratio", () => {
+    const { container } = render(<ArticleBody body={"[[image:1]]\n\n[[image:2]]"} images={[img(1), img(2, { width: null, height: null })]} />);
+    const pictures = [...container.querySelectorAll("img")];
+    expect(pictures[0].style.aspectRatio).toBe("800 / 600");
+    expect(pictures[1].style.aspectRatio).toBe("4 / 3");
+    expect(imageAspectRatio({ width: 1200, height: 630 })).toBe("1200 / 630");
+    expect(imageAspectRatio({ width: null, height: null })).toBe(FALLBACK_ASPECT_RATIO);
+    expect(imageAspectRatio({ width: 800, height: null })).toBe(FALLBACK_ASPECT_RATIO);
   });
 
   it("no caption means no figcaption; no size means no size attributes", () => {

@@ -1,5 +1,5 @@
 // TRN-4O3 (Decision Log #875): the "Send password reset link" confirm dialog on the Roles list. Figma "Admin — Roles — Send password
-// reset link — 3 Confirm dialog" 8058:248186 (narrow 8063:248792); the look is the Remove account dialog's (removeAccount.css).
+// reset link — 3 Confirm dialog" 8058:248186 (narrow 8063:248792); the look is the Remove account dialog's (deactivateAccount.css).
 //
 // Send calls POST /admin/staff/:id/password-reset. While it is in flight Send, Cancel and the close button are disabled and a ref
 // (not only state) stops a second call, so a double click cannot send two emails. The dialog never shows a link or a password (the
@@ -9,7 +9,7 @@ import { useId, useRef, useState } from "react";
 import { AdminApiError } from "../../api/adminClient";
 import { sendStaffPasswordReset, staffErrorCode, staffErrorMessage, type AdminStaffListItem } from "../../api/adminStaff";
 import { useDialogFocus } from "../moderation/HoldDialog";
-import "./removeAccount.css";
+import "./deactivateAccount.css";
 
 export type ResetLinkOutcome =
   | { kind: "sent"; name: string }
