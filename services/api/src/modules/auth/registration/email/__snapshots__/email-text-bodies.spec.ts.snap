@@ -413,6 +413,20 @@ Welcome to the team,
 The Soccernity Team"
 `;
 
+exports[`plain-text email bodies staff-password-reset is unchanged 1`] = `
+"Hi Ada,
+
+A super admin has sent you a link to set a new password for your Soccernity admin account.
+
+Set a new password: https://app.soccernity.com/reset-password?token=sample-token
+
+The link works once and expires in 1 hour. Nobody has your old password. After you set a new password you will need to sign in again.
+
+If you were not expecting this, do not use the link and tell the super admin.
+
+The Soccernity Team"
+`;
+
 exports[`plain-text email bodies two-factor-recovery-approved is unchanged 1`] = `
 "Hi Sam Obi,
 

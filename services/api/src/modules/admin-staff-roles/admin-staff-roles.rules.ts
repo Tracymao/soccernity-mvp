@@ -35,17 +35,20 @@ export function mayAssignStaffRole(callerRole: string, newRole: string): boolean
  *  - assignableRoles: the roles the caller may change this row TO (empty when changeRole is false).
  *  - deactivate:      may the caller deactivate OR reactivate this row (the status route does both).
  *  - resetTwoFactor:  may the caller reset this row's two-factor (never their own: that is a separate refusal).
+ *  - sendPasswordReset: may the caller send this row a "set a new password" link (TRN-4O1). False for the caller's own row,
+ *                     and for an account that is not active (the server refuses those with a plain sentence).
  */
 export interface StaffActionsAllowed {
   changeRole: boolean;
   assignableRoles: AdminUserRole[];
   deactivate: boolean;
   resetTwoFactor: boolean;
+  sendPasswordReset: boolean;
 }
 
 export function staffActionsAllowed(
   caller: { id: string; role: string },
-  target: { id: string; role: string },
+  target: { id: string; role: string; accountStatus?: string },
 ): StaffActionsAllowed {
   const mayAct = mayActOnStaffRole(caller.role, target.role);
   const isSelf = caller.id === target.id;
@@ -56,5 +59,6 @@ export function staffActionsAllowed(
     assignableRoles: changeRole ? ADMIN_USER_ROLES.filter((role) => mayAssignStaffRole(caller.role, role)) : [],
     deactivate: mayAct,
     resetTwoFactor: mayAct && !isSelf,
+    sendPasswordReset: mayAct && !isSelf && (target.accountStatus === undefined || target.accountStatus === 'active'),
   };
 }
