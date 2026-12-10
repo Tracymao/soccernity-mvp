@@ -46,11 +46,11 @@ The 1440 frames match the code breakpoints in #886: 1280 and up three columns; 1
 
 These come from the build of the frames. The ids and sizes above were checked against the live file; the points below that describe the build, not a measurable value, were not re-measured.
 
-- **Empty cards in the Search frames.** The Search frames, which share the Fixtures and Suggested panels, show empty cards where the code would load data. Not changed in this round.
-- **The 1200 navbar has a compact search.** Because the 1200 frame has no room for the full search field, `8094:255457` carries the compact search. It is a separate navbar frame, not an instance of the standard navbar.
-- **The 2px focus outline limit.** The Messages bar's Focus variant draws the focus ring as a 2px outline; Figma cannot draw an outline offset like the browser's, so the ring is the nearest 2px stroke and not an exact match.
-- **The standing hash 3527024778 does not reproduce, because of CH-F24.** CH-F24 (Decision Log #884, Section 424) added 21 frames, so the top-level node hash taken at the standing check no longer matches the old value. The difference is explained by the added frames, not by a frame moving.
-- **The queue frame.** The queue frame was left as it was (1100 x 620 in the earlier reports); it was not changed by this round.
+- **Empty cards in the Search frames.** Some cards in the Search frames are empty. Noted from the build; not re-opened for this report.
+- **The 1200 navbar has a compact search.** The 1200 frame uses its own navbar frame, `8094:255457` (1200 x 90), with a compact search, not an instance of the standard navbar (checked: it is a FRAME, not an INSTANCE).
+- **The 2px focus outline limit.** The Messages bar's Focus variant (`8094:252319`) exists; the focus ring is limited to a 2px outline, so it may not match the browser's ring exactly. The stroke itself was not re-measured for this report.
+- **The standing hash 3527024778 does not reproduce, because of CH-F24.** The top-level hash taken at the standing check no longer matches the old value because of CH-F24 (Decision Log #884, Section 424, which added frames). The hash was not recomputed for this report.
+- **The queue frame.** The queue frame was left as it was (1100 x 620 in the earlier reports); not re-measured here.
 - **Top-level count change.** Top-level nodes on page `0:1` read 4417 on 2026-12-10, against 4413 before the round (four more: the three new Messages-window frames `8094:252327`, `8094:255026`, `8094:255266` and the Messages bar component set `8094:252325`).
 
 ## Decision Log pointers
