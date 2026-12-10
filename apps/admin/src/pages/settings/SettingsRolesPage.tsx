@@ -29,17 +29,22 @@ import { SUPERADMIN_ROLE, can } from "../../auth/adminRoles";
 import { useOptionalAdminAuth } from "../../auth/AdminAuthContext";
 import { useAsyncData } from "./settingsShared";
 import RemoveAccountDialog, { type RemoveDialogKind } from "./RemoveAccountDialog";
+import SendResetLinkDialog, { RESET_COULD_NOT_SEND, RESET_SENT, type ResetLinkOutcome } from "./SendResetLinkDialog";
 import "./settings.css";
 import "./removeAccount.css";
+import "./passwordReset.css";
 
 interface RowProps {
   admin: AdminStaffListItem;
   /** Whether to offer Remove account on THIS row: the API's `actionsAllowed.deactivate` hint, else the one rule in auth/adminRoles.ts. */
   canRemove: boolean;
   onRemove: (admin: AdminStaffListItem) => void;
+  /** TRN-4O3: only the API's `actionsAllowed.sendPasswordReset === true` offers Send password reset link on this row. */
+  canSendReset: boolean;
+  onSendReset: (admin: AdminStaffListItem) => void;
 }
 
-function StaffRow({ admin, canRemove, onRemove }: RowProps) {
+function StaffRow({ admin, canRemove, onRemove, canSendReset, onSendReset }: RowProps) {
   const removed = admin.accountStatus === "deactivated";
   return (
     <div className={`rl-table__row${removed ? " rl-table__row--removed" : ""}`}>
@@ -88,6 +93,16 @@ function StaffRow({ admin, canRemove, onRemove }: RowProps) {
             Remove account
           </button>
         ) : null}
+        {canSendReset && !removed ? (
+          <button
+            type="button"
+            className="rl-btn rl-btn--outline rl-btn--sm"
+            aria-label={`Send password reset link: ${admin.fullName}`}
+            onClick={() => onSendReset(admin)}
+          >
+            Send password reset link
+          </button>
+        ) : null}
       </span>
     </div>
   );
@@ -113,12 +128,25 @@ export default function SettingsRolesPage() {
   const [removedRows, setRemovedRows] = useState<Record<string, AdminStaffListItem>>({});
   const [dialog, setDialog] = useState<{ admin: AdminStaffListItem; kind: RemoveDialogKind } | null>(null);
   const [removedName, setRemovedName] = useState<string | null>(null);
+  // TRN-4O3: the reset-link dialog and its result line. Held in memory only; nothing about a reset is written to browser storage.
+  const [resetFor, setResetFor] = useState<AdminStaffListItem | null>(null);
+  const [resetResult, setResetResult] = useState<ResetLinkOutcome | null>(null);
 
   const items = (data ? [...data.items, ...extraItems] : []).map((a) => removedRows[a.id] ?? a);
 
   function openRemove(admin: AdminStaffListItem) {
     // Your own row: the dialog explains and never calls the server (a client rule, see RemoveAccountDialog).
     setDialog({ admin, kind: admin.id === myId ? "own" : "confirm" });
+  }
+
+  function openSendReset(admin: AdminStaffListItem) {
+    setResetResult(null);
+    setResetFor(admin);
+  }
+
+  function handleResetResult(outcome: ResetLinkOutcome) {
+    setResetResult(outcome);
+    setResetFor(null);
   }
 
   function handleRemoved(updated: AdminStaffListItem) {
@@ -180,6 +208,12 @@ export default function SettingsRolesPage() {
           </div>
         ) : null}
 
+        {resetResult ? (
+          <p className={`rl-notice${resetResult.kind === "sent" ? "" : " rl-notice--alert"}`} role={resetResult.kind === "sent" ? "status" : "alert"}>
+            {resetResult.kind === "sent" ? RESET_SENT(resetResult.name) : resetResult.kind === "refused" ? resetResult.message : RESET_COULD_NOT_SEND}
+          </p>
+        ) : null}
+
         {loading ? <p className="rl-loading">Loading staff accounts…</p> : null}
         {error ? (
           <p className="rl-error" role="alert">
@@ -207,7 +241,14 @@ export default function SettingsRolesPage() {
               <span>Actions</span>
             </div>
             {items.map((a) => (
-              <StaffRow key={a.id} admin={a} canRemove={rowCanRemove(a)} onRemove={openRemove} />
+              <StaffRow
+                key={a.id}
+                admin={a}
+                canRemove={rowCanRemove(a)}
+                onRemove={openRemove}
+                canSendReset={a.actionsAllowed?.sendPasswordReset === true && a.id !== myId}
+                onSendReset={openSendReset}
+              />
             ))}
           </div>
         ) : null}
@@ -218,6 +259,7 @@ export default function SettingsRolesPage() {
           </button>
         ) : null}
       </div>
+      {resetFor ? <SendResetLinkDialog admin={resetFor} onResult={handleResetResult} onClose={() => setResetFor(null)} /> : null}
       {dialog ? (
         <RemoveAccountDialog
           admin={dialog.admin}

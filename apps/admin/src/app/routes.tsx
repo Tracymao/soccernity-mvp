@@ -88,9 +88,12 @@ import StandingsPage from "../pages/tournaments/matches/StandingsPage";
 import ProgressionPage from "../pages/tournaments/matches/ProgressionPage";
 import ClubsPage from "../pages/clubs/ClubsPage";
 import AdminNotFound from "../pages/AdminNotFound";
+import ResetPasswordPage from "../pages/ResetPasswordPage";
 
 export const adminRoutes: RouteObject[] = [
   { path: "/login", element: <AdminLoginPage /> },
+  // TRN-4O3 (Decision Log #875): the emailed "set a new password" link. Outside the guard on purpose: the person is locked out.
+  { path: "/reset-password", element: <ResetPasswordPage /> },
   {
     element: <RequireAdminAuth />,
     children: [
