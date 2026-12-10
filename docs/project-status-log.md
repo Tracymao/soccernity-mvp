@@ -10901,3 +10901,5 @@ Do NOT open this whole file in a session. Use grep -n and sed -n ranges.
 - Sprint 6 (screenshots only): the four opt-out screenshots in docs/screens/user-invitations/ retaken from the fixed page (1280 and 390, confirm and done). Pull request not merged. See register section 410.
 
 - Web only (Leaderboard): the Overall and competition-results tables have fixed column widths shared by the skeleton and the loaded table, long names cut with an ellipsis, and the page has a minimum height so the scrollbar is the same in every state. Pull request not merged. See register section 411 and Decision Log #869.
+
+- Sprint 6 (TRN-4N; api, admin, web, render.yaml): age proofs are photos only (JPEG, PNG, WebP); a PDF is refused and a damaged image is refused; a legacy PDF proof is never opened (the review page says it cannot be approved, Reject on); both Admin sites `frame-src 'none'` again; the round-robin Bracket tab shows its sentence with a link to Tables and no Try again. Closes TRN-4M findings 1 and 4. Pull request not merged. See register section 412, B-461, Decision Log #870.
