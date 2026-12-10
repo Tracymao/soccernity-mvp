@@ -131,7 +131,6 @@ describe("Match Centre header kickoff alert", () => {
 
   it.each([
     ["live", { status: "live" as const, statusDetail: "12'" }],
-    ["finished", { status: "finished" as const }],
     ["kickoff passed", { kickoffTime: "2000-01-01T20:00:00.000Z" }],
   ])("a %s match shows Match started disabled and never calls the API", async (_l, overrides) => {
     await renderPage(match(overrides));
@@ -139,6 +138,24 @@ describe("Match Centre header kickoff alert", () => {
     expect(started.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(started);
     expect(setKickoffAlert).not.toHaveBeenCalled();
+  });
+
+  it("a finished match shows the labelled bell as Match finished, aria-disabled, with no API call", async () => {
+    await renderPage(match({ status: "finished" }));
+    expect(screen.queryByRole("button", { name: /^match started$/i })).toBeNull();
+    const finished = screen.getByRole("button", { name: /^match finished$/i }) as HTMLButtonElement;
+    expect(finished.disabled).toBe(false);
+    expect(finished.getAttribute("aria-disabled")).toBe("true");
+    expect(finished.textContent).toBe("Match finished");
+    fireEvent.click(finished);
+    expect(setKickoffAlert).not.toHaveBeenCalled();
+  });
+
+  it("a live match shows the labelled bell as Match started", async () => {
+    await renderPage(match({ status: "live", statusDetail: "12'" }));
+    const started = screen.getByRole("button", { name: /^match started$/i });
+    expect(started.textContent).toBe("Match started");
+    expect(screen.queryByRole("button", { name: /^match finished$/i })).toBeNull();
   });
 
   it("signing in after the page opened reads the match again and then shows the control", async () => {

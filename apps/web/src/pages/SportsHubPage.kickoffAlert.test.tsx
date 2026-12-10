@@ -204,7 +204,6 @@ describe("started", () => {
 
   it.each([
     ["live", { status: "live" as const, statusDetail: "12'" }],
-    ["finished", { status: "finished" as const, homeScore: 2, awayScore: 1 }],
     ["a scheduled match whose kickoff has passed", { kickoffTime: PAST }],
   ])("%s shows Match started disabled and never calls the API", async (_label, overrides) => {
     await renderPage([match(overrides)]);
@@ -212,6 +211,38 @@ describe("started", () => {
     expect(started.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(started);
     expect(setKickoffAlert).not.toHaveBeenCalled();
+  });
+
+  it("a finished match shows Match finished in the aria-label, the hover tooltip and the tap label, and never calls the API", async () => {
+    await renderPage([match({ status: "finished", homeScore: 2, awayScore: 1 })]);
+    expect(screen.queryByRole("button", { name: /^match started$/i })).toBeNull();
+    const finished = screen.getByRole("button", { name: /^match finished$/i }) as HTMLButtonElement;
+    expect(finished.disabled).toBe(false);
+    expect(finished.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.pointerEnter(finished);
+    expect(screen.getByTestId("ka-tip").textContent).toBe("Match finished");
+    fireEvent.pointerLeave(finished);
+    expect(screen.queryByTestId("ka-tip")).toBeNull();
+    fireEvent.click(finished);
+    expect(screen.getByTestId("ka-tip").textContent).toBe("Match finished");
+    expect(setKickoffAlert).not.toHaveBeenCalled();
+  });
+
+  it("a live match shows Match started in the aria-label, the hover tooltip and the tap label", async () => {
+    await renderPage([match({ status: "live", statusDetail: "12'" })]);
+    expect(screen.queryByRole("button", { name: /^match finished$/i })).toBeNull();
+    const started = screen.getByRole("button", { name: /^match started$/i });
+    fireEvent.pointerEnter(started);
+    expect(screen.getByTestId("ka-tip").textContent).toBe("Match started");
+    fireEvent.pointerLeave(started);
+    fireEvent.click(started);
+    expect(screen.getByTestId("ka-tip").textContent).toBe("Match started");
+  });
+
+  it("a scheduled match whose kickoff has passed (not finished) still says Match started", async () => {
+    await renderPage([match({ kickoffTime: PAST })]);
+    expect(screen.getByRole("button", { name: /^match started$/i })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^match finished$/i })).toBeNull();
   });
 
   it("a live match that already had an alert still shows Match started (the alert has fired)", async () => {
