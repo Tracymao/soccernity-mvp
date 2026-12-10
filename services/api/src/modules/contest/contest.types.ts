@@ -57,6 +57,8 @@ export interface ContestRoundSummary {
   votesLockAt: Date | null;
   /** Weeks 1-3: the seconds a video must be watched to count as a view in this week's ranking. */
   viewWatchLimitSeconds: number | null;
+  /** CH-H54: this weekly round did not run (the contest was created after it opened). Never a forfeit. */
+  notRun: boolean;
   forfeited: boolean;
   /** Shown to users with the forfeit pop-up (spec section 7). */
   forfeitReason: string | null;
@@ -125,9 +127,11 @@ export interface CurrentContestResponse {
   weeklyWinners: WithContinent<ContestWinnerSummary>[];
   /** The weekly winners, once week 3 is decided. They are the only ones who can enter the final. */
   finalists: WithContinent<ContestFinalistSummary>[];
-  /** Weeks that were forfeited, for the Contest-page pop-up (oldest first). */
+  /** Weeks that were forfeited, for the Contest-page pop-up (oldest first). A week that did not run is never in it. */
   forfeitedWeeks: ContestForfeitedWeek[];
-  /** The week-4 ranking: live from the reveal, final once crowned. null before the reveal. */
+  /** CH-H54: the weekly rounds that did not run (a contest created late), as plain week numbers, ascending. */
+  notRunWeeks: number[];
+  /** The week-4 ranking: ONLY while the final is live (day 25 to the month end). null before the reveal and, from CH-H54, for an ended month. */
   finalRanking: WithContinent<ContestFinalRankingRow>[] | null;
   /** Populated only once the month is crowned. */
   monthlyStandings: WithContinent<ContestStandingSummary>[];
@@ -173,6 +177,9 @@ export interface ContestCycleDetailResponse {
   weeklyWinners: ContestWinnerSummary[];
   finalists: ContestFinalistSummary[];
   forfeitedWeeks: ContestForfeitedWeek[];
+  /** CH-H54: weeks 1-3 that did not run (a contest created late), ascending. */
+  notRunWeeks: number[];
+  /** Only while the final is live; null for an ended month (CH-H54). */
   finalRanking: ContestFinalRankingRow[] | null;
   monthlyStandings: ContestStandingSummary[];
   finalOutcome: ContestFinalOutcome | null;
@@ -194,16 +201,14 @@ export interface ContestEntryView {
     contentText: string;
     mediaUrls: string[];
     createdAt: Date;
-    /** Absent while the round is in Phase 1: the list shows no counts there. */
-    likeCount?: number;
-    commentCount?: number;
+    // CH-H54: no like or comment count in any phase or round (no page draws them).
   };
   submittedAt: Date;
   /** Whether this entry reached the top 10 and can be voted on. */
   qualified: boolean;
   /** The Phase 1 rank, once Phase 1 has been ranked. The tally behind it is admin-only. */
   phase1Rank: number | null;
-  /** The live vote count while voting is open, the frozen one once decided; null before Phase 2. */
+  /** The live vote count while voting is open, the frozen one once decided; null before Phase 2, in a forfeited week and in the final. */
   voteCount: number | null;
   /** Whether the CALLER's current vote is for this entry. */
   votedByCaller: boolean;
@@ -337,6 +342,7 @@ export interface AdminContestCycleDetailResponse {
   weeklyWinners: ContestWinnerSummary[];
   finalists: ContestFinalistSummary[];
   forfeitedWeeks: ContestForfeitedWeek[];
+  notRunWeeks: number[];
   finalRanking: ContestFinalRankingRow[] | null;
   monthlyStandings: ContestStandingSummary[];
   finalOutcome: ContestFinalOutcome | null;
@@ -354,6 +360,7 @@ export interface AdminCurrentContestResponse {
   weeklyWinners: ContestWinnerSummary[];
   finalists: ContestFinalistSummary[];
   forfeitedWeeks: ContestForfeitedWeek[];
+  notRunWeeks: number[];
   finalRanking: ContestFinalRankingRow[] | null;
   monthlyStandings: ContestStandingSummary[];
   finalOutcome: ContestFinalOutcome | null;

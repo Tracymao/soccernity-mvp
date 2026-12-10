@@ -1,4 +1,4 @@
-// Decision Log #871: the on-device accessibility preference store.
+// Decision Log #878: the on-device accessibility preference store.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   ACCESSIBILITY_STORAGE_KEY,

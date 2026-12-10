@@ -52,3 +52,14 @@ export function ordinalPlace(position: number): string {
 export function pluralVotes(count: number): string {
   return count === 1 ? "1 Vote" : `${count} Votes`;
 }
+
+/**
+ * CH-H54 (the late start): the one plain line that says which weeks did not run, or null when all ran.
+ * "Week 1 did not run." / "Weeks 1 and 2 did not run." Never the word "forfeited".
+ */
+export function notRunLine(weeks: readonly number[] | undefined): string | null {
+  if (!weeks || weeks.length === 0) return null;
+  if (weeks.length === 1) return `Week ${weeks[0]} did not run.`;
+  const head = weeks.slice(0, -1).join(", ");
+  return `Weeks ${head} and ${weeks[weeks.length - 1]} did not run.`;
+}

@@ -1,4 +1,4 @@
-// Accessibility preferences kept on this device only (Decision Log #871, register Section 412).
+// Accessibility preferences kept on this device only (Decision Log #878, register Section 418).
 // One localStorage key holds { motion, contrast }. No API, no account field. The device's own setting
 // (prefers-reduced-motion / prefers-contrast) always wins: the effective state is "device asks OR the
 // person switched it on", so a switch can add to the device setting but never remove it.

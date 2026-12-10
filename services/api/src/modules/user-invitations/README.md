@@ -19,7 +19,7 @@ Postmark's `POST /email/batch` takes at most 500 messages and 50 MB per call on 
 (default 500, never above 500) is our quota for one submission. More than that is refused with "That's more than 500 addresses.
 Split it into files of up to 500." before anything is read or sent; nothing is cut silently. The monthly plan volume (shared with
 every other email) is the real ceiling, and the account's plan is not visible to the code. `INVITATIONS_PER_ADMIN_PER_DAY`
-(default 1000, a safeguard to be confirmed by the founder) caps one admin over a rolling 24 hours.
+(default 1000, confirmed by the founder, 2026-12-10; changeable by environment variable) caps one admin over a rolling 24 hours.
 
 ## Rules
 

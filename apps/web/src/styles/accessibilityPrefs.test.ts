@@ -1,4 +1,4 @@
-// Decision Log #871: the accessibility stylesheet. Reads CSS only.
+// Decision Log #878: the accessibility stylesheet. Reads CSS only.
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";

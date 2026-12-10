@@ -136,6 +136,8 @@ export interface AdminContestRoundSummary {
   entriesCloseAt: string | null;
   votesLockAt: string | null;
   viewWatchLimitSeconds: number | null;
+  /** CH-H54: the week did not run (the contest was created after it opened). Never a forfeit. */
+  notRun?: boolean;
   forfeited: boolean;
   forfeitReason: string | null;
   entryCount: number;
@@ -155,6 +157,8 @@ export interface AdminContestCycleDetail {
   weeklyWinners: ContestWinnerSummary[];
   finalists: ContestFinalistSummary[];
   forfeitedWeeks: ContestForfeitedWeek[];
+  /** CH-H54: weeks 1-3 that did not run (a late start), ascending. Optional so older fixtures still type-check; the API always sends it. */
+  notRunWeeks?: number[];
   finalRanking: ContestFinalRankingRow[] | null;
   monthlyStandings: ContestStandingSummary[];
   finalOutcome: ContestFinalOutcome | null;
@@ -165,6 +169,14 @@ export interface AdminContestCycleDetail {
 export interface AdminContestWarnings {
   /** The month (YYYY-MM) whose contest has not been created yet; null when there is nothing to warn about. */
   nextMonthMissing: { monthKey: string } | null;
+  /**
+   * CH-H54: the CURRENT month has no contest. Before the cutoff (08:00 on day 15) it can still be started and would
+   * begin with `firstWeek`; after it, it cannot. null when the month has a contest or before 08:00 on day 1.
+   */
+  currentMonthMissing?:
+    | { monthKey: string; cutoffPassed: false; firstWeek: 2 | 3; cutoffAt: string }
+    | { monthKey: string; cutoffPassed: true; cutoffAt: string }
+    | null;
   /** Set when the contest sweep is overdue: the last successful sweep (ISO), or null when none was ever recorded. */
   sweepStale: { lastSweepAt: string | null } | null;
 }
@@ -181,6 +193,8 @@ export interface AdminCurrentContest {
   weeklyWinners: ContestWinnerSummary[];
   finalists: ContestFinalistSummary[];
   forfeitedWeeks: ContestForfeitedWeek[];
+  /** CH-H54: weeks 1-3 that did not run (a late start), ascending. Optional so older fixtures still type-check; the API always sends it. */
+  notRunWeeks?: number[];
   finalRanking: ContestFinalRankingRow[] | null;
   monthlyStandings: ContestStandingSummary[];
   finalOutcome: ContestFinalOutcome | null;
@@ -237,10 +251,11 @@ export interface PlacementPointsInput {
 }
 
 export interface CreateCycleInput {
-  /** "YYYY-MM"; the month must not have started. */
+  /** "YYYY-MM"; a month can be created until 08:00 on day 15 (CH-H54). */
   month: string;
   title: string;
   description?: string;
+  /** Only the weeks that will run (CH-H54): 1-3 before the month, 2-3 from day 1, 3 from day 8. */
   weeks: ContestWeekInput[];
   finalTask?: string;
   /** REQUIRED, no default (spec section 4). */

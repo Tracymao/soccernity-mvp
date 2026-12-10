@@ -23,7 +23,7 @@ import "@soccernity/shared/src/tokens/foundations.css";
 import "./styles/global.css";
 import "./styles/accessibilityPrefs.css";
 
-// Accessibility preferences (Decision Log #871): data-motion / data-contrast on <html> before anything paints.
+// Accessibility preferences (Decision Log #878): data-motion / data-contrast on <html> before anything paints.
 initAccessibilityPrefs();
 
 // Sets --sn-* CSS custom properties from packages/shared's design tokens

@@ -1,5 +1,11 @@
 import { londonParts } from '../contest-notifications/contest-calendar.util';
-import { formatMonthKey, monthKeyOf } from './contest-schedule.util';
+import {
+  buildContestScheduleForKey,
+  firstRunningWeekAt,
+  formatMonthKey,
+  lateStartCutoffAt,
+  monthKeyOf,
+} from './contest-schedule.util';
 
 // CH-H51 task 8 (founder-approved 2026-12-09): the two admin-console warnings, computed here so the console only
 // renders them. Admin-only: GET /admin/contest/current carries them, nothing public does. No push, email or in-app
@@ -8,6 +14,10 @@ import { formatMonthKey, monthKeyOf } from './contest-schedule.util';
 //  (a) NEXT MONTH'S CONTEST IS NOT CREATED. From day 20 of a London month, if no contest exists for the NEXT month;
 //      and on day 1 before 08:00 London (week 1 is about to open), if the CURRENT month has none. It clears the moment
 //      the contest exists.
+//  (c) THE CURRENT MONTH HAS NO CONTEST (CH-H54, founder 2026-12-10, the late start). From 08:00 on day 1, if the
+//      current month has no contest: until the cutoff (08:00 on day 15) it can still be started and would begin with the
+//      next weekly opening (week N, from the real clock); after the cutoff the month cannot be started any more. Before
+//      08:00 on day 1 the day-1 reminder of (a) covers it.
 //  (b) THE SWEEP HAS NOT RUN. The lifecycle sweep ticks every minute and records its last successful tick (a Redis
 //      key with a long TTL, no schema change). While the current London month has a contest, no recorded tick for
 //      more than 10 minutes (or none recorded at all) is a warning that names the time of the last one.
@@ -21,6 +31,15 @@ export const CONTEST_SWEEP_KEY_TTL_SECONDS = 30 * 24 * 60 * 60;
 export interface AdminContestWarnings {
   /** The month (YYYY-MM) whose contest has not been created, or null when there is nothing to warn about. */
   nextMonthMissing: { monthKey: string } | null;
+  /**
+   * CH-H54: the CURRENT month has no contest and week 1 has opened. `cutoffPassed: false` = it can still be started and
+   * `firstWeek` is the week it would begin with; `cutoffPassed: true` = it can no longer be started. null when the
+   * month has a contest, or before 08:00 on day 1.
+   */
+  currentMonthMissing:
+    | { monthKey: string; cutoffPassed: false; firstWeek: 2 | 3; cutoffAt: string }
+    | { monthKey: string; cutoffPassed: true; cutoffAt: string }
+    | null;
   /** Set when the sweep is overdue: the time of the last successful sweep (ISO), or null if none was ever recorded. */
   sweepStale: { lastSweepAt: string | null } | null;
 }
@@ -52,13 +71,26 @@ export function computeAdminContestWarnings(input: {
   const target = reminderTargetMonth(now);
   const nextMonthMissing = target && !existingMonthKeys.has(target) ? { monthKey: target } : null;
 
-  const hasContestNow = existingMonthKeys.has(monthKeyOf(now));
+  const currentKey = monthKeyOf(now);
+  const hasContestNow = existingMonthKeys.has(currentKey);
+  const currentMonthMissing = hasContestNow ? null : currentMonthMissingWarning(currentKey, now);
   let sweepStale: AdminContestWarnings['sweepStale'] = null;
   if (hasContestNow && lastSweepAt !== undefined) {
     const overdue = lastSweepAt === null || now.getTime() - lastSweepAt.getTime() > CONTEST_SWEEP_STALE_MS;
     if (overdue) sweepStale = { lastSweepAt: lastSweepAt ? lastSweepAt.toISOString() : null };
   }
-  return { nextMonthMissing, sweepStale };
+  return { nextMonthMissing, currentMonthMissing, sweepStale };
+}
+
+/** (c) above. Pure: the clock and the month key only. */
+export function currentMonthMissingWarning(monthKey: string, now: Date): AdminContestWarnings['currentMonthMissing'] {
+  const schedule = buildContestScheduleForKey(monthKey);
+  if (!schedule || now.getTime() < schedule.weeks[0].opensAt.getTime()) return null; // before 08:00 on day 1: warning (a)
+  const cutoffAt = lateStartCutoffAt(schedule).toISOString();
+  const first = firstRunningWeekAt(schedule, now);
+  if (first === null) return { monthKey, cutoffPassed: true, cutoffAt };
+  // Week 1 has opened (checked above), so the first week that could still run is 2 or 3.
+  return { monthKey, cutoffPassed: false, firstWeek: first as 2 | 3, cutoffAt };
 }
 
 type RedisLike = {

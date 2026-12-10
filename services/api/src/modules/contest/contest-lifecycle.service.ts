@@ -14,7 +14,7 @@ import {
   rankPhase1Entries,
 } from './contest-derivation';
 import { freezeFinalistsIfDue, readFinalistUserIds } from './contest-finalists.util';
-import { FORFEIT_REASON_TOO_FEW_ENTRIES, weekHasTooFewEntries } from './contest-removal.rules';
+import { FORFEIT_REASON_TOO_FEW_ENTRIES, isWeeklyRoundDecided, weekHasTooFewEntries } from './contest-removal.rules';
 import { buildContestScheduleForKey, ContestSchedule, ContestWeekWindow } from './contest-schedule.util';
 
 // backend/w7-contest (B-091; Decision Log #381, #386, #387, #393, #400, #404-#406; docs/contest-spec.md
@@ -300,8 +300,9 @@ export class ContestLifecycleService {
       where: { cycleId, weekNumber: { lte: 3 } },
       select: { status: true, judgedAt: true },
     });
-    if (weekly.length !== 3 || weekly.some((r) => r.status !== 'judged')) return false;
-    // The latest decision instant: deterministic, independent of when this tick ran.
+    if (weekly.length !== 3 || weekly.some((r) => !isWeeklyRoundDecided(r.status))) return false;
+    // The latest decision instant: deterministic, independent of when this tick ran. A week that did not run
+    // has no decision instant (judgedAt null) and never sets it; week 3 always runs, so a real one exists.
     const selectedAt = new Date(Math.max(...weekly.map((r) => (r.judgedAt ?? new Date(0)).getTime())));
     const claimed = await this.prisma.contestCycle.updateMany({
       where: { id: cycleId, finalistsSelectedAt: null },

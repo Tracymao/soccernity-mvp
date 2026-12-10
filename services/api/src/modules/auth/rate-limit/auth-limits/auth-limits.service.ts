@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ThrottlerException } from '@nestjs/throttler';
 import { AuthLimitNumbers, readAuthLimitNumbers } from './auth-limits.config';
+import { AUTH_LIMIT_DEFAULTS as D } from './auth-limits.constants';
 import { AuthLimitsStore, limitKey, normaliseEmail } from './auth-limits.store';
 import { LoginLockoutNotifier } from './login-lockout.notifier';
 
@@ -62,6 +63,18 @@ export class AuthLimitsService {
     await this.charge(limitKey('forgot-ip', ip), seconds(n.ipCeilingWindowMs), n.ipCeilingMax);
     if (email === undefined) return;
     await this.charge(limitKey('forgot-email', normaliseEmail(email)), seconds(n.forgotEmailWindowMs), n.forgotEmailMax);
+  }
+
+  // TRN-4O1. POST /admin/staff/:id/password-reset: N links per target per window, and N per sending superadmin per window.
+  async enforceStaffPasswordResetRequest(callerAdminId: string, targetAdminId: string): Promise<void> {
+    const w = seconds(D.staffResetWindowMs);
+    await this.charge(limitKey('staff-reset-target', targetAdminId), w, D.staffResetTargetMax);
+    await this.charge(limitKey('staff-reset-caller', callerAdminId), w, D.staffResetCallerMax);
+  }
+
+  // TRN-4O1. POST /admin/auth/reset-password (public): per client IP. Every request counts, valid token or not.
+  async enforceAdminResetUse(ip: string): Promise<void> {
+    await this.charge(limitKey('admin-reset-ip', ip), seconds(D.adminResetUseWindowMs), D.adminResetUseMax);
   }
 
   // POST /auth/login, before the handler: the per-IP ceiling (every attempt), then a slot on the (account, IP)

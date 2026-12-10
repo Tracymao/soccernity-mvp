@@ -125,6 +125,7 @@ token is rejected at `/auth/refresh`.
 | POST | `/admin/auth/refresh` | none | Rotates a refresh token, Section 5.7-style. |
 | POST | `/admin/auth/logout` | none (optional bearer header for `allSessions`) | Single-session logout; `allSessions: true` + a valid access token revokes every session. |
 | POST | `/admin/auth/change-password` | `AdminJwtAuthGuard` | Requires current password; revokes every session on success and answers `200` with a fresh pair for the caller (B-310; `204` when two-factor enrolment is required and missing). |
+| POST | `/admin/auth/reset-password` | none (public; per-IP limit 10 per 15 minutes) | TRN-4O1. Uses the one-time link a superadmin sent (`POST /admin/staff/:id/password-reset`): body `{ token, newPassword }`, same password rule as change-password; sets it, uses the token up and revokes every session and refresh token of that account. Two-factor is untouched. Every bad, used or expired token gets the one `401 reset_link_unusable` answer. See `admin-staff-roles/README.md`. |
 | GET | `/admin/profile` | `AdminJwtAuthGuard` | Own profile — Full name, Email, Role, Phone, accountStatus, createdAt, updatedAt. |
 | PATCH | `/admin/profile` | `AdminJwtAuthGuard` | Edits `fullName`/`phone` only — `role`/`email`/`accountStatus` are never self-editable (rejected outright by the global `ValidationPipe`'s `forbidNonWhitelisted`). |
 

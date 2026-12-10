@@ -1,6 +1,6 @@
 # Accessibility preferences: Reduce motion and Increase contrast are real (A16-A)
 
-Branch `sprint-6/web-accessibility-preferences`. Decision Log #871, register Section 412. Web only (`apps/web`), no backend, no new dependency. Pull request not merged.
+Branch `sprint-6/web-accessibility-preferences`. Decision Log #878, register Section 418. Web only (`apps/web`), no backend, no new dependency. Pull request not merged.
 
 ## What was built
 

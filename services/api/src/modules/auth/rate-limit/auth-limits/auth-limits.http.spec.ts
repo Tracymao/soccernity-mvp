@@ -9,7 +9,7 @@ import { GuardianSecurityNoticeService } from '../../../guardian-security-notice
 import { RegistrationEmailService } from '../../registration/email/registration-email.service';
 import { AuthLimit } from './auth-limits.interceptor';
 import { AuthLimitsModule } from './auth-limits.module';
-import { AuthLimitsService } from './auth-limits.service';
+import { AuthLimitExceeded, AuthLimitsService } from './auth-limits.service';
 import { AuthLimitsStore } from './auth-limits.store';
 
 jest.mock('@sentry/nestjs', () => ({ captureException: jest.fn() }));
@@ -397,6 +397,33 @@ describe('auth limits for shared networks (B-256) and per-account-and-IP lockout
       for (let i = 0; i < 60; i++) await post(app, 'forgot', '10.9.0.1', { email: `f${i}@x.com` }).expect(200);
       await post(app, 'forgot', '10.9.0.1', { email: 'f60@x.com' }).expect(429);
       await post(app, 'login', '10.9.0.1', { email: 'f60@x.com', password: 'right' }).expect(200);
+    });
+  });
+
+  describe('staff password reset (TRN-4O1)', () => {
+    const limits = () => app.get(AuthLimitsService);
+
+    it('allows 3 links per target per hour, then limits the 4th; another target is unaffected', async () => {
+      for (let i = 0; i < 3; i++) await limits().enforceStaffPasswordResetRequest('super-1', 'staff-1');
+      await expect(limits().enforceStaffPasswordResetRequest('super-1', 'staff-1')).rejects.toBeInstanceOf(AuthLimitExceeded);
+      await expect(limits().enforceStaffPasswordResetRequest('super-1', 'staff-2')).resolves.toBeUndefined();
+      const key = [...redis.counts.keys()].find((k) => k.startsWith('auth-limit:staff-reset-target:'));
+      expect(redis.ttls.get(key as string)).toBe(60 * 60);
+    });
+
+    it('allows 10 links per superadmin per hour, across different targets, then limits the 11th; another superadmin is unaffected', async () => {
+      for (let i = 0; i < 10; i++) await limits().enforceStaffPasswordResetRequest('super-1', `staff-${i}`);
+      await expect(limits().enforceStaffPasswordResetRequest('super-1', 'staff-new')).rejects.toBeInstanceOf(AuthLimitExceeded);
+      await expect(limits().enforceStaffPasswordResetRequest('super-2', 'staff-new')).resolves.toBeUndefined();
+    });
+
+    it('the public use route: 10 per IP per 15 minutes, then 429', async () => {
+      for (let i = 0; i < 10; i++) await limits().enforceAdminResetUse('10.20.0.1');
+      await expect(limits().enforceAdminResetUse('10.20.0.1')).rejects.toBeInstanceOf(AuthLimitExceeded);
+      await expect(limits().enforceAdminResetUse('10.20.0.2')).resolves.toBeUndefined();
+      const key = [...redis.counts.keys()].find((k) => k.startsWith('auth-limit:admin-reset-ip:'));
+      expect(redis.ttls.get(key as string)).toBe(15 * 60);
+      expect(key).not.toContain('10.20.0.1');
     });
   });
 

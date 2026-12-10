@@ -1,3 +1,4 @@
+import { ROUND_STATUS_NOT_RUN } from '../contest/contest-removal.rules';
 import { buildContestMonthCalendar, londonMonthOf } from './contest-calendar.util';
 
 // backend/w3c-contest-notifications (B-122, Decision Log #404 item 16; docs/contest-spec.md
@@ -47,7 +48,7 @@ export const CATCH_UP_WINDOW_MS = {
 export interface PlannerRound {
   id: string;
   weekNumber: number;
-  status: string; // open | judged
+  status: string; // open | voting | judged | not_run (CH-H54: the contest was created after this week opened)
   judgedAt: Date | null;
   /** Distinct userIds of this round's ContestRoundWinner rows. */
   winnerUserIds: string[];
@@ -120,7 +121,12 @@ function planCycle(cycle: PlannerCycle): PlannedNotification[] {
       payloadRefId: p.week === null ? p.cycleId : `${p.cycleId}:${p.week}`,
     });
 
+  // CH-H54: a week that did not run sends nothing at all: no "week opens", no "votes closing", no "week result", no
+  // forfeit notice. (The first week that DOES run sends its "week opens" as usual.)
+  const notRun = (week: number) => roundByWeek.get(week)?.status === ROUND_STATUS_NOT_RUN;
+
   for (let week = 1; week <= 4; week++) {
+    if (week <= 3 && notRun(week)) continue;
     // (a) A week opens, 08:00 on days 1, 8, 15, 22. Week 4 only if there is a final to open:
     // with no finalists the spec says there is no final, so "week 4 is open" would mislead.
     if (!completed && (week < 4 || finalistsKnown)) {
@@ -138,7 +144,7 @@ function planCycle(cycle: PlannerCycle): PlannedNotification[] {
 
   for (let week = 1; week <= 3; week++) {
     const round = roundByWeek.get(week);
-    if (!round) continue;
+    if (!round || round.status === ROUND_STATUS_NOT_RUN) continue;
     const lockAt = cal.votesLockAt[week - 1];
 
     // (b) Votes-closing reminder, 19:00 on days 7, 14, 21, only to accounts that have not voted,

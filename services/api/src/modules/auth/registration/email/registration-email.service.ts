@@ -66,6 +66,7 @@ export type RegistrationEmailTemplate =
   | 'password-reset-completed'
   | 'welcome'
   | 'staff-account-created'
+  | 'staff-password-reset'
   | 'member-invitation'
   | 'account-deletion-requested'
   | 'account-suspended'
@@ -118,6 +119,8 @@ const RECOVERY_TEMPLATES: ReadonlySet<RegistrationEmailTemplate> = new Set<Regis
   // reason line are not written to a log, live or not.
   'account-suspended',
   'account-reinstated',
+  // TRN-4O1: a single-use link that sets a staff member's password. Neither the link nor the recipient reaches a log.
+  'staff-password-reset',
   // CH-H34: a single-use link that reopens a child's account must not reach a log.
   'guardian-reinstatement-link',
   // TRN-3A: a single-use consent link, a withdraw link and a notice about a child. Nothing identifying is logged.
@@ -853,6 +856,27 @@ export class RegistrationEmailService {
     });
   }
 
+  // TRN-4O1 (Decision Log, TRN-4O1). To a staff member's OWN address when a superadmin sends them a
+  // one-time "set a new password" link. The link carries the single-use token and goes to nobody else; this email
+  // carries no password. Plain functional copy, no legal-review tag. Resolves true only when the provider accepted
+  // the message: false when the provider is missing, the link base (ADMIN_APP_BASE_URL) is unusable, or the send failed,
+  // so the caller can withdraw the token. Nothing identifying is logged (RECOVERY_TEMPLATES).
+  async sendStaffPasswordResetEmail(to: string, firstName: string, link: string | null, expiryMinutes: number): Promise<boolean> {
+    if (!link) {
+      this.logger.error(
+        `[email] ADMIN_APP_BASE_URL is missing, a placeholder, or not https -- NOT sending "staff-password-reset" ` +
+          `because it would contain no usable link. Set ADMIN_APP_BASE_URL (docs/deployment.md).`,
+      );
+      return false;
+    }
+    return this.dispatch({
+      to,
+      subject: 'Set a new password for your Soccernity account',
+      template: 'staff-password-reset',
+      data: { firstName, link, expiryText: expiryMinutes % 60 === 0 ? `${expiryMinutes / 60} hour${expiryMinutes === 60 ? '' : 's'}` : `${expiryMinutes} minutes` },
+    });
+  }
+
   // To the person who asked to delete their account (Figma 5439:7074), self-service paths only (signed in, or
   // from the Inactive Account screen). It says only what the code does (auth.service.ts startPendingDeletion and
   // account-deletion/README.md): the account is closed at once and cannot be signed in to; after the grace period
@@ -1019,7 +1043,10 @@ export class RegistrationEmailService {
     return link;
   }
 
-  private async dispatch(email: OutboundRegistrationEmail): Promise<void> {
+  // Resolves true only when the provider accepted the message. Every existing caller ignores the value (a failure is
+  // logged here and never thrown); TRN-4O1's staff password reset reads it, because it must not leave a usable link behind
+  // for an email that was never sent.
+  private async dispatch(email: OutboundRegistrationEmail): Promise<boolean> {
     const quiet = RECOVERY_TEMPLATES.has(email.template);
     if (!this.isConfigured) {
       this.logger.log(
@@ -1028,7 +1055,7 @@ export class RegistrationEmailService {
           : `[email] EMAIL_PROVIDER_API_KEY not set — wired but inactive. ` +
               `Would send "${email.template}" to ${email.to} with data=${JSON.stringify(email.data)}`,
       );
-      return;
+      return false;
     }
 
     // Never let a Postmark failure (network error, invalid/bounced
@@ -1051,12 +1078,14 @@ export class RegistrationEmailService {
           ? `[email] sent "${email.template}" (MessageID=${result.MessageID})`
           : `[email] sent "${email.template}" to ${email.to} (MessageID=${result.MessageID})`,
       );
+      return true;
     } catch (err) {
       this.logger.error(
         quiet
           ? `[email] failed to send "${email.template}": ${(err as Error).message}`
           : `[email] failed to send "${email.template}" to ${email.to}: ${(err as Error).message}`,
       );
+      return false;
     }
   }
 }
@@ -1116,6 +1145,15 @@ function renderTextBody(template: RegistrationEmailTemplate, data: Record<string
           ? `Admin accounts need two-factor authentication with an authenticator app. You will be asked to set it up the first time you sign in.\n\n`
           : '') +
         `Welcome to the team,\nThe Soccernity Team`
+      );
+    case 'staff-password-reset':
+      return (
+        `Hi ${data.firstName},\n\n` +
+        `A super admin has sent you a link to set a new password for your Soccernity admin account.\n\n` +
+        `Set a new password: ${data.link}\n\n` +
+        `The link works once and expires in ${data.expiryText}. Nobody has your old password. After you set a new password you will need to sign in again.\n\n` +
+        `If you were not expecting this, do not use the link and tell the super admin.\n\n` +
+        `The Soccernity Team`
       );
     case 'account-suspended':
       return (
@@ -1593,6 +1631,16 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
           ? `<p>Admin accounts need two-factor authentication with an authenticator app. You will be asked to set it up the first time you sign in.</p>`
           : '') +
         `<p>Welcome to the team,<br>The Soccernity Team</p>`
+      );
+    case 'staff-password-reset':
+      return (
+        `<p>Hi ${escapeHtml(data.firstName)},</p>` +
+        `<p>A super admin has sent you a link to set a new password for your Soccernity admin account.</p>` +
+        renderEmailButton('Set a new password', data.link) +
+        renderEmailFallback('If the button does not work, copy this into your browser:', data.link) +
+        `<p>The link works once and expires in ${escapeHtml(data.expiryText)}. Nobody has your old password. After you set a new password you will need to sign in again.</p>` +
+        `<p>If you were not expecting this, do not use the link and tell the super admin.</p>` +
+        `<p>The Soccernity Team</p>`
       );
     case 'account-suspended':
       return (

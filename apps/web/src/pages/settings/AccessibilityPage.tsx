@@ -7,7 +7,7 @@
 // picker screen exists to link to) match Figma verbatim on both
 // breakpoints; no change was needed.
 //
-// Decision Log #871: "Reduce motion" and "Increase contrast" are live. They are saved on this device only
+// Decision Log #878: "Reduce motion" and "Increase contrast" are live. They are saved on this device only
 // (localStorage, lib/accessibilityPrefs.ts) and applied before the first paint. The device's own setting
 // always wins: when it already asks, the switch shows On, is locked, and says so. "Text size" is not built
 // yet and stays a disabled value row. No Submit action, no backend.

@@ -41,3 +41,20 @@ export function removeImageFromBody(body: string, k: number): string {
   }
   return out.join("\n").replace(/\n{3,}/g, "\n\n");
 }
+
+/**
+ * Swap images a and b (1-based): every marker line for a becomes b and every one for b becomes a, so each marker still points at the
+ * same picture after the two rows trade places. Only marker lines change. [[image:N]] is the same length for N = 1..9, so the
+ * cursor and selection offsets in the body stay valid.
+ */
+export function swapImagesInBody(body: string, a: number, b: number): string {
+  return body
+    .split(/(\r?\n)/)
+    .map((part) => {
+      const n = markerNumber(part);
+      if (n === a) return `[[image:${b}]]`;
+      if (n === b) return `[[image:${a}]]`;
+      return part;
+    })
+    .join("");
+}

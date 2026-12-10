@@ -16,7 +16,15 @@ import {
   CycleGraph,
   WITHDRAWN_CONSENT_ADMIN_PLACEHOLDER,
 } from './contest-read-model.service';
-import { buildContestSchedule, ContestSchedule, monthKeyOf, parseMonthKey } from './contest-schedule.util';
+import { ROUND_STATUS_NOT_RUN } from './contest-removal.rules';
+import {
+  buildContestSchedule,
+  ContestSchedule,
+  firstRunningWeekAt,
+  monthKeyOf,
+  parseMonthKey,
+  weeksNotRun,
+} from './contest-schedule.util';
 import { CreateCycleDto } from './dto/create-cycle.dto';
 import { UpdateCycleDto } from './dto/update-cycle.dto';
 import {
@@ -92,21 +100,30 @@ export class ContestAdminService {
     if (!parsed) throw new BadRequestException('month must be a valid YYYY-MM');
     const schedule = buildContestSchedule(parsed.year, parsed.month);
 
-    // A contest cannot be created once its first week has opened: weeks 1-3 would have started
-    // without it, and dates are never editable.
-    if (now.getTime() >= schedule.weeks[0].opensAt.getTime()) {
+    // CH-H54 (founder 2026-12-10): the LATE START. A contest can be created until 08:00 on day 15 of its month (the
+    // opening of week 3). It joins the fixed calendar at the next weekly opening, never mid-week; the weeks that
+    // opened before it existed did not run. From the cutoff on, that month's contest can no longer be started.
+    const firstWeek = firstRunningWeekAt(schedule, now);
+    if (firstWeek === null) {
       throw new ConflictException({
         statusCode: 409,
         error: 'Conflict',
         code: CONTEST_MONTH_STARTED_CODE,
-        message: 'That month’s contest would already have started. Choose a later month.',
+        message: 'That month’s contest can no longer be started. Choose a later month.',
       });
     }
+    const notRun = weeksNotRun(firstWeek);
 
+    // Only the weeks that will run carry a task and a watch limit: exactly firstWeek..3. A normal pre-month
+    // creation (firstWeek 1) still takes weeks 1, 2 and 3, as before.
     const weeks = [...dto.weeks].sort((a, b) => a.weekNumber - b.weekNumber);
-    if (weeks.map((w) => w.weekNumber).join(',') !== '1,2,3') {
-      throw new BadRequestException('weeks must cover exactly weeks 1, 2 and 3');
+    const expected = [1, 2, 3].filter((n) => n >= firstWeek);
+    if (weeks.map((w) => w.weekNumber).join(',') !== expected.join(',')) {
+      throw new BadRequestException(
+        `weeks must cover exactly ${expected.length === 1 ? 'week' : 'weeks'} ${expected.join(', ').replace(/, (\d)$/, ' and $1')}`,
+      );
     }
+    const inputOf = new Map(weeks.map((w) => [w.weekNumber, w]));
     const weekly = dto.placementPoints?.weekly ?? DEFAULT_WEEKLY_POINTS;
     const monthly = dto.placementPoints?.monthly ?? DEFAULT_MONTHLY_POINTS;
 
@@ -117,7 +134,8 @@ export class ContestAdminService {
           description: dto.description?.trim() || null,
           monthKey: schedule.monthKey,
           status: 'active',
-          startsAt: schedule.weeks[0].opensAt,
+          // The opening of the first week that RUNS (week 1 for an ordinary contest).
+          startsAt: schedule.weeks[firstWeek - 1].opensAt,
           endsAt: schedule.final.monthEndAt,
           minimumTally: dto.minimumTally,
           weeklyPoints1: weekly[0],
@@ -132,14 +150,16 @@ export class ContestAdminService {
           rounds: {
             create: [
               ...schedule.weeks.map((w) => {
-                const input = weeks[w.weekNumber - 1];
+                // A week that did not run keeps its row (the calendar is fixed) but is marked `not_run`, with no
+                // task and no watch limit. Nothing ever opens, ranks, locks, awards or notifies for it.
+                const input = inputOf.get(w.weekNumber);
                 return {
                   weekNumber: w.weekNumber,
-                  status: 'open',
+                  status: input ? 'open' : ROUND_STATUS_NOT_RUN,
                   opensAt: w.opensAt,
                   closesAt: w.votesLockAt,
-                  task: input.task.trim(),
-                  viewWatchLimitSeconds: input.viewWatchLimitSeconds,
+                  task: input ? input.task.trim() : null,
+                  viewWatchLimitSeconds: input ? input.viewWatchLimitSeconds : null,
                 };
               }),
               {
@@ -160,7 +180,7 @@ export class ContestAdminService {
         ADMIN_ACTION_LOG_ACTIONS.CONTEST_CYCLE_CREATED,
         ADMIN_ACTION_LOG_TARGET_TYPES.CONTEST_CYCLE,
         cycle.id,
-        `month ${schedule.monthKey}; title "${dto.title.trim()}"`,
+        `month ${schedule.monthKey}; title "${dto.title.trim()}"${notRun.length ? `; late start, first week ${firstWeek}` : ''}`,
       );
       return this.getCycleByIdForAdmin(cycle.id, now);
     } catch (err) {
@@ -197,7 +217,8 @@ export class ContestAdminService {
     }
     const parsed = parseMonthKey(cycle.monthKey)!;
     const schedule = buildContestSchedule(parsed.year, parsed.month);
-    const editable = computeEditability(schedule, now);
+    const notRunWeeks = cycle.rounds.filter((r) => r.status === ROUND_STATUS_NOT_RUN).map((r) => r.weekNumber);
+    const editable = computeEditability(schedule, now, notRunWeeks);
 
     // ---- which fields does this request actually CHANGE? ------------------------------------
     // A form that posts the whole object back is fine: a locked field only counts as a change if its
@@ -279,6 +300,9 @@ export class ContestAdminService {
       seenWeeks.add(w.weekNumber);
       const round = roundOf(w.weekNumber);
       if (!round) continue;
+      if (round.status === ROUND_STATUS_NOT_RUN) {
+        throw new BadRequestException(`week ${w.weekNumber} did not run, so it has no task or watch limit to change`);
+      }
       const roundData: Prisma.ContestRoundUpdateInput = {};
       if (w.task !== undefined) {
         track(
@@ -422,6 +446,7 @@ export class ContestAdminService {
         weeklyWinners: [],
         finalists: [],
         forfeitedWeeks: [],
+        notRunWeeks: [],
         finalRanking: null,
         monthlyStandings: [],
         finalOutcome: null,
@@ -468,13 +493,14 @@ export class ContestAdminService {
     return {
       cycle: parts.cycle,
       settings: this.settingsOf(cycle),
-      editable: schedule ? computeEditability(schedule, now) : this.noEdits(),
+      editable: schedule ? computeEditability(schedule, now, parts.notRunWeeks) : this.noEdits(),
       phase: parts.phase,
       calendarState: parts.calendarState,
       rounds,
       weeklyWinners: parts.weeklyWinners,
       finalists: parts.finalists,
       forfeitedWeeks: parts.forfeitedWeeks,
+      notRunWeeks: parts.notRunWeeks,
       finalRanking: parts.finalRanking,
       monthlyStandings: parts.monthlyStandings,
       finalOutcome: parts.finalOutcome,

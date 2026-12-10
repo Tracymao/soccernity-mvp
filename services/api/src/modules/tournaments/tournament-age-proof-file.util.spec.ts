@@ -1,18 +1,18 @@
-import { ageProofKey, ageProofPlayerIdOf, checkAgeProofFile, deleteAgeProofObjects, servedTypeOf, sniffAgeProofType } from './tournament-age-proof-file.util';
+import { ageProofKey, ageProofPlayerIdOf, checkAgeProofFile, deleteAgeProofObjects, isDecodableAgeProofImage, isLegacyPdfKey, servedTypeOf, sniffAgeProofType } from './tournament-age-proof-file.util';
+import { A_PDF, DAMAGED_JPEG, DAMAGED_PNG, GOOD_JPEG, GOOD_PNG, GOOD_WEBP } from './tournament-age-proof.fixtures';
 import { AGE_PROOF_MAX_BYTES } from './tournament-player.constants';
 import { isPublicPrefix } from '../../storage/storage-prefixes';
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10]);
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
 const WEBP = Buffer.concat([Buffer.from('RIFF'), Buffer.from([1, 2, 3, 4]), Buffer.from('WEBPVP8 ')]);
-const PDF = Buffer.from('%PDF-1.7\n');
+const PDF = A_PDF;
 
 describe('age-proof file type by signature (TRN-3A)', () => {
   it.each([
     ['jpeg', JPEG, 'image/jpeg'],
     ['png', PNG, 'image/png'],
     ['webp', WEBP, 'image/webp'],
-    ['pdf', PDF, 'application/pdf'],
   ])('accepts a real %s by its first bytes', (_n, buf, type) => {
     expect(sniffAgeProofType(buf)).toBe(type);
     expect(checkAgeProofFile({ buffer: buf })).toBe(type);
@@ -20,10 +20,11 @@ describe('age-proof file type by signature (TRN-3A)', () => {
 
   it('ignores the declared type and the file name entirely', () => {
     expect(checkAgeProofFile({ buffer: Buffer.from('<html>not an image</html>'), mimetype: 'image/jpeg', originalname: 'a.jpg' } as never)).toBeNull();
-    expect(checkAgeProofFile({ buffer: PDF, mimetype: 'image/png', originalname: 'a.png' } as never)).toBe('application/pdf');
+    expect(checkAgeProofFile({ buffer: PDF, mimetype: 'image/png', originalname: 'a.png' } as never)).toBeNull();
   });
 
   it.each([
+    ['a pdf (TRN-4N)', PDF],
     ['gif', Buffer.from('GIF89a......')],
     ['svg', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>')],
     ['zip', Buffer.from([0x50, 0x4b, 3, 4, 0, 0])],
@@ -35,24 +36,30 @@ describe('age-proof file type by signature (TRN-3A)', () => {
   });
 
   it('refuses a missing file and a file over 5 MB, and accepts one of exactly 5 MB', () => {
+    const exact = Buffer.concat([JPEG, Buffer.alloc(AGE_PROOF_MAX_BYTES - JPEG.length)]);
     expect(checkAgeProofFile(undefined)).toBeNull();
     expect(AGE_PROOF_MAX_BYTES).toBe(5 * 1024 * 1024);
-    expect(checkAgeProofFile({ buffer: Buffer.concat([PDF, Buffer.alloc(AGE_PROOF_MAX_BYTES - PDF.length)]) })).toBe('application/pdf');
-    expect(checkAgeProofFile({ buffer: Buffer.concat([PDF, Buffer.alloc(AGE_PROOF_MAX_BYTES - PDF.length + 1)]) })).toBeNull();
+    expect(checkAgeProofFile({ buffer: exact })).toBe('image/jpeg');
+    expect(checkAgeProofFile({ buffer: Buffer.concat([exact, Buffer.alloc(1)]) })).toBeNull();
   });
 });
 
 describe('age-proof keys (TRN-3A)', () => {
   it('are private, built from the registration id and a random id, and never public', () => {
-    const k = ageProofKey('player-1', 'application/pdf');
-    expect(k).toMatch(/^tournament-age-proof\/player-1\/[0-9a-f-]{36}\.pdf$/);
+    const k = ageProofKey('player-1', 'image/png');
+    expect(k).toMatch(/^tournament-age-proof\/player-1\/[0-9a-f-]{36}\.png$/);
     expect(isPublicPrefix(k)).toBe(false);
-    expect(ageProofKey('player-1', 'application/pdf')).not.toBe(k);
+    expect(ageProofKey('player-1', 'image/png')).not.toBe(k);
   });
   it('are served with the type we wrote, from the extension', () => {
     expect(servedTypeOf(ageProofKey('p', 'image/png'))).toBe('image/png');
     expect(servedTypeOf(ageProofKey('p', 'image/jpeg'))).toBe('image/jpeg');
     expect(servedTypeOf('tournament-age-proof/p/x.exe')).toBeNull();
+  });
+  it('a legacy PDF key is recognised but never served (TRN-4N)', () => {
+    expect(isLegacyPdfKey('tournament-age-proof/p/x.pdf')).toBe(true);
+    expect(isLegacyPdfKey('tournament-age-proof/p/x.png')).toBe(false);
+    expect(servedTypeOf('tournament-age-proof/p/x.pdf')).toBeNull();
   });
 });
 
@@ -128,9 +135,28 @@ describe('deleteAgeProofObjects and the set-aside hold (TRN-3D1)', () => {
   });
 
   it('reads the registration id from a key of the shape this code writes, and from nothing else', () => {
-    expect(ageProofPlayerIdOf(ageProofKey('player-1', 'application/pdf'))).toBe('player-1');
+    expect(ageProofPlayerIdOf(ageProofKey('player-1', 'image/png'))).toBe('player-1');
     for (const k of ['private-media/u/m.jpg', 'tournament-age-proof/only-two', 'tournament-age-proof/a/b/c.pdf', 'tournament-age-proof//x.pdf', '']) {
       expect(ageProofPlayerIdOf(k)).toBeNull();
     }
+  });
+});
+
+describe('age-proof image must decode (TRN-4N)', () => {
+  it.each([
+    ['jpeg', GOOD_JPEG],
+    ['png', GOOD_PNG],
+    ['webp', GOOD_WEBP],
+  ])('accepts a good %s', async (_n, buf) => {
+    expect(sniffAgeProofType(buf)).not.toBeNull();
+    expect(await isDecodableAgeProofImage(buf)).toBe(true);
+  });
+  it.each([
+    ['png', DAMAGED_PNG],
+    ['jpeg', DAMAGED_JPEG],
+    ['a bare signature', JPEG],
+  ])('refuses a damaged %s that has a good signature', async (_n, buf) => {
+    expect(sniffAgeProofType(buf)).not.toBeNull();
+    expect(await isDecodableAgeProofImage(buf)).toBe(false);
   });
 });

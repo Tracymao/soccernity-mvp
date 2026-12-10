@@ -1,5 +1,5 @@
 /*
- * Accessibility preferences (Decision Log #871, register Section 412). Imported once, last, in main.tsx.
+ * Accessibility preferences (Decision Log #878, register Section 418). Imported once, last, in main.tsx.
  * lib/accessibilityPrefs.ts sets <html data-motion="reduced"> and <html data-contrast="more"> before the
  * first paint, from "the device asks (prefers-reduced-motion / prefers-contrast) OR the person switched it
  * on in Settings > Accessibility (this device only)". So these rules need no media query of their own: the

@@ -122,6 +122,29 @@ describe("ContestPage", () => {
       expect(screen.getByText("Week 1 opens at 08:00")).not.toBeNull();
     });
 
+    it("late start (CH-H54): before the first running week it names that week and its opening, with no mention of a forfeit", async () => {
+      await loaded({
+        calendarState: { kind: "upcoming", opensAt: "2026-09-15T07:00:00.000Z" },
+        activeRound: null,
+        callerCanEnter: false,
+        notRunWeeks: [1, 2],
+        weeklyWinners: [],
+        rounds: [
+          { ...roundSummary(1), notRun: true, status: "not_run", task: null },
+          { ...roundSummary(2), notRun: true, status: "not_run", task: null },
+          roundSummary(3),
+        ],
+        forfeitedWeeks: [],
+      });
+      expect(screen.getByText("Week 3 opens at 08:00")).not.toBeNull();
+      expect(screen.getByText(/The first weekly challenge opens on .*15 September.* at 08:00\./)).not.toBeNull();
+      // the state itself never mentions a forfeit (the general "How Contest works" text is not part of it)
+      const state = screen.getByText("Week 3 opens at 08:00").closest("section") as HTMLElement;
+      expect(state.textContent).not.toMatch(/forfeit/i);
+      expect(screen.queryByText(/Weekly winners so far/)).toBeNull();
+      expect(screen.queryByRole("link", { name: /join contest/i })).toBeNull();
+    });
+
     it("entries open but the caller cannot enter: no Join Contest", async () => {
       await loaded({ callerCanEnter: false });
       expect(screen.queryByRole("link", { name: /join contest/i })).toBeNull();

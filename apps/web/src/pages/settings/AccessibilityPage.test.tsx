@@ -1,4 +1,4 @@
-// Decision Log #871: Settings > Accessibility. The two switches are live and saved on this device only.
+// Decision Log #878: Settings > Accessibility. The two switches are live and saved on this device only.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
