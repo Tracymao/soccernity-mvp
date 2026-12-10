@@ -10928,3 +10928,6 @@ Rows that say a pull request was not merged describe the state when the row was 
 - 2026-12-10, `figma-f24-contest-late-start` (CH-F24; Decision Log #884, register Section 424, B-468; Figma and docs only): 21 new frames for the Contest late start (Admin Create form: week 1 will not run, weeks 1 and 2 will not run, month picker, refusal after the cutoff; admin console banners and the cutoff banner; Overview and Cycle History with "Did not run"; Contest page, Leaderboard Contest tab and past month page before the first running week, desktop and mobile) and the day-25 "1" badge hidden on the four closed Create Post frames, each with a backup. Hashes unchanged. Pull request not merged. See `docs/figma-f24-contest-late-start-report.md`.
 
 - 2026-12-10 (A16-E, Figma only): Search, Notification Centre, Clubs and fan club page frames compared with the Dev shots and rebuilt (32 states, 2 not reached: Which Club Do I Represent and Club Picker). Decision Log #885, register Section 425. See `docs/figma-web-search-notifications-clubs-report.md`.
+
+- 2026-12-10 (A16-F, Figma only): profile family compared with the Dev shots and aligned to the Dev fixture text (72 states; Own Media and Saved not reached because the comparison harness was not run). Decision Log #886, register Section 426. See `docs/figma-web-profile-compare-report.md`.
+
