@@ -299,6 +299,8 @@ export interface AdminContestCycleListItem {
 
 export interface AdminContestCycleListResponse {
   items: AdminContestCycleListItem[];
+  /** CH-H55: the server's clock (ISO), so the Create form works out its months and late start from it, not the admin's computer. */
+  serverNowIso: string;
 }
 
 export interface AdminContestEntry {

@@ -63,3 +63,7 @@ No other text was clipped on desktop or at 390px.
 - Not run, left to CI: the full API, web and admin suites and `npm run build`. Not run at all: the other e2e specs.
 - The brief's light-check rule says no headless browser and a 3-minute stop, while its tasks require these specs. They were run one file at a time, as in CH-Q3; the notification checks wait for the five-minute sweep.
 - Figma and the Build Plan docx were not touched.
+
+## Fixed in CH-H55
+
+All four Observations above are fixed (register Section 437, B-472): (1) the Create form defaults to the current month while it can still be created and has no contest; (2) the Create form says "Will not run. This contest starts after this week opens, so it has no task or watch limit." (detail, history and edit keep "Did not run"); (3) the form uses the server's clock from `serverNowIso` on `GET /admin/contest/cycles`, with the local clock as a silent fallback; (4) the Contest page says "Week N opens at 08:00" then "It opens on <date>. Check back then to join.", and "How Contest works" speaks of the weekly winners of the weeks that ran, up to three from each, with no count of nine.

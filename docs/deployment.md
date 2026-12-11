@@ -148,7 +148,7 @@ No two may be the same.
 3. Point it at this repository. Render will detect `render.yaml` at the
    repo root and show you the six services it defines: the two API services,
    `soccernity-api-staging` (tracks the `staging` branch) and
-   `soccernity-api` (tracks the `main` branch, production), both in the
+   `soccernity-api` (tracks the `production` branch, Decision Log #901), both in the
    Frankfurt region, and the four static sites for `apps/web` and `apps/admin`
    (`soccernity-web-staging`, `soccernity-admin-staging`, `soccernity-web`,
    `soccernity-admin`; section 4b), which have no region.
@@ -433,8 +433,8 @@ are the ones from step 4; the four below are new. They are `type: web` with `run
 |---|---|---|---|
 | `soccernity-web-staging` | `staging` | `https://staging.soccernity.com` | `https://api.staging.soccernity.com` |
 | `soccernity-admin-staging` | `staging` | `https://admin.staging.soccernity.com` | `https://api.staging.soccernity.com` |
-| `soccernity-web` | `main` | `https://soccernity.com` (and `www`) | `https://api.soccernity.com` |
-| `soccernity-admin` | `main` | `https://admin.soccernity.com` | `https://api.soccernity.com` |
+| `soccernity-web` | `production` | `https://soccernity.com` (and `www`) | `https://api.soccernity.com` |
+| `soccernity-admin` | `production` | `https://admin.soccernity.com` | `https://api.soccernity.com` |
 
 `render.yaml` deliberately has **no `domains:` entries**: attaching a custom domain, the DNS records and the Cloudflare proxy
 are founder steps at the launch gate (B-249, B-251). Until then each site answers only on its `onrender.com` address, where
@@ -488,7 +488,7 @@ described in step 4. If a final domain differs from this layout, change the API'
   runs `check:pending-copy` on both `dist` folders, so **either production site fails to build while any
   `[COPY PENDING LEGAL REVIEW]` text would ship**. The two sites are gated the same way on purpose: the check is a property
   of the release, not of one app. It fails today by design (246 tagged places, allow-list empty). That is the gate working:
-  until counsel clears those strings the production sites cannot be deployed from `main`.
+  until counsel clears those strings the production sites cannot be deployed from `production` (and a promotion PR into `production` is where this check is seen first).
 - **Staging** (`soccernity-web-staging`, `soccernity-admin-staging`) builds with the plain build and **no** pending-copy check,
   so the whole stack can be stood up and exercised (including by the QA reviewer) before counsel has cleared anything.
   Staging must never be treated as the legal-copy source of truth.
@@ -498,7 +498,7 @@ described in step 4. If a final domain differs from this layout, change the API'
 ### Staging vs production
 
 Same build, rewrite and header set, except: staging builds the plain build (no pending-copy gate), sends no HSTS, follows the
-`staging` branch and uses the `staging.` origins above; production builds `build:release`, sends HSTS and follows `main`.
+`staging` branch and uses the `staging.` origins above; production builds `build:release`, sends HSTS and follows `production`.
 Staging and production never share an origin.
 
 ### `soccernity-web-staging` / `soccernity-web` (apps/web)
@@ -616,6 +616,60 @@ added. Check after launch: launch-gate runbook step 10.2a.
    app instead of a 404. The header, `/sw.js` and CSP checks are not repeated here: they are in section 4b
    ("Manual steps that stay human", item 6), and the staged and go-live versions are in
    `docs/launch-gate-runbook.md` Parts 6 and 10.
+
+## Release flow (production follows `production`, not `main`) — Decision Log #901, founder decision 2026-12-11
+
+After launch, a merged PR must not go straight to production.
+
+### The three branches and who moves each
+
+| Branch | What follows it | Who moves it | How |
+|---|---|---|---|
+| `main` | Integration only. No Render service follows it. | The founder merges; agents only open PRs. | Agents open PRs into `main`. The founder merges them. |
+| `staging` | `soccernity-api-staging`, `soccernity-web-staging`, `soccernity-admin-staging` | The founder | Promotion PR: base `staging`, compare `main`. |
+| `production` | `soccernity-api`, `soccernity-web`, `soccernity-admin` (all three in `render.yaml`; there is no worker or cron service) | The founder only | Promotion PR: base `production`, compare `main` (or `staging`), after the staging check passes. |
+
+Agents never open PRs into `staging` or `production`, never push to them, and never merge.
+
+### Promotion steps
+
+1. In GitHub, open **Pull requests > New pull request**. Set **base: `production`** and **compare: `main`** (or `staging`, if staging holds exactly what you want to ship).
+2. Read the file list. It is everything merged since the last promotion.
+3. Check the CI result on the PR (the same checks as for `main`) and the staging check (staging is on the same commit, healthy, and the manual `Deploy` smoke test for `staging` passed).
+4. Merge the PR (use **Create a merge commit**, so `production` keeps a clear record of each promotion).
+5. In Render, wait for each production service (`soccernity-api`, `soccernity-web`, `soccernity-admin`) to show **Live**. The API's `preDeployCommand` runs the database migrations at this point.
+6. Run the manual `Deploy` workflow with environment `production` and confirm `/health` returns `{"status":"ok","database":"connected"}`.
+
+### Hotfixes
+
+1. Branch from `production` (`git checkout production && git pull && git checkout -b hotfix/<short-description>`).
+2. Open a PR with base `production` and compare the hotfix branch. Same CI checks, founder merges.
+3. Wait for Render to show **Live**.
+4. In the same day, merge `production` back into `main` (PR with base `main`, compare `production`), so the fix is not lost at the next promotion.
+
+### Rollback
+
+1. In Render, for each affected service, redeploy the previous successful deploy (the **Deploys** tab, the last green one, **Redeploy**).
+2. Then revert the promotion PR on `production` (GitHub: open the merged PR, **Revert**, merge the revert PR into `production`). Without this step, the next push to `production` redeploys the bad code. Never revert only in Render.
+3. A rollback of the code does not roll back the database. See the next rule.
+
+### Database rule
+
+`preDeployCommand` migrations run on production the moment you promote, before the new code serves traffic, and the previous release's code keeps running on the migrated schema during the deploy and after any rollback. So:
+
+- A migration must be backward compatible with the previous release's code for one release.
+- Never drop or rename a column (or table) in the same release that stops using it. Release N stops using it; release N+1 drops or renames it.
+- Add columns as nullable or with a default; backfill in a separate step.
+
+### Founder-only checklist (do these by hand; an agent does not)
+
+Order matters. The PR that introduced this flow must be **merged into `main` first**, so the commit you branch from carries the new CI triggers for `production`. The `production` branch must exist **before** Render's branch is changed.
+
+- [ ] (a) At the launch-ready commit on `main` (after this change is merged), create the branch `production` from `main` in GitHub.
+- [ ] (b) Add branch protection on `production` and on `main`: require the CI checks to pass, require a pull request, and only the founder may merge or push.
+- [ ] (c) In Render, for each production service (`soccernity-api`, `soccernity-web`, `soccernity-admin`): **Settings > Branch: `production`**, and confirm **Auto-Deploy** is on.
+- [ ] (d) Confirm the staging services (`soccernity-api-staging`, `soccernity-web-staging`, `soccernity-admin-staging`) still follow `staging`.
+- [ ] (e) Keep the GitHub default branch as `main`.
 
 ## Before and after go-live: where it is written
 
