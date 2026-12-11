@@ -1,0 +1,39 @@
+/* Muted accounts: the list of people muted one by one (MutedAccountsList.tsx; Decision Log #905).
+ * The rows, avatar, name, Unmute / Load more / Try again buttons, the load-error bar and the fade-in are the
+ * Blocked users list's own classes (BlockedUsersPage.css, imported ahead of this sheet), so the two lists
+ * match. This sheet adds only what that list does not have: the section heading, the empty line and the
+ * unmute-failed line (the same alert bar the load error uses). Tokens only; nothing under 12px. */
+
+.muted-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.muted-list__title {
+  margin: 0;
+  font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-display);
+  color: var(--sn-text-primary);
+}
+
+.muted-list__empty {
+  margin: 0;
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  color: var(--sn-text-secondary);
+}
+
+/* The unmute-failed line sits under the list, the row stays. */
+.muted-list > .settings-status[role="alert"] {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 0 0 12px;
+  border-left: 3px solid var(--sn-semantic-alert);
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  color: var(--sn-text-primary);
+}
+
+@media (forced-colors: active) {
+  .muted-list > .settings-status[role="alert"] {
+    border-left-color: CanvasText;
+  }
+}

@@ -27,8 +27,12 @@
 // see nothing but a name and a picture must still be able to report or block them (a safeguarding reason),
 // and both actions work without seeing the profile. Copy Profile Link and Message are not offered there.
 //
+// The private card's menu stays ONLY Report user and Block (pinned by OtherProfilePage.private.test.tsx); Mute / Unmute
+// is offered in the full profile menu only.
+//
 // BLOCK (all of it server-enforced; this page only offers it):
-//   - "..." menu: Copy Profile Link, Block {name}. Block opens a confirmation
+//   - "..." menu: Copy Profile Link, Mute / Unmute {name} (immediate; notifications only, not a block; not drawn in
+//     Figma, added in code by sprint-6/muted-accounts-list), Block {name}. Block opens a confirmation
 //     with an optional private note ("Reason (optional)", kept for the blocker
 //     only); only "Block" calls the API. The dialog states what blocking does and
 //     that the other person is not told.
@@ -46,7 +50,9 @@ import {
   UsersApiError,
   followUser,
   getPublicProfile,
+  muteUser,
   unblockUser,
+  unmuteUser,
   unfollowUser,
   type PublicProfile,
 } from "../api/users";
@@ -80,6 +86,7 @@ export default function OtherProfilePage() {
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [following, setFollowing] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const [muted, setMuted] = useState(false);
   const [tab, setTab] = useState<"posts" | "media">("posts");
   const [menuOpen, setMenuOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
@@ -99,6 +106,7 @@ export default function OtherProfilePage() {
         setProfile(result);
         setFollowing(result.isFollowing);
         setBlocked(result.viewerHasBlocked);
+        setMuted(result.viewerHasMuted);
         setState("loaded");
         return true;
       } catch (err) {
@@ -186,6 +194,27 @@ export default function OtherProfilePage() {
       setNotice("Profile link copied.");
     } catch {
       setNotice(url);
+    }
+  }
+
+  // Mute / Unmute (sprint-6/muted-accounts-list): immediate, no confirmation. A mute only stops new like,
+  // comment and follow notifications from this person; it is not a block and they are not told.
+  async function toggleMute() {
+    setMenuOpen(false);
+    if (busy) return;
+    setBusy(true);
+    setActionError(null);
+    setNotice(null);
+    try {
+      if (muted) await unmuteUser(accessToken, targetId);
+      else await muteUser(accessToken, targetId);
+      setMuted(!muted);
+    } catch (err) {
+      setActionError(
+        err instanceof UsersApiError ? err.message : muted ? "Couldn't unmute that person." : "Couldn't mute that person.",
+      );
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -388,6 +417,11 @@ export default function OtherProfilePage() {
                       <li role="none">
                         <button type="button" role="menuitem" onClick={() => void copyLink()}>
                           Copy Profile Link
+                        </button>
+                      </li>
+                      <li role="none">
+                        <button type="button" role="menuitem" onClick={() => void toggleMute()}>
+                          {muted ? "Unmute" : "Mute"} {person.publicName}
                         </button>
                       </li>
                       <li role="none">

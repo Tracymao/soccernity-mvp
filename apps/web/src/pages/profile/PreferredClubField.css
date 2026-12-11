@@ -1,0 +1,218 @@
+/* Edit Profile's Preferred Club field (Decision Log #904). No transition or animation, so no
+ * reduced-motion block. Tokens only (the palette is green and navy and
+ * what is derived from them), the shared radius tokens, and nothing under 12px. Sits inside the modal, so
+ * it takes the same field rhythm as .edit-profile-field. */
+
+.preferred-club {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.preferred-club__current {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-height: 52px;
+  padding: 6px 12px;
+  border-radius: var(--sn-radius-md);
+  border: 1px solid var(--sn-icon-inactive);
+  background-color: var(--sn-background-page);
+  box-sizing: border-box;
+}
+
+.preferred-club__empty {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 160px;
+  min-width: 0;
+  font: 400 var(--sn-text-nav-size) var(--sn-font-ui);
+  color: var(--sn-text-secondary);
+}
+
+.preferred-club__legacy {
+  color: var(--sn-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.preferred-club__prompt {
+  font: 400 var(--sn-text-body-sm-size) var(--sn-font-ui);
+  color: var(--sn-text-secondary);
+}
+
+.preferred-club__name {
+  flex: 1 1 120px;
+  min-width: 0;
+  font: 600 var(--sn-text-nav-size) var(--sn-font-ui);
+  color: var(--sn-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.preferred-club__actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.preferred-club__badge {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--sn-radius-md);
+  object-fit: cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.preferred-club__badge--placeholder {
+  background-color: var(--sn-green-tint-12);
+  color: var(--sn-brand-navy);
+  font: 600 var(--sn-text-body-lg-size) var(--sn-font-ui);
+}
+
+.preferred-club__button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--sn-radius-md);
+  border: 1px solid var(--sn-icon-inactive);
+  background: none;
+  color: var(--sn-text-primary);
+  font: 600 var(--sn-text-body-sm-size) var(--sn-font-ui);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.preferred-club__button:hover:not(:disabled) {
+  border-color: var(--sn-brand-navy);
+}
+
+.preferred-club__button:disabled {
+  background-color: var(--sn-icon-inactive);
+  color: var(--sn-brand-navy);
+  cursor: not-allowed;
+}
+
+.preferred-club__link {
+  background: none;
+  border: none;
+  padding: 0;
+  min-height: 24px;
+  font: 600 var(--sn-text-body-sm-size) var(--sn-font-ui);
+  color: var(--sn-brand-navy);
+  text-decoration: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.preferred-club__cancel {
+  align-self: flex-start;
+}
+
+/* The picker panel */
+.preferred-club__picker {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--sn-radius-lg);
+  border: 1px solid var(--sn-icon-inactive);
+  background-color: var(--sn-green-tint-12);
+}
+
+.preferred-club__search-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.preferred-club__search-icon {
+  position: absolute;
+  left: 14px;
+  pointer-events: none;
+}
+
+.edit-profile-field .preferred-club__search,
+.preferred-club__search {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px 0 42px;
+  border-radius: var(--sn-radius-md);
+  border: 1px solid var(--sn-icon-inactive);
+  background-color: var(--sn-background-page);
+  color: var(--sn-text-primary);
+  font: 400 var(--sn-text-nav-size) var(--sn-font-ui);
+  box-sizing: border-box;
+}
+
+.preferred-club__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.preferred-club__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--sn-radius-md);
+  border: 1px solid var(--sn-icon-inactive);
+  background-color: var(--sn-background-surface);
+}
+
+.preferred-club__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.preferred-club__item .preferred-club__name {
+  flex: none;
+}
+
+.preferred-club__secondary {
+  font: 400 var(--sn-text-body-sm-size) var(--sn-font-ui);
+  color: var(--sn-text-secondary);
+}
+
+.preferred-club__status {
+  margin: 0;
+  font: 400 var(--sn-text-body-size) var(--sn-font-ui);
+  color: var(--sn-text-secondary);
+}
+
+.preferred-club__error {
+  margin: 0;
+  font: 600 var(--sn-text-body-sm-size) var(--sn-font-ui);
+  color: var(--sn-brand-navy);
+}
+
+.preferred-club__button:focus-visible,
+.preferred-club__link:focus-visible,
+.preferred-club__search:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .preferred-club__actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .preferred-club__actions .preferred-club__button {
+    flex: 1 1 0;
+  }
+}

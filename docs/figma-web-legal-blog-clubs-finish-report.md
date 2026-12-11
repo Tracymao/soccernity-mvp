@@ -1,6 +1,6 @@
 # Figma: legal, Blog, Article, removed content, Which Club, Club Picker, profile gaps (A20-C)
 
-Branch `figma/legal-blog-clubs-finish`. Decision Log #904, register Section 445 (taken from `main` at fetch time: `main` held #903 / 444; another A20 builder may take the same numbers, renumber at merge). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`.
+Branch `figma/legal-blog-clubs-finish`. Decision Log #907, register Section 448 (taken from `main` after a merge: `main` held #906 / 447; another A20 builder may take the same numbers, renumber at merge). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`.
 
 **Target missed (first paragraph, as asked).** `rule only 0` and `not reached 0` were not reached.
 

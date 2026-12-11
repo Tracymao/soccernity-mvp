@@ -16,11 +16,13 @@ const dobEnc = buildTestDobEncryption();
 function buildPrisma() {
   const prisma = {
     user: { findUnique: jest.fn(), update: jest.fn(), updateMany: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
-    follow: { create: jest.fn(), delete: jest.fn(), findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn().mockResolvedValue(null) },
+    follow: { create: jest.fn(), delete: jest.fn(), findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0), findUnique: jest.fn().mockResolvedValue(null) },
     block: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn().mockResolvedValue(null) },
     // B-062: the notification triggers read the recipient's notification preferences (none = all off).
     notificationPreference: { findUnique: jest.fn().mockResolvedValue(null) },
+    mute: { findUnique: jest.fn().mockResolvedValue(null) },
     guardian: { findUnique: jest.fn() },
+    clubPage: { findUnique: jest.fn() },
     notification: { create: jest.fn() },
     pointsLedgerEntry: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
   } as unknown as PrismaService;
@@ -48,6 +50,8 @@ const OWN_ROW = {
   representedClub: null,
   bio: null,
   preferredClub: null,
+  preferredClubId: null,
+  preferredClubPage: null,
   profileCountry: null,
   avatarUrl: null,
   avatarKey: null,
@@ -175,7 +179,7 @@ describe('UsersService — profile content (B-038, B-081)', () => {
     }
     const written = (prisma: PrismaService) => p(prisma).user.update.mock.calls[0][0].data;
 
-    it('writes bio, preferredClub and the profile country trimmed / upper-cased', async () => {
+    it('writes bio, the legacy preferredClub text (Create Profile) and the profile country trimmed / upper-cased', async () => {
       const prisma = setup();
       await service(prisma).updateOwnProfile('u1', { bio: '  Left back, Lagos  ', preferredClub: ' Ikoyi Rovers ', profileCountry: 'ng' });
       expect(written(prisma)).toEqual({ bio: 'Left back, Lagos', preferredClub: 'Ikoyi Rovers', profileCountry: 'NG' });
@@ -185,6 +189,64 @@ describe('UsersService — profile content (B-038, B-081)', () => {
       const prisma = setup();
       await service(prisma).updateOwnProfile('u1', { bio: null, preferredClub: '   ', profileCountry: null });
       expect(written(prisma)).toEqual({ bio: null, preferredClub: null, profileCountry: null });
+    });
+
+    describe('Preferred Club is a catalogue pick (Decision Log #904)', () => {
+      it('sets a catalogue club and clears the legacy free text in the same write', async () => {
+        const prisma = setup();
+        p(prisma).clubPage.findUnique.mockResolvedValue({ id: 'c1' });
+        await service(prisma).updateOwnProfile('u1', { preferredClubId: ' c1 ' });
+        expect(p(prisma).clubPage.findUnique).toHaveBeenCalledWith({ where: { id: 'c1' }, select: { id: true } });
+        expect(written(prisma)).toEqual({ preferredClubId: 'c1', preferredClub: null });
+      });
+
+      it('null (or blank) removes the club and clears the legacy text, without a catalogue lookup', async () => {
+        const prisma = setup();
+        await service(prisma).updateOwnProfile('u1', { preferredClubId: null });
+        expect(written(prisma)).toEqual({ preferredClubId: null, preferredClub: null });
+        expect(p(prisma).clubPage.findUnique).not.toHaveBeenCalled();
+      });
+
+      it('refuses an id that is not in the catalogue (400, coded) and writes nothing', async () => {
+        const prisma = setup();
+        p(prisma).clubPage.findUnique.mockResolvedValue(null);
+        const err = await service(prisma).updateOwnProfile('u1', { displayName: 'Fine', preferredClubId: 'nope' }).catch((e) => e);
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect(err.getResponse()).toMatchObject({ code: 'preferred_club_unknown' });
+        expect(p(prisma).user.update).not.toHaveBeenCalled();
+      });
+
+      it('a request that does not mention it leaves both the club and the legacy text alone', async () => {
+        const prisma = setup();
+        await service(prisma).updateOwnProfile('u1', { bio: 'Hi' });
+        expect(written(prisma)).not.toHaveProperty('preferredClubId');
+        expect(written(prisma)).not.toHaveProperty('preferredClub');
+      });
+
+      it('a club pick is not free text and is not screened', async () => {
+        const prisma = setup();
+        p(prisma).clubPage.findUnique.mockResolvedValue({ id: 'c1' });
+        await service(prisma).updateOwnProfile('u1', { preferredClubId: 'c1' });
+        expect(p(prisma).user.update).toHaveBeenCalledTimes(1);
+      });
+
+      it('the owner response returns the club (id, name, badge) and hides the legacy text once one is chosen', async () => {
+        const prisma = buildPrisma();
+        const club = { id: 'c1', name: 'Ikoyi Rovers', logoUrl: 'https://cdn/c1.png' };
+        p(prisma).user.findUnique.mockResolvedValue({ ...OWN_ROW, preferredClub: 'old text', preferredClubId: 'c1', preferredClubPage: club });
+        const me = await service(prisma).getOwnProfile('u1');
+        expect(me.preferredClubPage).toEqual(club);
+        expect(me.preferredClub).toBeNull();
+        expect(me).not.toHaveProperty('preferredClubId');
+      });
+
+      it('with no club chosen the legacy text is still returned so the person can act on it', async () => {
+        const prisma = buildPrisma();
+        p(prisma).user.findUnique.mockResolvedValue({ ...OWN_ROW, preferredClub: 'Some Local Side' });
+        const me = await service(prisma).getOwnProfile('u1');
+        expect(me.preferredClub).toBe('Some Local Side');
+        expect(me.preferredClubPage).toBeNull();
+      });
     });
 
     it('never writes the safeguarding country from this endpoint', async () => {
@@ -269,10 +331,10 @@ describe('UsersService — other-user public profile (B-082 backend leg, B-039)'
     const res = await get(prisma);
     expect(res).toMatchObject({ publicName: 'ada_9', bio: 'Winger', country: 'NG', avatarUrl: 'https://cdn/a.jpg', isFollowing: false, viewerHasBlocked: false });
     expect(JSON.stringify(res)).not.toContain('Ada Obi');
-    for (const k of ['preferredClub', 'declaredCountry', 'derivedCountry', 'avatarKey', 'avatarStatus']) expect(res).not.toHaveProperty(k);
+    for (const k of ['preferredClub', 'preferredClubId', 'preferredClubPage', 'declaredCountry', 'derivedCountry', 'avatarKey', 'avatarStatus']) expect(res).not.toHaveProperty(k);
     const select = p(prisma).user.findUnique.mock.calls[0][0].select;
     // avatarKey / coverKey ARE selected, only to check the file is published; they are never returned (asserted above).
-    for (const k of ['preferredClub', 'declaredCountry', 'derivedCountry']) expect(select).not.toHaveProperty(k);
+    for (const k of ['preferredClub', 'preferredClubId', 'preferredClubPage', 'declaredCountry', 'derivedCountry']) expect(select).not.toHaveProperty(k);
   });
 
   // B-214 (Decision Log #412 item 2): the moderator's reason is shown to the owner alone.
