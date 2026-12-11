@@ -10958,3 +10958,5 @@ Rows that say a pull request was not merged describe the state when the row was 
 
 - 2026-12-11, `claude/optimistic-clarke-pptpbu` (A20-A, screenshots only; Decision Log #903, register Section 444; not merged): 51 web states (102 PNGs) added to `docs/screens/web-states-sweep-3/` for Competition Results, Predict, Enter, Vote, Which Club, Club Picker, own minor profile and the pinned final entry after the reveal. Club Picker "confirmation" is not rendered by any route (listed as open: is this a feature?). No product code changed; lint and typecheck of `apps/web` clean. See `docs/web-states-screenshots-2-report.md`.
 
+- 2026-12-11, `figma/competition-finish` (A20-D, Figma and docs only; Decision Log #904, register Section 445; not merged): 31 Competition / Contest states opened beside the A20-A screenshots (29 opened both, 2 no screenshot, rule only 0, not reached 0); 14 frames fixed (Enter Loading/Error headers, Not eligible copy, Vote Loading header, Still checked media, Vote Error rebuilt). Standing hash unchanged (3527024778), top-level count 4453. See `docs/figma-web-competition-finish-report.md`.
+
