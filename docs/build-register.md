@@ -8788,6 +8788,7 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Counts source: ProfilePage shows no follower or following numbers (links to the lists only), so there was no page source to share. `GET /users/:id` (`getOwnProfile`) now also returns `followerCount` and `followingCount` (additive; two COUNT queries with the same filters as `GET /users/:id/followers` and `/following`; PATCH responses do not carry them). No list is paged to count.
 - Posts: no post count is on the profile response, so the Posts stat is removed (two stats). Stat rule: `bantsProfileStats` returns Followers and Following when the API sent both numbers, otherwise none; never a dash.
 - Safeguarding behaviour untouched. Supersedes no earlier Decision Log entry. Report: `docs/bants-profile-card-report.md`; screenshots in `docs/screens/bants-profile-card/`.
+
 ## 444. Updates 2026-12-11 (A20-A: screenshots for the Competition, Which Club, Club Picker and profile states A19 left; Decision Log #903; counter: register size unchanged)
 
 - Decision Log #903, branch `claude/optimistic-clarke-pptpbu` (brief named `sprint-6/web-states-screenshots-2`), one pull request, not merged by the agent. Numbers taken: `main` held #901 / Section 442; the A20-E branch takes #902 / 443, so this takes #903 / 444. Others may renumber.
