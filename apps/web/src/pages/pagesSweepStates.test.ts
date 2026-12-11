@@ -363,7 +363,7 @@ function writeIndex() {
   for (const [k, v] of rows) all[k] = v;
   writeFileSync(INDEX_JSON, JSON.stringify(all, null, 2) + "\n");
   const list = Object.values(all).sort((a, b) => a.state.localeCompare(b.state));
-  const esc = (s: string) => s.replace(/\|/g, "\\|");
+  const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
   const lines = [
     "# Web states sweep 3: index",
     "",
