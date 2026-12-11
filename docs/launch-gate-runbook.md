@@ -301,7 +301,7 @@ Counsel receives one pack, `docs/counsel-review-pack.docx` (source `docs/counsel
 
 Do not start until: Parts 5 to 7 are GATE-passed, no tagged string remains (step 7.1), Postmark approval is through (step 1.5), and the founder has said go. **STATUS 2026-12-04 (founder statement, 2026-11-21):** Postmark approval was submitted and granted, so that item is met per the founder's statement; not verified by the Security session.
 
-**9.1 Promote to `production`.** The two production static sites build from `production`; production API deploys from `production`. Merging to `main` no longer deploys production (Decision Log #900). WHO: FOUNDER opens the promotion PR (base `production`, compare `main`), checks CI and the staging check, and merges; agents never merge or promote. Steps: `docs/deployment.md` "Release flow".
+**9.1 Promote to `production`.** The two production static sites build from `production`; production API deploys from `production`. Merging to `main` no longer deploys production (Decision Log #901). WHO: FOUNDER opens the promotion PR (base `production`, compare `main`), checks CI and the staging check, and merges; agents never merge or promote. Steps: `docs/deployment.md` "Release flow".
 
 **9.2 Back up production's database.** See step 5.4.
 

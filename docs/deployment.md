@@ -148,7 +148,7 @@ No two may be the same.
 3. Point it at this repository. Render will detect `render.yaml` at the
    repo root and show you the six services it defines: the two API services,
    `soccernity-api-staging` (tracks the `staging` branch) and
-   `soccernity-api` (tracks the `production` branch, Decision Log #900), both in the
+   `soccernity-api` (tracks the `production` branch, Decision Log #901), both in the
    Frankfurt region, and the four static sites for `apps/web` and `apps/admin`
    (`soccernity-web-staging`, `soccernity-admin-staging`, `soccernity-web`,
    `soccernity-admin`; section 4b), which have no region.
@@ -617,7 +617,7 @@ added. Check after launch: launch-gate runbook step 10.2a.
    ("Manual steps that stay human", item 6), and the staged and go-live versions are in
    `docs/launch-gate-runbook.md` Parts 6 and 10.
 
-## Release flow (production follows `production`, not `main`) — Decision Log #900, founder decision 2026-12-11
+## Release flow (production follows `production`, not `main`) — Decision Log #901, founder decision 2026-12-11
 
 After launch, a merged PR must not go straight to production.
 

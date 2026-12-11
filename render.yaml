@@ -421,7 +421,7 @@ services:
   - type: web
     name: soccernity-api
     runtime: docker
-    # Production follows the `production` branch, not `main`: merged PRs reach `main` and staging first, and production changes only by a founder promotion PR (Decision Log #900).
+    # Production follows the `production` branch, not `main`: merged PRs reach `main` and staging first, and production changes only by a founder promotion PR (Decision Log #901).
     branch: production
     plan: starter
     # Starter (not Free) for production: avoids cold-start delay on the guardian-consent email link (Decision Log #26, Build Plan 8.3).
@@ -902,7 +902,7 @@ services:
   - type: web
     name: soccernity-web
     runtime: static
-    # Production follows the `production` branch, not `main`: merged PRs reach `main` and staging first, and production changes only by a founder promotion PR (Decision Log #900).
+    # Production follows the `production` branch, not `main`: merged PRs reach `main` and staging first, and production changes only by a founder promotion PR (Decision Log #901).
     branch: production
     # No `region` and no `plan`: Render documents both as unsupported for static sites (global CDN, no compute plan).
     # PRODUCTION builds with `build:release`: it builds BOTH apps and then runs `check:pending-copy` on both dist folders, so this
@@ -961,7 +961,7 @@ services:
   - type: web
     name: soccernity-admin
     runtime: static
-    # Production follows the `production` branch, not `main`: merged PRs reach `main` and staging first, and production changes only by a founder promotion PR (Decision Log #900).
+    # Production follows the `production` branch, not `main`: merged PRs reach `main` and staging first, and production changes only by a founder promotion PR (Decision Log #901).
     branch: production
     # No `region` and no `plan`: Render documents both as unsupported for static sites (global CDN, no compute plan).
     # PRODUCTION builds with `build:release`: it builds BOTH apps and then runs `check:pending-copy` on both dist folders, so this

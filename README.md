@@ -49,7 +49,7 @@ Two items in `.env.example` are still open Decision Log items and need a real va
 
 - `main` — integration branch, protected. Agents open PRs into `main` only.
 - `staging` — pre-production, promoted from `main` by the founder.
-- `production` — what production runs, updated only by a founder promotion PR (Decision Log #900). See `docs/deployment.md` "Release flow".
+- `production` — what production runs, updated only by a founder promotion PR (Decision Log #901). See `docs/deployment.md` "Release flow".
 - Task branches — `sprint-<id>/<description>`, deleted after merge.
 
 ```bash
