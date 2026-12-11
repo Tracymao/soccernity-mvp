@@ -113,4 +113,56 @@ describe("Muted accounts list", () => {
     expect(screen.getByText("tobi_9")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
+  describe("Load more, two pages (sprint-6/muted-load-more-shots)", () => {
+    const PAGE_ONE = { items: [{ id: "u2", publicName: "tobi_9" }, { id: "u3", publicName: "ada_1" }], nextCursor: "c1" };
+    const PAGE_TWO = { items: [{ id: "u4", publicName: "kemi_gk" }, { id: "u5", publicName: "chi_m" }], nextCursor: null };
+    const names = () => Array.from(document.querySelectorAll(".blocked-users__row .blocked-users__name")).map((n) => n.textContent);
+
+    it("page one shows its rows and Load more; pressing it appends page two and keeps page one; the button goes at the end", async () => {
+      vi.mocked(getMutedUsers).mockResolvedValueOnce(PAGE_ONE).mockResolvedValueOnce(PAGE_TWO);
+      renderPage();
+      await screen.findByText("tobi_9");
+      expect(names()).toEqual(["tobi_9", "ada_1"]);
+      expect(screen.getByRole("button", { name: "Load more" })).not.toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+      await screen.findByText("kemi_gk");
+      expect(names()).toEqual(["tobi_9", "ada_1", "kemi_gk", "chi_m"]);
+      expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+      expect(getMutedUsers).toHaveBeenCalledTimes(2);
+    });
+
+    it("page two fails: page one stays, one line and Try again; Try again asks for page two (not page one)", async () => {
+      vi.mocked(getMutedUsers).mockResolvedValueOnce(PAGE_ONE).mockRejectedValueOnce(new Error("boom"));
+      renderPage();
+      await screen.findByText("tobi_9");
+      fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+      expect((await screen.findByRole("alert")).textContent).toBe("Couldn’t load the people you’ve muted.");
+      expect(names()).toEqual(["tobi_9", "ada_1"]);
+      expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+      vi.mocked(getMutedUsers).mockResolvedValueOnce(PAGE_TWO);
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      await screen.findByText("chi_m");
+      expect(getMutedUsers).toHaveBeenCalledTimes(3);
+      expect(getMutedUsers).toHaveBeenNthCalledWith(2, expect.any(String), "me", "c1");
+      expect(getMutedUsers).toHaveBeenNthCalledWith(3, expect.any(String), "me", "c1");
+      expect(names()).toEqual(["tobi_9", "ada_1", "kemi_gk", "chi_m"]);
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("Unmute works on a row from page one and on a row from page two", async () => {
+      vi.mocked(getMutedUsers).mockResolvedValueOnce(PAGE_ONE).mockResolvedValueOnce(PAGE_TWO);
+      vi.mocked(unmuteUser).mockResolvedValue(undefined);
+      renderPage();
+      await screen.findByText("tobi_9");
+      fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+      await screen.findByText("kemi_gk");
+      fireEvent.click(screen.getByRole("button", { name: "Unmute tobi_9" }));
+      await waitFor(() => expect(screen.queryByText("tobi_9")).toBeNull());
+      fireEvent.click(screen.getByRole("button", { name: "Unmute chi_m" }));
+      await waitFor(() => expect(screen.queryByText("chi_m")).toBeNull());
+      expect(unmuteUser).toHaveBeenCalledWith(expect.any(String), "u2");
+      expect(unmuteUser).toHaveBeenCalledWith(expect.any(String), "u5");
+      expect(names()).toEqual(["ada_1", "kemi_gk"]);
+    });
+  });
 });
