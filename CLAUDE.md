@@ -12,11 +12,13 @@ A platform giving unaffiliated grassroots football players — and the fans, coa
 
 ## Branch strategy
 
-- `main` — production source of truth. Protected: nothing merges without CI passing and a review.
-- `staging` — pre-production, for testing a batch of merged work before it goes live.
+- `main` — the integration branch (it is no longer what production runs). Protected: nothing merges without CI passing and a review.
+- `staging` — pre-production, for testing a batch of merged work. Promoted from `main` by a PR with base `staging`, compare `main`.
+- `production` — what production runs. Updated only by the founder, through a promotion PR (base `production`, compare `main` or `staging`) after the staging check passes (Decision Log #900). Full steps: `docs/deployment.md` "Release flow".
+- **Agent rule: open PRs into `main` only. Never open a PR into `staging` or `production`, never push to `staging` or `production`, never merge any PR. Promotions and merges are the founder's.**
 - Task branches — one per agent task or sprint deliverable, named `sprint-<id>/<short-description>` (e.g. `sprint-d/design-tokens`, `sprint-1/guardian-consent-api`) so the sprint dependency is visible in the branch name, not just in Build Plan Section 6. Delete after merge.
 
-`.github/workflows/deploy.yml` deploys `staging` and `main` automatically once pushed to — but its actual deploy step is a deliberate placeholder that fails loudly (`exit 1`) rather than guessing a hosting platform. See "Where things stand right now" below: hosting is Decision Log item #9, still open.
+Render deploys `staging` and `production` (not `main`) automatically when those branches are pushed to, reading `render.yaml` (Decision Log #26, #900). `.github/workflows/deploy.yml` is only a manual post-deploy smoke test.
 
 ## Keeping this file current
 

@@ -421,7 +421,8 @@ services:
   - type: web
     name: soccernity-api
     runtime: docker
-    branch: main
+    # Production follows the `production` branch, not `main`: merged PRs reach `main` and staging first, and production changes only by a founder promotion PR (Decision Log #900).
+    branch: production
     plan: starter
     # Starter (not Free) for production: avoids cold-start delay on the guardian-consent email link (Decision Log #26, Build Plan 8.3).
     region: frankfurt
@@ -901,7 +902,8 @@ services:
   - type: web
     name: soccernity-web
     runtime: static
-    branch: main
+    # Production follows the `production` branch, not `main`: merged PRs reach `main` and staging first, and production changes only by a founder promotion PR (Decision Log #900).
+    branch: production
     # No `region` and no `plan`: Render documents both as unsupported for static sites (global CDN, no compute plan).
     # PRODUCTION builds with `build:release`: it builds BOTH apps and then runs `check:pending-copy` on both dist folders, so this
     # build FAILS while any [COPY PENDING LEGAL REVIEW] text would ship. That is the gate (B-124), intended to fail until counsel clears the strings.
@@ -959,7 +961,8 @@ services:
   - type: web
     name: soccernity-admin
     runtime: static
-    branch: main
+    # Production follows the `production` branch, not `main`: merged PRs reach `main` and staging first, and production changes only by a founder promotion PR (Decision Log #900).
+    branch: production
     # No `region` and no `plan`: Render documents both as unsupported for static sites (global CDN, no compute plan).
     # PRODUCTION builds with `build:release`: it builds BOTH apps and then runs `check:pending-copy` on both dist folders, so this
     # build FAILS while any [COPY PENDING LEGAL REVIEW] text would ship. That is the gate (B-124), intended to fail until counsel clears the strings.

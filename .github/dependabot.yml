@@ -66,6 +66,7 @@
 
 version: 2
 
+# Dependabot PRs target the default branch, `main` (no target-branch set on purpose), and reach production only through the founder's promotion PR into `production` (Decision Log #900).
 updates:
   - package-ecosystem: "npm"
     directory: "/"

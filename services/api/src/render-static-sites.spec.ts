@@ -108,7 +108,7 @@ describe('render.yaml static sites (B-179)', () => {
     it('is a static site on the same branch as its environment API service, with no region and no plan', () => {
       expect(site.runtime).toBe('static');
       expect(site.branch).toBe(byName.get(api)!.branch);
-      expect(site.branch).toBe(env === 'staging' ? 'staging' : 'main');
+      expect(site.branch).toBe(env === 'staging' ? 'staging' : 'production');
       // Render documents both as unsupported for static sites; setting them would be a Blueprint error.
       expect(site.chunk).not.toMatch(/^ {4}region:/m);
       expect(site.chunk).not.toMatch(/^ {4}plan:/m);
