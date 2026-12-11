@@ -58,6 +58,10 @@ export interface UserProfile {
   profileComplete: boolean;
   guardianConsentStatus: GuardianConsentState;
   nextStep: OnboardingNextStep;
+  // GET /users/:id only (the Bants profile card): the same people the followers / following lists show. Absent
+  // on a PATCH response.
+  followerCount?: number;
+  followingCount?: number;
 }
 
 export type ProfileImageStatus = "pending" | "approved" | "rejected";

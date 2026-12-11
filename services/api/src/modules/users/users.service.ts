@@ -208,11 +208,16 @@ export type OwnProfile = {
   profileComplete: boolean;
   guardianConsentStatus: GuardianConsentState;
   nextStep: OnboardingNextStep;
+  // The two numbers on the Bants profile card (additive; only GET /users/:id fills them). They count the same
+  // people GET /users/:id/followers and /following list for the owner (active accounts, no blocks either way).
+  // Absent on a PATCH response, which does not recount.
+  followerCount?: number;
+  followingCount?: number;
 };
 
 type OwnProfileRow = Omit<
   OwnProfile,
-  'guardianContact' | 'dateOfBirth' | 'publicName' | 'profileComplete' | 'guardianConsentStatus' | 'nextStep' | 'avatar' | 'cover'
+  'guardianContact' | 'dateOfBirth' | 'publicName' | 'profileComplete' | 'guardianConsentStatus' | 'nextStep' | 'avatar' | 'cover' | 'followerCount' | 'followingCount'
 > & {
   dateOfBirth: string | null; // ciphertext
   guardian: { email: string; consentStatus: string } | null;
@@ -420,7 +425,17 @@ export class UsersService {
       // can't know the account is gone.
       throw new NotFoundException('User not found');
     }
-    return toOwnProfile(user, this.dobEncryption, await this.ownerUrls(user));
+    const [urls, followerCount, followingCount] = await Promise.all([
+      this.ownerUrls(user),
+      // Two COUNTs with the same filters as the list endpoints, so the number and the list agree.
+      this.prisma.follow.count({
+        where: { followeeId: userId, follower: { is: { ...ACTIVE_FOLLOW_ENTRY_FILTER, ...notBlockedWith(userId) } } },
+      }),
+      this.prisma.follow.count({
+        where: { followerId: userId, followee: { is: { ...ACTIVE_FOLLOW_ENTRY_FILTER, ...notBlockedWith(userId) } } },
+      }),
+    ]);
+    return { ...toOwnProfile(user, this.dobEncryption, urls), followerCount, followingCount };
   }
 
   // GET /users/:id/public-profile -- the profile card any authenticated
