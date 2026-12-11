@@ -8762,3 +8762,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Forward pointer: #887 (Section 427) and #888 (Section 428) leftovers are resolved by #898, except the 2 states named above.
 - Standing check: hash 3527024778 before and after, queue 1100 x 620, top-level count 4431 to 4453.
 - Open for the founder: the block dialog frame carried a legal-review tag the shipped dialog does not have (archived); the Edit Profile confirm-panel input is an unstyled browser input in the code.
+
+## 440. Updates 2026-12-11 (Figma A19-D: Notifications, Clubs, pickers; legal / Blog / accessibility rows only partly reached; Decision Log #899; counter: register size +1)
+
+- Decision Log #899, branch `figma/web-discovery-and-a11y-leftovers`, one pull request, not merged by the agent. Figma and docs only: no product code, style, route, copy, API, migration or dependency changed. Continues #896 (the brief said #897 / 437, which `main` now holds) (A19-A Dev screenshots) on the Figma side; supersedes no entry.
+- Done: Notification Centre loading, no unread and Username Review outcomes (desktop and mobile); Clubs loading, error, filter empty; Fan page not found and error; Which Club Do I Represent (mobile top bar replaced); Club Picker loaded and load error ("Try again" drawn, card height 106). Copy fixes on the outcome rows follow the code (no legal tag there).
+- Not done, said plainly: the Figma tool-call limit was reached. 25 of 52 states are `not reached` (all of A16-I; Terms mobile, Privacy, Article, hero / related, removed content), 14 are `rule only`, the "after" standing check and the text / rail scripts were not run. Dev gap: INDEX lacks shots for states the code renders (Which Club saving / saved / save failed / load failed; picker joined, join failed, verify email and others). Full ledger and the open list: `docs/figma-web-discovery-and-a11y-leftovers-report.md`.
