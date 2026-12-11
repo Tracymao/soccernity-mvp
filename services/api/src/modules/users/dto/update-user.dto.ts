@@ -53,10 +53,20 @@ export class UpdateUserDto {
   @MaxLength(160)
   bio?: string | null;
 
+  // Legacy free text. Edit Profile no longer sends it (Decision Log #902: it uses
+  // `preferredClubId` below); Create Profile still does, until that page gets the same picker.
   @IsOptional()
   @IsString()
   @MaxLength(80)
   preferredClub?: string | null;
+
+  // Preferred Club (Decision Log #902): a catalogue club id, or null to clear. Private and
+  // owner-only. UsersService refuses an id that is not in the catalogue. Picking or clearing
+  // also clears the legacy text above (unless the same request sets it).
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  preferredClubId?: string | null;
 
   // The OPTIONAL profile country (#403 item 17): an ISO 3166-1 alpha-2 code from
   // the full list, any case, stored upper-case; null / blank clears it. Checked

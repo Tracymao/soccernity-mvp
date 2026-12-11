@@ -285,11 +285,13 @@ describe("EditProfileModal -- bio, country, preferred club, images (B-081, B-194
     renderWith(USER);
     fireEvent.change(screen.getByLabelText(/Bio/), { target: { value: "Winger from Lagos" } });
     fireEvent.change(screen.getByLabelText(/Country/), { target: { value: "NG" } });
-    fireEvent.change(screen.getByLabelText(/Preferred Club/), { target: { value: "Ikoyi Rovers" } });
     save();
     await waitFor(() => expect(updateUser).toHaveBeenCalledTimes(1));
     const body = vi.mocked(updateUser).mock.calls[0][2];
-    expect(body).toMatchObject({ bio: "Winger from Lagos", profileCountry: "NG", preferredClub: "Ikoyi Rovers" });
+    expect(body).toMatchObject({ bio: "Winger from Lagos", profileCountry: "NG" });
+    // The Preferred Club was not touched (Decision Log #902), so neither it nor the legacy text is sent.
+    expect(body).not.toHaveProperty("preferredClubId");
+    expect(body).not.toHaveProperty("preferredClub");
     // The unchanged username is not sent.
     expect(body).not.toHaveProperty("username");
   });

@@ -357,7 +357,8 @@ describe("ProfilePage", () => {
 
     expect((screen.getByLabelText(/Bio/) as HTMLTextAreaElement).disabled).toBe(false);
     expect((screen.getByLabelText(/Country/) as HTMLSelectElement).disabled).toBe(false);
-    expect((screen.getByLabelText(/Preferred Club/) as HTMLInputElement).disabled).toBe(false);
+    // Preferred Club is a catalogue picker now (Decision Log #902), not a text box.
+    expect((screen.getByRole("button", { name: "Choose a club" }) as HTMLButtonElement).disabled).toBe(false);
     const dobField = screen.getByLabelText(/Date of Birth/) as HTMLInputElement;
     expect(dobField.readOnly).toBe(true);
 
