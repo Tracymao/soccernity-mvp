@@ -164,11 +164,11 @@ describe("Messages at the tablet widths", () => {
 });
 
 describe("floating Messages window, bar and chat tray (Decision Log #886)", () => {
-  it("floats the window: fixed, 360 wide, right 40, top 96, height min(1059px, viewport - 96 - 16)", () => {
+  it("floats the window: fixed, 270 wide, right 38 (both from the shared properties), top 96, height min(1059px, viewport - 96 - 16)", () => {
     const win = rulesAt(TRAY, null, ".msg-window");
     expect(decl(win, "position")).toBe("fixed");
-    expect(decl(win, "width")).toBe("360px");
-    expect(decl(win, "right")).toBe("40px");
+    expect(decl(win, "width")).toBe("var(--msg-window-width)");
+    expect(decl(win, "right")).toBe("var(--msg-window-right)");
     expect(decl(win, "top")).toBe("96px");
     expect(decl(win, "height")).toBe("min(1059px, calc(100vh - 96px - 16px))");
     // The panel inside fills it and the list scrolls; it no longer sticks in a grid column.
@@ -176,25 +176,46 @@ describe("floating Messages window, bar and chat tray (Decision Log #886)", () =
     expect(decl(rulesAt(TRAY, null, ".msg-panel__list"), "overflow-y")).toBe("auto");
   });
 
-  it("draws the collapsed bar 360 x 56, right 40, flush with the bottom, on the minimised chat bar's surface", () => {
+  it("draws the collapsed bar 270 x 56, right 38 (shared properties), flush with the bottom, on the minimised chat bar's surface", () => {
     const bar = rulesAt(TRAY, null, ".msg-bar");
     expect(decl(bar, "position")).toBe("fixed");
-    expect(decl(bar, "width")).toBe("360px");
+    expect(decl(bar, "width")).toBe("var(--msg-window-width)");
     expect(decl(bar, "height")).toBe("56px");
-    expect(decl(bar, "right")).toBe("40px");
+    expect(decl(bar, "right")).toBe("var(--msg-window-right)");
     expect(decl(bar, "bottom")).toBe("0");
     expect(decl(bar, "background")).toBe(decl(rulesAt(TRAY, null, ".chat-window"), "background"));
     expect(decl(bar, "border-radius")).toBe(decl(rulesAt(TRAY, null, ".chat-window--minimised"), "border-radius"));
     expect(decl(bar, "box-shadow")).toBe(decl(rulesAt(TRAY, null, ".chat-window"), "box-shadow"));
   });
 
-  it("floats the tray at the bottom, left of the window (40 + 360 + 20), 388px wide and never wider than the viewport", () => {
+  it("floats the tray at the bottom, left of the window (right + width + 20), 388px wide and never wider than the viewport", () => {
     const tray = rulesAt(TRAY, null, ".chat-tray");
     expect(decl(tray, "position")).toBe("fixed");
     expect(decl(tray, "bottom")).toBe("0");
-    expect(decl(tray, "right")).toBe("calc(40px + 360px + 20px)");
+    expect(decl(tray, "right")).toBe("calc(var(--msg-window-right) + var(--msg-window-width) + 20px)");
     expect(decl(tray, "width")).toBe("388px");
     expect(decl(tray, "max-width")).toBe("calc(100vw - 32px)");
+  });
+
+  it("defines the window width (270) and right offset (38) once, on :root, and nothing else hard-codes them", () => {
+    const root = rulesAt(TRAY, null, ":root");
+    expect(decl(root, "--msg-window-width")).toBe("270px");
+    expect(decl(root, "--msg-window-right")).toBe("38px");
+    // The window, the bar and the chat tray are the only users; a literal 360px or 40px width would drift from them.
+    const text = read(TRAY);
+    expect(text).not.toMatch(/width:\s*360px/);
+    expect(text).not.toMatch(/right:\s*40px/);
+    expect(text.match(/var\(--msg-window-width\)/g)!.length).toBeGreaterThanOrEqual(3);
+    expect(text.match(/var\(--msg-window-right\)/g)!.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("lays the 246px content out on single lines: rows truncate, chips scroll sideways, search is full width", () => {
+    expect(decl(rulesAt(TRAY, null, ".msg-row__preview"), "white-space")).toBe("nowrap");
+    expect(decl(rulesAt(TRAY, null, ".msg-row__preview"), "text-overflow")).toBe("ellipsis");
+    expect(decl(rulesAt(TRAY, null, ".msg-row__name"), "white-space")).toBe("nowrap");
+    expect(decl(rulesAt(TRAY, null, ".msg-panel__chips"), "overflow-x")).toBe("auto");
+    expect(decl(rulesAt(TRAY, null, ".msg-panel__chips"), "flex-wrap")).toBe("nowrap");
+    expect(decl(rulesAt(TRAY, null, ".msg-panel__search"), "width")).toBe("100%");
   });
 
   it("stops the window's rise and the bar's hover fade under reduced motion", () => {

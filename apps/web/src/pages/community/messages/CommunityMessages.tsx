@@ -3,27 +3,29 @@
 // "Messages Window" (1306:2548), "Chat Window" (1456:8885) and its minimised bar (1456:8930).
 //
 // The Messages window is FLOATING, not a grid column (#886 reverses #378's "docked as the right rail"; the right
-// rail is now Fixtures then Suggested, see CommunityPage.tsx). It is position: fixed, 360 wide, right edge 40
-// from the viewport edge, top 96 (below the header), scrolling inside.
+// rail is now Fixtures then Suggested, see CommunityPage.tsx). It is position: fixed, 270 wide, right edge 38
+// from the viewport edge, top 96 (below the header), scrolling inside. Width and right offset are the CSS custom
+// properties --msg-window-width and --msg-window-right (Decision Log #894: narrowed from 360 / right 40 so that at
+// 1440 the window sits exactly over the right rail and never covers the centre column or the Post button).
 //
-// The default state is COLLAPSED: a Messages bar sits bottom-right (360 x 56, right 40, flush with the bottom),
-// with the title, a chevron and a small dot if any conversation is unread. The bar (aria-expanded), and the
-// header's messages icon while on Community (aria-pressed, layout/Header.tsx), toggle the window; the state is
-// shared through messagesWindow.ts. Escape collapses the window and returns focus to whichever control opened it;
-// focus is not trapped. While the window is open the bar is hidden (the window covers its place) and the
+// The default state is COLLAPSED: a Messages bar sits bottom-right (270 x 56, right 38, flush with the bottom),
+// with the title, a chevron and a small dot if any conversation is unread. The bar (aria-expanded) is the ONLY
+// control for the window (Decision Log #892): the header's messages icon is always the link to /messages, on
+// Community too, and never toggles it. The state is shared through messagesWindow.ts. Escape collapses the window
+// and returns focus to the bar; focus is not trapped. While the window is open the bar is hidden (the window covers its place) and the
 // window's own Collapse button does the same as the bar.
 //
 // This file owns the state: the conversation list (GET /conversations, api/messaging.ts) and the open chats.
 // The list loads whether or not the window is open (the bar's dot needs it). Opening a conversation expands its
 // chat and minimises any other open one; at most two chats are open (the frame shows one expanded and one
 // minimised), so opening a third closes the oldest. Collapsing the window does NOT close or minimise an open
-// chat: the chat windows (388 wide, to the left of the window's position) stay where they are. Reading or sending
+// chat: the chat windows (388 wide, 20px to the left of the window's position) stay where they are. Reading or sending
 // in a chat updates the list row (unread dot, preview, order) without refetching.
 //
 // DESKTOP ONLY (821px and wider). The Figma frame has no mobile variant, so on a phone-width viewport
 // (useIsMobile, 820px) nothing is rendered and nothing is fetched: the existing /messages pages
 // (MessagesPage.tsx, ConversationPage.tsx) remain the mobile experience, reached from the header's messages
-// icon, which keeps its link to /messages there and on every page other than Community.
+// icon, which is the link to /messages on every page.
 //
 // The safeguarding rules are the server's and are not re-derived here: a
 // refused list (under-16) or send (guardian consent, a block, a minor
@@ -44,7 +46,6 @@ import "../../../styles/socialControls.css";
 import "./CommunityMessages.css";
 import {
   collapseMessagesWindow,
-  getMessagesOpener,
   registerMessagesHost,
   toggleMessagesWindow,
   useMessagesWindow,
@@ -89,23 +90,21 @@ function DesktopMessages({ accessToken, currentUserId }: CommunityMessagesProps)
   const { open } = useMessagesWindow();
   const barRef = useRef<HTMLButtonElement>(null);
   const windowRef = useRef<HTMLDivElement>(null);
-  // Set when Escape or the Collapse button closes the window: focus then goes back to the control that opened it.
+  // Set when Escape or the Collapse button closes the window: focus then goes back to the bar.
   const restoreFocus = useRef(false);
 
   useEffect(() => registerMessagesHost(), []);
 
-  // Opened from the bar: the bar is hidden while the window is open, so focus moves to the window's search field (not trapped).
-  // Opened from the header icon: focus stays on the icon. Collapsed by Escape or the Collapse button: focus goes
-  // back to the opener (the bar is shown again in the same commit).
+  // Opened from the bar: the bar is hidden while the window is open, so focus moves to the window's search field
+  // (not trapped). Collapsed by Escape or the Collapse button: focus goes back to the bar (shown again in the same commit).
   useEffect(() => {
     if (open) {
-      if (getMessagesOpener() === barRef.current) windowRef.current?.querySelector<HTMLElement>(".msg-panel__search")?.focus();
+      windowRef.current?.querySelector<HTMLElement>(".msg-panel__search")?.focus();
       return;
     }
     if (!restoreFocus.current) return;
     restoreFocus.current = false;
-    const opener = getMessagesOpener();
-    (opener && opener.isConnected ? opener : barRef.current)?.focus();
+    barRef.current?.focus();
   }, [open]);
 
   function collapse() {
@@ -267,7 +266,7 @@ function DesktopMessages({ accessToken, currentUserId }: CommunityMessagesProps)
         aria-expanded={open}
         aria-controls={WINDOW_ID}
         aria-label={anyUnread ? "Messages, unread messages" : "Messages"}
-        onClick={(e) => toggleMessagesWindow(e.currentTarget)}
+        onClick={() => toggleMessagesWindow()}
       >
         <span className="msg-bar__title">Messages</span>
         {anyUnread && <span className="msg-bar__dot" aria-hidden="true" />}

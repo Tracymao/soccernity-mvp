@@ -26,7 +26,6 @@ import { isRemovedPreview, type Conversation } from "../../../api/messaging";
 import { REMOVED_MESSAGE_TEXT } from "../../../components/removed/removedContent";
 import msgCompose from "../../../assets/icons/msg-compose.svg";
 import msgUnreadDot from "../../../assets/icons/msg-unread-dot.svg";
-import msgMetaDot from "../../../assets/icons/msg-meta-dot.svg";
 import { initialsFor, relativeShort } from "./time";
 import LoadingState from "../../../components/loading/LoadingState";
 
@@ -116,7 +115,9 @@ export default function MessagesSidebar({
         onChange={(e) => onSearchChange(e.target.value)}
       />
 
-      <span className="msg-panel__chip">Inbox</span>
+      <div className="msg-panel__chips">
+        <span className="msg-panel__chip">Inbox</span>
+      </div>
 
       {state === "loading" && (
         <LoadingState variant="section" className="msg-panel__status" label="Loading your messages…" />
@@ -174,11 +175,12 @@ export default function MessagesSidebar({
                     {initialsFor(c.otherParticipant?.publicName ?? null)}
                   </span>
                   <span className="msg-row__text">
-                    <span className="msg-row__name">{nameFor(c)}</span>
+                    <span className="msg-row__head">
+                      <span className="msg-row__name">{nameFor(c)}</span>
+                      <span className="msg-row__time">{relativeShort(c.lastMessageAt)}</span>
+                    </span>
                     <span className="msg-row__line">
                       <span className="msg-row__preview">{preview}</span>
-                      <img src={msgMetaDot} alt="" width={3} height={3} className="msg-row__sep" />
-                      <span className="msg-row__time">{relativeShort(c.lastMessageAt)}</span>
                     </span>
                   </span>
                   {unread && (

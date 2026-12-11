@@ -1,6 +1,6 @@
 # CH-Q4: the Contest late start, end to end
 
-Run 10 December 2026, branch `ch-q4-contest-late-start` from `origin/main` (`dd7911d9`). Local QA harness only (test clock, local Postgres and Redis). Staging and production were not touched. Decision Log #889, B-470, register Section 429.
+Run 10 December 2026, branch `ch-q4-contest-late-start` from `origin/main` (`dd7911d9`; main was merged in again before the pull request, and the specs were not re-run on that merge). Local QA harness only (test clock, local Postgres and Redis). Staging and production were not touched. Decision Log #895, B-471, register Section 435.
 
 ## Verdict: pass
 
