@@ -8737,3 +8737,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 
 - B-471, DONE (QA): the late start of `docs/contest-spec.md` sections 5 and 5a (#874) was driven on the local harness. Verdict pass: creation windows to the second, a day-9 creation through to the 2,000 / 1,200 / 600 awards, not-run weeks silent, clock-change months, restarts, admin banners, `finalRanking` and counts, Chrome looks. One layout fault found and fixed: on a phone a long username pushed the Final week carousel tile past its card (`FinalWeekCarousel.css`). New e2e specs 78 to 82. See `docs/contest-q4-report.md`.
 - Decision Log #895, branch `ch-q4-contest-late-start`, one pull request, not merged by the agent. No schema, API or copy change. #895 supersedes no entry.
+
+## 436. Updates 2026-12-11 (Web states screenshots, sweep 3: a committed screenshot runner; Decision Log #896; counter: register size +1)
+
+- Decision Log #896, branch `sprint-6/web-states-screenshots`, one pull request, not merged by the agent (the brief said #894 / 434; `main` already held #894 / 434 and #895 / 435). Dev only: no product code, style, route, copy, API, migration or dependency changed.
+- New skip-by-default screenshot runner `apps/web/src/pages/pagesSweepStates.test.ts` (`SWEEP_STATES=1`; all API calls mocked with `page.route`; reduced motion on). 159 states, 303 PNGs in `docs/screens/web-states-sweep-3/`, 8 states listed as not captured with a reason (not built, route does not exist, not reachable, or already shot in an earlier sweep). The brief's premise that the earlier sweep files already had a browser setup was wrong (they are CSS-text tests); reported in `docs/web-states-screenshots-report.md`.
+- Honest status: 10 shots opened at full size (at least one per group), the rest only on contact sheets; no real device, browser other than Chromium, screen reader or real API was used. Forward pointer: continues A19-A on the Dev side; supersedes no other entry.
