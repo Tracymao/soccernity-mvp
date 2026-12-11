@@ -8858,3 +8858,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - No product change. `MutedAccountsList.tsx` was already correct: five new tests (mocked API, two pages) pass against it unchanged: page one and "Load more"; page two appended after page one; the button gone when `nextCursor` is null; a page-two failure keeps page one, shows the one-line error and "Try again", and "Try again" asks for page two again (cursor `c1`, not page one); Unmute works on a page-one row and a page-two row.
 - Screenshots (`docs/screens/web-states-sweep-3/`, INDEX.md and index.json extended, 1280 and 390): `muted-accounts-load-more`, `muted-accounts-load-more-loading`, `muted-accounts-load-more-failed`. These give Figma pair `8158:256277` / `8158:256760` something to be opened beside (A22-B).
 - Noted, not changed: while page two is pending the "Load more" button disappears and nothing replaces it (no "Loading..." text; the club picker shows one). Report: `docs/muted-load-more-report.md`.
+
+## 454. Updates 2026-12-11 (A22-B: Muted accounts "Load more", Figma; Decision Log #913; counter: register size unchanged)
+
+- Decision Log #913, branch `claude/tender-goldberg-4wg1m2` (prompt named `figma/muted-load-more`), not merged by the agent. Numbers taken: `main` held #912 / Section 453 (A22-A). Others may renumber.
+- Figma and docs only. States in scope 3; opened both 3; measured 0; rule only 0; not reached 0; frames changed 2 (`8158:256277`, `8158:256760`: five code rows, Load more 16px below the list, full width at mobile); frames drawn 4 (`8181:257322`, `8181:257549`, `8181:257779`, `8181:257888`: Loading and Failed, desktop and mobile); layers archived 0. Standing hash 3527024778 before and after, queue 1100 x 620, top-level count 4501 to 4505. Report: `docs/figma-web-muted-load-more-report.md`.
+- Open for the founder: shared navbar in these frames differs from the code (not in this list). Supersedes no earlier Decision Log entry.
