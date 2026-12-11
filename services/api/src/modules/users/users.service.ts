@@ -20,7 +20,7 @@ import {
   YOU_BLOCKED_THIS_USER_MESSAGE,
 } from '../block/block.util';
 import { screenSensitiveContent } from '../sensitive-content/sensitive-content.util';
-import { normaliseProfileCountry, SENSITIVE_PROFILE_REPHRASE_CODE } from './profile-country.constants';
+import { normaliseProfileCountry, PREFERRED_CLUB_UNKNOWN_CODE, SENSITIVE_PROFILE_REPHRASE_CODE } from './profile-country.constants';
 import { decodeFeedSequenceCursor, encodeFeedSequenceCursor } from '../feed/cursor.util';
 import { FEED_DEFAULT_PAGE_SIZE, FEED_MAX_PAGE_SIZE, FeedQueryDto } from '../feed/dto/feed-query.dto';
 import { calculateAge } from '../auth/registration/age.util';
@@ -85,6 +85,10 @@ const OWN_PROFILE_SELECT = {
   // internal storage detail and never leaves this service.
   bio: true,
   preferredClub: true,
+  // Decision Log #904: the catalogue club picked as Preferred Club. Owner only; the id and the
+  // club row are read together and the id itself is dropped in toOwnProfile.
+  preferredClubId: true,
+  preferredClubPage: { select: { id: true, name: true, logoUrl: true } },
   profileCountry: true,
   avatarUrl: true,
   avatarKey: true,
@@ -193,10 +197,13 @@ export type OwnProfile = {
   // same shape is shown to any viewer via getPublicProfile.
   guardianContact: GuardianContact | null;
   representedClub: { id: string; name: string } | null;
-  // backend/w5-profile-block: the owner's own profile content. preferredClub is
-  // free text held for the owner only (not exposed on the other-user profile).
+  // backend/w5-profile-block: the owner's own profile content. The preferred club is
+  // held for the owner only (not exposed on the other-user profile).
   bio: string | null;
+  // LEGACY free text (Decision Log #904). Returned only while no catalogue club is chosen.
   preferredClub: string | null;
+  // The catalogue club chosen as Preferred Club (#904): id, name and badge, or null.
+  preferredClubPage: { id: string; name: string; logoUrl: string | null } | null;
   profileCountry: string | null;
   avatar: OwnAvatar | null;
   // B-196: the owner's cover photo with its review status (same shape as avatar).
@@ -221,6 +228,7 @@ type OwnProfileRow = Omit<
 > & {
   dateOfBirth: string | null; // ciphertext
   guardian: { email: string; consentStatus: string } | null;
+  preferredClubId: string | null;
   avatarUrl: string | null;
   avatarKey: string | null;
   avatarStatus: string | null;
@@ -252,6 +260,7 @@ function toOwnProfile(
   {
     guardian,
     dateOfBirth,
+    preferredClubId: _preferredClubId,
     avatarUrl,
     avatarKey: _avatarKey,
     avatarStatus,
@@ -265,11 +274,14 @@ function toOwnProfile(
   dob: DobEncryptionService,
   ownerUrls: { avatar: string | null; cover: string | null },
 ): OwnProfile {
+  void _preferredClubId; // the club travels as preferredClubPage, never as a bare id
   void _avatarKey; // internal storage key, never returned
   void _coverKey; // internal storage key, never returned
   const plainDob = dob.decryptNullable(dateOfBirth);
   return {
     ...rest,
+    // Legacy text only while no catalogue club is chosen (#904): once one is, the text is not shown.
+    preferredClub: rest.preferredClubPage ? null : rest.preferredClub,
     avatar: toOwnImage(ownerUrls.avatar, avatarStatus, avatarRejectionReason, Boolean(avatarUrl)),
     cover: toOwnImage(ownerUrls.cover, coverStatus, coverRejectionReason, Boolean(coverUrl)),
     ...deriveOnboardingState({
@@ -295,6 +307,7 @@ function toUpdateData(dto: UpdateUserDto): {
   phone?: string;
   bio?: string | null;
   preferredClub?: string | null;
+  preferredClubId?: string | null;
   profileCountry?: string | null;
 } {
   const data: {
@@ -302,6 +315,7 @@ function toUpdateData(dto: UpdateUserDto): {
     phone?: string;
     bio?: string | null;
     preferredClub?: string | null;
+    preferredClubId?: string | null;
     profileCountry?: string | null;
   } = {};
   if (dto.displayName !== undefined) data.displayName = dto.displayName;
@@ -310,8 +324,17 @@ function toUpdateData(dto: UpdateUserDto): {
   // whitespace-only CLEARS the field (unlike the username, these may be removed).
   // The sensitive-content screen runs in updateOwnProfile BEFORE this is used.
   if (dto.bio !== undefined) data.bio = dto.bio === null || dto.bio.trim() === '' ? null : dto.bio.trim();
+  // The LEGACY free text. Edit Profile no longer sends it (Decision Log #904); Create Profile still does.
   if (dto.preferredClub !== undefined) {
     data.preferredClub = dto.preferredClub === null || dto.preferredClub.trim() === '' ? null : dto.preferredClub.trim();
+  }
+  // Decision Log #904: the Preferred Club is a catalogue pick. Picking a club or removing it
+  // (null or blank) also clears the LEGACY free text, the one moment it is allowed to go.
+  // The id's existence in the catalogue is checked in updateOwnProfile before this is used.
+  if (dto.preferredClubId !== undefined) {
+    const id = dto.preferredClubId === null ? '' : dto.preferredClubId.trim();
+    data.preferredClubId = id === '' ? null : id;
+    if (dto.preferredClub === undefined) data.preferredClub = null;
   }
   // The optional profile country (#403 item 17): validated against the ISO list,
   // stored upper-case, null/blank clears. NEVER touches declaredCountry /
@@ -615,6 +638,8 @@ export class UsersService {
     // and no auto-logged Report: the decision wording is 'please rephrase', and
     // whether an override or a moderation report exists is OPEN
     // (docs/backend-w5-report.md).
+    // A catalogue pick (preferredClubId) is not free text and is not screened (#904); the legacy
+    // free text, still sent by Create Profile, is screened exactly as before.
     const flags = screenSensitiveContent({ bio: dto.bio, preferredClub: dto.preferredClub });
     if (flags.length > 0) {
       throw new UnprocessableEntityException({
@@ -626,7 +651,18 @@ export class UsersService {
       });
     }
 
-    const data: Prisma.UserUpdateManyMutationInput = toUpdateData(dto);
+    const data: Prisma.UserUncheckedUpdateManyInput = toUpdateData(dto);
+    // Decision Log #904: an id that is not a catalogue club is refused, and nothing is saved.
+    // (ClubPage has no active/hidden flag, so "in the catalogue" is the whole test.)
+    if (typeof data.preferredClubId === 'string') {
+      const club = await this.prisma.clubPage.findUnique({ where: { id: data.preferredClubId }, select: { id: true } });
+      if (!club) {
+        throw new BadRequestException({
+          message: "That club isn't in the list. Choose one from the list.",
+          code: PREFERRED_CLUB_UNKNOWN_CODE,
+        });
+      }
+    }
     let lock: { username: string | null; usernameChangedAt: Date | null } | null = null;
 
     if (dto.username !== undefined) {
