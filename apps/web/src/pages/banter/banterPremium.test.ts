@@ -160,6 +160,7 @@ describe("focus ring", () => {
       "pages/banter/BanterPage.css",
       [
         ".banter-profile__link",
+        ".banter-retry",
         ".banter-hero__cta",
         ".banter-search__filters",
         ".banter-category",

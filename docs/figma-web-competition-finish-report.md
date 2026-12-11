@@ -1,6 +1,6 @@
 # Figma: Competition finish (A20-D)
 
-Branch `figma/competition-finish`. Decision Log #904, register Section 445 (`main` held #903 / 444 from A20-A; other open branches may renumber). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Date 2026-12-11. Figma and docs only.
+Branch `figma/competition-finish`. Decision Log #908, register Section 449 (`main` held #907 / 448 from A20-C; other open branches may renumber). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Date 2026-12-11. Figma and docs only.
 
 **Target met in the sense asked: `rule only 0`, `not reached 0`.** 29 of 31 states are `opened both`; 2 are `no screenshot` (Carousel hover, Carousel single page): the code has them but `docs/screens/web-states-sweep-3/INDEX.md` has no row for either. That is an INDEX omission and I say so (the brief calls a code state the INDEX does not show a failure of the task; it is A20-A's gap, not something I can close in Figma). Forfeit pop-up, Carousel hollow dots and Predict Rows were opened against the one shot the INDEX has (see Not matched).
 

@@ -164,6 +164,7 @@ describe('Public profile toggle (B-060) e2e', () => {
         isFollowing: false,
         viewerFollows: false,
         viewerHasBlocked: false,
+        viewerHasMuted: false,
         isPrivate: true,
       });
       // Counts are absent by construction: no follower, following or post count exists in this payload at all

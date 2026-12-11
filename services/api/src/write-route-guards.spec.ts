@@ -8,6 +8,7 @@ import { GuardianConsentGuard } from './modules/auth/guards/guardian-consent.gua
 import { ProfileCompleteGuard } from './modules/auth/guards/profile-complete.guard';
 import { BanterController } from './modules/banter/banter.controller';
 import { BlockController } from './modules/block/block.controller';
+import { MuteController } from './modules/mute/mute.controller';
 import { ClubsController } from './modules/clubs/clubs.controller';
 import { CommunityGroupsController } from './modules/community-groups/community-groups.controller';
 import { CompetitionPlayerController } from './modules/competition-player/competition-player.controller';
@@ -141,6 +142,8 @@ const OPEN_ROUTES: Record<string, string> = {
   'PATCH /users/me/settings':
     'both settings only tighten who can start a DM or blur the author own media, so a restricted-pending or unverified account may still change them',
   'POST /users/:id/block': 'a restricted-pending or unverified account must still be able to block (#411 item 5)',
+  'POST /users/:id/mute': 'muting only reduces what the caller is shown; open like block',
+  'DELETE /users/:id/mute': 'unmuting is open like unblock',
   'DELETE /users/:id/block': 'a restricted-pending or unverified account must still be able to unblock (#411 item 5)',
 };
 
@@ -257,6 +260,7 @@ const EXPECTED: Record<string, Flags> = {
 const CONTROLLERS = [
   UsersController,
   BlockController,
+  MuteController,
   UserAvatarController,
   UserCoverController,
   UsernameReviewController,
@@ -411,6 +415,15 @@ describe('write-route guard inventory (B-026 / B-118 / B-027)', () => {
       const handler = (BlockController.prototype as unknown as Record<string, object>)[name];
       expect(handler).toBeDefined();
       expect(flagsFor(BlockController as never, handler)).toBe('');
+    }
+  });
+
+  it('Mute, unmute and the muted list keep JwtAuthGuard and carry no consent / email guard anywhere', () => {
+    expect(guardsOf(MuteController)).toContain(JwtAuthGuard);
+    for (const name of ['mute', 'unmute', 'list']) {
+      const handler = (MuteController.prototype as unknown as Record<string, object>)[name];
+      expect(handler).toBeDefined();
+      expect(flagsFor(MuteController as never, handler)).toBe('');
     }
   });
 
