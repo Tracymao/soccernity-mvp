@@ -3,10 +3,12 @@
 // "Messages Window" (1306:2548), "Chat Window" (1456:8885) and its minimised bar (1456:8930).
 //
 // The Messages window is FLOATING, not a grid column (#886 reverses #378's "docked as the right rail"; the right
-// rail is now Fixtures then Suggested, see CommunityPage.tsx). It is position: fixed, 360 wide, right edge 40
-// from the viewport edge, top 96 (below the header), scrolling inside.
+// rail is now Fixtures then Suggested, see CommunityPage.tsx). It is position: fixed, 270 wide, right edge 38
+// from the viewport edge, top 96 (below the header), scrolling inside. Width and right offset are the CSS custom
+// properties --msg-window-width and --msg-window-right (Decision Log #894: narrowed from 360 / right 40 so that at
+// 1440 the window sits exactly over the right rail and never covers the centre column or the Post button).
 //
-// The default state is COLLAPSED: a Messages bar sits bottom-right (360 x 56, right 40, flush with the bottom),
+// The default state is COLLAPSED: a Messages bar sits bottom-right (270 x 56, right 38, flush with the bottom),
 // with the title, a chevron and a small dot if any conversation is unread. The bar (aria-expanded) is the ONLY
 // control for the window (Decision Log #892): the header's messages icon is always the link to /messages, on
 // Community too, and never toggles it. The state is shared through messagesWindow.ts. Escape collapses the window
@@ -17,7 +19,7 @@
 // The list loads whether or not the window is open (the bar's dot needs it). Opening a conversation expands its
 // chat and minimises any other open one; at most two chats are open (the frame shows one expanded and one
 // minimised), so opening a third closes the oldest. Collapsing the window does NOT close or minimise an open
-// chat: the chat windows (388 wide, to the left of the window's position) stay where they are. Reading or sending
+// chat: the chat windows (388 wide, 20px to the left of the window's position) stay where they are. Reading or sending
 // in a chat updates the list row (unread dot, preview, order) without refetching.
 //
 // DESKTOP ONLY (821px and wider). The Figma frame has no mobile variant, so on a phone-width viewport
