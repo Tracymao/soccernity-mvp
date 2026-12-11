@@ -2418,5 +2418,38 @@
     "fixture": "feed with one post; two conversations (one unread)",
     "notes": "",
     "status": "captured"
+  },
+  "muted-accounts-load-more": {
+    "state": "muted-accounts-load-more",
+    "files": [
+      "muted-accounts-load-more-after-1280.png",
+      "muted-accounts-load-more-after-390.png"
+    ],
+    "route": "/settings/notifications/muted-accounts — page one of the muted list shown: five rows and Load more (the server returned a next cursor)",
+    "fixture": "GET /users/:id/mutes returns 5 people and nextCursor mc1; notification-settings all off",
+    "notes": "",
+    "status": "captured"
+  },
+  "muted-accounts-load-more-loading": {
+    "state": "muted-accounts-load-more-loading",
+    "files": [
+      "muted-accounts-load-more-loading-after-1280.png",
+      "muted-accounts-load-more-loading-after-390.png"
+    ],
+    "route": "/settings/notifications/muted-accounts — Load more pressed, the page-two request held open",
+    "fixture": "GET /users/:id/mutes?cursor=mc1 never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "muted-accounts-load-more-failed": {
+    "state": "muted-accounts-load-more-failed",
+    "files": [
+      "muted-accounts-load-more-failed-after-1280.png",
+      "muted-accounts-load-more-failed-after-390.png"
+    ],
+    "route": "/settings/notifications/muted-accounts — Load more pressed, the page-two request answers 500: page one stays, the one-line error and Try again",
+    "fixture": "GET /users/:id/mutes?cursor=mc1 answers 500",
+    "notes": "",
+    "status": "captured"
   }
 }

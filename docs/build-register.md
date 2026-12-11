@@ -8851,3 +8851,10 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Decision Log #911, branch `claude/serene-fermi-9o1mkh` (prompt named `figma/a20-leftovers-finish`), not merged by the agent. Numbers taken: `main` held #910 / Section 451 (A21-A). Others may renumber.
 - Figma and docs only. 58 states: opened both 47, measured 9, rule only 0, not reached 0, plus 2 with no screenshot (muted Load more). 66 frames changed, 13 drawn, 19 layers archived. Standing hash 3527024778 before and after, queue 1100 x 620, top-level count 4488 to 4501. Report: `docs/figma-web-a20-leftovers-finish-report.md`.
 - Open for the founder: Figma-only flagged frames `6800:29476` / `6800:29492` / `6672:29235` / `6672:29251`; Bants mobile page padding and Create Profile mobile 18px margins not matched to Dev. Supersedes no earlier Decision Log entry.
+
+## 453. Updates 2026-12-11 (A22-A: Muted accounts "Load more" tested and photographed; Decision Log #912; counter: register size unchanged)
+
+- Decision Log #912, branch `claude/festive-mayer-m0xsnn` (prompt named `sprint-6/muted-load-more-shots`), one pull request into `main`, not merged by the agent. Numbers taken: `main` held #911 / Section 452 (A21-B). Others may renumber.
+- No product change. `MutedAccountsList.tsx` was already correct: five new tests (mocked API, two pages) pass against it unchanged: page one and "Load more"; page two appended after page one; the button gone when `nextCursor` is null; a page-two failure keeps page one, shows the one-line error and "Try again", and "Try again" asks for page two again (cursor `c1`, not page one); Unmute works on a page-one row and a page-two row.
+- Screenshots (`docs/screens/web-states-sweep-3/`, INDEX.md and index.json extended, 1280 and 390): `muted-accounts-load-more`, `muted-accounts-load-more-loading`, `muted-accounts-load-more-failed`. These give Figma pair `8158:256277` / `8158:256760` something to be opened beside (A22-B).
+- Noted, not changed: while page two is pending the "Load more" button disappears and nothing replaces it (no "Loading..." text; the club picker shows one). Report: `docs/muted-load-more-report.md`.
