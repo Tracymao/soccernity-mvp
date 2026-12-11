@@ -29,6 +29,7 @@ function buildPrismaMock() {
     },
     // B-062: the notification triggers read the recipient's notification preferences (none = all off).
     notificationPreference: { findUnique: jest.fn().mockResolvedValue(null) },
+    mute: { findUnique: jest.fn().mockResolvedValue(null) },
     guardian: {
       findUnique: jest.fn(),
     },
@@ -249,6 +250,7 @@ describe('UsersService', () => {
         coverUrl: null,
         isFollowing: false,
         viewerHasBlocked: false,
+        viewerHasMuted: false,
         // B-060: a public (here: under-18) profile is the full card.
         isPrivate: false,
         viewerFollows: false,

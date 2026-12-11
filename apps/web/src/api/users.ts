@@ -350,6 +350,8 @@ export interface PublicProfile {
   isFollowing: boolean;
   // True when the VIEWER has blocked this user (the only block state a viewer can see).
   viewerHasBlocked: boolean;
+  // True when the VIEWER has muted this user (notifications only; not a block).
+  viewerHasMuted: boolean;
   // B-060 (backend PR #689): the owner turned "Public profile" off and the viewer neither is the owner
   // nor follows them. The response is then the minimal card only: bio, country, cover and guardian
   // contact are null. `viewerFollows` is the same value as `isFollowing`.
@@ -411,4 +413,41 @@ export async function getBlockedUsers(
     throw await apiErrorFrom(response, `Couldn't load your blocked users (${response.status}).`);
   }
   return (await response.json()) as BlockedUserPage;
+}
+
+// --- Mute (sprint-6/muted-accounts-list) --------------------------------------
+// Muting one person stops NEW like, comment and follow notifications from them being stored for you. It
+// hides nothing already received, they can still follow you, and they are never told. It is not a block.
+// Authentication only, like block. The list is the caller's own, newest first; no dates.
+export interface MutedUserEntry {
+  id: string;
+  publicName: string;
+}
+
+export interface MutedUserPage {
+  items: MutedUserEntry[];
+  nextCursor: string | null;
+}
+
+export async function muteUser(accessToken: string, userId: string): Promise<void> {
+  const response = await authedFetch(`/users/${userId}/mute`, accessToken, { method: "POST" });
+  if (!response.ok) {
+    throw await apiErrorFrom(response, `Couldn't mute that person (${response.status}).`);
+  }
+}
+
+export async function unmuteUser(accessToken: string, userId: string): Promise<void> {
+  const response = await authedFetch(`/users/${userId}/mute`, accessToken, { method: "DELETE" });
+  if (!response.ok) {
+    throw await apiErrorFrom(response, `Couldn't unmute that person (${response.status}).`);
+  }
+}
+
+export async function getMutedUsers(accessToken: string, myUserId: string, cursor?: string): Promise<MutedUserPage> {
+  const qs = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+  const response = await authedFetch(`/users/${myUserId}/mutes${qs}`, accessToken);
+  if (!response.ok) {
+    throw await apiErrorFrom(response, `Couldn't load your muted accounts (${response.status}).`);
+  }
+  return (await response.json()) as MutedUserPage;
 }

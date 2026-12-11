@@ -153,7 +153,7 @@ describe("Filters leaf", () => {
 });
 
 describe("Muted accounts leaf", () => {
-  it("shows the frame wording and the three rows in the frame order, with no per-account list", async () => {
+  it("shows the frame wording and the three rows in the frame order (the per-person list is MutedAccountsList.test.tsx)", async () => {
     vi.mocked(getNotificationSettings).mockResolvedValue(OFF);
     renderLeaf("muted");
     expect(screen.getByRole("heading", { name: "Muted accounts" })).not.toBeNull();

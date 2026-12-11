@@ -141,6 +141,8 @@ export type PublicProfile = {
   // never gets this far (they receive the not-found response instead).
   isFollowing: boolean;
   viewerHasBlocked: boolean;
+  // sprint-6/muted-accounts-list: has the viewer muted this person (notifications only; not a block).
+  viewerHasMuted: boolean;
   // backend/b060-public-profile-toggle (B-060). isPrivate is true ONLY when the viewer is NOT allowed to see the
   // owner's content: the owner turned the Public profile toggle off and the viewer is neither the owner nor a
   // follower. In that case this is a MINIMAL CARD: id, publicName, avatarUrl, isPrivate, viewerFollows (and the
@@ -446,7 +448,7 @@ export class UsersService {
   //   - Preferred club is NOT exposed (not in the #371 list; OPEN).
   async getPublicProfile(userId: string, viewerId: string): Promise<PublicProfile> {
     const isSelf = userId === viewerId;
-    const [user, blockRows, followRow] = await Promise.all([
+    const [user, blockRows, followRow, muteRow] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
         select: {
@@ -477,6 +479,12 @@ export class UsersService {
         ? Promise.resolve(null)
         : this.prisma.follow.findUnique({
             where: { followerId_followeeId: { followerId: viewerId, followeeId: userId } },
+            select: { id: true },
+          }),
+      isSelf
+        ? Promise.resolve(null)
+        : this.prisma.mute.findUnique({
+            where: { muterId_mutedId: { muterId: viewerId, mutedId: userId } },
             select: { id: true },
           }),
     ]);
@@ -510,6 +518,7 @@ export class UsersService {
       coverUrl: isPrivate ? null : coverUrl,
       isFollowing: viewerFollows,
       viewerHasBlocked: relation === 'viewer_blocked_other',
+      viewerHasMuted: muteRow !== null,
       isPrivate,
       viewerFollows,
     };

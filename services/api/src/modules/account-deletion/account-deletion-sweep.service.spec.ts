@@ -37,6 +37,7 @@ function buildPrismaMock(opts: { held?: boolean } = {}) {
     follow: { deleteMany: jest.fn() },
     // B-039: Block rows (both directions) are removed with the user's other relationship rows.
     block: { deleteMany: jest.fn() },
+    mute: { deleteMany: jest.fn() },
     notification: { deleteMany: jest.fn() },
     // backend/w14-post-media-pipeline: the user's uploaded post media (none by default).
     postMedia: { findMany: jest.fn().mockResolvedValue([]), deleteMany: jest.fn() },
