@@ -179,16 +179,16 @@ describe('UsersService — profile content (B-038, B-081)', () => {
     }
     const written = (prisma: PrismaService) => p(prisma).user.update.mock.calls[0][0].data;
 
-    it('writes bio, the legacy preferredClub text (Create Profile) and the profile country trimmed / upper-cased', async () => {
+    it('writes bio and the profile country trimmed / upper-cased, and never the legacy preferredClub text (#910)', async () => {
       const prisma = setup();
-      await service(prisma).updateOwnProfile('u1', { bio: '  Left back, Lagos  ', preferredClub: ' Ikoyi Rovers ', profileCountry: 'ng' });
-      expect(written(prisma)).toEqual({ bio: 'Left back, Lagos', preferredClub: 'Ikoyi Rovers', profileCountry: 'NG' });
+      await service(prisma).updateOwnProfile('u1', { bio: '  Left back, Lagos  ', profileCountry: 'ng' });
+      expect(written(prisma)).toEqual({ bio: 'Left back, Lagos', profileCountry: 'NG' });
     });
 
     it('null or blank CLEARS each field (they may be removed, unlike the username)', async () => {
       const prisma = setup();
-      await service(prisma).updateOwnProfile('u1', { bio: null, preferredClub: '   ', profileCountry: null });
-      expect(written(prisma)).toEqual({ bio: null, preferredClub: null, profileCountry: null });
+      await service(prisma).updateOwnProfile('u1', { bio: null, profileCountry: null });
+      expect(written(prisma)).toEqual({ bio: null, profileCountry: null });
     });
 
     describe('Preferred Club is a catalogue pick (Decision Log #904)', () => {
@@ -273,7 +273,6 @@ describe('UsersService — profile content (B-038, B-081)', () => {
     describe('sensitive-content screen (#394 A3): "please rephrase", nothing saved', () => {
       it.each([
         ['bio', { bio: 'I am a Muslim and I have diabetes' }, 'bio'],
-        ['preferredClub', { preferredClub: 'Gay Pride FC' }, 'preferredClub'],
       ])('refuses a flagged %s with a coded 422 naming the field, never the text', async (_n, dto, field) => {
         const prisma = setup();
         const err = await service(prisma).updateOwnProfile('u1', dto).catch((e) => e);
@@ -281,7 +280,7 @@ describe('UsersService — profile content (B-038, B-081)', () => {
         const body = err.getResponse();
         expect(body).toMatchObject({ code: 'sensitive_content_rephrase_required' });
         expect(body.flaggedFields.map((f: { field: string }) => f.field)).toEqual([field]);
-        expect(JSON.stringify(body)).not.toMatch(/Muslim|diabetes|Gay Pride/);
+        expect(JSON.stringify(body)).not.toMatch(/Muslim|diabetes/);
         expect(p(prisma).user.update).not.toHaveBeenCalled();
       });
 

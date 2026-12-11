@@ -326,17 +326,14 @@ function toUpdateData(dto: UpdateUserDto): {
   // whitespace-only CLEARS the field (unlike the username, these may be removed).
   // The sensitive-content screen runs in updateOwnProfile BEFORE this is used.
   if (dto.bio !== undefined) data.bio = dto.bio === null || dto.bio.trim() === '' ? null : dto.bio.trim();
-  // The LEGACY free text. Edit Profile no longer sends it (Decision Log #904); Create Profile still does.
-  if (dto.preferredClub !== undefined) {
-    data.preferredClub = dto.preferredClub === null || dto.preferredClub.trim() === '' ? null : dto.preferredClub.trim();
-  }
-  // Decision Log #904: the Preferred Club is a catalogue pick. Picking a club or removing it
-  // (null or blank) also clears the LEGACY free text, the one moment it is allowed to go.
+  // The LEGACY free text is read-only: no client can write it (Decision Log #910; the DTO has no
+  // such property). Decision Log #904: the Preferred Club is a catalogue pick. Picking a club or
+  // removing it (null or blank) also clears the LEGACY free text, the one moment it is allowed to go.
   // The id's existence in the catalogue is checked in updateOwnProfile before this is used.
   if (dto.preferredClubId !== undefined) {
     const id = dto.preferredClubId === null ? '' : dto.preferredClubId.trim();
     data.preferredClubId = id === '' ? null : id;
-    if (dto.preferredClub === undefined) data.preferredClub = null;
+    data.preferredClub = null;
   }
   // The optional profile country (#403 item 17): validated against the ISO list,
   // stored upper-case, null/blank clears. NEVER touches declaredCountry /
@@ -639,7 +636,7 @@ export class UsersService {
     }
 
     // B-038 (Decision Log #394 A3, #366): the pre-publication sensitive-content
-    // screen runs over the free text being SAVED (bio, preferred club). A flagged
+    // screen runs over the free text being SAVED (the bio). A flagged
     // value is refused with a 422 and NOTHING is written (including the other
     // fields of the same request); the client shows an inline 'please rephrase'
     // state on the named field. Only the field NAMES and categories are returned,
@@ -648,8 +645,8 @@ export class UsersService {
     // whether an override or a moderation report exists is OPEN
     // (docs/backend-w5-report.md).
     // A catalogue pick (preferredClubId) is not free text and is not screened (#904); the legacy
-    // free text, still sent by Create Profile, is screened exactly as before.
-    const flags = screenSensitiveContent({ bio: dto.bio, preferredClub: dto.preferredClub });
+    // preferredClub text can no longer be sent (#910), so only the bio is screened here.
+    const flags = screenSensitiveContent({ bio: dto.bio });
     if (flags.length > 0) {
       throw new UnprocessableEntityException({
         statusCode: 422,

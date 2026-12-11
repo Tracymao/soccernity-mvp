@@ -4,12 +4,18 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, Route, Routes } from "react-router";
 import CreateProfilePage from "./CreateProfilePage";
 import { UsersApiError } from "../api/users";
+import type { ClubSummary } from "../api/clubs";
 
 vi.mock("../api/users", async () => {
   const actual = await vi.importActual<typeof import("../api/users")>("../api/users");
   return { ...actual, getUser: vi.fn(), updateUser: vi.fn() };
 });
+vi.mock("../api/clubs", async () => {
+  const actual = await vi.importActual<typeof import("../api/clubs")>("../api/clubs");
+  return { ...actual, listClubs: vi.fn() };
+});
 import { getUser, updateUser } from "../api/users";
+import { listClubs, ClubsApiError } from "../api/clubs";
 import { seedSession, clearSession } from "../test/session";
 
 function b64(value: object): string {
@@ -19,11 +25,14 @@ function fakeToken(sub = "user-1"): string {
   return `${b64({ alg: "none" })}.${b64({ sub, role: "fan" })}.sig`;
 }
 
+const IKOYI: ClubSummary = { id: "c1", name: "Ikoyi Rovers", league: "Lagos League", country: "Nigeria", logoUrl: null, memberCount: 12, joined: false };
+
 afterEach(cleanup);
 beforeEach(() => {
   clearSession();
   vi.mocked(getUser).mockReset();
   vi.mocked(updateUser).mockReset();
+  vi.mocked(listClubs).mockReset();
 });
 
 function renderPage() {
@@ -78,7 +87,10 @@ describe("CreateProfilePage", () => {
     expect(country.value).toBe("");
     expect(country.disabled).toBe(false);
     expect(screen.getByLabelText(/Bio/)).not.toBeNull();
-    expect(screen.getByLabelText(/Preferred Club/)).not.toBeNull();
+    // Preferred Club is a catalogue picker (Decision Log #910), not a text box.
+    expect(screen.getByRole("group", { name: /Preferred Club/ })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Choose a club" })).not.toBeNull();
+    expect(screen.queryByPlaceholderText("Enter your preferred club")).toBeNull();
     expect(screen.getAllByText(/profile picture/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/cover photo/i).length).toBeGreaterThan(0);
   });
@@ -96,7 +108,8 @@ describe("CreateProfilePage", () => {
     resolveUser({ ...PROFILE, username: "from_server", bio: "server bio", preferredClub: "Server FC" });
 
     // An untouched field is filled from the server...
-    await waitFor(() => expect((screen.getByLabelText(/Preferred Club/) as HTMLInputElement).value).toBe("Server FC"));
+    // (the old free text a person saved before the picker existed is shown, never sent)
+    expect(await screen.findByText("Current: Server FC")).not.toBeNull();
     expect((screen.getByLabelText("Last name") as HTMLInputElement).value).toBe("Bello");
     // ...and the touched ones keep what the person typed.
     expect((screen.getByLabelText(/^Username/) as HTMLInputElement).value).toBe("typed_before_load");
@@ -108,12 +121,15 @@ describe("CreateProfilePage", () => {
     seedSession(fakeToken("user-1"));
     vi.mocked(getUser).mockResolvedValue(PROFILE);
     vi.mocked(updateUser).mockResolvedValue({} as Awaited<ReturnType<typeof updateUser>>);
+    vi.mocked(listClubs).mockResolvedValue({ items: [IKOYI], nextCursor: null });
     renderPage();
 
     fireEvent.change(await screen.findByLabelText(/^Username/), { target: { value: "tobi_9" } });
     fireEvent.change(screen.getByLabelText(/Country/), { target: { value: "NG" } });
     fireEvent.change(screen.getByLabelText(/Bio/), { target: { value: "Winger from Lagos" } });
-    fireEvent.change(screen.getByLabelText(/Preferred Club/), { target: { value: "Ikoyi Rovers" } });
+    fireEvent.click(screen.getByRole("button", { name: "Choose a club" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Choose Ikoyi Rovers" }));
+    expect(screen.getByTestId("preferred-club-chosen").textContent).toContain("Ikoyi Rovers");
     fireEvent.click(continueButton());
 
     await waitFor(() => expect(updateUser).toHaveBeenCalledTimes(1));
@@ -125,10 +141,81 @@ describe("CreateProfilePage", () => {
         username: "tobi_9",
         profileCountry: "NG",
         bio: "Winger from Lagos",
-        preferredClub: "Ikoyi Rovers",
+        preferredClubId: "c1",
       },
     ]);
+    // The old free-text field is never sent (Decision Log #910).
+    expect(vi.mocked(updateUser).mock.calls[0][2]).not.toHaveProperty("preferredClub");
     expect(await screen.findByText("club picker page")).not.toBeNull();
+  });
+
+  it("a brand-new account that skips the club sends no club field at all", async () => {
+    seedSession(fakeToken("user-1"));
+    vi.mocked(getUser).mockResolvedValue(PROFILE);
+    vi.mocked(updateUser).mockResolvedValue({} as Awaited<ReturnType<typeof updateUser>>);
+    renderPage();
+
+    fireEvent.change(await screen.findByLabelText(/^Username/), { target: { value: "tobi_9" } });
+    fireEvent.click(continueButton());
+
+    await waitFor(() => expect(updateUser).toHaveBeenCalledTimes(1));
+    const body = vi.mocked(updateUser).mock.calls[0][2];
+    expect(body).not.toHaveProperty("preferredClub");
+    expect(body).not.toHaveProperty("preferredClubId");
+    expect(listClubs).not.toHaveBeenCalled(); // the catalogue is only fetched when the picker opens
+    expect(await screen.findByText("club picker page")).not.toBeNull();
+  });
+
+  it("a catalogue that fails to load shows Try again and never blocks finishing: Cancel, then Continue", async () => {
+    seedSession(fakeToken("user-1"));
+    vi.mocked(getUser).mockResolvedValue(PROFILE);
+    vi.mocked(updateUser).mockResolvedValue({} as Awaited<ReturnType<typeof updateUser>>);
+    vi.mocked(listClubs).mockRejectedValue(new ClubsApiError("Couldn't load clubs.", { status: 500 }));
+    renderPage();
+
+    fireEvent.change(await screen.findByLabelText(/^Username/), { target: { value: "tobi_9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Choose a club" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Couldn't load clubs.");
+    expect(screen.getByRole("button", { name: "Try again" })).not.toBeNull();
+    // Retrying asks the catalogue again.
+    vi.mocked(listClubs).mockResolvedValue({ items: [], nextCursor: null });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("No clubs available yet.")).not.toBeNull();
+    // Skip: close the picker and carry on.
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByTestId("preferred-club-picker")).toBeNull();
+    fireEvent.click(continueButton());
+    await waitFor(() => expect(updateUser).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(updateUser).mock.calls[0][2]).not.toHaveProperty("preferredClubId");
+    expect(await screen.findByText("club picker page")).not.toBeNull();
+  });
+
+  it("a person who comes back with a club already saved sees it and it is kept", async () => {
+    seedSession(fakeToken("user-1"));
+    vi.mocked(getUser).mockResolvedValue({ ...PROFILE, preferredClubPage: { id: "c1", name: "Ikoyi Rovers", logoUrl: null } } as never);
+    vi.mocked(updateUser).mockResolvedValue({} as Awaited<ReturnType<typeof updateUser>>);
+    renderPage();
+
+    expect((await screen.findByTestId("preferred-club-chosen")).textContent).toContain("Ikoyi Rovers");
+    fireEvent.change(screen.getByLabelText(/^Username/), { target: { value: "tobi_9" } });
+    // Untouched, a saved club is left alone: nothing is sent about it.
+    fireEvent.click(continueButton());
+    await waitFor(() => expect(updateUser).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(updateUser).mock.calls[0][2]).toHaveProperty("preferredClubId", "c1");
+  });
+
+  it("Remove on a saved club sends preferredClubId null", async () => {
+    seedSession(fakeToken("user-1"));
+    vi.mocked(getUser).mockResolvedValue({ ...PROFILE, preferredClubPage: { id: "c1", name: "Ikoyi Rovers", logoUrl: null } } as never);
+    vi.mocked(updateUser).mockResolvedValue({} as Awaited<ReturnType<typeof updateUser>>);
+    renderPage();
+
+    await screen.findByTestId("preferred-club-chosen");
+    fireEvent.change(screen.getByLabelText(/^Username/), { target: { value: "tobi_9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(continueButton());
+    await waitFor(() => expect(updateUser).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(updateUser).mock.calls[0][2]).toHaveProperty("preferredClubId", null);
   });
 
   it("rejects a malformed username locally and never calls the API", async () => {

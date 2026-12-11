@@ -338,7 +338,10 @@ export default function BanterPage() {
   // "All" rooms are already server-filtered by activeQuery; "My Bants"
   // has no server-side q param, so it's filtered client-side here.
   const visibleRooms = category === "mine" && term ? rooms.filter((r) => r.name.toLowerCase().includes(term)) : rooms;
-  const displayName = profile?.publicName ?? "You";
+  // Never the word "You" as a stand-in name: while the profile loads or fails there is no name, and the
+  // composer's avatar shows a skeleton (loading) or a blank circle (failed); the card has its own
+  // skeleton and "Try again" (BantsProfileCard).
+  const displayName = profile?.publicName ?? null;
   const chips = activeFilterChips(filters);
 
   if (isMobile && mobileView === "filter") {
@@ -522,6 +525,7 @@ export default function BanterPage() {
         <CreateTopicDialog
           accessToken={token}
           displayName={displayName}
+          nameLoading={profileState === "loading"}
           onClose={() => setCreateOpen(false)}
           onCreated={(room) => navigate(`/banter/${room.id}`)}
         />

@@ -43,26 +43,23 @@ export class UpdateUserDto {
 
   // backend/w5-profile-block (B-038, Decision Log #371, #394 A3). Free-text
   // profile content. `null` (or a blank string) CLEARS the field, unlike the
-  // username. Length limits are adopted defaults (the Decision Log fixes none):
-  // bio 160, preferred club 80, mirrored by CHECK constraints on the columns.
-  // Both go through the pre-publication sensitive-content screen in
-  // UsersService.updateOwnProfile (a flagged value is refused with a 422
-  // 'please rephrase' and nothing is saved).
+  // username. Length limit is an adopted default (the Decision Log fixes none):
+  // bio 160, mirrored by a CHECK constraint on the column. It goes through the
+  // pre-publication sensitive-content screen in UsersService.updateOwnProfile
+  // (a flagged value is refused with a 422 'please rephrase' and nothing is saved).
   @IsOptional()
   @IsString()
   @MaxLength(160)
   bio?: string | null;
 
-  // Legacy free text. Edit Profile no longer sends it (Decision Log #904: it uses
-  // `preferredClubId` below); Create Profile still does, until that page gets the same picker.
-  @IsOptional()
-  @IsString()
-  @MaxLength(80)
-  preferredClub?: string | null;
-
+  // There is deliberately NO `preferredClub` free-text property any more (Decision Log #910, which
+  // retires the text path #904 left open for Create Profile). The column stays as legacy read-only
+  // data, so a client that still sends `preferredClub` gets the global ValidationPipe's normal
+  // unknown-field 400 (forbidNonWhitelisted).
+  //
   // Preferred Club (Decision Log #904): a catalogue club id, or null to clear. Private and
   // owner-only. UsersService refuses an id that is not in the catalogue. Picking or clearing
-  // also clears the legacy text above (unless the same request sets it).
+  // also clears the legacy text column.
   @IsOptional()
   @IsString()
   @MaxLength(64)

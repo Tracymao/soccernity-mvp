@@ -1,6 +1,5 @@
 // Small helpers shared by Create Profile and Edit Profile.
 export const BIO_MAX_LENGTH = 160;
-export const PREFERRED_CLUB_MAX_LENGTH = 80;
 // Mirrors services/api's UpdateUserDto.username rule.
 export const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,30}$/;
 

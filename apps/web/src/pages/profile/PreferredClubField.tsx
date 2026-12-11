@@ -24,6 +24,12 @@ interface PreferredClubFieldProps {
   legacyText: string | null;
   /** A club was chosen, or null when the person removed the current one. */
   onChange: (next: PreferredClubChoice | null) => void;
+  /**
+   * Which screen the field sits on. "edit" (default) is the Edit Profile modal; "create" is the first-run
+   * Create Profile form (Decision Log #910), which uses the sign-up form's own label, "(Optional)" mark
+   * and hint classes. The picker, its states and its copy are the same in both.
+   */
+  variant?: "edit" | "create";
 }
 
 function Badge({ name, logoUrl }: { name: string; logoUrl: string | null }) {
@@ -118,7 +124,15 @@ function ClubPicker({
   );
 }
 
-export default function PreferredClubField({ accessToken, choice, legacyText, onChange }: PreferredClubFieldProps) {
+export default function PreferredClubField({
+  accessToken,
+  choice,
+  legacyText,
+  onChange,
+  variant = "edit",
+}: PreferredClubFieldProps) {
+  const create = variant === "create";
+  const labelId = create ? "create-profile-club-label" : "edit-profile-club-label";
   const [open, setOpen] = useState(false);
   const openerRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
@@ -132,9 +146,9 @@ export default function PreferredClubField({ accessToken, choice, legacyText, on
   const legacy = !choice && legacyText ? legacyText : null;
 
   return (
-    <div className="preferred-club" role="group" aria-labelledby="edit-profile-club-label">
-      <span id="edit-profile-club-label" className="edit-profile-field__label">
-        Preferred Club
+    <div className={`preferred-club${create ? " preferred-club--create" : ""}`} role="group" aria-labelledby={labelId}>
+      <span id={labelId} className={create ? "signup-form__label" : "edit-profile-field__label"}>
+        Preferred Club{create && <> <span className="create-profile__optional">(Optional)</span></>}
       </span>
 
       {choice ? (
@@ -186,7 +200,7 @@ export default function PreferredClubField({ accessToken, choice, legacyText, on
         />
       )}
 
-      <p className="edit-profile-field__hint">
+      <p className={create ? "signup-form__hint" : "edit-profile-field__hint"}>
         Only you can see this. It doesn&rsquo;t make you a member of the club or change the club you represent.
       </p>
     </div>

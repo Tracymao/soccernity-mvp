@@ -23,9 +23,12 @@
 //   - Country (optional, editable, blank at first): the optional PROFILE country
 //     only (#403 item 17). It is not the safeguarding country, which this page
 //     never shows or sends.
-//   - Bio (optional, 160) and Preferred Club (optional free text, 80, owner-only):
-//     screened by the server; a flagged value is the inline "Please rephrase"
-//     state with the typed text kept and no override (#394 A3, #411 item 2).
+//   - Bio (optional, 160): screened by the server; a flagged value is the inline
+//     "Please rephrase" state with the typed text kept and no override (#394 A3, #411 item 2).
+//   - Preferred Club (optional, owner-only): picked from the club catalogue with the same
+//     PreferredClubField Edit Profile uses (Decision Log #910, superseding the free text of #392
+//     item 8). Sent as preferredClubId, or not at all. The picker only loads when opened, and a
+//     failed or empty catalogue shows "Try again" and Cancel, so it never blocks finishing.
 //
 // USERNAME REVIEW (B-139 part (c), Decision Log #467): a user whose username an admin removed sees the
 // "Ask for a review" card above the form (components in pages/profile/UsernameReviewCard.tsx; every
@@ -39,16 +42,23 @@ import { Navigate, useNavigate } from "react-router";
 import SignupSplitScreen from "./signup/SignupSplitScreen";
 import { lightAuthThemeVars } from "./signup/authThemeVars";
 import illustration from "../assets/signup/register-illustration.svg";
-import { getUser, updateUser, UsersApiError, type ProfileImage, type UserProfile } from "../api/users";
+import {
+  getUser,
+  updateUser,
+  UsersApiError,
+  type PreferredClubChoice,
+  type ProfileImage,
+  type UserProfile,
+} from "../api/users";
 import { ONBOARDING_ROUTES, routeForNextStep } from "../lib/onboarding";
 import { profileCountryOptions } from "../lib/countries";
 import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
 import ProfileImageControl from "./profile/ProfileImageControl";
 import UsernameReviewCard from "./profile/UsernameReviewCard";
+import PreferredClubField from "./profile/PreferredClubField";
 import { NOT_FLAGGED, RephraseNote, flaggedFieldsFrom, type FlaggedFields } from "./profile/rephrase";
 import {
   BIO_MAX_LENGTH,
-  PREFERRED_CLUB_MAX_LENGTH,
   USERNAME_PATTERN,
   formatDobField,
   initialsFor,
@@ -69,7 +79,10 @@ export default function CreateProfilePage() {
   const [username, setUsername] = useState("");
   const [country, setCountry] = useState("");
   const [bio, setBio] = useState("");
-  const [preferredClub, setPreferredClub] = useState("");
+  // The catalogue club (Decision Log #910), or null. `legacyClubText` is the old free text a person
+  // who typed one before the picker existed may still have saved; it is shown, never sent.
+  const [preferredClub, setPreferredClub] = useState<PreferredClubChoice | null>(null);
+  const [legacyClubText, setLegacyClubText] = useState<string | null>(null);
   const [avatar, setAvatar] = useState<ProfileImage | null>(null);
   const [cover, setCover] = useState<ProfileImage | null>(null);
   const [flagged, setFlagged] = useState<FlaggedFields>(NOT_FLAGGED);
@@ -108,7 +121,10 @@ export default function CreateProfilePage() {
         if (untouched("username")) setUsername(user.username ?? "");
         if (untouched("country")) setCountry(user.profileCountry ?? "");
         if (untouched("bio")) setBio(user.bio ?? "");
-        if (untouched("preferredClub")) setPreferredClub(user.preferredClub ?? "");
+        if (untouched("preferredClub")) {
+          setPreferredClub(user.preferredClubPage ?? null);
+          setLegacyClubText(user.preferredClub ?? null);
+        }
         if (untouched("avatar")) setAvatar(user.avatar ?? null);
         if (untouched("cover")) setCover(user.cover ?? null);
       })
@@ -161,7 +177,12 @@ export default function CreateProfilePage() {
         username: trimmedUsername,
         profileCountry: country || null,
         bio: bio.trim() || null,
-        preferredClub: preferredClub.trim() || null,
+        // A catalogue id, or nothing. Only a person who removes a club they had already saved sends null.
+        ...(preferredClub
+          ? { preferredClubId: preferredClub.id }
+          : touched.current.has("preferredClub") && (loaded?.preferredClubPage || loaded?.preferredClub)
+            ? { preferredClubId: null }
+            : {}),
       });
       navigate(ONBOARDING_ROUTES.clubPicker);
     } catch (err) {
@@ -325,25 +346,16 @@ export default function CreateProfilePage() {
         </div>
 
         <div className="signup-form__group">
-          <label className="signup-form__label" htmlFor="create-profile-club">
-            Preferred Club <span className="create-profile__optional">(Optional)</span>
-          </label>
-          <input
-            id="create-profile-club"
-            className={`signup-form__input${flagged.preferredClub ? " profile-flagged" : ""}`}
-            value={preferredClub}
-            maxLength={PREFERRED_CLUB_MAX_LENGTH}
-            onChange={(event) => {
+          <PreferredClubField
+            variant="create"
+            accessToken={token}
+            choice={preferredClub}
+            legacyText={touched.current.has("preferredClub") ? null : legacyClubText}
+            onChange={(next) => {
               touch("preferredClub");
-              setPreferredClub(event.target.value);
-              if (flagged.preferredClub) setFlagged((f) => ({ ...f, preferredClub: false }));
+              setPreferredClub(next);
             }}
-            placeholder="Enter your preferred club"
-            aria-invalid={flagged.preferredClub || undefined}
-            aria-describedby={flagged.preferredClub ? "create-profile-club-rephrase" : undefined}
-            disabled={submitting}
           />
-          {flagged.preferredClub && <RephraseNote id="create-profile-club-rephrase" />}
         </div>
 
         {error && (
