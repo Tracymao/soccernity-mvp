@@ -23,7 +23,7 @@
 // the followers switch, tolerance and cap lock when week 4 starts; only the description and the tasks of
 // weeks that have not started stay editable. A PATCH sends only what changed, so a locked field is never
 // sent.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import { AdminApiError } from "../../api/adminClient";
@@ -38,10 +38,11 @@ import {
   createContestCycle,
   getContestCycle,
   updateContestCycle,
+  listContestCycles,
   type AdminContestCycleDetail,
   type UpdateCycleInput,
 } from "../../api/contest";
-import { creatableMonths, lateStartFor, londonMonthKey, notRunRangeLabel } from "./contestLateStart";
+import { clockOffsetMs, creatableMonths, defaultCreateMonth, lateStartFor, notRunRangeLabel } from "./contestLateStart";
 import { formatDate, monthLabel } from "./contestShared";
 
 const DEFAULT_WEEKLY = ["500", "300", "150"];
@@ -68,8 +69,9 @@ interface FormState {
 
 function emptyForm(): FormState {
   return {
-    // Default to the NEXT month; the current one (a late start) is offered but never pre-selected.
-    month: creatableMonths(Date.now()).find((m) => m !== londonMonthKey(Date.now())) ?? creatableMonths(Date.now())[0],
+    // CH-H55: the current month while it can still be created and has no contest, else the first month without one.
+    // This is the first paint on the local clock; the server's clock and the existing contests replace it on load.
+    month: defaultCreateMonth(Date.now()),
     title: "",
     description: "",
     weeks: [1, 2, 3].map(() => ({ task: "", limit: "" })),
@@ -152,11 +154,38 @@ export default function ContestFormPage({ mode }: { mode: "create" | "edit" }) {
     };
   }, [editing, id]);
 
-  // The current month while its cutoff (08:00 on day 15) has not passed, then the next 12 (CH-H54).
-  const months = useMemo(() => creatableMonths(Date.now()), []);
+  // CH-H55: the server's clock (offset from this computer's) and the months that already have a contest, from the
+  // admin cycles list. If the read fails, the local clock and an empty list are used silently (the server still checks).
+  const [clockOffset, setClockOffset] = useState(0);
+  const [takenMonths, setTakenMonths] = useState<string[]>([]);
+  const monthPicked = useRef(false);
+  useEffect(() => {
+    if (editing) return;
+    let cancelled = false;
+    const localNow = Date.now();
+    Promise.resolve()
+      .then(() => listContestCycles())
+      .then((res) => {
+        if (cancelled || !res) return;
+        const offset = clockOffsetMs(res.serverNowIso, localNow) ?? 0;
+        const taken = (res.items ?? []).map((i) => i.cycle.monthKey).filter((m): m is string => !!m);
+        setClockOffset(offset);
+        setTakenMonths(taken);
+        if (!monthPicked.current) {
+          setForm((f) => ({ ...f, month: defaultCreateMonth(Date.now() + offset, taken) }));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [editing]);
+  const nowMs = Date.now() + clockOffset;
+  // The current month while its cutoff (08:00 on day 15) has not passed, then the next 12 (CH-H54), minus months with a contest.
+  const months = useMemo(() => creatableMonths(Date.now() + clockOffset, takenMonths), [clockOffset, takenMonths]);
   // CH-H54: which weeks will not run. On Create it follows the chosen month and the clock (the server recomputes it);
   // on Edit it is what the contest was created with.
-  const late = editing ? null : lateStartFor(form.month, Date.now());
+  const late = editing ? null : lateStartFor(form.month, nowMs);
   const notRunWeeks = editing ? (detail?.notRunWeeks ?? []) : (late?.notRun ?? []);
   const runs = (week: number) => !notRunWeeks.includes(week);
   const e = detail?.editable;
@@ -167,6 +196,7 @@ export default function ContestFormPage({ mode }: { mode: "create" | "edit" }) {
   const finalTaskEditable = !editing || e?.taskByWeek[4] === true;
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    if (key === "month") monthPicked.current = true;
     setDirty(true);
     setForm((f) => ({ ...f, [key]: value }));
   };
@@ -443,7 +473,11 @@ export default function ContestFormPage({ mode }: { mode: "create" | "edit" }) {
             {form.weeks.map((w, i) => !runs(i + 1) ? (
               <div className="ct-week" key={i} data-testid={`week-${i + 1}-not-run`}>
                 <h3 className="ct-week__title">Week {i + 1}</h3>
-                <p className="ct-note">Did not run. This contest was created after the week opened, so it has no task or watch limit.</p>
+                <p className="ct-note">
+                  {editing
+                    ? "Did not run. This contest was created after the week opened, so it has no task or watch limit."
+                    : "Will not run. This contest starts after this week opens, so it has no task or watch limit."}
+                </p>
               </div>
             ) : (
               <div className="ct-week" key={i}>

@@ -72,8 +72,7 @@ function StateSection({ data }: { data: CurrentContestResponse }) {
             Week {firstWeek} opens at {londonClock(state.opensAt)}
           </h2>
           <p className="contest-section__body">
-            The first weekly challenge opens on {londonLongDate(state.opensAt)} at {londonClock(state.opensAt)}.
-            Check back then to join.
+            It opens on {londonLongDate(state.opensAt)}. Check back then to join.
           </p>
         </section>
       );
@@ -294,9 +293,9 @@ export default function ContestPage() {
         <h2 className="contest-section__title">How Contest works</h2>
         <p className="contest-section__body">
           Contest runs monthly, in four rounds. In weeks 1 to 3, a new weekly skill challenge opens: post your video
-          entry, and the community votes. Each week produces a top 3: nine weekly winners across the month
-          (fewer if a week is forfeited). In week 4, every weekly winner competes head-to-head in the Week 4 final for
-          the month&rsquo;s overall top 3, tracked live on the Leaderboard&rsquo;s Contest tab.
+          entry, and the community votes. Each week produces a top 3. In week 4, the weekly winners of the
+          weeks that ran (up to three from each) compete head-to-head in the Week 4 final for the month&rsquo;s overall
+          top 3, tracked live on the Leaderboard&rsquo;s Contest tab.
         </p>
       </section>
 

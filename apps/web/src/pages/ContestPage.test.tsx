@@ -108,18 +108,26 @@ describe("ContestPage", () => {
       await screen.findByText("September Contest");
     }
 
+    it("How Contest works makes no promise of nine winners and covers late starts and forfeits (CH-H55)", async () => {
+      await loaded({});
+      const text = document.body.textContent ?? "";
+      expect(text).toMatch(/weekly winners of the\s+weeks that ran \(up to three from each\)/);
+      expect(text).not.toMatch(/nine/i);
+    });
+
     it("never uses the retired numbered-level wording", async () => {
       await loaded({});
       expect(document.body.textContent).not.toMatch(/level\s*[12]/i);
     });
 
-    it("upcoming: Week 1 opens at 08:00 (day-1 morning variant)", async () => {
+    it("upcoming: Week 1 opens at 08:00 (day-1 morning variant), the time said once", async () => {
       await loaded({
         calendarState: { kind: "upcoming", opensAt: "2026-09-01T07:00:00.000Z" },
         activeRound: null,
         callerCanEnter: false,
       });
       expect(screen.getByText("Week 1 opens at 08:00")).not.toBeNull();
+      expect(screen.getByText(/^It opens on .*1 September.*\. Check back then to join\.$/)).not.toBeNull();
     });
 
     it("late start (CH-H54): before the first running week it names that week and its opening, with no mention of a forfeit", async () => {
@@ -137,7 +145,8 @@ describe("ContestPage", () => {
         forfeitedWeeks: [],
       });
       expect(screen.getByText("Week 3 opens at 08:00")).not.toBeNull();
-      expect(screen.getByText(/The first weekly challenge opens on .*15 September.* at 08:00\./)).not.toBeNull();
+      expect(screen.getByText(/^It opens on .*15 September.*\. Check back then to join\.$/)).not.toBeNull();
+      expect(screen.queryByText(/first weekly challenge/)).toBeNull();
       // the state itself never mentions a forfeit (the general "How Contest works" text is not part of it)
       const state = screen.getByText("Week 3 opens at 08:00").closest("section") as HTMLElement;
       expect(state.textContent).not.toMatch(/forfeit/i);
