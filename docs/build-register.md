@@ -8830,3 +8830,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Figma and docs only. 31 states opened beside the A20-A screenshots: opened both 29, no screenshot 2 (Carousel hover and single page: the INDEX has no row), rule only 0, not reached 0. 14 frames changed (Enter Loading/Error/Not eligible, Predict Not eligible, Vote Loading/Still checked/Error, desktop and mobile), 0 drawn, 2 layers archived (the old Vote page-load error). Standing hash 3527024778 before and after, count 4453, queue 1100 x 620. Report: `docs/figma-web-competition-finish-report.md`.
 - Open for the founder (is this a feature?): Vote page load error (now an archived layer); Carousel hover and single page have no INDEX shot. Supersedes no earlier Decision Log entry.
 
+## 450. Updates 2026-12-11 (A20-H: Muted accounts list, profile menu, Edit Profile club picker, Bants profile card, Figma; Decision Log #909; counter: register size unchanged)
+
+- Decision Log #909, branch `claude/optimistic-heisenberg-rf84ha` (prompt named `figma/muted-editprofile-bants-card`), one pull request, not merged by the agent. Numbers taken: `main` held #908 / Section 449 (A20-D). Others may renumber.
+- Figma and docs only. 40 states: opened both 8, measured 0, rule only 30, not reached 0, no screenshot 2 (muted Load more). 29 frames changed, 34 drawn, 22 layers archived. Standing hash 3527024778 before and after, queue 1100 x 620, top-level count 4454 to 4488 (the 34 drawn). Report: `docs/figma-web-muted-editprofile-bants-report.md`.
+- Open for the founder: `6800:29476` / `6800:29492` (free-text Preferred Club flag, Figma only); `5702:8317` old mobile Edit Profile page not rebuilt; `web-states-sweep-3/INDEX.md` still lists `muted-accounts-empty` as not built. Supersedes no earlier Decision Log entry.
+
