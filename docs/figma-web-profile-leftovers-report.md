@@ -1,6 +1,6 @@
 # Figma: profile family leftovers (A19-B)
 
-Branch `figma/web-profile-leftovers`. Decision Log #897, register Section 438 (the brief said #895 / 435; `main` already held #895 / 435, #896 / 436 and a CH-H55 Section 437, so the next free numbers are #897 and 438). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Date 2026-12-11. Figma only: no product code changed.
+Branch `figma/web-profile-leftovers`. Decision Log #898, register Section 439 (the brief said #895 / 435; `main` already held #895 / 435, #896 / 436, #897 / 438 and a CH-H55 Section 437, so the next free numbers are #898 and 439). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Date 2026-12-11. Figma only: no product code changed.
 
 **Target missed (first paragraph, as asked).** `rule only 0` and `not reached 0` were not reached. `not reached` is 0, but 2 states are `rule only`: the own profile of a minor (guardian contact line) and the own pinned entry after the reveal. Both exist in the code and have no Dev shot, so the Dev half failed (see below). 3 states are `no screenshot (not built)`. 26 states are `measured`, not `opened both`: for those I compared numbers from the code and the Dev shot, or opened only the Dev side. The 5 Own Posts and Own Media non-populated states and the other-person equivalents are the biggest group.
 
