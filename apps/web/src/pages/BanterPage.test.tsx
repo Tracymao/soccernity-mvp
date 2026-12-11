@@ -170,15 +170,38 @@ describe("BanterPage", () => {
     expect(listRooms).toHaveBeenCalledWith(expect.any(String), {});
   });
 
-  it("falls back to a generic label if the profile fetch fails, but the real room list still renders", async () => {
+  it("shows a failed profile load as one line and Try again (never \"You\"), and the room list still renders", async () => {
     seedSession(fakeAccessToken());
-    vi.mocked(getUser).mockRejectedValueOnce(new Error("network down"));
+    vi.mocked(getUser).mockRejectedValueOnce(new Error("network down")).mockResolvedValueOnce(profile({ followerCount: 4, followingCount: 2 }));
     vi.mocked(listRooms).mockResolvedValueOnce(page([room()]));
 
     renderPage();
 
     expect(await screen.findByText("Chelsea vs Arsenal — Matchday Chat")).not.toBeNull();
-    expect(screen.getByText("You", { selector: ".banter-profile__name" })).not.toBeNull();
+    expect(await screen.findByText(/couldn.t load your profile/i)).not.toBeNull();
+    expect(screen.queryByText("You", { selector: ".banter-profile__name" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Temi Titiloye", { selector: ".banter-profile__name" })).not.toBeNull();
+    expect(screen.queryByText(/couldn.t load your profile/i)).toBeNull();
+  });
+
+  it("while the profile is still loading, the card is a skeleton and the Create a room composer never shows \"You\" or a made-up initial", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(getUser).mockReturnValue(new Promise(() => undefined)); // never answers
+    vi.mocked(listRooms).mockResolvedValueOnce(page([room()]));
+
+    renderPage();
+
+    expect(await screen.findByText("Chelsea vs Arsenal — Matchday Chat")).not.toBeNull();
+    expect(screen.getByText("Loading your profile")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Create a room" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.querySelector(".sn-skeleton--circle")).not.toBeNull();
+    expect(dialog.querySelector(".create-topic__avatar")).toBeNull();
+    expect(screen.queryByText("You", { exact: true })).toBeNull();
+    expect(screen.queryByText("Y", { exact: true })).toBeNull();
   });
 
   it("re-queries GET /banter-rooms?q= server-side (debounced) when searching 'All'", async () => {

@@ -118,6 +118,8 @@ export const ANONYMISER_DELETES_RELATIONS: readonly RelationKey[] = [
   'Follow.followee',
   'Block.blocker',
   'Block.blocked',
+  'Mute.muter', // sprint-6/muted-accounts-list: deleted by anonymizeUser
+  'Mute.muted',
   'MatchSubscription.user',
   'ContestImpression.viewer',
   // R116 (founder decision 2026-12-01): competition entries (predictions cascade with them) and votes.

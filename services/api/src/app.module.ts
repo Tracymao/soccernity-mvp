@@ -10,6 +10,7 @@ import { AuthRegistrationModule } from './modules/auth/registration/registration
 import { GuardianConsentModule } from './modules/auth/guardian-consent/guardian-consent.module';
 import { UsersModule } from './modules/users/users.module';
 import { BlockModule } from './modules/block/block.module';
+import { MuteModule } from './modules/mute/mute.module';
 import { FeedModule } from './modules/feed/feed.module';
 import { AdminClubsModule } from './modules/admin-clubs/admin-clubs.module';
 import { ClubsModule } from './modules/clubs/clubs.module';
@@ -123,6 +124,7 @@ import { GlobalRateLimitModule } from './rate-limit/global-rate-limit.module';
     AuthRegistrationModule,
     GuardianConsentModule, // Sprint 1 / PR B5 — /auth/guardian-consent (Section 4.1 / 8.3 step 4)
     UsersModule, // Sprint 1 — B6 (profile endpoints, Section 4.2, self-scope only for now)
+    MuteModule, // sprint-6/muted-accounts-list (POST/DELETE /users/:id/mute, GET /users/:id/mutes)
     BlockModule, // backend/w5-profile-block — B-039 (Block: POST/DELETE /users/:id/block, GET /users/:id/blocks)
     // Sprint 2 — Section 4.3 slice one only: POST /posts + GET /posts/feed.
     // GET /posts/:id, like, comment, save (also Section 4.3) are a

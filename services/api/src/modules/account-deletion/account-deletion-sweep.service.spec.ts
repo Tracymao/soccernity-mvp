@@ -37,6 +37,7 @@ function buildPrismaMock(opts: { held?: boolean } = {}) {
     follow: { deleteMany: jest.fn() },
     // B-039: Block rows (both directions) are removed with the user's other relationship rows.
     block: { deleteMany: jest.fn() },
+    mute: { deleteMany: jest.fn() },
     notification: { deleteMany: jest.fn() },
     // backend/w14-post-media-pipeline: the user's uploaded post media (none by default).
     postMedia: { findMany: jest.fn().mockResolvedValue([]), deleteMany: jest.fn() },
@@ -518,6 +519,7 @@ describe('AccountDeletionSweepService', () => {
       phone: null,
       bio: null,
       preferredClub: null,
+      preferredClubId: null,
       profileCountry: null,
       clubAffiliationId: null,
       representedClubId: null,
@@ -851,6 +853,7 @@ describe('AccountDeletionSweepService', () => {
           // B-038 / B-035: profile content, the optional profile country and the avatar reference.
           bio: null,
           preferredClub: null,
+          preferredClubId: null,
           profileCountry: null,
           avatarUrl: null,
           avatarKey: null,

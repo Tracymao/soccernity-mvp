@@ -160,6 +160,7 @@ class World {
       block: plain(() => this.blocks),
       notification: plain(() => this.notifications),
       notificationPreference: plain(() => this.prefs),
+      mute: plain(() => []),
       follow: plain(() => []),
       $executeRaw: jest.fn(),
     };

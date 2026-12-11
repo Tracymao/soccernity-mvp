@@ -277,6 +277,8 @@ export class AccountDeletionSweepService {
     // ones this user made, and the ones made against them); like Follow it is
     // not content other users depend on, and its FKs are RESTRICT.
     await tx.block.deleteMany({ where: { OR: [{ blockerId: userId }, { blockedId: userId }] } });
+    // sprint-6/muted-accounts-list: a Mute is a personal preference row in BOTH directions; RESTRICT FKs.
+    await tx.mute.deleteMany({ where: { OR: [{ muterId: userId }, { mutedId: userId }] } });
     await tx.notification.deleteMany({ where: { userId } });
     // B-092: per-viewer Final-week carousel impressions are behavioural data about this viewer and
     // serve no purpose once they are gone (the entry's folded total is an aggregate, not theirs).
@@ -368,6 +370,7 @@ export class AccountDeletionSweepService {
           phone: null,
           bio: null,
           preferredClub: null,
+          preferredClubId: null,
           profileCountry: null,
           clubAffiliationId: null,
           representedClubId: null,
@@ -608,6 +611,7 @@ export class AccountDeletionSweepService {
           // avatar columns are cleared together (the CHECK needs it).
           bio: null,
           preferredClub: null,
+          preferredClubId: null,
           profileCountry: null,
           // B-061: read receipts back to "use the age default" (NULL).
           readReceipts: null,
