@@ -10,9 +10,12 @@
 //   - Full name, phone, username (PATCH /users/:id). The username can never be
 //     removed (the server answers 400 `username_required`), so this never
 //     sends null.
-//   - Bio (160) and Preferred Club (free text, 80, shown to the owner only):
-//     screened by the server. A flagged value is the inline "Please rephrase"
-//     state, the typed text stays, there is NO override.
+//   - Bio (160): screened by the server. A flagged value is the inline
+//     "Please rephrase" state, the typed text stays, there is NO override.
+//   - Preferred Club (Decision Log #904): a pick from the club catalogue
+//     (PreferredClubField, the sign-up picker's list), private to the owner.
+//     It saves with the modal's Save as `preferredClubId`; a pick or a removal
+//     also clears the old free text. Not screened: it is not free text.
 //   - Country: the optional PROFILE country only, from the full list. It does
 //     not change the country used for safeguarding, which this page never
 //     shows or sends.
@@ -39,19 +42,19 @@ import {
   deactivateAccount,
   deleteAccount,
 } from "../../api/auth";
-import { UsersApiError, updateUser, type ProfileImage, type UserProfile } from "../../api/users";
+import { UsersApiError, updateUser, type PreferredClubChoice, type ProfileImage, type UserProfile } from "../../api/users";
 import { profileCountryOptions } from "../../lib/countries";
 import { clearStoredSession, replaceAccessToken } from "../../lib/session";
 import ProfileImageControl from "./ProfileImageControl";
 import { NOT_FLAGGED, RephraseNote, flaggedFieldsFrom, type FlaggedFields } from "./rephrase";
 import {
   BIO_MAX_LENGTH,
-  PREFERRED_CLUB_MAX_LENGTH,
   USERNAME_PATTERN,
   formatDobField,
   initialsFor,
   splitDisplayName,
 } from "./profileFields";
+import PreferredClubField from "./PreferredClubField";
 import "./EditProfileModal.css";
 
 // sprint-1/f5-f6-bugfixes -- Bug 2 fix. How long the success message stays
@@ -80,7 +83,10 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved }
   const [phone, setPhone] = useState(user.phone ?? "");
   const [username, setUsername] = useState(user.username ?? "");
   const [bio, setBio] = useState(user.bio ?? "");
-  const [preferredClub, setPreferredClub] = useState(user.preferredClub ?? "");
+  // The catalogue club (Decision Log #904). `clubTouched` is set by a pick or a removal, which is also
+  // the moment the old free text goes (the server clears it with the same write).
+  const [preferredClub, setPreferredClub] = useState<PreferredClubChoice | null>(user.preferredClubPage ?? null);
+  const [clubTouched, setClubTouched] = useState(false);
   const [country, setCountry] = useState(user.profileCountry ?? "");
   const [avatar, setAvatar] = useState<ProfileImage | null>(user.avatar ?? null);
   const [cover, setCover] = useState<ProfileImage | null>(user.cover ?? null);
@@ -157,8 +163,8 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved }
         ...(sendUsername ? { username: trimmedUsername } : {}),
         // Only what changed, so an unchanged field is never screened again.
         ...(bio.trim() !== (user.bio ?? "") ? { bio: bio.trim() || null } : {}),
-        ...(preferredClub.trim() !== (user.preferredClub ?? "")
-          ? { preferredClub: preferredClub.trim() || null }
+        ...(clubTouched && ((preferredClub?.id ?? null) !== (user.preferredClubPage?.id ?? null) || (!preferredClub && user.preferredClub))
+          ? { preferredClubId: preferredClub?.id ?? null }
           : {}),
         ...(country !== (user.profileCountry ?? "") ? { profileCountry: country || null } : {}),
       });
@@ -419,24 +425,15 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved }
             </div>
 
             <div className="edit-profile-field">
-              <label className="edit-profile-field__label" htmlFor="edit-profile-club">
-                Preferred Club
-              </label>
-              {/* Free text, shown to the owner only (Decision Log #412 item 4, #411 item 3). */}
-              <input
-                id="edit-profile-club"
-                className={flagged.preferredClub ? "profile-flagged" : undefined}
-                value={preferredClub}
-                maxLength={PREFERRED_CLUB_MAX_LENGTH}
-                onChange={(event) => {
-                  setPreferredClub(event.target.value);
-                  if (flagged.preferredClub) setFlagged((f) => ({ ...f, preferredClub: false }));
+              <PreferredClubField
+                accessToken={accessToken}
+                choice={preferredClub}
+                legacyText={clubTouched ? null : user.preferredClub}
+                onChange={(next) => {
+                  setPreferredClub(next);
+                  setClubTouched(true);
                 }}
-                placeholder="Enter your preferred club"
-                aria-invalid={flagged.preferredClub || undefined}
-                aria-describedby={flagged.preferredClub ? "edit-profile-club-rephrase" : undefined}
               />
-              {flagged.preferredClub && <RephraseNote id="edit-profile-club-rephrase" />}
             </div>
 
             <div className="edit-profile-field">

@@ -1,6 +1,6 @@
 # Muted accounts list — report
 
-Branch `sprint-6/muted-accounts-list`. Decision Log **#902**, build-register **Section 443** (the latest on `main` was #901 / 442). Pull request opened, not merged. Supersedes Decision Log #472's "no per-account mute list" line (forward-pointer added to the B-062 row).
+Branch `sprint-6/muted-accounts-list`. Decision Log **#905**, build-register **Section 446** (after merging `main`, which had taken #902–#904 and sections 443–445). Pull request opened, not merged. Supersedes Decision Log #472's "no per-account mute list" line (forward-pointer added to the B-062 row).
 
 ## The finding that matters first
 
@@ -8,7 +8,7 @@ The prompt says the Figma frames "show a list of people each with an Unmute butt
 
 ## What was built
 
-- **Data**: `Mute` model (`id`, `sequence`, `muterId`, `mutedId`, `createdAt`; unique pair; `@@index([mutedId])`; both FKs RESTRICT). Migration `20261214120000_mute_accounts` (latest on `main` was `20261214110000`; no rename). `anonymizeUser` deletes rows in both directions; both relations registered in `anonymized-row-purge.references.ts`.
+- **Data**: `Mute` model (`id`, `sequence`, `muterId`, `mutedId`, `createdAt`; unique pair; `@@index([mutedId])`; both FKs RESTRICT). Migration `20261214130000_mute_accounts` (renamed from `20261214120000` after merging `main`, which gained `20261214120000_user_preferred_club_id`). `anonymizeUser` deletes rows in both directions; both relations registered in `anonymized-row-purge.references.ts`.
 - **API** (`services/api/src/modules/mute/`): `POST /users/:id/mute`, `DELETE /users/:id/mute`, `GET /users/:id/mutes`; `viewerHasMuted` on `GET /users/:id/public-profile`. Own list only (403 otherwise), cursor by `sequence`, response `{ id, publicName }`, no dates. Cannot mute yourself (400); muting twice is 200; unmuting someone not muted is 200; a non-active or restricted-pending account is 404 (same as block). Authentication only, like block (pinned in `write-route-guards.spec.ts`).
 - **Notification policy**: one lookup first in `shouldCreateNotification`, for like, comment, follow (and the roster notices, which are in the same suppressible set). It applies with no preference row and with every switch off. Non-suppressible types are untouched.
 - **Web**: `MutedAccountsList.tsx` under the three switches; Mute / Unmute in the full profile menu between Copy Profile Link and Block.
@@ -65,5 +65,5 @@ Real phone; Firefox; Safari; a screen reader; keyboard-only walk (the focus rule
 - Mute is not offered from a post, comment or notification row.
 - A person can mute an account that has blocked them? The profile is a 404 for that case, so no mute is created from the profile; the API call itself would still succeed for an active account. Harmless (it only reduces what you receive).
 - The mute list returns no avatar photo (see default 2).
-- The Decision Log itself is a `.docx` I did not edit; #902 is recorded in the register, the status log and this report. It needs entering in the Build Plan Section 9 table.
+- The Decision Log itself is a `.docx` I did not edit; #905 is recorded in the register, the status log and this report. It needs entering in the Build Plan Section 9 table.
 - `CLAUDE.md` unchanged; its status pointer goes to `docs/project-status-log.md`, which has the bullet.

@@ -10,7 +10,7 @@
 // They only stop NEW like, comment and follow notifications being stored; nothing already
 // received is hidden. What counts as a "new account" is the server's rule.
 //
-// Under the switches sits the list of people muted one by one (MutedAccountsList.tsx; Decision Log #902,
+// Under the switches sits the list of people muted one by one (MutedAccountsList.tsx; Decision Log #905,
 // supersedes #472's "no per-account mute list"). Not drawn in the Figma frames: code only.
 //
 // Wording follows the live frames, which differ from the earlier stub: lead "Mute

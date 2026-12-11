@@ -370,6 +370,7 @@ export class AccountDeletionSweepService {
           phone: null,
           bio: null,
           preferredClub: null,
+          preferredClubId: null,
           profileCountry: null,
           clubAffiliationId: null,
           representedClubId: null,
@@ -610,6 +611,7 @@ export class AccountDeletionSweepService {
           // avatar columns are cleared together (the CHECK needs it).
           bio: null,
           preferredClub: null,
+          preferredClubId: null,
           profileCountry: null,
           // B-061: read receipts back to "use the age default" (NULL).
           readReceipts: null,

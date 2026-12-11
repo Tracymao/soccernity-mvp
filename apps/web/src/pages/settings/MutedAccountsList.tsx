@@ -1,5 +1,5 @@
 // The per-person part of Settings > Notification Preferences > Muted accounts (sprint-6/muted-accounts-list;
-// Decision Log #902). The three switches above it are the original leaf; this is the list of people you muted
+// Decision Log #905). The three switches above it are the original leaf; this is the list of people you muted
 // one by one. The Figma frames draw only the switches, so this list, its empty state and its failure lines are
 // code-only (docs/muted-accounts-list-report.md). It follows the Blocked users list (BlockedUsersPage.tsx) and
 // reuses its list styles.

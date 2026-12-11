@@ -1,4 +1,4 @@
-/* Muted accounts: the list of people muted one by one (MutedAccountsList.tsx; Decision Log #902).
+/* Muted accounts: the list of people muted one by one (MutedAccountsList.tsx; Decision Log #905).
  * The rows, avatar, name, Unmute / Load more / Try again buttons, the load-error bar and the fade-in are the
  * Blocked users list's own classes (BlockedUsersPage.css, imported ahead of this sheet), so the two lists
  * match. This sheet adds only what that list does not have: the section heading, the empty line and the
