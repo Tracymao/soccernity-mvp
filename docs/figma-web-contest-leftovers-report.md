@@ -1,6 +1,6 @@
 # Figma: Contest family leftovers (A19-C)
 
-Branch `figma/web-contest-leftovers`. Decision Log #897, register Section 437 (the brief said #896 / 436; `main` already held both for A19-A). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Date 2026-12-11. Figma and docs only.
+Branch `figma/web-contest-leftovers`. Decision Log #897, register Section 438 (the brief said #896 / 436; `main` already held both for A19-A). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Date 2026-12-11. Figma and docs only.
 
 **Target missed (first paragraph, as asked):** `not reached 0` was met. `rule only 0` was NOT: 15 states are `rule only` and 14 are `measured`. In every one of them the code renders the state but `docs/screens/web-states-sweep-3/INDEX.md` has no screenshot for it (Results: Did not place, Not entered, Show more, No placings, Private leaderboard; Predict rows, Enter Confirm / You're in / Empty / Refused; Vote sensitive, still-checked, move-offer, error, loading). Under the brief that is a failure of the sweep-3 coverage, reported here, not a pass. Re-run those with new shots.
 

@@ -50,8 +50,11 @@ export function londonMonthKey(nowMs: number): string {
   return toLondonInput(nowMs).slice(0, 7);
 }
 
-/** The months the Create form offers: the CURRENT London month while its cutoff has not passed, then the next 12. */
-export function creatableMonths(nowMs: number): string[] {
+/**
+ * The months the Create form offers: the CURRENT London month while its cutoff has not passed, then the next 12.
+ * Months in `taken` (a contest already exists) are never offered; the server still refuses a duplicate.
+ */
+export function creatableMonths(nowMs: number, taken: readonly string[] = []): string[] {
   const current = londonMonthKey(nowMs);
   const [y, m] = current.split("-").map(Number);
   const out: string[] = [];
@@ -60,7 +63,28 @@ export function creatableMonths(nowMs: number): string[] {
     const d = new Date(Date.UTC(y, m - 1 + i, 1));
     out.push(`${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`);
   }
-  return out;
+  return out.filter((month) => !taken.includes(month));
+}
+
+/**
+ * CH-H55: the month the Create form selects first. The current London month when it can still be created (its
+ * cutoff has not passed) and has no contest yet; otherwise the first offered month that has no contest.
+ */
+export function defaultCreateMonth(nowMs: number, taken: readonly string[] = []): string {
+  const offered = creatableMonths(nowMs, taken);
+  const current = londonMonthKey(nowMs);
+  return offered.includes(current) ? current : (offered[0] ?? "");
+}
+
+/**
+ * CH-H55: how far the admin's own clock is from the server's (serverNow minus local now), in ms. Add it to
+ * `Date.now()` to get the server's time. Null when the server's time is missing or unreadable: the caller then
+ * uses the local clock, silently (offset 0).
+ */
+export function clockOffsetMs(serverNowIso: string | null | undefined, localNowMs: number): number | null {
+  if (!serverNowIso) return null;
+  const server = Date.parse(serverNowIso);
+  return Number.isFinite(server) ? server - localNowMs : null;
 }
 
 /** "Weeks 1 to 2" / "Week 1", for the weeks that will not run. */

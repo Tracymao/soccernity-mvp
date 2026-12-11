@@ -213,6 +213,8 @@ export interface AdminContestCycleListItem {
 
 export interface AdminContestCycleList {
   items: AdminContestCycleListItem[];
+  /** CH-H55: the server's clock (ISO). Optional so older fixtures still type-check; the API always sends it. */
+  serverNowIso?: string;
 }
 
 // ---- reads ---------------------------------------------------------------
