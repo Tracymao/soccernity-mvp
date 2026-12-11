@@ -20,6 +20,7 @@ function buildPrisma() {
     block: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn().mockResolvedValue(null) },
     // B-062: the notification triggers read the recipient's notification preferences (none = all off).
     notificationPreference: { findUnique: jest.fn().mockResolvedValue(null) },
+    mute: { findUnique: jest.fn().mockResolvedValue(null) },
     guardian: { findUnique: jest.fn() },
     clubPage: { findUnique: jest.fn() },
     notification: { create: jest.fn() },

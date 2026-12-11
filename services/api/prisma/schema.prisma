@@ -375,6 +375,9 @@ model User {
   // this user is the one blocked. Mechanical relation fields, no business data.
   blocksMade         Block[]             @relation("blocker")
   blockedBy          Block[]             @relation("blocked")
+  // sprint-6/muted-accounts-list: per-account mutes, like Block but notification-only.
+  mutesMade          Mute[]              @relation("muter")
+  mutedBy            Mute[]              @relation("muted")
   // backend/w6-hold-rule-extension (B-044): admin-placed legal / bad-faith holds on this account.
   accountHolds       AccountHold[]
   // backend/w7-contact-us-enquiry (B-046): Contact Us enquiries sent while signed in.
@@ -1709,6 +1712,24 @@ model Block {
 
   @@unique([blockerId, blockedId])
   @@index([blockedId])
+}
+
+// sprint-6/muted-accounts-list: one row = "muter has muted muted". The per-account form of the three
+// notification mute switches: it stops NEW like, comment and follow notifications from that person being stored
+// for the muter. It hides nothing already received, touches no post or message, never tells the muted person,
+// and is not a block. `sequence` orders the muter's own list (no date is exposed). Both FKs are RESTRICT like
+// Follow and Block; anonymizeUser deletes the rows in both directions.
+model Mute {
+  id        String   @id @default(uuid())
+  sequence  Int      @unique @default(autoincrement())
+  muterId   String
+  muter     User     @relation("muter", fields: [muterId], references: [id])
+  mutedId   String
+  muted     User     @relation("muted", fields: [mutedId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@unique([muterId, mutedId])
+  @@index([mutedId])
 }
 
 // sprint-4/trending-topics-backend -- Build Plan Section 4.7 (GET

@@ -14,6 +14,8 @@ vi.mock("../api/users", async () => {
     unfollowUser: vi.fn(),
     blockUser: vi.fn(),
     unblockUser: vi.fn(),
+    muteUser: vi.fn(),
+    unmuteUser: vi.fn(),
   };
 });
 vi.mock("../api/messaging", async () => {
@@ -33,7 +35,7 @@ vi.mock("./community/PinnedEntry", () => ({
     <div data-testid="pinned-entry-stub">{`${props.userId}|${props.currentUserId}`}</div>
   ),
 }));
-import { getPublicProfile, followUser, unfollowUser, blockUser, unblockUser } from "../api/users";
+import { getPublicProfile, followUser, unfollowUser, blockUser, unblockUser, muteUser, unmuteUser } from "../api/users";
 import { seedSession, clearSession } from "../test/session";
 
 function b64(value: object): string {
@@ -52,6 +54,7 @@ function profile(over: Partial<PublicProfile> = {}): PublicProfile {
     coverUrl: null,
     isFollowing: false,
     viewerHasBlocked: false,
+    viewerHasMuted: false,
     isPrivate: false,
     viewerFollows: false,
     ...over,
@@ -166,6 +169,39 @@ describe("OtherProfilePage", () => {
     renderAt();
     fireEvent.click(await screen.findByRole("button", { name: "Follow" }));
     expect((await screen.findByRole("alert")).textContent).toBe("You blocked this user.");
+  });
+
+  it("mute: the menu offers Mute; it calls the API at once with no confirmation, and then offers Unmute", async () => {
+    vi.mocked(getPublicProfile).mockResolvedValue(profile());
+    vi.mocked(muteUser).mockResolvedValue(undefined);
+    vi.mocked(unmuteUser).mockResolvedValue(undefined);
+    renderAt("/users/u2");
+    fireEvent.click(await screen.findByRole("button", { name: "More options" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Mute tobi_9" }));
+    await waitFor(() => expect(muteUser).toHaveBeenCalledWith(expect.any(String), "u2"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Unmute tobi_9" }));
+    await waitFor(() => expect(unmuteUser).toHaveBeenCalledWith(expect.any(String), "u2"));
+  });
+
+  it("mute: a person you already muted shows Unmute, and Block stays in the same menu", async () => {
+    vi.mocked(getPublicProfile).mockResolvedValue(profile({ viewerHasMuted: true }));
+    renderAt("/users/u2");
+    fireEvent.click(await screen.findByRole("button", { name: "More options" }));
+    expect(screen.getByRole("menuitem", { name: "Unmute tobi_9" })).not.toBeNull();
+    expect(screen.getByRole("menuitem", { name: "Block tobi_9" })).not.toBeNull();
+  });
+
+  it("mute: a failed mute shows one line and the menu still says Mute", async () => {
+    vi.mocked(getPublicProfile).mockResolvedValue(profile());
+    vi.mocked(muteUser).mockRejectedValue(new UsersApiError("Couldn't mute that person (500).", { status: 500 }));
+    renderAt("/users/u2");
+    fireEvent.click(await screen.findByRole("button", { name: "More options" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Mute tobi_9" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Couldn't mute that person");
+    fireEvent.click(screen.getByRole("button", { name: "More options" }));
+    expect(screen.getByRole("menuitem", { name: "Mute tobi_9" })).not.toBeNull();
   });
 
   it("block: the menu opens a confirmation; only the Block button calls the API; the private note is sent", async () => {

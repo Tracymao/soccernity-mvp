@@ -16,6 +16,8 @@ const OFF = { qualityFilter: false, muteNonFollowing: false, muteNonFollowers: f
 
 interface World {
   pref: Partial<typeof OFF> | null;
+  // The recipient muted this actor by name (the per-account Mute row).
+  muted?: boolean;
   recipientFollowsActor?: boolean;
   actorFollowsRecipient?: boolean;
   actorCreatedAt?: Date;
@@ -30,6 +32,7 @@ function build(w: World) {
     daysAgo !== undefined && NOW.getTime() - daysAgo * DAY >= gte.getTime();
 
   const db = {
+    mute: { findUnique: jest.fn(async () => (w.muted ? { id: 'mu1' } : null)) },
     notificationPreference: {
       findUnique: jest.fn(async () => (w.pref ? { ...OFF, ...w.pref } : null)),
     },
@@ -248,6 +251,24 @@ describe('shouldCreateNotification', () => {
           actorCreatedAt: new Date(NOW.getTime() - 90 * DAY),
         }),
       ).toBe(true);
+    });
+  });
+
+  describe('muted by name (the per-account Mute)', () => {
+    it.each(['like', 'comment', 'follow'])('suppresses a new %s from a muted person, even with no preference row', async (type) => {
+      expect(await run({ pref: null, muted: true }, type)).toBe(false);
+    });
+
+    it('suppresses it with every switch off, and when the person would otherwise pass every switch', async () => {
+      expect(await run({ pref: OFF, muted: true })).toBe(false);
+      expect(
+        await run({ pref: { muteNonFollowing: true }, muted: true, recipientFollowsActor: true }),
+      ).toBe(false);
+    });
+
+    it('only affects the muted person, and never a type that is not suppressible', async () => {
+      expect(await run({ pref: null, muted: false })).toBe(true);
+      expect(await run({ pref: null, muted: true }, 'message')).toBe(true);
     });
   });
 });

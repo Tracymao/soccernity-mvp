@@ -646,6 +646,7 @@ const ADE = {
   coverUrl: null,
   isFollowing: false,
   viewerHasBlocked: false,
+  viewerHasMuted: false,
   isPrivate: false,
   viewerFollows: false,
 };
