@@ -518,6 +518,7 @@ describe('AccountDeletionSweepService', () => {
       phone: null,
       bio: null,
       preferredClub: null,
+      preferredClubId: null,
       profileCountry: null,
       clubAffiliationId: null,
       representedClubId: null,
@@ -851,6 +852,7 @@ describe('AccountDeletionSweepService', () => {
           // B-038 / B-035: profile content, the optional profile country and the avatar reference.
           bio: null,
           preferredClub: null,
+          preferredClubId: null,
           profileCountry: null,
           avatarUrl: null,
           avatarKey: null,
