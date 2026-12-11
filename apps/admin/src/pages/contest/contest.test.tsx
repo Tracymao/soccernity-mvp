@@ -417,6 +417,9 @@ function fillCreateForm(over: { tally?: string } = {}) {
 }
 
 describe("ContestFormPage — create", () => {
+  // CH-H55: the form now defaults to the current month. Fixing the date just before 08:00 on day 1 keeps all three weeks running.
+  beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-01T07:00:00Z") }));
+  afterEach(() => vi.useRealTimers());
   it("is blocked until title, tally and every watch limit are set (the tally has no default)", () => {
     renderAt(<ContestFormPage mode="create" />, "/contest/cycles/new", "/contest/cycles/new");
     const create = screen.getByRole("button", { name: "Create contest" }) as HTMLButtonElement;
@@ -512,14 +515,14 @@ describe("ContestFormPage — the late start (CH-H54)", () => {
   const pick = (month: string) => fireEvent.change(monthSelect(), { target: { value: month } });
   const optionLabels = () => Array.from(monthSelect().options).map((o) => o.textContent);
 
-  it("offers the current month before the cutoff, never pre-selected, with the next month still the default", () => {
+  it("offers the current month before the cutoff and pre-selects it when it has no contest (CH-H55)", () => {
     at("2026-11-10T12:00:00Z");
     renderAt(<ContestFormPage mode="create" />, "/contest/cycles/new", "/contest/cycles/new");
     expect(optionLabels()[0]).toBe("November 2026");
     expect(optionLabels()[1]).toBe("December 2026");
     expect(optionLabels()).toHaveLength(13);
-    expect(monthSelect().value).toBe("2026-12");
-    expect(screen.queryByTestId("late-start-line")).toBeNull();
+    expect(monthSelect().value).toBe("2026-11");
+    expect(screen.getByTestId("late-start-line")).toBeTruthy();
   });
 
   it("from 08:00 on day 15 the current month is no longer offered (exact to the millisecond)", () => {
@@ -547,7 +550,9 @@ describe("ContestFormPage — the late start (CH-H54)", () => {
     expect(screen.queryByLabelText(/watch limit, week 1/)).toBeNull();
     expect(screen.getByLabelText(/Weekly task \(week 3\)/)).toBeTruthy();
     expect(screen.getByLabelText(/watch limit, week 3/)).toBeTruthy();
-    expect(screen.getByTestId("week-1-not-run").textContent).toMatch(/Did not run/);
+    expect(screen.getByTestId("week-1-not-run").textContent).toBe(
+      "Week 1Will not run. This contest starts after this week opens, so it has no task or watch limit.",
+    );
     expect(screen.getByTestId("tally-hint").textContent).toBe(
       "Fewer weeks run this month, so there will be fewer finalists. A lower minimum tally may suit.",
     );
@@ -570,6 +575,7 @@ describe("ContestFormPage — the late start (CH-H54)", () => {
   it("a month that has not started shows all three weeks, no line and no hint", () => {
     at("2026-11-10T12:00:00Z");
     renderAt(<ContestFormPage mode="create" />, "/contest/cycles/new", "/contest/cycles/new");
+    pick("2026-12");
     expect(screen.queryByTestId("late-start-line")).toBeNull();
     expect(screen.queryByTestId("tally-hint")).toBeNull();
     for (const i of [1, 2, 3]) expect(screen.getByLabelText(new RegExp(`Weekly task [(]week ${i}[)]`))).toBeTruthy();
@@ -608,12 +614,72 @@ describe("ContestFormPage — the late start (CH-H54)", () => {
     );
     renderAt(<ContestFormPage mode="edit" />, "/contest/cycles/:id/edit", "/contest/cycles/c1/edit");
     await screen.findByDisplayValue("November Challenge");
-    expect(screen.getByTestId("week-1-not-run")).toBeTruthy();
+    expect(screen.getByTestId("week-1-not-run").textContent).toMatch(/Did not run\. This contest was created after the week opened/);
     expect(screen.getByTestId("week-2-not-run")).toBeTruthy();
     expect(screen.queryByLabelText(/Weekly task \(week 1\)/)).toBeNull();
     expect(screen.getByLabelText(/Weekly task \(week 3\)/)).toBeTruthy();
     expect(screen.getByTestId("tally-hint")).toBeTruthy();
     expect(screen.queryByTestId("late-start-line")).toBeNull();
+  });
+});
+
+// CH-H55: the default month and the server's clock on the Create form.
+describe("ContestFormPage — default month and server clock (CH-H55)", () => {
+  const at = (iso: string) => vi.useFakeTimers({ toFake: ["Date"], now: new Date(iso) });
+  afterEach(() => vi.useRealTimers());
+  const monthSelect = () => screen.getByLabelText("Contest month") as HTMLSelectElement;
+  const cycleItem = (monthKey: string) =>
+    ({ cycle: { monthKey } }) as unknown as Awaited<ReturnType<typeof listContestCycles>>["items"][number];
+  const list = (serverNowIso: string | undefined, months: string[]) =>
+    ({ items: months.map(cycleItem), serverNowIso }) as Awaited<ReturnType<typeof listContestCycles>>;
+
+  it("day 3 with no contest for the month: the current month is the default", async () => {
+    at("2026-11-03T12:00:00Z");
+    vi.mocked(listContestCycles).mockResolvedValue(list("2026-11-03T12:00:00Z", ["2026-10"]));
+    renderAt(<ContestFormPage mode="create" />, "/contest/cycles/new", "/contest/cycles/new");
+    await waitFor(() => expect(listContestCycles).toHaveBeenCalled());
+    await waitFor(() => expect(monthSelect().value).toBe("2026-11"));
+  });
+
+  it("day 3 with a contest for the month: that month is not offered and the next month is the default", async () => {
+    at("2026-11-03T12:00:00Z");
+    vi.mocked(listContestCycles).mockResolvedValue(list("2026-11-03T12:00:00Z", ["2026-11"]));
+    renderAt(<ContestFormPage mode="create" />, "/contest/cycles/new", "/contest/cycles/new");
+    await waitFor(() => expect(monthSelect().value).toBe("2026-12"));
+    expect(Array.from(monthSelect().options).map((o) => o.value)).not.toContain("2026-11");
+  });
+
+  it("after the cutoff (08:00 on day 15): the next month is the default", async () => {
+    at("2026-11-15T08:00:00Z");
+    vi.mocked(listContestCycles).mockResolvedValue(list("2026-11-15T08:00:00Z", []));
+    renderAt(<ContestFormPage mode="create" />, "/contest/cycles/new", "/contest/cycles/new");
+    await waitFor(() => expect(listContestCycles).toHaveBeenCalled());
+    await waitFor(() => expect(monthSelect().value).toBe("2026-12"));
+  });
+
+  it("uses the server's clock: a computer 2 days wrong still gets the server's windows", async () => {
+    // This computer says 17 Nov (past the cutoff); the server says 10 Nov (weeks 1 and 2 did not run).
+    at("2026-11-17T12:00:00Z");
+    vi.mocked(listContestCycles).mockResolvedValue(list("2026-11-10T12:00:00Z", []));
+    renderAt(<ContestFormPage mode="create" />, "/contest/cycles/new", "/contest/cycles/new");
+    await waitFor(() => expect(monthSelect().value).toBe("2026-11"));
+    expect(screen.getByTestId("late-start-line").textContent).toBe(
+      "Weeks 1 to 2 will not run. The first week opens on 15 Nov 2026 at 08:00.",
+    );
+  });
+
+  it("falls back to the local clock, silently, when the read fails or has no server time", async () => {
+    at("2026-11-10T12:00:00Z");
+    vi.mocked(listContestCycles).mockRejectedValue(new AdminApiError(500, "boom"));
+    renderAt(<ContestFormPage mode="create" />, "/contest/cycles/new", "/contest/cycles/new");
+    await waitFor(() => expect(listContestCycles).toHaveBeenCalled());
+    expect(monthSelect().value).toBe("2026-11");
+    expect(screen.queryByRole("alert")).toBeNull();
+    cleanup();
+    vi.mocked(listContestCycles).mockResolvedValue(list(undefined, []));
+    renderAt(<ContestFormPage mode="create" />, "/contest/cycles/new", "/contest/cycles/new");
+    await waitFor(() => expect(monthSelect().value).toBe("2026-11"));
+    expect(screen.getByTestId("late-start-line").textContent).toMatch(/^Weeks 1 to 2 will not run/);
   });
 });
 
