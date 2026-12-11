@@ -65,7 +65,6 @@ import { topLevelLinkProps } from "../components/loading/usePageArrival";
 import logoMark from "../assets/icons/soccernity-logo-mark.svg";
 import searchIcon from "../assets/icons/search.svg";
 import messagesIcon from "../assets/icons/messages.svg";
-import { toggleMessagesWindow, useMessagesWindow } from "../pages/community/messages/messagesWindow";
 import searchMobileIcon from "../assets/icons/search-mobile.svg";
 import menuIcon from "../assets/icons/menu-hamburger.svg";
 import { getUser, type UserProfile } from "../api/users";
@@ -94,7 +93,6 @@ export default function Header() {
   const location = useLocation();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
-  const messagesWindow = useMessagesWindow();
 
   // B-246: the in-memory session. useAuth() subscribes to the store, so this
   // re-renders on sign-in, on a token rotation and when ANOTHER tab signs out
@@ -310,23 +308,11 @@ export default function Header() {
                 messages half of Decision Log #166. Notifications (the
                 account-dropdown row) stays inert -- separate module, no
                 apps/web conversion yet. */}
-            {messagesWindow.hostMounted ? (
-              // On Community (wider than 820px) the icon toggles the floating Messages window (Decision Log #886).
-              <button
-                type="button"
-                className="sn-header__messages"
-                aria-label="Messages"
-                aria-pressed={messagesWindow.open}
-                onClick={(e) => toggleMessagesWindow(e.currentTarget)}
-                {...headerTip.bind("Messages")}
-              >
-                <img src={messagesIcon} alt="" width={26} height={25} />
-              </button>
-            ) : (
-              <Link to="/messages" className="sn-header__messages" aria-label="Messages" {...headerTip.bind("Messages")}>
-                <img src={messagesIcon} alt="" width={26} height={25} />
-              </Link>
-            )}
+            {/* Always the link to /messages, Community included (Decision Log #892); the floating Messages window on
+                Community is controlled only by its own bar. */}
+            <Link to="/messages" className="sn-header__messages" aria-label="Messages" {...headerTip.bind("Messages")}>
+              <img src={messagesIcon} alt="" width={26} height={25} />
+            </Link>
             <button
               ref={avatarRef}
               type="button"

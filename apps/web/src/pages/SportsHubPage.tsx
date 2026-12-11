@@ -90,6 +90,7 @@ function MatchRow({ match: m, signedIn }: { match: MatchListItem; signedIn: bool
     matchId: m.id,
     initialOn: m.kickoffAlert === true,
     started: matchHasStarted(m),
+    finished: m.status === "finished",
   });
   return (
     <li>

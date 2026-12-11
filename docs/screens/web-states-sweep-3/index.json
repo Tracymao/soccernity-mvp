@@ -1,0 +1,1800 @@
+{
+  "profile-own-posts-populated": {
+    "state": "profile-own-posts-populated",
+    "files": [
+      "profile-own-posts-populated-after-1280.png",
+      "profile-own-posts-populated-after-390.png"
+    ],
+    "route": "/profile",
+    "fixture": "ME + 3 posts + next cursor",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-posts-empty": {
+    "state": "profile-own-posts-empty",
+    "files": [
+      "profile-own-posts-empty-after-1280.png",
+      "profile-own-posts-empty-after-390.png"
+    ],
+    "route": "/profile",
+    "fixture": "ME + empty posts page",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-posts-error": {
+    "state": "profile-own-posts-error",
+    "files": [
+      "profile-own-posts-error-after-1280.png",
+      "profile-own-posts-error-after-390.png"
+    ],
+    "route": "/profile",
+    "fixture": "ME + GET posts 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-posts-loading": {
+    "state": "profile-own-posts-loading",
+    "files": [
+      "profile-own-posts-loading-after-1280.png",
+      "profile-own-posts-loading-after-390.png"
+    ],
+    "route": "/profile — the posts request is held open",
+    "fixture": "ME + GET posts never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-posts-load-more-error": {
+    "state": "profile-own-posts-load-more-error",
+    "files": [
+      "profile-own-posts-load-more-error-after-1280.png",
+      "profile-own-posts-load-more-error-after-390.png"
+    ],
+    "route": "/profile — Load more clicked, second page answers 500",
+    "fixture": "ME + 3 posts + cursor; page 2 fails",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-media-populated": {
+    "state": "profile-own-media-populated",
+    "files": [
+      "profile-own-media-populated-after-1280.png",
+      "profile-own-media-populated-after-390.png"
+    ],
+    "route": "/profile — Media tab",
+    "fixture": "ME + 2 posts with one image each",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-media-load-more": {
+    "state": "profile-own-media-load-more",
+    "files": [
+      "profile-own-media-load-more-after-1280.png",
+      "profile-own-media-load-more-after-390.png"
+    ],
+    "route": "/profile — Media tab, a next page exists",
+    "fixture": "ME + 2 media posts + cursor",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-media-load-more-error": {
+    "state": "profile-own-media-load-more-error",
+    "files": [
+      "profile-own-media-load-more-error-after-1280.png",
+      "profile-own-media-load-more-error-after-390.png"
+    ],
+    "route": "/profile — Media tab, Load more clicked, page 2 answers 500",
+    "fixture": "ME + 2 media posts + cursor; page 2 fails",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-media-empty": {
+    "state": "profile-own-media-empty",
+    "files": [
+      "profile-own-media-empty-after-1280.png",
+      "profile-own-media-empty-after-390.png"
+    ],
+    "route": "/profile — Media tab",
+    "fixture": "ME + empty media page",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-media-loading": {
+    "state": "profile-own-media-loading",
+    "files": [
+      "profile-own-media-loading-after-1280.png",
+      "profile-own-media-loading-after-390.png"
+    ],
+    "route": "/profile — Media tab, media request held open",
+    "fixture": "ME + GET media never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-media-error": {
+    "state": "profile-own-media-error",
+    "files": [
+      "profile-own-media-error-after-1280.png",
+      "profile-own-media-error-after-390.png"
+    ],
+    "route": "/profile — Media tab",
+    "fixture": "ME + GET media 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-saved-populated": {
+    "state": "profile-own-saved-populated",
+    "files": [
+      "profile-own-saved-populated-after-1280.png",
+      "profile-own-saved-populated-after-390.png"
+    ],
+    "route": "/profile — Saved tab",
+    "fixture": "ME + 2 saved posts by ade_b",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-saved-empty": {
+    "state": "profile-own-saved-empty",
+    "files": [
+      "profile-own-saved-empty-after-1280.png",
+      "profile-own-saved-empty-after-390.png"
+    ],
+    "route": "/profile — Saved tab",
+    "fixture": "ME + empty saved page",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-link-hover": {
+    "state": "profile-own-link-hover",
+    "files": [
+      "profile-own-link-hover-after-1280.png"
+    ],
+    "route": "/profile — mouse over the Followers link",
+    "fixture": "ME + 3 posts",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-link-focus": {
+    "state": "profile-own-link-focus",
+    "files": [
+      "profile-own-link-focus-after-1280.png"
+    ],
+    "route": "/profile — keyboard focus on the Followers link",
+    "fixture": "ME + 3 posts",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-private-note": {
+    "state": "profile-own-private-note",
+    "files": [
+      "profile-own-private-note-after-1280.png",
+      "profile-own-private-note-after-390.png"
+    ],
+    "route": "/profile — Public profile is off in Settings",
+    "fixture": "ME + settings isProfilePublic=false",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-pinned-final-entry": {
+    "state": "profile-own-pinned-final-entry",
+    "files": [
+      "profile-own-pinned-final-entry-after-1280.png",
+      "profile-own-pinned-final-entry-after-390.png"
+    ],
+    "route": "/profile — a pinned final Contest entry above the posts; /contest/current answers 500 so the owner's copy is the locked one",
+    "fixture": "ME + pinned-entry kind final + the post",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-posts-populated": {
+    "state": "profile-other-posts-populated",
+    "files": [
+      "profile-other-posts-populated-after-1280.png",
+      "profile-other-posts-populated-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222",
+    "fixture": "ade_b public profile + 3 posts + cursor",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-posts-empty": {
+    "state": "profile-other-posts-empty",
+    "files": [
+      "profile-other-posts-empty-after-1280.png",
+      "profile-other-posts-empty-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222",
+    "fixture": "ade_b + empty posts",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-posts-error": {
+    "state": "profile-other-posts-error",
+    "files": [
+      "profile-other-posts-error-after-1280.png",
+      "profile-other-posts-error-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222",
+    "fixture": "ade_b + GET posts 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-posts-loading": {
+    "state": "profile-other-posts-loading",
+    "files": [
+      "profile-other-posts-loading-after-1280.png",
+      "profile-other-posts-loading-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222 — the posts request is held open",
+    "fixture": "ade_b + GET posts never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-posts-load-more-error": {
+    "state": "profile-other-posts-load-more-error",
+    "files": [
+      "profile-other-posts-load-more-error-after-1280.png",
+      "profile-other-posts-load-more-error-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222 — Load more clicked, page 2 answers 500",
+    "fixture": "ade_b + 3 posts + cursor; page 2 fails",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-media-populated": {
+    "state": "profile-other-media-populated",
+    "files": [
+      "profile-other-media-populated-after-1280.png",
+      "profile-other-media-populated-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222 — Media tab",
+    "fixture": "ade_b + 2 media posts",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-media-load-more": {
+    "state": "profile-other-media-load-more",
+    "files": [
+      "profile-other-media-load-more-after-1280.png",
+      "profile-other-media-load-more-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222 — Media tab, a next page exists",
+    "fixture": "ade_b + 2 media posts + cursor",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-media-load-more-error": {
+    "state": "profile-other-media-load-more-error",
+    "files": [
+      "profile-other-media-load-more-error-after-1280.png",
+      "profile-other-media-load-more-error-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222 — Media tab, Load more clicked, page 2 answers 500",
+    "fixture": "ade_b + 2 media posts + cursor; page 2 fails",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-media-empty": {
+    "state": "profile-other-media-empty",
+    "files": [
+      "profile-other-media-empty-after-1280.png",
+      "profile-other-media-empty-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222 — Media tab",
+    "fixture": "ade_b + empty media",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-media-loading": {
+    "state": "profile-other-media-loading",
+    "files": [
+      "profile-other-media-loading-after-1280.png",
+      "profile-other-media-loading-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222 — Media tab, request held open",
+    "fixture": "ade_b + GET media never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-media-error": {
+    "state": "profile-other-media-error",
+    "files": [
+      "profile-other-media-error-after-1280.png",
+      "profile-other-media-error-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222 — Media tab",
+    "fixture": "ade_b + GET media 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-menu-open": {
+    "state": "profile-other-menu-open",
+    "files": [
+      "profile-other-menu-open-after-1280.png",
+      "profile-other-menu-open-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222 — the More options menu opened (Block in red)",
+    "fixture": "ade_b + 3 posts",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-block-dialog": {
+    "state": "profile-other-block-dialog",
+    "files": [
+      "profile-other-block-dialog-after-1280.png",
+      "profile-other-block-dialog-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222 — More options, Block ade_b",
+    "fixture": "ade_b + 3 posts",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-blocked-by-you": {
+    "state": "profile-other-blocked-by-you",
+    "files": [
+      "profile-other-blocked-by-you-after-1280.png",
+      "profile-other-blocked-by-you-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222",
+    "fixture": "ade_b with viewerHasBlocked=true",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-private-non-follower": {
+    "state": "profile-other-private-non-follower",
+    "files": [
+      "profile-other-private-non-follower-after-1280.png",
+      "profile-other-private-non-follower-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222",
+    "fixture": "ade_b with isPrivate=true, not following (minimal card)",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-not-found-blocked-by-owner": {
+    "state": "profile-other-not-found-blocked-by-owner",
+    "files": [
+      "profile-other-not-found-blocked-by-owner-after-1280.png",
+      "profile-other-not-found-blocked-by-owner-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222 — the owner blocked the viewer: the API answers 404 as for a missing user",
+    "fixture": "GET public-profile 404",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-minor-posts-populated": {
+    "state": "profile-other-minor-posts-populated",
+    "files": [
+      "profile-other-minor-posts-populated-after-1280.png",
+      "profile-other-minor-posts-populated-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222 — a minor's profile: the guardian contact line shows under the name",
+    "fixture": "ade_b with guardianContact + 3 posts",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-minor-posts-empty": {
+    "state": "profile-other-minor-posts-empty",
+    "files": [
+      "profile-other-minor-posts-empty-after-1280.png",
+      "profile-other-minor-posts-empty-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222",
+    "fixture": "ade_b with guardianContact + empty posts",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-minor-media-populated": {
+    "state": "profile-other-minor-media-populated",
+    "files": [
+      "profile-other-minor-media-populated-after-1280.png",
+      "profile-other-minor-media-populated-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222 — Media tab",
+    "fixture": "ade_b with guardianContact + 2 media posts",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-minor-media-empty": {
+    "state": "profile-other-minor-media-empty",
+    "files": [
+      "profile-other-minor-media-empty-after-1280.png",
+      "profile-other-minor-media-empty-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222 — Media tab",
+    "fixture": "ade_b with guardianContact + empty media",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-pinned-final-entry": {
+    "state": "profile-other-pinned-final-entry",
+    "files": [
+      "profile-other-pinned-final-entry-after-1280.png",
+      "profile-other-pinned-final-entry-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222 — a pinned final Contest entry above the posts",
+    "fixture": "ade_b + pinned-entry kind final + the post",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-picture-crop": {
+    "state": "profile-picture-crop",
+    "files": [],
+    "route": "/profile?edit=1, Profile Picture",
+    "fixture": "—",
+    "notes": "not built: the avatar is uploaded as chosen, there is no picture crop step (ProfileImageControl.tsx header comment, Decision Log #412)",
+    "status": "not-captured"
+  },
+  "username-review-reinstated": {
+    "state": "username-review-reinstated",
+    "files": [],
+    "route": "/create-profile",
+    "fixture": "—",
+    "notes": "not reachable: the server declares `reinstated` but cannot return it; a reinstated user simply has a username and the card is replaced by the onboarding redirect",
+    "status": "not-captured"
+  },
+  "muted-accounts-empty": {
+    "state": "muted-accounts-empty",
+    "files": [],
+    "route": "/settings/notifications/muted-accounts",
+    "fixture": "—",
+    "notes": "not built: the page is three switches, there is no list of muted people and so no empty-list state",
+    "status": "not-captured"
+  },
+  "create-profile-flagged": {
+    "state": "create-profile-flagged",
+    "files": [
+      "create-profile-flagged-after-1280.png",
+      "create-profile-flagged-after-390.png"
+    ],
+    "route": "/create-profile — bio and Preferred Club typed, Continue pressed, the server answers 422 rephrase",
+    "fixture": "ME at nextStep create_profile; PATCH 422 sensitive_content_rephrase_required for bio and preferredClub",
+    "notes": "",
+    "status": "captured"
+  },
+  "create-profile-images-chosen": {
+    "state": "create-profile-images-chosen",
+    "files": [
+      "create-profile-images-chosen-after-1280.png",
+      "create-profile-images-chosen-after-390.png"
+    ],
+    "route": "/create-profile",
+    "fixture": "ME at create_profile with an approved avatar and cover (Replace / Remove shown)",
+    "notes": "",
+    "status": "captured"
+  },
+  "create-profile-illustration-pane": {
+    "state": "create-profile-illustration-pane",
+    "files": [
+      "create-profile-illustration-pane-after-1280.png"
+    ],
+    "route": "/create-profile — full page, desktop only: the right-hand pane with the illustration",
+    "fixture": "ME at create_profile",
+    "notes": "the pane is the page's right half; at 390 it is not drawn",
+    "status": "captured"
+  },
+  "edit-profile-deactivate-saving": {
+    "state": "edit-profile-deactivate-saving",
+    "files": [
+      "edit-profile-deactivate-saving-after-1280.png",
+      "edit-profile-deactivate-saving-after-390.png"
+    ],
+    "route": "/profile?edit=1 — Manage Account, Deactivate, password typed, Confirm deactivation pressed; POST /auth/deactivate-account held open",
+    "fixture": "ME; deactivate request never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "edit-profile-delete-saving": {
+    "state": "edit-profile-delete-saving",
+    "files": [
+      "edit-profile-delete-saving-after-1280.png",
+      "edit-profile-delete-saving-after-390.png"
+    ],
+    "route": "/profile?edit=1 — Manage Account, Delete, password typed, Confirm account deletion request pressed; POST /auth/delete-account held open",
+    "fixture": "ME; delete request never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "cover-crop-dialog": {
+    "state": "cover-crop-dialog",
+    "files": [
+      "cover-crop-dialog-after-1280.png",
+      "cover-crop-dialog-after-390.png"
+    ],
+    "route": "/profile?edit=1 — Edit Profile, a 1600 x 600 PNG chosen for the cover",
+    "fixture": "ME with no cover; striped 1600x600 PNG",
+    "notes": "",
+    "status": "captured"
+  },
+  "cover-crop-image-too-small": {
+    "state": "cover-crop-image-too-small",
+    "files": [
+      "cover-crop-image-too-small-after-1280.png",
+      "cover-crop-image-too-small-after-390.png"
+    ],
+    "route": "/profile?edit=1 — Edit Profile, a 500 x 200 PNG chosen for the cover (under the 796 px minimum)",
+    "fixture": "ME with no cover; striped 500x200 PNG",
+    "notes": "",
+    "status": "captured"
+  },
+  "username-review-can-request": {
+    "state": "username-review-can-request",
+    "files": [
+      "username-review-can-request-after-1280.png",
+      "username-review-can-request-after-390.png"
+    ],
+    "route": "/create-profile",
+    "fixture": "username removed; GET username-review state can_request",
+    "notes": "",
+    "status": "captured"
+  },
+  "username-review-form": {
+    "state": "username-review-form",
+    "files": [
+      "username-review-form-after-1280.png",
+      "username-review-form-after-390.png"
+    ],
+    "route": "/create-profile — Ask for a review pressed",
+    "fixture": "state can_request",
+    "notes": "",
+    "status": "captured"
+  },
+  "username-review-submitting": {
+    "state": "username-review-submitting",
+    "files": [
+      "username-review-submitting-after-1280.png",
+      "username-review-submitting-after-390.png"
+    ],
+    "route": "/create-profile — Send request pressed; POST held open",
+    "fixture": "state can_request; POST never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "username-review-sent": {
+    "state": "username-review-sent",
+    "files": [
+      "username-review-sent-after-1280.png",
+      "username-review-sent-after-390.png"
+    ],
+    "route": "/create-profile — Send request pressed; POST answers 201 pending",
+    "fixture": "state can_request; POST 201",
+    "notes": "",
+    "status": "captured"
+  },
+  "username-review-pending": {
+    "state": "username-review-pending",
+    "files": [
+      "username-review-pending-after-1280.png",
+      "username-review-pending-after-390.png"
+    ],
+    "route": "/create-profile",
+    "fixture": "state pending",
+    "notes": "",
+    "status": "captured"
+  },
+  "username-review-declined": {
+    "state": "username-review-declined",
+    "files": [
+      "username-review-declined-after-1280.png",
+      "username-review-declined-after-390.png"
+    ],
+    "route": "/create-profile",
+    "fixture": "state declined",
+    "notes": "",
+    "status": "captured"
+  },
+  "username-review-window-passed": {
+    "state": "username-review-window-passed",
+    "files": [
+      "username-review-window-passed-after-1280.png",
+      "username-review-window-passed-after-390.png"
+    ],
+    "route": "/create-profile — Send request pressed after the window closed (POST answers username_review_window_closed)",
+    "fixture": "state can_request; POST 400 code window_closed",
+    "notes": "",
+    "status": "captured"
+  },
+  "username-review-error-could-not-send": {
+    "state": "username-review-error-could-not-send",
+    "files": [
+      "username-review-error-could-not-send-after-1280.png",
+      "username-review-error-could-not-send-after-390.png"
+    ],
+    "route": "/create-profile — Send request pressed; POST answers 500",
+    "fixture": "state can_request; POST 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "username-review-error-too-many": {
+    "state": "username-review-error-too-many",
+    "files": [
+      "username-review-error-too-many-after-1280.png",
+      "username-review-error-too-many-after-390.png"
+    ],
+    "route": "/create-profile — Send request pressed; POST answers 429",
+    "fixture": "state can_request; POST 429",
+    "notes": "",
+    "status": "captured"
+  },
+  "muted-accounts-some-on": {
+    "state": "muted-accounts-some-on",
+    "files": [
+      "muted-accounts-some-on-after-1280.png",
+      "muted-accounts-some-on-after-390.png"
+    ],
+    "route": "/settings/notifications/muted-accounts",
+    "fixture": "notification-settings: muteNonFollowing and muteNewAccounts on",
+    "notes": "",
+    "status": "captured"
+  },
+  "muted-accounts-all-off": {
+    "state": "muted-accounts-all-off",
+    "files": [
+      "muted-accounts-all-off-after-1280.png",
+      "muted-accounts-all-off-after-390.png"
+    ],
+    "route": "/settings/notifications/muted-accounts",
+    "fixture": "notification-settings: all four off",
+    "notes": "",
+    "status": "captured"
+  },
+  "muted-accounts-all-on": {
+    "state": "muted-accounts-all-on",
+    "files": [
+      "muted-accounts-all-on-after-1280.png",
+      "muted-accounts-all-on-after-390.png"
+    ],
+    "route": "/settings/notifications/muted-accounts",
+    "fixture": "notification-settings: the three mute switches on",
+    "notes": "",
+    "status": "captured"
+  },
+  "muted-accounts-loading": {
+    "state": "muted-accounts-loading",
+    "files": [
+      "muted-accounts-loading-after-1280.png",
+      "muted-accounts-loading-after-390.png"
+    ],
+    "route": "/settings/notifications/muted-accounts — settings request held open",
+    "fixture": "GET notification-settings never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "muted-accounts-error": {
+    "state": "muted-accounts-error",
+    "files": [
+      "muted-accounts-error-after-1280.png",
+      "muted-accounts-error-after-390.png"
+    ],
+    "route": "/settings/notifications/muted-accounts",
+    "fixture": "GET notification-settings 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "contest-rules-modal": {
+    "state": "contest-rules-modal",
+    "files": [],
+    "route": "/contest, Rules link",
+    "fixture": "—",
+    "notes": "not retaken: the earlier sweep already has contest-rules-after-1280 and -390 in docs/screens/web-pages-sweep-account/",
+    "status": "not-captured"
+  },
+  "contest-voting": {
+    "state": "contest-voting",
+    "files": [],
+    "route": "/contest/voting",
+    "fixture": "—",
+    "notes": "not retaken: the earlier sweep already has contest-voting-after-1280 and -390 in docs/screens/web-pages-sweep-account/",
+    "status": "not-captured"
+  },
+  "contest-between-weeks-winners": {
+    "state": "contest-between-weeks-winners",
+    "files": [
+      "contest-between-weeks-winners-after-1280.png",
+      "contest-between-weeks-winners-after-390.png"
+    ],
+    "route": "/contest",
+    "fixture": "calendarState between_weeks after week 1, result winners, three winners",
+    "notes": "",
+    "status": "captured"
+  },
+  "contest-between-weeks-forfeited": {
+    "state": "contest-between-weeks-forfeited",
+    "files": [
+      "contest-between-weeks-forfeited-after-1280.png",
+      "contest-between-weeks-forfeited-after-390.png"
+    ],
+    "route": "/contest",
+    "fixture": "between_weeks after week 1, result forfeited",
+    "notes": "",
+    "status": "captured"
+  },
+  "contest-between-weeks-no-winners": {
+    "state": "contest-between-weeks-no-winners",
+    "files": [
+      "contest-between-weeks-no-winners-after-1280.png",
+      "contest-between-weeks-no-winners-after-390.png"
+    ],
+    "route": "/contest",
+    "fixture": "between_weeks after week 1, result winners but no winner rows",
+    "notes": "",
+    "status": "captured"
+  },
+  "contest-between-weeks-before-final": {
+    "state": "contest-between-weeks-before-final",
+    "files": [
+      "contest-between-weeks-before-final-after-1280.png",
+      "contest-between-weeks-before-final-after-390.png"
+    ],
+    "route": "/contest",
+    "fixture": "between_weeks after week 3, next is the final (week 4)",
+    "notes": "",
+    "status": "captured"
+  },
+  "contest-entries-so-far-populated": {
+    "state": "contest-entries-so-far-populated",
+    "files": [
+      "contest-entries-so-far-populated-after-1280.png",
+      "contest-entries-so-far-populated-after-390.png"
+    ],
+    "route": "/contest",
+    "fixture": "week 2 entries open; round entries: 3 (two with a picture), cursor",
+    "notes": "",
+    "status": "captured"
+  },
+  "contest-entries-so-far-empty": {
+    "state": "contest-entries-so-far-empty",
+    "files": [
+      "contest-entries-so-far-empty-after-1280.png",
+      "contest-entries-so-far-empty-after-390.png"
+    ],
+    "route": "/contest",
+    "fixture": "week 2 entries open; round entries empty",
+    "notes": "",
+    "status": "captured"
+  },
+  "contest-entries-so-far-loading": {
+    "state": "contest-entries-so-far-loading",
+    "files": [
+      "contest-entries-so-far-loading-after-1280.png",
+      "contest-entries-so-far-loading-after-390.png"
+    ],
+    "route": "/contest — round entries request held open",
+    "fixture": "week 2 entries open; entries never answer",
+    "notes": "",
+    "status": "captured"
+  },
+  "contest-entries-so-far-error": {
+    "state": "contest-entries-so-far-error",
+    "files": [
+      "contest-entries-so-far-error-after-1280.png",
+      "contest-entries-so-far-error-after-390.png"
+    ],
+    "route": "/contest",
+    "fixture": "week 2 entries open; entries 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "contest-forfeit-popup": {
+    "state": "contest-forfeit-popup",
+    "files": [
+      "contest-forfeit-popup-after-1280.png",
+      "contest-forfeit-popup-after-390.png"
+    ],
+    "route": "/contest — one forfeited week: the pop-up opens on load",
+    "fixture": "openContest + forfeitedWeeks [week 1]",
+    "notes": "",
+    "status": "captured"
+  },
+  "contest-forfeit-popup-two-weeks": {
+    "state": "contest-forfeit-popup-two-weeks",
+    "files": [
+      "contest-forfeit-popup-two-weeks-after-1280.png",
+      "contest-forfeit-popup-two-weeks-after-390.png"
+    ],
+    "route": "/contest — two forfeited weeks: OK pressed once, the second pop-up shows",
+    "fixture": "openContest + forfeitedWeeks [week 1, week 2]",
+    "notes": "",
+    "status": "captured"
+  },
+  "contest-week-forfeited": {
+    "state": "contest-week-forfeited",
+    "files": [
+      "contest-week-forfeited-after-1280.png",
+      "contest-week-forfeited-after-390.png"
+    ],
+    "route": "/contest — the page behind the pop-up, after OK",
+    "fixture": "calendarState week_forfeited week 2",
+    "notes": "",
+    "status": "captured"
+  },
+  "contest-final-upload": {
+    "state": "contest-final-upload",
+    "files": [
+      "contest-final-upload-after-1280.png",
+      "contest-final-upload-after-390.png"
+    ],
+    "route": "/contest",
+    "fixture": "calendarState final_upload (week 4, finalists uploading)",
+    "notes": "",
+    "status": "captured"
+  },
+  "contest-final-live": {
+    "state": "contest-final-live",
+    "files": [
+      "contest-final-live-after-1280.png",
+      "contest-final-live-after-390.png"
+    ],
+    "route": "/contest",
+    "fixture": "calendarState final_live with a final ranking of 3",
+    "notes": "",
+    "status": "captured"
+  },
+  "contest-no-final": {
+    "state": "contest-no-final",
+    "files": [
+      "contest-no-final-after-1280.png",
+      "contest-no-final-after-390.png"
+    ],
+    "route": "/contest",
+    "fixture": "calendarState no_final",
+    "notes": "",
+    "status": "captured"
+  },
+  "contest-completed": {
+    "state": "contest-completed",
+    "files": [
+      "contest-completed-after-1280.png",
+      "contest-completed-after-390.png"
+    ],
+    "route": "/contest",
+    "fixture": "calendarState completed, finalOutcome winners, monthly standings",
+    "notes": "",
+    "status": "captured"
+  },
+  "contest-upcoming": {
+    "state": "contest-upcoming",
+    "files": [
+      "contest-upcoming-after-1280.png",
+      "contest-upcoming-after-390.png"
+    ],
+    "route": "/contest",
+    "fixture": "calendarState upcoming (opens soon)",
+    "notes": "",
+    "status": "captured"
+  },
+  "contest-loading": {
+    "state": "contest-loading",
+    "files": [
+      "contest-loading-after-1280.png",
+      "contest-loading-after-390.png"
+    ],
+    "route": "/contest — GET /contest/current held open",
+    "fixture": "current never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "contest-error": {
+    "state": "contest-error",
+    "files": [
+      "contest-error-after-1280.png",
+      "contest-error-after-390.png"
+    ],
+    "route": "/contest",
+    "fixture": "GET /contest/current 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "promo-contest-carousel-banner": {
+    "state": "promo-contest-carousel-banner",
+    "files": [],
+    "route": "searched: grep -rn \"Promo\" apps/web/src --include=*.tsx",
+    "fixture": "—",
+    "notes": "not built: no Promo / Contest Carousel Banner component exists in apps/web (the only Promo hit is a form field in components/auth/AuthField.tsx)",
+    "status": "not-captured"
+  },
+  "contest-showcase-sets": {
+    "state": "contest-showcase-sets",
+    "files": [],
+    "route": "searched: grep -rn \"showcase\" apps/web/src --include=*.tsx --include=*.ts",
+    "fixture": "—",
+    "notes": "not built: no showcase component or route exists in apps/web",
+    "status": "not-captured"
+  },
+  "competitions-list": {
+    "state": "competitions-list",
+    "files": [
+      "competitions-list-after-1280.png",
+      "competitions-list-after-390.png"
+    ],
+    "route": "/competitions",
+    "fixture": "four sections populated (open 2, voting 1, closed 1, past 1 with Show more)",
+    "notes": "",
+    "status": "captured"
+  },
+  "competitions-list-empty": {
+    "state": "competitions-list-empty",
+    "files": [
+      "competitions-list-empty-after-1280.png",
+      "competitions-list-empty-after-390.png"
+    ],
+    "route": "/competitions",
+    "fixture": "all four sections empty",
+    "notes": "",
+    "status": "captured"
+  },
+  "competitions-list-loading": {
+    "state": "competitions-list-loading",
+    "files": [
+      "competitions-list-loading-after-1280.png",
+      "competitions-list-loading-after-390.png"
+    ],
+    "route": "/competitions — request held open",
+    "fixture": "GET /competitions never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "competitions-list-error": {
+    "state": "competitions-list-error",
+    "files": [
+      "competitions-list-error-after-1280.png",
+      "competitions-list-error-after-390.png"
+    ],
+    "route": "/competitions",
+    "fixture": "GET /competitions 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-detail-open-can-enter": {
+    "state": "competition-detail-open-can-enter",
+    "files": [
+      "competition-detail-open-can-enter-after-1280.png",
+      "competition-detail-open-can-enter-after-390.png"
+    ],
+    "route": "/competitions/c-open",
+    "fixture": "commentary competition open, canEnter, no entries of mine",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-detail-open-entered": {
+    "state": "competition-detail-open-entered",
+    "files": [
+      "competition-detail-open-entered-after-1280.png",
+      "competition-detail-open-entered-after-390.png"
+    ],
+    "route": "/competitions/c-open",
+    "fixture": "commentary competition open, one entry of mine, limit reached",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-detail-prediction-fixtures": {
+    "state": "competition-detail-prediction-fixtures",
+    "files": [
+      "competition-detail-prediction-fixtures-after-1280.png",
+      "competition-detail-prediction-fixtures-after-390.png"
+    ],
+    "route": "/competitions/c-open",
+    "fixture": "prediction competition open with two fixtures and one prediction entry",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-detail-not-open-yet": {
+    "state": "competition-detail-not-open-yet",
+    "files": [
+      "competition-detail-not-open-yet-after-1280.png",
+      "competition-detail-not-open-yet-after-390.png"
+    ],
+    "route": "/competitions/c-open",
+    "fixture": "status open, cannotEnterReason not_open_yet",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-detail-not-eligible-age": {
+    "state": "competition-detail-not-eligible-age",
+    "files": [
+      "competition-detail-not-eligible-age-after-1280.png",
+      "competition-detail-not-eligible-age-after-390.png"
+    ],
+    "route": "/competitions/c-open",
+    "fixture": "cannotEnterReason not_eligible, notEligibleBecause age",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-detail-not-eligible-consent": {
+    "state": "competition-detail-not-eligible-consent",
+    "files": [
+      "competition-detail-not-eligible-consent-after-1280.png",
+      "competition-detail-not-eligible-consent-after-390.png"
+    ],
+    "route": "/competitions/c-open",
+    "fixture": "cannotEnterReason not_eligible, notEligibleBecause guardian_consent_pending",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-detail-voting-open": {
+    "state": "competition-detail-voting-open",
+    "files": [
+      "competition-detail-voting-open-after-1280.png",
+      "competition-detail-voting-open-after-390.png"
+    ],
+    "route": "/competitions/c-open",
+    "fixture": "status closed, votingOpen true, voting closes in the future",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-detail-closed": {
+    "state": "competition-detail-closed",
+    "files": [
+      "competition-detail-closed-after-1280.png",
+      "competition-detail-closed-after-390.png"
+    ],
+    "route": "/competitions/c-open",
+    "fixture": "status closed, no voting, cannotEnterReason closed",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-detail-published-results": {
+    "state": "competition-detail-published-results",
+    "files": [
+      "competition-detail-published-results-after-1280.png",
+      "competition-detail-published-results-after-390.png"
+    ],
+    "route": "/competitions/c-open",
+    "fixture": "status published with a top three and my own result",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-detail-loading": {
+    "state": "competition-detail-loading",
+    "files": [
+      "competition-detail-loading-after-1280.png",
+      "competition-detail-loading-after-390.png"
+    ],
+    "route": "/competitions/c-open — request held open",
+    "fixture": "GET competition never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-detail-error": {
+    "state": "competition-detail-error",
+    "files": [
+      "competition-detail-error-after-1280.png",
+      "competition-detail-error-after-390.png"
+    ],
+    "route": "/competitions/c-open",
+    "fixture": "GET competition 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-vote-entries": {
+    "state": "competition-vote-entries",
+    "files": [
+      "competition-vote-entries-after-1280.png",
+      "competition-vote-entries-after-390.png"
+    ],
+    "route": "/competitions/c-open/vote",
+    "fixture": "voting open, two entries",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-vote-empty": {
+    "state": "competition-vote-empty",
+    "files": [
+      "competition-vote-empty-after-1280.png",
+      "competition-vote-empty-after-390.png"
+    ],
+    "route": "/competitions/c-open/vote",
+    "fixture": "voting open, no entries",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-enter": {
+    "state": "competition-enter",
+    "files": [
+      "competition-enter-after-1280.png",
+      "competition-enter-after-390.png"
+    ],
+    "route": "/competitions/c-open/enter",
+    "fixture": "commentary competition open, my posts: one ready, one checking",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-detail-not-found": {
+    "state": "competition-detail-not-found",
+    "files": [
+      "competition-detail-not-found-after-1280.png",
+      "competition-detail-not-found-after-390.png"
+    ],
+    "route": "/competitions/c-open",
+    "fixture": "GET competition 404",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-predict": {
+    "state": "competition-predict",
+    "files": [
+      "competition-predict-after-1280.png",
+      "competition-predict-after-390.png"
+    ],
+    "route": "/competitions/c-open/predict",
+    "fixture": "prediction competition open, two fixtures, no entry yet",
+    "notes": "",
+    "status": "captured"
+  },
+  "final-week-carousel": {
+    "state": "final-week-carousel",
+    "files": [
+      "final-week-carousel-after-1280.png",
+      "final-week-carousel-after-390.png"
+    ],
+    "route": "/community — final week live: the carousel above the feed (3 tiles per page, 5 finalists)",
+    "fixture": "GET final-week/carousel live true, 5 items; feed with 1 post",
+    "notes": "",
+    "status": "captured"
+  },
+  "final-entry-finalist-upload": {
+    "state": "final-entry-finalist-upload",
+    "files": [
+      "final-entry-finalist-upload-after-1280.png",
+      "final-entry-finalist-upload-after-390.png"
+    ],
+    "route": "/community?compose=contest — Week 4 upload window, a finalist: Contest tab of the composer",
+    "fixture": "calendarState final_upload, callerIsFinalist true",
+    "notes": "",
+    "status": "captured"
+  },
+  "final-entry-not-finalist": {
+    "state": "final-entry-not-finalist",
+    "files": [
+      "final-entry-not-finalist-after-1280.png",
+      "final-entry-not-finalist-after-390.png"
+    ],
+    "route": "/community?compose=contest — Week 4 upload window, not a finalist",
+    "fixture": "calendarState final_upload, callerIsFinalist false",
+    "notes": "",
+    "status": "captured"
+  },
+  "final-entry-submitted": {
+    "state": "final-entry-submitted",
+    "files": [
+      "final-entry-submitted-after-1280.png",
+      "final-entry-submitted-after-390.png"
+    ],
+    "route": "/community?compose=contest — Week 4 upload window, finalist who has already sent a final entry",
+    "fixture": "callerFinalEntry set",
+    "notes": "",
+    "status": "captured"
+  },
+  "final-entry-closed": {
+    "state": "final-entry-closed",
+    "files": [
+      "final-entry-closed-after-1280.png",
+      "final-entry-closed-after-390.png"
+    ],
+    "route": "/community?compose=contest — After the reveal: the Contest tab reads CONTEST ENTRIES CLOSED for everyone",
+    "fixture": "calendarState final_live",
+    "notes": "",
+    "status": "captured"
+  },
+  "club-picker-profile-picker": {
+    "state": "club-picker-profile-picker",
+    "files": [],
+    "route": "/signup/clubs is the only picker",
+    "fixture": "—",
+    "notes": "route does not exist: ClubPickerStep is mounted only by ClubPickerRoute (/signup/clubs); the profile has no club picker (the settings page is Which club do I represent)",
+    "status": "not-captured"
+  },
+  "notifications-feed": {
+    "state": "notifications-feed",
+    "files": [
+      "notifications-feed-after-1280.png",
+      "notifications-feed-after-390.png"
+    ],
+    "route": "/notifications",
+    "fixture": "4 rows: follow, like (unread), comment, message (read)",
+    "notes": "",
+    "status": "captured"
+  },
+  "notifications-empty": {
+    "state": "notifications-empty",
+    "files": [
+      "notifications-empty-after-1280.png",
+      "notifications-empty-after-390.png"
+    ],
+    "route": "/notifications",
+    "fixture": "no items",
+    "notes": "",
+    "status": "captured"
+  },
+  "notifications-error": {
+    "state": "notifications-error",
+    "files": [
+      "notifications-error-after-1280.png",
+      "notifications-error-after-390.png"
+    ],
+    "route": "/notifications",
+    "fixture": "GET /notifications 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "notifications-loading": {
+    "state": "notifications-loading",
+    "files": [
+      "notifications-loading-after-1280.png",
+      "notifications-loading-after-390.png"
+    ],
+    "route": "/notifications — request held open",
+    "fixture": "GET /notifications never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "notifications-no-unread": {
+    "state": "notifications-no-unread",
+    "files": [
+      "notifications-no-unread-after-1280.png",
+      "notifications-no-unread-after-390.png"
+    ],
+    "route": "/notifications — Unread tab opened; every row is read",
+    "fixture": "3 read rows, unreadCount 0",
+    "notes": "",
+    "status": "captured"
+  },
+  "notifications-load-more": {
+    "state": "notifications-load-more",
+    "files": [
+      "notifications-load-more-after-1280.png",
+      "notifications-load-more-after-390.png"
+    ],
+    "route": "/notifications",
+    "fixture": "4 rows and a next cursor (Load more)",
+    "notes": "",
+    "status": "captured"
+  },
+  "notifications-username-review-reinstated": {
+    "state": "notifications-username-review-reinstated",
+    "files": [
+      "notifications-username-review-reinstated-after-1280.png",
+      "notifications-username-review-reinstated-after-390.png"
+    ],
+    "route": "/notifications",
+    "fixture": "username_review_decided, outcome reinstated (unread) + a read follow row",
+    "notes": "",
+    "status": "captured"
+  },
+  "notifications-username-review-declined": {
+    "state": "notifications-username-review-declined",
+    "files": [
+      "notifications-username-review-declined-after-1280.png",
+      "notifications-username-review-declined-after-390.png"
+    ],
+    "route": "/notifications",
+    "fixture": "username_review_decided, outcome declined (unread) + a read follow row",
+    "notes": "",
+    "status": "captured"
+  },
+  "notifications-media-decisions": {
+    "state": "notifications-media-decisions",
+    "files": [
+      "notifications-media-decisions-after-1280.png",
+      "notifications-media-decisions-after-390.png"
+    ],
+    "route": "/notifications",
+    "fixture": "profile_image_rejected (avatar, cover) and post_media_rejected (image, video): the hold / rejection rows",
+    "notes": "",
+    "status": "captured"
+  },
+  "notifications-guardian-and-tournament": {
+    "state": "notifications-guardian-and-tournament",
+    "files": [
+      "notifications-guardian-and-tournament-after-1280.png",
+      "notifications-guardian-and-tournament-after-390.png"
+    ],
+    "route": "/notifications",
+    "fixture": "talents_feature_ask, tournament_player_added, tournament_consent_withdrawn, roster_invited, age_milestone",
+    "notes": "",
+    "status": "captured"
+  },
+  "notifications-contest-rows": {
+    "state": "notifications-contest-rows",
+    "files": [
+      "notifications-contest-rows-after-1280.png",
+      "notifications-contest-rows-after-390.png"
+    ],
+    "route": "/notifications",
+    "fixture": "the eight Contest rows (week opens, votes closing, result, finalist, reveal, final result, upload reminder, win)",
+    "notes": "",
+    "status": "captured"
+  },
+  "clubs-list": {
+    "state": "clubs-list",
+    "files": [
+      "clubs-list-after-1280.png",
+      "clubs-list-after-390.png"
+    ],
+    "route": "/clubs",
+    "fixture": "five clubs, one joined",
+    "notes": "",
+    "status": "captured"
+  },
+  "clubs-loading": {
+    "state": "clubs-loading",
+    "files": [
+      "clubs-loading-after-1280.png",
+      "clubs-loading-after-390.png"
+    ],
+    "route": "/clubs — request held open",
+    "fixture": "GET /clubs never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "clubs-error": {
+    "state": "clubs-error",
+    "files": [
+      "clubs-error-after-1280.png",
+      "clubs-error-after-390.png"
+    ],
+    "route": "/clubs",
+    "fixture": "GET /clubs 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "clubs-empty": {
+    "state": "clubs-empty",
+    "files": [
+      "clubs-empty-after-1280.png",
+      "clubs-empty-after-390.png"
+    ],
+    "route": "/clubs",
+    "fixture": "GET /clubs returns no items",
+    "notes": "",
+    "status": "captured"
+  },
+  "club-fan-page": {
+    "state": "club-fan-page",
+    "files": [
+      "club-fan-page-after-1280.png",
+      "club-fan-page-after-390.png"
+    ],
+    "route": "/clubs/club-1",
+    "fixture": "club-1, empty club feed, two members",
+    "notes": "",
+    "status": "captured"
+  },
+  "club-fan-page-not-found": {
+    "state": "club-fan-page-not-found",
+    "files": [
+      "club-fan-page-not-found-after-1280.png",
+      "club-fan-page-not-found-after-390.png"
+    ],
+    "route": "/clubs/club-1",
+    "fixture": "GET /clubs/club-1 404",
+    "notes": "",
+    "status": "captured"
+  },
+  "club-fan-page-error": {
+    "state": "club-fan-page-error",
+    "files": [
+      "club-fan-page-error-after-1280.png",
+      "club-fan-page-error-after-390.png"
+    ],
+    "route": "/clubs/club-1",
+    "fixture": "GET /clubs/club-1 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "club-fan-page-feed-error": {
+    "state": "club-fan-page-feed-error",
+    "files": [
+      "club-fan-page-feed-error-after-1280.png",
+      "club-fan-page-feed-error-after-390.png"
+    ],
+    "route": "/clubs/club-1",
+    "fixture": "club loads; feed 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "club-picker-signup": {
+    "state": "club-picker-signup",
+    "files": [
+      "club-picker-signup-after-1280.png",
+      "club-picker-signup-after-390.png"
+    ],
+    "route": "/signup/clubs",
+    "fixture": "five clubs from GET /clubs, none joined",
+    "notes": "",
+    "status": "captured"
+  },
+  "club-picker-signup-error": {
+    "state": "club-picker-signup-error",
+    "files": [
+      "club-picker-signup-error-after-1280.png",
+      "club-picker-signup-error-after-390.png"
+    ],
+    "route": "/signup/clubs",
+    "fixture": "GET /clubs 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "club-picker-signup-loading": {
+    "state": "club-picker-signup-loading",
+    "files": [
+      "club-picker-signup-loading-after-1280.png",
+      "club-picker-signup-loading-after-390.png"
+    ],
+    "route": "/signup/clubs — request held open",
+    "fixture": "GET /clubs never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "which-club-do-i-represent": {
+    "state": "which-club-do-i-represent",
+    "files": [
+      "which-club-do-i-represent-after-1280.png",
+      "which-club-do-i-represent-after-390.png"
+    ],
+    "route": "/settings/account/club-representation",
+    "fixture": "two joined clubs, represented club set to Lagos Lions",
+    "notes": "",
+    "status": "captured"
+  },
+  "which-club-do-i-represent-none-joined": {
+    "state": "which-club-do-i-represent-none-joined",
+    "files": [
+      "which-club-do-i-represent-none-joined-after-1280.png",
+      "which-club-do-i-represent-none-joined-after-390.png"
+    ],
+    "route": "/settings/account/club-representation",
+    "fixture": "no joined clubs",
+    "notes": "",
+    "status": "captured"
+  },
+  "search-trending": {
+    "state": "search-trending",
+    "files": [
+      "search-trending-after-1280.png",
+      "search-trending-after-390.png"
+    ],
+    "route": "/search",
+    "fixture": "empty query, default trending panels",
+    "notes": "",
+    "status": "captured"
+  },
+  "clubs-filter-empty": {
+    "state": "clubs-filter-empty",
+    "files": [
+      "clubs-filter-empty-after-1280.png",
+      "clubs-filter-empty-after-390.png"
+    ],
+    "route": "/clubs — typed a filter that matches nothing",
+    "fixture": "GET /clubs?q=zzz returns no items",
+    "notes": "",
+    "status": "captured"
+  },
+  "terms-signed-in": {
+    "state": "terms-signed-in",
+    "files": [
+      "terms-signed-in-after-1280.png",
+      "terms-signed-in-after-390.png"
+    ],
+    "route": "/terms — signed in: the own header (initials, messages) instead of the logged-out one",
+    "fixture": "ME",
+    "notes": "",
+    "status": "captured"
+  },
+  "privacy-signed-in": {
+    "state": "privacy-signed-in",
+    "files": [
+      "privacy-signed-in-after-1280.png",
+      "privacy-signed-in-after-390.png"
+    ],
+    "route": "/privacy — signed in",
+    "fixture": "ME",
+    "notes": "",
+    "status": "captured"
+  },
+  "blog-error-signed-in": {
+    "state": "blog-error-signed-in",
+    "files": [
+      "blog-error-signed-in-after-1280.png",
+      "blog-error-signed-in-after-390.png"
+    ],
+    "route": "/blog",
+    "fixture": "GET /articles 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "article-signed-in": {
+    "state": "article-signed-in",
+    "files": [
+      "article-signed-in-after-1280.png",
+      "article-signed-in-after-390.png"
+    ],
+    "route": "/blog/art-3 — no cover image: the placeholder hero; related strip below",
+    "fixture": "article art-3 (no cover) + the list for the related cards",
+    "notes": "",
+    "status": "captured"
+  },
+  "article-hero-and-related-with-image": {
+    "state": "article-hero-and-related-with-image",
+    "files": [
+      "article-hero-and-related-with-image-after-1280.png",
+      "article-hero-and-related-with-image-after-390.png"
+    ],
+    "route": "/blog/art-1 — cover image on the hero and on two related cards",
+    "fixture": "article art-1 (cover) + related art-2 (cover), art-3, art-4",
+    "notes": "",
+    "status": "captured"
+  },
+  "article-not-found": {
+    "state": "article-not-found",
+    "files": [
+      "article-not-found-after-1280.png",
+      "article-not-found-after-390.png"
+    ],
+    "route": "/blog/art-9",
+    "fixture": "GET /articles/art-9 404",
+    "notes": "",
+    "status": "captured"
+  },
+  "removed-post-notice": {
+    "state": "removed-post-notice",
+    "files": [
+      "removed-post-notice-after-1280.png",
+      "removed-post-notice-after-390.png"
+    ],
+    "route": "/posts/post-rem — the author opens a post a moderator removed",
+    "fixture": "GET /posts/post-rem answers the removedByModeration stub",
+    "notes": "",
+    "status": "captured"
+  },
+  "removed-comment": {
+    "state": "removed-comment",
+    "files": [
+      "removed-comment-after-1280.png",
+      "removed-comment-after-390.png"
+    ],
+    "route": "/posts/post-rem — a thread where one comment was removed by a moderator",
+    "fixture": "post by ade_b with two comments, one a removed stub",
+    "notes": "",
+    "status": "captured"
+  },
+  "blog-results-signed-in": {
+    "state": "blog-results-signed-in",
+    "files": [
+      "blog-results-signed-in-after-1280.png",
+      "blog-results-signed-in-after-390.png"
+    ],
+    "route": "/blog",
+    "fixture": "four articles, two with a cover image",
+    "notes": "",
+    "status": "captured"
+  },
+  "blog-hero-with-image": {
+    "state": "blog-hero-with-image",
+    "files": [
+      "blog-hero-with-image-after-1280.png",
+      "blog-hero-with-image-after-390.png"
+    ],
+    "route": "/blog — the featured article carries a cover image",
+    "fixture": "first article with a cover image",
+    "notes": "",
+    "status": "captured"
+  },
+  "blog-empty-signed-in": {
+    "state": "blog-empty-signed-in",
+    "files": [
+      "blog-empty-signed-in-after-1280.png",
+      "blog-empty-signed-in-after-390.png"
+    ],
+    "route": "/blog — the page shows only the hero and the search field: there is no empty-state line in the code",
+    "fixture": "no articles",
+    "notes": "",
+    "status": "captured"
+  },
+  "settings-accessibility-both-off": {
+    "state": "settings-accessibility-both-off",
+    "files": [
+      "settings-accessibility-both-off-after-1280.png"
+    ],
+    "route": "/settings/display/accessibility — device reduced-motion query NOT emulated (with it on, Reduce motion shows as locked)",
+    "fixture": "localStorage empty",
+    "notes": "",
+    "status": "captured"
+  },
+  "settings-accessibility-reduce-motion-on": {
+    "state": "settings-accessibility-reduce-motion-on",
+    "files": [
+      "settings-accessibility-reduce-motion-on-after-1280.png"
+    ],
+    "route": "/settings/display/accessibility — Reduce motion saved on this device; device query not emulated",
+    "fixture": "localStorage soccernity.accessibility.v1 = {motion:true,contrast:false}",
+    "notes": "",
+    "status": "captured"
+  },
+  "settings-accessibility-increase-contrast-on": {
+    "state": "settings-accessibility-increase-contrast-on",
+    "files": [
+      "settings-accessibility-increase-contrast-on-after-1280.png"
+    ],
+    "route": "/settings/display/accessibility — Increase contrast saved on this device; device query not emulated",
+    "fixture": "localStorage soccernity.accessibility.v1 = {motion:false,contrast:true}",
+    "notes": "",
+    "status": "captured"
+  },
+  "opt-out-done": {
+    "state": "opt-out-done",
+    "files": [
+      "opt-out-done-after-1280.png",
+      "opt-out-done-after-390.png"
+    ],
+    "route": "/invitations/opt-out?token=abc123 — Stop invitations pressed; POST answers 200. Signed out (an email recipient)",
+    "fixture": "GET opt-out 200, POST opt-out 200, refresh 401",
+    "notes": "",
+    "status": "captured"
+  },
+  "opt-out-ask": {
+    "state": "opt-out-ask",
+    "files": [
+      "opt-out-ask-after-1280.png",
+      "opt-out-ask-after-390.png"
+    ],
+    "route": "/invitations/opt-out?token=abc123 — signed out",
+    "fixture": "GET opt-out 200, refresh 401",
+    "notes": "",
+    "status": "captured"
+  },
+  "opt-out-invalid": {
+    "state": "opt-out-invalid",
+    "files": [
+      "opt-out-invalid-after-1280.png",
+      "opt-out-invalid-after-390.png"
+    ],
+    "route": "/invitations/opt-out?token=old — signed out; the link is unknown (404)",
+    "fixture": "GET opt-out 404",
+    "notes": "",
+    "status": "captured"
+  },
+  "opt-out-failed": {
+    "state": "opt-out-failed",
+    "files": [
+      "opt-out-failed-after-1280.png",
+      "opt-out-failed-after-390.png"
+    ],
+    "route": "/invitations/opt-out?token=abc123 — signed out; Stop pressed, POST answers 500",
+    "fixture": "GET 200, POST 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "bants-list": {
+    "state": "bants-list",
+    "files": [
+      "bants-list-after-1280.png",
+      "bants-list-after-390.png"
+    ],
+    "route": "/banter",
+    "fixture": "three rooms, one joined; side rails (profile card, Trending News, Fixtures, Suggested) present",
+    "notes": "",
+    "status": "captured"
+  },
+  "bants-no-results": {
+    "state": "bants-no-results",
+    "files": [
+      "bants-no-results-after-1280.png",
+      "bants-no-results-after-390.png"
+    ],
+    "route": "/banter — no rooms match (empty list)",
+    "fixture": "GET /banter-rooms empty",
+    "notes": "",
+    "status": "captured"
+  },
+  "bants-room": {
+    "state": "bants-room",
+    "files": [
+      "bants-room-after-1280.png",
+      "bants-room-after-390.png"
+    ],
+    "route": "/banter/room-1 — a room page (feed and composer); read as one of the no-rail Bants frames, see the report",
+    "fixture": "room-1 + room feed with one post",
+    "notes": "",
+    "status": "captured"
+  },
+  "bants-post-page": {
+    "state": "bants-post-page",
+    "files": [
+      "bants-post-page-after-1280.png",
+      "bants-post-page-after-390.png"
+    ],
+    "route": "/posts/post-b1 — a Bants post opened on its own page (the post page has no side rails)",
+    "fixture": "post-b1 with banterRoomId, one comment",
+    "notes": "",
+    "status": "captured"
+  },
+  "community-narrow-820": {
+    "state": "community-narrow-820",
+    "files": [
+      "community-narrow-820-after-820.png"
+    ],
+    "route": "/community — viewport 820 wide (one width only)",
+    "fixture": "feed with one post; trends and suggestions default",
+    "notes": "",
+    "status": "captured"
+  },
+  "admin-deactivate-removing": {
+    "state": "admin-deactivate-removing",
+    "files": [
+      "admin-deactivate-removing-after-1280.png"
+    ],
+    "route": "/settings — Deactivate account on Tola Bello's row, confirm pressed, PATCH held",
+    "fixture": "3 staff rows; PATCH /admin/staff/:id/status never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "admin-deactivate-error": {
+    "state": "admin-deactivate-error",
+    "files": [
+      "admin-deactivate-error-after-1280.png"
+    ],
+    "route": "/settings — confirm pressed, PATCH answers 500",
+    "fixture": "PATCH status 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "admin-deactivate-blocked-own": {
+    "state": "admin-deactivate-blocked-own",
+    "files": [
+      "admin-deactivate-blocked-own-after-1280.png"
+    ],
+    "route": "/settings — Deactivate account on the signed-in admin's own row (no request is sent)",
+    "fixture": "signed-in id equals the row id",
+    "notes": "",
+    "status": "captured"
+  },
+  "admin-deactivate-blocked-last-super-admin": {
+    "state": "admin-deactivate-blocked-last-super-admin",
+    "files": [
+      "admin-deactivate-blocked-last-super-admin-after-1280.png"
+    ],
+    "route": "/settings — confirm pressed on another super admin, PATCH answers 409",
+    "fixture": "PATCH status 409",
+    "notes": "",
+    "status": "captured"
+  },
+  "admin-deactivate-done": {
+    "state": "admin-deactivate-done",
+    "files": [
+      "admin-deactivate-done-after-1280.png"
+    ],
+    "route": "/settings — confirm pressed, PATCH answers the updated row",
+    "fixture": "PATCH status 200 with accountStatus deactivated",
+    "notes": "",
+    "status": "captured"
+  },
+  "admin-article-images-no-rows": {
+    "state": "admin-article-images-no-rows",
+    "files": [
+      "admin-article-images-no-rows-after-1280.png"
+    ],
+    "route": "/articles/new",
+    "fixture": "categories: News",
+    "notes": "",
+    "status": "captured"
+  },
+  "admin-article-images-uploading": {
+    "state": "admin-article-images-uploading",
+    "files": [
+      "admin-article-images-uploading-after-1280.png"
+    ],
+    "route": "/articles/new — a file chosen, POST /admin/media/upload held",
+    "fixture": "upload never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "admin-article-images-three-placed": {
+    "state": "admin-article-images-three-placed",
+    "files": [
+      "admin-article-images-three-placed-after-1280.png"
+    ],
+    "route": "/articles/new — three files uploaded, Insert in text pressed on each; no alt text yet so the Before you save line shows",
+    "fixture": "upload answers m1..m3",
+    "notes": "",
+    "status": "captured"
+  }
+}

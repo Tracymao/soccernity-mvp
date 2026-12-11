@@ -1,0 +1,350 @@
+{
+  "1440-collapsed": {
+    "viewport": 1440,
+    "window": null,
+    "centre": {
+      "x": 322,
+      "r": 1118,
+      "y": 122,
+      "w": 796,
+      "h": 998
+    },
+    "right": {
+      "x": 1132,
+      "r": 1402,
+      "y": 122,
+      "w": 270,
+      "h": 480
+    },
+    "bar": {
+      "x": 1132,
+      "r": 1402,
+      "y": 1044,
+      "w": 270,
+      "h": 56
+    },
+    "tray": null,
+    "chat": null,
+    "windowLeftMinusCentreRight": null,
+    "post": {
+      "x": 1019,
+      "r": 1097,
+      "y": 247,
+      "w": 78,
+      "h": 40,
+      "visibleInViewport": true,
+      "topElementIsPost": true
+    },
+    "scrollW": 1440,
+    "rows": [],
+    "panelInner": null
+  },
+  "1440-open-chat": {
+    "viewport": 1440,
+    "window": {
+      "x": 1132,
+      "r": 1402,
+      "y": 96,
+      "w": 270,
+      "h": 988
+    },
+    "centre": {
+      "x": 322,
+      "r": 1118,
+      "y": 122,
+      "w": 796,
+      "h": 998
+    },
+    "right": {
+      "x": 1132,
+      "r": 1402,
+      "y": 122,
+      "w": 270,
+      "h": 480
+    },
+    "bar": {
+      "x": 1132,
+      "r": 1402,
+      "y": 1044,
+      "w": 270,
+      "h": 56
+    },
+    "tray": {
+      "x": 724,
+      "r": 1112,
+      "y": 562,
+      "w": 388,
+      "h": 538
+    },
+    "chat": {
+      "x": 724,
+      "r": 1112,
+      "y": 562,
+      "w": 388,
+      "h": 538
+    },
+    "windowLeftMinusCentreRight": 14,
+    "post": {
+      "x": 1019,
+      "r": 1097,
+      "y": 247,
+      "w": 78,
+      "h": 40,
+      "visibleInViewport": true,
+      "topElementIsPost": true
+    },
+    "scrollW": 1440,
+    "rows": [
+      64,
+      64,
+      64,
+      64,
+      64,
+      64
+    ],
+    "panelInner": 246
+  },
+  "1200-open-chat": {
+    "viewport": 1200,
+    "window": {
+      "x": 892,
+      "r": 1162,
+      "y": 96,
+      "w": 270,
+      "h": 788
+    },
+    "centre": {
+      "x": 32,
+      "r": 884,
+      "y": 122,
+      "w": 852,
+      "h": 998
+    },
+    "right": {
+      "x": 898,
+      "r": 1168,
+      "y": 122,
+      "w": 270,
+      "h": 480
+    },
+    "bar": {
+      "x": 892,
+      "r": 1162,
+      "y": 844,
+      "w": 270,
+      "h": 56
+    },
+    "tray": {
+      "x": 484,
+      "r": 872,
+      "y": 362,
+      "w": 388,
+      "h": 538
+    },
+    "chat": {
+      "x": 484,
+      "r": 872,
+      "y": 362,
+      "w": 388,
+      "h": 538
+    },
+    "windowLeftMinusCentreRight": 8,
+    "post": {
+      "x": 785,
+      "r": 863,
+      "y": 247,
+      "w": 78,
+      "h": 40,
+      "visibleInViewport": true,
+      "topElementIsPost": true
+    },
+    "scrollW": 1200,
+    "rows": [
+      64,
+      64,
+      64,
+      64,
+      64,
+      64
+    ],
+    "panelInner": 246
+  },
+  "960-open": {
+    "viewport": 960,
+    "window": {
+      "x": 652,
+      "r": 922,
+      "y": 96,
+      "w": 270,
+      "h": 788
+    },
+    "centre": {
+      "x": 32,
+      "r": 928,
+      "y": 122,
+      "w": 896,
+      "h": 998
+    },
+    "right": {
+      "x": 0,
+      "r": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "bar": {
+      "x": 652,
+      "r": 922,
+      "y": 844,
+      "w": 270,
+      "h": 56
+    },
+    "tray": null,
+    "chat": null,
+    "windowLeftMinusCentreRight": -276,
+    "post": {
+      "x": 829,
+      "r": 907,
+      "y": 247,
+      "w": 78,
+      "h": 40,
+      "visibleInViewport": true,
+      "topElementIsPost": false
+    },
+    "scrollW": 960,
+    "rows": [
+      64,
+      64,
+      64,
+      64,
+      64,
+      64
+    ],
+    "panelInner": 246
+  },
+  "window-stress": {
+    "panelScrollW": 268,
+    "panelClientW": 268,
+    "overflowingVisible": [
+      "msg-panel__header",
+      "msg-panel__actions",
+      "msg-panel__compose",
+      "msg-panel__compose msg-panel__collapse"
+    ],
+    "header": {
+      "x": 12,
+      "w": 246,
+      "h": 40
+    },
+    "search": {
+      "x": 12,
+      "w": 246,
+      "h": 40
+    },
+    "chips": {
+      "x": 12,
+      "w": 246,
+      "h": 32
+    },
+    "row": {
+      "x": 12,
+      "w": 246,
+      "h": 64
+    },
+    "name": {
+      "x": 80,
+      "w": 126,
+      "h": 22
+    },
+    "preview": {
+      "x": 80,
+      "w": 150,
+      "h": 16
+    },
+    "time": {
+      "x": 214,
+      "w": 16,
+      "h": 16
+    },
+    "dot": {
+      "x": 240,
+      "w": 8,
+      "h": 8
+    },
+    "status": null,
+    "empty": null
+  },
+  "window-empty": {
+    "panelScrollW": 268,
+    "panelClientW": 268,
+    "overflowingVisible": [
+      "msg-panel__header",
+      "msg-panel__actions",
+      "msg-panel__compose",
+      "msg-panel__compose msg-panel__collapse",
+      "msg-panel__empty-cta"
+    ],
+    "header": {
+      "x": 12,
+      "w": 246,
+      "h": 40
+    },
+    "search": {
+      "x": 12,
+      "w": 246,
+      "h": 40
+    },
+    "chips": {
+      "x": 12,
+      "w": 246,
+      "h": 32
+    },
+    "row": null,
+    "name": null,
+    "preview": null,
+    "time": null,
+    "dot": null,
+    "status": null,
+    "empty": {
+      "x": 12,
+      "w": 246,
+      "h": 152
+    }
+  },
+  "window-error": {
+    "panelScrollW": 268,
+    "panelClientW": 268,
+    "overflowingVisible": [
+      "msg-panel__header",
+      "msg-panel__actions",
+      "msg-panel__compose",
+      "msg-panel__compose msg-panel__collapse"
+    ],
+    "header": {
+      "x": 12,
+      "w": 246,
+      "h": 40
+    },
+    "search": {
+      "x": 12,
+      "w": 246,
+      "h": 40
+    },
+    "chips": {
+      "x": 12,
+      "w": 246,
+      "h": 32
+    },
+    "row": null,
+    "name": null,
+    "preview": null,
+    "time": null,
+    "dot": null,
+    "status": {
+      "x": 12,
+      "w": 246,
+      "h": 108
+    },
+    "empty": null
+  }
+}
