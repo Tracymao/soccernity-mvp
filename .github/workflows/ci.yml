@@ -6,9 +6,9 @@ name: CI
 
 on:
   pull_request:
-    branches: [main, staging]
+    branches: [main, staging, production]
   push:
-    branches: [main, staging]
+    branches: [main, staging, production]
 
 jobs:
   build-and-test:

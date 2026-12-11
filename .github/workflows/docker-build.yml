@@ -10,7 +10,7 @@ name: API Docker image
 
 on:
   push:
-    branches: [main, staging]
+    branches: [main, staging, production]
     paths:
       - "services/api/Dockerfile"
       - "services/api/docker-start.sh"
@@ -18,7 +18,7 @@ on:
       - "render.yaml"
       - ".github/workflows/docker-build.yml"
   pull_request:
-    branches: [main, staging]
+    branches: [main, staging, production]
     paths:
       - "services/api/Dockerfile"
       - "services/api/docker-start.sh"

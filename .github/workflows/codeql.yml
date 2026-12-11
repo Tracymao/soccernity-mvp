@@ -2,13 +2,13 @@ name: CodeQL
 
 # Static analysis for the whole monorepo. Decision Log #423, build-register
 # B-250. Results land in the repository's Security > Code scanning tab; making
-# the check required on main is a repository setting, not code (see CLAUDE.md).
+# the check required on main and production is a repository setting, not code (see CLAUDE.md).
 
 on:
   push:
-    branches: [main, staging]
+    branches: [main, staging, production]
   pull_request:
-    branches: [main, staging]
+    branches: [main, staging, production]
   schedule:
     # Weekly, Monday 03:17 UTC. Off the hour on purpose: GitHub Actions
     # schedules are delayed or dropped at the top of the hour under load.
