@@ -15,21 +15,31 @@
  * messagesPremium.test.ts reads this file.
  *
  * Layout (Decision Log #886, reverses #378's docked right rail): the Messages window is FLOATING (.msg-window,
- * position fixed, 360 wide, right 40, top 96, height min(1059px, 100vh - 112px), scrolling inside) and starts
- * COLLAPSED as a 360 x 56 bar bottom-right (.msg-bar). Chat windows (388 wide) sit to its left at right 420. */
+ * position fixed, 270 wide, right 38, top 96, height min(1059px, 100vh - 112px), scrolling inside) and starts
+ * COLLAPSED as a 270 x 56 bar bottom-right (.msg-bar). Chat windows (388 wide) sit to its left, 20px clear of it.
+ * Narrowed from 360 / right 40 by Decision Log #894 (founder): at 1440 the window and bar sit exactly over the
+ * right rail (x 1132 to 1402), so they never cover the centre column or the composer's Post button. The width and
+ * the right offset are the two custom properties below; the window, the bar and the chat tray all read them.
+ * Inner width is 246 (270 less the panel's 1px border and 11px side padding), and the rows, header, search and
+ * chips are laid out for it. */
+
+:root {
+  --msg-window-width: 270px;
+  --msg-window-right: 38px;
+}
 
 /* --- floating Messages window + bar (Decision Log #886) -------------- */
 
-/* The window floats: fixed, 360 wide, right edge 40 from the viewport edge, top 96 (below the header),
+/* The window floats: fixed, 270 wide, right edge 38 from the viewport edge, top 96 (below the header),
  * height min(1059px, viewport height - 96 - 16). It replaces the docked right rail of #378. It opens with the
  * same 4px rise and fade as a chat window (--social-fast), none under reduced motion. It is not a focus trap. */
 .msg-window {
   position: fixed;
   top: 96px;
-  right: 40px;
+  right: var(--msg-window-right);
   z-index: 30;
   box-sizing: border-box;
-  width: 360px;
+  width: var(--msg-window-width);
   max-width: calc(100vw - 32px);
   height: min(1059px, calc(100vh - 96px - 16px));
   display: flex;
@@ -37,22 +47,22 @@
   animation: chat-window-in var(--social-fast) ease-out;
 }
 
-/* The collapsed state: a Messages bar bottom-right, 360 x 56, right 40, flush with the bottom of the viewport.
+/* The collapsed state: a Messages bar bottom-right, 270 x 56, right 38, flush with the bottom of the viewport.
  * Same surface, radius and shadow as the minimised chat bar (.chat-window, .chat-window--minimised). Hidden
  * while the window is open (the window covers its place; its Collapse button and Escape do the same job). */
 .msg-bar {
   position: fixed;
-  right: 40px;
+  right: var(--msg-window-right);
   bottom: 0;
   z-index: 30;
   box-sizing: border-box;
-  width: 360px;
+  width: var(--msg-window-width);
   max-width: calc(100vw - 32px);
   height: 56px;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 22px;
+  padding: 0 18px;
   background: var(--sn-background-surface);
   border-width: 0;
   border-radius: var(--sn-radius-lg);
@@ -102,7 +112,7 @@
   border: 1px solid var(--sn-icon-inactive);
   border-radius: var(--sn-radius-xl);
   box-shadow: var(--sn-elevation-2);
-  padding: 24px 12px 12px;
+  padding: 24px 11px 12px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -129,7 +139,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 9px;
+  gap: 8px;
+  padding: 0 0 0 9px;
 }
 
 /* The panel has a max-height, so its flex children would shrink below their set heights (the search to 34,
@@ -139,6 +150,10 @@
 }
 
 .msg-panel__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font: 600 var(--sn-text-body-lg-size) / var(--sn-text-body-lg-line) var(--sn-font-display);
   color: var(--sn-text-primary);
   margin: 0;
@@ -188,7 +203,8 @@
 /* The search is a compact (40) 8px field with the control border; it was a 27px pill. */
 .msg-panel__search {
   box-sizing: border-box;
-  margin: 0 9px;
+  width: 100%;
+  margin: 0;
   height: var(--social-control-compact);
   border: 1px solid var(--social-border);
   border-radius: var(--sn-radius-md);
@@ -209,11 +225,24 @@
   color: var(--sn-text-secondary);
 }
 
+/* The chips sit on one row; if they ever do not fit in the 246 they scroll sideways rather than wrap. */
+.msg-panel__chips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.msg-panel__chips::-webkit-scrollbar {
+  display: none;
+}
+
 /* The chip stays a pill, 32 tall. It is the only list there is, so it is not a control. */
 .msg-panel__chip {
   box-sizing: border-box;
-  align-self: flex-start;
-  margin: 0 9px;
+  flex-shrink: 0;
+  margin: 0;
   height: 32px;
   padding: 0 20px;
   border-radius: var(--sn-radius-full);
@@ -228,8 +257,10 @@
   font: 400 var(--sn-text-body-sm-size) / var(--sn-text-body-sm-line) var(--sn-font-ui);
   color: var(--sn-text-secondary);
   margin: 0;
-  padding: 8px 9px;
+  padding: 8px 0;
   text-align: center;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 .msg-panel__status--error {
@@ -290,7 +321,13 @@
   gap: 6px;
   align-items: center;
   text-align: center;
-  padding: 16px 9px;
+  padding: 16px 0;
+  min-width: 0;
+}
+
+.msg-panel__empty-title,
+.msg-panel__empty-body {
+  overflow-wrap: anywhere;
 }
 
 .msg-panel__empty-title {
@@ -401,8 +438,8 @@
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 8px 9px;
+  gap: 10px;
+  padding: 7px 9px; /* 48 avatar + 14 + 2 border = a 64 row */
   background: none;
   border: 1px solid transparent;
   border-radius: var(--sn-radius-lg);
@@ -454,7 +491,16 @@
   flex: 1;
 }
 
+.msg-row__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
 .msg-row__name {
+  flex: 1;
+  min-width: 0;
   font: 500 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-text-primary);
   overflow: hidden;
@@ -472,6 +518,7 @@
 }
 
 .msg-row__preview {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -480,10 +527,8 @@
 
 .msg-row__time {
   flex-shrink: 0;
-}
-
-.msg-row__sep {
-  flex-shrink: 0;
+  font: 500 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
+  color: var(--sn-brand-navy);
 }
 
 /* Unread is never colour alone: a bold name and preview, and the dot's alt text ("N unread"). */
@@ -498,12 +543,12 @@
 
 /* --- chat tray + windows --------------------------------------------- */
 
-/* Floating, docked to the bottom, to the left of the Messages window and bar: right edge 40, the 360px window,
+/* Floating, docked to the bottom, to the left of the Messages window and bar: right edge 38, the 270px window,
  * a 20px gap (Figma 1456:8885 sits at x632, the window at x1040). The position does not change when the window is collapsed, so an open chat never jumps. */
 .chat-tray {
   position: fixed;
   bottom: 0;
-  right: calc(40px + 360px + 20px);
+  right: calc(var(--msg-window-right) + var(--msg-window-width) + 20px);
   z-index: 30;
   display: flex;
   flex-direction: column;
