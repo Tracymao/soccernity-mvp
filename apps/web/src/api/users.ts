@@ -47,9 +47,9 @@ export interface UserProfile {
   // picture (nobody else can until the image check exists, #411 item 1).
   bio: string | null;
   // LEGACY free text, OWNER ONLY (#411 item 3). The server returns it only while no catalogue
-  // club is chosen (Decision Log #902).
+  // club is chosen (Decision Log #904).
   preferredClub: string | null;
-  // The catalogue club chosen as Preferred Club (#902): id, name and badge. OWNER ONLY, private.
+  // The catalogue club chosen as Preferred Club (#904): id, name and badge. OWNER ONLY, private.
   // Optional so older fixtures that predate the picker still type-check.
   preferredClubPage?: PreferredClubChoice | null;
   // The OPTIONAL profile country, an ISO 3166-1 alpha-2 code (#403 item 17).
@@ -62,6 +62,10 @@ export interface UserProfile {
   profileComplete: boolean;
   guardianConsentStatus: GuardianConsentState;
   nextStep: OnboardingNextStep;
+  // GET /users/:id only (the Bants profile card): the same people the followers / following lists show. Absent
+  // on a PATCH response.
+  followerCount?: number;
+  followingCount?: number;
 }
 
 export type ProfileImageStatus = "pending" | "approved" | "rejected";
@@ -103,7 +107,7 @@ export interface UpdateUserRequest {
   // screen (a flagged value is a coded 422, see UsersApiError.flaggedFields).
   bio?: string | null;
   preferredClub?: string | null;
-  // A catalogue club id, or null to remove it (Decision Log #902). Picking or removing also
+  // A catalogue club id, or null to remove it (Decision Log #904). Picking or removing also
   // clears the legacy free text. Edit Profile sends this; only Create Profile still sends
   // `preferredClub`.
   preferredClubId?: string | null;

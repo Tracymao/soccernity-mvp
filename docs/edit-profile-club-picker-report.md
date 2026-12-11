@@ -1,6 +1,6 @@
 # Edit Profile: Preferred Club uses the club picker (A20-G)
 
-Decision Log #902, register Section 443. Founder decision 2026-12-11. Pull request into `main`, not merged.
+Decision Log #904, register Section 445. Founder decision 2026-12-11. Pull request into `main`, not merged.
 
 Branch note: the prompt names `sprint-6/edit-profile-club-picker`. This session was required to develop on `claude/intelligent-allen-52ywva`, so the work is there.
 
@@ -71,4 +71,4 @@ Every state above is code only: the Figma Edit Profile frames draw the text box.
 - Data export still lists only the legacy `preferredClub` text, not the chosen club. A person's chosen club should probably be in their export; not touched because the brief limited scope.
 - The load-failed message reads "Couldn't load clubs (500)." with the status in brackets; that is the existing clubs client wording, shared with sign-up.
 - `ClubPage` has no active or hidden flag; if one is added, the PATCH check should use it.
-- `docs/figma-notes.md` and the Build Plan Decision Log (docx) were not edited; the #902 entry lives in register Section 443 and the status log, as #901 did.
+- `docs/figma-notes.md` and the Build Plan Decision Log (docx) were not edited; the #904 entry lives in register Section 445 and the status log, as #901 did.

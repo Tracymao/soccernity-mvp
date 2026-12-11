@@ -1,4 +1,4 @@
--- Edit Profile club picker (Decision Log #902, register Section 443).
+-- Edit Profile club picker (Decision Log #904, register Section 443).
 -- Preferred Club becomes a pick from the club catalogue: a nullable FK on "User".
 -- The old free-text "preferredClub" column stays as LEGACY, read-only text; nothing is dropped.
 --

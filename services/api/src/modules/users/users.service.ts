@@ -85,7 +85,7 @@ const OWN_PROFILE_SELECT = {
   // internal storage detail and never leaves this service.
   bio: true,
   preferredClub: true,
-  // Decision Log #902: the catalogue club picked as Preferred Club. Owner only; the id and the
+  // Decision Log #904: the catalogue club picked as Preferred Club. Owner only; the id and the
   // club row are read together and the id itself is dropped in toOwnProfile.
   preferredClubId: true,
   preferredClubPage: { select: { id: true, name: true, logoUrl: true } },
@@ -200,9 +200,9 @@ export type OwnProfile = {
   // backend/w5-profile-block: the owner's own profile content. The preferred club is
   // held for the owner only (not exposed on the other-user profile).
   bio: string | null;
-  // LEGACY free text (Decision Log #902). Returned only while no catalogue club is chosen.
+  // LEGACY free text (Decision Log #904). Returned only while no catalogue club is chosen.
   preferredClub: string | null;
-  // The catalogue club chosen as Preferred Club (#902): id, name and badge, or null.
+  // The catalogue club chosen as Preferred Club (#904): id, name and badge, or null.
   preferredClubPage: { id: string; name: string; logoUrl: string | null } | null;
   profileCountry: string | null;
   avatar: OwnAvatar | null;
@@ -215,11 +215,16 @@ export type OwnProfile = {
   profileComplete: boolean;
   guardianConsentStatus: GuardianConsentState;
   nextStep: OnboardingNextStep;
+  // The two numbers on the Bants profile card (additive; only GET /users/:id fills them). They count the same
+  // people GET /users/:id/followers and /following list for the owner (active accounts, no blocks either way).
+  // Absent on a PATCH response, which does not recount.
+  followerCount?: number;
+  followingCount?: number;
 };
 
 type OwnProfileRow = Omit<
   OwnProfile,
-  'guardianContact' | 'dateOfBirth' | 'publicName' | 'profileComplete' | 'guardianConsentStatus' | 'nextStep' | 'avatar' | 'cover'
+  'guardianContact' | 'dateOfBirth' | 'publicName' | 'profileComplete' | 'guardianConsentStatus' | 'nextStep' | 'avatar' | 'cover' | 'followerCount' | 'followingCount'
 > & {
   dateOfBirth: string | null; // ciphertext
   guardian: { email: string; consentStatus: string } | null;
@@ -275,7 +280,7 @@ function toOwnProfile(
   const plainDob = dob.decryptNullable(dateOfBirth);
   return {
     ...rest,
-    // Legacy text only while no catalogue club is chosen (#902): once one is, the text is not shown.
+    // Legacy text only while no catalogue club is chosen (#904): once one is, the text is not shown.
     preferredClub: rest.preferredClubPage ? null : rest.preferredClub,
     avatar: toOwnImage(ownerUrls.avatar, avatarStatus, avatarRejectionReason, Boolean(avatarUrl)),
     cover: toOwnImage(ownerUrls.cover, coverStatus, coverRejectionReason, Boolean(coverUrl)),
@@ -319,11 +324,11 @@ function toUpdateData(dto: UpdateUserDto): {
   // whitespace-only CLEARS the field (unlike the username, these may be removed).
   // The sensitive-content screen runs in updateOwnProfile BEFORE this is used.
   if (dto.bio !== undefined) data.bio = dto.bio === null || dto.bio.trim() === '' ? null : dto.bio.trim();
-  // The LEGACY free text. Edit Profile no longer sends it (Decision Log #902); Create Profile still does.
+  // The LEGACY free text. Edit Profile no longer sends it (Decision Log #904); Create Profile still does.
   if (dto.preferredClub !== undefined) {
     data.preferredClub = dto.preferredClub === null || dto.preferredClub.trim() === '' ? null : dto.preferredClub.trim();
   }
-  // Decision Log #902: the Preferred Club is a catalogue pick. Picking a club or removing it
+  // Decision Log #904: the Preferred Club is a catalogue pick. Picking a club or removing it
   // (null or blank) also clears the LEGACY free text, the one moment it is allowed to go.
   // The id's existence in the catalogue is checked in updateOwnProfile before this is used.
   if (dto.preferredClubId !== undefined) {
@@ -443,7 +448,17 @@ export class UsersService {
       // can't know the account is gone.
       throw new NotFoundException('User not found');
     }
-    return toOwnProfile(user, this.dobEncryption, await this.ownerUrls(user));
+    const [urls, followerCount, followingCount] = await Promise.all([
+      this.ownerUrls(user),
+      // Two COUNTs with the same filters as the list endpoints, so the number and the list agree.
+      this.prisma.follow.count({
+        where: { followeeId: userId, follower: { is: { ...ACTIVE_FOLLOW_ENTRY_FILTER, ...notBlockedWith(userId) } } },
+      }),
+      this.prisma.follow.count({
+        where: { followerId: userId, followee: { is: { ...ACTIVE_FOLLOW_ENTRY_FILTER, ...notBlockedWith(userId) } } },
+      }),
+    ]);
+    return { ...toOwnProfile(user, this.dobEncryption, urls), followerCount, followingCount };
   }
 
   // GET /users/:id/public-profile -- the profile card any authenticated
@@ -623,7 +638,7 @@ export class UsersService {
     // and no auto-logged Report: the decision wording is 'please rephrase', and
     // whether an override or a moderation report exists is OPEN
     // (docs/backend-w5-report.md).
-    // A catalogue pick (preferredClubId) is not free text and is not screened (#902); the legacy
+    // A catalogue pick (preferredClubId) is not free text and is not screened (#904); the legacy
     // free text, still sent by Create Profile, is screened exactly as before.
     const flags = screenSensitiveContent({ bio: dto.bio, preferredClub: dto.preferredClub });
     if (flags.length > 0) {
@@ -637,7 +652,7 @@ export class UsersService {
     }
 
     const data: Prisma.UserUncheckedUpdateManyInput = toUpdateData(dto);
-    // Decision Log #902: an id that is not a catalogue club is refused, and nothing is saved.
+    // Decision Log #904: an id that is not a catalogue club is refused, and nothing is saved.
     // (ClubPage has no active/hidden flag, so "in the catalogue" is the whole test.)
     if (typeof data.preferredClubId === 'string') {
       const club = await this.prisma.clubPage.findUnique({ where: { id: data.preferredClubId }, select: { id: true } });

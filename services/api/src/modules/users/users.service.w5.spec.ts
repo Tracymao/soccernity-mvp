@@ -16,7 +16,7 @@ const dobEnc = buildTestDobEncryption();
 function buildPrisma() {
   const prisma = {
     user: { findUnique: jest.fn(), update: jest.fn(), updateMany: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
-    follow: { create: jest.fn(), delete: jest.fn(), findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn().mockResolvedValue(null) },
+    follow: { create: jest.fn(), delete: jest.fn(), findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0), findUnique: jest.fn().mockResolvedValue(null) },
     block: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn().mockResolvedValue(null) },
     // B-062: the notification triggers read the recipient's notification preferences (none = all off).
     notificationPreference: { findUnique: jest.fn().mockResolvedValue(null) },
@@ -190,7 +190,7 @@ describe('UsersService — profile content (B-038, B-081)', () => {
       expect(written(prisma)).toEqual({ bio: null, preferredClub: null, profileCountry: null });
     });
 
-    describe('Preferred Club is a catalogue pick (Decision Log #902)', () => {
+    describe('Preferred Club is a catalogue pick (Decision Log #904)', () => {
       it('sets a catalogue club and clears the legacy free text in the same write', async () => {
         const prisma = setup();
         p(prisma).clubPage.findUnique.mockResolvedValue({ id: 'c1' });

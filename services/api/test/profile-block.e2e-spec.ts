@@ -641,7 +641,7 @@ describe('Block + profile content e2e (real Postgres)', () => {
       expect(cleared.body).toMatchObject({ bio: null, profileCountry: null });
     });
 
-    it('Preferred Club (Decision Log #902): set, clear, unknown club refused, owner only', async () => {
+    it('Preferred Club (Decision Log #904): set, clear, unknown club refused, owner only', async () => {
       const prisma = getTestPrismaClient();
       const u = await seedUser(app, { label: 'u', preferredClub: 'Old free text' });
       const other = await seedUser(app, { label: 'other' });

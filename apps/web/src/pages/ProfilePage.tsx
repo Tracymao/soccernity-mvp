@@ -297,7 +297,7 @@ export default function ProfilePage() {
         <div className="profile-field-row">
           <span className="profile-field-row__label">Preferred Club</span>
           {/* Owner only: no other user's response carries it (Decision Log #411 item 3). */}
-          {/* A catalogue club (Decision Log #902), else the old free text until the person chooses. */}
+          {/* A catalogue club (Decision Log #904), else the old free text until the person chooses. */}
           <span
             className={
               preferredClubLabel ? "profile-field-row__value" : "profile-field-row__value profile-field-row__value--disabled"

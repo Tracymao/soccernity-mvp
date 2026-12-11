@@ -289,7 +289,7 @@ describe("EditProfileModal -- bio, country, preferred club, images (B-081, B-194
     await waitFor(() => expect(updateUser).toHaveBeenCalledTimes(1));
     const body = vi.mocked(updateUser).mock.calls[0][2];
     expect(body).toMatchObject({ bio: "Winger from Lagos", profileCountry: "NG" });
-    // The Preferred Club was not touched (Decision Log #902), so neither it nor the legacy text is sent.
+    // The Preferred Club was not touched (Decision Log #904), so neither it nor the legacy text is sent.
     expect(body).not.toHaveProperty("preferredClubId");
     expect(body).not.toHaveProperty("preferredClub");
     // The unchanged username is not sent.

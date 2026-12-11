@@ -12,7 +12,7 @@
 //     sends null.
 //   - Bio (160): screened by the server. A flagged value is the inline
 //     "Please rephrase" state, the typed text stays, there is NO override.
-//   - Preferred Club (Decision Log #902): a pick from the club catalogue
+//   - Preferred Club (Decision Log #904): a pick from the club catalogue
 //     (PreferredClubField, the sign-up picker's list), private to the owner.
 //     It saves with the modal's Save as `preferredClubId`; a pick or a removal
 //     also clears the old free text. Not screened: it is not free text.
@@ -83,7 +83,7 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved }
   const [phone, setPhone] = useState(user.phone ?? "");
   const [username, setUsername] = useState(user.username ?? "");
   const [bio, setBio] = useState(user.bio ?? "");
-  // The catalogue club (Decision Log #902). `clubTouched` is set by a pick or a removal, which is also
+  // The catalogue club (Decision Log #904). `clubTouched` is set by a pick or a removal, which is also
   // the moment the old free text goes (the server clears it with the same write).
   const [preferredClub, setPreferredClub] = useState<PreferredClubChoice | null>(user.preferredClubPage ?? null);
   const [clubTouched, setClubTouched] = useState(false);

@@ -1,4 +1,4 @@
-// Edit Profile's Preferred Club field (Decision Log #902). It replaces the old 80-character free-text
+// Edit Profile's Preferred Club field (Decision Log #904). It replaces the old 80-character free-text
 // box with the club catalogue picker sign-up uses (same list, search, paging and retry, through
 // useClubCatalogue). It is a private, owner-only preference: not "the club I represent", not joining a
 // club, not a fan-club membership. Choosing here changes none of those.

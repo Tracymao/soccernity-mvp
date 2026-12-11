@@ -1,4 +1,4 @@
-// Decision Log #902: the Preferred Club field's stylesheet. Reads CSS only.
+// Decision Log #904: the Preferred Club field's stylesheet. Reads CSS only.
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

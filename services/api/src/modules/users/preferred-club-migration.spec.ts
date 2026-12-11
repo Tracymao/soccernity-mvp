@@ -1,4 +1,4 @@
-// Decision Log #902: the migration step that matches each existing free-text Preferred Club to
+// Decision Log #904: the migration step that matches each existing free-text Preferred Club to
 // a catalogue club. There is no database in the unit run, so this pins the rules the SQL must
 // keep (exact name, ignoring case and surrounding spaces, never guess on a shared name, never
 // touch or delete the legacy text) by reading the migration file, and mirrors the matching rule
@@ -18,7 +18,7 @@ function match(text: string | null, clubs: Club[]): string | null {
   return hits.length === 1 ? hits[0].id : null;
 }
 
-describe('preferred club migration (Decision Log #902)', () => {
+describe('preferred club migration (Decision Log #904)', () => {
   it('adds a nullable FK to ClubPage that sets null when the club is deleted, and drops nothing', () => {
     expect(code).toMatch(/ADD COLUMN "preferredClubId" TEXT;/);
     expect(code).toMatch(/FOREIGN KEY \("preferredClubId"\) REFERENCES "ClubPage"\("id"\) ON DELETE SET NULL/);

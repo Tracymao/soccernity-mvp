@@ -257,11 +257,11 @@ model User {
   //                   never be copied into or out of this column. A minor's
   //                   country is therefore visible only if the minor enters it.
   bio            String?
-  // LEGACY (Decision Log #902): the old free-text Preferred Club. Edit Profile no longer writes it
+  // LEGACY (Decision Log #904): the old free-text Preferred Club. Edit Profile no longer writes it
   // (Create Profile still does, until it gets the same picker). It is shown only while
   // preferredClubId is NULL, and is cleared when the person picks a club or removes it.
   preferredClub  String?
-  // The Preferred Club chosen from the club catalogue (Decision Log #902). Private, owner-only,
+  // The Preferred Club chosen from the club catalogue (Decision Log #904). Private, owner-only,
   // and NOT representedClubId, NOT a membership and NOT clubAffiliationId.
   preferredClubId   String?
   preferredClubPage ClubPage? @relation("PreferredClub", fields: [preferredClubId], references: [id], onDelete: SetNull)
@@ -857,7 +857,7 @@ model ClubPage {
   // array field required by Prisma; no endpoint reads it.
   representedBy User[] @relation("RepresentedClub")
 
-  // Reverse side of User.preferredClubPage (Decision Log #902). Never exposed by any endpoint.
+  // Reverse side of User.preferredClubPage (Decision Log #904). Never exposed by any endpoint.
   preferredBy User[] @relation("PreferredClub")
 
   posts Post[]

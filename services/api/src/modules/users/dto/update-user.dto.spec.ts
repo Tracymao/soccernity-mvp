@@ -78,7 +78,7 @@ describe('UpdateUserDto', () => {
       }
     });
 
-    it('the legacy free-text preferredClub is still accepted, for Create Profile (Decision Log #902)', async () => {
+    it('the legacy free-text preferredClub is still accepted, for Create Profile (Decision Log #904)', async () => {
       expect(await validate(plainToInstance(UpdateUserDto, { preferredClub: 'Ikoyi Rovers' }), opts)).toHaveLength(0);
       const long = await validate(plainToInstance(UpdateUserDto, { preferredClub: 'x'.repeat(81) }), opts);
       expect(long.map((e) => e.property)).toEqual(['preferredClub']);

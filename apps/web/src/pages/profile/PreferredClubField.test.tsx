@@ -1,4 +1,4 @@
-// Decision Log #902: Edit Profile's Preferred Club field. The field states (empty, chosen, legacy
+// Decision Log #904: Edit Profile's Preferred Club field. The field states (empty, chosen, legacy
 // text, picker open with loading / results / no match / load more / load failed) and what the
 // modal's Save sends. Plain DOM assertions, api modules mocked, the same pattern as
 // ClubPickerStep.test.tsx.

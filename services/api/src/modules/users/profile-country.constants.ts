@@ -49,7 +49,7 @@ export const INVALID_PROFILE_COUNTRY_CODE = 'invalid_profile_country';
 // publish anyway"; this one has no confirm path.
 export const SENSITIVE_PROFILE_REPHRASE_CODE = 'sensitive_content_rephrase_required';
 
-// Decision Log #902: the Preferred Club id sent to PATCH /users/:id is not a catalogue club.
+// Decision Log #904: the Preferred Club id sent to PATCH /users/:id is not a catalogue club.
 export const PREFERRED_CLUB_UNKNOWN_CODE = 'preferred_club_unknown';
 
 // Returns the value to store: the upper-case ISO code, or null to clear

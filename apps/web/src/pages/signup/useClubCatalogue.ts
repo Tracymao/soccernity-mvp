@@ -1,5 +1,5 @@
 // The club catalogue list behind both club pickers: sign-up's "Join a club" step and Edit Profile's
-// Preferred Club picker (Decision Log #902). Extracted from ClubPickerStep unchanged: a server search over
+// Preferred Club picker (Decision Log #904). Extracted from ClubPickerStep unchanged: a server search over
 // the WHOLE catalogue (GET /clubs?q=, Decision Log #662), debounced, the previous request aborted on every
 // change, each term restarting from the first page, "Load more" carrying the same term, and a failed
 // search keeping the list on screen with a retry.
