@@ -102,14 +102,13 @@ export interface UpdateUserRequest {
   // 3-30 chars, letters/digits/underscore, stored lowercase. The server
   // refuses `null` (a username can't be removed), so this never sends it.
   username?: string | null;
-  // W5 (B-038): `null` or a blank string clears the field. bio <= 160 and
-  // preferredClub <= 80 characters; both go through the sensitive-content
-  // screen (a flagged value is a coded 422, see UsersApiError.flaggedFields).
+  // W5 (B-038): `null` or a blank string clears the field. bio <= 160 characters; it goes
+  // through the sensitive-content screen (a flagged value is a coded 422, see
+  // UsersApiError.flaggedFields).
   bio?: string | null;
-  preferredClub?: string | null;
   // A catalogue club id, or null to remove it (Decision Log #904). Picking or removing also
-  // clears the legacy free text. Edit Profile sends this; only Create Profile still sends
-  // `preferredClub`.
+  // clears the legacy free text. Edit Profile and Create Profile send this. There is no
+  // `preferredClub` text field any more: the API refuses it as an unknown field (Decision Log #910).
   preferredClubId?: string | null;
   // An ISO 3166-1 alpha-2 code from the full list, or null to clear.
   profileCountry?: string | null;

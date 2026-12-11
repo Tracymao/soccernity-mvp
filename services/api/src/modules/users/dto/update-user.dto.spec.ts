@@ -78,10 +78,10 @@ describe('UpdateUserDto', () => {
       }
     });
 
-    it('the legacy free-text preferredClub is still accepted, for Create Profile (Decision Log #904)', async () => {
-      expect(await validate(plainToInstance(UpdateUserDto, { preferredClub: 'Ikoyi Rovers' }), opts)).toHaveLength(0);
-      const long = await validate(plainToInstance(UpdateUserDto, { preferredClub: 'x'.repeat(81) }), opts);
-      expect(long.map((e) => e.property)).toEqual(['preferredClub']);
+    it('the legacy free-text preferredClub is refused as an unknown field (Decision Log #910)', async () => {
+      const errors = await validate(plainToInstance(UpdateUserDto, { preferredClub: 'Ikoyi Rovers' }), opts);
+      expect(errors.map((e) => e.property)).toEqual(['preferredClub']);
+      expect(errors[0].constraints).toHaveProperty('whitelistValidation');
     });
 
     it('bio is capped at 160 characters, preferredClubId at 64, profileCountry at 2', async () => {

@@ -700,7 +700,7 @@ describe('Block + profile content e2e (real Postgres)', () => {
       const row = await getTestPrismaClient().user.findUniqueOrThrow({ where: { id: u.id } });
       expect(row.bio).toBe('original');
       expect(row.displayName).not.toBe('New Name');
-      await request(http()).patch(`/users/${u.id}`).set(u.auth).send({ preferredClub: 'Gay Pride FC' }).expect(422);
+      await request(http()).patch(`/users/${u.id}`).set(u.auth).send({ preferredClub: 'Ikoyi Rovers' }).expect(400); // the legacy free text is refused as an unknown field (#910)
       expect(await getTestPrismaClient().report.count()).toBe(0); // no moderation report, no override
     });
 

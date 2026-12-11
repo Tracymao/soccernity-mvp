@@ -77,6 +77,14 @@
   color: var(--sn-text-primary);
 }
 
+.create-topic__avatar--blank {
+  background: var(--sn-icon-inactive);
+}
+
+.create-topic__avatar-skeleton {
+  flex-shrink: 0;
+}
+
 .create-topic__field {
   display: flex;
   flex-direction: column;

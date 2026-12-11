@@ -1,4 +1,5 @@
-// The inline "Please rephrase" state for Bio and Preferred Club (build register
+// The inline "Please rephrase" state for the Bio (the Preferred Club is a catalogue pick since
+// Decision Log #904/#910, so it is never free text and never flagged) (build register
 // B-194; Decision Log #394 A3, #411 item 2). Figma: Create Profile flagged
 // frames 6672:29251 (desktop) / 6672:29235 (mobile), Edit Profile 6800:29476 /
 // 6800:29492.
@@ -13,21 +14,19 @@
 import { SENSITIVE_REPHRASE_CODE, UsersApiError } from "../../api/users";
 import "./rephrase.css";
 
-export type RephraseField = "bio" | "preferredClub";
+export type RephraseField = "bio";
 export type FlaggedFields = Record<RephraseField, boolean>;
 
-export const NOT_FLAGGED: FlaggedFields = { bio: false, preferredClub: false };
+export const NOT_FLAGGED: FlaggedFields = { bio: false };
 
 /**
  * The fields a 422 flagged, or null when the error is anything else. An
- * unrecognised or missing field list on the right code flags both, so the
+ * unrecognised or missing field list on the right code flags the bio, so the
  * state is never silently dropped.
  */
 export function flaggedFieldsFrom(error: unknown): FlaggedFields | null {
   if (!(error instanceof UsersApiError) || error.code !== SENSITIVE_REPHRASE_CODE) return null;
-  const names = new Set((error.flaggedFields ?? []).map((f) => f.field));
-  const known = names.has("bio") || names.has("preferredClub");
-  return known ? { bio: names.has("bio"), preferredClub: names.has("preferredClub") } : { bio: true, preferredClub: true };
+  return { bio: true };
 }
 
 export function RephraseNote({ id }: { id: string }) {

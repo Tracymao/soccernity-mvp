@@ -753,11 +753,11 @@ ordering still use `displayName` (B-034, open).
 ## backend/w5-profile-block (B-035, B-038, B-081, B-082 backend leg)
 
 Profile content columns on `User` (migration `20261020151920_add_profile_fields_avatar_and_block`, nullable, CHECK-constrained):
-`bio` (<= 160), `preferredClub` (<= 80, free text, owner-only), `profileCountry` (ISO alpha-2, upper-case), and the avatar
+`bio` (<= 160), `preferredClub` (<= 80, legacy free text, read-only since Decision Log #910; the club is now `preferredClubId`), `profileCountry` (ISO alpha-2, upper-case), and the avatar
 trio `avatarUrl` / `avatarKey` / `avatarStatus` (all NULL or all set).
 
-- **`PATCH /users/:id`** also accepts `bio`, `preferredClub`, `profileCountry` (`null` or blank clears; the username still cannot
-  be cleared). Bio and preferred club go through the sensitive-content screen: a flagged value is a coded
+- **`PATCH /users/:id`** also accepts `bio`, `preferredClubId` (catalogue club id, #904), `profileCountry` (`null` or blank clears; the username still cannot
+  be cleared). The bio goes through the sensitive-content screen; a body that still carries the old `preferredClub` text is refused 400 as an unknown field (#910): a flagged value is a coded
   `422 sensitive_content_rephrase_required` ("please rephrase", #394 A3), field names and categories only, nothing saved, no
   override, no Report. The profile country must be a real ISO 3166-1 code (`ZZ` etc. are refused) and is **never** the safeguarding
   country: `declaredCountry` / `derivedCountry` are neither read nor written by any profile endpoint.

@@ -2365,5 +2365,58 @@
     "fixture": "—",
     "notes": "not rendered: ClubPickerStep has an optional confirmationMessage prop (the 'Account created' text above Join a club), but its only caller, ClubPickerRoute, does not pass it and RegisterStep no longer mounts the picker, so no route shows it (searched: grep -rn confirmationMessage apps/web/src). Open: is this a feature?",
     "status": "not-captured"
+  },
+  "final-week-carousel-hover": {
+    "state": "final-week-carousel-hover",
+    "files": [
+      "final-week-carousel-hover-after-1280.png",
+      "final-week-carousel-hover-after-390.png"
+    ],
+    "route": "/community — the mouse over the first tile of the final week carousel (hover rule: thumbnail border and card shadow, name underlined). 390 is a desktop browser at phone width: a real phone has no hover",
+    "fixture": "final-week/carousel live true, 5 items; feed with 1 post",
+    "notes": "the shot is taken with the pointer still over the tile",
+    "status": "captured"
+  },
+  "final-week-carousel-focus": {
+    "state": "final-week-carousel-focus",
+    "files": [
+      "final-week-carousel-focus-after-1280.png",
+      "final-week-carousel-focus-after-390.png"
+    ],
+    "route": "/community — keyboard focus (Tab) on the first tile of the final week carousel: the focus ring",
+    "fixture": "final-week/carousel live true, 5 items; feed with 1 post",
+    "notes": "",
+    "status": "captured"
+  },
+  "final-week-carousel-single-page": {
+    "state": "final-week-carousel-single-page",
+    "files": [
+      "final-week-carousel-single-page-after-1280.png",
+      "final-week-carousel-single-page-after-390.png"
+    ],
+    "route": "/community — final week live with three finalists or fewer: one page (both arrows disabled, no page dots, 'Showing 1 to 3 of 3 finalists')",
+    "fixture": "final-week/carousel live true, 3 items; feed with 1 post",
+    "notes": "",
+    "status": "captured"
+  },
+  "community-narrow-1200": {
+    "state": "community-narrow-1200",
+    "files": [
+      "community-narrow-1200-after-1200.png"
+    ],
+    "route": "/community — viewport 1200 wide (the 1080 to 1279 range: left column hidden, centre and right rail), signed in, the Messages window collapsed (its default: the Messages bar bottom right). The shot is the viewport, not the full page, so the fixed bar sits where it does on screen",
+    "fixture": "feed with one post; trends and suggestions default; two conversations (one unread)",
+    "notes": "the window cannot be absent when signed in: collapsed is the closest to 'without the Messages window'. 390 is not taken: the window is desktop only",
+    "status": "captured"
+  },
+  "community-narrow-1200-messages-open": {
+    "state": "community-narrow-1200-messages-open",
+    "files": [
+      "community-narrow-1200-messages-open-after-1200.png"
+    ],
+    "route": "/community — viewport 1200 wide, signed in, the Messages bar pressed: the floating Messages window open over the right rail",
+    "fixture": "feed with one post; two conversations (one unread)",
+    "notes": "",
+    "status": "captured"
   }
 }
