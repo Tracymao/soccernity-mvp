@@ -8845,3 +8845,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Bants: the name fallback `profile?.publicName ?? "You"` in `BanterPage.tsx` no longer reaches the screen. It only fed the Create a room dialog's avatar initial (a "Y" while loading or after a failed load). That avatar is now a skeleton circle while the profile loads and a blank circle after a failure; the profile card already had its skeleton and "Try again".
 - Screenshots (no product code): final week carousel hover, focus and single page at 1280 and 390; the narrow Community layout at 1200 wide with the Messages window collapsed and open (`docs/screens/web-states-sweep-3/`, INDEX.md and index.json extended). Create Profile picker states in `docs/screens/create-profile-club-picker/`.
 - Report: `docs/create-profile-club-picker-report.md`. Supersedes the free-text Preferred Club of #392 item 8, #393, #412 item 4 and B-216 for Create Profile too (forward pointers added to B-209, B-216, the #392 item 8 row and the Section 445 bullet above).
+
+## 452. Updates 2026-12-11 (A21-B: finish the A20 leftovers, Create Profile with the picker, Figma; Decision Log #911; counter: register size unchanged)
+
+- Decision Log #911, branch `claude/serene-fermi-9o1mkh` (prompt named `figma/a20-leftovers-finish`), not merged by the agent. Numbers taken: `main` held #910 / Section 451 (A21-A). Others may renumber.
+- Figma and docs only. 58 states: opened both 47, measured 9, rule only 0, not reached 0, plus 2 with no screenshot (muted Load more). 66 frames changed, 13 drawn, 19 layers archived. Standing hash 3527024778 before and after, queue 1100 x 620, top-level count 4488 to 4501. Report: `docs/figma-web-a20-leftovers-finish-report.md`.
+- Open for the founder: Figma-only flagged frames `6800:29476` / `6800:29492` / `6672:29235` / `6672:29251`; Bants mobile page padding and Create Profile mobile 18px margins not matched to Dev. Supersedes no earlier Decision Log entry.
