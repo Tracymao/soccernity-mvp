@@ -1,4 +1,4 @@
-# Web discovery and accessibility leftovers: Figma pass A19-D (Decision Log #897, register Section 437)
+# Web discovery and accessibility leftovers: Figma pass A19-D (Decision Log #899, register Section 440)
 
 Branch `figma/web-discovery-and-a11y-leftovers`. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Figma and docs only; no product code.
 

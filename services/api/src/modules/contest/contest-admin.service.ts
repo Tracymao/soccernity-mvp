@@ -389,7 +389,7 @@ export class ContestAdminService {
         finalOutcome: parts.finalOutcome,
       });
     }
-    return { items };
+    return { items, serverNowIso: now.toISOString() };
   }
 
   // GET /admin/contest/cycles/:id
