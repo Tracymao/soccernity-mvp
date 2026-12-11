@@ -1796,5 +1796,574 @@
     "fixture": "upload answers m1..m3",
     "notes": "",
     "status": "captured"
+  },
+  "competition-results-placed": {
+    "state": "competition-results-placed",
+    "files": [
+      "competition-results-placed-after-1280.png",
+      "competition-results-placed-after-390.png"
+    ],
+    "route": "/competitions/c-open — published, the caller entered and placed 4th (commentary, votes); the 'You' row is tagged",
+    "fixture": "results with 6 rows, mine rank 4, myEntries one",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-results-did-not-place": {
+    "state": "competition-results-did-not-place",
+    "files": [
+      "competition-results-did-not-place-after-1280.png",
+      "competition-results-did-not-place-after-390.png"
+    ],
+    "route": "/competitions/c-open — published, the caller entered but has no rank",
+    "fixture": "myEntries one, results.mine.rank null",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-results-not-entered": {
+    "state": "competition-results-not-entered",
+    "files": [
+      "competition-results-not-entered-after-1280.png",
+      "competition-results-not-entered-after-390.png"
+    ],
+    "route": "/competitions/c-open — published, the caller has no entry (no own-result panel). Renders the same as competition-detail-published-results",
+    "fixture": "myEntries empty, results with 3 rows",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-results-show-more": {
+    "state": "competition-results-show-more",
+    "files": [
+      "competition-results-show-more-after-1280.png",
+      "competition-results-show-more-after-390.png"
+    ],
+    "route": "/competitions/c-open — published with a next page: the Show more button under the table",
+    "fixture": "6 rows, hasMore true",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-results-show-more-loading": {
+    "state": "competition-results-show-more-loading",
+    "files": [
+      "competition-results-show-more-loading-after-1280.png",
+      "competition-results-show-more-loading-after-390.png"
+    ],
+    "route": "/competitions/c-open — Show more pressed, GET /leaderboard/competition-results held",
+    "fixture": "second page never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-results-show-more-error": {
+    "state": "competition-results-show-more-error",
+    "files": [
+      "competition-results-show-more-error-after-1280.png",
+      "competition-results-show-more-error-after-390.png"
+    ],
+    "route": "/competitions/c-open — Show more pressed, second page answers 500",
+    "fixture": "GET /leaderboard/competition-results 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-results-no-placings": {
+    "state": "competition-results-no-placings",
+    "files": [
+      "competition-results-no-placings-after-1280.png",
+      "competition-results-no-placings-after-390.png"
+    ],
+    "route": "/competitions/c-open — published with no placed entries",
+    "fixture": "results.items empty, mine null",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-results-private-leaderboard": {
+    "state": "competition-results-private-leaderboard",
+    "files": [
+      "competition-results-private-leaderboard-after-1280.png",
+      "competition-results-private-leaderboard-after-390.png"
+    ],
+    "route": "/competitions/c-open — published, leaderboardVisible false",
+    "fixture": "leaderboardVisible false",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-results-prediction-accuracy": {
+    "state": "competition-results-prediction-accuracy",
+    "files": [
+      "competition-results-prediction-accuracy-after-1280.png",
+      "competition-results-prediction-accuracy-after-390.png"
+    ],
+    "route": "/competitions/c-open — a Prediction competition: the metric column is Accuracy",
+    "fixture": "type prediction, metric accuracy, 5 rows, caller 2nd",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-results-hand-scored": {
+    "state": "competition-results-hand-scored",
+    "files": [
+      "competition-results-hand-scored-after-1280.png",
+      "competition-results-hand-scored-after-390.png"
+    ],
+    "route": "/competitions/c-open — a competition scored by hand: no metric column",
+    "fixture": "metric null, 4 rows",
+    "notes": "",
+    "status": "captured"
+  },
+  "notifications-competition-rows": {
+    "state": "notifications-competition-rows",
+    "files": [
+      "notifications-competition-rows-after-1280.png",
+      "notifications-competition-rows-after-390.png"
+    ],
+    "route": "/notifications — the three competition rows; each links to /competitions/:id",
+    "fixture": "competition_opens (unread), competition_results (unread), competition_placed (read)",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-detail-prediction-not-entered": {
+    "state": "competition-detail-prediction-not-entered",
+    "files": [
+      "competition-detail-prediction-not-entered-after-1280.png",
+      "competition-detail-prediction-not-entered-after-390.png"
+    ],
+    "route": "/competitions/c-open",
+    "fixture": "prediction competition open with two fixtures, no entry yet (Predict now)",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-predict-rows": {
+    "state": "competition-predict-rows",
+    "files": [
+      "competition-predict-rows-after-1280.png",
+      "competition-predict-rows-after-390.png"
+    ],
+    "route": "/competitions/c-open/predict — one entry, one pick saved (2-1), one match with no pick",
+    "fixture": "prediction competition, myEntries one with a pick on m1, limit reached",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-predict-rows-locked-voided": {
+    "state": "competition-predict-rows-locked-voided",
+    "files": [
+      "competition-predict-rows-locked-voided-after-1280.png",
+      "competition-predict-rows-locked-voided-after-390.png"
+    ],
+    "route": "/competitions/c-open/predict — four matches: open with pick, no pick, locked with its saved pick, voided",
+    "fixture": "fixtures m1 to m4; m3 locked, m4 voided",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-predict-loading": {
+    "state": "competition-predict-loading",
+    "files": [
+      "competition-predict-loading-after-1280.png",
+      "competition-predict-loading-after-390.png"
+    ],
+    "route": "/competitions/c-open/predict — request held open",
+    "fixture": "GET competition never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-predict-error": {
+    "state": "competition-predict-error",
+    "files": [
+      "competition-predict-error-after-1280.png",
+      "competition-predict-error-after-390.png"
+    ],
+    "route": "/competitions/c-open/predict",
+    "fixture": "GET competition 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-predict-not-eligible": {
+    "state": "competition-predict-not-eligible",
+    "files": [
+      "competition-predict-not-eligible-after-1280.png",
+      "competition-predict-not-eligible-after-390.png"
+    ],
+    "route": "/competitions/c-open/predict",
+    "fixture": "notEligibleBecause age",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-enter-confirm": {
+    "state": "competition-enter-confirm",
+    "files": [
+      "competition-enter-confirm-after-1280.png",
+      "competition-enter-confirm-after-390.png"
+    ],
+    "route": "/competitions/c-open/enter — a ready post chosen, Continue pressed",
+    "fixture": "my-posts: one ready, one checking",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-enter-youre-in": {
+    "state": "competition-enter-youre-in",
+    "files": [
+      "competition-enter-youre-in-after-1280.png",
+      "competition-enter-youre-in-after-390.png"
+    ],
+    "route": "/competitions/c-open/enter — Enter this post pressed, POST entries answers 201",
+    "fixture": "POST /competitions/c-open/entries 201",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-enter-empty": {
+    "state": "competition-enter-empty",
+    "files": [
+      "competition-enter-empty-after-1280.png",
+      "competition-enter-empty-after-390.png"
+    ],
+    "route": "/competitions/c-open/enter — no posts of the caller",
+    "fixture": "my-posts empty",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-enter-refused": {
+    "state": "competition-enter-refused",
+    "files": [
+      "competition-enter-refused-after-1280.png",
+      "competition-enter-refused-after-390.png"
+    ],
+    "route": "/competitions/c-open/enter — Enter this post pressed, the server refuses (post already in a competition)",
+    "fixture": "POST entries 409 competition_post_already_entered",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-enter-loading": {
+    "state": "competition-enter-loading",
+    "files": [
+      "competition-enter-loading-after-1280.png",
+      "competition-enter-loading-after-390.png"
+    ],
+    "route": "/competitions/c-open/enter — GET /competitions/my-posts held open",
+    "fixture": "my-posts never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-enter-error": {
+    "state": "competition-enter-error",
+    "files": [
+      "competition-enter-error-after-1280.png",
+      "competition-enter-error-after-390.png"
+    ],
+    "route": "/competitions/c-open/enter",
+    "fixture": "GET /competitions/my-posts 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-enter-closed": {
+    "state": "competition-enter-closed",
+    "files": [
+      "competition-enter-closed-after-1280.png",
+      "competition-enter-closed-after-390.png"
+    ],
+    "route": "/competitions/c-open/enter",
+    "fixture": "status closed, cannotEnterReason closed",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-enter-limit": {
+    "state": "competition-enter-limit",
+    "files": [
+      "competition-enter-limit-after-1280.png",
+      "competition-enter-limit-after-390.png"
+    ],
+    "route": "/competitions/c-open/enter — one entry of mine, limit reached: the You’re in card and the limit note",
+    "fixture": "cannotEnterReason limit_reached, myEntries one with a post",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-enter-not-eligible": {
+    "state": "competition-enter-not-eligible",
+    "files": [
+      "competition-enter-not-eligible-after-1280.png",
+      "competition-enter-not-eligible-after-390.png"
+    ],
+    "route": "/competitions/c-open/enter",
+    "fixture": "notEligibleBecause age",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-vote-sensitive": {
+    "state": "competition-vote-sensitive",
+    "files": [
+      "competition-vote-sensitive-after-1280.png",
+      "competition-vote-sensitive-after-390.png"
+    ],
+    "route": "/competitions/c-open/vote — the entrant marks their media sensitive: the file stays blurred behind the cover until the viewer reveals it",
+    "fixture": "one entry, mediaSensitive true, an image",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-vote-still-checked": {
+    "state": "competition-vote-still-checked",
+    "files": [
+      "competition-vote-still-checked-after-1280.png",
+      "competition-vote-still-checked-after-390.png"
+    ],
+    "route": "/competitions/c-open/vote — the caller's own entry whose file is not public yet (signed viewUrl)",
+    "fixture": "entry with media[0].viewUrl",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-vote-move-offer": {
+    "state": "competition-vote-move-offer",
+    "files": [
+      "competition-vote-move-offer-after-1280.png",
+      "competition-vote-move-offer-after-390.png"
+    ],
+    "route": "/competitions/c-open/vote — the caller voted ade_b; Vote on kemi_gk answers competition_already_voted: Move my vote here / Keep my vote",
+    "fixture": "callerVote ce1, POST votes 409 already voted",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-vote-error": {
+    "state": "competition-vote-error",
+    "files": [
+      "competition-vote-error-after-1280.png",
+      "competition-vote-error-after-390.png"
+    ],
+    "route": "/competitions/c-open/vote — Vote pressed, POST votes answers 500: the line under the tile",
+    "fixture": "POST votes 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "competition-vote-loading": {
+    "state": "competition-vote-loading",
+    "files": [
+      "competition-vote-loading-after-1280.png",
+      "competition-vote-loading-after-390.png"
+    ],
+    "route": "/competitions/c-open/vote — GET /competitions/c-open/entries held open",
+    "fixture": "entries never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "which-club-changed-selection": {
+    "state": "which-club-changed-selection",
+    "files": [
+      "which-club-changed-selection-after-1280.png",
+      "which-club-changed-selection-after-390.png"
+    ],
+    "route": "/settings/account/club-representation — Lagos Lions chosen while Riverside FC is the saved club: Save is enabled",
+    "fixture": "two joined clubs, represented club-1",
+    "notes": "",
+    "status": "captured"
+  },
+  "which-club-saving": {
+    "state": "which-club-saving",
+    "files": [
+      "which-club-saving-after-1280.png",
+      "which-club-saving-after-390.png"
+    ],
+    "route": "/settings/account/club-representation — Lagos Lions chosen, Save pressed, PATCH held",
+    "fixture": "PATCH represented-club never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "which-club-saved": {
+    "state": "which-club-saved",
+    "files": [
+      "which-club-saved-after-1280.png",
+      "which-club-saved-after-390.png"
+    ],
+    "route": "/settings/account/club-representation — Save pressed, PATCH answers 200",
+    "fixture": "PATCH represented-club 200 with Lagos Lions",
+    "notes": "",
+    "status": "captured"
+  },
+  "which-club-save-failed": {
+    "state": "which-club-save-failed",
+    "files": [
+      "which-club-save-failed-after-1280.png",
+      "which-club-save-failed-after-390.png"
+    ],
+    "route": "/settings/account/club-representation — Save pressed, PATCH answers 500 with no message in the body",
+    "fixture": "PATCH represented-club 500, body {}",
+    "notes": "",
+    "status": "captured"
+  },
+  "which-club-save-failed-network": {
+    "state": "which-club-save-failed-network",
+    "files": [
+      "which-club-save-failed-network-after-1280.png",
+      "which-club-save-failed-network-after-390.png"
+    ],
+    "route": "/settings/account/club-representation — Save pressed, the connection fails",
+    "fixture": "PATCH represented-club aborted",
+    "notes": "",
+    "status": "captured"
+  },
+  "which-club-load-failed": {
+    "state": "which-club-load-failed",
+    "files": [
+      "which-club-load-failed-after-1280.png",
+      "which-club-load-failed-after-390.png"
+    ],
+    "route": "/settings/account/club-representation",
+    "fixture": "GET /clubs 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "club-picker-joined": {
+    "state": "club-picker-joined",
+    "files": [
+      "club-picker-joined-after-1280.png",
+      "club-picker-joined-after-390.png"
+    ],
+    "route": "/signup/clubs — Join pressed on the first club, POST answers 200: the button reads Joined, Skip becomes Continue",
+    "fixture": "POST /clubs/club-1/join 200",
+    "notes": "",
+    "status": "captured"
+  },
+  "club-picker-joining": {
+    "state": "club-picker-joining",
+    "files": [
+      "club-picker-joining-after-1280.png",
+      "club-picker-joining-after-390.png"
+    ],
+    "route": "/signup/clubs — Join pressed, POST held",
+    "fixture": "POST join never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "club-picker-join-failed": {
+    "state": "club-picker-join-failed",
+    "files": [
+      "club-picker-join-failed-after-1280.png",
+      "club-picker-join-failed-after-390.png"
+    ],
+    "route": "/signup/clubs — Join pressed, POST answers 500: the line under the club",
+    "fixture": "POST join 500",
+    "notes": "",
+    "status": "captured"
+  },
+  "club-picker-verify-email": {
+    "state": "club-picker-verify-email",
+    "files": [
+      "club-picker-verify-email-after-1280.png",
+      "club-picker-verify-email-after-390.png"
+    ],
+    "route": "/signup/clubs — Join pressed, POST answers 403 email_verification_required",
+    "fixture": "POST join 403 code email_verification_required",
+    "notes": "",
+    "status": "captured"
+  },
+  "club-picker-no-match": {
+    "state": "club-picker-no-match",
+    "files": [
+      "club-picker-no-match-after-1280.png",
+      "club-picker-no-match-after-390.png"
+    ],
+    "route": "/signup/clubs — a search typed that matches nothing",
+    "fixture": "GET /clubs?q=zzzz returns no items",
+    "notes": "",
+    "status": "captured"
+  },
+  "club-picker-load-more-loading": {
+    "state": "club-picker-load-more-loading",
+    "files": [
+      "club-picker-load-more-loading-after-1280.png",
+      "club-picker-load-more-loading-after-390.png"
+    ],
+    "route": "/signup/clubs — Load more pressed, the next page held",
+    "fixture": "GET /clubs with a cursor never answers",
+    "notes": "",
+    "status": "captured"
+  },
+  "club-picker-no-clubs-yet": {
+    "state": "club-picker-no-clubs-yet",
+    "files": [
+      "club-picker-no-clubs-yet-after-1280.png",
+      "club-picker-no-clubs-yet-after-390.png"
+    ],
+    "route": "/signup/clubs — the catalogue is empty and no search is typed",
+    "fixture": "GET /clubs returns no items",
+    "notes": "",
+    "status": "captured"
+  },
+  "club-picker-search-focused": {
+    "state": "club-picker-search-focused",
+    "files": [
+      "club-picker-search-focused-after-1280.png",
+      "club-picker-search-focused-after-390.png"
+    ],
+    "route": "/signup/clubs — keyboard focus on the search field",
+    "fixture": "five clubs, none joined",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-minor-posts-populated": {
+    "state": "profile-own-minor-posts-populated",
+    "files": [
+      "profile-own-minor-posts-populated-after-1280.png",
+      "profile-own-minor-posts-populated-after-390.png"
+    ],
+    "route": "/profile — the own profile of a minor: the guardian contact line under the name",
+    "fixture": "ME isMinor + guardianContact, 3 posts",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-minor-posts-empty": {
+    "state": "profile-own-minor-posts-empty",
+    "files": [
+      "profile-own-minor-posts-empty-after-1280.png",
+      "profile-own-minor-posts-empty-after-390.png"
+    ],
+    "route": "/profile",
+    "fixture": "ME isMinor + guardianContact, no posts",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-minor-media-populated": {
+    "state": "profile-own-minor-media-populated",
+    "files": [
+      "profile-own-minor-media-populated-after-1280.png",
+      "profile-own-minor-media-populated-after-390.png"
+    ],
+    "route": "/profile — Media tab",
+    "fixture": "ME isMinor + guardianContact, 2 media posts",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-minor-media-empty": {
+    "state": "profile-own-minor-media-empty",
+    "files": [
+      "profile-own-minor-media-empty-after-1280.png",
+      "profile-own-minor-media-empty-after-390.png"
+    ],
+    "route": "/profile — Media tab",
+    "fixture": "ME isMinor + guardianContact, no media",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-own-pinned-final-entry-revealed": {
+    "state": "profile-own-pinned-final-entry-revealed",
+    "files": [
+      "profile-own-pinned-final-entry-revealed-after-1280.png",
+      "profile-own-pinned-final-entry-revealed-after-390.png"
+    ],
+    "route": "/profile — after the reveal: the pinned final entry is an ordinary card (counts and buttons on, no locked note)",
+    "fixture": "pinned-entry kind final + the post; /contest/current calendarState final_live",
+    "notes": "",
+    "status": "captured"
+  },
+  "profile-other-pinned-final-entry-revealed": {
+    "state": "profile-other-pinned-final-entry-revealed",
+    "files": [
+      "profile-other-pinned-final-entry-revealed-after-1280.png",
+      "profile-other-pinned-final-entry-revealed-after-390.png"
+    ],
+    "route": "/users/22222222-2222-4222-8222-222222222222 — after the reveal: someone else's pinned final entry (calendarState final_live)",
+    "fixture": "ade_b + pinned-entry kind final + the post",
+    "notes": "",
+    "status": "captured"
+  },
+  "club-picker-confirmation": {
+    "state": "club-picker-confirmation",
+    "files": [],
+    "route": "/signup/clubs",
+    "fixture": "—",
+    "notes": "not rendered: ClubPickerStep has an optional confirmationMessage prop (the 'Account created' text above Join a club), but its only caller, ClubPickerRoute, does not pass it and RegisterStep no longer mounts the picker, so no route shows it (searched: grep -rn confirmationMessage apps/web/src). Open: is this a feature?",
+    "status": "not-captured"
   }
 }
