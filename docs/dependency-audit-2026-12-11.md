@@ -1,6 +1,6 @@
 # Dependency audit before launch, 2026-12-11
 
-Decision Log #899, register Section 440. Run on `main` at `15bdd38` (the audit that prompted this was on `24d5b7f2`; the counts matched). Tooling only: `package-lock.json` changed, no `package.json`, no source file.
+Decision Log #900, register Section 441. Run on `main` at `15bdd38` (the audit that prompted this was on `24d5b7f2`; the counts matched). Tooling only: `package-lock.json` changed, no `package.json`, no source file.
 
 ## Counts
 
