@@ -18,6 +18,8 @@ function buildPrismaMock() {
       create: jest.fn(),
       delete: jest.fn(),
       findMany: jest.fn(),
+      // getOwnProfile counts followers and following for the Bants profile card.
+      count: jest.fn().mockResolvedValue(0),
       // B-039: getPublicProfile reads the viewer's follow state.
       findUnique: jest.fn().mockResolvedValue(null),
     },
@@ -29,6 +31,7 @@ function buildPrismaMock() {
     },
     // B-062: the notification triggers read the recipient's notification preferences (none = all off).
     notificationPreference: { findUnique: jest.fn().mockResolvedValue(null) },
+    mute: { findUnique: jest.fn().mockResolvedValue(null) },
     guardian: {
       findUnique: jest.fn(),
     },
@@ -114,6 +117,23 @@ describe('UsersService', () => {
       expect(result).not.toHaveProperty('passwordHash');
       expect(result.isMinor).toBe(false);
       expect(result.verificationStatus).toBe('unverified');
+    });
+
+    it('adds followerCount and followingCount, counted with the list endpoints\' own filters', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(withoutPasswordHash(FULL_DB_ROW));
+      (prisma.follow.count as jest.Mock).mockResolvedValueOnce(7).mockResolvedValueOnce(3);
+
+      const result = await new UsersService(prisma, buildTestDobEncryption(), policyStub()).getOwnProfile('user-1');
+
+      expect(result.followerCount).toBe(7);
+      expect(result.followingCount).toBe(3);
+      expect(prisma.follow.count).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ followeeId: 'user-1' }) }),
+      );
+      expect(prisma.follow.count).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ followerId: 'user-1' }) }),
+      );
     });
 
     const yearsAgo = (n: number) => {
@@ -249,6 +269,7 @@ describe('UsersService', () => {
         coverUrl: null,
         isFollowing: false,
         viewerHasBlocked: false,
+        viewerHasMuted: false,
         // B-060: a public (here: under-18) profile is the full card.
         isPrivate: false,
         viewerFollows: false,

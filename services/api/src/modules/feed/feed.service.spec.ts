@@ -136,6 +136,7 @@ function buildPrismaMock() {
     },
     // B-062: the notification triggers read the recipient's notification preferences (none = all off).
     notificationPreference: { findUnique: jest.fn().mockResolvedValue(null) },
+    mute: { findUnique: jest.fn().mockResolvedValue(null) },
     notification: {
       create: jest.fn(),
     },

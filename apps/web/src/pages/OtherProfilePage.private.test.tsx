@@ -57,6 +57,7 @@ function profile(over: Partial<PublicProfile> = {}): PublicProfile {
     coverUrl: "https://cdn.example/cover.jpg",
     isFollowing: false,
     viewerHasBlocked: false,
+    viewerHasMuted: false,
     isPrivate: false,
     viewerFollows: false,
     ...over,
@@ -238,7 +239,7 @@ describe("a profile that is not private is unchanged", () => {
     expect(screen.queryByTestId("private-profile")).toBeNull();
     expect(screen.queryByText(PRIVATE_PROFILE_TITLE)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "More options" }));
-    expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual(["Copy Profile Link", "Block tobi_9"]);
+    expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual(["Copy Profile Link", "Mute tobi_9", "Block tobi_9"]);
   });
 
   it("a follower of a private person sees the normal profile with no extra mark", async () => {

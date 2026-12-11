@@ -69,19 +69,25 @@ describe('UpdateUserDto', () => {
   describe('profile content fields', () => {
     const opts = { whitelist: true, forbidNonWhitelisted: true };
 
-    it('accepts bio, preferredClub and profileCountry, and null to clear each', async () => {
+    it('accepts bio, preferredClubId and profileCountry, and null to clear each', async () => {
       for (const body of [
-        { bio: 'Left back', preferredClub: 'Ikoyi Rovers', profileCountry: 'NG' },
-        { bio: null, preferredClub: null, profileCountry: null },
+        { bio: 'Left back', preferredClubId: '7c1f0d6e-0b6a-4f55-9d58-2a8f6f1c9b11', profileCountry: 'NG' },
+        { bio: null, preferredClubId: null, profileCountry: null },
       ]) {
         expect(await validate(plainToInstance(UpdateUserDto, body), opts)).toHaveLength(0);
       }
     });
 
-    it('bio is capped at 160 characters, preferredClub at 80, profileCountry at 2', async () => {
+    it('the legacy free-text preferredClub is still accepted, for Create Profile (Decision Log #904)', async () => {
+      expect(await validate(plainToInstance(UpdateUserDto, { preferredClub: 'Ikoyi Rovers' }), opts)).toHaveLength(0);
+      const long = await validate(plainToInstance(UpdateUserDto, { preferredClub: 'x'.repeat(81) }), opts);
+      expect(long.map((e) => e.property)).toEqual(['preferredClub']);
+    });
+
+    it('bio is capped at 160 characters, preferredClubId at 64, profileCountry at 2', async () => {
       expect((await validate(plainToInstance(UpdateUserDto, { bio: 'x'.repeat(160) }), opts))).toHaveLength(0);
       expect((await validate(plainToInstance(UpdateUserDto, { bio: 'x'.repeat(161) }), opts)).map((e) => e.property)).toEqual(['bio']);
-      expect((await validate(plainToInstance(UpdateUserDto, { preferredClub: 'x'.repeat(81) }), opts)).map((e) => e.property)).toEqual(['preferredClub']);
+      expect((await validate(plainToInstance(UpdateUserDto, { preferredClubId: 'x'.repeat(65) }), opts)).map((e) => e.property)).toEqual(['preferredClubId']);
       expect((await validate(plainToInstance(UpdateUserDto, { profileCountry: 'NGA' }), opts)).map((e) => e.property)).toEqual(['profileCountry']);
     });
 

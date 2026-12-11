@@ -1,6 +1,6 @@
 # Figma: Accessibility, admin dialogs, opt-out, Bants, Create article images (A20-B)
 
-Branch `figma/a11y-admin-rails-finish`. Decision Log #902, register Section 443 (`main` held #901 / Section 442 when I fetched it, at merge `ab0e5a1`, PR 1273; the Dev numbers I saw on `main` were #899, #900 and #901). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Date 2026-12-11. Not merged; PR into `main` only.
+Branch `figma/a11y-admin-rails-finish`. Decision Log #906, register Section 447 (first taken as #902 / 443; renumbered after `main` took #902 to #905 and Sections 443 to 446). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Date 2026-12-11. Not merged; PR into `main` only.
 
 **Target not fully met (first paragraph, as asked).** `rule only 0`, but `not reached 1`: `8094:255026` (Community narrow) could not be compared, because the only Dev shot (`community-narrow-820`) is the 820 wide layout, and the code's own breakpoints (`CommunityPage.css`: 1279 / 1079 / 820) make 820 a different layout (single column, no rails, collapsed navbar) from the frame's 1080 to 1279 range. No Dev shot exists at 1080 to 1279, so the frame is untouched. This is a failure of the Dev shot list, not of the frame: the code has the 1080 to 1279 state and the INDEX does not show it. The same kind of gap is listed below for 3 Create article Images states, the Bants mobile filter panel and the 390 Accessibility frame; those 5 are `measured` (copy against the code, nothing restyled from a shot).
 
@@ -54,7 +54,7 @@ None in this family.
 
 ## Figma only (open: is this a feature?)
 
-- `5651:8253` old content, now archived in `8145:1124`: a Bants room thread with a green "Join room" button, "12k Replies · 30k Views", a reply box and a COMMENTS list. The code has no Join room and no view counts on a post. Archived instead of left, because the frame is the only one for the mobile post page and the founder's rule is to redraw it (founder, #902).
+- `5651:8253` old content, now archived in `8145:1124`: a Bants room thread with a green "Join room" button, "12k Replies · 30k Views", a reply box and a COMMENTS list. The code has no Join room and no view counts on a post. Archived instead of left, because the frame is the only one for the mobile post page and the founder's rule is to redraw it (founder, #906).
 - `8042:248074` and `8042:248462`: sample alt text and caption texts, and flat numbered squares instead of image thumbnails. Placeholders, not features.
 
 ## Code only (not drawn)
