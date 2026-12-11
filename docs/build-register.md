@@ -8732,3 +8732,8 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Tests: `socialTabletCommunityMessages.test.ts` now asserts the window, bar and tray read the shared properties and that `:root` defines 270 and 38, and that rows truncate, chips scroll and the search is full width. Single worker: CommunityMessages, trayMotion, socialTabletCommunityMessages, communityPremium (4 files, 185 tests passed).
 - Figma: re-read on 2026-12-11 with `get_metadata`: Messages Window `1306:2548` still 360 wide at x1040 and Chat Window `1456:8885` still at x632, so the parallel Figma half had not landed yet. Section 429 / #889's 360 figures describe the frames as they were and stay true until that lands.
 - Forward pointer: narrows the window and bar size set by #886 / Section 426 (pointer added there) and the bar in #892; supersedes no other entry.
+
+## 435. Updates 2026-12-11 (CH-Q4: the Contest late start driven end to end; B-471; Decision Log #895; counter: register size +1)
+
+- B-471, DONE (QA): the late start of `docs/contest-spec.md` sections 5 and 5a (#874) was driven on the local harness. Verdict pass: creation windows to the second, a day-9 creation through to the 2,000 / 1,200 / 600 awards, not-run weeks silent, clock-change months, restarts, admin banners, `finalRanking` and counts, Chrome looks. One layout fault found and fixed: on a phone a long username pushed the Final week carousel tile past its card (`FinalWeekCarousel.css`). New e2e specs 78 to 82. See `docs/contest-q4-report.md`.
+- Decision Log #895, branch `ch-q4-contest-late-start`, one pull request, not merged by the agent. No schema, API or copy change. #895 supersedes no entry.
