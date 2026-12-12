@@ -11,6 +11,7 @@ import { postMediaError } from '../post-media/post-media.errors';
 import { ModeratorDecisionResult, PostMediaDecisionService } from '../post-media/post-media-decision.service';
 import { PostMediaReviewSource } from '../post-media/post-media-review.constants';
 import { currentObjectKey } from '../post-media/post-media.service';
+import { NOT_A_HASH_RECORD } from '../post-media/post-media-cleanup.util';
 import { PUBLIC_NAME_SELECT, toPublicUser } from '../users/public-name.util';
 import { ListMediaReviewQueryDto } from './dto/list-media-review-query.dto';
 import { MEDIA_REVIEW_STATS_DEFAULT_DAYS } from './dto/media-review-stats-query.dto';
@@ -128,7 +129,7 @@ export class AdminMediaReviewService {
     const order = query.order ?? 'newest';
     const status = query.status ?? 'pending';
     const position: MediaReviewPosition = query.cursor ? decodeMediaReviewPosition(query.cursor) : {};
-    const conditions: Prisma.PostMediaWhereInput[] = [{ uploadState: 'ready' }, this.statusWhere(status)];
+    const conditions: Prisma.PostMediaWhereInput[] = [{ uploadState: 'ready' }, NOT_A_HASH_RECORD, this.statusWhere(status)];
     const vetted = await isAdminChildSafetyVetted(this.prisma, adminId);
     // A minor's items are for child-safety-vetted admins only (B-258): left out of the list, not flagged.
     if (!vetted) conditions.push({ uploader: { is: { isMinor: false } } });
@@ -233,6 +234,7 @@ export class AdminMediaReviewService {
     // Only items that have been through the queue: this is not a general browser of everyone's uploads.
     const conditions: Prisma.PostMediaWhereInput[] = [
       { id, uploadState: 'ready' },
+      NOT_A_HASH_RECORD,
       { OR: [{ reviewEnteredAt: { not: null } }, { reportCount: { gt: 0 } }] },
     ];
     if (!(await isAdminChildSafetyVetted(this.prisma, adminId))) conditions.push({ uploader: { is: { isMinor: false } } });

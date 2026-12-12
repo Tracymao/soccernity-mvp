@@ -5,7 +5,7 @@ Counts: states in scope 79; opened both 0; measured 16 (groups 2, 6, 8: code rea
 **This pass stopped at a group boundary. Groups 1 (Stage settings), 3 (Enter and correct a result), 4 (Matches list), 5 (Emergency contact) and 7 (Competitions new frames) were NOT reached.** Nothing in them was touched. Groups 2, 6 and 8 are finished. The PR is therefore not a full close of A24-A.
 
 ## Sources
-- `main` fetched at `23e7623` (Decision Log highest seen #915, register highest Section 456). Next free: Decision Log #916, register Section 457.
+- `main` fetched at `23e7623` (Decision Log highest seen #915, register highest Section 456). Next free at the time: Decision Log #916, Section 457; renumbered after `main` moved to Decision Log #918, register Section 459.
 - Dev screenshots: `docs/screens/web-states-sweep-3/` has no admin tournament, competition-manage or clubs-dialog states, and `web-pages-sweep-public/` and `-account/` have none either. **No Dev PNG was available, so no row is `opened both`.** Work was from the code. Re-check when the Dev half lands.
 
 ## Standing check

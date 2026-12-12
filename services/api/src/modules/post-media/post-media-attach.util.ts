@@ -56,6 +56,8 @@ export async function loadAttachableMedia(
       postId: null,
       uploadState: 'ready',
       status: { not: 'rejected' },
+      // A file the uploader removed (held, or kept as a hash record) can never be attached (#916).
+      removedByUserAt: null,
     },
     select: { id: true, kind: true, publicUrl: true },
   });
@@ -90,7 +92,7 @@ export async function attachMediaToPost(
 ): Promise<void> {
   if (mediaIds.length === 0) return;
   const res = await tx.postMedia.updateMany({
-    where: { id: { in: [...mediaIds] }, uploaderId: authorId, postId: null, uploadState: 'ready', status: { not: 'rejected' } },
+    where: { id: { in: [...mediaIds] }, uploaderId: authorId, postId: null, uploadState: 'ready', status: { not: 'rejected' }, removedByUserAt: null },
     data: { postId },
   });
   if (res.count !== mediaIds.length) {
