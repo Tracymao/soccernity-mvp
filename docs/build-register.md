@@ -8911,3 +8911,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Frames changed: 7853:181086, 7853:181274, 7853:181462, 7899:191511, 7785:168635, 7844:178957, 7844:179123, 7844:179292, 7955:221504. Standing hash 3527024778 and count 4505 unchanged.
 - Open: Cancel button on the tournament-settings frames is Figma only (is this a feature?).
 - The Decision Log table in the Build Plan (docx) is not edited here, matching #860 onward; this section is the record.
+
+
+## 460. Updates 2026-12-12 (A23-B: Figma Sports Hub / Match Centre text under 12px and two footers, PARTIAL; Decision Log #919; counter: register size unchanged)
+- **Entry: "A23-B partial: Sports Hub List Loading/Error footers synced to the Home footer".** Status: Done for group 5 only (frames 7490:103788, 7490:104323; footers 473 high, no text under 12px). Groups 1 to 4 (38 frames: Match Centre mobile states, Momentum, Kickoff alert, Statistics Ratings and xG, Standings) are not restyled: no Dev screenshots on `main`, and `web-states-sweep-3/INDEX.md` has no Match Centre rows. The Dev half must capture them. Report: `docs/figma-web-sports-hub-premium-cleanup-report.md`.
+- Standing hash 3527024778, queue 1100 x 620 and count 4505 unchanged. Code CSS has nothing under 12px in the Sports Hub folder.
+- The Decision Log table in the Build Plan (docx) is not edited here, matching #860 onward; this section is the record. Supersedes no earlier entry.
