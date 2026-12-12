@@ -86,7 +86,7 @@
 
 .sn-auth-field__error {
   margin: 0;
-  font-family: "Inter", sans-serif;
+  font-family: var(--sn-font-ui);
   font-weight: 600;
   font-size: 14px;
   color: var(--sn-brand-navy);
@@ -107,7 +107,7 @@
 
 .sn-auth-footer {
   margin-top: 32px;
-  font-family: "Inter", sans-serif;
+  font-family: var(--sn-font-ui);
   font-weight: 600;
   font-size: 16px;
   color: var(--sn-text-secondary);
@@ -115,7 +115,7 @@
 }
 
 .sn-auth-status {
-  font-family: "Inter", sans-serif;
+  font-family: var(--sn-font-ui);
   font-size: 15px;
   line-height: 22px;
   border-radius: 8px;

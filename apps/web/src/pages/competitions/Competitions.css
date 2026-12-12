@@ -139,12 +139,16 @@ p.competition-status {
   transition: opacity var(--sn-duration-base) var(--sn-ease-out);
 }
 
-a.competition-card:hover {
-  transform: translateY(calc(-1 * var(--sn-distance-sm)));
+@media (hover: hover) {
+  a.competition-card:hover {
+    transform: translateY(calc(-1 * var(--sn-distance-sm)));
+  }
 }
 
-a.competition-card:hover::after {
-  opacity: 1;
+@media (hover: hover) {
+  a.competition-card:hover::after {
+    opacity: 1;
+  }
 }
 
 a.competition-card:active {
@@ -587,9 +591,14 @@ a.competition-card:active {
     transition: none;
   }
 
-  a.competition-card:hover,
   a.competition-card:active,
   .competition-button:active:not(:disabled) {
     transform: none;
+  }
+
+  @media (hover: hover) {
+    a.competition-card:hover {
+      transform: none;
+    }
   }
 }

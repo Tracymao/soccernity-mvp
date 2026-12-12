@@ -199,8 +199,10 @@
   text-decoration: none;
 }
 
-.sh-match:hover {
-  border-color: var(--sn-brand-navy);
+@media (hover: hover) {
+  .sh-match:hover {
+    border-color: var(--sn-brand-navy);
+  }
 }
 
 /* B-070: the kickoff-alert bell (a sibling of the link, never inside it) sits over the card's
@@ -331,8 +333,10 @@
   text-decoration: none;
 }
 
-a.sh-story:hover {
-  background: var(--sn-green-tint-12);
+@media (hover: hover) {
+  a.sh-story:hover {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .sh-story__thumb {
@@ -455,8 +459,10 @@ a.sh-story:hover {
   border-bottom-color: var(--sn-brand-green);
 }
 
-a.sh-tab:hover {
-  color: var(--sn-text-primary);
+@media (hover: hover) {
+  a.sh-tab:hover {
+    color: var(--sn-text-primary);
+  }
 }
 
 .sh-pill {
@@ -510,8 +516,10 @@ a.sh-story:active {
   animation: sn-loading-appear var(--sn-duration-base) var(--sn-ease-out) 150ms both;
 }
 
-.sh-match--skeleton:hover {
-  border-color: var(--sn-icon-inactive);
+@media (hover: hover) {
+  .sh-match--skeleton:hover {
+    border-color: var(--sn-icon-inactive);
+  }
 }
 
 .sn-skeleton.sh-skel-status {

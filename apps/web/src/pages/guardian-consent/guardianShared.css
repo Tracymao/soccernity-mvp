@@ -128,8 +128,10 @@
   text-overflow: ellipsis;
 }
 
-.guardian :is(.gw__input, .cge__input):where(:hover:not(:disabled)) {
-  border-color: var(--auth-border-hover);
+@media (hover: hover) {
+  .guardian :is(.gw__input, .cge__input):where(:hover:not(:disabled)) {
+    border-color: var(--auth-border-hover);
+  }
 }
 
 /* Navy carries the contrast; the green halo is the accent. */
@@ -176,17 +178,23 @@
   color: var(--sn-text-primary);
 }
 
-.guardian :is(.consent-button, .gw__button, .cge__btn):hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: var(--sn-elevation-1);
+@media (hover: hover) {
+  .guardian :is(.consent-button, .gw__button, .cge__btn):hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--sn-elevation-1);
+  }
 }
 
-.guardian :is(.consent-button--primary, .gw__button--primary, .cge__btn--primary):hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--sn-brand-navy) 8%, var(--sn-brand-green));
+@media (hover: hover) {
+  .guardian :is(.consent-button--primary, .gw__button--primary, .cge__btn--primary):hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--sn-brand-navy) 8%, var(--sn-brand-green));
+  }
 }
 
-.guardian :is(.consent-button--secondary, .gw__button--outline, .cge__btn--outline):hover:not(:disabled) {
-  background-color: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .guardian :is(.consent-button--secondary, .gw__button--outline, .cge__btn--outline):hover:not(:disabled) {
+    background-color: var(--sn-green-tint-12);
+  }
 }
 
 .guardian :is(.consent-button, .gw__button, .cge__btn):active:not(:disabled) {
@@ -229,10 +237,12 @@
   text-underline-offset: 4px;
 }
 
-.guardian a:not(.consent-button, .gw__button, .cge__btn):hover,
-.guardian .consent-link-button:hover:not(:disabled) {
-  text-decoration-thickness: 3px;
-  background-color: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .guardian a:not(.consent-button, .gw__button, .cge__btn):hover,
+  .guardian .consent-link-button:hover:not(:disabled) {
+    text-decoration-thickness: 3px;
+    background-color: var(--sn-green-tint-12);
+  }
 }
 
 /* Links that stand alone get a 44px target; links inside a sentence stay inline. */
