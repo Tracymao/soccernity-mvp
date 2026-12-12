@@ -262,6 +262,7 @@ describe('PostMediaObjectsService.reconcile', () => {
       privateKey: { not: null },
       uploadState: 'ready',
       deletedByModerationAt: null,
+      removedByUserAt: null,
       OR: [{ postId: null }, { post: { is: { removedByModerationAt: null } } }],
     });
     expect(wheres[2]).toEqual({ status: 'approved', hiddenPendingReview: false, publishedAt: { not: null }, privateKey: { not: null } });
@@ -282,7 +283,7 @@ describe('PostMediaObjectsService.reconcile', () => {
     const t = build({ status: 'rejected', publishedAt: NOW, privateKey: null });
     t.store.objects.set(PUB, { size: 3, contentType: 'image/jpeg' });
     t.prisma.postMedia.findMany.mockResolvedValueOnce([{ id: 'm1' }]).mockResolvedValue([]);
-    expect(await t.service.reconcile()).toEqual({ withdrawn: 1, published: 0, cleaned: 0 });
+    expect(await t.service.reconcile()).toEqual({ withdrawn: 1, published: 0, cleaned: 0, removedFinalised: 0 });
     expect(t.store.objects.has(PUB)).toBe(false);
     expect(t.store.objects.has(PRIV)).toBe(true);
   });
@@ -315,7 +316,7 @@ describe('PostMediaObjectsService.reconcile', () => {
       .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ id: 'm1', status: 'approved', hiddenPendingReview: false, contentType: 'image/jpeg', privateKey: PRIV, publicKey: PUB, publishedAt: null }])
       .mockResolvedValue([]);
-    await expect(t.service.reconcile()).resolves.toEqual({ withdrawn: 0, published: 0, cleaned: 0 });
+    await expect(t.service.reconcile()).resolves.toEqual({ withdrawn: 0, published: 0, cleaned: 0, removedFinalised: 0 });
   });
 });
 
@@ -395,6 +396,7 @@ describe('PostMediaObjectsService: a post removed by moderation', () => {
           privateKey: { not: null },
           uploadState: 'ready',
           deletedByModerationAt: null,
+          removedByUserAt: null,
         },
       }),
     );
