@@ -319,6 +319,14 @@ export const PROFILE_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as 
 
 export type ProfileImageKind = "avatar" | "cover";
 
+// Decision Log #919: the longest an avatar or cover upload may take, from the click to the response. One
+// constant for both pictures. The request is aborted when it passes, and the person sees UPLOAD_TIMEOUT_MESSAGE.
+// It covers everything the call waits for, including the silent refresh's cross-tab lock and its replay
+// (lib/silentRefresh.ts), which a plain fetch timeout would not.
+export const PROFILE_IMAGE_UPLOAD_TIMEOUT_MS = 60_000;
+export const UPLOAD_TIMEOUT_MESSAGE = "That took too long. Check your connection and try again.";
+export const UPLOAD_TIMEOUT_CODE = "upload_timeout";
+
 export async function uploadProfileImage(
   accessToken: string,
   userId: string,
@@ -327,14 +335,53 @@ export async function uploadProfileImage(
   filename = "upload",
   signal?: AbortSignal,
 ): Promise<ProfileImage | null> {
-  const form = new FormData();
-  form.append("file", file, filename);
-  const response = await authedFetch(`/users/${userId}/${kind}`, accessToken, { method: "POST", body: form, signal });
-  if (!response.ok) {
-    throw await apiErrorFrom(response, `Couldn't upload that picture (${response.status}).`);
+  // One internal controller: the caller's Cancel and the timeout both abort it.
+  const controller = new AbortController();
+  let timedOut = false;
+  const onCallerAbort = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener("abort", onCallerAbort, { once: true });
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, PROFILE_IMAGE_UPLOAD_TIMEOUT_MS);
+
+  const timeoutError = () => new UsersApiError(UPLOAD_TIMEOUT_MESSAGE, { code: UPLOAD_TIMEOUT_CODE });
+  // Settles the moment the controller aborts, whatever the request (or the refresh wrapped around it) is
+  // doing, so the caller is never left waiting on a promise that does not honour the signal.
+  const aborted = new Promise<never>((_, reject) => {
+    const fail = () => reject(timedOut ? timeoutError() : new DOMException("The upload was cancelled.", "AbortError"));
+    if (controller.signal.aborted) fail();
+    else controller.signal.addEventListener("abort", fail, { once: true });
+  });
+  aborted.catch(() => undefined);
+
+  const run = async (): Promise<ProfileImage | null> => {
+    const form = new FormData();
+    form.append("file", file, filename);
+    const response = await authedFetch(`/users/${userId}/${kind}`, accessToken, {
+      method: "POST",
+      body: form,
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw await apiErrorFrom(response, `Couldn't upload that picture (${response.status}).`);
+    }
+    const body = (await response.json()) as { avatar?: ProfileImage | null; cover?: ProfileImage | null };
+    return (kind === "avatar" ? body.avatar : body.cover) ?? null;
+  };
+  const running = run();
+  running.catch(() => undefined); // a request that loses the race must not raise an unhandled rejection
+
+  try {
+    return await Promise.race([running, aborted]);
+  } catch (err) {
+    if (timedOut && err instanceof DOMException && err.name === "AbortError") throw timeoutError();
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onCallerAbort);
   }
-  const body = (await response.json()) as { avatar?: ProfileImage | null; cover?: ProfileImage | null };
-  return (kind === "avatar" ? body.avatar : body.cover) ?? null;
 }
 
 export async function deleteProfileImage(

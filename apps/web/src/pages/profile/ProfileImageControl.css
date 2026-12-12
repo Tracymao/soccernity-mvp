@@ -171,3 +171,11 @@
     width: 100%;
   }
 }
+
+/* "Sign in again" after a 401 that survived the refresh: a link that looks like the buttons beside it. */
+a.profile-image__button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
