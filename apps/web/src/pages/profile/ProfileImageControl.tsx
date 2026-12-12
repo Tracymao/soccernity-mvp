@@ -82,6 +82,10 @@ const COPY = {
 
 type Phase = "idle" | "uploading" | "error" | "confirm-remove";
 
+// A 401 that is still a 401 after the silent refresh's one replay (lib/silentRefresh.ts): the session is over.
+// Shown with a "Sign in again" link next to "Try again". Functional wording, untagged (Decision Log #412 item 5).
+const SESSION_ENDED = "Your session ended, so we couldn’t upload that. Sign in again and try once more.";
+
 const ERROR_FALLBACK =
   "We couldn’t upload that picture. Use a JPEG, PNG or WebP file under 5 MB and try again.";
 
@@ -109,6 +113,8 @@ export default function ProfileImageControl({ kind, accessToken, userId, image, 
   const [phase, setPhase] = useState<Phase>("idle");
   const [fileName, setFileName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // True when the upload failed with a 401 that survived the refresh: offers "Sign in again".
+  const [needsSignIn, setNeedsSignIn] = useState(false);
   const [removing, setRemoving] = useState(false);
   // True once an upload came back "uploads are off". Choosing and changing the picture are then
   // disabled for the life of this control; removing a picture still works (the switch does not gate it).
@@ -164,6 +170,7 @@ export default function ProfileImageControl({ kind, accessToken, userId, image, 
     abortRef.current = controller;
     setFileName(source.name);
     setError(null);
+    setNeedsSignIn(false);
     setPhase("uploading");
     try {
       const uploaded = await uploadProfileImage(accessToken, userId, kind, body, source.name, controller.signal);
@@ -182,7 +189,12 @@ export default function ProfileImageControl({ kind, accessToken, userId, image, 
         return;
       }
       setPhase("error");
-      setError(err instanceof UsersApiError && err.message ? err.message : ERROR_FALLBACK);
+      if (err instanceof UsersApiError && err.status === 401) {
+        setNeedsSignIn(true);
+        setError(SESSION_ENDED);
+      } else {
+        setError(err instanceof UsersApiError && err.message ? err.message : ERROR_FALLBACK);
+      }
     } finally {
       abortRef.current = null;
     }
@@ -286,9 +298,16 @@ export default function ProfileImageControl({ kind, accessToken, userId, image, 
               <p className="profile-image__alert" role="alert">
                 {error ?? ERROR_FALLBACK}
               </p>
-              <button type="button" className="profile-image__button" onClick={choose}>
-                Try again
-              </button>
+              <div className="profile-image__actions">
+                <button type="button" className="profile-image__button" onClick={choose}>
+                  Try again
+                </button>
+                {needsSignIn && (
+                  <a className="profile-image__button profile-image__button--primary" href="/login">
+                    Sign in again
+                  </a>
+                )}
+              </div>
             </>
           )}
 
