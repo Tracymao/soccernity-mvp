@@ -73,8 +73,10 @@
     transform var(--sn-duration-fast) var(--sn-ease-out);
 }
 
-.mc-h2h-row:hover {
-  border-color: var(--sn-brand-navy);
+@media (hover: hover) {
+  .mc-h2h-row:hover {
+    border-color: var(--sn-brand-navy);
+  }
 }
 
 .mc-h2h-row:active {
@@ -643,8 +645,10 @@
     transform var(--sn-duration-fast) var(--sn-ease-out);
 }
 
-.mc-chip:hover {
-  background: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .mc-chip:hover {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 .mc-chip:active {
@@ -849,9 +853,11 @@
   font-size: 24px;
 }
 
-.mc-video-hero__link:hover .mc-video-play,
-.mc-video-card:hover .mc-video-play {
-  transform: scale(1.08);
+@media (hover: hover) {
+  .mc-video-hero__link:hover .mc-video-play,
+  .mc-video-card:hover .mc-video-play {
+    transform: scale(1.08);
+  }
 }
 
 .mc-video-hero__link:active .mc-video-play,
@@ -898,8 +904,10 @@
   transition: border-color var(--sn-duration-fast) var(--sn-ease-out);
 }
 
-.mc-video-card:hover {
-  border-color: var(--sn-brand-navy);
+@media (hover: hover) {
+  .mc-video-card:hover {
+    border-color: var(--sn-brand-navy);
+  }
 }
 
 .mc-video-card__body {

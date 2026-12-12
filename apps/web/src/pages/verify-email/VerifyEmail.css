@@ -236,18 +236,24 @@
 
 /* Hover is a lift and a slight darken of the same green, not a colour swap; the
  * outline button's border goes to the darker mix. */
-.verify-button:hover {
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .verify-button:hover {
+    transform: translateY(-1px);
+  }
 }
 
-.verify-button--primary:hover {
-  background-color: color-mix(in srgb, var(--verify-brand-navy) 8%, var(--verify-brand-green));
-  box-shadow: var(--sn-elevation-2);
+@media (hover: hover) {
+  .verify-button--primary:hover {
+    background-color: color-mix(in srgb, var(--verify-brand-navy) 8%, var(--verify-brand-green));
+    box-shadow: var(--sn-elevation-2);
+  }
 }
 
-.verify-button--secondary:hover {
-  border-color: var(--auth-border-hover);
-  background-color: var(--verify-green-tint);
+@media (hover: hover) {
+  .verify-button--secondary:hover {
+    border-color: var(--auth-border-hover);
+    background-color: var(--verify-green-tint);
+  }
 }
 
 .verify-button:active {
@@ -312,8 +318,10 @@
   cursor: default;
 }
 
-.verify-page .verify-link-button:disabled:hover::before {
-  content: none;
+@media (hover: hover) {
+  .verify-page .verify-link-button:disabled:hover::before {
+    content: none;
+  }
 }
 
 .verify-resend__message {

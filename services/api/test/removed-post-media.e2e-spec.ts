@@ -302,7 +302,7 @@ describe('Removed post media e2e (B-290)', () => {
       const m = await seedPublishedPost(u);
       await removeContent(m.postId, await seedAdmin('m'));
       await waitFor(() => !storage.has(m.pub), 'withdraw');
-      expect(await objects().reconcile()).toEqual({ withdrawn: 0, published: 0, cleaned: 0 });
+      expect(await objects().reconcile()).toEqual({ withdrawn: 0, published: 0, cleaned: 0, removedFinalised: 0 });
       expect(storage.has(m.pub)).toBe(false);
     });
   });
@@ -441,7 +441,7 @@ describe('Removed post media e2e (B-290)', () => {
       // idempotent
       expect(await sweep().confirmModerationRemovals(at)).toMatchObject({ deleted: 0, waiting: 0 });
       // and the reconciler does not bring it back
-      expect(await objects().reconcile()).toEqual({ withdrawn: 0, published: 0, cleaned: 0 });
+      expect(await objects().reconcile()).toEqual({ withdrawn: 0, published: 0, cleaned: 0, removedFinalised: 0 });
     });
 
     it('deletes it when the appeal was UPHELD (closure = the appeal decision)', async () => {

@@ -3064,6 +3064,16 @@ model PostMedia {
   // file of theirs that is still under review or was not approved. Never matched across users or against a shared
   // list (cross-user detection is gated by the B-206 counsel work). The hash lives and dies with this row.
   contentHash         String?
+  // sprint-6/remove-keeps-hash (Decision Log #916). Set when the uploader pressed Remove on a file that was HELD
+  // (pending) or REJECTED. The row is then no longer the person's: it never appears in their reads, is never attached
+  // to a post, never counts against a per-person limit, and (once rejected) never appears in the moderator queue.
+  // A HELD file keeps its objects, its row and its review item until a moderator (or the automatic check) decides;
+  // an approval then deletes it, a rejection turns it into the hash record. A REJECTED file's stored objects are
+  // deleted and the row stays as a HASH RECORD (status 'rejected', contentHash, uploaderId, this timestamp; every
+  // storage key and the public URL cleared) so a repeat of the same file by the same uploader is still caught. The
+  // existing unattached purge (POST_MEDIA_UNATTACHED_MAX_AGE_DAYS) deletes the record that many days after this
+  // timestamp; a held file is never purged while it waits.
+  removedByUserAt     DateTime?
 
   // backend/w15-media-review-queue (B-037; Decision Log #419 item 4). The moderator review queue.
   // reviewEnteredAt / reviewEntrySource: when and how the item FIRST entered the queue ('auto_check' =
@@ -3082,6 +3092,7 @@ model PostMedia {
   @@index([postId])
   @@index([uploaderId, createdAt])
   @@index([uploaderId, contentHash])
+  @@index([removedByUserAt])
   @@index([status, checkState, checkNextAt])
   @@index([createdAt])
   @@index([reviewEnteredAt])

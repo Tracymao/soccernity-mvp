@@ -85,7 +85,7 @@ describe("core auth stylesheets", () => {
   it.each(guardianSheets)("%s keeps its media queries short and flat", (file) => {
     postcss.parse(read(file)).walkAtRules("media", (media) => {
       expect(media.parent?.type).toBe("root");
-      expect(media.params).toMatch(/^\((max-width: \d+px|prefers-reduced-motion: reduce)\)$/);
+      expect(media.params).toMatch(/^\((max-width: \d+px|prefers-reduced-motion: reduce|hover: hover)\)$/);
       expect(media.nodes?.length ?? 0).toBeLessThanOrEqual(6);
     });
   });
@@ -130,7 +130,7 @@ describe("core auth stylesheets", () => {
       }
       postcss.parse(read(file)).walkAtRules("media", (media) => {
         expect(media.parent?.type).toBe("root");
-        expect(media.params).toMatch(/^\((max-width: \d+px|prefers-reduced-motion: reduce)\)$/);
+        expect(media.params).toMatch(/^\((max-width: \d+px|prefers-reduced-motion: reduce|hover: hover)\)$/);
       });
     });
 
@@ -181,7 +181,7 @@ describe("core auth stylesheets", () => {
       expect(css()).toMatch(/prefers-reduced-motion: reduce[\s\S]*animation: none !important[\s\S]*transition: none !important/);
       postcss.parse(read(file)).walkAtRules("media", (media) => {
         expect(media.parent?.type).toBe("root");
-        expect(media.params).toMatch(/^\((max-width: \d+px|prefers-reduced-motion: reduce)\)$/);
+        expect(media.params).toMatch(/^\((max-width: \d+px|prefers-reduced-motion: reduce|hover: hover)\)$/);
       });
     });
   });

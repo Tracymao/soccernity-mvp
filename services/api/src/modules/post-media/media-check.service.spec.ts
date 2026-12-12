@@ -35,6 +35,8 @@ function build(opts: { configured?: boolean; env?: Record<string, string> } = {}
   const objects = {
     copyToPublic: jest.fn().mockResolvedValue(undefined),
     discardUnrecordedCopy: jest.fn().mockResolvedValue(undefined),
+    // sprint-6/remove-keeps-hash (#916): a no-op here (nothing in these specs is a removed upload)
+    finalizeRemoved: jest.fn().mockResolvedValue('noop'),
     finishPublish: jest.fn().mockResolvedValue(undefined),
   };
   const guardianNotices = { notifyInBackground: jest.fn() };
@@ -185,7 +187,7 @@ describe('MediaCheckService.checkOne', () => {
     expect(await service.checkOne('m1', NOW)).toBe('approved');
     const write = prisma.postMedia.updateMany.mock.calls[1][0];
     // B-296: the write that records publication also requires that the post is not removed by moderation.
-    expect(write.where).toEqual({ id: 'm1', status: 'pending', decisionSource: null, ...POST_NOT_REMOVED_BY_MODERATION });
+    expect(write.where).toEqual({ id: 'm1', status: 'pending', decisionSource: null, ...POST_NOT_REMOVED_BY_MODERATION, removedByUserAt: null });
     expect(write.data).toMatchObject({ status: 'approved', decisionSource: 'auto', decidedAt: NOW, publishedAt: NOW, checkState: 'done', checkLabels: [] });
     // The uploader is told in the same transaction (B-037): the "approved" variant, naming the file.
     // Approved is silent (Decision Log #578): no notification is written.
@@ -344,7 +346,7 @@ describe('MediaCheckService.checkOne', () => {
         .mockResolvedValueOnce({ count: 1 });
       expect(await service.checkOne('m1', NOW)).toBe('approved');
       expect(objects.copyToPublic).toHaveBeenCalledTimes(1);
-      expect(prisma.postMedia.updateMany.mock.calls[1][0].where).toEqual({ id: 'm1', status: 'pending', decisionSource: null, ...POST_NOT_REMOVED_BY_MODERATION });
+      expect(prisma.postMedia.updateMany.mock.calls[1][0].where).toEqual({ id: 'm1', status: 'pending', decisionSource: null, ...POST_NOT_REMOVED_BY_MODERATION, removedByUserAt: null });
       expect(prisma.postMedia.updateMany.mock.calls[2][0].data.publishedAt).toBeUndefined();
       expect(objects.finishPublish).not.toHaveBeenCalled();
       expect(objects.discardUnrecordedCopy).toHaveBeenCalledWith('m1', 'post-media/u1/m1.jpg');

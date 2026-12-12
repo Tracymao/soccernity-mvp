@@ -282,7 +282,7 @@
 
 .ct-entry {
   background-color: var(--sn-background-surface);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   padding: 16px;
   display: flex;
   gap: 16px;
@@ -316,7 +316,7 @@
 }
 
 .ct-entry__thumb small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--sn-text-secondary);
 }
 
@@ -368,7 +368,7 @@
 }
 
 .ct-selector-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   text-transform: uppercase;
   color: var(--sn-text-secondary);
@@ -683,7 +683,7 @@
 
 .ct-confirm {
   background-color: var(--sn-background-surface);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   padding: 28px;
   display: flex;
   flex-direction: column;
@@ -713,7 +713,7 @@
 
 .ct-finalist {
   background-color: var(--sn-background-surface);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   padding: 14px 20px;
   display: flex;
   gap: 16px;
@@ -739,7 +739,7 @@
 
 .ct-actions-card {
   background-color: var(--sn-background-surface);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   padding: 18px 20px;
   display: flex;
   gap: 16px;
