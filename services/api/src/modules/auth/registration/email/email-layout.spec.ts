@@ -202,8 +202,8 @@ describe('premium email helpers', () => {
       expect(html.match(/overflow-wrap:anywhere;word-break:break-word;/g)).toHaveLength(1);
       expect(html).not.toContain('break-all');
       expect(html).toContain(
-        `${leadIn}<br><span style="color:#282E65;font-weight:600;overflow-wrap:anywhere;word-break:break-word;">` +
-          'https:/<wbr>/<wbr>app.soccernity.com/<wbr>x?<wbr>token=<wbr>abc</span>',
+        `${leadIn}<br><a href="${url}" style="color:#282E65;font-weight:600;text-decoration:underline;overflow-wrap:anywhere;word-break:break-word;">` +
+          'https:/<wbr>/<wbr>app.soccernity.com/<wbr>x?<wbr>token=<wbr>abc</a>',
       );
     }
   });

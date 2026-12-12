@@ -4,7 +4,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { emailSamples } from '../../../../scripts/email-preview-samples';
 import { renderPasswordResetHtml } from '../../password-reset/email/password-reset-email.service';
-import { renderEmailFallback, renderEmailList } from './email-layout';
+import { EMAIL_COLOURS, renderEmailFallback, renderEmailList } from './email-layout';
 import { escapeHtml } from './escape-html';
 import { RegistrationEmailTemplate, renderEmailHtml } from './registration-email.service';
 
@@ -88,8 +88,8 @@ describe('email HTML escaping', () => {
   it('renderEmailFallback and renderEmailList: hostile text stays text', () => {
     const fallback = renderEmailFallback(HOSTILE, HOSTILE_URL);
     expectInert(fallback, renderEmailFallback('x', `${BASE}/x`));
-    expect(decode(fallback)).toContain(`${HOSTILE}<br><span`);
-    expect(decode(fallback).replace(/<wbr>/g, '')).toContain(`${HOSTILE_URL}</span>`);
+    expect(decode(fallback)).toContain(`${HOSTILE}<br><a href=`);
+    expect(decode(fallback).replace(/<wbr>/g, '')).toContain(`${HOSTILE_URL}</a>`);
     const list = renderEmailList([HOSTILE, HOSTILE]);
     expectInert(list, renderEmailList(['x', 'x']));
     expect(decode(list).split(`>${HOSTILE}</li>`)).toHaveLength(3);
@@ -97,8 +97,8 @@ describe('email HTML escaping', () => {
 
   // The displayed URL is split into pieces joined by <wbr>; each piece is escaped on its own.
   describe('renderEmailFallback break points', () => {
-    const urlOf = (html: string): string => html.split(';">')[html.split(';">').length - 1].split('</span>')[0];
-    // The only markup inside the displayed URL is <wbr>, so removing it by literal match is enough.
+    const urlOf = (html: string): string => html.split(';">')[html.split(';">').length - 1].split('</a>')[0];
+    // The only markup inside the displayed URL (the text of the <a>) is <wbr>, so removing it by literal match is enough.
     const strip = (html: string): string => html.split('<wbr>').join('');
 
     it('escapes every piece: a URL with & < " and \' renders no raw character', () => {
@@ -128,10 +128,94 @@ describe('email HTML escaping', () => {
       expect(long.length).toBeGreaterThan(330);
     });
 
-    it('keeps the span rule for long tokens and drops break-all', () => {
+    it('keeps the wrap rule on the link for long tokens and drops break-all', () => {
       const html = renderEmailFallback('lead', `${BASE}/x`);
       expect(html).toContain('overflow-wrap:anywhere;word-break:break-word;');
       expect(html).not.toContain('break-all');
+    });
+  });
+
+  // CH-H56: the whole displayed URL is one real hyperlink, so a mail app makes every part of it tappable.
+  describe('renderEmailFallback hyperlink (CH-H56)', () => {
+    const anchors = (html: string): string[] => html.match(/<a [^>]*>/g) ?? [];
+    const textOf = (html: string): string => html.replace(/<wbr>/g, '').replace(/<[^>]*>/g, '');
+
+    it('wraps the whole URL in exactly one <a href> whose href decodes to the exact URL', () => {
+      const url = `${BASE}/verify-email?token=abc-def_ghi`;
+      const html = renderEmailFallback('lead', url);
+      expect(anchors(html)).toHaveLength(1);
+      expect(html.match(/<\/a>/g)).toHaveLength(1);
+      expect(hrefs(html)).toEqual([url]);
+      // The <a> holds all of the visible URL and nothing else; the lead-in sits outside it.
+      const inner = html.split(/<a [^>]*>/)[1].split('</a>')[0];
+      expect(decode(inner.split('<wbr>').join(''))).toBe(url);
+      expect(decode(textOf(html))).toBe(`lead${url}`);
+    });
+
+    it('escapes & in the query once, in the href and in the visible text', () => {
+      const url = `${BASE}/x?a=1&b=2&c=%26&d=<s>"'`;
+      const html = renderEmailFallback('lead', url);
+      expect(hrefs(html)).toEqual([`${BASE}/x?a=1&amp;b=2&amp;c=%26&amp;d=&lt;s&gt;&quot;&#39;`]);
+      expect(decode(hrefs(html)[0])).toBe(url);
+      expect(decode(textOf(html))).toBe(`lead${url}`);
+      expect(html).not.toMatch(/&(?!amp;|lt;|gt;|quot;|#39;)/);
+    });
+
+    it('keeps the navy, semi-bold, underlined look and the wrap rule on the <a>, with no new colour and no target', () => {
+      const [a] = anchors(renderEmailFallback('lead', `${BASE}/x`));
+      expect(a).toContain('color:#282E65;font-weight:600;text-decoration:underline;');
+      expect(a).toContain('overflow-wrap:anywhere;word-break:break-word;');
+      expect(a).not.toContain('target=');
+      expect(renderEmailFallback('lead', `${BASE}/x`).match(/#[0-9A-Fa-f]{6}/g)?.every((c) => Object.values(EMAIL_COLOURS).includes(c.toUpperCase() as never))).toBe(true);
+    });
+
+    it('a hostile URL and lead-in stay inert, and the href is one quoted attribute', () => {
+      const html = renderEmailFallback(HOSTILE, HOSTILE_URL);
+      expectInert(html, renderEmailFallback('x', `${BASE}/x`));
+      expect(anchors(html)).toHaveLength(1);
+      expect(hrefs(html)).toEqual([escapeHtml(HOSTILE_URL)]);
+      expect(decode(hrefs(html)[0])).toBe(HOSTILE_URL);
+      expect(html).not.toContain('<script');
+    });
+
+    it('only an http(s) URL becomes a link: anything else is shown as plain text in a span', () => {
+      for (const url of ['javascript:alert(1)', 'data:text/html,<b>x</b>', '//evil.example/x', 'ftp://x/y', 'not a url', '']) {
+        const html = renderEmailFallback('lead', url);
+        expect(html).not.toContain('<a ');
+        expect(html).not.toContain('href=');
+        expect(html).toContain('<span style="color:#282E65;font-weight:600;overflow-wrap:anywhere;word-break:break-word;">');
+        expect(decode(textOf(html))).toBe(`lead${url}`);
+      }
+      expect(renderEmailFallback('lead', 'HTTP://x.example/y')).toContain('<a href="HTTP://x.example/y"');
+    });
+
+    // Every template that renders the fallback box shows its URL as a link; the box's href is the template's own link.
+    it.each(cases)('%s: each fallback box holds one anchor to the template link', (_name, template, data) => {
+      const html = render(template, data);
+      const boxes = [...html.matchAll(/>((?:If the (?:button|link) does not work|They can ask for a link here|You can withdraw your consent at any time here)[^<]*:)<br>(.{0,400})/g)];
+      for (const [, , after] of boxes) {
+        expect(after).toMatch(/^<a href="https:\/\/app\.soccernity\.com\/[^"]*" style="[^"]*text-decoration:underline;[^"]*">/);
+        const href = /^<a href="([^"]*)"/.exec(after)![1];
+        expect(Object.values(data).map(escapeHtml)).toContain(href);
+      }
+    });
+
+    // The emails named in the CH-H56 brief, plus the rest of the registration family that has the box.
+    it.each([
+      ['verify-email', 'link'],
+      ['guardian-consent', 'link'],
+      ['guardian-reinstatement-link', 'link'],
+      ['email-change-verify', 'link'],
+      ['two-factor-recovery-link', 'link'],
+      ['guardian-consent-declined', 'reinstateLink'],
+      ['guardian-reinstatement-confirmed', 'withdrawalPageLink'],
+    ] as [RegistrationEmailTemplate, string][])('%s: the link box is a real hyperlink to the full URL', (template, key) => {
+      const url = samples[template]?.data[key];
+      if (!url) throw new Error(`no sample ${key} for ${template}`);
+      const html = render(template, samples[template].data);
+      expect(html).toContain(`<br><a href="${escapeHtml(url)}" style="`);
+      const inner = html.split(`<br><a href="${escapeHtml(url)}" style="`)[1].split('</a>')[0].replace(/^[^>]*>/, '');
+      expect(decode(inner.split('<wbr>').join(''))).toBe(url);
     });
   });
 
@@ -144,7 +228,7 @@ describe('email HTML escaping', () => {
   ] as [RegistrationEmailTemplate, string, string][])('%s link box', (template, key, leadIn) => {
     it('renders the box with its own exact lead-in when the link is there', () => {
       const html = render(template, samples[template].data);
-      expect(html).toContain(`${leadIn}<br><span`);
+      expect(html).toContain(`${leadIn}<br><a href="`);
       expect(html).toContain(`bgcolor="#EFF7E5"`);
       expect(html.match(/<wbr>/g)?.length).toBeGreaterThan(3);
     });
