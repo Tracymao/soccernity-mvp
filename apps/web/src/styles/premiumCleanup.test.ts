@@ -1,11 +1,13 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
 
 // A23-A premium clean-up: reads the touched stylesheets as text and checks the rules the sweep set.
-const web = (p: string) => readFileSync(resolve(__dirname, "..", p), "utf8");
-const admin = (p: string) => readFileSync(resolve(__dirname, "../../../admin/src", p), "utf8");
+const here = dirname(fileURLToPath(import.meta.url));
+const web = (p: string) => readFileSync(resolve(here, "..", p), "utf8");
+const admin = (p: string) => readFileSync(resolve(here, "../../../admin/src", p), "utf8");
 
 const HOVER_FILES = [
   "pages/sports-hub/MatchCentrePage.css",
@@ -44,7 +46,7 @@ const FONT_FILES = [
 function unguardedHover(css: string): string[] {
   const out: string[] = [];
   postcss.parse(css).walkRules((rule) => {
-    let p = rule.parent;
+    let p: postcss.Container | postcss.Document | undefined = rule.parent;
     while (p) {
       if (p.type === "atrule" && /keyframes/.test((p as postcss.AtRule).name)) return;
       if (p.type === "atrule" && (p as postcss.AtRule).name === "media" && /hover:\s*hover/.test((p as postcss.AtRule).params)) return;
