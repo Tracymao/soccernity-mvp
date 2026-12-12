@@ -7,7 +7,7 @@
 //
 // The standing note about the check, shown under an empty tray until now, was removed under Decision Log #583
 // (code-only; passing checks are silent, #578). The check itself and the visibility rules are unchanged.
-import { useRef, type ChangeEvent } from "react";
+import { useEffect, useRef, type ChangeEvent } from "react";
 import MediaUploadTray from "./MediaUploadTray";
 import type { useMediaUploads } from "./useMediaUploads";
 import "../../styles/socialControls.css";
@@ -25,6 +25,17 @@ interface ButtonsProps {
 export function MediaAttachButtons({ uploads, only }: ButtonsProps) {
   const pictureInput = useRef<HTMLInputElement>(null);
   const videoInput = useRef<HTMLInputElement>(null);
+
+  // Tell the hook how to open each input, so "Choose another file" in the tray opens the right one.
+  const { registerPicker } = uploads;
+  useEffect(() => {
+    registerPicker("image", only === "video" ? null : () => pictureInput.current?.click());
+    registerPicker("video", () => videoInput.current?.click());
+    return () => {
+      registerPicker("image", null);
+      registerPicker("video", null);
+    };
+  }, [registerPicker, only]);
 
   function onPicked(event: ChangeEvent<HTMLInputElement>) {
     const picked = Array.from(event.target.files ?? []);
@@ -89,6 +100,8 @@ export function MediaUploadStatus({ uploads }: { uploads: MediaUploads }) {
         onCancel={uploads.cancel}
         onRemove={uploads.remove}
         onRetry={uploads.retry}
+        onChooseAnother={uploads.chooseAnother}
+        onPostWithout={uploads.postWithout}
       />
       {uploads.uploadsUnavailable && (
         <p className="media-unavailable" role="status">

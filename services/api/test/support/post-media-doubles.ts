@@ -216,15 +216,21 @@ export class FakeModerationClient extends MediaModerationClient {
 }
 
 /** A real, decodable JPEG, optionally carrying EXIF (so a test can prove it is stripped). */
+// Decision Log #914: the same uploader repeating a held or rejected file is refused, so every file the tests build is
+// different by default (a counter varies the colour / payload). Tests of the refusal itself pass fixed bytes.
+let fileCounter = 0;
+
 export async function makeJpeg(opts: { exifCopyright?: string; width?: number; height?: number } = {}): Promise<Buffer> {
+  fileCounter += 1;
+  const shade = (fileCounter * 37) % 256;
   const pipeline = sharp({
-    create: { width: opts.width ?? 24, height: opts.height ?? 16, channels: 3, background: '#2a8' },
-  }).jpeg();
+    create: { width: opts.width ?? 24, height: opts.height ?? 16, channels: 3, background: { r: shade, g: 170, b: (fileCounter * 11) % 256 } },
+  }).jpeg({ quality: 100 });
   return (opts.exifCopyright ? pipeline.withExif({ IFD0: { Copyright: opts.exifCopyright } }) : pipeline).toBuffer();
 }
 
 /** Bytes that pass the MP4 signature check; the fake processor does not decode them. */
-export function makeMp4(extra = 'video-payload'): Buffer {
+export function makeMp4(extra = `video-payload-${(fileCounter += 1)}`): Buffer {
   return Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypmp42'), Buffer.alloc(8), Buffer.from(extra)]);
 }
 
