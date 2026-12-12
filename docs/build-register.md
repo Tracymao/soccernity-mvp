@@ -8873,3 +8873,13 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - (3) Feed videos play three times (first play plus two automatic replays), then stop on "Replay video"; the count resets when the video leaves view (under 30%) and on Replay.
 - Open for the founder: Remove deletes the `PostMedia` row and the hash with it, so a removed file is accepted again; a rejected file must be removed before posting, so the rejected-duplicate refusal rarely fires in normal use. Not worked around. Options in `docs/media-upload-fixes-report.md`. The Decision Log's own text lives in the Build Plan (docx), not edited here: this section and the report carry it. Supersedes no earlier Decision Log entry.
 
+## 456. Updates 2026-12-12 (Grassroots data: future use, intent only, nothing decided; Decision Log #915; counter: register size unchanged)
+
+- Decision Log #915, branch `claude/elegant-davinci-4kay2v`, one pull request into `main`, not merged by the agent. Numbers taken: `main` held #914 / Section 455 (media upload fixes). Others may renumber. Docs only. No B-ID, no build row.
+- **Entry: "Grassroots data: future use (intent only, nothing decided)".** Status: Noted. Not decided. Not scheduled. No build.
+- **Intent (founder, 2026-12-12):** grassroots teams, fixtures and results are the Phase 1 consented data-collection step for the Phase 2 scouting engine (Log Book Section 20). The founder may later offer access to grassroots data to other companies through an API, as Highlightly is used today for pro-league data. Pro-league suppliers (Opta/Stats Perform, Sportradar) have little grassroots coverage, which is the gap.
+- **Current behaviour, unchanged:** grassroots teams, fixtures and results are kept indefinitely with no expiry or purge. Results survive account deletion attributed to "[deleted user]". Teams go dormant and read-only and can be reassigned. Nothing is discarded.
+- **Not decided:** whether or when any scouting or licensing use happens; what the privacy policy says about purpose; retention for "[deleted user]" attribution; any API, licensing terms or consent model, including for minors' data; any counsel involvement.
+- **Rule for later:** when the founder decides to implement, the work is specced then, step by step, including counsel review. Until then nothing in code, copy or legal drafts changes because of this entry.
+- Supersedes no earlier Decision Log entry. The Decision Log's own table in the Build Plan (docx) is not edited here, matching #860 onward; this section is the record.
+
