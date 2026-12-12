@@ -17,7 +17,7 @@
 //
 // The upload window's own copy comes from the frame. Nothing here shows the minimum tally (admin
 // only, #400 E8) or any engagement count (all engagement on a final entry is locked until the reveal).
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link } from "react-router";
 import { ContestApiError, submitFinalEntry, type CurrentContestResponse } from "../../api/contest";
 import MediaUploadTray from "./MediaUploadTray";
@@ -41,6 +41,11 @@ export default function FinalWeekPanel({ accessToken, authorName, contest, close
   const [text, setText] = useState("");
   const uploads = useMediaUploads({ accessToken, only: "video" });
   const videoInput = useRef<HTMLInputElement>(null);
+  const { registerPicker } = uploads;
+  useEffect(() => {
+    registerPicker("video", () => videoInput.current?.click());
+    return () => registerPicker("video", null);
+  }, [registerPicker]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -155,6 +160,19 @@ export default function FinalWeekPanel({ accessToken, authorName, contest, close
               onCancel={uploads.cancel}
               onRemove={uploads.remove}
               onRetry={uploads.retry}
+              onChooseAnother={uploads.chooseAnother}
+            />
+            {/* Always mounted: "Choose another file" on a failed upload opens it while the tray is showing. */}
+            <input
+              ref={videoInput}
+              id="final-entry-video"
+              className="media-attach__input"
+              type="file"
+              accept="video/mp4,video/webm,video/quicktime"
+              tabIndex={-1}
+              aria-hidden="true"
+              data-testid="final-video-input"
+              onChange={onPicked}
             />
             {uploads.uploadsUnavailable ? (
               <p className="media-unavailable" role="status">
@@ -163,17 +181,6 @@ export default function FinalWeekPanel({ accessToken, authorName, contest, close
               </p>
             ) : uploads.items.length === 0 ? (
               <>
-                <input
-                  ref={videoInput}
-                  id="final-entry-video"
-                  className="media-attach__input"
-                  type="file"
-                  accept="video/mp4,video/webm,video/quicktime"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  data-testid="final-video-input"
-                  onChange={onPicked}
-                />
                 <button type="button" className="media-attach__btn" onClick={() => videoInput.current?.click()}>
                   &#127909; Choose a video
                 </button>

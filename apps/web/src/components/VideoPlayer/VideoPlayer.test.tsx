@@ -424,16 +424,79 @@ describe("VideoPlayer in a feed: autoplay in view, loop, session sound", () => {
     expect(video(container).muted).toBe(false);
   });
 
-  it("loops in a feed, and does not loop a video the person opened", () => {
+  it("has no native loop in a feed or anywhere else", () => {
     const { container } = render(
       <>
         <VideoPlayer feed src="/a.mp4" />
         <VideoPlayer src="/b.mp4" />
       </>,
     );
-    const [feedClip, openedClip] = clips(container);
-    expect(feedClip.loop).toBe(true);
-    expect(openedClip.loop).toBe(false);
+    for (const clip of clips(container)) expect(clip.loop).toBe(false);
+  });
+
+  // A real browser pauses the element when it reaches the end, then fires "ended".
+  const finishPlay = (v: HTMLVideoElement) => {
+    act(() => v.pause());
+    fireEvent.ended(v);
+  };
+
+  it("plays a feed video three times in a row, then stops on the ended state with Replay", () => {
+    const { container } = render(<VideoPlayer feed src="/a.mp4" />);
+    const v = video(container);
+    const state = () => container.querySelector(".vp")?.getAttribute("data-state");
+    see(0.8);
+    expect(v.paused).toBe(false);
+    finishPlay(v); // first play ends: replay 1
+    expect(v.paused).toBe(false);
+    expect(state()).toBe("playing");
+    finishPlay(v); // replay 1 ends: replay 2
+    expect(v.paused).toBe(false);
+    expect(state()).toBe("playing");
+    finishPlay(v); // third play ends: stop
+    expect(state()).toBe("ended");
+    expect(v.paused).toBe(true);
+    expect(screen.getByRole("button", { name: "Replay video" })).not.toBeNull();
+  });
+
+  it("starts the count again when Replay is pressed", () => {
+    const { container } = render(<VideoPlayer feed src="/a.mp4" />);
+    const v = video(container);
+    see(0.8);
+    finishPlay(v);
+    finishPlay(v);
+    finishPlay(v);
+    fireEvent.click(screen.getByRole("button", { name: "Replay video" }));
+    expect(v.paused).toBe(false);
+    finishPlay(v);
+    finishPlay(v);
+    expect(v.paused).toBe(false); // plays 1 and 2 of the new round: still going
+    finishPlay(v);
+    expect(container.querySelector(".vp")?.getAttribute("data-state")).toBe("ended");
+  });
+
+  it("starts the count again when the video scrolls out of view (under 30%) and back in", () => {
+    const { container } = render(<VideoPlayer feed src="/a.mp4" />);
+    const v = video(container);
+    see(0.8);
+    finishPlay(v);
+    finishPlay(v);
+    finishPlay(v);
+    expect(container.querySelector(".vp")?.getAttribute("data-state")).toBe("ended");
+    see(0.2);
+    see(0.8);
+    expect(v.paused).toBe(false);
+    finishPlay(v);
+    finishPlay(v);
+    expect(v.paused).toBe(false);
+    finishPlay(v);
+    expect(container.querySelector(".vp")?.getAttribute("data-state")).toBe("ended");
+  });
+
+  it("does not count or replay a video the person opened: it stops at the first end", () => {
+    const { container } = render(<VideoPlayer src="/a.mp4" />);
+    fireEvent.click(screen.getByRole("button", { name: "Play video" }));
+    finishPlay(video(container));
+    expect(container.querySelector(".vp")?.getAttribute("data-state")).toBe("ended");
   });
 
   it("shows the replay glyph at the end of a video that does not loop, and replays on tap", () => {

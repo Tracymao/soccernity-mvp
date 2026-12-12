@@ -22,6 +22,10 @@ export const POST_MEDIA_CODES = {
   uploadNotReceived: "upload_not_received",
   uploadInProgress: "upload_in_progress",
   uploadRateLimited: "upload_rate_limited",
+  // 409: the SAME uploader chose a file that matches one of their own files that is still under review
+  // (duplicateHeld) or was not approved (duplicateRejected). Same-uploader only; never matched across users.
+  duplicateHeld: "duplicate_media_held",
+  duplicateRejected: "duplicate_media_rejected",
   // 503: no object store is configured on the server (the original "uploads aren't available right now").
   uploadsUnavailable: "uploads_unavailable",
   // 403: the upload switch (MEDIA_UPLOADS_ENABLED, B-306, Decision Log #501) is off, which is the production

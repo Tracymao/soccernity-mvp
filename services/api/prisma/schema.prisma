@@ -3058,6 +3058,12 @@ model PostMedia {
   // removed by moderation'.
   deletedByModerationAt DateTime?
   createdAt           DateTime  @default(now())
+  // sprint-6/media-upload-fixes (Decision Log #914). SHA-256 (hex) of the PROCESSED bytes stored in the private
+  // prefix, computed by the server at confirm time (never taken from the client). NULL on rows from before this
+  // column and until processing finishes. Used for ONE thing: refusing a repeat upload by the SAME uploader of a
+  // file of theirs that is still under review or was not approved. Never matched across users or against a shared
+  // list (cross-user detection is gated by the B-206 counsel work). The hash lives and dies with this row.
+  contentHash         String?
 
   // backend/w15-media-review-queue (B-037; Decision Log #419 item 4). The moderator review queue.
   // reviewEnteredAt / reviewEntrySource: when and how the item FIRST entered the queue ('auto_check' =
@@ -3075,6 +3081,7 @@ model PostMedia {
 
   @@index([postId])
   @@index([uploaderId, createdAt])
+  @@index([uploaderId, contentHash])
   @@index([status, checkState, checkNextAt])
   @@index([createdAt])
   @@index([reviewEnteredAt])

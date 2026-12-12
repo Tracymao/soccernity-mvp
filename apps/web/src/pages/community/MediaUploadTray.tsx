@@ -22,6 +22,13 @@ interface Props {
   onCancel: (key: string) => void;
   onRemove: (key: string) => void;
   onRetry: (key: string) => void;
+  /**
+   * "Choose another file" on a failed item: opens the file picker of the item's own kind, then removes the
+   * item. Must run synchronously in the click. Without it the button only removes the item.
+   */
+  onChooseAnother?: (key: string) => void;
+  /** "Post without it" on a file under review: the draft forgets the file; the file stays under review. */
+  onPostWithout?: (key: string) => void;
 }
 
 function noun(item: UploadItem): "picture" | "video" {
@@ -36,6 +43,10 @@ function errorHeading(item: UploadItem): string {
       return "That file type isn’t supported";
     case POST_MEDIA_CODES.videoTooLong:
       return "That video is too long";
+    case POST_MEDIA_CODES.duplicateHeld:
+      return "That file is already under review";
+    case POST_MEDIA_CODES.duplicateRejected:
+      return "That file wasn't approved before";
     default:
       return "Upload failed";
   }
@@ -46,6 +57,8 @@ function errorBody(item: UploadItem): string {
     case POST_MEDIA_CODES.fileTooLarge:
     case POST_MEDIA_CODES.unsupportedFile:
     case POST_MEDIA_CODES.videoTooLong:
+    case POST_MEDIA_CODES.duplicateHeld:
+    case POST_MEDIA_CODES.duplicateRejected:
       return item.errorMessage ?? "";
     default:
       // A rate limit has its own sentence from the server; anything else is a connection problem.
@@ -70,6 +83,8 @@ function TrayItem({
   onCancel,
   onRemove,
   onRetry,
+  onChooseAnother,
+  onPostWithout,
 }: { item: UploadItem } & Omit<Props, "items" | "notice">) {
   const percent = Math.round(item.progress * 100);
 
@@ -123,6 +138,33 @@ function TrayItem({
         <button type="button" className="media-item__action" onClick={() => void onRemove(item.key)}>
           Remove
         </button>
+      </li>
+    );
+  }
+
+  if (item.phase === "underReview") {
+    return (
+      <li className="media-item" data-phase="underReview">
+        <Thumb item={item} />
+        <div className="media-item__body">
+          <p className="media-item__name">{item.name}</p>
+          <p className="media-item__title" role="status">
+            Under review
+          </p>
+          <p className="media-item__reason">
+            A moderator is checking this file. It won't appear on your post until it's approved.
+          </p>
+        </div>
+        <div className="media-item__actions">
+          <button type="button" className="media-item__action" onClick={() => void onRemove(item.key)}>
+            Remove
+          </button>
+          {variant !== "final" && onPostWithout && (
+            <button type="button" className="media-item__action" onClick={() => onPostWithout(item.key)}>
+              Post without it
+            </button>
+          )}
+        </div>
       </li>
     );
   }
@@ -186,8 +228,14 @@ function TrayItem({
       <div className="media-item__actions">
         {item.errorCode === POST_MEDIA_CODES.fileTooLarge ||
         item.errorCode === POST_MEDIA_CODES.unsupportedFile ||
-        item.errorCode === POST_MEDIA_CODES.videoTooLong ? (
-          <button type="button" className="media-item__action" onClick={() => void onRemove(item.key)}>
+        item.errorCode === POST_MEDIA_CODES.videoTooLong ||
+        item.errorCode === POST_MEDIA_CODES.duplicateHeld ||
+        item.errorCode === POST_MEDIA_CODES.duplicateRejected ? (
+          <button
+            type="button"
+            className="media-item__action"
+            onClick={() => (onChooseAnother ? onChooseAnother(item.key) : void onRemove(item.key))}
+          >
             Choose another file
           </button>
         ) : (
@@ -205,14 +253,32 @@ function TrayItem({
   );
 }
 
-export default function MediaUploadTray({ items, variant, notice, onCancel, onRemove, onRetry }: Props) {
+export default function MediaUploadTray({
+  items,
+  variant,
+  notice,
+  onCancel,
+  onRemove,
+  onRetry,
+  onChooseAnother,
+  onPostWithout,
+}: Props) {
   if (items.length === 0 && !notice) return null;
   return (
     <div className="media-tray">
       {items.length > 0 && (
         <ul className="media-tray__list" aria-label="Files for this post">
           {items.map((item) => (
-            <TrayItem key={item.key} item={item} variant={variant} onCancel={onCancel} onRemove={onRemove} onRetry={onRetry} />
+            <TrayItem
+              key={item.key}
+              item={item}
+              variant={variant}
+              onCancel={onCancel}
+              onRemove={onRemove}
+              onRetry={onRetry}
+              onChooseAnother={onChooseAnother}
+              onPostWithout={onPostWithout}
+            />
           ))}
         </ul>
       )}

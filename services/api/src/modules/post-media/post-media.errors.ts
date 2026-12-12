@@ -28,7 +28,14 @@ export const POST_MEDIA_CODES = {
   mediaInContestEntry: 'media_in_contest_entry',
   mediaInCompetitionEntry: 'media_in_competition_entry',
   heicNotSupported: 'heic_not_supported',
+  // 409. The SAME uploader chose a file matching one of their OWN media records that is held (pending) or
+  // rejected. Never matched across users (B-206).
+  duplicateHeld: 'duplicate_media_held',
+  duplicateRejected: 'duplicate_media_rejected',
 } as const;
+
+export const DUPLICATE_HELD_MESSAGE = 'This file is already under review. Choose a different one or wait for the decision.';
+export const DUPLICATE_REJECTED_MESSAGE = "This file wasn't approved before. Choose a different one.";
 
 export const UPLOADS_UNAVAILABLE_MESSAGE = "Uploads aren't available right now. Please try again later.";
 

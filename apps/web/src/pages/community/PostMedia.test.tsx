@@ -148,12 +148,12 @@ describe("PostMedia — as the author", () => {
 });
 
 describe("PostMedia — as another viewer", () => {
-  // CH-H44: only a plain feed card plays and loops in view. A post opened on its own page, sensitive media and
+  // CH-H44: only a plain feed card plays in view (Decision Log #914: three plays, no native loop). A post opened on its own page, sensitive media and
   // the author's own file under review never do, so a person starts those.
-  it("makes a video a looping feed video only on a plain feed card", () => {
+  it("makes a video a feed video (no native loop; three plays) only on a plain feed card", () => {
     const props = { media: VIDEO_MEDIA, urls: [VIDEO], accessToken: "tok", postId: "post-9", authorId: "author-9", isOwn: false };
     const feed = render(<PostMedia {...props} />);
-    expect(feed.container.querySelector("video")?.loop).toBe(true);
+    expect(feed.container.querySelector("video")?.loop).toBe(false); // the player counts plays itself
     feed.unmount();
     const opened = render(<PostMedia {...props} playVideo />);
     expect(opened.container.querySelector("video")?.loop).toBe(false);

@@ -8,7 +8,10 @@
 //
 // Two modes (CH-H44, Decision Log #715, modelled on how Instagram's player behaves; the behaviours, not its look):
 //  - `feed`: a video in a scrolling list. It starts muted (or with the session's sound) once 60% of it is on
-//    screen, pauses when under 30% is, or the tab is hidden, and loops. It never autoplays under
+//    screen, pauses when under 30% is, or the tab is hidden, and plays up to FEED_MAX_PLAYS times in a row
+//    (the first play plus two automatic replays; no native loop), then stops on the ended state with the
+//    "Replay video" button. The count starts again when the video scrolls out of view (under 30%) and back in,
+//    or when the person presses Replay. It never autoplays under
 //    prefers-reduced-motion or the browser's data-saver setting (the first tap plays), and a video the person
 //    paused stays paused until it has scrolled out of view.
 //  - default: a video the person opened to watch (the contest voting entry, a consent preview, a post's own page).
@@ -32,6 +35,8 @@ import { prefersReducedMotionNow } from "../../lib/accessibilityPrefs";
 const SEEK_STEP_SECONDS = 5;
 /** A feed video starts once this share of it is on screen... */
 export const AUTOPLAY_RATIO = 0.6;
+/** A feed video plays this many times in a row (the first play plus two automatic replays), then stops. */
+export const FEED_MAX_PLAYS = 3;
 /** ...and pauses when less than this share is. In between, it keeps doing what it was doing. */
 export const PAUSE_RATIO = 0.3;
 /** How long the centre play or pause glyph stays after a tap (a 150ms fade is its last part). */
@@ -72,7 +77,7 @@ interface Props {
   videoClassName?: string;
   /** Fill the width of the container (the contest voting entry). */
   fill?: boolean;
-  /** A video in a scrolling list: autoplays in view and loops (see the top of the file). */
+  /** A video in a scrolling list: autoplays in view and replays up to three times (see the top of the file). */
   feed?: boolean;
   /** Start now, because a person has just opened this video with a tap. Not for lists: use `feed`. */
   autoPlay?: boolean;
@@ -100,6 +105,8 @@ export default function VideoPlayer({
   const dragging = useRef(false);
   // True while the person's own pause stands: the in-view rule must not undo it.
   const userPaused = useRef(false);
+  // How many times a feed video has played to the end since it last came into view or was replayed by hand.
+  const completedPlays = useRef(0);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [paused, setPaused] = useState(!autoPlay);
   const [started, setStarted] = useState(false);
@@ -191,7 +198,10 @@ export default function VideoPlayer({
         if (!entry) return;
         ratio = entry.isIntersecting ? entry.intersectionRatio : 0;
         // Scrolled right away: a pause by the person no longer stands, so coming back plays it again.
-        if (ratio < PAUSE_RATIO) userPaused.current = false;
+        if (ratio < PAUSE_RATIO) {
+          userPaused.current = false;
+          completedPlays.current = 0; // out of view: the next time it is in view it gets its three plays again
+        }
         evaluate();
       },
       { threshold: [0, PAUSE_RATIO, AUTOPLAY_RATIO, 1] },
@@ -218,6 +228,7 @@ export default function VideoPlayer({
     if (!v) return;
     const playing = !(v.paused || v.ended);
     userPaused.current = playing;
+    if (!playing && (ended || v.ended)) completedPlays.current = 0; // Replay: three plays again
     if (!playing && feed) {
       v.muted = !soundOn;
       setMuted(v.muted);
@@ -299,7 +310,6 @@ export default function VideoPlayer({
         src={src}
         preload={preload}
         autoPlay={autoPlay}
-        loop={feed}
         playsInline
         disablePictureInPicture
         disableRemotePlayback
@@ -325,11 +335,22 @@ export default function VideoPlayer({
           setEnded(false);
           setPaused(false);
         }}
-        onPause={() => {
+        onPause={(event) => {
+          // The pause that comes just before an automatic replay is not shown (no flicker of the play glyph).
+          const v = event.currentTarget;
+          if (feed && v.ended && completedPlays.current + 1 < FEED_MAX_PLAYS) return;
           setPaused(true);
           sync();
         }}
-        onEnded={() => {
+        onEnded={(event) => {
+          if (feed) {
+            completedPlays.current += 1;
+            if (completedPlays.current < FEED_MAX_PLAYS) {
+              event.currentTarget.currentTime = 0;
+              play();
+              return;
+            }
+          }
           setEnded(true);
           setPaused(true);
         }}

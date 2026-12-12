@@ -616,7 +616,7 @@ describe("HomePage: clips from this weekend", () => {
     expect(screen.getByText("0:48")).not.toBeNull();
     const video = screen.getByLabelText(clip.headline) as HTMLVideoElement;
     expect(video.autoplay).toBe(false);
-    expect(video.loop).toBe(true);
+    expect(video.loop).toBe(false); // feed videos no longer loop natively: three plays, then Replay (#914)
     expect(video.getAttribute("src")).toBe(`${clip.mediaUrl}#t=0.1`);
     expect(screen.queryByRole("link", { name: /see all talents/i })).toBeNull();
   });
