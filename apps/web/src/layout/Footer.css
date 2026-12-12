@@ -93,7 +93,7 @@
 }
 
 .sn-footer__social span {
-  font: 600 12px "Montserrat", "Inter", sans-serif;
+  font: 600 12px var(--sn-font-display);
   color: var(--sn-text-on-navy);
 }
 
@@ -113,7 +113,7 @@
   min-height: var(--social-hit);
   padding-left: 14px;
   border-radius: var(--sn-radius-md);
-  font: 600 15px "Montserrat", "Inter", sans-serif;
+  font: 600 15px var(--sn-font-display);
   color: var(--sn-text-on-navy);
   text-decoration: none;
   transition: opacity var(--social-fast) var(--sn-ease-standard);
@@ -156,7 +156,7 @@
   align-items: center;
   min-height: var(--social-hit);
   border-radius: var(--sn-radius-md);
-  font: 600 13px "Montserrat", "Inter", sans-serif;
+  font: 600 13px var(--sn-font-display);
   color: color-mix(in srgb, var(--sn-text-on-navy) 85%, transparent);
   text-decoration: underline;
   transition: color var(--social-fast) var(--sn-ease-standard);
@@ -171,7 +171,7 @@
 .sn-footer__legal {
   margin: 0;
   max-width: 1294px;
-  font: 400 12px/1.6 "Montserrat", "Inter", sans-serif;
+  font: 400 12px/1.6 var(--sn-font-display);
   color: color-mix(in srgb, var(--sn-text-on-navy) 72%, transparent);
 }
 
