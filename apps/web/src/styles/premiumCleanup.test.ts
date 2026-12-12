@@ -96,4 +96,11 @@ describe("A23-A premium clean-up", () => {
     expect(web("pages/sports-hub/KickoffAlertButton.css")).not.toMatch(/#fff\b/i);
     expect(ruleDecl(web("pages/sports-hub/MatchCentrePage.css"), ".mc-form-chip--d", "color")).toEqual(["var(--sn-text-on-navy)"]);
   });
+
+  // A25-A: the four Footer font declarations name the display token, not the quoted families.
+  it("Footer.css has no quoted Inter or Montserrat", () => {
+    const css = web("layout/Footer.css");
+    expect(css).not.toMatch(/"(Inter|Montserrat)"/);
+    expect(css.match(/font:[^;]*var\(--sn-font-display\)/g)).toHaveLength(4);
+  });
 });

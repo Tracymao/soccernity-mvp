@@ -2451,5 +2451,1793 @@
     "fixture": "GET /users/:id/mutes?cursor=mc1 answers 500",
     "notes": "",
     "status": "captured"
+  },
+  "admin-stage-settings-editable": {
+    "state": "admin-stage-settings-editable",
+    "files": [
+      "admin-stage-settings-editable-after-1280.png",
+      "admin-stage-settings-editable-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside — Tournament detail, stage cards: a group stage (per area) and an overall knockout stage, nothing set (placeholders show the API's defaults)",
+    "fixture": "Riverside Community Cup, open; stage settings all null, resolvedSettings 4 per group, 2 through, 3/1/0",
+    "notes": "Also the Tournament settings OFF state: the Match settings card below shows No limit / Until a result is entered / Managers cannot dispute (same page, so one shot).",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-match-scheduled-team-sheets": {
+    "state": "admin-match-scheduled-team-sheets",
+    "files": [
+      "admin-match-scheduled-team-sheets-after-1280.png",
+      "admin-match-scheduled-team-sheets-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — a scheduled match: the action row, the facts and the Team sheets card with both sheets (one player withdrawn); each player has the 'Emergency contact' link",
+    "fixture": "match 7, Group A, two sheets (3 and 2 players)",
+    "notes": "Also the Emergency contact link state (every sheet row ends with the link).",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-stage-settings-values-set": {
+    "state": "admin-stage-settings-values-set",
+    "files": [
+      "admin-stage-settings-values-set-after-1280.png",
+      "admin-stage-settings-values-set-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside — group stage with values set, a custom tie-break order and 'Set by hand' seeding; knockout with legs 2",
+    "fixture": "settings groupCount 4, groupSize 5, qualifiersPerGroup 2, bestRunnersUp 2, points 3/1/0, tieBreakers three codes, seeding manual",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-stage-settings-knockout-per-area": {
+    "state": "admin-stage-settings-knockout-per-area",
+    "files": [
+      "admin-stage-settings-knockout-per-area-after-1280.png",
+      "admin-stage-settings-knockout-per-area-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside — a per-area knockout stage: the 'Go through from each area' field and no tie-break list",
+    "fixture": "one stage, scope per_area, format knockout",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-stage-settings-tiebreak-all-options": {
+    "state": "admin-stage-settings-tiebreak-all-options",
+    "files": [
+      "admin-stage-settings-tiebreak-all-options-after-1280.png",
+      "admin-stage-settings-tiebreak-all-options-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside — all six tie-break codes the code offers, in a custom order, with the move up / move down / Remove controls",
+    "fixture": "settings.tieBreakers = goal_difference, goals_for, head_to_head_points, head_to_head_goal_difference, wins, fewest_goals_against",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-stage-settings-seeding-options": {
+    "state": "admin-stage-settings-seeding-options",
+    "files": [
+      "admin-stage-settings-seeding-options-after-1280.png",
+      "admin-stage-settings-seeding-options-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside — the Seeding select shown expanded (size=4 set in the page by the runner, because a headless browser does not draw the native drop-down): Default (Random draw), Random draw, Order of entry, Set by hand",
+    "fixture": "all stage settings null",
+    "notes": "APPROXIMATION: the native select popup is not captured by headless Chrome, so the list box form (size=4) is shown. The options and their words are the product's; the box chrome is not.",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-stage-settings-locked": {
+    "state": "admin-stage-settings-locked",
+    "files": [
+      "admin-stage-settings-locked-after-1280.png",
+      "admin-stage-settings-locked-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside — 'Number of groups' changed to 4, Save pressed, PATCH answers 409 stage_settings_locked_by_fixtures: the locked note and the API's words",
+    "fixture": "PATCH stage 409 with code stage_settings_locked_by_fixtures",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-stage-settings-field-error": {
+    "state": "admin-stage-settings-field-error",
+    "files": [
+      "admin-stage-settings-field-error-after-1280.png",
+      "admin-stage-settings-field-error-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside — 'Teams per group' set to 'abc' and 'Points for a win' to 99, Save pressed: the inline errors (no request is sent)",
+    "fixture": "no PATCH is answered",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-stage-settings-refused": {
+    "state": "admin-stage-settings-refused",
+    "files": [
+      "admin-stage-settings-refused-after-1280.png",
+      "admin-stage-settings-refused-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside — Save pressed, PATCH answers 400 with the API's words (the error callout)",
+    "fixture": "PATCH stage 400",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-stage-settings-saving": {
+    "state": "admin-stage-settings-saving",
+    "files": [
+      "admin-stage-settings-saving-after-1280.png",
+      "admin-stage-settings-saving-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside — Save pressed, PATCH held: the button reads 'Saving…'",
+    "fixture": "PATCH stage never answers",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-stage-settings-saved": {
+    "state": "admin-stage-settings-saved",
+    "files": [
+      "admin-stage-settings-saved-after-1280.png",
+      "admin-stage-settings-saved-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside — Save pressed, PATCH answers, the tournament is read again with the SAME settings (see the report: when the read-back differs the card remounts and the line is lost)",
+    "fixture": "PATCH 200; GET tournament returns unchanged settings",
+    "notes": "The 'Saved.' line is only visible while the read-back settings equal the old ones (the card's key includes the settings). Shot: read-back unchanged.",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-tournament-settings-values-set": {
+    "state": "admin-tournament-settings-values-set",
+    "files": [
+      "admin-tournament-settings-values-set-after-1280.png",
+      "admin-tournament-settings-values-set-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside — all three on: 18 players, closes 60 minutes before kick-off, 48 hours to dispute",
+    "fixture": "teamSheetMax 18, teamSheetClosesMinutesBefore 60, disputeWindowHours 48",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853 (tournament settings; per-state mapping not recorded in the brief)"
+  },
+  "admin-tournament-settings-field-error": {
+    "state": "admin-tournament-settings-field-error",
+    "files": [
+      "admin-tournament-settings-field-error-after-1280.png",
+      "admin-tournament-settings-field-error-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside — 'Limit to' chosen, 150 typed, Save pressed: the inline bound message (no request is sent)",
+    "fixture": "no PATCH is answered",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853 (tournament settings; per-state mapping not recorded in the brief)"
+  },
+  "admin-tournament-settings-refused": {
+    "state": "admin-tournament-settings-refused",
+    "files": [
+      "admin-tournament-settings-refused-after-1280.png",
+      "admin-tournament-settings-refused-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside — Dispute window set to 48, Save pressed, PATCH answers 400 with the API's words",
+    "fixture": "PATCH tournament 400",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853 (tournament settings; per-state mapping not recorded in the brief)"
+  },
+  "admin-tournament-settings-saving": {
+    "state": "admin-tournament-settings-saving",
+    "files": [
+      "admin-tournament-settings-saving-after-1280.png",
+      "admin-tournament-settings-saving-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside — Save pressed, PATCH held: 'Saving…'",
+    "fixture": "PATCH tournament never answers",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853 (tournament settings; per-state mapping not recorded in the brief)"
+  },
+  "admin-match-team-sheets-none": {
+    "state": "admin-match-team-sheets-none",
+    "files": [
+      "admin-match-team-sheets-none-after-1280.png",
+      "admin-match-team-sheets-none-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Team sheets card with neither sheet sent",
+    "fixture": "teamSheets home [] away []",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-match-team-sheets-one-side": {
+    "state": "admin-match-team-sheets-one-side",
+    "files": [
+      "admin-match-team-sheets-one-side-after-1280.png",
+      "admin-match-team-sheets-one-side-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Team sheets card with only the away sheet sent: 'No team sheet sent.' under the home team",
+    "fixture": "home [] away two players",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-enter-empty": {
+    "state": "admin-result-enter-empty",
+    "files": [
+      "admin-result-enter-empty-after-1280.png",
+      "admin-result-enter-empty-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Enter result pressed: the empty form (Played)",
+    "fixture": "scheduled match, no result",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-enter-played": {
+    "state": "admin-result-enter-played",
+    "files": [
+      "admin-result-enter-played-after-1280.png",
+      "admin-result-enter-played-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Played, 2 – 1 typed",
+    "fixture": "scheduled match",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-enter-penalties": {
+    "state": "admin-result-enter-penalties",
+    "files": [
+      "admin-result-enter-penalties-after-1280.png",
+      "admin-result-enter-penalties-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — a knockout match (needs a winner), 1 – 1, then the penalties 4 – 3 and the hint 'This match needs a winner'",
+    "fixture": "Quarter-final, mustHaveWinner true",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-enter-walkover": {
+    "state": "admin-result-enter-walkover",
+    "files": [
+      "admin-result-enter-walkover-after-1280.png",
+      "admin-result-enter-walkover-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Walkover chosen, winner Millside United ticked",
+    "fixture": "scheduled match",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-enter-scorers": {
+    "state": "admin-result-enter-scorers",
+    "files": [
+      "admin-result-enter-scorers-after-1280.png",
+      "admin-result-enter-scorers-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — 3 – 2 with five scorer rows: home named, home named, an own goal credited to home (a Millside player), away not named, away named",
+    "fixture": "sheets of 3 and 2; goal minutes 12, 40, 63, 78, 88",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-error-scores-empty": {
+    "state": "admin-result-error-scores-empty",
+    "files": [
+      "admin-result-error-scores-empty-after-1280.png",
+      "admin-result-error-scores-empty-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Save result pressed with both scores empty: 'Enter a whole number from 0 to 99.' under each",
+    "fixture": "scheduled match",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-error-walkover-no-winner": {
+    "state": "admin-result-error-walkover-no-winner",
+    "files": [
+      "admin-result-error-walkover-no-winner-after-1280.png",
+      "admin-result-error-walkover-no-winner-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Walkover chosen, no winner, Save result pressed: 'Choose the team that wins the walkover.'",
+    "fixture": "scheduled match",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-error-penalties-not-a-number": {
+    "state": "admin-result-error-penalties-not-a-number",
+    "files": [
+      "admin-result-error-penalties-not-a-number-after-1280.png",
+      "admin-result-error-penalties-not-a-number-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — knockout 1 – 1, penalties 'x' and 3: the whole-number message under the home penalties",
+    "fixture": "Quarter-final, mustHaveWinner",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-error-penalties-level": {
+    "state": "admin-result-error-penalties-level",
+    "files": [
+      "admin-result-error-penalties-level-after-1280.png",
+      "admin-result-error-penalties-level-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — knockout 1 – 1, penalties 4 – 4: 'The penalties can’t be level. One team must win.'",
+    "fixture": "Quarter-final, mustHaveWinner",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-error-drawn-needs-penalties": {
+    "state": "admin-result-error-drawn-needs-penalties",
+    "files": [
+      "admin-result-error-drawn-needs-penalties-after-1280.png",
+      "admin-result-error-drawn-needs-penalties-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — knockout 1 – 1, no penalties: 'This match needs a winner, so a drawn score needs penalties.'",
+    "fixture": "Quarter-final, mustHaveWinner",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-error-goals-home": {
+    "state": "admin-result-error-goals-home",
+    "files": [
+      "admin-result-error-goals-home-after-1280.png",
+      "admin-result-error-goals-home-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — 1 – 0 with two goals credited to home: 'More goals are named for the home team (2) than its score (1)…'",
+    "fixture": "scheduled match",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-error-goals-away": {
+    "state": "admin-result-error-goals-away",
+    "files": [
+      "admin-result-error-goals-away-after-1280.png",
+      "admin-result-error-goals-away-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — 1 – 0 with one goal for home and two for away: 'More goals are named for the away team (2) than its score (0)…'",
+    "fixture": "scheduled match",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-error-goal-minute": {
+    "state": "admin-result-error-goal-minute",
+    "files": [
+      "admin-result-error-goal-minute-after-1280.png",
+      "admin-result-error-goal-minute-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — 1 – 0, one scorer with minute 250: 'A goal minute must be a whole number from 0 to 200.'",
+    "fixture": "scheduled match",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-refused-conflict": {
+    "state": "admin-result-refused-conflict",
+    "files": [
+      "admin-result-refused-conflict-after-1280.png",
+      "admin-result-refused-conflict-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Save result pressed, POST answers 409: 'This match changed since you opened it.' and 'Reload the match'",
+    "fixture": "POST result 409",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-refused-no-access": {
+    "state": "admin-result-refused-no-access",
+    "files": [
+      "admin-result-refused-no-access-after-1280.png",
+      "admin-result-refused-no-access-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Save result pressed, POST answers 403: 'Your role has no access to this action.'",
+    "fixture": "POST result 403",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-refused-other": {
+    "state": "admin-result-refused-other",
+    "files": [
+      "admin-result-refused-other-after-1280.png",
+      "admin-result-refused-other-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Save result pressed, POST answers 400 with the API's words",
+    "fixture": "POST result 400",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-saving": {
+    "state": "admin-result-saving",
+    "files": [
+      "admin-result-saving-after-1280.png",
+      "admin-result-saving-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Save result pressed, POST held: 'Saving…'",
+    "fixture": "POST result never answers",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-saved": {
+    "state": "admin-result-saved",
+    "files": [
+      "admin-result-saved-after-1280.png",
+      "admin-result-saved-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Save result pressed, POST answers the match with its result: status 'Result in', Correct result and Confirm result",
+    "fixture": "POST result 200 with result_entered 2 – 1, two named goals",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-correct-form": {
+    "state": "admin-result-correct-form",
+    "files": [
+      "admin-result-correct-form-after-1280.png",
+      "admin-result-correct-form-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Correct result pressed on a match with a result: the form starts from 2 – 1",
+    "fixture": "status result_entered, 2 – 1",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-entered-view": {
+    "state": "admin-result-entered-view",
+    "files": [
+      "admin-result-entered-view-after-1280.png",
+      "admin-result-entered-view-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — a match with a result entered, before any action: Correct result and Confirm result",
+    "fixture": "status result_entered, 2 – 1",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-disputed-view": {
+    "state": "admin-result-disputed-view",
+    "files": [
+      "admin-result-disputed-view-after-1280.png",
+      "admin-result-disputed-view-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — a disputed match: the Disputed card with the manager's note, Keep the result and Correct the result",
+    "fixture": "status disputed, dispute note",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-resolve-correct": {
+    "state": "admin-result-resolve-correct",
+    "files": [
+      "admin-result-resolve-correct-after-1280.png",
+      "admin-result-resolve-correct-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Correct the result pressed: the decision box and the result form starting from 2 – 1 ('Save and resolve')",
+    "fixture": "status disputed",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-dispute-resolved": {
+    "state": "admin-result-dispute-resolved",
+    "files": [
+      "admin-result-dispute-resolved-after-1280.png",
+      "admin-result-dispute-resolved-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — a confirmed match whose dispute was resolved: 'Dispute resolved' with the decision",
+    "fixture": "status confirmed, dispute resolvedAt + resolutionNote",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-confirm-dialog": {
+    "state": "admin-result-confirm-dialog",
+    "files": [
+      "admin-result-confirm-dialog-after-1280.png",
+      "admin-result-confirm-dialog-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Confirm result pressed: 'Confirm this result?'",
+    "fixture": "status result_entered",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-confirmed": {
+    "state": "admin-result-confirmed",
+    "files": [
+      "admin-result-confirmed-after-1280.png",
+      "admin-result-confirmed-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Confirm result pressed and confirmed in the dialog: status 'Confirmed', Reopen offered",
+    "fixture": "POST confirm 200 with a confirmed match",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-reopen-dialog-confirmed": {
+    "state": "admin-result-reopen-dialog-confirmed",
+    "files": [
+      "admin-result-reopen-dialog-confirmed-after-1280.png",
+      "admin-result-reopen-dialog-confirmed-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Reopen pressed on a CONFIRMED match (superadmin): 'The result goes back to “Result in”…'",
+    "fixture": "status confirmed, role superadmin",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-reopen-dialog-cancelled": {
+    "state": "admin-result-reopen-dialog-cancelled",
+    "files": [
+      "admin-result-reopen-dialog-cancelled-after-1280.png",
+      "admin-result-reopen-dialog-cancelled-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Reopen pressed on a CANCELLED match (superadmin): 'The match goes back to scheduled.'",
+    "fixture": "status cancelled, role superadmin",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-stage-settings-tiebreak-default-off": {
+    "state": "admin-stage-settings-tiebreak-default-off",
+    "files": [
+      "admin-stage-settings-tiebreak-default-off-after-1280.png",
+      "admin-stage-settings-tiebreak-default-off-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside — 'Use the default order' unticked: the list starts from the API's resolved order",
+    "fixture": "settings.tieBreakers null; the tick box is cleared by hand",
+    "notes": "",
+    "status": "captured"
+  },
+  "admin-result-resolve-keep": {
+    "state": "admin-result-resolve-keep",
+    "files": [
+      "admin-result-resolve-keep-after-1280.png",
+      "admin-result-resolve-keep-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Keep the result pressed, a decision typed: 'Keep and confirm' enabled",
+    "fixture": "status disputed",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-tournament-settings-saved": {
+    "state": "admin-tournament-settings-saved",
+    "files": [
+      "admin-tournament-settings-saved-after-1280.png",
+      "admin-tournament-settings-saved-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside — Save pressed, PATCH answers and the tournament is read again with the new value: 'Saved.'",
+    "fixture": "GET tournament answers the old value first and 48 hours after the PATCH",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853 (tournament settings; per-state mapping not recorded in the brief)"
+  },
+  "admin-matches-populated-load-more": {
+    "state": "admin-matches-populated-load-more",
+    "files": [
+      "admin-matches-populated-load-more-after-1280.png",
+      "admin-matches-populated-load-more-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches — first page of 8 matches in six statuses, a next page, and the '2 disputed' button",
+    "fixture": "8 rows, nextCursor page-2, disputedCount 2",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-matches-load-more-busy": {
+    "state": "admin-matches-load-more-busy",
+    "files": [
+      "admin-matches-load-more-busy-after-1280.png",
+      "admin-matches-load-more-busy-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches — Load more pressed, the second page held: the button is gone while the page loads (the code hides it, there is no spinner)",
+    "fixture": "second page never answers",
+    "notes": "While loading, the code removes the Load more button and draws no busy text: the list simply ends. Possible gap to raise with the founder (open: is this a feature?).",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-matches-empty-writer": {
+    "state": "admin-matches-empty-writer",
+    "files": [
+      "admin-matches-empty-writer-after-1280.png",
+      "admin-matches-empty-writer-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches — no matches, not filtered, a coordinator/admin/superadmin: 'Generate fixtures from the entries, or add a match by hand.'",
+    "fixture": "items []",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-matches-empty-read-only-role": {
+    "state": "admin-matches-empty-read-only-role",
+    "files": [
+      "admin-matches-empty-read-only-role-after-1280.png",
+      "admin-matches-empty-read-only-role-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches — no matches, not filtered, an editor (does not work matches): 'No match has been set up for this tournament.' and no action buttons",
+    "fixture": "items []; role editor",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-matches-empty-closed-tournament": {
+    "state": "admin-matches-empty-closed-tournament",
+    "files": [
+      "admin-matches-empty-closed-tournament-after-1280.png",
+      "admin-matches-empty-closed-tournament-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches — no matches in a finished tournament: the 'This tournament is finished' notice, disabled buttons and the plain empty text",
+    "fixture": "tournament finished; items []",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-matches-empty-filtered": {
+    "state": "admin-matches-empty-filtered",
+    "files": [
+      "admin-matches-empty-filtered-after-1280.png",
+      "admin-matches-empty-filtered-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches?status=postponed — a filter that matches nothing: 'No matches match' / 'Try a different filter.'",
+    "fixture": "status=postponed returns []",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-matches-loading": {
+    "state": "admin-matches-loading",
+    "files": [
+      "admin-matches-loading-after-1280.png",
+      "admin-matches-loading-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches — GET matches held: 'Loading matches…'",
+    "fixture": "list never answers",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-matches-error": {
+    "state": "admin-matches-error",
+    "files": [
+      "admin-matches-error-after-1280.png",
+      "admin-matches-error-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches — GET matches answers 500: the error and 'Try again'",
+    "fixture": "list 500",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-matches-forbidden": {
+    "state": "admin-matches-forbidden",
+    "files": [
+      "admin-matches-forbidden-after-1280.png",
+      "admin-matches-forbidden-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches — GET matches answers 403: the API's words, no 'Try again'",
+    "fixture": "list 403",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-emergency-contact-form-empty": {
+    "state": "admin-emergency-contact-form-empty",
+    "files": [
+      "admin-emergency-contact-form-empty-after-1280.png",
+      "admin-emergency-contact-form-empty-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Emergency contact pressed on Skipper_9: the inline form, empty, 'Show contact' disabled",
+    "fixture": "scheduled match, superadmin",
+    "notes": "",
+    "status": "captured",
+    "figma": "emergency-contact frame 20 (TRN-4C2); id not given in the brief"
+  },
+  "admin-emergency-contact-reason-too-short": {
+    "state": "admin-emergency-contact-reason-too-short",
+    "files": [
+      "admin-emergency-contact-reason-too-short-after-1280.png",
+      "admin-emergency-contact-reason-too-short-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — 'help' typed (4 characters): the hint '5 to 300 characters.' and 'Show contact' still disabled (the code shows no error line)",
+    "fixture": "reason 4 characters",
+    "notes": "The code gives no separate 'too short' message: the button stays disabled and the hint stays. A Figma frame that draws an error line here draws something the code does not render (open: is this a feature?).",
+    "status": "captured",
+    "figma": "emergency-contact frame 20 (TRN-4C2); id not given in the brief"
+  },
+  "admin-emergency-contact-reason-valid": {
+    "state": "admin-emergency-contact-reason-valid",
+    "files": [
+      "admin-emergency-contact-reason-valid-after-1280.png",
+      "admin-emergency-contact-reason-valid-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — a valid reason typed: 'Show contact' enabled",
+    "fixture": "reason 56 characters",
+    "notes": "",
+    "status": "captured",
+    "figma": "emergency-contact frame 20 (TRN-4C2); id not given in the brief"
+  },
+  "admin-emergency-contact-asking": {
+    "state": "admin-emergency-contact-asking",
+    "files": [
+      "admin-emergency-contact-asking-after-1280.png",
+      "admin-emergency-contact-asking-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Show contact pressed, POST held: 'Asking…'",
+    "fixture": "POST emergency-contact never answers",
+    "notes": "",
+    "status": "captured",
+    "figma": "emergency-contact frame 20 (TRN-4C2); id not given in the brief"
+  },
+  "admin-emergency-contact-shown": {
+    "state": "admin-emergency-contact-shown",
+    "files": [
+      "admin-emergency-contact-shown-after-1280.png",
+      "admin-emergency-contact-shown-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — contact shown with the countdown line and Hide",
+    "fixture": "POST 200: Alex Morgan, Parent, 07700 900123 (invented)",
+    "notes": "",
+    "status": "captured",
+    "figma": "emergency-contact frame 20 (TRN-4C2); id not given in the brief"
+  },
+  "admin-emergency-contact-shown-not-recorded": {
+    "state": "admin-emergency-contact-shown-not-recorded",
+    "files": [
+      "admin-emergency-contact-shown-not-recorded-after-1280.png",
+      "admin-emergency-contact-shown-not-recorded-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — contact shown with every field 'Not recorded'",
+    "fixture": "POST 200 with name, relationship and phone null",
+    "notes": "",
+    "status": "captured",
+    "figma": "emergency-contact frame 20 (TRN-4C2); id not given in the brief"
+  },
+  "admin-emergency-contact-shown-partly-recorded": {
+    "state": "admin-emergency-contact-shown-partly-recorded",
+    "files": [
+      "admin-emergency-contact-shown-partly-recorded-after-1280.png",
+      "admin-emergency-contact-shown-partly-recorded-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — contact shown with the name and relationship but 'Not recorded' for the phone",
+    "fixture": "POST 200 with phone null",
+    "notes": "",
+    "status": "captured",
+    "figma": "emergency-contact frame 20 (TRN-4C2); id not given in the brief"
+  },
+  "admin-emergency-contact-refused-superadmin-only": {
+    "state": "admin-emergency-contact-refused-superadmin-only",
+    "files": [
+      "admin-emergency-contact-refused-superadmin-only-after-1280.png",
+      "admin-emergency-contact-refused-superadmin-only-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — POST answers 403 with code superadmin_only: the Console's own sentence",
+    "fixture": "POST 403 code superadmin_only",
+    "notes": "",
+    "status": "captured",
+    "figma": "emergency-contact frame 20 (TRN-4C2); id not given in the brief"
+  },
+  "admin-emergency-contact-refused-api-message": {
+    "state": "admin-emergency-contact-refused-api-message",
+    "files": [
+      "admin-emergency-contact-refused-api-message-after-1280.png",
+      "admin-emergency-contact-refused-api-message-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — POST answers 403 with a plain API message: shown as it comes",
+    "fixture": "POST 403 message",
+    "notes": "",
+    "status": "captured",
+    "figma": "emergency-contact frame 20 (TRN-4C2); id not given in the brief"
+  },
+  "admin-emergency-contact-refused-not-found": {
+    "state": "admin-emergency-contact-refused-not-found",
+    "files": [
+      "admin-emergency-contact-refused-not-found-after-1280.png",
+      "admin-emergency-contact-refused-not-found-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — POST answers 404 with the API's words",
+    "fixture": "POST 404",
+    "notes": "",
+    "status": "captured",
+    "figma": "emergency-contact frame 20 (TRN-4C2); id not given in the brief"
+  },
+  "admin-emergency-contact-error-server": {
+    "state": "admin-emergency-contact-error-server",
+    "files": [
+      "admin-emergency-contact-error-server-after-1280.png",
+      "admin-emergency-contact-error-server-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — POST answers 500 without a message: the generic 'Request failed (500)' the client builds",
+    "fixture": "POST 500, empty body",
+    "notes": "",
+    "status": "captured",
+    "figma": "emergency-contact frame 20 (TRN-4C2); id not given in the brief"
+  },
+  "admin-emergency-contact-error-network": {
+    "state": "admin-emergency-contact-error-network",
+    "files": [
+      "admin-emergency-contact-error-network-after-1280.png",
+      "admin-emergency-contact-error-network-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — the request is refused (network down): the fallback line",
+    "fixture": "POST aborted",
+    "notes": "Wording is whatever the client throws for a refused connection; read it in the shot.",
+    "status": "captured",
+    "figma": "emergency-contact frame 20 (TRN-4C2); id not given in the brief"
+  },
+  "admin-matches-load-more-done": {
+    "state": "admin-matches-load-more-done",
+    "files": [
+      "admin-matches-load-more-done-after-1280.png",
+      "admin-matches-load-more-done-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches — Load more pressed, second page answered: 12 rows and no button",
+    "fixture": "second page 4 rows, nextCursor null",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-matches-disputed-filter-on": {
+    "state": "admin-matches-disputed-filter-on",
+    "files": [
+      "admin-matches-disputed-filter-on-after-1280.png",
+      "admin-matches-disputed-filter-on-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches?status=disputed — the Disputed filter on (as the Finish panel links to it): the select reads 'Disputed (2)', the count button is gone",
+    "fixture": "status=disputed returns the 2 disputed rows",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-competition-manage-loading": {
+    "state": "admin-competition-manage-loading",
+    "files": [
+      "admin-competition-manage-loading-after-1280.png"
+    ],
+    "route": "/competitions/c-dec — GET competition held: 'Loading the competition…'",
+    "fixture": "never answers",
+    "notes": "",
+    "status": "captured",
+    "figma": "admin Competition manage frames (ids not given in the brief)"
+  },
+  "admin-competition-manage-load-error": {
+    "state": "admin-competition-manage-load-error",
+    "files": [
+      "admin-competition-manage-load-error-after-1280.png"
+    ],
+    "route": "/competitions/c-dec — GET competition answers 500: the error and 'Try again'",
+    "fixture": "500",
+    "notes": "",
+    "status": "captured",
+    "figma": "admin Competition manage frames (ids not given in the brief)"
+  },
+  "admin-competition-manage-not-found": {
+    "state": "admin-competition-manage-not-found",
+    "files": [
+      "admin-competition-manage-not-found-after-1280.png"
+    ],
+    "route": "/competitions/c-dec — GET competition answers 404: 'Competition not found'",
+    "fixture": "404",
+    "notes": "",
+    "status": "captured",
+    "figma": "admin Competition manage frames (ids not given in the brief)"
+  },
+  "admin-competition-manage-closed-voting-open": {
+    "state": "admin-competition-manage-closed-voting-open",
+    "files": [
+      "admin-competition-manage-closed-voting-open-after-1280.png"
+    ],
+    "route": "/competitions/c-dec — Closed, community vote, voting still open: 'Voting is open until …' and the 'Voting closes' row",
+    "fixture": "status closed, mechanism community_vote, votingClosesAt 2027-12-20",
+    "notes": "",
+    "status": "captured",
+    "figma": "admin Competition manage frames (ids not given in the brief)"
+  },
+  "admin-competition-manage-closed-voting-over": {
+    "state": "admin-competition-manage-closed-voting-over",
+    "files": [
+      "admin-competition-manage-closed-voting-over-after-1280.png"
+    ],
+    "route": "/competitions/c-dec — Closed, community vote, voting over: 'Waiting for scores'",
+    "fixture": "status closed, votingClosesAt 2026-12-05 (already passed)",
+    "notes": "",
+    "status": "captured",
+    "figma": "admin Competition manage frames (ids not given in the brief)"
+  },
+  "admin-competition-manage-open-dialog": {
+    "state": "admin-competition-manage-open-dialog",
+    "files": [
+      "admin-competition-manage-open-dialog-after-1280.png"
+    ],
+    "route": "/competitions/c-dec — Open competition pressed on a Draft: 'Open this competition?'",
+    "fixture": "status draft",
+    "notes": "",
+    "status": "captured",
+    "figma": "admin Competition manage frames (ids not given in the brief)"
+  },
+  "admin-competition-manage-open-busy": {
+    "state": "admin-competition-manage-open-busy",
+    "files": [
+      "admin-competition-manage-open-busy-after-1280.png"
+    ],
+    "route": "/competitions/c-dec — confirmed, POST open held: the dialog reads 'Working…' and is locked",
+    "fixture": "POST open never answers",
+    "notes": "",
+    "status": "captured",
+    "figma": "admin Competition manage frames (ids not given in the brief)"
+  },
+  "admin-competition-manage-open-error": {
+    "state": "admin-competition-manage-open-error",
+    "files": [
+      "admin-competition-manage-open-error-after-1280.png"
+    ],
+    "route": "/competitions/c-dec — confirmed, POST open answers 500: the dialog closes and the error line shows on the page",
+    "fixture": "POST open 500",
+    "notes": "",
+    "status": "captured",
+    "figma": "admin Competition manage frames (ids not given in the brief)"
+  },
+  "admin-competition-manage-close-dialog": {
+    "state": "admin-competition-manage-close-dialog",
+    "files": [
+      "admin-competition-manage-close-dialog-after-1280.png"
+    ],
+    "route": "/competitions/c-dec — Close entries pressed on an Open competition: 'Close entries?'",
+    "fixture": "status open, 23 entries",
+    "notes": "",
+    "status": "captured",
+    "figma": "admin Competition manage frames (ids not given in the brief)"
+  },
+  "admin-competition-manage-close-busy": {
+    "state": "admin-competition-manage-close-busy",
+    "files": [
+      "admin-competition-manage-close-busy-after-1280.png"
+    ],
+    "route": "/competitions/c-dec — confirmed, POST close held: 'Working…'",
+    "fixture": "POST close never answers",
+    "notes": "",
+    "status": "captured",
+    "figma": "admin Competition manage frames (ids not given in the brief)"
+  },
+  "admin-competition-manage-close-error": {
+    "state": "admin-competition-manage-close-error",
+    "files": [
+      "admin-competition-manage-close-error-after-1280.png"
+    ],
+    "route": "/competitions/c-dec — confirmed, POST close answers 500: the error line on the page",
+    "fixture": "POST close 500",
+    "notes": "",
+    "status": "captured",
+    "figma": "admin Competition manage frames (ids not given in the brief)"
+  },
+  "admin-competition-manage-ready-dialog": {
+    "state": "admin-competition-manage-ready-dialog",
+    "files": [
+      "admin-competition-manage-ready-dialog-after-1280.png"
+    ],
+    "route": "/competitions/c-dec — all three entries scored, 'Mark results ready' pressed: 'Mark results ready?'",
+    "fixture": "status closed, mechanism custom, results with scores 9, 8, 7",
+    "notes": "",
+    "status": "captured",
+    "figma": "admin Competition manage frames (ids not given in the brief)"
+  },
+  "admin-competition-manage-ready-busy": {
+    "state": "admin-competition-manage-ready-busy",
+    "files": [
+      "admin-competition-manage-ready-busy-after-1280.png"
+    ],
+    "route": "/competitions/c-dec — confirmed, POST mark-ready held: 'Working…'",
+    "fixture": "POST mark-ready never answers",
+    "notes": "",
+    "status": "captured",
+    "figma": "admin Competition manage frames (ids not given in the brief)"
+  },
+  "admin-competition-manage-ready-error": {
+    "state": "admin-competition-manage-ready-error",
+    "files": [
+      "admin-competition-manage-ready-error-after-1280.png"
+    ],
+    "route": "/competitions/c-dec — confirmed, POST mark-ready answers 500: the error line on the page",
+    "fixture": "POST mark-ready 500",
+    "notes": "",
+    "status": "captured",
+    "figma": "admin Competition manage frames (ids not given in the brief)"
+  },
+  "mc-summary-populated": {
+    "state": "mc-summary-populated",
+    "files": [
+      "mc-summary-populated-after-1280.png",
+      "mc-summary-populated-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che — Match > Summary, a finished match: the 'FT' label, two half bands, goals, a card, a substitution and the match information",
+    "fixture": "Liverpool v Chelsea 2 - 1, 8 events",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-summary-loading": {
+    "state": "mc-summary-loading",
+    "files": [
+      "mc-summary-loading-after-1280.png",
+      "mc-summary-loading-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che — events held: 'Loading match events…'",
+    "fixture": "events never answer",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-summary-empty": {
+    "state": "mc-summary-empty",
+    "files": [
+      "mc-summary-empty-after-1280.png",
+      "mc-summary-empty-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che — events answer with no items",
+    "fixture": "items []",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-stats-populated": {
+    "state": "mc-stats-populated",
+    "files": [
+      "mc-stats-populated-after-1280.png",
+      "mc-stats-populated-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=stats — Match > Statistics with team bars, the player stats table, Ratings and xG",
+    "fixture": "8 team stats; box score with 5 players a side, ratings and xG available",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-stats-ratings-xg-unavailable": {
+    "state": "mc-stats-ratings-xg-unavailable",
+    "files": [
+      "mc-stats-ratings-xg-unavailable-after-1280.png",
+      "mc-stats-ratings-xg-unavailable-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=stats — box score availability 'no_data' for ratings and xG: the 'No data for this match yet' sections",
+    "fixture": "box-score availability no_data both",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-stats-ratings-xg-hidden": {
+    "state": "mc-stats-ratings-xg-hidden",
+    "files": [
+      "mc-stats-ratings-xg-hidden-after-1280.png",
+      "mc-stats-ratings-xg-hidden-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=stats — box score availability 'not_available_from_provider': Ratings and xG are hidden, not drawn",
+    "fixture": "box-score availability not_available_from_provider",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-stats-box-score-error": {
+    "state": "mc-stats-box-score-error",
+    "files": [
+      "mc-stats-box-score-error-after-1280.png",
+      "mc-stats-box-score-error-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=stats — team stats load, the box score answers 500: error and Try again under the bars",
+    "fixture": "box-score 500",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-stats-loading": {
+    "state": "mc-stats-loading",
+    "files": [
+      "mc-stats-loading-after-1280.png",
+      "mc-stats-loading-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=stats — stats and box score held",
+    "fixture": "never answer",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-stats-error": {
+    "state": "mc-stats-error",
+    "files": [
+      "mc-stats-error-after-1280.png",
+      "mc-stats-error-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=stats — stats answer 500: error and Try again",
+    "fixture": "stats 500",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-stats-empty": {
+    "state": "mc-stats-empty",
+    "files": [
+      "mc-stats-empty-after-1280.png",
+      "mc-stats-empty-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=stats — stats with neither team: 'Team statistics aren’t available for this match yet.'",
+    "fixture": "home null, away null",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-lineups-populated": {
+    "state": "mc-lineups-populated",
+    "files": [
+      "mc-lineups-populated-after-1280.png",
+      "mc-lineups-populated-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=lineups — Match > Lineups with the pitch (4-3-3 v 4-2-3-1), the paired rows and two substitutions",
+    "fixture": "both formations drawable",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-lineups-list-fallback": {
+    "state": "mc-lineups-list-fallback",
+    "files": [
+      "mc-lineups-list-fallback-after-1280.png",
+      "mc-lineups-list-fallback-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=lineups — no formation sent: the two team cards (list view) instead of the pitch",
+    "fixture": "formation null, rows []",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-lineups-loading": {
+    "state": "mc-lineups-loading",
+    "files": [
+      "mc-lineups-loading-after-1280.png",
+      "mc-lineups-loading-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=lineups — lineups held",
+    "fixture": "never answers",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-lineups-error": {
+    "state": "mc-lineups-error",
+    "files": [
+      "mc-lineups-error-after-1280.png",
+      "mc-lineups-error-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=lineups — lineups answer 500",
+    "fixture": "500",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-lineups-empty": {
+    "state": "mc-lineups-empty",
+    "files": [
+      "mc-lineups-empty-after-1280.png",
+      "mc-lineups-empty-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=lineups — no starting XI on either side: 'Lineups aren’t available for this match yet.'",
+    "fixture": "startingXI [] both",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-momentum-populated": {
+    "state": "mc-momentum-populated",
+    "files": [
+      "mc-momentum-populated-after-1280.png",
+      "mc-momentum-populated-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=momentum — Match > Momentum with data: bars both sides, goal and card pills, the three summary cards",
+    "fixture": "90 minute bars, 4 markers",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-momentum-loading": {
+    "state": "mc-momentum-loading",
+    "files": [
+      "mc-momentum-loading-after-1280.png",
+      "mc-momentum-loading-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=momentum — momentum held",
+    "fixture": "never answers",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-momentum-error": {
+    "state": "mc-momentum-error",
+    "files": [
+      "mc-momentum-error-after-1280.png",
+      "mc-momentum-error-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=momentum — momentum answers 500",
+    "fixture": "500",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-momentum-empty": {
+    "state": "mc-momentum-empty",
+    "files": [
+      "mc-momentum-empty-after-1280.png",
+      "mc-momentum-empty-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=momentum — no bars: 'Not enough match event data yet to chart momentum.'",
+    "fixture": "bars []",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-commentary-populated": {
+    "state": "mc-commentary-populated",
+    "files": [
+      "mc-commentary-populated-after-1280.png",
+      "mc-commentary-populated-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=commentary — Match > Commentary: the event feed with its filter chips",
+    "fixture": "8 events",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-commentary-loading": {
+    "state": "mc-commentary-loading",
+    "files": [
+      "mc-commentary-loading-after-1280.png",
+      "mc-commentary-loading-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=commentary — events held",
+    "fixture": "never answers",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-commentary-error": {
+    "state": "mc-commentary-error",
+    "files": [
+      "mc-commentary-error-after-1280.png",
+      "mc-commentary-error-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=commentary — events answer 500",
+    "fixture": "500",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-commentary-empty": {
+    "state": "mc-commentary-empty",
+    "files": [
+      "mc-commentary-empty-after-1280.png",
+      "mc-commentary-empty-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?sub=commentary — no events: 'No match events yet.'",
+    "fixture": "items []",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-h2h-populated": {
+    "state": "mc-h2h-populated",
+    "files": [
+      "mc-h2h-populated-after-1280.png",
+      "mc-h2h-populated-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?tab=h2h — H2H: the tally, previous meetings and each team's recent form",
+    "fixture": "4 meetings, 3 recent matches a side",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-h2h-loading": {
+    "state": "mc-h2h-loading",
+    "files": [
+      "mc-h2h-loading-after-1280.png",
+      "mc-h2h-loading-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?tab=h2h — h2h held",
+    "fixture": "never answers",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-h2h-error": {
+    "state": "mc-h2h-error",
+    "files": [
+      "mc-h2h-error-after-1280.png",
+      "mc-h2h-error-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?tab=h2h — h2h answers 500",
+    "fixture": "500",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-h2h-empty": {
+    "state": "mc-h2h-empty",
+    "files": [
+      "mc-h2h-empty-after-1280.png",
+      "mc-h2h-empty-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?tab=h2h — no previous meetings: 'No previous meetings between these two teams yet.'",
+    "fixture": "meetings [], played 0, recentForm null",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-back-link": {
+    "state": "mc-back-link",
+    "files": [
+      "mc-back-link-after-1280.png",
+      "mc-back-link-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?tab=h2h — a previous meeting opened from the H2H list: the other match shows '← Back' beside '← Sports Hub'",
+    "fixture": "meeting m-prev-1 (Chelsea v Liverpool, 1 - 1)",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-standings-zones": {
+    "state": "mc-standings-zones",
+    "files": [
+      "mc-standings-zones-after-1280.png",
+      "mc-standings-zones-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?tab=standings — Standings with qualification zones: the position chips, the legend, the two teams' rows highlighted, and the Top scorers list",
+    "fixture": "12 rows, zones champions-league / europa-league / relegation",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-standings-no-zones": {
+    "state": "mc-standings-no-zones",
+    "files": [
+      "mc-standings-no-zones-after-1280.png",
+      "mc-standings-no-zones-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?tab=standings — Standings for a league the server has no zone rules for: no chips, no legend",
+    "fixture": "12 rows without zone, no zones list",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-standings-loading": {
+    "state": "mc-standings-loading",
+    "files": [
+      "mc-standings-loading-after-1280.png",
+      "mc-standings-loading-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?tab=standings — standings and top scorers held",
+    "fixture": "never answer",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-standings-error": {
+    "state": "mc-standings-error",
+    "files": [
+      "mc-standings-error-after-1280.png",
+      "mc-standings-error-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?tab=standings — standings answer 500 (and top scorers 500)",
+    "fixture": "500",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-standings-empty": {
+    "state": "mc-standings-empty",
+    "files": [
+      "mc-standings-empty-after-1280.png",
+      "mc-standings-empty-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?tab=standings — no groups: 'Standings aren’t available for this league yet.'",
+    "fixture": "groups []",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-standings-top-scorers-error": {
+    "state": "mc-standings-top-scorers-error",
+    "files": [
+      "mc-standings-top-scorers-error-after-1280.png",
+      "mc-standings-top-scorers-error-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?tab=standings — the table loads, top scorers answer 500: error and Try again under the table",
+    "fixture": "top-scorers 500",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-video-populated": {
+    "state": "mc-video-populated",
+    "files": [
+      "mc-video-populated-after-1280.png",
+      "mc-video-populated-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?tab=video — Video: the hero clip, the category chips and the clip list",
+    "fixture": "5 clips in three categories",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-video-loading": {
+    "state": "mc-video-loading",
+    "files": [
+      "mc-video-loading-after-1280.png",
+      "mc-video-loading-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?tab=video — highlights held",
+    "fixture": "never answers",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-video-error": {
+    "state": "mc-video-error",
+    "files": [
+      "mc-video-error-after-1280.png",
+      "mc-video-error-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?tab=video — highlights answer 500",
+    "fixture": "500",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-video-empty": {
+    "state": "mc-video-empty",
+    "files": [
+      "mc-video-empty-after-1280.png",
+      "mc-video-empty-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che?tab=video — no clips: 'No video clips for this match yet.'",
+    "fixture": "items []",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-header-loading": {
+    "state": "mc-header-loading",
+    "files": [
+      "mc-header-loading-after-1280.png",
+      "mc-header-loading-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che — GET match held: 'Loading match…'",
+    "fixture": "never answers",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-header-not-found": {
+    "state": "mc-header-not-found",
+    "files": [
+      "mc-header-not-found-after-1280.png",
+      "mc-header-not-found-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che — GET match answers 404: 'Match not found.'",
+    "fixture": "404",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-summary-error": {
+    "state": "mc-summary-error",
+    "files": [
+      "mc-summary-error-after-1280.png",
+      "mc-summary-error-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che — events answer 500",
+    "fixture": "GET events 500",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-header-error": {
+    "state": "mc-header-error",
+    "files": [
+      "mc-header-error-after-1280.png",
+      "mc-header-error-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che — GET match answers 500",
+    "fixture": "500",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-commentary-filter-empty": {
+    "state": "mc-commentary-filter-empty",
+    "files": [],
+    "route": "/sports-hub/matches/m-lfc-che?sub=commentary",
+    "fixture": "—",
+    "notes": "not reachable from a fresh load: CommentaryFeed.tsx offers a filter chip only when at least one event matches it (availableFilters), so 'No events of this type yet.' appears only if a chosen filter's events vanish after the feed refreshed, and the page never refetches events by itself",
+    "status": "not-captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-status-finished": {
+    "state": "mc-status-finished",
+    "files": [
+      "mc-status-finished-after-1280.png",
+      "mc-status-finished-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che — a finished match header: the 'FT' label (same page as mc-summary-populated, shot of the top)",
+    "fixture": "Liverpool v Chelsea, finished",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-status-live": {
+    "state": "mc-status-live",
+    "files": [
+      "mc-status-live-after-1280.png",
+      "mc-status-live-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-live — a live match: the minute label (statusDetail 67') in the live colour",
+    "fixture": "1 - 1, live",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-status-scheduled": {
+    "state": "mc-status-scheduled",
+    "files": [
+      "mc-status-scheduled-after-1280.png",
+      "mc-status-scheduled-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-sched — a scheduled match: the kickoff time as the label, '-' scores and no events",
+    "fixture": "kickoff tomorrow, scores null, events []",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-status-postponed": {
+    "state": "mc-status-postponed",
+    "files": [
+      "mc-status-postponed-after-1280.png",
+      "mc-status-postponed-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-postp — a postponed match: the 'Postponed' label",
+    "fixture": "status postponed",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-status-penalties-summary": {
+    "state": "mc-status-penalties-summary",
+    "files": [
+      "mc-status-penalties-summary-after-1280.png",
+      "mc-status-penalties-summary-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-pens — a match with penalties (Arsenal v Spurs, 2 - 2): a scored penalty '(pen)' in the half band and the missed penalty written out",
+    "fixture": "events Penalty 55' and 88', Missed Penalty 70'",
+    "notes": "The data has no shoot-out field; 'penalties' here are penalty events in normal time.",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-status-penalties-filter": {
+    "state": "mc-status-penalties-filter",
+    "files": [
+      "mc-status-penalties-filter-after-1280.png",
+      "mc-status-penalties-filter-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-pens?sub=commentary — Commentary with the Penalties filter on the same match",
+    "fixture": "same events",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-alert-header-off": {
+    "state": "mc-alert-header-off",
+    "files": [
+      "mc-alert-header-off-after-1280.png",
+      "mc-alert-header-off-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-sched — signed in, a match that has not started: 'Alert me at kickoff'",
+    "fixture": "scheduled, kickoffAlert false",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-alert-header-on": {
+    "state": "mc-alert-header-on",
+    "files": [
+      "mc-alert-header-on-after-1280.png",
+      "mc-alert-header-on-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-sched — kickoffAlert true: 'Alert on'",
+    "fixture": "scheduled, kickoffAlert true",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-alert-header-busy": {
+    "state": "mc-alert-header-busy",
+    "files": [
+      "mc-alert-header-busy-after-1280.png",
+      "mc-alert-header-busy-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-sched — Alert me at kickoff pressed, PUT held: 'Saving…'",
+    "fixture": "PUT subscription never answers",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-alert-header-error": {
+    "state": "mc-alert-header-error",
+    "files": [
+      "mc-alert-header-error-after-1280.png",
+      "mc-alert-header-error-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-sched — PUT answers 500: 'Try again' and the line 'Couldn’t update the alert. Try again.'",
+    "fixture": "PUT 500",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-alert-header-unavailable-409": {
+    "state": "mc-alert-header-unavailable-409",
+    "files": [
+      "mc-alert-header-unavailable-409-after-1280.png",
+      "mc-alert-header-unavailable-409-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-sched — PUT answers 409 match_already_started: the control becomes 'Match started'",
+    "fixture": "PUT 409 code match_already_started",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-alert-header-started-live": {
+    "state": "mc-alert-header-started-live",
+    "files": [
+      "mc-alert-header-started-live-after-1280.png",
+      "mc-alert-header-started-live-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-live — a live match: 'Match started', not clickable",
+    "fixture": "live",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "mc-alert-header-finished": {
+    "state": "mc-alert-header-finished",
+    "files": [
+      "mc-alert-header-finished-after-1280.png",
+      "mc-alert-header-finished-after-390.png"
+    ],
+    "route": "/sports-hub/matches/m-lfc-che — a finished match: 'Match finished'",
+    "fixture": "Liverpool v Chelsea, finished",
+    "notes": "",
+    "status": "captured",
+    "figma": "Match Centre frames (A23-B); ids not given in the brief"
+  },
+  "sh-alert-card-off-and-on": {
+    "state": "sh-alert-card-off-and-on",
+    "files": [
+      "sh-alert-card-off-and-on-after-1280.png",
+      "sh-alert-card-off-and-on-after-390.png"
+    ],
+    "route": "/sports-hub?date=2026-12-13 — the match list for tomorrow, signed in: the bell is Off on the first card and On on the second (Arsenal v Spurs)",
+    "fixture": "3 scheduled matches, the second kickoffAlert true",
+    "notes": "",
+    "status": "captured",
+    "figma": "Sports Hub match card frames C1 6992:58498 (desktop), C2 6992:59734 (mobile); component set 6991:57977"
+  },
+  "sh-alert-card-tooltip-off": {
+    "state": "sh-alert-card-tooltip-off",
+    "files": [
+      "sh-alert-card-tooltip-off-after-1280.png",
+      "sh-alert-card-tooltip-off-after-390.png"
+    ],
+    "route": "/sports-hub?date=2026-12-13 — the bell on the first card hovered: the tooltip 'Alert me at kickoff' (a mouse hover; touch shows none)",
+    "fixture": "as above",
+    "notes": "At 390 a headless hover is still a pointer hover; a phone shows no hover.",
+    "status": "captured",
+    "figma": "Sports Hub match card frames C1 6992:58498 (desktop), C2 6992:59734 (mobile); component set 6991:57977"
+  },
+  "sh-alert-card-tooltip-on": {
+    "state": "sh-alert-card-tooltip-on",
+    "files": [
+      "sh-alert-card-tooltip-on-after-1280.png",
+      "sh-alert-card-tooltip-on-after-390.png"
+    ],
+    "route": "/sports-hub?date=2026-12-13 — the bell on the second card hovered: 'Alert on' and 'Click to turn off'",
+    "fixture": "as above",
+    "notes": "",
+    "status": "captured",
+    "figma": "Sports Hub match card frames C1 6992:58498 (desktop), C2 6992:59734 (mobile); component set 6991:57977"
+  },
+  "sh-alert-card-busy": {
+    "state": "sh-alert-card-busy",
+    "files": [
+      "sh-alert-card-busy-after-1280.png",
+      "sh-alert-card-busy-after-390.png"
+    ],
+    "route": "/sports-hub?date=2026-12-13 — the first bell pressed, PUT held: the spinner glyph",
+    "fixture": "PUT never answers",
+    "notes": "Icon only: the busy state is the spinning glyph (still, with reduced motion on); the word 'Saving…' is only in the aria-label and the tooltip.",
+    "status": "captured",
+    "figma": "Sports Hub match card frames C1 6992:58498 (desktop), C2 6992:59734 (mobile); component set 6991:57977"
+  },
+  "sh-alert-card-error": {
+    "state": "sh-alert-card-error",
+    "files": [
+      "sh-alert-card-error-after-1280.png",
+      "sh-alert-card-error-after-390.png"
+    ],
+    "route": "/sports-hub?date=2026-12-13 — the first bell pressed, PUT answers 500: the line under the card 'Couldn’t update the alert. Try again.'",
+    "fixture": "PUT 500",
+    "notes": "",
+    "status": "captured",
+    "figma": "Sports Hub match card frames C1 6992:58498 (desktop), C2 6992:59734 (mobile); component set 6991:57977"
+  },
+  "sh-alert-card-signed-out": {
+    "state": "sh-alert-card-signed-out",
+    "files": [
+      "sh-alert-card-signed-out-after-1280.png",
+      "sh-alert-card-signed-out-after-390.png"
+    ],
+    "route": "/sports-hub?date=2026-12-13 — signed out for comparison: no bell at all on any card",
+    "fixture": "same 3 matches",
+    "notes": "",
+    "status": "captured",
+    "figma": "Sports Hub match card frames C1 6992:58498 (desktop), C2 6992:59734 (mobile); component set 6991:57977"
+  },
+  "sh-alert-card-unavailable-started": {
+    "state": "sh-alert-card-unavailable-started",
+    "files": [
+      "sh-alert-card-unavailable-started-after-1280.png",
+      "sh-alert-card-unavailable-started-after-390.png"
+    ],
+    "route": "/sports-hub?date=2026-12-13 — a match whose kickoff has passed (live) in the date list: the bell is the 'Match started' (off, struck) glyph, aria-disabled; hovered, its tooltip label shows",
+    "fixture": "one live match in the list",
+    "notes": "",
+    "status": "captured",
+    "figma": "Sports Hub match card frames C1 6992:58498 (desktop), C2 6992:59734 (mobile); component set 6991:57977"
+  },
+  "footer-font-tokens-before": {
+    "state": "footer-font-tokens-before",
+    "files": [
+      "footer-font-tokens-before-1280.png",
+      "footer-font-tokens-before-390.png"
+    ],
+    "route": "/scouting — the page footer (.sn-footer) only, element screenshot, signed out",
+    "fixture": "Footer.css lines 96, 116, 159, 174 before and after the font change (A25-A)",
+    "notes": "Taken with the four lines still quoted \"Montserrat\",\"Inter\",sans-serif. Not a sweep state: shot by a throwaway script, not by the runner.",
+    "status": "captured",
+    "figma": "Footer font lines; see docs/screenshots-admin-sports-hub-report.md section 4"
+  },
+  "footer-font-tokens-after": {
+    "state": "footer-font-tokens-after",
+    "files": [
+      "footer-font-tokens-after-1280.png",
+      "footer-font-tokens-after-390.png"
+    ],
+    "route": "/scouting — the page footer (.sn-footer) only, element screenshot, signed out",
+    "fixture": "Footer.css lines 96, 116, 159, 174 before and after the font change (A25-A)",
+    "notes": "Taken with the four lines naming var(--sn-font-display). Byte-identical to the before shots at both widths (cmp). Not a sweep state: shot by a throwaway script, not by the runner.",
+    "status": "captured",
+    "figma": "Footer font lines; see docs/screenshots-admin-sports-hub-report.md section 4"
+  },
+  "admin-result-error-no-winner-needed": {
+    "state": "admin-result-error-no-winner-needed",
+    "files": [],
+    "route": "/tournaments/t-riverside/matches/…, Enter result",
+    "fixture": "—",
+    "notes": "not reachable: the message 'This match does not need a winner, so penalties can’t be entered.' guards a state the form cannot be put in: the penalty fields are hidden unless the match is a drawn knockout, so no keystroke reaches it (resultRules.ts is the only caller)",
+    "status": "not-captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-error-penalties-only-when-drawn": {
+    "state": "admin-result-error-penalties-only-when-drawn",
+    "files": [],
+    "route": "/tournaments/t-riverside/matches/…, Enter result",
+    "fixture": "—",
+    "notes": "not reachable: the message 'Penalties can only be entered when the match was drawn.' guards a state the form cannot be put in: the penalty fields are hidden and cleared when the scores are not level",
+    "status": "not-captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
   }
 }
