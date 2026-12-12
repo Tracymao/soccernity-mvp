@@ -20,7 +20,8 @@
 // plain" convention).
 //
 // SIDE RAILS (Decision Log #879): everything is real. The left rail is the
-// caller's own profile card (name via GET /users/:id) and the real Trending
+// caller's own profile card (banter/BantsProfileCard.tsx: picture, name, @username, real Followers and
+// Following from GET /users/:id; Decision Log #902) and the real Trending
 // News panel; the right rail is the real Fixtures and Suggested people
 // panels. The three panels are the Search page's own (./search/*), reused
 // as they are with their loading, empty and error states.
@@ -38,6 +39,7 @@ import { getUser, type UserProfile } from "../api/users";
 import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
 import { UNDER_16_MESSAGE, isUnder16Restricted } from "../lib/under16";
 import { useIsMobile } from "../layout/useIsMobile";
+import BantsProfileCard, { type ProfileCardState } from "./banter/BantsProfileCard";
 import BanterJoinButton from "./banter/BanterJoinButton";
 import BanterStatusDot from "./banter/BanterStatusDot";
 import BanterFilterForm from "./banter/BanterFilterForm";
@@ -89,6 +91,7 @@ export default function BanterPage() {
   const isMobile = useIsMobile();
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profileState, setProfileState] = useState<ProfileCardState>("loading");
   const [category, setCategory] = useState<Category>("all");
   // queryInput is the live search box; filters.q is what was last applied.
   const [queryInput, setQueryInput] = useState("");
@@ -140,20 +143,29 @@ export default function BanterPage() {
     };
   }, [category, isMobile, mobileView]);
 
-  useEffect(() => {
+  // The profile card's own load: a failure shows the card's "Try again", it is not swallowed.
+  const profileRequest = useRef(0);
+  const loadProfile = useCallback(() => {
     if (!token || !decoded) return;
-    let cancelled = false;
+    const request = ++profileRequest.current;
+    setProfileState("loading");
     getUser(token, decoded.sub)
       .then((p) => {
-        if (!cancelled) setProfile(p);
+        if (request !== profileRequest.current) return;
+        setProfile(p);
+        setProfileState("loaded");
       })
       .catch(() => {
-        /* non-fatal -- the identity card falls back to a generic label */
+        if (request === profileRequest.current) setProfileState("error");
       });
-    return () => {
-      cancelled = true;
-    };
   }, [token, decoded?.sub]);
+
+  useEffect(() => {
+    loadProfile();
+    return () => {
+      profileRequest.current++;
+    };
+  }, [loadProfile]);
 
   const load = useCallback(
     async (cat: Category, f: BanterFilters, keepError = false) => {
@@ -326,7 +338,10 @@ export default function BanterPage() {
   // "All" rooms are already server-filtered by activeQuery; "My Bants"
   // has no server-side q param, so it's filtered client-side here.
   const visibleRooms = category === "mine" && term ? rooms.filter((r) => r.name.toLowerCase().includes(term)) : rooms;
-  const displayName = profile?.publicName ?? "You";
+  // Never the word "You" as a stand-in name: while the profile loads or fails there is no name, and the
+  // composer's avatar shows a skeleton (loading) or a blank circle (failed); the card has its own
+  // skeleton and "Try again" (BantsProfileCard).
+  const displayName = profile?.publicName ?? null;
   const chips = activeFilterChips(filters);
 
   if (isMobile && mobileView === "filter") {
@@ -496,28 +511,7 @@ export default function BanterPage() {
       </div>
 
       <div className="banter__left">
-        <div className="banter-card banter-profile">
-          <span className="banter-profile__avatar" aria-hidden="true">
-            {initialsFor(displayName)}
-          </span>
-          <p className="banter-profile__name">{displayName}</p>
-          <p className="banter-profile__handle">Bants profile</p>
-          <div className="banter-profile__stats">
-            <span>
-              <strong>—</strong> Followers
-            </span>
-            <span>
-              <strong>—</strong> Posts
-            </span>
-            <span>
-              <strong>—</strong> Following
-            </span>
-          </div>
-          <Link to="/profile" className="banter-profile__link">
-            View profile
-          </Link>
-          <p className="banter-profile__note">Follower/post counts aren&rsquo;t part of Bants yet.</p>
-        </div>
+        <BantsProfileCard state={profileState} profile={profile} onReload={loadProfile} />
 
         <TrendingNewsPanel />
       </div>
@@ -531,6 +525,7 @@ export default function BanterPage() {
         <CreateTopicDialog
           accessToken={token}
           displayName={displayName}
+          nameLoading={profileState === "loading"}
           onClose={() => setCreateOpen(false)}
           onCreated={(room) => navigate(`/banter/${room.id}`)}
         />

@@ -46,8 +46,12 @@ export interface UserProfile {
   // `cover` carry the review `status`: only the owner ever sees a `pending`
   // picture (nobody else can until the image check exists, #411 item 1).
   bio: string | null;
-  // Free text, OWNER ONLY: no other user's response carries it (#411 item 3).
+  // LEGACY free text, OWNER ONLY (#411 item 3). The server returns it only while no catalogue
+  // club is chosen (Decision Log #904).
   preferredClub: string | null;
+  // The catalogue club chosen as Preferred Club (#904): id, name and badge. OWNER ONLY, private.
+  // Optional so older fixtures that predate the picker still type-check.
+  preferredClubPage?: PreferredClubChoice | null;
   // The OPTIONAL profile country, an ISO 3166-1 alpha-2 code (#403 item 17).
   // Never the safeguarding country, which no response returns.
   profileCountry: string | null;
@@ -58,6 +62,10 @@ export interface UserProfile {
   profileComplete: boolean;
   guardianConsentStatus: GuardianConsentState;
   nextStep: OnboardingNextStep;
+  // GET /users/:id only (the Bants profile card): the same people the followers / following lists show. Absent
+  // on a PATCH response.
+  followerCount?: number;
+  followingCount?: number;
 }
 
 export type ProfileImageStatus = "pending" | "approved" | "rejected";
@@ -70,6 +78,12 @@ export interface ProfileImage {
   // owner's own GET /users/:id, present only while the status is 'rejected'; a
   // new upload clears it. Absent or null means no reason was recorded.
   rejectionReason?: string | null;
+}
+
+export interface PreferredClubChoice {
+  id: string;
+  name: string;
+  logoUrl: string | null;
 }
 
 export interface RepresentedClubResult {
@@ -88,11 +102,14 @@ export interface UpdateUserRequest {
   // 3-30 chars, letters/digits/underscore, stored lowercase. The server
   // refuses `null` (a username can't be removed), so this never sends it.
   username?: string | null;
-  // W5 (B-038): `null` or a blank string clears the field. bio <= 160 and
-  // preferredClub <= 80 characters; both go through the sensitive-content
-  // screen (a flagged value is a coded 422, see UsersApiError.flaggedFields).
+  // W5 (B-038): `null` or a blank string clears the field. bio <= 160 characters; it goes
+  // through the sensitive-content screen (a flagged value is a coded 422, see
+  // UsersApiError.flaggedFields).
   bio?: string | null;
-  preferredClub?: string | null;
+  // A catalogue club id, or null to remove it (Decision Log #904). Picking or removing also
+  // clears the legacy free text. Edit Profile and Create Profile send this. There is no
+  // `preferredClub` text field any more: the API refuses it as an unknown field (Decision Log #910).
+  preferredClubId?: string | null;
   // An ISO 3166-1 alpha-2 code from the full list, or null to clear.
   profileCountry?: string | null;
 }
@@ -350,6 +367,8 @@ export interface PublicProfile {
   isFollowing: boolean;
   // True when the VIEWER has blocked this user (the only block state a viewer can see).
   viewerHasBlocked: boolean;
+  // True when the VIEWER has muted this user (notifications only; not a block).
+  viewerHasMuted: boolean;
   // B-060 (backend PR #689): the owner turned "Public profile" off and the viewer neither is the owner
   // nor follows them. The response is then the minimal card only: bio, country, cover and guardian
   // contact are null. `viewerFollows` is the same value as `isFollowing`.
@@ -411,4 +430,41 @@ export async function getBlockedUsers(
     throw await apiErrorFrom(response, `Couldn't load your blocked users (${response.status}).`);
   }
   return (await response.json()) as BlockedUserPage;
+}
+
+// --- Mute (sprint-6/muted-accounts-list) --------------------------------------
+// Muting one person stops NEW like, comment and follow notifications from them being stored for you. It
+// hides nothing already received, they can still follow you, and they are never told. It is not a block.
+// Authentication only, like block. The list is the caller's own, newest first; no dates.
+export interface MutedUserEntry {
+  id: string;
+  publicName: string;
+}
+
+export interface MutedUserPage {
+  items: MutedUserEntry[];
+  nextCursor: string | null;
+}
+
+export async function muteUser(accessToken: string, userId: string): Promise<void> {
+  const response = await authedFetch(`/users/${userId}/mute`, accessToken, { method: "POST" });
+  if (!response.ok) {
+    throw await apiErrorFrom(response, `Couldn't mute that person (${response.status}).`);
+  }
+}
+
+export async function unmuteUser(accessToken: string, userId: string): Promise<void> {
+  const response = await authedFetch(`/users/${userId}/mute`, accessToken, { method: "DELETE" });
+  if (!response.ok) {
+    throw await apiErrorFrom(response, `Couldn't unmute that person (${response.status}).`);
+  }
+}
+
+export async function getMutedUsers(accessToken: string, myUserId: string, cursor?: string): Promise<MutedUserPage> {
+  const qs = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+  const response = await authedFetch(`/users/${myUserId}/mutes${qs}`, accessToken);
+  if (!response.ok) {
+    throw await apiErrorFrom(response, `Couldn't load your muted accounts (${response.status}).`);
+  }
+  return (await response.json()) as MutedUserPage;
 }

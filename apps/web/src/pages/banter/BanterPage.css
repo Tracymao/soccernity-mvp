@@ -236,10 +236,35 @@
   inset: -12px -8px;
 }
 
-.banter-profile__note {
-  font: 400 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
-  color: var(--sn-text-secondary);
-  margin: 10px 0 0;
+/* The picture or initials come from the header's avatar face. Initials are drawn larger than the header's 12px. */
+.banter-profile__avatar {
+  overflow: hidden;
+}
+
+.banter-profile__avatar .sn-header__avatar-initials {
+  font: 600 var(--sn-text-title-sm-size) / 1 var(--sn-font-ui);
+}
+
+.banter-profile__avatar--skeleton {
+  background: var(--sn-icon-inactive);
+}
+
+/* Loading: the circle, then three quiet bars, centred like the loaded card. */
+.banter-profile__skeleton {
+  /* The loaded card's height under the picture (measured 123px), so the card does not jump when it fills in. */
+  min-height: 123px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Load failed: one line in navy (never red) and the page's own "Try again" button. */
+.banter-profile__error {
+  font: 400 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
+  color: var(--sn-brand-navy);
+  margin: 0 0 12px;
 }
 
 /* --- centre column: hero, search, categories, room list --------------- */

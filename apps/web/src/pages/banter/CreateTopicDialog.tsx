@@ -27,13 +27,16 @@ import { SCOPE_OPTIONS } from "./banterFilters";
 import "../../styles/socialControls.css";
 import "./CreateTopicDialog.css";
 import LoadingState from "../../components/loading/LoadingState";
+import Skeleton from "../../components/loading/Skeleton";
 
 type ClubsState = "loading" | "loaded" | "error";
 
 interface Props {
   accessToken: string;
-  /** The signed-in person's public name, for the initials avatar. */
-  displayName: string;
+  /** The signed-in person's public name, for the initials avatar; null until the profile has loaded (or when it failed). */
+  displayName: string | null;
+  /** True while the profile is still loading: the avatar is a skeleton, never a stand-in name. */
+  nameLoading?: boolean;
   onClose: () => void;
   onCreated: (room: BanterRoom) => void;
 }
@@ -45,7 +48,7 @@ function initialsFor(name: string): string {
   return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
 }
 
-export default function CreateTopicDialog({ accessToken, displayName, onClose, onCreated }: Props) {
+export default function CreateTopicDialog({ accessToken, displayName, nameLoading = false, onClose, onCreated }: Props) {
   const titleId = useId();
   const pickerId = useId();
   const isMobile = useIsMobile();
@@ -154,9 +157,15 @@ export default function CreateTopicDialog({ accessToken, displayName, onClose, o
         </div>
 
         <div className="create-topic__title-row">
-          <span className="create-topic__avatar" aria-hidden="true">
-            {initialsFor(displayName)}
-          </span>
+          {displayName ? (
+            <span className="create-topic__avatar" aria-hidden="true">
+              {initialsFor(displayName)}
+            </span>
+          ) : nameLoading ? (
+            <Skeleton variant="circle" width={40} height={40} className="create-topic__avatar-skeleton" />
+          ) : (
+            <span className="create-topic__avatar create-topic__avatar--blank" aria-hidden="true" />
+          )}
           <input
             type="text"
             className="banter-modal__input"

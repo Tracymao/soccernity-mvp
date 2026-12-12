@@ -56,16 +56,15 @@
 // users POST /clubs/:id/join itself, after account creation, using the
 // access token RegisterResponse already returns.
 import { safeImageUrl } from "../../lib/safeImageUrl";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { joinClub, listClubs, ClubsApiError } from "../../api/clubs";
-import type { ClubSummary } from "../../api/clubs";
+import { joinClub, ClubsApiError } from "../../api/clubs";
 import searchIcon from "../../assets/icons/club-picker-search.svg";
 import { clubPickerThemeVars } from "./clubPickerThemeVars";
 import "../../styles/authForm.css";
 import "./ClubPickerStep.css";
 import LoadingState from "../../components/loading/LoadingState";
-import { CLUB_SEARCH_DEBOUNCE_MS } from "../leaderboard/ClubSearch";
+import { useClubCatalogue } from "./useClubCatalogue";
 
 interface ClubPickerStepProps {
   accessToken: string;
@@ -82,77 +81,25 @@ interface ClubPickerStepProps {
 type JoinedState = Record<string, "idle" | "joining" | "joined" | "error">;
 
 export default function ClubPickerStep({ accessToken, onDone, confirmationMessage }: ClubPickerStepProps) {
-  const [clubs, setClubs] = useState<ClubSummary[]>([]);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [filter, setFilter] = useState("");
-  const [attempt, setAttempt] = useState(0);
-  const [searching, setSearching] = useState(false);
-  // The q the list on screen (and its cursor) belongs to; "Load more" carries the same one.
-  const listQ = useRef<string | undefined>(undefined);
-  const loadMoreController = useRef<AbortController | null>(null);
+  // The list, search, paging and retry live in the shared hook (also used by Edit Profile's picker).
+  const {
+    clubs,
+    nextCursor,
+    loading,
+    loadingMore,
+    loadError,
+    filter,
+    setFilter,
+    search,
+    searching,
+    retry,
+    loadMore: handleLoadMore,
+  } = useClubCatalogue(accessToken);
   const [joinState, setJoinState] = useState<JoinedState>({});
   // B-118: joining a club needs a verified email. The first 403
   // `email_verification_required` flips this, and the person is prompted to
   // verify before anything else (Decision Log #403 item 15).
   const [needsVerification, setNeedsVerification] = useState(false);
-
-  const search = filter.trim();
-
-  useEffect(() => {
-    // Aborting on every change is what keeps an older answer from replacing a newer one.
-    const controller = new AbortController();
-    loadMoreController.current?.abort();
-    setLoadingMore(false);
-    setLoadError(null);
-    setSearching(true);
-    const q = search || undefined;
-    const timer = setTimeout(
-      () => {
-        listClubs(accessToken, undefined, { q, signal: controller.signal })
-          .then((result) => {
-            if (controller.signal.aborted) return;
-            listQ.current = q;
-            setClubs(result.items);
-            setNextCursor(result.nextCursor);
-            setLoading(false);
-            setSearching(false);
-          })
-          .catch((err) => {
-            if (controller.signal.aborted) return;
-            // The list already on screen stays; only the error line is added.
-            setLoadError(err instanceof ClubsApiError ? err.message : "Couldn't load clubs.");
-            setLoading(false);
-            setSearching(false);
-          });
-      },
-      q ? CLUB_SEARCH_DEBOUNCE_MS : 0,
-    );
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [accessToken, search, attempt]);
-
-  async function handleLoadMore() {
-    if (!nextCursor) return;
-    const controller = new AbortController();
-    loadMoreController.current = controller;
-    setLoadingMore(true);
-    try {
-      const result = await listClubs(accessToken, nextCursor, { q: listQ.current, signal: controller.signal });
-      if (controller.signal.aborted) return;
-      setClubs((prev) => [...prev, ...result.items]);
-      setNextCursor(result.nextCursor);
-    } catch (err) {
-      if (controller.signal.aborted) return;
-      setLoadError(err instanceof ClubsApiError ? err.message : "Couldn't load more clubs.");
-    } finally {
-      if (!controller.signal.aborted) setLoadingMore(false);
-    }
-  }
 
   async function handleJoin(clubId: string) {
     setJoinState((prev) => ({ ...prev, [clubId]: "joining" }));
@@ -209,7 +156,7 @@ export default function ClubPickerStep({ accessToken, onDone, confirmationMessag
           {loadError && (
             <p className="club-picker__item-error" role="alert">
               {loadError}{" "}
-              <button type="button" className="club-picker__load-more" onClick={() => setAttempt((n) => n + 1)}>
+              <button type="button" className="club-picker__load-more" onClick={retry}>
                 Try again
               </button>
             </p>

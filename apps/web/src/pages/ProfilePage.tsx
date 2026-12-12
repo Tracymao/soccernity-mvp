@@ -181,6 +181,7 @@ export default function ProfilePage() {
 
   const firstName = splitDisplayName(profile.displayName).firstName;
 
+  const preferredClubLabel = profile.preferredClubPage?.name ?? profile.preferredClub;
   return (
     <div className="profile-page">
       {/* The owner always sees their own cover and picture, including one still
@@ -296,12 +297,13 @@ export default function ProfilePage() {
         <div className="profile-field-row">
           <span className="profile-field-row__label">Preferred Club</span>
           {/* Owner only: no other user's response carries it (Decision Log #411 item 3). */}
+          {/* A catalogue club (Decision Log #904), else the old free text until the person chooses. */}
           <span
             className={
-              profile.preferredClub ? "profile-field-row__value" : "profile-field-row__value profile-field-row__value--disabled"
+              preferredClubLabel ? "profile-field-row__value" : "profile-field-row__value profile-field-row__value--disabled"
             }
           >
-            {profile.preferredClub ?? "Not set"}
+            {preferredClubLabel ?? "Not set"}
           </span>
         </div>
       </div>

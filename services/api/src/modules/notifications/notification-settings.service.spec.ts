@@ -5,6 +5,7 @@ import { NotificationPolicyService } from './notification-policy.service';
 function build() {
   const prisma = {
     notificationPreference: { findUnique: jest.fn(), upsert: jest.fn(), findFirst: jest.fn() },
+    mute: { findUnique: jest.fn().mockResolvedValue(null) },
     follow: { findUnique: jest.fn() },
     user: { findUnique: jest.fn() },
     like: { findFirst: jest.fn() },

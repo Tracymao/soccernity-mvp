@@ -11,6 +11,8 @@ import {
 // with an actor (FeedService.likePost, FeedService.addComment, UsersService.followUser) inside their transaction,
 // AFTER the existing Block rule (which stays as it is and is applied first).
 //
+// A per-account Mute (Mute model) is checked first, next to the three switches.
+//
 // Suppression means the notification is NOT stored (DEFAULT, founder-veto-able: the Figma note leaves "hidden or
 // deleted" open). Muting hides nothing already received.
 //
@@ -22,6 +24,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // The slice of a Prisma client / transaction client this rule reads.
 export interface NotificationPolicyDb {
   notificationPreference: { findUnique: (args: Prisma.NotificationPreferenceFindUniqueArgs) => Promise<unknown> };
+  mute: { findUnique: (args: Prisma.MuteFindUniqueArgs) => Promise<unknown> };
   follow: { findUnique: (args: Prisma.FollowFindUniqueArgs) => Promise<unknown> };
   user: { findUnique: (args: Prisma.UserFindUniqueArgs) => Promise<unknown> };
   like: { findFirst: (args: Prisma.LikeFindFirstArgs) => Promise<unknown> };
@@ -82,6 +85,14 @@ export async function shouldCreateNotification(
   now: Date = new Date(),
 ): Promise<boolean> {
   if (!isSuppressibleNotificationType(type)) return true;
+
+  // sprint-6/muted-accounts-list: the per-account mute. Applies whether or not the recipient has a preference row
+  // or any of the three switches on: the recipient muted this one person. Only NEW notifications are suppressed.
+  const muted = await db.mute.findUnique({
+    where: { muterId_mutedId: { muterId: recipientId, mutedId: actorId } },
+    select: { id: true },
+  });
+  if (muted) return false;
 
   const pref = (await db.notificationPreference.findUnique({ where: { userId: recipientId } })) as PreferenceRow | null;
   if (!pref) return true;

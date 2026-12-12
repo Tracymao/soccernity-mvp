@@ -631,14 +631,44 @@ describe('Block + profile content e2e (real Postgres)', () => {
       const patched = await request(http())
         .patch(`/users/${u.id}`)
         .set(u.auth)
-        .send({ bio: '  Left back from Lagos  ', preferredClub: 'Ikoyi Rovers', profileCountry: 'ng' })
+        .send({ bio: '  Left back from Lagos  ', profileCountry: 'ng' })
         .expect(200);
-      expect(patched.body).toMatchObject({ bio: 'Left back from Lagos', preferredClub: 'Ikoyi Rovers', profileCountry: 'NG', avatar: null });
+      expect(patched.body).toMatchObject({ bio: 'Left back from Lagos', profileCountry: 'NG', avatar: null });
       const got = await request(http()).get(`/users/${u.id}`).set(u.auth).expect(200);
-      expect(got.body).toMatchObject({ bio: 'Left back from Lagos', preferredClub: 'Ikoyi Rovers', profileCountry: 'NG' });
+      expect(got.body).toMatchObject({ bio: 'Left back from Lagos', profileCountry: 'NG' });
 
-      const cleared = await request(http()).patch(`/users/${u.id}`).set(u.auth).send({ bio: null, preferredClub: '', profileCountry: null }).expect(200);
-      expect(cleared.body).toMatchObject({ bio: null, preferredClub: null, profileCountry: null });
+      const cleared = await request(http()).patch(`/users/${u.id}`).set(u.auth).send({ bio: null, profileCountry: null }).expect(200);
+      expect(cleared.body).toMatchObject({ bio: null, profileCountry: null });
+    });
+
+    it('Preferred Club (Decision Log #904): set, clear, unknown club refused, owner only', async () => {
+      const prisma = getTestPrismaClient();
+      const u = await seedUser(app, { label: 'u', preferredClub: 'Old free text' });
+      const other = await seedUser(app, { label: 'other' });
+      const club = await prisma.clubPage.create({ data: { name: 'Ikoyi Rovers', logoUrl: 'https://cdn/ikoyi.png' } });
+
+      const set = await request(http()).patch(`/users/${u.id}`).set(u.auth).send({ preferredClubId: club.id }).expect(200);
+      expect(set.body.preferredClubPage).toEqual({ id: club.id, name: 'Ikoyi Rovers', logoUrl: 'https://cdn/ikoyi.png' });
+      expect(set.body.preferredClub).toBeNull();
+      expect(set.body).not.toHaveProperty('preferredClubId');
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: u.id } })).preferredClub).toBeNull(); // legacy text cleared by the pick
+      // It is not a membership, not the represented club and not the affiliation.
+      expect(await prisma.clubPage.count({ where: { id: club.id, members: { some: { id: u.id } } } })).toBe(0);
+      expect(await prisma.user.count({ where: { id: u.id, OR: [{ representedClubId: { not: null } }, { clubAffiliationId: { not: null } }] } })).toBe(0);
+
+      await request(http()).patch(`/users/${u.id}`).set(u.auth).send({ preferredClubId: '00000000-0000-4000-8000-000000000000' }).expect(400);
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: u.id } })).preferredClubId).toBe(club.id); // refusal changes nothing
+
+      await request(http()).patch(`/users/${u.id}`).set(other.auth).send({ preferredClubId: null }).expect(403); // owner only
+      const viewed = await request(http()).get(`/users/${u.id}/public-profile`).set(other.auth).expect(200);
+      expect(JSON.stringify(viewed.body)).not.toContain('Ikoyi Rovers');
+
+      const cleared = await request(http()).patch(`/users/${u.id}`).set(u.auth).send({ preferredClubId: null }).expect(200);
+      expect(cleared.body.preferredClubPage).toBeNull();
+
+      await prisma.user.update({ where: { id: u.id }, data: { preferredClubId: club.id } });
+      await prisma.clubPage.delete({ where: { id: club.id } }); // ON DELETE SET NULL
+      expect((await prisma.user.findUniqueOrThrow({ where: { id: u.id } })).preferredClubId).toBeNull();
     });
 
     it('validation: country must be a real ISO code (400), bio over 160 / club over 80 are 400, nothing is stored', async () => {
@@ -661,7 +691,7 @@ describe('Block + profile content e2e (real Postgres)', () => {
       await expect(prisma.user.update({ where: { id: u.id }, data: { coverUrl: 'u', coverKey: 'k', coverStatus: 'live' } })).rejects.toThrow();
     });
 
-    it('sensitive-content screen: a flagged bio or preferred club is a coded 422 "please rephrase", nothing saved, text never echoed', async () => {
+    it('sensitive-content screen: a flagged bio or legacy preferred club text is a coded 422 "please rephrase", nothing saved, text never echoed', async () => {
       const u = await seedUser(app, { label: 'u', bio: 'original' });
       const res = await request(http()).patch(`/users/${u.id}`).set(u.auth).send({ displayName: 'New Name', bio: 'I have cancer' }).expect(422);
       expect(res.body.code).toBe('sensitive_content_rephrase_required');
@@ -670,7 +700,7 @@ describe('Block + profile content e2e (real Postgres)', () => {
       const row = await getTestPrismaClient().user.findUniqueOrThrow({ where: { id: u.id } });
       expect(row.bio).toBe('original');
       expect(row.displayName).not.toBe('New Name');
-      await request(http()).patch(`/users/${u.id}`).set(u.auth).send({ preferredClub: 'Gay Pride FC' }).expect(422);
+      await request(http()).patch(`/users/${u.id}`).set(u.auth).send({ preferredClub: 'Ikoyi Rovers' }).expect(400); // the legacy free text is refused as an unknown field (#910)
       expect(await getTestPrismaClient().report.count()).toBe(0); // no moderation report, no override
     });
 
