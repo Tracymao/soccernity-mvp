@@ -1,6 +1,6 @@
 # A23-A premium clean-up (web and admin stylesheets)
 
-Branch: `claude/laughing-allen-ox78rk` (the session's assigned branch; the prompt named `sprint-6/premium-cleanup`). Decision Log #916, register Section 457 (`main` held #915 / Section 456). Stylesheets only: no `.tsx`, copy, route, API call, validation or behaviour change. No `text-transform: uppercase`, no `--mc-gold*`, no `[data-motion="reduced"]` override, and no `[COPY PENDING LEGAL REVIEW]` string was touched.
+Branch: `claude/laughing-allen-ox78rk` (the session's assigned branch; the prompt named `sprint-6/premium-cleanup`). Decision Log #917, register Section 458 (`main` held #916 / Section 457). Stylesheets only: no `.tsx`, copy, route, API call, validation or behaviour change. No `text-transform: uppercase`, no `--mc-gold*`, no `[data-motion="reduced"]` override, and no `[COPY PENDING LEGAL REVIEW]` string was touched.
 
 ## 1. Hover only where hover exists (web)
 
