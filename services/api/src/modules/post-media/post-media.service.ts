@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, NotFoundException, Optional, ServiceUnavailableException } from '@nestjs/common';
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
+import { createReadStream } from 'fs';
 import { mkdtemp, open, rm, stat } from 'fs/promises';
 import { tmpdir } from 'os';
 import * as path from 'path';
@@ -22,7 +23,13 @@ import { PostMediaConfig } from './post-media.config';
 import { deletableKeys, deleteStoredObjects, evidenceKeyOf, keysToDeleteNow } from './post-media-cleanup.util';
 import { partitionEvidence, suspectedMediaUnderProtection } from './rejected-media-evidence.util';
 import { PRIVATE_PREFIX, PUBLIC_PREFIX, privateKeyFor, publicKeyFor } from './post-media-objects.service';
-import { HEIC_NOT_SUPPORTED_MESSAGE, POST_MEDIA_CODES, UPLOADS_UNAVAILABLE_MESSAGE, postMediaError } from './post-media.errors';
+import {
+  DUPLICATE_HELD_MESSAGE,
+  DUPLICATE_REJECTED_MESSAGE,
+  HEIC_NOT_SUPPORTED_MESSAGE,
+  POST_MEDIA_CODES,   UPLOADS_UNAVAILABLE_MESSAGE,
+  postMediaError,
+} from './post-media.errors';
 
 // backend/w14-post-media-pipeline (B-041; Decision Log #419). The upload half of the pipeline:
 //
@@ -319,6 +326,7 @@ export class PostMediaService {
     const publicKey = publicKeyFor(row.uploaderId, row.id, ext);
     const publicUrl = this.storage.publicUrlFor(publicKey);
     let byteSize: number;
+    let contentHash: string;
     let durationSeconds: number | null = null;
     const contentType: PostMediaContentType = detected.contentType;
 
@@ -326,6 +334,8 @@ export class PostMediaService {
       if (kind === 'image') {
         const clean = await this.processor.sanitizeImage(source, contentType);
         byteSize = clean.buffer.length;
+        contentHash = createHash('sha256').update(clean.buffer).digest('hex');
+        await this.refuseSameUploaderDuplicate(row, contentHash, quarantineKey);
         await this.storage.upload(clean.buffer, privateKey, contentType);
       } else {
         // Fail closed (503, nothing stored) when ffmpeg/ffprobe are missing.
@@ -345,6 +355,8 @@ export class PostMediaService {
         const stripped = path.join(dir, 'stripped');
         await this.processor.stripVideo(source, stripped, contentType);
         byteSize = (await stat(stripped)).size;
+        contentHash = await sha256OfFile(stripped);
+        await this.refuseSameUploaderDuplicate(row, contentHash, quarantineKey);
         await this.storage.uploadFile(stripped, privateKey, contentType);
       }
     } catch (err) {
@@ -364,6 +376,7 @@ export class PostMediaService {
         publicUrl,
         byteSize,
         contentType,
+        contentHash,
         durationSeconds,
         confirmedAt: now,
         privateKey,
@@ -389,6 +402,40 @@ export class PostMediaService {
 
     const fresh = await this.prisma.postMedia.findUniqueOrThrow({ where: { id: row.id }, select: VIEW_SELECT });
     return this.view(fresh);
+  }
+
+  /**
+   * Repeat upload by the SAME uploader. If this uploader already has a media record with the same content hash
+   * that is held (pending) or rejected, refuse at once with a distinct code: nothing is stored, the new row and
+   * its quarantine original are discarded, and no moderator review item is created (the queue is only entered
+   * after confirm succeeds). Scoped to `uploaderId` on purpose: no cross-user match and no shared list (that is
+   * cross-user detection, gated by the B-206 counsel work). Approved matches are allowed. A held match wins over a
+   * rejected one when both exist.
+   */
+  private async refuseSameUploaderDuplicate(
+    row: { id: string; uploaderId: string },
+    contentHash: string,
+    quarantineKey: string,
+  ): Promise<void> {
+    const matches = await this.prisma.postMedia.findMany({
+      where: {
+        uploaderId: row.uploaderId,
+        contentHash,
+        id: { not: row.id },
+        OR: [{ status: 'rejected' }, { status: 'pending', uploadState: 'ready' }],
+      },
+      select: { status: true },
+      take: 10,
+    });
+    if (matches.length === 0) return;
+    const held = matches.some((m) => m.status === 'pending');
+    throw await this.discard(
+      row.id,
+      quarantineKey,
+      held
+        ? postMediaError(409, POST_MEDIA_CODES.duplicateHeld, DUPLICATE_HELD_MESSAGE)
+        : postMediaError(409, POST_MEDIA_CODES.duplicateRejected, DUPLICATE_REJECTED_MESSAGE),
+    );
   }
 
   /** A permanently invalid upload: the original and the row are removed. Returns the error to throw. */
@@ -595,6 +642,12 @@ export class PostMediaService {
     }
     return { purged, failed: failedIds.length, heldBack: heldBackIds.length };
   }
+}
+
+async function sha256OfFile(filePath: string): Promise<string> {
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(filePath)) hash.update(chunk as Buffer);
+  return hash.digest('hex');
 }
 
 async function readHead(filePath: string): Promise<Buffer> {
