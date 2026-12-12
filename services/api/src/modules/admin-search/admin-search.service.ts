@@ -13,6 +13,7 @@ import { AdminStaffRolesController } from '../admin-staff-roles/admin-staff-role
 import { ContactEnquiryAdminController } from '../contact/contact-enquiry-admin.controller';
 import { isAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
 import { PostMediaReviewSource } from '../post-media/post-media-review.constants';
+import { NOT_A_HASH_RECORD } from '../post-media/post-media-cleanup.util';
 import { PUBLIC_NAME_SELECT, toPublicUser } from '../users/public-name.util';
 import { AdminModerationController } from '../moderation/admin-moderation.controller';
 import { ENQUIRY_REPORT_TARGET_TYPE, REPORT_SOURCE_CONTACT_ENQUIRY } from '../moderation/moderation.constants';
@@ -415,6 +416,7 @@ export class AdminSearchService {
     if (!q.isUuid) return EMPTY;
     const conditions: Prisma.PostMediaWhereInput[] = [
       { id: q.lower, uploadState: 'ready' },
+      NOT_A_HASH_RECORD,
       // Only items that have been through the queue: this is not a general browser of everyone's uploads.
       { OR: [{ reviewEnteredAt: { not: null } }, { reportCount: { gt: 0 } }] },
     ];

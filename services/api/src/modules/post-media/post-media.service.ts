@@ -20,7 +20,7 @@ import {
   looksLikeHeic,
 } from './media-signature.util';
 import { PostMediaConfig } from './post-media.config';
-import { deletableKeys, deleteStoredObjects, evidenceKeyOf, keysToDeleteNow } from './post-media-cleanup.util';
+import { deletableKeys, deleteStoredObjects, evidenceKeyOf, HASH_RECORD_CLEARED, keysToDeleteNow } from './post-media-cleanup.util';
 import { partitionEvidence, suspectedMediaUnderProtection } from './rejected-media-evidence.util';
 import { PRIVATE_PREFIX, PUBLIC_PREFIX, privateKeyFor, publicKeyFor } from './post-media-objects.service';
 import {
@@ -241,7 +241,8 @@ export class PostMediaService {
   private async enforceUploadRateLimit(userId: string, now: Date): Promise<void> {
     const { max, windowSeconds } = this.config.uploadRateLimit;
     const since = new Date(now.getTime() - windowSeconds * 1000);
-    const used = await this.prisma.postMedia.count({ where: { uploaderId: userId, createdAt: { gte: since } } });
+    // A file the person removed (held or kept as a hash record) no longer counts against their limit (#916).
+    const used = await this.prisma.postMedia.count({ where: { uploaderId: userId, createdAt: { gte: since }, removedByUserAt: null } });
     if (used >= max) {
       throw postMediaError(429, POST_MEDIA_CODES.uploadRateLimited, 'You have started a lot of uploads recently. Please try again later.');
     }
@@ -250,7 +251,7 @@ export class PostMediaService {
   // ---- POST /media/uploads/:id/confirm -----------------------------------------------------------
 
   async confirmUpload(userId: string, id: string): Promise<PostMediaView> {
-    const row = await this.prisma.postMedia.findFirst({ where: { id, uploaderId: userId } });
+    const row = await this.prisma.postMedia.findFirst({ where: { id, uploaderId: userId, removedByUserAt: null } });
     if (!row) throw new NotFoundException('Upload not found');
     if (row.uploadState === 'ready') return this.view(row);
     if (!row.quarantineKey) throw postMediaError(409, POST_MEDIA_CODES.uploadNotReceived, 'That upload is no longer available. Please start again.');
@@ -264,7 +265,7 @@ export class PostMediaService {
       data: { uploadState: 'processing', processingUntil: new Date(now.getTime() + PROCESSING_LEASE_MS) },
     });
     if (claim.count === 0) {
-      const again = await this.prisma.postMedia.findFirst({ where: { id, uploaderId: userId } });
+      const again = await this.prisma.postMedia.findFirst({ where: { id, uploaderId: userId, removedByUserAt: null } });
       if (again?.uploadState === 'ready') return this.view(again);
       throw postMediaError(409, POST_MEDIA_CODES.uploadInProgress, 'That upload is already being processed.');
     }
@@ -411,6 +412,10 @@ export class PostMediaService {
    * after confirm succeeds). Scoped to `uploaderId` on purpose: no cross-user match and no shared list (that is
    * cross-user detection, gated by the B-206 counsel work). Approved matches are allowed. A held match wins over a
    * rejected one when both exist.
+   *
+   * sprint-6/remove-keeps-hash (#916): a row the uploader REMOVED still matches, on purpose, and gives the same
+   * messages: a removed HELD file is still pending and ready, and a removed REJECTED file is the kept hash record
+   * (status 'rejected', contentHash set). So this query deliberately has no removedByUserAt condition.
    */
   private async refuseSameUploaderDuplicate(
     row: { id: string; uploaderId: string },
@@ -448,17 +453,20 @@ export class PostMediaService {
   // ---- GET / DELETE /media/uploads/:id -----------------------------------------------------------
 
   async getOwnUpload(userId: string, id: string): Promise<PostMediaView> {
-    const row = await this.prisma.postMedia.findFirst({ where: { id, uploaderId: userId }, select: VIEW_SELECT });
+    // A removed file (held, or kept as a hash record) is not the person's any more: the same 404 as a missing id (#916).
+    const row = await this.prisma.postMedia.findFirst({ where: { id, uploaderId: userId, removedByUserAt: null }, select: VIEW_SELECT });
     if (!row) throw new NotFoundException('Upload not found');
     return this.view(row);
   }
 
   async deleteOwnUpload(userId: string, id: string): Promise<void> {
     const row = await this.prisma.postMedia.findFirst({
-      where: { id, uploaderId: userId },
+      // A file already removed (held, or kept as a hash record) is gone for the person: the same 404 (#916).
+      where: { id, uploaderId: userId, removedByUserAt: null },
       select: {
         id: true,
         uploaderId: true,
+        contentHash: true,
         uploadState: true,
         postId: true,
         publicUrl: true,
@@ -488,16 +496,49 @@ export class PostMediaService {
         throw postMediaError(409, POST_MEDIA_CODES.mediaInCompetitionEntry, "A competition entry's file can't be removed.");
       }
     }
+    // sprint-6/remove-keeps-hash (#916). A READY file that is held (pending) or rejected (and has a hash) is not
+    // deleted: the row stays so the repeat check still catches the same file. Anything else is deleted as before.
+    const keepsRow = row.uploadState === 'ready' && (row.status === 'pending' || (row.status === 'rejected' && !!row.contentHash));
     let keys: string[] = [];
-    await this.prisma.$transaction(async (tx) => {
-      if (row.postId && row.publicUrl) {
-        await tx.$executeRaw`UPDATE "Post" SET "mediaUrls" = array_remove("mediaUrls", ${row.publicUrl}) WHERE "id" = ${row.postId}`;
-      }
-      await tx.postMedia.delete({ where: { id: row.id } });
-      // B-283: a REJECTED file's private object is deleted too, unless the uploader is under an active hold or
-      // the post has a report not yet closed; then a deferral record is written in this same transaction.
-      keys = await keysToDeleteNow(tx, [row], this.clock.now());
-    });
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        if (row.postId && row.publicUrl) {
+          await tx.$executeRaw`UPDATE "Post" SET "mediaUrls" = array_remove("mediaUrls", ${row.publicUrl}) WHERE "id" = ${row.postId}`;
+        }
+        if (!keepsRow) {
+          await tx.postMedia.delete({ where: { id: row.id } });
+          // B-283: a REJECTED file's private object is deleted too, unless the uploader is under an active hold or
+          // the post has a report not yet closed; then a deferral record is written in this same transaction.
+          keys = await keysToDeleteNow(tx, [row], this.clock.now());
+          return;
+        }
+        const now = this.clock.now();
+        if (row.status === 'pending') {
+          // HELD: hidden from the person and detached from any post. The file, the row and the review item stay until
+          // a moderator (or the automatic check) decides; PostMediaObjectsService.finalizeRemoved handles the decision.
+          const hidden = await tx.postMedia.updateMany({
+            where: { id: row.id, uploaderId: userId, status: 'pending', removedByUserAt: null },
+            data: { removedByUserAt: now, postId: null },
+          });
+          if (hidden.count === 0) throw new RemoveRaceError();
+          return;
+        }
+        // REJECTED: delete the stored objects, keep the row as the hash record. keysToDeleteNow applies the same
+        // protection rule as before (hold, open report, suspected-illegal set-aside) and records a deferral for any
+        // object it holds back, in this transaction, so clearing the keys on the row loses nothing.
+        keys = await keysToDeleteNow(tx, [row], now);
+        const kept = await tx.postMedia.updateMany({
+          where: { id: row.id, uploaderId: userId, status: 'rejected', removedByUserAt: null },
+          data: { ...HASH_RECORD_CLEARED, removedByUserAt: now },
+        });
+        if (kept.count === 0) throw new RemoveRaceError();
+      });
+    } catch (err) {
+      // A moderator (or the check) decided the file between the read and the write: read it again and redo. The
+      // status only moves forward, so this settles after one pass.
+      if (err instanceof RemoveRaceError) return this.deleteOwnUpload(userId, id);
+      throw err;
+    }
     await deleteStoredObjects(this.storage, this.logger, keys, `Delete of upload ${row.id}`);
   }
 
@@ -577,6 +618,10 @@ export class PostMediaService {
    * private object included. The exception is the protection rule (rejected-media-evidence.util.ts): an
    * uploader under an active hold keeps the whole row and object, which the next run tries again. (An
    * unattached item has no post, so there is no report to check.)
+   *
+   * sprint-6/remove-keeps-hash (Decision Log #916): this is also the purge of the HASH RECORD a Remove of a rejected
+   * file leaves behind (config POST_MEDIA_UNATTACHED_MAX_AGE_DAYS, default 7, counted from the Remove). A removed file
+   * that is still held (pending) is never purged here; it waits for a moderator's decision.
    */
   async purgeUnattached(now: Date = this.clock.now()): Promise<{ purged: number; failed: number; heldBack: number }> {
     const cutoff = new Date(now.getTime() - this.config.unattachedMaxAgeDays * 24 * 3600 * 1000);
@@ -588,7 +633,14 @@ export class PostMediaService {
         where: {
           uploadState: 'ready',
           postId: null,
-          confirmedAt: { lt: cutoff },
+          // sprint-6/remove-keeps-hash (#916). An ordinary unattached file is purged unattachedMaxAgeDays after it was
+          // confirmed (unchanged). A file its uploader REMOVED is purged that many days after the Remove instead (so the
+          // kept hash record always lasts the full period), and never while it is still HELD (pending): it waits for a
+          // moderator.
+          OR: [
+            { removedByUserAt: null, confirmedAt: { lt: cutoff } },
+            { removedByUserAt: { lt: cutoff }, status: { not: 'pending' } },
+          ],
           id: { notIn: [...failedIds, ...heldBackIds] },
         },
         select: {
@@ -643,6 +695,9 @@ export class PostMediaService {
     return { purged, failed: failedIds.length, heldBack: heldBackIds.length };
   }
 }
+
+/** Thrown inside deleteOwnUpload's transaction when the file's status changed after it was read. */
+class RemoveRaceError extends Error {}
 
 async function sha256OfFile(filePath: string): Promise<string> {
   const hash = createHash('sha256');
