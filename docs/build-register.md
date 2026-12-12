@@ -8883,3 +8883,10 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - **Rule for later:** when the founder decides to implement, the work is specced then, step by step, including counsel review. Until then nothing in code, copy or legal drafts changes because of this entry.
 - Supersedes no earlier Decision Log entry. The Decision Log's own table in the Build Plan (docx) is not edited here, matching #860 onward; this section is the record.
 
+
+## 457. Updates 2026-12-12 (A24-A: Figma Admin Tournaments and Competitions catch-up, PARTIAL; Decision Log #916; counter: register size unchanged)
+- **Entry: "A24-A partial: tournament settings, Create/Schedule wording, Clubs example text".** Status: Done for groups 2, 6 and 8 only. Groups 1, 3, 4, 5 and 7 are not reached and stay open (Stage settings, Enter and correct a result, Matches list, Emergency contact, Competitions new frames). Report: `docs/figma-admin-tournaments-competitions-catchup-report.md`.
+- Code wins; no Dev PNGs for these admin states were on `main`, so nothing is `opened both`.
+- Frames changed: 7853:181086, 7853:181274, 7853:181462, 7899:191511, 7785:168635, 7844:178957, 7844:179123, 7844:179292, 7955:221504. Standing hash 3527024778 and count 4505 unchanged.
+- Open: Cancel button on the tournament-settings frames is Figma only (is this a feature?).
+- The Decision Log table in the Build Plan (docx) is not edited here, matching #860 onward; this section is the record.
