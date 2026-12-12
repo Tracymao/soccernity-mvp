@@ -110,8 +110,10 @@
     box-shadow var(--auth-motion);
 }
 
-.club-picker__search-bar:hover {
-  border-color: var(--auth-border-hover);
+@media (hover: hover) {
+  .club-picker__search-bar:hover {
+    border-color: var(--auth-border-hover);
+  }
 }
 
 .club-picker__search-bar:focus-within {
@@ -182,8 +184,10 @@
   transition: border-color var(--auth-motion);
 }
 
-.club-picker__item:hover {
-  border-color: var(--auth-border-hover);
+@media (hover: hover) {
+  .club-picker__item:hover {
+    border-color: var(--auth-border-hover);
+  }
 }
 
 .club-picker__item-row {
@@ -271,10 +275,12 @@
   inset: -2px 0;
 }
 
-.club-picker__join-button:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--picker-brand-navy) 8%, var(--picker-brand-green));
-  transform: translateY(-1px);
-  box-shadow: var(--sn-elevation-1);
+@media (hover: hover) {
+  .club-picker__join-button:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--picker-brand-navy) 8%, var(--picker-brand-green));
+    transform: translateY(-1px);
+    box-shadow: var(--sn-elevation-1);
+  }
 }
 
 .club-picker__join-button:active:not(:disabled) {
@@ -346,9 +352,11 @@
     transform var(--auth-motion);
 }
 
-.club-picker__load-more:hover:not(:disabled) {
-  border-color: var(--auth-border-hover);
-  background-color: var(--picker-green-tint);
+@media (hover: hover) {
+  .club-picker__load-more:hover:not(:disabled) {
+    border-color: var(--auth-border-hover);
+    background-color: var(--picker-green-tint);
+  }
 }
 
 /* "Loading…": the text stays readable (secondary text token), not just faded. */
@@ -378,10 +386,12 @@
     transform var(--auth-motion);
 }
 
-.club-picker__continue:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--picker-brand-navy) 8%, var(--picker-brand-green));
-  transform: translateY(-1px);
-  box-shadow: var(--sn-elevation-2);
+@media (hover: hover) {
+  .club-picker__continue:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--picker-brand-navy) 8%, var(--picker-brand-green));
+    transform: translateY(-1px);
+    box-shadow: var(--sn-elevation-2);
+  }
 }
 
 .club-picker__continue:active:not(:disabled) {

@@ -221,7 +221,7 @@
   border-radius: var(--sn-radius-md);
   background-color: var(--sn-brand-navy);
   color: var(--sn-text-on-navy);
-  font-family: "Montserrat", sans-serif;
+  font-family: var(--sn-font-display);
   font-weight: 600;
   font-size: 16px;
   text-decoration: none;
@@ -334,7 +334,7 @@
  * "Avatar - Initials": Montserrat SemiBold 12px, color/text/primary on
  * brand/green-tint, inside the 31px circle (the widest pair, WW, is 28px). */
 .sn-header__avatar-initials {
-  font-family: "Montserrat", sans-serif;
+  font-family: var(--sn-font-display);
   font-weight: 600;
   font-size: 12px;
   line-height: 1;

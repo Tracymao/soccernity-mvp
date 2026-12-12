@@ -85,8 +85,10 @@
   white-space: nowrap;
 }
 
-.preferred-club__button:hover:not(:disabled) {
-  border-color: var(--sn-brand-navy);
+@media (hover: hover) {
+  .preferred-club__button:hover:not(:disabled) {
+    border-color: var(--sn-brand-navy);
+  }
 }
 
 .preferred-club__button:disabled {
