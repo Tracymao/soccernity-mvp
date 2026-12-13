@@ -138,8 +138,8 @@ describe('email HTML escaping', () => {
   // CH-H56: the whole displayed URL is one real hyperlink, so a mail app makes every part of it tappable.
   describe('renderEmailFallback hyperlink (CH-H56)', () => {
     const anchors = (html: string): string[] => html.match(/<a [^>]*>/g) ?? [];
-    // One pass removes every tag, <wbr> included.
-    const textOf = (html: string): string => html.replace(/<[^>]*>/g, '');
+    // The text between the tags (<wbr> included); test-only, never used to sanitise anything.
+    const textOf = (html: string): string => html.split(/<[^>]*>/).join('');
 
     it('wraps the whole URL in exactly one <a href> whose href decodes to the exact URL', () => {
       const url = `${BASE}/verify-email?token=abc-def_ghi`;
