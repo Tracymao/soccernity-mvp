@@ -191,6 +191,37 @@ describe('render.yaml static sites (B-179)', () => {
         expect(d.get('worker-src')).toEqual(["'self'"]);
       });
 
+      // Decision Log #924: the owner is shown a short-lived signed link on the S3 endpoint to their own private pending
+      // file (profile picture, cover, own post pictures and videos), so the web sites name that one exact host in
+      // img-src and media-src, as admin already does. The WHOLE policy is pinned below so nothing else can drift with it.
+      it('web: img-src and media-src name the exact R2 host, and every other directive is exactly as before (#924)', () => {
+        const media = env === 'staging' ? 'https://media.staging.soccernity.com' : 'https://media.soccernity.com';
+        const stripe = ['https://js.stripe.com', 'https://*.js.stripe.com'];
+        const d = directives(csp.value);
+        const expected: Record<string, string[]> = {
+          'default-src': ["'none'"],
+          'base-uri': ["'none'"],
+          'object-src': ["'none'"],
+          'form-action': ["'self'"],
+          'frame-ancestors': ["'none'"],
+          'script-src': ["'self'", ...stripe],
+          'style-src': ["'self'"],
+          'img-src': ["'self'", 'data:', 'blob:', media, R2_HOST],
+          'media-src': ["'self'", media, R2_HOST],
+          'font-src': ["'self'"],
+          'connect-src': ["'self'", origins.api, R2_HOST, 'https://api.stripe.com'],
+          'frame-src': [...stripe, 'https://hooks.stripe.com'],
+          'worker-src': ["'self'"],
+        };
+        expect(Object.fromEntries(d)).toEqual(expected);
+        // Exactly one occurrence of the R2 host per directive that names it, no wildcard, no unsafe-* keyword.
+        expect(csp.value.split(R2_HOST)).toHaveLength(4); // img-src, media-src, connect-src
+        expect(csp.value).not.toMatch(/\*\.(eu\.)?r2\.cloudflarestorage\.com/);
+        expect(csp.value).not.toMatch(/'unsafe-/);
+        // media-src never gets blob: (no video preview is drawn from an object URL).
+        expect(d.get('media-src')).not.toContain('blob:');
+      });
+
       it('web: VITE_MEDIA_BASE_URL equals the media host the CSP allows (R106)', () => {
         const media = env === 'staging' ? 'https://media.staging.soccernity.com' : 'https://media.soccernity.com';
         expect(envValue(byName.get(name)!.chunk, 'VITE_MEDIA_BASE_URL')).toBe(media);

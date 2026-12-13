@@ -52,16 +52,24 @@ describe('PostMediaController (HTTP layer, B-041)', () => {
   });
 
   // B-259: a HEIC/HEIF type is let through VALIDATION so the service can refuse it with its own plain message
-  // (post-media.service.spec.ts); a GIF or anything else is still a generic validation 400.
+  // (post-media.service.spec.ts). Decision Log #924: so is every other file type (a PDF, a GIF, an empty type): validation
+  // lets it through and the service answers the coded 400 `unsupported_file`, never a code-less validation 400.
   it.each(['image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'])('POST /media/uploads lets %s reach the service for its own refusal', async (contentType) => {
     media.createUpload.mockResolvedValue({ id: 'u1' });
     await request(app.getHttpServer()).post('/media/uploads').send({ contentType, size: 100 }).expect(201);
     expect(media.createUpload).toHaveBeenCalledWith('me', { contentType, size: 100 });
   });
 
+  it.each(['application/pdf', 'image/gif', 'application/msword', ''])('POST /media/uploads lets the type "%s" reach the service for its coded unsupported_file refusal', async (contentType) => {
+    media.createUpload.mockResolvedValue({ id: 'u1' });
+    await request(app.getHttpServer()).post('/media/uploads').send({ contentType, size: 10 }).expect(201);
+    expect(media.createUpload).toHaveBeenCalledWith('me', { contentType, size: 10 });
+  });
+
   it.each([
-    ['a GIF', { contentType: 'image/gif', size: 10 }],
-    ['an unknown type', { contentType: 'application/pdf', size: 10 }],
+    ['a missing type', { size: 10 }],
+    ['a numeric type', { contentType: 5, size: 10 }],
+    ['an absurdly long type', { contentType: 'x'.repeat(256), size: 10 }],
     ['a missing size', { contentType: 'image/png' }],
     ['a zero size', { contentType: 'image/png', size: 0 }],
     ['a fractional size', { contentType: 'image/png', size: 10.5 }],

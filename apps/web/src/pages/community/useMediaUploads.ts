@@ -28,8 +28,11 @@ import {
   createUpload,
   deleteUpload,
   getUpload,
+  isSupportedUploadType,
   isUploadsOffError,
   putFile,
+  POST_MEDIA_CODES,
+  UNSUPPORTED_FILE_MESSAGE,
   type PostMediaKind,
   type PostMediaView,
 } from "../../api/postMedia";
@@ -174,6 +177,27 @@ export function useMediaUploads({ accessToken, only, maxImages = 10 }: Options) 
       let imageCount = itemsRef.current.filter((i) => i.kind === "image").length;
       let videoCount = itemsRef.current.filter((i) => i.kind === "video").length;
       for (const file of picked) {
+        // Decision Log #924: a file the server would refuse as `unsupported_file` (a PDF, a file with no type) is
+        // stopped here and never sent. It shows the same state the server's refusal does, with "Choose another file".
+        // It takes no place in the picture or video count, and its kind is the one this control accepts, so the
+        // button opens the right picker.
+        if (!isSupportedUploadType(file.type)) {
+          next.push({
+            key: nextKey(),
+            name: file.name,
+            kind: only ?? kindOf(file),
+            previewUrl: null,
+            phase: "error",
+            checkingSince: null,
+            progress: 0,
+            processing: false,
+            id: null,
+            rejectionReason: null,
+            errorCode: POST_MEDIA_CODES.unsupportedFile,
+            errorMessage: UNSUPPORTED_FILE_MESSAGE,
+          });
+          continue;
+        }
         const kind = kindOf(file);
         if (only && kind !== only) {
           setNotice(only === "video" ? "Choose a video." : "Choose a picture.");
@@ -211,7 +235,7 @@ export function useMediaUploads({ accessToken, only, maxImages = 10 }: Options) 
       }
       if (next.length === 0) return;
       setItems((current) => [...current, ...next]);
-      for (const item of next) void run(item.key);
+      for (const item of next) if (item.phase === "uploading") void run(item.key);
     },
     [only, maxImages, run],
   );

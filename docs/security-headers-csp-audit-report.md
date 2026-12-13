@@ -44,7 +44,7 @@ Needed (Stripe's CSP guide, fetched 2026-10-28): `script-src` `https://js.stripe
 **8. Images and video from storage.**
 - web: avatars, cover, post images and videos (`PostMedia.tsx`, `FinalWeekCarousel.tsx`, `ContestVotingPage.tsx`, `VideosCarousel.tsx`), blog cover (`CoverMedia.tsx`).
 - admin: `MediaReviewItemPage.tsx` `<img>` / `<video>` on the 5-minute signed link (`viewUrl`) on the S3 endpoint, and `MediaPreviewPage.tsx` `<video src={media.url}>` for the media library.
-- Needed: web `img-src` / `media-src` the `S3_PUBLIC_BASE_URL` origin; **admin needs the S3 endpoint origin as well**, because the review link is on the endpoint, not the public base.
+- Needed: web `img-src` / `media-src` the `S3_PUBLIC_BASE_URL` origin; **admin needs the S3 endpoint origin as well**, because the review link is on the endpoint, not the public base. **Update (Decision Log #924): web needs the S3 endpoint origin in `img-src` / `media-src` too**, because the owner is shown a short-lived signed link on the endpoint to their own private pending file (profile picture, cover, own post pictures and videos); the recommended web policy above now lists it.
 
 **9. The public base is not set yet.** Until `S3_PUBLIC_BASE_URL` is set, stored URLs are `<endpoint>/<bucket>/<key>`, which on R2 is the authenticated endpoint and not publicly readable (existing note in `.env.example`). `MediaAsset.url` rows written before it is set keep that form. If the CSP is built from `S3_PUBLIC_BASE_URL` only, such a URL is both unreadable and CSP-blocked. Set `S3_PUBLIC_BASE_URL` at the launch gate before the first upload, and give the static-site build both origins.
 
@@ -64,8 +64,8 @@ apps/web (the Stripe origins are for the card step only):
 default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none';
 script-src 'self' https://js.stripe.com https://*.js.stripe.com;
 style-src 'self';
-img-src 'self' data: blob: <S3_PUBLIC_BASE_URL origin>;
-media-src 'self' <S3_PUBLIC_BASE_URL origin>;
+img-src 'self' data: blob: <S3_PUBLIC_BASE_URL origin> <S3 endpoint origin>;
+media-src 'self' <S3_PUBLIC_BASE_URL origin> <S3 endpoint origin>;
 font-src 'self';
 connect-src 'self' <API origin> <S3 endpoint origin> https://api.stripe.com;
 frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com
