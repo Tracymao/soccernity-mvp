@@ -17,6 +17,10 @@
 //   error       the upload failed (type, size, no storage, network)
 //   confirm     "Remove this picture?"  Remove / Keep
 //
+// Deciding by itself (Decision Log #924): while the current picture is `pending` (just uploaded, or already
+// pending when the page loaded) the control asks the owner's own record for the decision, with the existing
+// getUser, and shows it when it arrives, as post media does. See "Watching a pending picture" below.
+//
 // What the server does (W5 / W6 / W8): POST /users/:id/avatar|cover takes a JPEG,
 // PNG or WebP of at most 5 MB; a new upload is always `pending` and nobody but
 // its owner can see it until the image check and review queue exist (#411
@@ -41,9 +45,15 @@
 import { useEffect, useRef, useState } from "react";
 import {
   PROFILE_IMAGE_MAX_BYTES,
+  PROFILE_IMAGE_POLL_FAST_MS,
+  PROFILE_IMAGE_POLL_FAST_WINDOW_MS,
+  PROFILE_IMAGE_POLL_MAX_MS,
+  PROFILE_IMAGE_POLL_SLOW_MS,
   PROFILE_IMAGE_TYPES,
   UsersApiError,
   deleteProfileImage,
+  getUser,
+  profileImageOf,
   uploadProfileImage,
   type ProfileImage,
   type ProfileImageKind,
@@ -94,6 +104,21 @@ const ERROR_FALLBACK =
 // two places a person can upload say the same thing. No "Try again": nothing the person does helps.
 const UPLOADS_OFF = "Uploads aren’t available right now.";
 
+// Loads a picture in the background and reports whether it could be shown. Used so an approved picture's new
+// public URL is swapped in only once the browser has it (no flash of a broken image).
+function preload(url: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const probe = new Image();
+    probe.onload = () => resolve(true);
+    probe.onerror = () => resolve(false);
+    probe.src = url;
+  });
+}
+
+function tabIsVisible(): boolean {
+  return typeof document === "undefined" || document.visibilityState !== "hidden";
+}
+
 interface Props {
   kind: ProfileImageKind;
   accessToken: string;
@@ -127,6 +152,90 @@ export default function ProfileImageControl({ kind, accessToken, userId, image, 
   }, [image]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  // Latest values for the watcher below, so a parent re-render (a new inline onChange, a refreshed access
+  // token) does not restart its timers.
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const tokenRef = useRef(accessToken);
+  tokenRef.current = accessToken;
+
+  // Watching a pending picture (Decision Log #924). Runs only while the picture is pending and nothing else is
+  // happening to it: an upload, the cover crop step and the "Remove this picture?" step all pause it, and it
+  // starts afresh when the control is back at rest. Asks GET /users/:id (the owner's own record) every 4 s for
+  // the first 60 s, then every 30 s, and stops after 15 minutes. Time with the tab hidden is not asked and not
+  // counted; the first thing done on coming back is one check. Silent throughout: a failed poll is retried at
+  // the next interval, a 401 that survived the silent refresh stops it, and nothing is ever shown for either.
+  const watching = phase === "idle" && !cropFile && current?.status === "pending";
+  useEffect(() => {
+    if (!watching) return undefined;
+    let stopped = false;
+    let busy = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let activeMs = 0; // watched time before the current visible stretch
+    let stretchStart: number | null = tabIsVisible() ? Date.now() : null; // null while the tab is hidden
+    const elapsed = () => activeMs + (stretchStart === null ? 0 : Date.now() - stretchStart);
+
+    function schedule() {
+      clearTimeout(timer);
+      if (stopped || busy || stretchStart === null) return;
+      const spent = elapsed();
+      if (spent >= PROFILE_IMAGE_POLL_MAX_MS) {
+        stopped = true;
+        return;
+      }
+      const every = spent < PROFILE_IMAGE_POLL_FAST_WINDOW_MS ? PROFILE_IMAGE_POLL_FAST_MS : PROFILE_IMAGE_POLL_SLOW_MS;
+      timer = setTimeout(() => void check(), Math.min(every, PROFILE_IMAGE_POLL_MAX_MS - spent));
+    }
+
+    async function check() {
+      if (stopped || busy || stretchStart === null) return;
+      if (elapsed() >= PROFILE_IMAGE_POLL_MAX_MS) {
+        stopped = true;
+        return;
+      }
+      busy = true;
+      try {
+        const next = profileImageOf(await getUser(tokenRef.current, userId), kind);
+        if (stopped) return;
+        if (next && next.status === "rejected") {
+          stopped = true;
+          setCurrent(next);
+          onChangeRef.current?.(next);
+        } else if (next && next.status === "approved" && (await preload(next.url)) && !stopped) {
+          stopped = true;
+          setCurrent(next);
+          onChangeRef.current?.(next);
+        }
+      } catch (err) {
+        // A 401 here already went through the silent refresh and its one replay: the session is gone.
+        if (err instanceof UsersApiError && err.status === 401) stopped = true;
+      } finally {
+        busy = false;
+        schedule();
+      }
+    }
+
+    function onVisibility() {
+      if (stopped) return;
+      if (!tabIsVisible()) {
+        if (stretchStart !== null) activeMs += Date.now() - stretchStart;
+        stretchStart = null;
+        clearTimeout(timer);
+        return;
+      }
+      if (stretchStart === null) stretchStart = Date.now();
+      if (!busy) void check(); // a check already in flight reschedules itself when it lands
+    }
+
+    document.addEventListener("visibilitychange", onVisibility);
+    schedule();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [watching, kind, userId]);
 
   function update(next: ProfileImage | null) {
     setCurrent(next);
