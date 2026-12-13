@@ -18,7 +18,8 @@ export async function ownMediaViewUrls(
   const links = new Map<string, string>();
   if (!storage || mediaIds.length === 0) return links;
   const rows = await prisma.postMedia.findMany({
-    where: { id: { in: mediaIds }, uploaderId: viewerId, uploadState: 'ready' },
+    // A removed file (held, or kept as a hash record) is never shown to its uploader again (#916).
+    where: { id: { in: mediaIds }, uploaderId: viewerId, uploadState: 'ready', removedByUserAt: null },
     select: { id: true, status: true, hiddenPendingReview: true, publishedAt: true, publicKey: true, privateKey: true },
   });
   for (const r of rows) {

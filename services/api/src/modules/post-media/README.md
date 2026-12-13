@@ -8,6 +8,12 @@ Backend only: no frontend, no Figma, no Decision Log docx edit.
 > "Private and public prefixes" below. The decision of record is **automatic check first, plus report-and-review**
 > (#430 item 1, correcting #419 item 4 "every upload is approved by a person").
 
+> **Updated by `sprint-6/remove-keeps-hash`** (Decision Log #916). A rejected file's **stored file is deleted** on every
+> path below, but when its uploader presses Remove the **row is kept as a hash record** (status, `contentHash`,
+> `uploaderId`, `removedByUserAt`; no keys, no URL) until the unattached purge (`POST_MEDIA_UNATTACHED_MAX_AGE_DAYS`,
+> default 7, counted from the Remove), so a repeat of the same file by the same uploader is still caught. A held file
+> that is removed is hidden but kept until a moderator decides. See "Remove keeps the hash (#916)".
+
 > **Updated by `backend/b283-delete-rejected-media`** (build register B-283; Decision Log #462 (g), #464). A
 > **rejected file's private object is now deleted** on every path that removes its row, and by a daily sweep.
 > Everywhere below that says a rejected file is "never deleted" is superseded: see "Deleting a rejected file
@@ -142,10 +148,28 @@ ranked at the crown.
   A link never used loses its row; a confirmed upload whose original could not be deleted loses only the original — and, for a
   rejected one, its private object too (B-283).
 
+### Remove keeps the hash (#916)
+
+`DELETE /media/uploads/:id` (`PostMediaService.deleteOwnUpload`), same uploader only. Founder decision 2026-12-12; no counsel
+review; the existing purge period is adopted. New nullable `PostMedia.removedByUserAt`.
+
+| File when Remove is pressed | What happens |
+|---|---|
+| Held (pending, ready) | Hidden from the person and detached from any post. File, row and review item stay. Never purged while held. Approved later: deleted as an unattached removed upload. Rejected later: becomes the hash record. |
+| Rejected (with a hash) | Stored objects deleted (same protection rule as B-283); the row stays as a **hash record**: `status` rejected, `contentHash`, `uploaderId`, `removedByUserAt`; keys, URL and post link cleared. |
+| Approved, not on a post | Deleted as before. |
+| In a contest or competition entry | Refused as before (409). |
+
+A removed row is never shown to its owner (read, confirm, attach, signed links, upload-rate count) and a hash record is never a
+moderator item. The repeat check matches both kept kinds with the usual messages (same uploader only). The hash record is
+deleted by `purgeUnattached` 7 days (the config above) after the Remove; a removed file is not purged while it is held.
+`PostMediaObjectsService.finalizeRemoved` applies a decision to a removed file (called after every moderator and automatic
+decision, and by `reconcile()` as the safety net).
+
 ### Deleting a rejected file (B-283)
 
 `backend/b283-delete-rejected-media`; build register B-283; Decision Log #462 (g) and #464 (founder decision 2026-11-02).
-**A rejected file's private object is deleted on every path that removes its row:** a post deleted by a live account,
+**A rejected file's stored file is deleted on every path that removes its row** (and, when its uploader presses Remove, the stored file is deleted but the hash record is kept until the purge, #916): a post deleted by a live account,
 `DELETE /media/uploads/:id`, the quarantine purge, the unattached purge, account anonymisation and the account purge
 (`post-media-cleanup.util.ts`, `post-media.service.ts`, `AccountDeletionSweepService`, `AnonymizedRowPurgeService`).
 

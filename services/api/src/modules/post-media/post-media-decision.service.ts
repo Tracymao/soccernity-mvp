@@ -100,6 +100,8 @@ export class PostMediaDecisionService {
         privateKey: true,
         publicKey: true,
         publishedAt: true,
+        // sprint-6/remove-keeps-hash (#916): a file its uploader removed while it was held is never published.
+        removedByUserAt: true,
         // B-296: whether the post is removed by moderation decides whether the file may go public at all.
         post: { select: { removedByModerationAt: true } },
       },
@@ -112,7 +114,7 @@ export class PostMediaDecisionService {
     if (!willBeVisible) throw alreadyDecided();
     // B-296 (Decision Log #484): a file whose post is removed by moderation is approved but NOT published, so it
     // stays private (republishForPost brings it back if the removal is overturned). No copy is made at all.
-    const copied = !before.post?.removedByModerationAt;
+    const copied = !before.post?.removedByModerationAt && !before.removedByUserAt;
     try {
       if (copied) await this.objects.copyToPublic(before);
     } catch (err) {
@@ -124,6 +126,9 @@ export class PostMediaDecisionService {
     let outcome: { result: ModeratorDecisionResult; published: boolean };
     try {
       outcome = await this.approveInTransaction(mediaId, adminId, copied);
+      // A decided file its uploader removed is deleted (#916). Also covers a removal that landed after the read above.
+      // Never throws; reconcile() retries.
+      await this.objects.finalizeRemoved(mediaId);
     } catch (err) {
       // Lost a race (or the write failed): the public copy was never recorded.
       if (copied && before.publicKey && !before.publishedAt) await this.objects.discardUnrecordedCopy(mediaId, before.publicKey);
@@ -166,7 +171,7 @@ export class PostMediaDecisionService {
         if (copied) {
           count = (
             await tx.postMedia.updateMany({
-              where: { ...guard, ...POST_NOT_REMOVED_BY_MODERATION },
+              where: { ...guard, ...POST_NOT_REMOVED_BY_MODERATION, removedByUserAt: null },
               data: { ...base, publishedAt: now },
             })
           ).count;
@@ -175,7 +180,8 @@ export class PostMediaDecisionService {
         if (count === 0) count = (await tx.postMedia.updateMany({ where: guard, data: base })).count;
         if (count === 0) throw alreadyDecided();
         await this.resolveReports(tx, mediaId, now);
-        await writeDecisionNotification(tx, row.uploaderId, mediaId, 'approved');
+        // No "approved" notice for a file the person removed (it is deleted straight after).
+        if (!row.removedByUserAt) await writeDecisionNotification(tx, row.uploaderId, mediaId, 'approved');
         return { result: { id: mediaId, outcome: 'approved', status: 'approved' } as const, published };
       }
 
@@ -212,6 +218,9 @@ export class PostMediaDecisionService {
     await this.objects.withdraw(mediaId).catch((err) => {
       this.logger.warn(`Rejected media ${mediaId} not yet moved back to the private prefix (${err instanceof Error ? err.message : String(err)}).`);
     });
+    // A rejected file its uploader removed while it was held: its objects are deleted (same protection rule as every
+    // other path) and the row stays as the hash record (#916). Never throws; reconcile() retries.
+    await this.objects.finalizeRemoved(mediaId);
     return result;
   }
 
@@ -305,13 +314,15 @@ export class PostMediaDecisionService {
     await this.objects.withdraw(mediaId).catch((err) => {
       this.logger.warn(`Set-aside media ${mediaId} not yet moved back to the private prefix (${err instanceof Error ? err.message : String(err)}).`);
     });
+    // (A removed upload that is set aside is finalised by reconcile(): keysToDeleteNow defers every object while the
+    // set-aside record protects it, so nothing is deleted. Left to reconcile on purpose: no second code path here.)
   }
 
   /** The item must exist and be a ready file; anything else is the same 404 a missing id gets. */
   private async load(tx: Prisma.TransactionClient, mediaId: string) {
     const row = await tx.postMedia.findFirst({
       where: { id: mediaId, uploadState: 'ready' },
-      select: { id: true, uploaderId: true, status: true, reportCount: true, reviewEnteredAt: true, publishedAt: true },
+      select: { id: true, uploaderId: true, status: true, reportCount: true, reviewEnteredAt: true, publishedAt: true, removedByUserAt: true },
     });
     if (!row) throw postMediaError(404, 'media_not_found', 'Media not found');
     // The queue holds only what the automatic check left to a person, or what users reported: a pending

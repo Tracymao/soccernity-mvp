@@ -38,7 +38,7 @@ interface Row {
 function matches(row: Row, where: Record<string, unknown>): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (key === 'OR') return (cond as Record<string, unknown>[]).some((w) => matches(row, w));
-    const value = row[key];
+    const value = row[key] ?? null; // a column the row never set is NULL (removedByUserAt: null must match it)
     if (cond && typeof cond === 'object' && 'not' in (cond as object)) return value !== (cond as { not: unknown }).not;
     return value === cond;
   });
@@ -178,16 +178,6 @@ describe('PostMediaService.confirmUpload: repeat uploads by the same uploader', 
     await expect(other.service.confirmUpload('u1', 'new')).resolves.toBeDefined();
     setBytes(PNG);
   });
-
-  // FINDING for the founder (see the Decision Log entry): Remove deletes the whole PostMedia row, so the hash goes with
-  // it. Nothing is invented to keep it: after Remove, the same file is accepted again.
-  it('after the person presses Remove the record and its hash are gone, so the same file is NOT refused', async () => {
-    const rejected: Row = { id: 'old', uploaderId: 'u1', status: 'rejected', uploadState: 'ready', contentHash: HASH, postId: null };
-    const { service, rows } = build([rejected, fresh('u1')]);
-    await expect(service.confirmUpload('u1', 'new')).rejects.toMatchObject({ response: { code: 'duplicate_media_rejected' } });
-    await service.deleteOwnUpload('u1', 'old');
-    expect(rows).toEqual([]);
-    rows.push(fresh('u1'));
-    await expect(service.confirmUpload('u1', 'new')).resolves.toBeDefined();
-  });
 });
+
+// What Remove does to the record (it no longer loses the hash) is tested in post-media-remove-keeps-hash.spec.ts.

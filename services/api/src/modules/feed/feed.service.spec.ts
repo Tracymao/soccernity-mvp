@@ -289,7 +289,7 @@ describe('FeedService', () => {
 
         expect((prisma.post.create as jest.Mock).mock.calls[0][0].data.mediaUrls).toEqual([MEDIA[0].publicUrl, MEDIA[1].publicUrl]);
         expect(prisma.postMedia.updateMany).toHaveBeenCalledWith({
-          where: { id: { in: ['m1', 'm2'] }, uploaderId: 'author-1', postId: null, uploadState: 'ready', status: { not: 'rejected' } },
+          where: { id: { in: ['m1', 'm2'] }, uploaderId: 'author-1', postId: null, uploadState: 'ready', status: { not: 'rejected' }, removedByUserAt: null },
           data: { postId: 'post-9' },
         });
         // loaded for THIS author only

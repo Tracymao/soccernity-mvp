@@ -33,7 +33,7 @@ Branch `claude/stoic-volta-uvp23u` (prompt: three media-upload problems and a fe
 - A **held** file: it matches until the person presses Remove. **Post without it** keeps the record, so the refusal still works after it.
 - A row removed because it failed validation is already deleted at confirm time (`discard`) and never had a hash.
 
-No workaround was added (no separate hash table, no soft delete). Options for the founder: (a) leave it as built; (b) keep a small per-uploader hash record that outlives Remove, which needs a new table and a retention decision for counsel (it would hold a fingerprint of a rejected file after the person deleted it); (c) make Remove soft for held and rejected files. A test pins today's behaviour (`post-media-duplicate.spec.ts`, last case).
+No workaround was added (no separate hash table, no soft delete). Options for the founder: (a) leave it as built; (b) keep a small per-uploader hash record that outlives Remove, which needs a new table and a retention decision for counsel (it would hold a fingerprint of a rejected file after the person deleted it); (c) make Remove soft for held and rejected files. A test pinned today's behaviour. **Superseded by Decision Log #916 (register Section 457): Remove now keeps the hash; see `post-media-remove-keeps-hash.spec.ts`.**
 
 ## 3. Feed videos stop after 3 plays
 

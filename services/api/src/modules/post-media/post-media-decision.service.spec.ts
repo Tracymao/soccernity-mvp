@@ -21,6 +21,8 @@ function build(row: Record<string, unknown> | null) {
       calls.push('copyToPublic');
     }),
     discardUnrecordedCopy: jest.fn().mockResolvedValue(undefined),
+    // sprint-6/remove-keeps-hash (#916): a no-op here (nothing in these specs is a removed upload)
+    finalizeRemoved: jest.fn().mockResolvedValue('noop'),
     finishPublish: jest.fn(async () => {
       calls.push('finishPublish');
     }),
@@ -62,7 +64,7 @@ describe('PostMediaDecisionService.approve', () => {
     expect(await service.approve('m1', 'admin-1')).toEqual({ id: 'm1', outcome: 'approved', status: 'approved' });
     // B-296: the write that records publication also requires that the post is not removed by moderation.
     expect(prisma.postMedia.updateMany).toHaveBeenCalledWith({
-      where: { id: 'm1', status: 'pending', decisionSource: null, ...POST_NOT_REMOVED_BY_MODERATION },
+      where: { id: 'm1', status: 'pending', decisionSource: null, ...POST_NOT_REMOVED_BY_MODERATION, removedByUserAt: null },
       data: {
         status: 'approved',
         decisionSource: 'moderator',
@@ -190,7 +192,7 @@ describe('PostMediaDecisionService.approve', () => {
       // [0] the publishing write matches nothing (the post is now removed); [1] the fallback write succeeds.
       prisma.postMedia.updateMany.mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({ count: 1 });
       expect(await service.approve('m1', 'admin-1')).toEqual({ id: 'm1', outcome: 'approved', status: 'approved' });
-      expect(prisma.postMedia.updateMany.mock.calls[0][0].where).toEqual({ id: 'm1', status: 'pending', decisionSource: null, ...POST_NOT_REMOVED_BY_MODERATION });
+      expect(prisma.postMedia.updateMany.mock.calls[0][0].where).toEqual({ id: 'm1', status: 'pending', decisionSource: null, ...POST_NOT_REMOVED_BY_MODERATION, removedByUserAt: null });
       expect(prisma.postMedia.updateMany.mock.calls[1][0].data.publishedAt).toBeUndefined();
       expect(objects.finishPublish).not.toHaveBeenCalled();
       expect(objects.discardUnrecordedCopy).toHaveBeenCalledWith('m1', 'post-media/u1/m1.jpg');

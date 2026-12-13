@@ -70,6 +70,7 @@ describe('AdminMediaReviewService.list', () => {
     expect(args.orderBy).toEqual({ sequence: 'desc' });
     expect(args.where.AND).toEqual([
       { uploadState: 'ready' },
+      { NOT: { status: 'rejected', removedByUserAt: { not: null } } },
       { OR: [{ status: 'pending', reviewEnteredAt: { not: null } }, { reportCount: { gt: 0 } }] },
     ]);
   });
@@ -82,6 +83,7 @@ describe('AdminMediaReviewService.list', () => {
     expect(args.take).toBe(6);
     expect(args.where.AND).toEqual([
       { uploadState: 'ready' },
+      { NOT: { status: 'rejected', removedByUserAt: { not: null } } },
       { status: 'rejected', reviewEnteredAt: { not: null }, reportCount: 0 },
       { OR: [{ reviewEntrySource: 'user_report' }, { reports: { some: {} } }] },
       { sequence: { gt: 7 } },
@@ -158,6 +160,7 @@ describe('AdminMediaReviewService.get', () => {
     expect(prisma.postMedia.findFirst.mock.calls[0][0].where).toEqual({
       AND: [
         { id: 'm1', uploadState: 'ready' },
+        { NOT: { status: 'rejected', removedByUserAt: { not: null } } },
         { OR: [{ reviewEnteredAt: { not: null } }, { reportCount: { gt: 0 } }] },
       ],
     });

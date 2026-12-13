@@ -155,7 +155,7 @@
   padding: 14px 16px;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
 }
 
 .tn-stage__number {
@@ -202,7 +202,7 @@
   box-sizing: border-box;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   text-decoration: none;
 }
 
@@ -263,7 +263,7 @@
   box-sizing: border-box;
   background: var(--sn-background-surface);
   border: 1px solid var(--sn-icon-inactive);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   cursor: pointer;
 }
 
@@ -369,7 +369,7 @@
   padding: 16px;
   background: var(--sn-green-tint-12);
   border: 1px solid var(--sn-brand-navy);
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
 }
 
 @media (max-width: 560px) {
@@ -573,7 +573,7 @@
 .tp-btn {
   min-height: 44px;
   padding: 10px 20px;
-  border-radius: 10px;
+  border-radius: var(--sn-radius-lg);
   border: 1px solid var(--sn-brand-navy);
   font: 600 15px/1.2 "Inter", sans-serif;
   cursor: pointer;

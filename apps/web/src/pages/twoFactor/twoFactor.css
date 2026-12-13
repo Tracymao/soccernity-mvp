@@ -180,8 +180,10 @@
     box-shadow var(--auth-motion);
 }
 
-.tf-code__digit:hover:not(:disabled) {
-  border-color: var(--auth-border-hover);
+@media (hover: hover) {
+  .tf-code__digit:hover:not(:disabled) {
+    border-color: var(--auth-border-hover);
+  }
 }
 
 /* The same ring as a field: navy carries the contrast, the green halo is the accent. */
@@ -197,9 +199,14 @@
 }
 
 /* Wrong code: a 2px navy border, not a colour change alone (the message says what happened). */
-.tf-code__digit--invalid,
-.tf-code__digit--invalid:hover:not(:disabled) {
+.tf-code__digit--invalid {
   border: 2px solid var(--sn-brand-navy);
+}
+
+@media (hover: hover) {
+  .tf-code__digit--invalid:hover:not(:disabled) {
+    border: 2px solid var(--sn-brand-navy);
+  }
 }
 
 /* --- ten backup codes (Figma 6711:27117) --------------------------- */
@@ -276,8 +283,10 @@
   opacity: 1;
 }
 
-.tf-input:hover:not(:disabled) {
-  border-color: var(--auth-border-hover);
+@media (hover: hover) {
+  .tf-input:hover:not(:disabled) {
+    border-color: var(--auth-border-hover);
+  }
 }
 
 .tf-input:focus {
@@ -321,9 +330,11 @@
     transform var(--auth-motion);
 }
 
-.tf-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: var(--sn-elevation-2);
+@media (hover: hover) {
+  .tf-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--sn-elevation-2);
+  }
 }
 
 .tf-btn:active:not(:disabled) {
@@ -346,8 +357,10 @@
   color: var(--sn-text-primary);
 }
 
-.tf-btn--ghost:hover:not(:disabled) {
-  background: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .tf-btn--ghost:hover:not(:disabled) {
+    background: var(--sn-green-tint-12);
+  }
 }
 
 /* Links: navy 600 text with a 2px green underline; 3px and a tint on hover (authForm.css).
@@ -375,17 +388,21 @@
   transition: text-decoration-thickness var(--auth-motion);
 }
 
-.tf-link:hover:not(:disabled) {
-  text-decoration-thickness: 3px;
+@media (hover: hover) {
+  .tf-link:hover:not(:disabled) {
+    text-decoration-thickness: 3px;
+  }
 }
 
-.tf-link:hover:not(:disabled)::before {
-  content: "";
-  position: absolute;
-  inset: 10px 0;
-  z-index: -1;
-  border-radius: 4px;
-  background-color: var(--sn-green-tint-12);
+@media (hover: hover) {
+  .tf-link:hover:not(:disabled)::before {
+    content: "";
+    position: absolute;
+    inset: 10px 0;
+    z-index: -1;
+    border-radius: 4px;
+    background-color: var(--sn-green-tint-12);
+  }
 }
 
 /* Figma draws "Can't scan? >" in brand green. Green text on the light ground measures 2.19:1

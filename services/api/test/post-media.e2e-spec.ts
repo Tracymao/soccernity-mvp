@@ -728,8 +728,12 @@ describe('Post media pipeline e2e', () => {
       await getPost(author, postId).expect(200);
 
       await request(http()).delete(`/media/uploads/${mediaId}`).set(author.auth).expect(204);
-      expect(storage.has(privateKey)).toBe(false); // B-283: a rejected file's private object goes with its row
-      expect(await prisma().postMedia.count({ where: { id: mediaId } })).toBe(0);
+      expect(storage.has(privateKey)).toBe(false); // B-283: a rejected file's private object is deleted
+      // Decision Log #916: the row stays as a hash record (no keys, no URL, off the post) until the unattached purge.
+      const kept = await prisma().postMedia.findUniqueOrThrow({ where: { id: mediaId } });
+      expect(kept).toMatchObject({ status: 'rejected', privateKey: null, publicKey: null, publicUrl: null, postId: null });
+      expect(kept.contentHash).toEqual(expect.any(String));
+      expect(kept.removedByUserAt).toBeInstanceOf(Date);
       const after = await getPost(fan, postId).expect(200);
       expect(after.body.mediaUrls).toEqual([]);
     });

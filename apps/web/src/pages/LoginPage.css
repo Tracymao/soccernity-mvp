@@ -70,7 +70,7 @@
   border-radius: 6px;
   background-color: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
-  font-family: "Inter", sans-serif;
+  font-family: var(--sn-font-ui);
   font-size: 14px;
 }
 
@@ -81,9 +81,11 @@
   cursor: pointer;
 }
 
-.sn-login__submit:hover:not(:disabled) {
-  background-color: var(--sn-brand-green);
-  color: var(--sn-text-on-green);
+@media (hover: hover) {
+  .sn-login__submit:hover:not(:disabled) {
+    background-color: var(--sn-brand-green);
+    color: var(--sn-text-on-green);
+  }
 }
 
 .sn-login__submit:disabled {
@@ -94,7 +96,7 @@
 .sn-login__footer {
   margin: 35px 0 0;
   text-align: center;
-  font-family: "Inter", sans-serif;
+  font-family: var(--sn-font-ui);
   font-weight: 600;
   font-size: 16px;
   color: var(--sn-text-secondary);

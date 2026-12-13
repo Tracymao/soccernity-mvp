@@ -88,7 +88,7 @@ describe('PostMediaService.createUpload', () => {
       status: 429,
       response: { code: 'upload_rate_limited' },
     });
-    expect(prisma.postMedia.count).toHaveBeenCalledWith({ where: { uploaderId: 'u1', createdAt: { gte: new Date('2026-11-05T09:50:00Z') } } });
+    expect(prisma.postMedia.count).toHaveBeenCalledWith({ where: { uploaderId: 'u1', createdAt: { gte: new Date('2026-11-05T09:50:00Z') }, removedByUserAt: null } });
     expect(prisma.postMedia.create).not.toHaveBeenCalled();
   });
 
@@ -116,7 +116,7 @@ describe('PostMediaService own-upload routes', () => {
     await expect(service.getOwnUpload('u1', 'x')).rejects.toBeInstanceOf(NotFoundException);
     await expect(service.confirmUpload('u1', 'x')).rejects.toBeInstanceOf(NotFoundException);
     await expect(service.deleteOwnUpload('u1', 'x')).rejects.toBeInstanceOf(NotFoundException);
-    for (const call of prisma.postMedia.findFirst.mock.calls) expect(call[0].where).toEqual({ id: 'x', uploaderId: 'u1' });
+    for (const call of prisma.postMedia.findFirst.mock.calls) expect(call[0].where).toEqual({ id: 'x', uploaderId: 'u1', removedByUserAt: null });
   });
 
   it('never returns the file URL of an upload that is not ready, nor the check labels', async () => {

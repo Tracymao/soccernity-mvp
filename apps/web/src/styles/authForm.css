@@ -172,15 +172,17 @@
   border: 1px solid var(--auth-border);
 }
 
-:is(
-  .sn-login__input,
-  .sn-auth-field__input,
-  .signup-form__input,
-  .signup-form__select,
-  .username-review__textarea,
-  .acct-interstitial .acct-input
-):where(:hover:not(:disabled)) {
-  border-color: var(--auth-border-hover);
+@media (hover: hover) {
+  :is(
+    .sn-login__input,
+    .sn-auth-field__input,
+    .signup-form__input,
+    .signup-form__select,
+    .username-review__textarea,
+    .acct-interstitial .acct-input
+  ):where(:hover:not(:disabled)) {
+    border-color: var(--auth-border-hover);
+  }
 }
 
 /* Navy carries the contrast; the green halo is the accent. */
@@ -332,37 +334,41 @@
   text-underline-offset: 4px;
 }
 
-:is(
-  .sn-login__link,
-  .sn-login__footer a,
-  .sn-auth-footer a,
-  .sn-auth-status a,
-  .signup-split__footer a,
-  button.signup-split__back,
-  .signup-form__accent-text,
-  .verify-link-button,
-  .club-picker__item-error a
-):hover {
-  text-decoration-thickness: 3px;
+@media (hover: hover) {
+  :is(
+    .sn-login__link,
+    .sn-login__footer a,
+    .sn-auth-footer a,
+    .sn-auth-status a,
+    .signup-split__footer a,
+    button.signup-split__back,
+    .signup-form__accent-text,
+    .verify-link-button,
+    .club-picker__item-error a
+  ):hover {
+    text-decoration-thickness: 3px;
+  }
 }
 
-:is(
-  .sn-login__link,
-  .sn-login__footer a,
-  .sn-auth-footer a,
-  .sn-auth-status a,
-  .signup-split__footer a,
-  button.signup-split__back,
-  .signup-form__accent-text,
-  .verify-link-button,
-  .club-picker__item-error a
-):hover::before {
-  content: "";
-  position: absolute;
-  inset: var(--auth-link-tint-inset, 0) 0;
-  z-index: -1;
-  border-radius: 4px;
-  background-color: var(--sn-green-tint-12);
+@media (hover: hover) {
+  :is(
+    .sn-login__link,
+    .sn-login__footer a,
+    .sn-auth-footer a,
+    .sn-auth-status a,
+    .signup-split__footer a,
+    button.signup-split__back,
+    .signup-form__accent-text,
+    .verify-link-button,
+    .club-picker__item-error a
+  ):hover::before {
+    content: "";
+    position: absolute;
+    inset: var(--auth-link-tint-inset, 0) 0;
+    z-index: -1;
+    border-radius: 4px;
+    background-color: var(--sn-green-tint-12);
+  }
 }
 
 /* On the navy panel a link is white; the green underline stays. */
@@ -468,14 +474,16 @@
   box-shadow: var(--sn-elevation-1);
 }
 
-.sn-login__submit:hover:not(:disabled),
-.sn-auth-button:hover:not(:disabled),
-.signup-button:hover:not(:disabled),
-.username-review__button:not(.username-review__button--quiet):hover:not(:disabled),
-.create-profile .profile-image__button:not(.profile-image__button--remove):hover:not(:disabled),
-.acct-interstitial .acct-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: var(--sn-elevation-2);
+@media (hover: hover) {
+  .sn-login__submit:hover:not(:disabled),
+  .sn-auth-button:hover:not(:disabled),
+  .signup-button:hover:not(:disabled),
+  .username-review__button:not(.username-review__button--quiet):hover:not(:disabled),
+  .create-profile .profile-image__button:not(.profile-image__button--remove):hover:not(:disabled),
+  .acct-interstitial .acct-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--sn-elevation-2);
+  }
 }
 
 .sn-login__submit:active:not(:disabled),
