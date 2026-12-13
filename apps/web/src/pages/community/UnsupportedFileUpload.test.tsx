@@ -1,4 +1,4 @@
-// Decision Log #924: a file type the upload route does not accept shows the "isn't supported" state with
+// Decision Log #925: a file type the upload route does not accept shows the "isn't supported" state with
 // "Choose another file", not "Check your connection". Three layers: the server's coded 400 (`unsupported_file`) maps
 // to that state; a real network failure still shows the connection message with Try again; and an obviously
 // unsupported file (a PDF, a file with no type) is stopped in the browser and never reaches the server.

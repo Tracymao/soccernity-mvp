@@ -64,7 +64,7 @@ subsection that said no static-site definition exists). CRLF kept.
 9. **No `NODE_VERSION` pin.** The root `engines` is `>=22.22.0` with no upper bound; the runbook inputs list says to decide.
 10. **Admin CSP allows both R2 hosts** in `img-src`/`media-src` (the review queue plays a signed link on the S3 endpoint);
     web allowed the public bucket host for media and the S3 endpoint only in `connect-src` (the upload PUT).
-    **Superseded by Decision Log #924 (2026-12-13):** web now also allows the exact R2 account host in `img-src` and
+    **Superseded by Decision Log #925 (2026-12-13):** web now also allows the exact R2 account host in `img-src` and
     `media-src`, because the owner is shown a short-lived signed link to their own private pending file (staging
     media-upload check: broken preview while "checking"). One exact host, no wildcard, nothing else changed.
 

@@ -48,7 +48,7 @@ describe('PostMediaService.createUpload', () => {
   it('validates the declaration BEFORE touching storage or the database', async () => {
     const { service, prisma, storage } = build();
     await expect(service.createUpload('u1', { contentType: 'image/gif', size: 10 })).rejects.toMatchObject({ response: { code: 'unsupported_file' } });
-    // Decision Log #924: a PDF, a Word file or an empty type get the SAME coded refusal (the DTO lets them through).
+    // Decision Log #925: a PDF, a Word file or an empty type get the SAME coded refusal (the DTO lets them through).
     for (const contentType of ['application/pdf', 'application/msword', '']) {
       await expect(service.createUpload('u1', { contentType, size: 10 })).rejects.toMatchObject({
         response: { statusCode: 400, code: 'unsupported_file' },

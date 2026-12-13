@@ -39,7 +39,7 @@ export const POST_MEDIA_CODES = {
 
 /**
  * The file types the upload route accepts (the server's POST_MEDIA_CONTENT_TYPES; same as the pickers' accept lists).
- * Unchanged by Decision Log #924: it is only used to stop an obviously unsupported file before it is sent.
+ * Unchanged by Decision Log #925: it is only used to stop an obviously unsupported file before it is sent.
  */
 export const SUPPORTED_UPLOAD_TYPES: readonly string[] = [
   "image/jpeg",

@@ -52,7 +52,7 @@ describe('PostMediaController (HTTP layer, B-041)', () => {
   });
 
   // B-259: a HEIC/HEIF type is let through VALIDATION so the service can refuse it with its own plain message
-  // (post-media.service.spec.ts). Decision Log #924: so is every other file type (a PDF, a GIF, an empty type): validation
+  // (post-media.service.spec.ts). Decision Log #925: so is every other file type (a PDF, a GIF, an empty type): validation
   // lets it through and the service answers the coded 400 `unsupported_file`, never a code-less validation 400.
   it.each(['image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'])('POST /media/uploads lets %s reach the service for its own refusal', async (contentType) => {
     media.createUpload.mockResolvedValue({ id: 'u1' });

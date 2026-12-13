@@ -191,10 +191,10 @@ describe('render.yaml static sites (B-179)', () => {
         expect(d.get('worker-src')).toEqual(["'self'"]);
       });
 
-      // Decision Log #924: the owner is shown a short-lived signed link on the S3 endpoint to their own private pending
+      // Decision Log #925: the owner is shown a short-lived signed link on the S3 endpoint to their own private pending
       // file (profile picture, cover, own post pictures and videos), so the web sites name that one exact host in
       // img-src and media-src, as admin already does. The WHOLE policy is pinned below so nothing else can drift with it.
-      it('web: img-src and media-src name the exact R2 host, and every other directive is exactly as before (#924)', () => {
+      it('web: img-src and media-src name the exact R2 host, and every other directive is exactly as before (#925)', () => {
         const media = env === 'staging' ? 'https://media.staging.soccernity.com' : 'https://media.soccernity.com';
         const stripe = ['https://js.stripe.com', 'https://*.js.stripe.com'];
         const d = directives(csp.value);

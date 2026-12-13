@@ -177,7 +177,7 @@ export function useMediaUploads({ accessToken, only, maxImages = 10 }: Options) 
       let imageCount = itemsRef.current.filter((i) => i.kind === "image").length;
       let videoCount = itemsRef.current.filter((i) => i.kind === "video").length;
       for (const file of picked) {
-        // Decision Log #924: a file the server would refuse as `unsupported_file` (a PDF, a file with no type) is
+        // Decision Log #925: a file the server would refuse as `unsupported_file` (a PDF, a file with no type) is
         // stopped here and never sent. It shows the same state the server's refusal does, with "Choose another file".
         // It takes no place in the picture or video count, and its kind is the one this control accepts, so the
         // button opens the right picker.

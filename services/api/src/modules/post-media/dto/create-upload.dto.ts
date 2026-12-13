@@ -10,7 +10,7 @@ import { IsInt, IsString, Max, MaxLength, Min } from 'class-validator';
 // purpose (they are not accepted) so the service can refuse them with their own plain, coded message instead
 // of the generic "must be one of the following values" validation error.
 //
-// Decision Log #924: the same applies to every OTHER type (a PDF, a GIF, a Word file, an empty type). The DTO used
+// Decision Log #925: the same applies to every OTHER type (a PDF, a GIF, a Word file, an empty type). The DTO used
 // to list the allowed types with @IsIn, so those got the generic validation 400 with no `code`, and the web showed
 // "Check your connection" for it. The DTO now only requires a string; `createUpload` refuses any type it does not
 // accept with the coded 400 `unsupported_file` (and `heic_not_supported` for HEIC/HEIF). Which types are allowed has
