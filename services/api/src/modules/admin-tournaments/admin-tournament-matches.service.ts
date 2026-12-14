@@ -27,7 +27,7 @@ import {
 import { STAGE_DEFAULTS } from '../tournaments/tournament-stage.constants';
 import { MATCH_ORDER, matchKeyset, nextMatchCursor } from '../tournaments/tournament-match.query';
 import { evaluateResult, describeResult, StoredResult } from '../tournaments/tournament-match-result';
-import { afterConfirm, beforeReopen, markRunning } from '../tournaments/tournament-bracket-progress';
+import { afterConfirm, beforeReopen, markRunning, reopenImpactOf } from '../tournaments/tournament-bracket-progress';
 import { assertNotFinished } from '../tournaments/tournament-finished';
 import { FIXTURE_MESSAGES } from '../tournaments/tournament-fixture.constants';
 import { TIE_MATCH_SELECT } from '../tournaments/tournament-stage.query';
@@ -687,7 +687,7 @@ export class AdminTournamentMatchesService {
   }
 
   private async fullView(db: PrismaService | Tx, m: MatchRow) {
-    const [goals, history, tournament] = await Promise.all([
+    const [goals, history, tournament, reopenImpact] = await Promise.all([
       db.tournamentMatchGoal.findMany({
         where: { matchId: m.id },
         orderBy: [{ minute: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }, { id: 'asc' }],
@@ -705,6 +705,8 @@ export class AdminTournamentMatchesService {
         select: { action: true, notes: true, createdAt: true },
       }),
       db.tournament.findUnique({ where: { id: m.tournamentId }, select: { timezone: true } }),
+      // What the Reopen dialog warns of. Read-only, from the same lookup the reopen guard refuses on.
+      reopenImpactOf(db, m),
     ]);
     const [home, away] = await Promise.all([
       m.homeEntryId ? this.sheets.read(m.homeEntryId, m.id, db) : Promise.resolve([]),
@@ -713,6 +715,7 @@ export class AdminTournamentMatchesService {
     return {
       ...this.view(m),
       timezone: tournament?.timezone ?? null,
+      reopenImpact,
       teamSheets: { home, away },
       goals: goals.map((g) => {
         const p = g.tournamentPlayer;

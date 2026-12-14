@@ -70,6 +70,7 @@ import menuIcon from "../assets/icons/menu-hamburger.svg";
 import { getUser, type UserProfile } from "../api/users";
 import { getUnreadCount } from "../api/notifications";
 import { decodeAccessToken } from "../lib/session";
+import { subscribeOwnAvatar } from "../lib/ownAvatarSignal";
 import { useAuth } from "../lib/AuthContext";
 import { primaryNavItems } from "./navigation";
 import { useIsMobile } from "./useIsMobile";
@@ -206,6 +207,20 @@ export default function Header() {
       cancelled = true;
     };
   }, [accessToken]);
+
+  // Decision Log #928: the profile page tells the header when the signed-in person's OWN picture changed
+  // (upload, replace, remove, and the approved or rejected result of the check; lib/ownAvatarSignal.ts). The
+  // signal carries the new avatar, so there is no request here: the header's own copy takes it and
+  // HeaderAvatarFace draws it by the same rule as ever (only an approved picture; anything else shows what no
+  // picture shows). A signal that arrives before the profile has loaded is ignored (no half-empty copy; the
+  // load that follows already has the saved picture). Unsubscribes on unmount.
+  useEffect(
+    () =>
+      subscribeOwnAvatar((avatar) => {
+        setProfile((current) => (current ? { ...current, avatar } : current));
+      }),
+    [],
+  );
 
   // Re-fetched on every navigation (not just once per session, unlike the
   // profile fetch above) -- see the header comment for why.

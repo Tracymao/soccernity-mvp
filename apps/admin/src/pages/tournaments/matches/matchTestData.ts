@@ -68,6 +68,7 @@ export const match = (over: Partial<StaffMatch> = {}): StaffMatch => ({
 export const detail = (over: Partial<MatchDetail> = {}): MatchDetail => ({
   ...match(),
   timezone: "Europe/London",
+  reopenImpact: null,
   teamSheets: {
     home: [
       { tournamentPlayerId: "p1", publicName: "Skipper_9", username: "Skipper_9", shirtNumber: 9, clearance: "cleared" },

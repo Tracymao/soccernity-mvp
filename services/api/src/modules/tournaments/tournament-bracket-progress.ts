@@ -57,6 +57,64 @@ export async function afterConfirm(tx: Tx, m: ConfirmedMatch): Promise<void> {
   await refreshFinished(tx, m.stageId);
 }
 
+export interface DependentMatch {
+  id: string;
+  matchNumber: number | null;
+  roundLabel: string | null;
+  status: string;
+  resultType: string | null;
+  homeEntryId: string | null;
+  awayEntryId: string | null;
+}
+
+export interface DecidedTieDependents {
+  winnerEntryId: string;
+  twoLegs: boolean;
+  /** The later-round matches that hold the winner. Normally one. */
+  next: DependentMatch[];
+  /** The first of them that already has a result: the one that makes a reopen refuse. */
+  blocking: DependentMatch | undefined;
+}
+
+/**
+ * THE ONE LOOKUP behind both the reopen guard (`beforeReopen`) and the warning the Reopen dialog shows (`reopenImpactOf`), so the two
+ * can never disagree. Read-only. Null when the match is not part of a knockout tie, or the tie is not decided (every leg confirmed with a winner).
+ */
+export async function decidedTieDependents(tx: Tx, m: ConfirmedMatch, walkoverScore: number): Promise<DecidedTieDependents | null> {
+  if (m.tieNumber === null) return null;
+  const legs = await tx.tournamentMatch.findMany({ where: { stageId: m.stageId, areaId: m.areaId, tieNumber: m.tieNumber }, select: TIE_MATCH_SELECT });
+  const outcome = tieOutcome(legs.map(toTieLeg), legs.length, walkoverScore);
+  if (!outcome.decided) return null;
+  const winner = outcome.winnerEntryId;
+  const next: DependentMatch[] = m.round === null ? [] : await tx.tournamentMatch.findMany({
+    where: { stageId: m.stageId, areaId: m.areaId, round: m.round + 1, tieNumber: { not: null }, OR: [{ homeEntryId: winner }, { awayEntryId: winner }] },
+    select: { id: true, matchNumber: true, roundLabel: true, status: true, resultType: true, homeEntryId: true, awayEntryId: true },
+  });
+  return { winnerEntryId: winner, twoLegs: legs.length > 1, next, blocking: next.find(hasResult) };
+}
+
+export interface ReopenImpact {
+  matchNumber: number | null;
+  roundLabel: string | null;
+  winnerName: string;
+  hasResult: boolean;
+}
+
+/**
+ * What reopening this match would do to the next one, for the Reopen dialog. Null unless the match is confirmed, a knockout tie, decided,
+ * and its winner is already in a later match. Uses `decidedTieDependents`, the lookup `beforeReopen` refuses on. Sends nothing but the
+ * match number, the round label, the winner's entry name and whether that match has a result.
+ */
+export async function reopenImpactOf(tx: Tx, m: ConfirmedMatch & { status: string }): Promise<ReopenImpact | null> {
+  if (m.status !== 'confirmed' || m.tieNumber === null) return null;
+  const { settings } = await stageOf(tx, m.stageId);
+  const dep = await decidedTieDependents(tx, m, settings.walkoverScore);
+  const target = dep?.blocking ?? dep?.next[0];
+  if (!dep || !target) return null;
+  const entry = await tx.tournamentEntry.findUnique({ where: { id: dep.winnerEntryId }, select: { team: { select: { name: true } } } });
+  return { matchNumber: target.matchNumber, roundLabel: target.roundLabel, winnerName: entry?.team.name ?? '', hasResult: dep.blocking !== undefined };
+}
+
 export async function beforeReopen(tx: Tx, m: ConfirmedMatch): Promise<void> {
   const { stage, settings } = await stageOf(tx, m.stageId);
   if (m.tieNumber === null) {
@@ -67,22 +125,16 @@ export async function beforeReopen(tx: Tx, m: ConfirmedMatch): Promise<void> {
     }
     return;
   }
-  const legs = await tx.tournamentMatch.findMany({ where: { stageId: m.stageId, areaId: m.areaId, tieNumber: m.tieNumber }, select: TIE_MATCH_SELECT });
-  const outcome = tieOutcome(legs.map(toTieLeg), legs.length, settings.walkoverScore);
-  if (outcome.decided) {
-    const winner = outcome.winnerEntryId;
-    const next = m.round === null ? [] : await tx.tournamentMatch.findMany({
-      where: { stageId: m.stageId, areaId: m.areaId, round: m.round + 1, tieNumber: { not: null }, OR: [{ homeEntryId: winner }, { awayEntryId: winner }] },
-      select: { id: true, matchNumber: true, status: true, resultType: true, homeEntryId: true, awayEntryId: true },
-    });
-    const blocking = next.find(hasResult);
+  const dep = await decidedTieDependents(tx, m, settings.walkoverScore);
+  if (dep) {
+    const { winnerEntryId: winner, next, blocking, twoLegs } = dep;
     if (blocking) throw conflict('dependent_has_result', FIXTURE_MESSAGES.dependentHasResult(blocking.matchNumber), { matchNumber: blocking.matchNumber });
     if (next.length === 0 && stage.format === 'knockout') {
       // The final: its winner may already have been passed on.
       const applied = await tx.tournamentStageAdvance.count({ where: { stageId: m.stageId, areaId: m.areaId } });
       if (applied > 0) throw conflict('progression_applied', FIXTURE_MESSAGES.progressionApplied);
     }
-    const text = formatSlot({ kind: 'winner', tieNumber: m.tieNumber, twoLegs: legs.length > 1 });
+    const text = formatSlot({ kind: 'winner', tieNumber: m.tieNumber, twoLegs });
     for (const n of next) {
       const data: Prisma.TournamentMatchUncheckedUpdateInput = {};
       if (n.homeEntryId === winner) Object.assign(data, { homeEntryId: null, homeSlot: text });

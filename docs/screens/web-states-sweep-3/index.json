@@ -4239,5 +4239,29 @@
     "notes": "not reachable: the message 'Penalties can only be entered when the match was drawn.' guards a state the form cannot be put in: the penalty fields are hidden and cleared when the scores are not level",
     "status": "not-captured",
     "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-reopen-dialog-dependent-set": {
+    "state": "admin-result-reopen-dialog-dependent-set",
+    "files": [
+      "admin-result-reopen-dialog-dependent-set-after-1280.png",
+      "admin-result-reopen-dialog-dependent-set-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — Reopen pressed on a CONFIRMED knockout match 31 (quarter-final, superadmin) whose winner is already in match 36 (semi-final), which has no result: the callout 'Match 36, Semi-final already has Northgate Rovers in it…'; Reopen stays enabled",
+    "fixture": "status confirmed, role superadmin, reopenImpact { matchNumber 36, roundLabel Semi-final, winnerName Northgate Rovers, hasResult false }",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
+  },
+  "admin-result-reopen-dialog-dependent-has-result": {
+    "state": "admin-result-reopen-dialog-dependent-has-result",
+    "files": [
+      "admin-result-reopen-dialog-dependent-has-result-after-1280.png",
+      "admin-result-reopen-dialog-dependent-has-result-after-640.png"
+    ],
+    "route": "/tournaments/t-riverside/matches/m-northgate-millside — the same, but match 36 already has a result: the callout 'Match 36, Semi-final already has a result of its own. Reopen that match first.' and Reopen is disabled (navy text on grey)",
+    "fixture": "status confirmed, role superadmin, reopenImpact { matchNumber 36, roundLabel Semi-final, winnerName Northgate Rovers, hasResult true }",
+    "notes": "",
+    "status": "captured",
+    "figma": "7853, 7845, 7846, 7848, 7843, 7880 (admin Tournaments frame set; per-state mapping not recorded in the brief)"
   }
 }

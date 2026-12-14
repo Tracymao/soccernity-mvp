@@ -23,6 +23,7 @@ import {
   resolveDispute,
   unpublishMatch,
   type MatchDetail,
+  type ReopenImpact,
   type ResultInput,
 } from "../../../api/tournamentMatches";
 import { can, useCan } from "../../../auth/adminRoles";
@@ -68,6 +69,13 @@ const historyWord = (action: string) => {
   return phrase.charAt(0).toUpperCase() + phrase.slice(1);
 };
 
+/** "Match 36, Semi-final" (or "The next match" when the later match has no number yet). */
+const impactName = (i: ReopenImpact) => (i.matchNumber === null ? "The next match" : `Match ${i.matchNumber}${i.roundLabel ? `, ${i.roundLabel}` : ""}`);
+const impactText = (i: ReopenImpact) =>
+  i.hasResult
+    ? `${impactName(i)} already has a result of its own. Reopen that match first.`
+    : `${impactName(i)} already has ${i.winnerName || "this winner"} in it. Reopening takes them out of that match until this result is confirmed again.`;
+
 function MatchBody({ t }: { t: TournamentDetail }) {
   const { matchId = "" } = useParams();
   const works = useWorksMatches();
@@ -88,6 +96,10 @@ function MatchBody({ t }: { t: TournamentDetail }) {
   if (!m) {
     return loading ? <p className="ct-loading">Loading match…</p> : <ErrorCallout message={error ?? "Match not found."} />;
   }
+
+  // The Reopen dialog says, before the press, what reopening does to the next match (the API's own lookup; null = nothing to say).
+  const impact = m.status === "confirmed" ? m.reopenImpact ?? null : null;
+  const blocked = impact?.hasResult === true;
 
   const done = (next: MatchDetail) => {
     setFresh(next);
@@ -320,9 +332,21 @@ function MatchBody({ t }: { t: TournamentDetail }) {
               ? "The match goes back to scheduled."
               : "The result goes back to “Result in” and stops counting until it is confirmed again. If a later match already depends on it, the API says so and nothing changes."}
           </p>
+          {impact ? (
+            <div className="ct-callout" role="note" id="m-reopen-impact" data-testid="reopen-impact">
+              <span className="ct-callout__bar" aria-hidden />
+              <p>{impactText(impact)}</p>
+            </div>
+          ) : null}
           <div className="tf-actions">
             <button type="button" className="tf-btn tf-btn--outline" onClick={() => setDialog(null)} disabled={busy}>Keep as it is</button>
-            <button type="button" className="tf-btn tf-btn--primary" disabled={busy} onClick={() => void act(() => reopenMatch(t.id, m.id))}>{busy ? "Working…" : "Reopen"}</button>
+            <button
+              type="button"
+              className={`tf-btn tf-btn--primary${impact?.hasResult ? " tm-reopen-blocked" : ""}`}
+              disabled={busy || blocked}
+              aria-describedby={impact ? "m-reopen-impact" : undefined}
+              onClick={() => void act(() => reopenMatch(t.id, m.id))}
+            >{busy ? "Working…" : "Reopen"}</button>
           </div>
         </TwoFactorDialog>
       ) : null}
