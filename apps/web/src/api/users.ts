@@ -327,6 +327,20 @@ export const PROFILE_IMAGE_UPLOAD_TIMEOUT_MS = 60_000;
 export const UPLOAD_TIMEOUT_MESSAGE = "That took too long. Check your connection and try again.";
 export const UPLOAD_TIMEOUT_CODE = "upload_timeout";
 
+// Decision Log #924: while the owner's own avatar or cover is `pending`, ProfileImageControl asks the existing
+// GET /users/:id (getUser) for the decision. Every 4 s for the first 60 s of watching, then every 30 s, and it
+// gives up after 15 minutes of watching (a picture a moderator is still deciding stays pending; a reload shows it
+// later). Time with the tab hidden is not counted. One set of numbers for both pictures.
+export const PROFILE_IMAGE_POLL_FAST_MS = 4_000;
+export const PROFILE_IMAGE_POLL_FAST_WINDOW_MS = 60_000;
+export const PROFILE_IMAGE_POLL_SLOW_MS = 30_000;
+export const PROFILE_IMAGE_POLL_MAX_MS = 15 * 60_000;
+
+/** The avatar or the cover of an owner's own record, by kind. */
+export function profileImageOf(profile: Pick<UserProfile, "avatar" | "cover">, kind: ProfileImageKind): ProfileImage | null {
+  return (kind === "avatar" ? profile.avatar : profile.cover) ?? null;
+}
+
 export async function uploadProfileImage(
   accessToken: string,
   userId: string,

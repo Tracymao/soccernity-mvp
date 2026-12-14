@@ -841,7 +841,7 @@ services:
     headers:
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self' https://js.stripe.com https://*.js.stripe.com; style-src 'self'; img-src 'self' data: blob: https://media.staging.soccernity.com; media-src 'self' https://media.staging.soccernity.com; font-src 'self'; connect-src 'self' https://api.staging.soccernity.com https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com https://api.stripe.com; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com; worker-src 'self'"
+        value: "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self' https://js.stripe.com https://*.js.stripe.com; style-src 'self'; img-src 'self' data: blob: https://media.staging.soccernity.com https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com; media-src 'self' https://media.staging.soccernity.com https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com; font-src 'self'; connect-src 'self' https://api.staging.soccernity.com https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com https://api.stripe.com; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com; worker-src 'self'"
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
@@ -940,7 +940,7 @@ services:
     headers:
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self' https://js.stripe.com https://*.js.stripe.com; style-src 'self'; img-src 'self' data: blob: https://media.soccernity.com; media-src 'self' https://media.soccernity.com; font-src 'self'; connect-src 'self' https://api.soccernity.com https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com https://api.stripe.com; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com; worker-src 'self'"
+        value: "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self' https://js.stripe.com https://*.js.stripe.com; style-src 'self'; img-src 'self' data: blob: https://media.soccernity.com https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com; media-src 'self' https://media.soccernity.com https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com; font-src 'self'; connect-src 'self' https://api.soccernity.com https://fa6d2be1dc1616bdc010c197e51376f2.eu.r2.cloudflarestorage.com https://api.stripe.com; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com; worker-src 'self'"
       - path: /*
         name: X-Content-Type-Options
         value: nosniff

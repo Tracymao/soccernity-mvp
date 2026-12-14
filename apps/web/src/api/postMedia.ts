@@ -37,6 +37,33 @@ export const POST_MEDIA_CODES = {
   reportDailyLimit: "media_report_daily_limit",
 } as const;
 
+/**
+ * The file types the upload route accepts (the server's POST_MEDIA_CONTENT_TYPES; same as the pickers' accept lists).
+ * Unchanged by Decision Log #925: it is only used to stop an obviously unsupported file before it is sent.
+ */
+export const SUPPORTED_UPLOAD_TYPES: readonly string[] = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
+];
+/**
+ * HEIC / HEIF are not supported either, but the server refuses them with their own message (`heic_not_supported`),
+ * so the client lets them through and shows that message instead of the generic one.
+ */
+const HEIC_UPLOAD_TYPES: readonly string[] = ["image/heic", "image/heif", "image/heic-sequence", "image/heif-sequence"];
+
+/** The sentence the server sends with `unsupported_file` for a declared type it does not accept. */
+export const UNSUPPORTED_FILE_MESSAGE = "Please choose a JPEG, PNG or WebP picture, or an MP4, WebM or MOV video.";
+
+/** False for a file the server would refuse as `unsupported_file` (a PDF, a GIF, a file with no type at all). */
+export function isSupportedUploadType(contentType: string): boolean {
+  const type = contentType.trim().toLowerCase();
+  return SUPPORTED_UPLOAD_TYPES.includes(type) || HEIC_UPLOAD_TYPES.includes(type);
+}
+
 /** The longest report reason the API accepts (ReportMediaDto, MEDIA_REPORT_REASON_MAX_LENGTH). */
 export const MEDIA_REPORT_REASON_MAX_LENGTH = 500;
 
