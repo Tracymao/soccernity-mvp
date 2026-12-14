@@ -446,12 +446,13 @@ describe("Header -- drawer identity block (Decision Log #168)", () => {
     expect(getUser).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the real displayName (and its initials) when the fetch succeeds", async () => {
+  it("shows the real displayName (and the default avatar, no initials) when the fetch succeeds", async () => {
     vi.mocked(getUser).mockResolvedValueOnce(BASE_PROFILE);
     const drawer = openDrawer();
 
     expect(await within(drawer).findByText("Adeniyi Christiana")).not.toBeNull();
-    expect(within(drawer).getByText("AC")).not.toBeNull();
+    expect(within(drawer).queryByText("AC")).toBeNull();
+    expect(drawer.querySelector(".sn-drawer__identity svg.sn-default-avatar")).not.toBeNull();
     expect(within(drawer).queryByText("Signed in")).toBeNull();
   });
 

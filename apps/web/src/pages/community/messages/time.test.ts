@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { clockTime, initialsFor, messageTimeLabel, relativeShort, seenLabel } from "./time";
+import { clockTime, messageTimeLabel, relativeShort, seenLabel } from "./time";
 
 const NOW = new Date("2026-11-06T12:00:00Z").getTime();
 const ago = (ms: number) => new Date(NOW - ms).toISOString();
@@ -40,14 +40,5 @@ describe("clockTime and seenLabel (B-061: the drawn 'Seen 08:09 AM')", () => {
     const iso = ago(3 * HOUR);
     expect(seenLabel(iso)).toBe(`Seen ${clockTime(iso)}`);
     expect(seenLabel(iso)).toMatch(/^Seen \d{2}:\d{2} (AM|PM)$/);
-  });
-});
-
-describe("initialsFor", () => {
-  it("takes first and last initials, one for a single name, ? for none", () => {
-    expect(initialsFor("Kingsley Chukwudi")).toBe("KC");
-    expect(initialsFor("Emeka")).toBe("E");
-    expect(initialsFor("  ")).toBe("?");
-    expect(initialsFor(null)).toBe("?");
   });
 });

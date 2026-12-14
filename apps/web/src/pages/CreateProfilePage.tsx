@@ -61,7 +61,6 @@ import {
   BIO_MAX_LENGTH,
   USERNAME_PATTERN,
   formatDobField,
-  initialsFor,
   splitDisplayName,
 } from "./profile/profileFields";
 import "./signup/SignupSplitScreen.css";
@@ -219,7 +218,6 @@ export default function CreateProfilePage() {
             touch("avatar");
             setAvatar(image);
           }}
-          initials={initialsFor(`${firstName} ${lastName}`)}
         />
 
         <ProfileImageControl kind="cover" accessToken={token} userId={userId} image={cover} onChange={(image) => {

@@ -64,7 +64,8 @@ import ReportAction from "./community/ReportAction";
 import NotFoundPage from "./NotFoundPage";
 import PinnedEntry from "./community/PinnedEntry";
 import ProfilePostsTab from "./profile/ProfilePostsTab";
-import { initialsFor } from "./profile/profileFields";
+import AvatarPicture from "../components/DefaultAvatar/AvatarPicture";
+import DefaultAvatar from "../components/DefaultAvatar/DefaultAvatar";
 import "./profile/ProfilePage.css";
 import "./profile/OtherProfilePage.css";
 import LoadingState from "../components/loading/LoadingState";
@@ -242,9 +243,9 @@ export default function OtherProfilePage() {
         <div className="profile-header">
           <div className="profile-header__avatar" aria-hidden="true">
             {person.avatarUrl ? (
-              <img className="profile-header__avatar-image" src={person.avatarUrl} alt="" />
+              <AvatarPicture src={person.avatarUrl} className="profile-header__avatar-image" />
             ) : (
-              initialsFor(person.publicName)
+              <DefaultAvatar />
             )}
           </div>
 
@@ -377,9 +378,9 @@ export default function OtherProfilePage() {
       <div className="profile-header">
         <div className="profile-header__avatar" aria-hidden="true">
           {person.avatarUrl ? (
-            <img className="profile-header__avatar-image" src={person.avatarUrl} alt="" />
+            <AvatarPicture src={person.avatarUrl} className="profile-header__avatar-image" />
           ) : (
-            initialsFor(person.publicName)
+            <DefaultAvatar />
           )}
         </div>
 

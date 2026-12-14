@@ -25,12 +25,13 @@ beforeEach(() => {
 });
 
 describe("SuggestedPeoplePanel", () => {
-  it("requests the top 3 with the caller's token and renders each person with initials and a Follow button", async () => {
+  it("requests the top 3 with the caller's token and renders each person with the default avatar and a Follow button", async () => {
     vi.mocked(getSuggestedUsers).mockResolvedValue({ items: [{ id: "u1", publicName: "Emeka John" }] });
     render(<SuggestedPeoplePanel accessToken="tok" currentUserId="me" />);
 
     expect(await screen.findByText("Emeka John")).not.toBeNull();
-    expect(screen.getByText("EJ")).not.toBeNull();
+    expect(screen.queryByText("EJ")).toBeNull();
+    expect(document.querySelector(".suggested-card__avatar svg.sn-default-avatar")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Follow Emeka John" })).not.toBeNull();
     expect(getSuggestedUsers).toHaveBeenCalledWith("tok", 3);
   });

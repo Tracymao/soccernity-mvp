@@ -1,0 +1,12 @@
+/* The default avatar fills the circle it sits in (every avatar place already sizes its own circle) and
+ * paints the same two brand tokens everywhere: the figure is --sn-brand-navy on --sn-green-tint-12.
+ * No new colour. In forced-colours mode the system colours replace both, and the figure stays drawn. */
+.sn-default-avatar {
+  display: block;
+  flex: none;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--sn-green-tint-12);
+  color: var(--sn-brand-navy);
+}

@@ -60,8 +60,9 @@ import { useConversationActions } from "../../messages/actions/useConversationAc
 import { useMessageActions } from "../../messages/actions/useMessageActions";
 import { useMessageMotion } from "../../messages/actions/useMessageMotion";
 import { firstNameOf, seenLabelMessageId } from "../../messages/actions/messageActionRules";
-import { initialsFor, messageTimeLabel, TIME_LABEL_GAP_MS } from "./time";
+import { messageTimeLabel, TIME_LABEL_GAP_MS } from "./time";
 import LoadingState from "../../../components/loading/LoadingState";
+import DefaultAvatar from "../../../components/DefaultAvatar/DefaultAvatar";
 
 type LoadState = "loading" | "loaded" | "error" | "not-found";
 
@@ -101,7 +102,6 @@ export default function ChatWindow({
   onChatDeleted,
 }: ChatWindowProps) {
   const name = conversation.otherParticipant?.publicName ?? "Deleted user";
-  const initials = initialsFor(conversation.otherParticipant?.publicName ?? null);
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [restricted, setRestricted] = useState(false);
@@ -248,7 +248,7 @@ export default function ChatWindow({
       >
         <button type="button" className="chat-minimised" onClick={onExpand} aria-label={`Open chat with ${name}`}>
           <span className="chat-avatar chat-avatar--small" aria-hidden="true">
-            {initials}
+            <DefaultAvatar />
           </span>
           <span className="chat-minimised__name">{name}</span>
           <img src={chatExpand} alt="" width={24} height={24} className="chat-minimised__chevron" />
@@ -265,7 +265,7 @@ export default function ChatWindow({
       <header className="chat-window__header">
         <div className="chat-window__who">
           <span className="chat-avatar" aria-hidden="true">
-            {initials}
+            <DefaultAvatar />
           </span>
           <span className="chat-window__name">{name}</span>
         </div>
@@ -351,7 +351,7 @@ export default function ChatWindow({
                         className={startsRun ? "chat-avatar chat-avatar--small" : "chat-avatar chat-avatar--small chat-avatar--blank"}
                         aria-hidden="true"
                       >
-                        {startsRun ? initials : ""}
+                        {startsRun ? <DefaultAvatar /> : null}
                       </span>
                     )}
                     {deleted ? (

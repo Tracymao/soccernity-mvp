@@ -10,13 +10,6 @@ export function splitDisplayName(displayName: string): { firstName: string; last
   return { firstName: trimmed.slice(0, spaceIndex), lastName: trimmed.slice(spaceIndex + 1) };
 }
 
-export function initialsFor(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
-
 /** "2011-09-04..." -> "04 / 09 / 2011" (the Figma read-only date of birth field). */
 export function formatDobField(iso: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

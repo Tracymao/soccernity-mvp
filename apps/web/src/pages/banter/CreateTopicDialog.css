@@ -73,7 +73,6 @@
   justify-content: center;
   border-radius: 50%;
   background: var(--sn-green-tint-12);
-  font: 600 var(--sn-text-body-size) / 1 var(--sn-font-ui);
   color: var(--sn-text-primary);
 }
 

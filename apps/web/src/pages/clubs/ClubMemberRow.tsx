@@ -1,4 +1,4 @@
-// A single club-roster row: avatar (initials) + display name + a
+// A single club-roster row: avatar (the default avatar) + display name + a
 // Follow / Following toggle. Figma source: the "Member Row" pattern on
 // frames 5841:9365 / 5841:9431 (sprint-2/club-fan-page-design), adapted
 // from the Community post-card author block.
@@ -12,13 +12,7 @@
 import { useState } from "react";
 import { followUser, unfollowUser, UsersApiError } from "../../api/users";
 import type { ClubMember } from "../../api/clubs";
-
-function initialsFor(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
+import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
 
 interface ClubMemberRowProps {
   member: ClubMember;
@@ -54,7 +48,7 @@ export default function ClubMemberRow({ member, accessToken, currentUserId }: Cl
     <li className="clubs-roster__row">
       <div className="clubs-roster__identity">
         <span className="clubs-roster__avatar" aria-hidden="true">
-          {initialsFor(member.publicName)}
+          <DefaultAvatar />
         </span>
         <span className="clubs-roster__name">{member.publicName}</span>
       </div>

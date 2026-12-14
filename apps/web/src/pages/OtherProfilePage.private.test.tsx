@@ -126,11 +126,19 @@ describe("a private profile, seen by a non-follower (PV1 / PV5)", () => {
     expect(screen.queryByRole("button", { name: "Saved" })).toBeNull();
   });
 
-  it("draws the initials when there is no picture, and the picture when the server returns one", async () => {
+  it("draws the default avatar when there is no picture, and the picture when the server returns one", async () => {
+    vi.mocked(getPublicProfile).mockResolvedValue(privateCard());
+    renderAt();
+    await screen.findByRole("heading", { name: "tobi_9" });
+    expect(document.querySelector(".profile-header__avatar svg.sn-default-avatar")).not.toBeNull();
+    expect(document.querySelector(".profile-header__avatar-image")).toBeNull();
+    cleanup();
+
     vi.mocked(getPublicProfile).mockResolvedValue(privateCard({ avatarUrl: "https://cdn.example/a.jpg" }));
     renderAt();
     await screen.findByRole("heading", { name: "tobi_9" });
     expect(document.querySelector(".profile-header__avatar-image")).not.toBeNull();
+    expect(document.querySelector(".profile-header__avatar svg.sn-default-avatar")).toBeNull();
   });
 
   it("has no Message button, and a More menu with ONLY Report user and Block", async () => {

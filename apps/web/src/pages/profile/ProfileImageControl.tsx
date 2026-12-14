@@ -61,6 +61,8 @@ import {
 import { isUploadsOffError } from "../../api/postMedia";
 import QuietProgress from "../community/QuietProgress";
 import CoverCropDialog from "./CoverCropDialog";
+import AvatarPicture from "../../components/DefaultAvatar/AvatarPicture";
+import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
 import "./ProfileImageControl.css";
 
 const COPY = {
@@ -126,11 +128,9 @@ interface Props {
   /** The image already on the account, or null. */
   image: ProfileImage | null;
   onChange?: (image: ProfileImage | null) => void;
-  /** Initials shown in the empty avatar circle. */
-  initials?: string;
 }
 
-export default function ProfileImageControl({ kind, accessToken, userId, image, onChange, initials }: Props) {
+export default function ProfileImageControl({ kind, accessToken, userId, image, onChange }: Props) {
   const copy = COPY[kind];
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -343,8 +343,14 @@ export default function ProfileImageControl({ kind, accessToken, userId, image, 
   // rejected) the section is just named (QA second run D-21).
   const sectionLabel = current ? copy.hasLabel : copy.addLabel;
 
+  // An avatar with nothing to show (none, or one that fails to load) shows the default avatar (Decision Log
+  // #932); the owner still sees their own picture whatever its review state, as before.
   const preview = current ? (
-    <img className="profile-image__preview" src={current.url} alt="" />
+    kind === "avatar" ? (
+      <AvatarPicture src={current.url} className="profile-image__preview" />
+    ) : (
+      <img className="profile-image__preview" src={current.url} alt="" />
+    )
   ) : null;
 
   return (
@@ -353,9 +359,7 @@ export default function ProfileImageControl({ kind, accessToken, userId, image, 
 
       <div className="profile-image__row">
         <div className="profile-image__frame" aria-hidden="true">
-          {preview ?? (
-            <span className="profile-image__placeholder">{kind === "avatar" ? (initials ?? "") : ""}</span>
-          )}
+          {preview ?? (kind === "avatar" ? <DefaultAvatar /> : null)}
         </div>
 
         <div className="profile-image__side">

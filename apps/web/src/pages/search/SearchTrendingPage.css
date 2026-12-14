@@ -191,7 +191,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 var(--sn-text-body-sm-size)/var(--sn-text-body-sm-line) var(--sn-font-ui);
   flex-shrink: 0;
 }
 
@@ -619,7 +618,7 @@
  * 12px SemiBold name, 51x21 "Follow" pill with a 1px navy border, 13px
  * radius and 10px SemiBold secondary label; rows separated by 1px hairlines
  * (2876:4749/4750). The frame's photo avatars / @handle have no backing
- * data, so the avatar is an initials disc on the green tint. */
+ * data, so the avatar is the default avatar on the green tint. */
 
 .suggested-card__row {
   display: flex;
@@ -644,7 +643,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 var(--sn-text-caption-size)/var(--sn-text-caption-line) var(--sn-font-ui);
 }
 
 .suggested-card__name {

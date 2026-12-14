@@ -71,7 +71,6 @@
   justify-content: center;
   background-color: var(--sn-green-tint-12);
   color: var(--sn-text-primary);
-  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
 }
 
 .blocked-users__identity {
