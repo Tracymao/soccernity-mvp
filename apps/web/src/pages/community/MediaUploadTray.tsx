@@ -23,8 +23,8 @@ interface Props {
   onRemove: (key: string) => void;
   onRetry: (key: string) => void;
   /**
-   * "Choose another file" on a failed item: opens the file picker of the item's own kind, then removes the
-   * item. Must run synchronously in the click. Without it the button only removes the item.
+   * "Choose another file" on a failed item: opens the file picker of the item's own kind (or, for a file
+   * with no usable type, of the attach button it came from), then removes the item. Must run synchronously in the click. Without it the button only removes the item.
    */
   onChooseAnother?: (key: string) => void;
   /** "Post without it" on a file under review: the draft forgets the file; the file stays under review. */
