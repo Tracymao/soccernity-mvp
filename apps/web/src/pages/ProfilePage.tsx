@@ -34,6 +34,7 @@ import {
 import { countryName } from "../lib/countries";
 import { splitDisplayName } from "./profile/profileFields";
 import { getStoredAccessToken, decodeAccessToken } from "../lib/session";
+import { emitOwnAvatar } from "../lib/ownAvatarSignal";
 import EditProfileModal from "./profile/EditProfileModal";
 import PinnedEntry from "./community/PinnedEntry";
 import SavedPostsTab from "./profile/SavedPostsTab";
@@ -117,6 +118,9 @@ export default function ProfilePage() {
   // one image is replaced: every other field stays as it is, and the modal's unsaved text is untouched.
   const handleImageChange = useCallback((kind: ProfileImageKind, image: ProfileImage | null) => {
     setProfile((current) => (current ? { ...current, [kind]: image } : current));
+    // The header shows the avatar only (not the cover), so only an avatar change is announced to it
+    // (lib/ownAvatarSignal.ts, Decision Log #928). This page is the signed-in person's own profile.
+    if (kind === "avatar") emitOwnAvatar(image);
   }, []);
 
   const profileId = profile?.id ?? null;
