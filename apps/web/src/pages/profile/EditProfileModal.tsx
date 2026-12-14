@@ -42,7 +42,14 @@ import {
   deactivateAccount,
   deleteAccount,
 } from "../../api/auth";
-import { UsersApiError, updateUser, type PreferredClubChoice, type ProfileImage, type UserProfile } from "../../api/users";
+import {
+  UsersApiError,
+  updateUser,
+  type PreferredClubChoice,
+  type ProfileImage,
+  type ProfileImageKind,
+  type UserProfile,
+} from "../../api/users";
 import { profileCountryOptions } from "../../lib/countries";
 import { clearStoredSession, replaceAccessToken } from "../../lib/session";
 import ProfileImageControl from "./ProfileImageControl";
@@ -71,11 +78,18 @@ interface EditProfileModalProps {
   user: UserProfile;
   onClose: () => void;
   onSaved: (updated: UserProfile) => void;
+  /**
+   * Called every time a picture control reports a change: upload, replace, remove, and the automatic
+   * approved / rejected result of the check (Decision Log #926). Uploads, replaces and removals are already
+   * saved on the server, so the page behind the modal must hear about them straight away rather than only
+   * when "Update Profile" is pressed. Optional: a caller that does not pass it behaves as before.
+   */
+  onImageChange?: (kind: ProfileImageKind, image: ProfileImage | null) => void;
 }
 
 type ManagePanel = null | "password" | "deactivate" | "delete";
 
-export default function EditProfileModal({ accessToken, user, onClose, onSaved }: EditProfileModalProps) {
+export default function EditProfileModal({ accessToken, user, onClose, onSaved, onImageChange }: EditProfileModalProps) {
   const navigate = useNavigate();
   const initialName = splitDisplayName(user.displayName);
   const [firstName, setFirstName] = useState(initialName.firstName);
@@ -308,14 +322,20 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved }
               accessToken={accessToken}
               userId={user.id}
               image={cover}
-              onChange={setCover}
+              onChange={(image) => {
+                setCover(image);
+                onImageChange?.("cover", image);
+              }}
             />
             <ProfileImageControl
               kind="avatar"
               accessToken={accessToken}
               userId={user.id}
               image={avatar}
-              onChange={setAvatar}
+              onChange={(image) => {
+                setAvatar(image);
+                onImageChange?.("avatar", image);
+              }}
               initials={initialsFor(user.publicName)}
             />
 

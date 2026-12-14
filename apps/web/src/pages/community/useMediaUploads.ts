@@ -57,6 +57,16 @@ export interface UploadItem {
   rejectionReason: string | null;
   errorCode: string | null;
   errorMessage: string | null;
+  /**
+   * Which attach button the file came from (the picture button or the video button), or null when the caller
+   * did not say. "Choose another file" uses it when the file's own type says nothing (Decision Log #926).
+   */
+  source?: PostMediaKind | null;
+  /**
+   * False when the file's own type is neither a picture nor a video (a PDF, a file with no type), so `kind` is
+   * only a guess. Missing or true: `kind` is real. "Choose another file" opens the chooser of `kind` then.
+   */
+  kindKnown?: boolean;
 }
 
 interface Options {
@@ -82,6 +92,12 @@ function nextKey(): string {
 
 function kindOf(file: File): PostMediaKind {
   return file.type.startsWith("video/") ? "video" : "image";
+}
+
+/** True when the file's own type says it is a picture or a video (image/*, video/*), even an unsupported one. */
+function hasMediaType(file: File): boolean {
+  const type = file.type.trim().toLowerCase();
+  return type.startsWith("image/") || type.startsWith("video/");
 }
 
 function makePreview(file: File, kind: PostMediaKind): string | null {
@@ -171,7 +187,7 @@ export function useMediaUploads({ accessToken, only, maxImages = 10 }: Options) 
   );
 
   const addFiles = useCallback(
-    (picked: File[]) => {
+    (picked: File[], source?: PostMediaKind) => {
       setNotice(null);
       const next: UploadItem[] = [];
       let imageCount = itemsRef.current.filter((i) => i.kind === "image").length;
@@ -179,8 +195,8 @@ export function useMediaUploads({ accessToken, only, maxImages = 10 }: Options) 
       for (const file of picked) {
         // Decision Log #925: a file the server would refuse as `unsupported_file` (a PDF, a file with no type) is
         // stopped here and never sent. It shows the same state the server's refusal does, with "Choose another file".
-        // It takes no place in the picture or video count, and its kind is the one this control accepts, so the
-        // button opens the right picker.
+        // It takes no place in the picture or video count. Decision Log #926: it also remembers which attach button
+        // it came from, so "Choose another file" opens that button's chooser when the file's type says nothing.
         if (!isSupportedUploadType(file.type)) {
           next.push({
             key: nextKey(),
@@ -195,6 +211,8 @@ export function useMediaUploads({ accessToken, only, maxImages = 10 }: Options) 
             rejectionReason: null,
             errorCode: POST_MEDIA_CODES.unsupportedFile,
             errorMessage: UNSUPPORTED_FILE_MESSAGE,
+            source: source ?? null,
+            kindKnown: hasMediaType(file),
           });
           continue;
         }
@@ -231,6 +249,8 @@ export function useMediaUploads({ accessToken, only, maxImages = 10 }: Options) 
           rejectionReason: null,
           errorCode: null,
           errorMessage: null,
+          source: source ?? null,
+          kindKnown: true,
         });
       }
       if (next.length === 0) return;
@@ -279,12 +299,17 @@ export function useMediaUploads({ accessToken, only, maxImages = 10 }: Options) 
   /**
    * "Choose another file" on a failed item. The picker is opened FIRST and synchronously, inside the person's
    * click (a browser blocks input.click() once the click handler has awaited anything), then the failed item
-   * is removed. Opens the input of the item's own kind.
+   * is removed. Opens the input of the item's own kind where that is known (a real picture or video, including
+   * one that is too big or too long); for a file with no usable type (a PDF) it opens the chooser of the attach
+   * button the file came from (Decision Log #926).
    */
   const chooseAnother = useCallback(
     (key: string) => {
       const item = itemsRef.current.find((i) => i.key === key);
-      if (item) pickers.current[item.kind]?.();
+      if (item) {
+        const which = item.kindKnown === false ? (item.source ?? item.kind) : item.kind;
+        pickers.current[which]?.();
+      }
       void remove(key);
     },
     [remove],

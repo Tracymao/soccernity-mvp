@@ -21,7 +21,16 @@
 // (GET /users/:id/posts and /media, CH-H33; profile/ProfilePostsTab.tsx).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { getUser, getFollowers, getFollowing, UsersApiError, type UserProfile, type FollowUserSummary } from "../api/users";
+import {
+  getUser,
+  getFollowers,
+  getFollowing,
+  UsersApiError,
+  type ProfileImage,
+  type ProfileImageKind,
+  type UserProfile,
+  type FollowUserSummary,
+} from "../api/users";
 import { countryName } from "../lib/countries";
 import { splitDisplayName } from "./profile/profileFields";
 import { getStoredAccessToken, decodeAccessToken } from "../lib/session";
@@ -102,6 +111,13 @@ export default function ProfilePage() {
   useEffect(() => {
     loadProfile();
   }, [loadProfile]);
+
+  // A picture or cover changed in Edit profile (upload, replace, remove, or the automatic approved / rejected
+  // result; Decision Log #926). These are already saved on the server, so the page shows them now. Only that
+  // one image is replaced: every other field stays as it is, and the modal's unsaved text is untouched.
+  const handleImageChange = useCallback((kind: ProfileImageKind, image: ProfileImage | null) => {
+    setProfile((current) => (current ? { ...current, [kind]: image } : current));
+  }, []);
 
   const profileId = profile?.id ?? null;
   useEffect(() => {
@@ -354,6 +370,7 @@ export default function ProfilePage() {
           accessToken={token}
           user={profile}
           onClose={closeEditing}
+          onImageChange={handleImageChange}
           onSaved={(updated) => {
             setProfile(updated);
             closeEditing();

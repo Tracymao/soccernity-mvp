@@ -102,7 +102,7 @@ export default function FinalWeekPanel({ accessToken, authorName, contest, close
   function onPicked(event: ChangeEvent<HTMLInputElement>) {
     const picked = Array.from(event.target.files ?? []);
     event.target.value = "";
-    if (picked.length > 0) uploads.addFiles(picked);
+    if (picked.length > 0) uploads.addFiles(picked, "video");
   }
 
   async function handleSubmit(event: FormEvent) {

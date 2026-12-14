@@ -37,10 +37,14 @@ export function MediaAttachButtons({ uploads, only }: ButtonsProps) {
     };
   }, [registerPicker, only]);
 
-  function onPicked(event: ChangeEvent<HTMLInputElement>) {
-    const picked = Array.from(event.target.files ?? []);
-    event.target.value = ""; // so choosing the same file again works
-    if (picked.length > 0) uploads.addFiles(picked);
+  // Each input says which button the files came from, so an item with no usable file type (a PDF) can reopen
+  // that button's chooser from "Choose another file" (Decision Log #926).
+  function onPicked(source: "image" | "video") {
+    return (event: ChangeEvent<HTMLInputElement>) => {
+      const picked = Array.from(event.target.files ?? []);
+      event.target.value = ""; // so choosing the same file again works
+      if (picked.length > 0) uploads.addFiles(picked, source);
+    };
   }
 
   return (
@@ -56,7 +60,7 @@ export function MediaAttachButtons({ uploads, only }: ButtonsProps) {
             tabIndex={-1}
             aria-hidden="true"
             data-testid="picture-input"
-            onChange={onPicked}
+            onChange={onPicked("image")}
           />
           <button
             type="button"
@@ -76,7 +80,7 @@ export function MediaAttachButtons({ uploads, only }: ButtonsProps) {
         tabIndex={-1}
         aria-hidden="true"
         data-testid="video-input"
-        onChange={onPicked}
+        onChange={onPicked("video")}
       />
       <button
         type="button"
