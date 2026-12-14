@@ -1,4 +1,4 @@
-// Decision Log #926: "Choose another file" opens the chooser of the attach button a file came from when the file
+// Decision Log #927: "Choose another file" opens the chooser of the attach button a file came from when the file
 // has no usable type (a PDF added through the Video button used to open the picture chooser). A real picture or
 // video keeps its own kind. The harness is MediaAttachButtons + MediaUploadStatus on useMediaUploads, which is
 // exactly what the post box (PostComposer) and the Bants room composer (BanterRoomPage) render; the contest

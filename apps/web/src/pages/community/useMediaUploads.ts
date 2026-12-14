@@ -59,7 +59,7 @@ export interface UploadItem {
   errorMessage: string | null;
   /**
    * Which attach button the file came from (the picture button or the video button), or null when the caller
-   * did not say. "Choose another file" uses it when the file's own type says nothing (Decision Log #926).
+   * did not say. "Choose another file" uses it when the file's own type says nothing (Decision Log #927).
    */
   source?: PostMediaKind | null;
   /**
@@ -195,7 +195,7 @@ export function useMediaUploads({ accessToken, only, maxImages = 10 }: Options) 
       for (const file of picked) {
         // Decision Log #925: a file the server would refuse as `unsupported_file` (a PDF, a file with no type) is
         // stopped here and never sent. It shows the same state the server's refusal does, with "Choose another file".
-        // It takes no place in the picture or video count. Decision Log #926: it also remembers which attach button
+        // It takes no place in the picture or video count. Decision Log #927: it also remembers which attach button
         // it came from, so "Choose another file" opens that button's chooser when the file's type says nothing.
         if (!isSupportedUploadType(file.type)) {
           next.push({
@@ -301,7 +301,7 @@ export function useMediaUploads({ accessToken, only, maxImages = 10 }: Options) 
    * click (a browser blocks input.click() once the click handler has awaited anything), then the failed item
    * is removed. Opens the input of the item's own kind where that is known (a real picture or video, including
    * one that is too big or too long); for a file with no usable type (a PDF) it opens the chooser of the attach
-   * button the file came from (Decision Log #926).
+   * button the file came from (Decision Log #927).
    */
   const chooseAnother = useCallback(
     (key: string) => {

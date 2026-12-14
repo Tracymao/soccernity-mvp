@@ -1,4 +1,4 @@
-// Decision Log #926: a picture or cover changed in Edit profile shows on the profile page behind it straight
+// Decision Log #927: a picture or cover changed in Edit profile shows on the profile page behind it straight
 // away, without "Update Profile" being pressed. Uploads, replaces and removals are already saved on the server,
 // and the automatic approved / rejected result arrives later; ProfileImageControl reports each through
 // onChange, EditProfileModal passes it up as onImageChange(kind, image), and ProfilePage merges it into its

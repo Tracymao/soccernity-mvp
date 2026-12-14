@@ -113,7 +113,7 @@ export default function ProfilePage() {
   }, [loadProfile]);
 
   // A picture or cover changed in Edit profile (upload, replace, remove, or the automatic approved / rejected
-  // result; Decision Log #926). These are already saved on the server, so the page shows them now. Only that
+  // result; Decision Log #927). These are already saved on the server, so the page shows them now. Only that
   // one image is replaced: every other field stays as it is, and the modal's unsaved text is untouched.
   const handleImageChange = useCallback((kind: ProfileImageKind, image: ProfileImage | null) => {
     setProfile((current) => (current ? { ...current, [kind]: image } : current));

@@ -80,7 +80,7 @@ interface EditProfileModalProps {
   onSaved: (updated: UserProfile) => void;
   /**
    * Called every time a picture control reports a change: upload, replace, remove, and the automatic
-   * approved / rejected result of the check (Decision Log #926). Uploads, replaces and removals are already
+   * approved / rejected result of the check (Decision Log #927). Uploads, replaces and removals are already
    * saved on the server, so the page behind the modal must hear about them straight away rather than only
    * when "Update Profile" is pressed. Optional: a caller that does not pass it behaves as before.
    */

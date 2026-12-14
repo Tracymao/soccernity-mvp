@@ -38,7 +38,7 @@ export function MediaAttachButtons({ uploads, only }: ButtonsProps) {
   }, [registerPicker, only]);
 
   // Each input says which button the files came from, so an item with no usable file type (a PDF) can reopen
-  // that button's chooser from "Choose another file" (Decision Log #926).
+  // that button's chooser from "Choose another file" (Decision Log #927).
   function onPicked(source: "image" | "video") {
     return (event: ChangeEvent<HTMLInputElement>) => {
       const picked = Array.from(event.target.files ?? []);
