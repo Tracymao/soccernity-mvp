@@ -41,7 +41,7 @@ const row = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('UsersService.getPublicProfile - Public profile toggle (B-060)', () => {
-  it('a stranger sees the minimal card for a private profile: name, avatar, isPrivate; bio, country, cover, guardian nulled', async () => {
+  it('a stranger sees the minimal card for a private profile: name, isPrivate; picture (Decision Log #933), bio, country, cover, guardian nulled', async () => {
     const prisma = buildPrisma();
     p(prisma).user.findUnique.mockResolvedValue(row());
     const res = await service(prisma).getPublicProfile('t1', 'stranger');
@@ -51,7 +51,8 @@ describe('UsersService.getPublicProfile - Public profile toggle (B-060)', () => 
       guardianContact: null,
       bio: null,
       country: null,
-      avatarUrl: 'https://cdn/a.jpg',
+      // Decision Log #933: a private profile shows the default silhouette to someone who may not see it.
+      avatarUrl: null,
       coverUrl: null,
       isFollowing: false,
       viewerFollows: false,
@@ -65,11 +66,11 @@ describe('UsersService.getPublicProfile - Public profile toggle (B-060)', () => 
     const prisma = buildPrisma();
     p(prisma).user.findUnique.mockResolvedValue(row());
     const owner = await service(prisma).getPublicProfile('t1', 't1');
-    expect(owner).toMatchObject({ isPrivate: false, bio: 'Winger', country: 'NG', coverUrl: 'https://cdn/c.jpg' });
+    expect(owner).toMatchObject({ isPrivate: false, bio: 'Winger', country: 'NG', coverUrl: 'https://cdn/c.jpg', avatarUrl: 'https://cdn/a.jpg' });
 
     p(prisma).follow.findUnique.mockResolvedValue({ id: 'f1' });
     const follower = await service(prisma).getPublicProfile('t1', 'follower');
-    expect(follower).toMatchObject({ isPrivate: false, bio: 'Winger', isFollowing: true, viewerFollows: true });
+    expect(follower).toMatchObject({ isPrivate: false, bio: 'Winger', isFollowing: true, viewerFollows: true, avatarUrl: 'https://cdn/a.jpg' });
   });
 
   it('a public profile (column true, the default) is the full card for anyone', async () => {

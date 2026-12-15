@@ -13,6 +13,7 @@
 // FeedPage shape api/feed.ts already models -- imported from there rather
 // than redeclared.
 import type { FeedPage } from "./feed";
+import type { ProfilePicture } from "./users";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://localhost:3000";
 
@@ -55,6 +56,8 @@ export interface ClubMember {
   id: string;
   publicName: string;
   isFollowing: boolean;
+  // Decision Log #933: the member's approved picture, only when the viewer may see it on their profile page.
+  picture?: ProfilePicture | null;
 }
 
 export interface ClubMemberPage {

@@ -11,6 +11,7 @@ import {
 } from './dto/list-club-members-query.dto';
 import { CLUBS_DEFAULT_PAGE_SIZE, CLUBS_MAX_PAGE_SIZE, ListClubsQueryDto } from './dto/list-clubs-query.dto';
 import { PUBLIC_NAME_SELECT, toPublicUser } from '../users/public-name.util';
+import { ProfilePicture, loadProfilePictures } from '../users/profile-picture-visibility.util';
 import {
   decodeUserNameCursor,
   USER_NAME_ORDER_BY,
@@ -97,6 +98,9 @@ export type ClubMember = {
   id: string;
   publicName: string;
   isFollowing: boolean;
+  // Decision Log #933: `{ url }` only when the viewer may see this member's approved picture on their profile
+  // page (users/profile-picture-visibility.util.ts), else null. One batched read for the whole page.
+  picture: ProfilePicture | null;
 };
 
 export interface ClubMemberPage {
@@ -319,13 +323,19 @@ export class ClubsService {
     const last = trimmed[trimmed.length - 1];
     const nextCursor = hasMore && last ? userNameCursorOf(last) : null;
 
-    const followedIds = await this.followedSubset(
-      userId,
-      trimmed.filter((m) => m.id !== userId).map((m) => m.id),
-    );
+    const [followedIds, pictures] = await Promise.all([
+      this.followedSubset(
+        userId,
+        trimmed.filter((m) => m.id !== userId).map((m) => m.id),
+      ),
+      // Decision Log #933: one batched read of the page's pictures (none for an empty page). The roster select
+      // itself stays as narrow as before (no isMinor).
+      loadProfilePictures(this.prisma, userId, trimmed.map((m) => m.id)),
+    ]);
     const items = trimmed.map((member) => ({
       ...toPublicUser(member),
       isFollowing: followedIds.has(member.id),
+      picture: pictures.get(member.id) ?? null,
     }));
 
     return { items, nextCursor };

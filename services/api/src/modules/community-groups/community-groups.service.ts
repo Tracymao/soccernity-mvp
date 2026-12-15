@@ -16,6 +16,7 @@ import { CreateCommunityGroupDto } from './dto/create-community-group.dto';
 import { ListCommunityGroupMembersQueryDto } from './dto/list-community-group-members-query.dto';
 import { ListCommunityGroupsQueryDto } from './dto/list-community-groups-query.dto';
 import { PUBLIC_NAME_SELECT, toPublicUser } from '../users/public-name.util';
+import { ProfilePicture, loadProfilePictures } from '../users/profile-picture-visibility.util';
 import {
   decodeUserNameCursor,
   USER_NAME_ORDER_BY,
@@ -90,7 +91,9 @@ const GROUP_MEMBER_SELECT = {
   ...PUBLIC_NAME_SELECT,
 } as const;
 
-export type CommunityGroupMemberView = { id: string; publicName: string };
+// Decision Log #933: `picture` is `{ url }` only when the viewer may see this member's approved picture on their
+// profile page (users/profile-picture-visibility.util.ts), else null. A signed-out read always gets null.
+export type CommunityGroupMemberView = { id: string; publicName: string; picture: ProfilePicture | null };
 
 export interface CommunityGroupMemberPage {
   items: CommunityGroupMemberView[];
@@ -427,6 +430,12 @@ export class CommunityGroupsService {
     const last = trimmed[trimmed.length - 1];
     const nextCursor = hasMore && last ? userNameCursorOf(last) : null;
 
-    return { items: trimmed.map(toPublicUser), nextCursor };
+    // Decision Log #933: one batched read of the page's pictures (none for an empty page or a signed-out read).
+    const pictures = await loadProfilePictures(this.prisma, viewerId, trimmed.map((m) => m.id));
+    const items = trimmed.map((member) => ({
+      ...toPublicUser(member),
+      picture: pictures.get(member.id) ?? null,
+    }));
+    return { items, nextCursor };
   }
 }

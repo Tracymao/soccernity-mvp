@@ -238,7 +238,37 @@ describe('ClubsService', () => {
     // What the API returns for a row: publicName only, no raw displayName.
     // B-027: fixtures here carry no username, so every member shows as the placeholder
     // (the `name` argument is the fixture's displayName, which must NOT surface).
-    const memberView = (id: string, _name: string) => ({ id, publicName: 'Soccernity member' });
+    const memberView = (id: string, _name: string) => ({ id, publicName: 'Soccernity member', picture: null });
+
+    it('carries the approved picture the caller may see as { url } (one batched read), and null otherwise (Decision Log #933)', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      const findMany = (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany;
+      const pic = (id: string, over: Record<string, unknown> = {}) => ({
+        id,
+        accountStatus: 'active',
+        isMinor: false,
+        isProfilePublic: true,
+        guardian: null,
+        avatarUrl: `https://media.example/profile-media/${id}/a.jpg`,
+        avatarKey: `profile-media/${id}/a.jpg`,
+        avatarStatus: 'approved',
+        followedBy: [],
+        blockedBy: [],
+        blocksMade: [],
+        ...over,
+      });
+      findMany
+        .mockResolvedValueOnce([memberRow('u-1', 'A'), memberRow('u-2', 'B'), memberRow('u-3', 'C')])
+        .mockResolvedValueOnce([pic('u-1'), pic('u-2', { isProfilePublic: false }), pic('u-3', { avatarStatus: 'rejected', avatarKey: 'private-profile/u-3/a.jpg' })]);
+
+      const result = await new ClubsService(prisma).getClubMembers('club-1', 'caller-1', {});
+
+      expect(result.items.map((m) => m.picture)).toEqual([{ url: 'https://media.example/profile-media/u-1/a.jpg' }, null, null]);
+      // the roster select stays as narrow as before; the pictures come from ONE more batched read
+      expect(findMany).toHaveBeenCalledTimes(2);
+      expect(findMany.mock.calls[1][0].where).toEqual({ id: { in: ['u-1', 'u-2', 'u-3'] } });
+    });
 
     it('throws NotFoundException for a non-existent club, before querying users', async () => {
       const prisma = buildPrismaMock();
@@ -252,7 +282,7 @@ describe('ClubsService', () => {
     it('queries ClubPage.members for this club, excludes restricted-pending minors and non-active accounts, and orders by username asc (no-username last), id asc (B-034)', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
-      (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValue([
+      (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValueOnce([
         memberRow('u-1', 'Ada Lovelace'),
       ]);
 
@@ -297,7 +327,7 @@ describe('ClubsService', () => {
     it('builds the nextCursor from the PUBLIC identifier (username, id) and never carries the real displayName (B-034)', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
-      (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValue([
+      (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValueOnce([
         { id: 'u-1', username: 'ada_9', displayName: 'Ada Lovelace' },
         memberRow('u-2', 'Bo Real Name'), // lookahead
       ]);
@@ -314,7 +344,7 @@ describe('ClubsService', () => {
     it('a username-less last row yields a cursor with username null, still never the real name', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
-      (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValue([
+      (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValueOnce([
         memberRow('u-1', 'Ada Real Name'),
         memberRow('u-2', 'Bo'), // lookahead
       ]);
@@ -356,7 +386,7 @@ describe('ClubsService', () => {
     it('marks a member the caller follows isFollowing: true and others false, via one batched follow lookup', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
-      (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValue([
+      (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValueOnce([
         memberRow('u-1', 'Ada'),
         memberRow('u-2', 'Bo'),
       ]);
@@ -380,7 +410,7 @@ describe('ClubsService', () => {
     it('never looks up a follow row for the caller own roster entry, reporting it isFollowing: false', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
-      (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValue([
+      (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValueOnce([
         memberRow('caller-1', 'Me'),
       ]);
       const follow = (prisma as unknown as { follow: { findMany: jest.Mock } }).follow;

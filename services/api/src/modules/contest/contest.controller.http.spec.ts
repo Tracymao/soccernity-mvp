@@ -89,7 +89,8 @@ describe('ContestController (HTTP layer)', () => {
     it('GET /contest/cycles/:id passes the id through; "current" is not swallowed by :id', async () => {
       contestService.getCycleById.mockResolvedValue({});
       await request(app.getHttpServer()).get('/contest/cycles/abc').expect(200);
-      expect(contestService.getCycleById).toHaveBeenCalledWith('abc');
+      // Decision Log #933: the caller is passed so the winners' pictures follow what they may see.
+      expect(contestService.getCycleById).toHaveBeenCalledWith('abc', undefined, CALLER.sub);
       contestService.getCurrentContest.mockResolvedValue({});
       await request(app.getHttpServer()).get('/contest/current').expect(200);
       expect(contestService.getCycleById).toHaveBeenCalledTimes(1);
@@ -98,7 +99,7 @@ describe('ContestController (HTTP layer)', () => {
     it('GET /contest/cycles (past contests) is a plain read: paging query passed through, no consent gate, not swallowed by :id', async () => {
       contestService.listPastCycles.mockResolvedValue({ items: [], nextCursor: null });
       await request(app.getHttpServer()).get('/contest/cycles?limit=5&cursor=2026-10').expect(200);
-      expect(contestService.listPastCycles).toHaveBeenCalledWith(expect.objectContaining({ limit: 5, cursor: '2026-10' }));
+      expect(contestService.listPastCycles).toHaveBeenCalledWith(expect.objectContaining({ limit: 5, cursor: '2026-10' }), undefined, CALLER.sub);
       expect(contestService.getCycleById).not.toHaveBeenCalled();
       expect(prisma.user.findUnique).not.toHaveBeenCalled();
       await request(app.getHttpServer()).get('/contest/cycles?cursor=nonsense').expect(400);

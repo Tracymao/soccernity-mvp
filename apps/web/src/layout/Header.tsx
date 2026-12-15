@@ -71,6 +71,7 @@ import { getUser, type UserProfile } from "../api/users";
 import { getUnreadCount } from "../api/notifications";
 import { decodeAccessToken } from "../lib/session";
 import { subscribeOwnAvatar } from "../lib/ownAvatarSignal";
+import { publishOwnPicture } from "../lib/ownPictureCopy";
 import { useAuth } from "../lib/AuthContext";
 import { primaryNavItems } from "./navigation";
 import { useIsMobile } from "./useIsMobile";
@@ -221,6 +222,14 @@ export default function Header() {
       }),
     [],
   );
+
+  // Decision Log #933: the post box and the Final-week upload box draw the signed-in person's own approved picture
+  // from THIS copy (lib/ownPictureCopy.ts), with the header's rule, so they follow the same loads and the same
+  // #928 signal updates with no request of their own. Cleared when the header unmounts.
+  useEffect(() => {
+    publishOwnPicture(profile?.avatar);
+  }, [profile]);
+  useEffect(() => () => publishOwnPicture(null), []);
 
   // Re-fetched on every navigation (not just once per session, unlike the
   // profile fetch above) -- see the header comment for why.

@@ -51,7 +51,8 @@ import FinalWeekPanel from "./FinalWeekPanel";
 import { MediaAttachButtons, MediaUploadStatus } from "./MediaAttach";
 import { useMediaUploads } from "./useMediaUploads";
 import { classifyWriteRefusal, WriteRefusalNotice, type WriteRefusal } from "./writeRefusal";
-import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
+import PersonAvatar from "../../components/DefaultAvatar/PersonAvatar";
+import { useOwnPictureUrl } from "../../lib/ownPictureCopy";
 
 const MAX_LENGTH = 3000;
 
@@ -97,6 +98,9 @@ export default function PostComposer({
     }
   }, [tabsShown, initialMode]);
 
+  // Decision Log #933: the signed-in person's own approved picture, from the header's profile copy (the same
+  // approved-only rule as the header avatar); the default avatar otherwise.
+  const ownPictureUrl = useOwnPictureUrl();
   const [text, setText] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -265,7 +269,7 @@ export default function PostComposer({
       ) : (
         <div className="composer__row">
           <div className="composer__avatar" aria-hidden="true">
-            <DefaultAvatar />
+            <PersonAvatar url={ownPictureUrl} />
           </div>
           <div className="composer__field">
             <textarea

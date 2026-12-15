@@ -47,16 +47,16 @@ export class ContestController {
   // `cycles/:id` for clarity; the two never collide (one has a segment, one does not).
   @Get('cycles')
   @UseGuards(JwtAuthGuard)
-  async pastCycles(@Query() query: PastCyclesQueryDto) {
-    return this.contestService.listPastCycles(query);
+  async pastCycles(@CurrentUser() user: AccessTokenPayload, @Query() query: PastCyclesQueryDto) {
+    return this.contestService.listPastCycles(query, undefined, user.sub);
   }
 
   // GET /contest/cycles/:id -- one cycle in full, for the "past months" view. Declared AFTER `current`
   // so Nest never matches the literal "current" segment against `:id`.
   @Get('cycles/:id')
   @UseGuards(JwtAuthGuard)
-  async cycle(@Param('id') id: string) {
-    return this.contestService.getCycleById(id);
+  async cycle(@CurrentUser() user: AccessTokenPayload, @Param('id') id: string) {
+    return this.contestService.getCycleById(id, undefined, user.sub);
   }
 
   // GET /contest/rounds/:roundId/entries -- the entries of one round: every entry while Phase 1 is

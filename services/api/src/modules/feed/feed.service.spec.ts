@@ -152,6 +152,8 @@ function buildPrismaMock() {
     // from the user row inside the same transaction.
     user: {
       findUnique: jest.fn().mockResolvedValue({ representedClubId: null }),
+      // Decision Log #933: the batched author-picture read. Default: no picture to show.
+      findMany: jest.fn().mockResolvedValue([]),
     },
     // sprint-4/trending-topics-backend: createPost also extracts and
     // records hashtags inside the same transaction (via
@@ -200,7 +202,8 @@ const AUTHOR = { id: 'author-1', username: null as string | null, displayName: '
 function asView<T extends { author: { id: string; username: string | null; displayName: string } }>(row: T) {
   return {
     ...row,
-    author: { id: row.author.id, publicName: row.author.username ?? 'Soccernity member' },
+    // Decision Log #933: no picture to show unless the batched picture read returns one.
+    author: { id: row.author.id, publicName: row.author.username ?? 'Soccernity member', picture: null },
     // backend/w7-contest: an ordinary post carries no contest label.
     contest: null,
     // backend/media-privacy-vetting-followups (B-259): { id, kind } per attached file; the raw publicUrl used
@@ -2360,7 +2363,7 @@ describe('FeedService', () => {
       const prisma = buildPrismaMock();
       (prisma.post.create as jest.Mock).mockResolvedValue(buildPostRow({ author: withUsername }));
       const post = await new FeedService(prisma, FIXED_CLOCK).createPost('author-1', { contentText: 'hi' });
-      expect(post.author).toEqual({ id: 'author-1', publicName: 'goalie_9' });
+      expect(post.author).toEqual({ id: 'author-1', publicName: 'goalie_9', picture: null });
     });
 
     it('the Prisma author select requests username + displayName (both needed to resolve), never isMinor', async () => {

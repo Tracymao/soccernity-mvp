@@ -373,7 +373,7 @@ describe('CommunityGroupsService', () => {
       const service = new CommunityGroupsService(prisma);
       const result = await service.getGroupMembers('group-1', { limit: 1 });
 
-      expect(result.items).toEqual([{ id: 'u-1', publicName: 'alice_9' }]);
+      expect(result.items).toEqual([{ id: 'u-1', publicName: 'alice_9', picture: null }]);
       expect(result.nextCursor).toBe(encodeUserNameCursor({ username: 'alice_9', id: 'u-1' }));
       expect(Buffer.from(result.nextCursor as string, 'base64url').toString('utf8')).not.toContain('Alice');
     });
@@ -390,6 +390,45 @@ describe('CommunityGroupsService', () => {
       });
       const legacy = Buffer.from(JSON.stringify({ name: 'Alice', id: 'u-1' })).toString('base64url');
       await expect(service.getGroupMembers('group-1', { cursor: legacy })).rejects.toThrow('Invalid pagination cursor');
+    });
+  });
+
+  describe('getGroupMembers picture (Decision Log #933)', () => {
+    it('carries { url } for an approved picture the viewer may see and null otherwise, from one batched read; none for a signed-out read', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.communityGroup.findUnique as jest.Mock).mockResolvedValue({ id: 'group-1' });
+      const pic = (id: string, over: Record<string, unknown> = {}) => ({
+        id,
+        accountStatus: 'active',
+        isMinor: false,
+        isProfilePublic: true,
+        guardian: null,
+        avatarUrl: `https://media.example/profile-media/${id}/a.jpg`,
+        avatarKey: `profile-media/${id}/a.jpg`,
+        avatarStatus: 'approved',
+        followedBy: [],
+        blockedBy: [],
+        blocksMade: [],
+        ...over,
+      });
+      const roster = [
+        { id: 'u-1', username: 'a_1', displayName: 'A' },
+        { id: 'u-2', username: 'b_2', displayName: 'B' },
+      ];
+      (prisma.user.findMany as jest.Mock)
+        .mockResolvedValueOnce(roster)
+        .mockResolvedValueOnce([pic('u-1'), pic('u-2', { avatarStatus: 'pending', avatarKey: 'private-profile/u-2/a.jpg' })]);
+      const service = new CommunityGroupsService(prisma);
+
+      const page = await service.getGroupMembers('group-1', {}, 'viewer-1');
+      expect(page.items.map((m) => m.picture)).toEqual([{ url: 'https://media.example/profile-media/u-1/a.jpg' }, null]);
+      expect(prisma.user.findMany).toHaveBeenCalledTimes(2);
+
+      (prisma.user.findMany as jest.Mock).mockClear();
+      (prisma.user.findMany as jest.Mock).mockResolvedValueOnce(roster);
+      const signedOut = await service.getGroupMembers('group-1', {});
+      expect(signedOut.items.map((m) => m.picture)).toEqual([null, null]);
+      expect(prisma.user.findMany).toHaveBeenCalledTimes(1);
     });
   });
 

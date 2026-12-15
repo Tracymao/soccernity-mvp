@@ -1,12 +1,23 @@
 import { Link } from "react-router";
-import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
+import PersonAvatar from "../../components/DefaultAvatar/PersonAvatar";
 
 // One name in a winners list (names only: no club, no counts). Shared by the Contest page and the past-contests pages.
-export default function WinnerRow({ name, label, to }: { name: string; label: string; to?: string }) {
+export default function WinnerRow({
+  name,
+  label,
+  to,
+  pictureUrl,
+}: {
+  name: string;
+  label: string;
+  to?: string;
+  /** Decision Log #933: the winner's approved picture, when the server sent one for this viewer. */
+  pictureUrl?: string | null;
+}) {
   return (
     <li className="contest-winner">
       <span className="contest-winner__avatar" aria-hidden="true">
-        <DefaultAvatar />
+        <PersonAvatar url={pictureUrl} />
       </span>
       {to ? (
         <Link to={to} className="contest-winner__name contest-winner__name--link">

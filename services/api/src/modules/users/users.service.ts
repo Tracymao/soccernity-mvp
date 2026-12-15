@@ -36,6 +36,7 @@ import {
   PROFILE_VISIBILITY_NOT_AVAILABLE_CODE,
 } from './profile-visibility.util';
 import { ProfileImageViewService } from './profile-image-view.service';
+import { visibleProfilePictureUrl } from './profile-picture-visibility.util';
 import { UsernamePolicyService } from './username-policy.service';
 import { USERNAME_REQUIRED_CODE } from './username-rules.constants';
 
@@ -135,6 +136,8 @@ export type PublicProfile = {
   // Only an 'approved' avatar is ever served to another user, and only once its file is in the public prefix
   // (profile-image.util.ts). The automatic image check (B-036) is what approves and publishes it; until then this
   // is null for every viewer, the owner included (the owner's own profile read carries a signed link instead).
+  // Decision Log #933: also null on the minimal private card (a private profile shows the default silhouette);
+  // decided by visibleProfilePictureUrl, the rule the picture on posts, comments, rosters and winners shares.
   avatarUrl: string | null;
   // B-196: same rule for the cover photo -- only an 'approved' cover is served
   // to another viewer, so today this is null for everyone but the owner's view.
@@ -149,8 +152,8 @@ export type PublicProfile = {
   viewerHasMuted: boolean;
   // backend/b060-public-profile-toggle (B-060). isPrivate is true ONLY when the viewer is NOT allowed to see the
   // owner's content: the owner turned the Public profile toggle off and the viewer is neither the owner nor a
-  // follower. In that case this is a MINIMAL CARD: id, publicName, avatarUrl, isPrivate, viewerFollows (and the
-  // other per-viewer flags) are real; bio, country, coverUrl and guardianContact are null (and no post, list or
+  // follower. In that case this is a MINIMAL CARD: id, publicName, isPrivate, viewerFollows (and the
+  // other per-viewer flags) are real; avatarUrl (Decision Log #933), bio, country, coverUrl and guardianContact are null (and no post, list or
   // count is reachable through any route). viewerFollows is the same value as isFollowing, named for the card
   // (kept alongside it so existing readers do not break). A viewer who follows the owner, the owner themself and
   // everyone looking at a public (or under-18) profile get isPrivate: false and the full card.
@@ -535,11 +538,11 @@ export class UsersService {
     // always effectively public) and the viewer is neither the owner nor a follower. Decided here from the
     // same fresh read as everything else; the shared rule is profile-visibility.util.ts.
     const isPrivate = !effectiveProfilePublic(user.isProfilePublic, user.isMinor) && !isSelf && !viewerFollows;
-    // Served only while APPROVED *and* PUBLISHED (the file is in the public prefix). The second test is
-    // defence in depth: a status flipped to 'approved' without the file being copied would otherwise hand
-    // out a URL for an object that is not there (or, worse, for one that is still private).
-    const avatarUrl =
-      user.avatarStatus === 'approved' && user.avatarKey && isPublicProfileKey(user.avatarKey) ? user.avatarUrl : null;
+    // Decision Log #933: the picture follows the ONE rule every list that draws a picture uses
+    // (profile-picture-visibility.util.ts): approved AND published, and not on the minimal private card (a
+    // private profile shows the default silhouette to a viewer who may not see it). The same function decides
+    // the picture on posts, comments, rosters and contest winners, so this page and those lists cannot disagree.
+    const avatarUrl = visibleProfilePictureUrl(user, { isSelf, viewerFollows, blockRelation: relation });
     const coverUrl =
       user.coverStatus === 'approved' && user.coverKey && isPublicProfileKey(user.coverKey) ? user.coverUrl : null;
     return {
