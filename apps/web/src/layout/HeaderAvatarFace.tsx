@@ -14,13 +14,15 @@
 import type { UserProfile } from "../api/users";
 import AvatarPicture from "../components/DefaultAvatar/AvatarPicture";
 import DefaultAvatar from "../components/DefaultAvatar/DefaultAvatar";
+import { approvedPictureUrl } from "../lib/ownPictureCopy";
 
 export default function HeaderAvatarFace({ profile }: { profile: UserProfile | null }) {
   if (!profile) return null;
 
-  const picture = profile.avatar;
-  if (picture && picture.status === "approved" && picture.url) {
-    return <AvatarPicture src={picture.url} className="sn-header__avatar-img" />;
+  // The same rule the post box uses (lib/ownPictureCopy.ts): only an approved picture is drawn.
+  const pictureUrl = approvedPictureUrl(profile.avatar);
+  if (pictureUrl) {
+    return <AvatarPicture src={pictureUrl} className="sn-header__avatar-img" />;
   }
 
   return <DefaultAvatar />;

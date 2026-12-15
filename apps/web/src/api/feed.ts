@@ -19,6 +19,8 @@
 // Response shapes mirror services/api/src/modules/feed/feed.service.ts's
 // POST_SELECT / COMMENT_SELECT / LikeState / SaveState / FeedPage /
 // CommentPage exactly.
+import type { ProfilePicture } from "./users";
+
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://localhost:3000";
 
 export type CommentPermission = "everyone" | "followers" | "off";
@@ -31,6 +33,8 @@ export interface FeedPostAuthor {
   // `true` iff the caller follows this author. Always `false` for the
   // caller's own posts (you can't follow yourself).
   isFollowing: boolean;
+  // Decision Log #934: the author's approved picture, only when the viewer may see it on their profile page.
+  picture?: ProfilePicture | null;
 }
 
 // One file attached to a post (services/api feed.service.ts FeedPostMedia). `id` is the upload id the media

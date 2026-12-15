@@ -215,8 +215,43 @@ describe('ContestExposureService.getCarousel', () => {
     const res = await service.getCarousel(VIEWER, 6, LIVE);
     expect(Object.keys(res.items[0]).sort()).toEqual(['entryId', 'finalist', 'post', 'postId']);
     expect(Object.keys(res.items[0].post).sort()).toEqual(['contentText', 'createdAt', 'id', 'mediaUrls']);
-    expect(res.items[0].finalist).toEqual({ userId: 'u1', publicName: 'nelson' });
+    expect(res.items[0].finalist).toEqual({ userId: 'u1', publicName: 'nelson', picture: null });
     expect(JSON.stringify(res)).not.toMatch(/Real nelson|impression|\b7\b/);
+  });
+
+  describe('the finalist picture on a tile (Decision Log #934)', () => {
+    const pictureRow = (id: string, over: Record<string, unknown> = {}) => ({
+      id,
+      accountStatus: 'active',
+      isMinor: false,
+      isProfilePublic: true,
+      guardian: null,
+      avatarUrl: `https://media.example/profile-media/${id}/a.jpg`,
+      avatarKey: `profile-media/${id}/a.jpg`,
+      avatarStatus: 'approved',
+      followedBy: [],
+      blockedBy: [],
+      blocksMade: [],
+      ...over,
+    });
+
+    it('carries { url } for an approved picture the viewer may see, a private profile too (Decision Log #935), and null for a pending picture, from ONE query', async () => {
+      const { service, prisma } = build();
+      prisma.contestEntry.findMany.mockResolvedValue([entry('e1', 'u1'), entry('e2', 'u2'), entry('e3', 'u3')]);
+      prisma.user.findMany.mockResolvedValue([
+        pictureRow('u1'),
+        pictureRow('u2', { isProfilePublic: false }),
+        pictureRow('u3', { avatarStatus: 'pending', avatarKey: 'private-profile/u3/a.jpg' }),
+      ]);
+      const res = await service.getCarousel(VIEWER, 9, LIVE);
+      const byUser = new Map(res.items.map((i) => [i.finalist.userId, i.finalist.picture]));
+      expect(byUser.get('u1')).toEqual({ url: 'https://media.example/profile-media/u1/a.jpg' });
+      expect(byUser.get('u2')).toEqual({ url: 'https://media.example/profile-media/u2/a.jpg' });
+      expect(byUser.get('u3')).toBeNull();
+      expect(prisma.user.findMany).toHaveBeenCalledTimes(1);
+      // still no club field on a tile
+      expect(JSON.stringify(res)).not.toMatch(/club/i);
+    });
   });
 
   describe('no club on a tile (founder decision 2026-11-14)', () => {

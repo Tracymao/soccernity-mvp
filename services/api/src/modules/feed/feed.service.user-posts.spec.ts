@@ -31,7 +31,10 @@ function row(n: number, authorId = OWNER) {
 
 function build(options: { user?: unknown; blocks?: unknown[]; rows?: unknown[] } = {}) {
   const prisma = {
-    user: { findUnique: jest.fn().mockResolvedValue(options.user === undefined ? ADULT : options.user) },
+    user: {
+      findUnique: jest.fn().mockResolvedValue(options.user === undefined ? ADULT : options.user),
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     block: { findMany: jest.fn().mockResolvedValue(options.blocks ?? []) },
     post: { findMany: jest.fn().mockResolvedValue(options.rows ?? []) },
     like: { findMany: jest.fn().mockResolvedValue([]) },

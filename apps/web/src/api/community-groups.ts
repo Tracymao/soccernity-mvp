@@ -34,6 +34,7 @@
 // community-groups.service.ts's CommunityGroupView / JoinGroupState /
 // CommunityGroupMemberView exactly.
 import { apiFailure } from "../lib/under16";
+import type { ProfilePicture } from "./users";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://localhost:3000";
 
@@ -75,6 +76,8 @@ export interface JoinGroupResult {
 export interface CommunityGroupMember {
   id: string;
   publicName: string;
+  // Decision Log #934: the member's approved picture, only when the viewer may see it on their profile page.
+  picture?: ProfilePicture | null;
 }
 
 export interface CommunityGroupMemberPage {

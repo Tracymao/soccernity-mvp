@@ -16,6 +16,7 @@ import { FEED_DEFAULT_PAGE_SIZE, FEED_MAX_PAGE_SIZE, FeedQueryDto } from '../fee
 import { FeedPost, FeedService, visibleToViewer } from '../feed/feed.service';
 import { POST_NOT_REMOVED } from '../moderation/content-removal.filters';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
+import { ProfilePicture, loadProfilePictures } from '../users/profile-picture-visibility.util';
 import { postMediaFacts } from '../view-qualification/view-thresholds.util';
 import { CONTEST_ELIGIBLE_USER } from './contest-eligibility';
 import { freezeFinalistsIfDue, readFinalistUserIds } from './contest-finalists.util';
@@ -47,6 +48,13 @@ export const CONTEST_NOT_FINALIST_CODE = 'contest_not_finalist';
 export const CONTEST_POST_IN_COMPETITION_CODE = 'contest_post_in_competition';
 export const CONTEST_ENTRY_NOT_VIDEO_CODE = 'contest_entry_not_video';
 export const CONTEST_ENTRY_POST_NOT_NEW_CODE = 'contest_entry_post_not_new';
+
+// Decision Log #934: a winner / standing row with the person's picture (`{ url }`) or null.
+const withPictures = <T extends { userId: string }>(
+  rows: T[],
+  pictures: Map<string, ProfilePicture>,
+): Array<T & { picture: ProfilePicture | null }> =>
+  rows.map((r) => ({ ...r, picture: pictures.get(r.userId) ?? null }));
 
 const conflict = (code: string, message: string) =>
   new ConflictException({ statusCode: 409, error: 'Conflict', code, message });
@@ -195,6 +203,15 @@ export class ContestService {
       return region ? labelled.filter((r) => r.continent === region) : labelled;
     };
 
+    // Decision Log #934: the winners' approved pictures (for what THIS caller may see), in one batched query.
+    const weeklyWinners = people(parts.weeklyWinners);
+    const monthlyStandings = parts.phase === 'crowned' ? people(parts.monthlyStandings) : [];
+    const pictures = await loadProfilePictures(
+      this.prisma,
+      userId,
+      [...weeklyWinners, ...monthlyStandings].map((r) => r.userId),
+    );
+
     return {
       cycle: parts.cycle,
       phase: parts.phase,
@@ -202,12 +219,12 @@ export class ContestService {
       isAcceptingEntries: weeklyOpen || (finalOpen && parts.finalistUserIds.length > 0),
       activeRound,
       rounds: parts.rounds,
-      weeklyWinners: people(parts.weeklyWinners),
+      weeklyWinners: withPictures(weeklyWinners, pictures),
       finalists: people(parts.finalists),
       forfeitedWeeks: parts.forfeitedWeeks,
       notRunWeeks: parts.notRunWeeks,
       finalRanking: parts.finalRanking && people(parts.finalRanking),
-      monthlyStandings: parts.phase === 'crowned' ? people(parts.monthlyStandings) : [],
+      monthlyStandings: withPictures(monthlyStandings, pictures),
       finalOutcome: parts.finalOutcome,
       callerEntry:
         weeklyEntry && activeRoundRow
@@ -227,6 +244,7 @@ export class ContestService {
   async listPastCycles(
     query: { limit?: number; cursor?: string },
     now: Date = this.clock.now(),
+    viewerId?: string,
   ): Promise<PastContestsResponse> {
     const limit = Math.min(query.limit ?? PAST_CYCLES_DEFAULT_LIMIT, PAST_CYCLES_MAX_LIMIT);
     const rows = await this.prisma.contestCycle.findMany({
@@ -239,10 +257,17 @@ export class ContestService {
       include: CYCLE_GRAPH_INCLUDE,
     });
     const page = rows.slice(0, limit);
+    const built = [];
+    for (const cycle of page) built.push({ cycle, parts: await this.readModel.build(cycle, now, 'public') });
+    // Decision Log #934: the pictures of every top-three person on the page, in one batched query.
+    const pictures = await loadProfilePictures(
+      this.prisma,
+      viewerId,
+      built.flatMap(({ parts }) => parts.monthlyStandings.filter((s) => s.position <= 3).map((s) => s.userId)),
+    );
     const items: PastContestSummary[] = [];
-    for (const cycle of page) {
-      const parts = await this.readModel.build(cycle, now, 'public');
-      const topThree = parts.monthlyStandings.filter((s) => s.position <= 3).slice(0, 3);
+    for (const { cycle, parts } of built) {
+      const topThree = withPictures(parts.monthlyStandings.filter((s) => s.position <= 3).slice(0, 3), pictures);
       const outcome: PastContestSummary['outcome'] =
         topThree.length > 0 ? 'winners' : parts.finalOutcome === 'no_final' ? 'no_final' : 'no_winner';
       items.push({
@@ -258,21 +283,31 @@ export class ContestService {
   }
 
   // GET /contest/cycles/:id -- one cycle in full, for the "past months" view.
-  async getCycleById(cycleId: string, now: Date = this.clock.now()): Promise<ContestCycleDetailResponse> {
+  async getCycleById(
+    cycleId: string,
+    now: Date = this.clock.now(),
+    viewerId?: string,
+  ): Promise<ContestCycleDetailResponse> {
     const cycle = await this.prisma.contestCycle.findUnique({ where: { id: cycleId }, include: CYCLE_GRAPH_INCLUDE });
     if (!cycle) throw new NotFoundException('Contest cycle not found');
     const parts = await this.readModel.build(cycle, now, 'public');
+    // Decision Log #934: the winners' approved pictures (for what this viewer may see), in one batched query.
+    const pictures = await loadProfilePictures(
+      this.prisma,
+      viewerId,
+      [...parts.weeklyWinners, ...parts.monthlyStandings].map((r) => r.userId),
+    );
     return {
       cycle: parts.cycle,
       phase: parts.phase,
       calendarState: parts.calendarState,
       rounds: parts.rounds,
-      weeklyWinners: parts.weeklyWinners,
+      weeklyWinners: withPictures(parts.weeklyWinners, pictures),
       finalists: parts.finalists,
       forfeitedWeeks: parts.forfeitedWeeks,
       notRunWeeks: parts.notRunWeeks,
       finalRanking: parts.finalRanking,
-      monthlyStandings: parts.monthlyStandings,
+      monthlyStandings: withPictures(parts.monthlyStandings, pictures),
       finalOutcome: parts.finalOutcome,
     };
   }

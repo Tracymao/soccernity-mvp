@@ -314,6 +314,7 @@ export default function ContestPage() {
                 name={w.publicName}
                 label={`Week ${w.weekNumber} · ${ordinalPlace(w.position)}`}
                 to={`/users/${w.userId}`}
+                pictureUrl={w.picture?.url}
               />
             ))}
           </ul>
@@ -330,6 +331,7 @@ export default function ContestPage() {
                 name={s.publicName}
                 label={`${ordinalPlace(s.position)} · Monthly winner`}
                 to={`/users/${s.userId}`}
+                pictureUrl={s.picture?.url}
               />
             ))}
           </ul>

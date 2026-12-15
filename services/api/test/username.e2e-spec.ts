@@ -139,7 +139,7 @@ describe('Username e2e: unique-where-set column + public name convention against
       const ada = await createUser('Ada Obi', 'goalie_9');
       const viewer = await createUser('Viewer Vee');
       const created = await request(app.getHttpServer()).post('/posts').set(auth(ada)).send({ contentText: 'Great match' }).expect(201);
-      expect(created.body.author).toEqual({ id: ada.userId, publicName: 'goalie_9' });
+      expect(created.body.author).toEqual({ id: ada.userId, publicName: 'goalie_9', picture: null });
 
       const seen = await request(app.getHttpServer()).get(`/posts/${created.body.id}`).set(auth(viewer)).expect(200);
       expect(seen.body.author.publicName).toBe('goalie_9');
@@ -152,7 +152,7 @@ describe('Username e2e: unique-where-set column + public name convention against
       await request(app.getHttpServer()).post('/posts').set(auth(ben)).send({ contentText: 'Hello' }).expect(403);
       const post = await getTestPrismaClient().post.create({ data: { authorId: ben.userId, contentText: 'Hello' } });
       const seen = await request(app.getHttpServer()).get(`/posts/${post.id}`).set(auth(viewer)).expect(200);
-      expect(seen.body.author).toEqual({ id: ben.userId, publicName: 'Soccernity member', isFollowing: false });
+      expect(seen.body.author).toEqual({ id: ben.userId, publicName: 'Soccernity member', isFollowing: false, picture: null });
       expect(JSON.stringify(seen.body)).not.toContain('Ben Cole');
     });
 
@@ -162,7 +162,7 @@ describe('Username e2e: unique-where-set column + public name convention against
       const post = await request(app.getHttpServer()).post('/posts').set(auth(ben)).send({ contentText: 'Hello' }).expect(201);
       await request(app.getHttpServer()).post(`/posts/${post.body.id}/comments`).set(auth(ada)).send({ contentText: 'Nice' }).expect(201);
       const comments = await request(app.getHttpServer()).get(`/posts/${post.body.id}/comments`).set(auth(ben)).expect(200);
-      expect(comments.body.items[0].author).toEqual({ id: ada.userId, publicName: 'goalie_9' });
+      expect(comments.body.items[0].author).toEqual({ id: ada.userId, publicName: 'goalie_9', picture: null });
     });
 
     it('follower lists and the public profile use the public name', async () => {

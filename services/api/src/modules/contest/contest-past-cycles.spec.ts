@@ -108,9 +108,9 @@ describe('ContestService.listPastCycles', () => {
         title: 'Contest 2026-11',
         outcome: 'winners',
         topThree: [
-          { position: 1, userId: 'u1', publicName: 'first_one' },
-          { position: 2, userId: 'u2', publicName: 'second_one' },
-          { position: 3, userId: 'u3', publicName: 'third_one' },
+          { position: 1, userId: 'u1', publicName: 'first_one', picture: null },
+          { position: 2, userId: 'u2', publicName: 'second_one', picture: null },
+          { position: 3, userId: 'u3', publicName: 'third_one', picture: null },
         ],
         weeklyWinnersCount: 2,
       },
@@ -146,7 +146,7 @@ describe('ContestService.listPastCycles', () => {
     });
     const { service } = setup([c], ['minor-1']);
     const { items } = await service.listPastCycles({});
-    expect(items[0].topThree).toEqual([{ position: 2, userId: 'u2', publicName: 'second_one' }]);
+    expect(items[0].topThree).toEqual([{ position: 2, userId: 'u2', publicName: 'second_one', picture: null }]);
     expect(JSON.stringify(items)).not.toContain('withdrawn_minor');
   });
 });

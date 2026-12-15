@@ -17,7 +17,7 @@
 import { useState } from "react";
 import { followUser, unfollowUser, UsersApiError } from "../../api/users";
 import type { CommunityGroupMember } from "../../api/community-groups";
-import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
+import PersonAvatar from "../../components/DefaultAvatar/PersonAvatar";
 
 interface GroupMemberRowProps {
   member: CommunityGroupMember;
@@ -53,7 +53,7 @@ export default function GroupMemberRow({ member, accessToken, currentUserId }: G
     <li className="groups-roster__row">
       <div className="groups-roster__identity">
         <span className="groups-roster__avatar" aria-hidden="true">
-          <DefaultAvatar />
+          <PersonAvatar url={member.picture?.url} />
         </span>
         <span className="groups-roster__name">{member.publicName}</span>
       </div>

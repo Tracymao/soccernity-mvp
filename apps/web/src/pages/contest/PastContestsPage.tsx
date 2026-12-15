@@ -103,6 +103,7 @@ export default function PastContestsPage() {
                       name={s.publicName}
                       label={`${ordinalPlace(s.position)} · Monthly winner`}
                       to={`/users/${s.userId}`}
+                      pictureUrl={s.picture?.url}
                     />
                   ))}
                 </ul>
