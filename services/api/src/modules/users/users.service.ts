@@ -153,7 +153,7 @@ export type PublicProfile = {
   // backend/b060-public-profile-toggle (B-060). isPrivate is true ONLY when the viewer is NOT allowed to see the
   // owner's content: the owner turned the Public profile toggle off and the viewer is neither the owner nor a
   // follower. In that case this is a MINIMAL CARD: id, publicName, isPrivate, viewerFollows (and the
-  // other per-viewer flags) are real; avatarUrl (Decision Log #934), bio, country, coverUrl and guardianContact are null (and no post, list or
+  // other per-viewer flags) are real; bio, country, coverUrl and guardianContact are null; avatarUrl is the approved picture (Decision Log #935, as before #934) (and no post, list or
   // count is reachable through any route). viewerFollows is the same value as isFollowing, named for the card
   // (kept alongside it so existing readers do not break). A viewer who follows the owner, the owner themself and
   // everyone looking at a public (or under-18) profile get isPrivate: false and the full card.
@@ -538,11 +538,12 @@ export class UsersService {
     // always effectively public) and the viewer is neither the owner nor a follower. Decided here from the
     // same fresh read as everything else; the shared rule is profile-visibility.util.ts.
     const isPrivate = !effectiveProfilePublic(user.isProfilePublic, user.isMinor) && !isSelf && !viewerFollows;
-    // Decision Log #934: the picture follows the ONE rule every list that draws a picture uses
-    // (profile-picture-visibility.util.ts): approved AND published, and not on the minimal private card (a
-    // private profile shows the default silhouette to a viewer who may not see it). The same function decides
-    // the picture on posts, comments, rosters and contest winners, so this page and those lists cannot disagree.
-    const avatarUrl = visibleProfilePictureUrl(user, { isSelf, viewerFollows, blockRelation: relation });
+    // Decision Log #934 / #935: the picture follows the ONE rule every list that draws a picture uses
+    // (profile-picture-visibility.util.ts): approved AND published. A private profile keeps showing it on the
+    // minimal private card (founder reversal 2026-12-15); only the other card fields are hidden. The same
+    // function decides the picture on posts, comments, rosters and contest winners, so this page and those
+    // lists cannot disagree.
+    const avatarUrl = visibleProfilePictureUrl(user, { blockRelation: relation });
     const coverUrl =
       user.coverStatus === 'approved' && user.coverKey && isPublicProfileKey(user.coverKey) ? user.coverUrl : null;
     return {

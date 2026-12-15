@@ -106,7 +106,7 @@ function build(people: Person[]) {
 
 const feedOf = async (service: FeedService) => (await service.getFeed(VIEWER, {})).items;
 
-describe('FeedService: the author picture on posts and comments (Decision Log #934)', () => {
+describe('FeedService: the author picture on posts and comments (Decision Log #934 / #935)', () => {
   describe('posts', () => {
     it('an approved picture of a public-profile author appears as { url } and nothing else', async () => {
       const ada = person('ada');
@@ -119,14 +119,22 @@ describe('FeedService: the author picture on posts and comments (Decision Log #9
       expect(JSON.stringify(post)).not.toMatch(/avatarStatus|rejection|X-Amz|Signature|avatarKey|private-profile/);
     });
 
-    it('a private-profile author shows none to a stranger, and the picture to a follower', async () => {
+    it('a private-profile author shows the approved picture to a stranger and to a follower (Decision Log #935)', async () => {
       const priv = person('priv', { isProfilePublic: false });
       const followed = person('priv2', { isProfilePublic: false, followedByViewer: true });
       const { prisma, service } = build([priv, followed]);
       (prisma.post.findMany as jest.Mock).mockResolvedValue([postRow(priv, 1), postRow(followed, 2)]);
       const [a, b] = await feedOf(service);
-      expect(a.author.picture).toBeNull();
+      expect(a.author.picture).toEqual({ url: URL_OF('priv') });
       expect(b.author.picture).toEqual({ url: URL_OF('priv2') });
+    });
+
+    it('a private-profile author whose picture is pending shows none', async () => {
+      const priv = person('priv', { isProfilePublic: false, avatarStatus: 'pending', avatarKey: 'private-profile/priv/a.jpg' });
+      const { prisma, service } = build([priv]);
+      (prisma.post.findMany as jest.Mock).mockResolvedValue([postRow(priv, 1)]);
+      const [a] = await feedOf(service);
+      expect(a.author.picture).toBeNull();
     });
 
     it.each(['pending', 'rejected', 'held', 'set_aside', null])('a %s picture never appears', async (status) => {
@@ -194,7 +202,7 @@ describe('FeedService: the author picture on posts and comments (Decision Log #9
   });
 
   describe('comments', () => {
-    it('an approved picture of a public-profile commenter appears; a private-profile commenter shows none', async () => {
+    it('an approved picture appears for a public-profile commenter and for a private-profile one (Decision Log #935)', async () => {
       const ada = person('ada');
       const priv = person('priv', { isProfilePublic: false });
       const { prisma, service } = build([ada, priv]);
@@ -202,7 +210,7 @@ describe('FeedService: the author picture on posts and comments (Decision Log #9
       const page = await service.getComments('post-1', {}, VIEWER);
       const [a, b] = page.items as Array<{ author: { picture: unknown } }>;
       expect(a.author.picture).toEqual({ url: URL_OF('ada') });
-      expect(b.author.picture).toBeNull();
+      expect(b.author.picture).toEqual({ url: URL_OF('priv') });
     });
 
     it.each(['pending', 'rejected', 'set_aside'])('a %s picture never appears on a comment', async (status) => {

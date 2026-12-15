@@ -1,9 +1,10 @@
 import { Prisma } from '@prisma/client';
 import { BlockRelation } from '../block/block.util';
-import { effectiveProfilePublic, publicProfileUnavailable } from './profile-visibility.util';
+import { publicProfileUnavailable } from './profile-visibility.util';
 import { isPublicProfileKey } from './profile-image.util';
 
-// Decision Log #934 (founder decisions 2026-12-15). THE one rule for "may this viewer see this person's
+// Decision Log #934 (founder decisions 2026-12-15), amended by Decision Log #935 (founder reversal 2026-12-15: a
+// private profile keeps showing its approved picture). THE one rule for "may this viewer see this person's
 // profile picture", so the profile page and every list that draws a picture next to a name can never disagree.
 //
 //   - GET /users/:id/public-profile (UsersService.getPublicProfile) calls visibleProfilePictureUrl for its
@@ -20,10 +21,10 @@ import { isPublicProfileKey } from './profile-image.util';
 //   3. the person has not blocked the viewer (the profile endpoint answers that case with the same 404 a
 //      missing user gets). The viewer's OWN block of the person does not hide it here, exactly as it does not
 //      hide the profile page (the viewer must be able to reach it to unblock);
-//   4. the profile is visible to the viewer: the person left Public profile on, or is under 18 (an under-18
-//      account is always effectively public: one rule for everyone, the profile's own setting), or the viewer
-//      is the person, or the viewer follows them. Otherwise the profile is the minimal private card and the
-//      picture is NOT shown: the default silhouette is drawn instead;
+//   4. (Decision Log #935) the profile's Public profile setting does NOT hide the picture: a private profile
+//      keeps showing its approved picture to other signed-in people, on the minimal private card and on every
+//      list, as the private card did before #934 ("avatars are visible to all users"). Only bio, country, cover
+//      and the rest stay hidden on the private card; that is decided in UsersService.getPublicProfile, not here;
 //   5. the picture's status is 'approved' AND its file is in the public prefix (published). A pending,
 //      rejected, held, in-review or set-aside picture never appears, whoever asks.
 //
@@ -39,7 +40,6 @@ export interface ProfilePicture {
 export interface ProfilePictureAuthor {
   accountStatus: string;
   isMinor: boolean;
-  isProfilePublic: boolean | null;
   guardian: { consentStatus: string } | null;
   avatarUrl: string | null;
   avatarKey: string | null;
@@ -47,10 +47,6 @@ export interface ProfilePictureAuthor {
 }
 
 export interface ProfilePictureContext {
-  /** The viewer is the person. */
-  isSelf: boolean;
-  /** The viewer follows the person. */
-  viewerFollows: boolean;
   /** What stands between the viewer and the person (block.util.ts relationFromRows). */
   blockRelation: BlockRelation;
 }
@@ -59,9 +55,6 @@ export interface ProfilePictureContext {
 export function visibleProfilePictureUrl(author: ProfilePictureAuthor, ctx: ProfilePictureContext): string | null {
   if (publicProfileUnavailable(author)) return null;
   if (ctx.blockRelation === 'other_blocked_viewer') return null;
-  const profilePrivateToViewer =
-    !effectiveProfilePublic(author.isProfilePublic, author.isMinor) && !ctx.isSelf && !ctx.viewerFollows;
-  if (profilePrivateToViewer) return null;
   // Approved AND published (defence in depth: a status flipped to 'approved' without the file in the public
   // prefix must not hand out a URL for an object that is not there, or is still private).
   if (author.avatarStatus === 'approved' && author.avatarKey && isPublicProfileKey(author.avatarKey)) {
@@ -73,20 +66,17 @@ export function visibleProfilePictureUrl(author: ProfilePictureAuthor, ctx: Prof
 // ---- reading the inputs for a page of people: ONE query, never one per row ----
 
 /**
- * The User fields the rule needs, for one viewer. The three relation reads are filtered to this viewer, so they
+ * The User fields the rule needs, for one viewer. The two block reads are filtered to this viewer, so they
  * cost no extra query and return at most one tiny row each.
  */
 function profilePictureSelect(viewerId: string) {
   return {
     accountStatus: true,
     isMinor: true,
-    isProfilePublic: true,
     guardian: { select: { consentStatus: true } },
     avatarUrl: true,
     avatarKey: true,
     avatarStatus: true,
-    // the viewer follows this person
-    followedBy: { where: { followerId: viewerId }, select: { id: true }, take: 1 },
     // the viewer blocked this person (Block.blockedId = this person)
     blockedBy: { where: { blockerId: viewerId }, select: { id: true }, take: 1 },
     // this person blocked the viewer (Block.blockerId = this person)
@@ -95,7 +85,6 @@ function profilePictureSelect(viewerId: string) {
 }
 
 type ProfilePictureRow = ProfilePictureAuthor & {
-  followedBy: unknown[];
   blockedBy: unknown[];
   blocksMade: unknown[];
 };
@@ -107,8 +96,6 @@ function profilePictureFromRow(
 ): ProfilePicture | null {
   if (!viewerId) return null;
   const url = visibleProfilePictureUrl(row, {
-    isSelf: row.id === viewerId,
-    viewerFollows: row.followedBy.length > 0,
     blockRelation:
       row.blockedBy.length > 0 ? 'viewer_blocked_other' : row.blocksMade.length > 0 ? 'other_blocked_viewer' : 'none',
   });

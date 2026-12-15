@@ -64,9 +64,11 @@ function profile(over: Partial<PublicProfile> = {}): PublicProfile {
   };
 }
 
-// What the server returns for a non-follower of a private owner (backend PR #689).
+// What the server returns for a non-follower of a private owner (backend PR #689). Decision Log #935 (founder
+// reversal of #934's one change): the minimal card keeps the person's approved picture, so it carries avatarUrl.
 function privateCard(over: Partial<PublicProfile> = {}): PublicProfile {
   return profile({
+    avatarUrl: "https://cdn.example/a.jpg",
     bio: null,
     country: null,
     coverUrl: null,
@@ -112,6 +114,8 @@ describe("a private profile, seen by a non-follower (PV1 / PV5)", () => {
     expect(PRIVATE_PROFILE_BODY).toBe("Follow to see their profile, posts and activity.");
     expect(screen.getByText(PRIVATE_PROFILE_BODY)).not.toBeNull();
     expect(screen.getByRole("button", { name: "Follow" })).not.toBeNull();
+    // The approved picture the server sent is drawn on the private card (Decision Log #935).
+    expect(document.querySelector(".profile-header__avatar-image")).not.toBeNull();
     // The neutral band replaces the cover; no picture is drawn from the (null) cover.
     expect(document.querySelector(".other-profile__private-band")).not.toBeNull();
     expect(document.querySelector(".profile-cover")).toBeNull();
@@ -126,8 +130,8 @@ describe("a private profile, seen by a non-follower (PV1 / PV5)", () => {
     expect(screen.queryByRole("button", { name: "Saved" })).toBeNull();
   });
 
-  it("draws the default avatar when there is no picture, and the picture when the server returns one", async () => {
-    vi.mocked(getPublicProfile).mockResolvedValue(privateCard());
+  it("draws the picture when the server returns one, and the default avatar when there is none", async () => {
+    vi.mocked(getPublicProfile).mockResolvedValue(privateCard({ avatarUrl: null }));
     renderAt();
     await screen.findByRole("heading", { name: "tobi_9" });
     expect(document.querySelector(".profile-header__avatar svg.sn-default-avatar")).not.toBeNull();

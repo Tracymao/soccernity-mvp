@@ -235,7 +235,7 @@ describe('ContestExposureService.getCarousel', () => {
       ...over,
     });
 
-    it('carries { url } for an approved picture the viewer may see, and null for a private profile or a pending picture, from ONE query', async () => {
+    it('carries { url } for an approved picture the viewer may see, a private profile too (Decision Log #935), and null for a pending picture, from ONE query', async () => {
       const { service, prisma } = build();
       prisma.contestEntry.findMany.mockResolvedValue([entry('e1', 'u1'), entry('e2', 'u2'), entry('e3', 'u3')]);
       prisma.user.findMany.mockResolvedValue([
@@ -246,7 +246,7 @@ describe('ContestExposureService.getCarousel', () => {
       const res = await service.getCarousel(VIEWER, 9, LIVE);
       const byUser = new Map(res.items.map((i) => [i.finalist.userId, i.finalist.picture]));
       expect(byUser.get('u1')).toEqual({ url: 'https://media.example/profile-media/u1/a.jpg' });
-      expect(byUser.get('u2')).toBeNull();
+      expect(byUser.get('u2')).toEqual({ url: 'https://media.example/profile-media/u2/a.jpg' });
       expect(byUser.get('u3')).toBeNull();
       expect(prisma.user.findMany).toHaveBeenCalledTimes(1);
       // still no club field on a tile

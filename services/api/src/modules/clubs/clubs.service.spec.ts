@@ -264,7 +264,12 @@ describe('ClubsService', () => {
 
       const result = await new ClubsService(prisma).getClubMembers('club-1', 'caller-1', {});
 
-      expect(result.items.map((m) => m.picture)).toEqual([{ url: 'https://media.example/profile-media/u-1/a.jpg' }, null, null]);
+      // u-2 has a private profile: its approved picture still shows (Decision Log #935); u-3's rejected one does not
+      expect(result.items.map((m) => m.picture)).toEqual([
+        { url: 'https://media.example/profile-media/u-1/a.jpg' },
+        { url: 'https://media.example/profile-media/u-2/a.jpg' },
+        null,
+      ]);
       // the roster select stays as narrow as before; the pictures come from ONE more batched read
       expect(findMany).toHaveBeenCalledTimes(2);
       expect(findMany.mock.calls[1][0].where).toEqual({ id: { in: ['u-1', 'u-2', 'u-3'] } });
