@@ -22,7 +22,8 @@ import { Link } from "react-router";
 import { ContestApiError, submitFinalEntry, type CurrentContestResponse } from "../../api/contest";
 import MediaUploadTray from "./MediaUploadTray";
 import { useMediaUploads } from "./useMediaUploads";
-import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
+import PersonAvatar from "../../components/DefaultAvatar/PersonAvatar";
+import { useOwnPictureUrl } from "../../lib/ownPictureCopy";
 
 interface Props {
   accessToken: string;
@@ -49,6 +50,9 @@ export default function FinalWeekPanel({ accessToken, contest, closed = false, o
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+
+  // Decision Log #934: the signed-in person's own approved picture, from the header's profile copy.
+  const ownPictureUrl = useOwnPictureUrl();
 
   const isFinalist = contest.callerIsFinalist;
 
@@ -135,7 +139,7 @@ export default function FinalWeekPanel({ accessToken, contest, closed = false, o
       <form className="composer__final-form" onSubmit={handleSubmit}>
         <div className="composer__row">
           <div className="composer__avatar" aria-hidden="true">
-            <DefaultAvatar />
+            <PersonAvatar url={ownPictureUrl} />
           </div>
           <div className="composer__field">
             <textarea

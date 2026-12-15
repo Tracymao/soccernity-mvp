@@ -17,6 +17,7 @@
 //     complete account; PUT (cast) also needs a verified email, DELETE (retract) does not. A refusal is
 //     a coded 403 (see `code`), shown with the server's own message.
 import type { Continent } from "@soccernity/shared";
+import type { ProfilePicture } from "./users";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://localhost:3000";
 
@@ -87,6 +88,8 @@ export interface ContestWinnerSummary {
   publicName: string;
   entryId: string;
   postId: string;
+  /** Decision Log #934: the winner's approved picture, only when the viewer may see it on their profile page. */
+  picture?: ProfilePicture | null;
 }
 
 export interface ContestStandingSummary {
@@ -95,6 +98,8 @@ export interface ContestStandingSummary {
   position: number;
   userId: string;
   publicName: string;
+  /** Decision Log #934: the person's approved picture, only when the viewer may see it on their profile page. */
+  picture?: ProfilePicture | null;
 }
 
 export interface ContestFinalistSummary {
@@ -373,7 +378,7 @@ export async function submitFinalEntry(accessToken: string, input: SubmitFinalEn
 export interface FinalWeekCarouselItem {
   entryId: string;
   postId: string;
-  finalist: { userId: string; publicName: string };
+  finalist: { userId: string; publicName: string; picture?: ProfilePicture | null };
   // No club field: a contest tile never shows anyone's club (founder decision 2026-11-14).
   post: { id: string; contentText: string; mediaUrls: string[]; createdAt: string };
 }

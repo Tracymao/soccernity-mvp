@@ -12,7 +12,7 @@
 import { useState } from "react";
 import { followUser, unfollowUser, UsersApiError } from "../../api/users";
 import type { ClubMember } from "../../api/clubs";
-import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
+import PersonAvatar from "../../components/DefaultAvatar/PersonAvatar";
 
 interface ClubMemberRowProps {
   member: ClubMember;
@@ -48,7 +48,7 @@ export default function ClubMemberRow({ member, accessToken, currentUserId }: Cl
     <li className="clubs-roster__row">
       <div className="clubs-roster__identity">
         <span className="clubs-roster__avatar" aria-hidden="true">
-          <DefaultAvatar />
+          <PersonAvatar url={member.picture?.url} />
         </span>
         <span className="clubs-roster__name">{member.publicName}</span>
       </div>

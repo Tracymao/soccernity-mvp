@@ -10,3 +10,14 @@
   background: var(--sn-green-tint-12);
   color: var(--sn-brand-navy);
 }
+
+/* A person's picture inside an avatar circle (PersonAvatar): fills the circle exactly as the default avatar does,
+ * cropped to cover, so every place keeps its own size, shape and spacing. */
+.sn-avatar-picture {
+  display: block;
+  flex: none;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}

@@ -43,6 +43,7 @@ import { orderedPostMedia, ownMediaViewUrls } from '../post-media/own-media-view
 import { DirectUploadStorageService } from '../../storage/direct-upload-storage.service';
 import { recordPostHashtags } from '../search/hashtag.util';
 import { PUBLIC_NAME_SELECT, toPublicUser } from '../users/public-name.util';
+import { ProfilePicture, loadProfilePictures } from '../users/profile-picture-visibility.util';
 import { decodeFeedSequenceCursor, encodeFeedSequenceCursor } from './cursor.util';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { CreatePostDto } from './dto/create-post.dto';
@@ -71,7 +72,10 @@ const POST_AUTHOR_SELECT = {
   ...PUBLIC_NAME_SELECT,
 } as const;
 
-type PublicAuthor = { id: string; publicName: string };
+// Decision Log #934: `picture` is `{ url }` (the public media URL, nothing else) ONLY when the viewer may see this
+// author's picture on their profile page (users/profile-picture-visibility.util.ts), else null. The mappers below
+// set null; withAuthorPictures fills it for the page in one batched query.
+type PublicAuthor = { id: string; publicName: string; picture: ProfilePicture | null };
 
 const POST_SELECT = {
   id: true,
@@ -169,7 +173,7 @@ function toFeedPost(row: RawFeedPost, now: Date): FeedPost {
   const { mediaSensitive: authorMediaSensitive, ...authorName } = row.author;
   return {
     ...rest,
-    author: toPublicUser(authorName),
+    author: { ...toPublicUser(authorName), picture: null },
     mediaSensitive: (media.length > 0 || rest.mediaUrls.length > 0) && authorMediaSensitive === true,
     contest,
     media,
@@ -326,7 +330,7 @@ function toFeedComment(row: RawFeedComment): FeedComment {
   // removedByModerationAt is selected only for toCommentThreadItem; it is never part of FeedComment.
   const rest: Partial<RawFeedComment> = { ...row };
   delete rest.removedByModerationAt;
-  return { ...(rest as Omit<RawFeedComment, 'removedByModerationAt'>), author: toPublicUser(row.author) };
+  return { ...(rest as Omit<RawFeedComment, 'removedByModerationAt'>), author: { ...toPublicUser(row.author), picture: null } };
 }
 
 function toCommentThreadItem(row: RawFeedComment): FeedComment | RemovedFeedComment {
@@ -451,6 +455,35 @@ export class FeedService {
     );
   }
 
+  /**
+   * Decision Log #934: puts each author's approved picture on the posts of a page, for what THIS viewer may see
+   * (profile-picture-visibility.util.ts, the rule the profile page uses). ONE batched query for every author on
+   * the page, none per post, and none at all for an empty page.
+   */
+  private async withAuthorPictures<T extends FeedPost>(viewerId: string, posts: T[]): Promise<T[]> {
+    const pictures = await loadProfilePictures(this.prisma, viewerId, posts.map((p) => p.authorId));
+    if (pictures.size === 0) return posts;
+    return posts.map((p) => {
+      const picture = pictures.get(p.authorId);
+      return picture ? { ...p, author: { ...p.author, picture } } : p;
+    });
+  }
+
+  /** Same for the authors of a page of comments. A removed-comment stub has no author and is left alone. */
+  private async withCommentAuthorPictures(
+    viewerId: string | undefined,
+    items: Array<FeedComment | RemovedFeedComment>,
+  ): Promise<Array<FeedComment | RemovedFeedComment>> {
+    const comments = items.filter((c): c is FeedComment => 'author' in c);
+    const pictures = await loadProfilePictures(this.prisma, viewerId, comments.map((c) => c.authorId));
+    if (pictures.size === 0) return items;
+    return items.map((c) => {
+      if (!('author' in c)) return c;
+      const picture = pictures.get(c.authorId);
+      return picture ? { ...c, author: { ...c.author, picture } } : c;
+    });
+  }
+
   private readonly mediaLogger = new Logger('FeedService.media');
 
   private get pointsCaps(): PointsCaps {
@@ -518,7 +551,7 @@ export class FeedService {
           return toFeedPost(reread, this.clock.now());
         }
         return toFeedPost(post, this.clock.now());
-      }).then(async (created) => (await this.withAuthorMediaViewUrls(authorId, [created]))[0]);
+      }).then(async (created) => (await this.withAuthorMediaViewUrls(authorId, await this.withAuthorPictures(authorId, [created])))[0]);
     } catch (err) {
       // A clubPageId/banterRoomId that's well-formed at the DTO layer
       // (a non-empty string) but doesn't reference a real row fails at
@@ -791,7 +824,7 @@ export class FeedService {
         isFollowing: post.authorId !== userId && followedAuthorIds.has(post.authorId),
       },
     }));
-    return this.withAuthorMediaViewUrls(userId, withState);
+    return this.withAuthorMediaViewUrls(userId, await this.withAuthorPictures(userId, withState));
   }
 
   private buildCursorFilter(rawCursor: string): Prisma.PostWhereInput {
@@ -868,12 +901,12 @@ export class FeedService {
           }),
     ]);
 
-    const [withLinks] = await this.withAuthorMediaViewUrls(userId, [post]);
+    const [withLinks] = await this.withAuthorMediaViewUrls(userId, await this.withAuthorPictures(userId, [post]));
     return {
       ...withLinks,
       isLiked: likeRow !== null,
       isSaved: savedRow !== null,
-      author: { ...post.author, isFollowing: followRow !== null },
+      author: { ...withLinks.author, isFollowing: followRow !== null },
     };
   }
 
@@ -1106,7 +1139,7 @@ export class FeedService {
     const contest = await loadContestEntryForPost(this.prisma, postId);
     assertFinalEntryUnlocked(contest, now);
 
-    return this.prisma.$transaction(async (tx) => {
+    const created = await this.prisma.$transaction(async (tx) => {
       const comment = await tx.comment.create({
         data: { postId, authorId, contentText: dto.contentText },
         select: COMMENT_SELECT,
@@ -1139,6 +1172,8 @@ export class FeedService {
       }
       return toFeedComment(comment);
     });
+    // The commenter's own approved picture, so the new comment looks like the same comment on a reload.
+    return (await this.withCommentAuthorPictures(authorId, [created]))[0] as FeedComment;
   }
 
   // GET /posts/:id/comments. Same keyset-cursor pagination pattern as
@@ -1197,7 +1232,10 @@ export class FeedService {
 
     // Strip `sequence` back off — see COMMENT_SELECT_WITH_SEQUENCE's own
     // comment; it was never part of the public FeedComment shape.
-    const items = rowsWithSequence.map((row) => toCommentThreadItem(stripSequence(row)));
+    const items = await this.withCommentAuthorPictures(
+      viewerId,
+      rowsWithSequence.map((row) => toCommentThreadItem(stripSequence(row))),
+    );
 
     return { items, nextCursor };
   }
