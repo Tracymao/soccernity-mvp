@@ -49,7 +49,7 @@ export const CONTEST_POST_IN_COMPETITION_CODE = 'contest_post_in_competition';
 export const CONTEST_ENTRY_NOT_VIDEO_CODE = 'contest_entry_not_video';
 export const CONTEST_ENTRY_POST_NOT_NEW_CODE = 'contest_entry_post_not_new';
 
-// Decision Log #933: a winner / standing row with the person's picture (`{ url }`) or null.
+// Decision Log #934: a winner / standing row with the person's picture (`{ url }`) or null.
 const withPictures = <T extends { userId: string }>(
   rows: T[],
   pictures: Map<string, ProfilePicture>,
@@ -203,7 +203,7 @@ export class ContestService {
       return region ? labelled.filter((r) => r.continent === region) : labelled;
     };
 
-    // Decision Log #933: the winners' approved pictures (for what THIS caller may see), in one batched query.
+    // Decision Log #934: the winners' approved pictures (for what THIS caller may see), in one batched query.
     const weeklyWinners = people(parts.weeklyWinners);
     const monthlyStandings = parts.phase === 'crowned' ? people(parts.monthlyStandings) : [];
     const pictures = await loadProfilePictures(
@@ -259,7 +259,7 @@ export class ContestService {
     const page = rows.slice(0, limit);
     const built = [];
     for (const cycle of page) built.push({ cycle, parts: await this.readModel.build(cycle, now, 'public') });
-    // Decision Log #933: the pictures of every top-three person on the page, in one batched query.
+    // Decision Log #934: the pictures of every top-three person on the page, in one batched query.
     const pictures = await loadProfilePictures(
       this.prisma,
       viewerId,
@@ -291,7 +291,7 @@ export class ContestService {
     const cycle = await this.prisma.contestCycle.findUnique({ where: { id: cycleId }, include: CYCLE_GRAPH_INCLUDE });
     if (!cycle) throw new NotFoundException('Contest cycle not found');
     const parts = await this.readModel.build(cycle, now, 'public');
-    // Decision Log #933: the winners' approved pictures (for what this viewer may see), in one batched query.
+    // Decision Log #934: the winners' approved pictures (for what this viewer may see), in one batched query.
     const pictures = await loadProfilePictures(
       this.prisma,
       viewerId,

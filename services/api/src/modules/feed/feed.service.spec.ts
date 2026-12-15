@@ -152,7 +152,7 @@ function buildPrismaMock() {
     // from the user row inside the same transaction.
     user: {
       findUnique: jest.fn().mockResolvedValue({ representedClubId: null }),
-      // Decision Log #933: the batched author-picture read. Default: no picture to show.
+      // Decision Log #934: the batched author-picture read. Default: no picture to show.
       findMany: jest.fn().mockResolvedValue([]),
     },
     // sprint-4/trending-topics-backend: createPost also extracts and
@@ -202,7 +202,7 @@ const AUTHOR = { id: 'author-1', username: null as string | null, displayName: '
 function asView<T extends { author: { id: string; username: string | null; displayName: string } }>(row: T) {
   return {
     ...row,
-    // Decision Log #933: no picture to show unless the batched picture read returns one.
+    // Decision Log #934: no picture to show unless the batched picture read returns one.
     author: { id: row.author.id, publicName: row.author.username ?? 'Soccernity member', picture: null },
     // backend/w7-contest: an ordinary post carries no contest label.
     contest: null,

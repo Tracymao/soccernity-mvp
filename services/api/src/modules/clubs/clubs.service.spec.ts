@@ -240,7 +240,7 @@ describe('ClubsService', () => {
     // (the `name` argument is the fixture's displayName, which must NOT surface).
     const memberView = (id: string, _name: string) => ({ id, publicName: 'Soccernity member', picture: null });
 
-    it('carries the approved picture the caller may see as { url } (one batched read), and null otherwise (Decision Log #933)', async () => {
+    it('carries the approved picture the caller may see as { url } (one batched read), and null otherwise (Decision Log #934)', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
       const findMany = (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany;

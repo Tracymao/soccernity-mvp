@@ -393,7 +393,7 @@ describe('CommunityGroupsService', () => {
     });
   });
 
-  describe('getGroupMembers picture (Decision Log #933)', () => {
+  describe('getGroupMembers picture (Decision Log #934)', () => {
     it('carries { url } for an approved picture the viewer may see and null otherwise, from one batched read; none for a signed-out read', async () => {
       const prisma = buildPrismaMock();
       (prisma.communityGroup.findUnique as jest.Mock).mockResolvedValue({ id: 'group-1' });

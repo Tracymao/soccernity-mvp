@@ -107,7 +107,7 @@ export interface ContestFinalRankingRow {
 export type WithContinent<T> = T & { continent: Continent | null };
 
 /**
- * Decision Log #933: a winner row carries the person's approved picture as `{ url }` (nothing else) only when the
+ * Decision Log #934: a winner row carries the person's approved picture as `{ url }` (nothing else) only when the
  * viewer may see it on that person's profile page (users/profile-picture-visibility.util.ts), else null.
  */
 export type WithPicture<T> = T & { picture: ProfilePicture | null };

@@ -1,4 +1,4 @@
-// Decision Log #933: the club and group member rows, the contest winner rows and the Final-week upload box draw a
+// Decision Log #934: the club and group member rows, the contest winner rows and the Final-week upload box draw a
 // person's approved picture when the server sent one for this viewer, else the default avatar; a picture that
 // fails to load falls back to it; the image is decorative and the circle keeps its size and name.
 import { describe, it, expect, afterEach } from "vitest";

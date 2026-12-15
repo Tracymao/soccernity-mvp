@@ -72,7 +72,7 @@ const POST_AUTHOR_SELECT = {
   ...PUBLIC_NAME_SELECT,
 } as const;
 
-// Decision Log #933: `picture` is `{ url }` (the public media URL, nothing else) ONLY when the viewer may see this
+// Decision Log #934: `picture` is `{ url }` (the public media URL, nothing else) ONLY when the viewer may see this
 // author's picture on their profile page (users/profile-picture-visibility.util.ts), else null. The mappers below
 // set null; withAuthorPictures fills it for the page in one batched query.
 type PublicAuthor = { id: string; publicName: string; picture: ProfilePicture | null };
@@ -456,7 +456,7 @@ export class FeedService {
   }
 
   /**
-   * Decision Log #933: puts each author's approved picture on the posts of a page, for what THIS viewer may see
+   * Decision Log #934: puts each author's approved picture on the posts of a page, for what THIS viewer may see
    * (profile-picture-visibility.util.ts, the rule the profile page uses). ONE batched query for every author on
    * the page, none per post, and none at all for an empty page.
    */

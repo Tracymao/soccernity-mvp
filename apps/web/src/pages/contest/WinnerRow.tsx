@@ -11,7 +11,7 @@ export default function WinnerRow({
   name: string;
   label: string;
   to?: string;
-  /** Decision Log #933: the winner's approved picture, when the server sent one for this viewer. */
+  /** Decision Log #934: the winner's approved picture, when the server sent one for this viewer. */
   pictureUrl?: string | null;
 }) {
   return (

@@ -1,10 +1,10 @@
 import { ContestService } from './contest.service';
 
-// Decision Log #933 (founder decisions 2026-12-15): contest winners (weekly winners and the monthly standings) carry
+// Decision Log #934 (founder decisions 2026-12-15): contest winners (weekly winners and the monthly standings) carry
 // the person's approved picture as { url } when the viewer may see it on their profile page, else null. The entry
 // lists themselves (GET /contest/rounds/:id/entries) are untouched (Decision Log 2026-12-09 entry display rules).
 // The read model is stubbed; the user table is a small in-memory one.
-describe('ContestService winners: the picture (Decision Log #933)', () => {
+describe('ContestService winners: the picture (Decision Log #934)', () => {
   const NOW = new Date('2026-09-26T12:00:00Z');
   const pic = (id: string, over: Record<string, unknown> = {}) => ({
     id,

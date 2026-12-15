@@ -26,7 +26,7 @@ export const CONTEST_EXPOSURE_NOT_LIVE_CODE = 'contest_exposure_not_live';
 export interface FinalWeekCarouselItem {
   entryId: string;
   postId: string;
-  // Decision Log #933: `picture` is `{ url }` only when the viewer may see the finalist's approved picture on their
+  // Decision Log #934: `picture` is `{ url }` only when the viewer may see the finalist's approved picture on their
   // profile page (users/profile-picture-visibility.util.ts), else null. Still no club and no counts.
   finalist: { userId: string; publicName: string; picture: ProfilePicture | null };
   // No club field, on purpose (founder decision 2026-11-14): a contest tile never shows anyone's club,

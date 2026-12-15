@@ -1,4 +1,4 @@
-// Decision Log #933: the post box shows the signed-in person's OWN approved picture, taken from the header's
+// Decision Log #934: the post box shows the signed-in person's OWN approved picture, taken from the header's
 // profile copy (lib/ownPictureCopy.ts), with the header's rule (approved only) and no request of its own.
 import { describe, it, expect, afterEach } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
@@ -24,7 +24,7 @@ function renderComposer() {
 }
 const avatar = () => document.querySelector(".composer__avatar") as HTMLElement;
 
-describe("PostComposer: the signed-in person's own picture (Decision Log #933)", () => {
+describe("PostComposer: the signed-in person's own picture (Decision Log #934)", () => {
   it("shows the default silhouette until the header's copy has an approved picture", () => {
     renderComposer();
     expect(avatar().querySelector("svg.sn-default-avatar")).not.toBeNull();

@@ -223,7 +223,7 @@ export default function Header() {
     [],
   );
 
-  // Decision Log #933: the post box and the Final-week upload box draw the signed-in person's own approved picture
+  // Decision Log #934: the post box and the Final-week upload box draw the signed-in person's own approved picture
   // from THIS copy (lib/ownPictureCopy.ts), with the header's rule, so they follow the same loads and the same
   // #928 signal updates with no request of their own. Cleared when the header unmounts.
   useEffect(() => {

@@ -1,4 +1,4 @@
-// The signed-in person's OWN approved picture, as the app-shell header's profile copy holds it (Decision Log #933).
+// The signed-in person's OWN approved picture, as the app-shell header's profile copy holds it (Decision Log #934).
 //
 // The header already loads the person's profile once and keeps it current (the #928 signal updates that copy when
 // the picture changes). The post box and the Final-week upload box draw the same person's picture, so they read it

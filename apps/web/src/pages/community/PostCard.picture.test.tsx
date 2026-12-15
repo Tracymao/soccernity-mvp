@@ -1,4 +1,4 @@
-// Decision Log #933: each author's approved picture on a post and on its comments. The server decides WHO may see
+// Decision Log #934: each author's approved picture on a post and on its comments. The server decides WHO may see
 // which picture (the profile's own setting); the card just draws what it is sent, with the default avatar for
 // no picture and for one that fails to load. The image is decorative and every size and name stays.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
@@ -48,7 +48,7 @@ function renderPost(p: FeedPost) {
 
 const postAvatar = () => document.querySelector(".post__avatar") as HTMLElement;
 
-describe("PostCard: the author picture (Decision Log #933)", () => {
+describe("PostCard: the author picture (Decision Log #934)", () => {
   it("shows the author's picture when the post carries one, decorative, keeping the circle and the name", () => {
     renderPost(post({ picture: { url: URL_A } }));
     const img = postAvatar().querySelector("img") as HTMLImageElement;

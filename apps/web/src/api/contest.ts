@@ -88,7 +88,7 @@ export interface ContestWinnerSummary {
   publicName: string;
   entryId: string;
   postId: string;
-  /** Decision Log #933: the winner's approved picture, only when the viewer may see it on their profile page. */
+  /** Decision Log #934: the winner's approved picture, only when the viewer may see it on their profile page. */
   picture?: ProfilePicture | null;
 }
 
@@ -98,7 +98,7 @@ export interface ContestStandingSummary {
   position: number;
   userId: string;
   publicName: string;
-  /** Decision Log #933: the person's approved picture, only when the viewer may see it on their profile page. */
+  /** Decision Log #934: the person's approved picture, only when the viewer may see it on their profile page. */
   picture?: ProfilePicture | null;
 }
 

@@ -98,7 +98,7 @@ export default function PostComposer({
     }
   }, [tabsShown, initialMode]);
 
-  // Decision Log #933: the signed-in person's own approved picture, from the header's profile copy (the same
+  // Decision Log #934: the signed-in person's own approved picture, from the header's profile copy (the same
   // approved-only rule as the header avatar); the default avatar otherwise.
   const ownPictureUrl = useOwnPictureUrl();
   const [text, setText] = useState("");

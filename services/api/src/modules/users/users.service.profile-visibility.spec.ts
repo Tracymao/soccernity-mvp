@@ -41,7 +41,7 @@ const row = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('UsersService.getPublicProfile - Public profile toggle (B-060)', () => {
-  it('a stranger sees the minimal card for a private profile: name, isPrivate; picture (Decision Log #933), bio, country, cover, guardian nulled', async () => {
+  it('a stranger sees the minimal card for a private profile: name, isPrivate; picture (Decision Log #934), bio, country, cover, guardian nulled', async () => {
     const prisma = buildPrisma();
     p(prisma).user.findUnique.mockResolvedValue(row());
     const res = await service(prisma).getPublicProfile('t1', 'stranger');
@@ -51,7 +51,7 @@ describe('UsersService.getPublicProfile - Public profile toggle (B-060)', () => 
       guardianContact: null,
       bio: null,
       country: null,
-      // Decision Log #933: a private profile shows the default silhouette to someone who may not see it.
+      // Decision Log #934: a private profile shows the default silhouette to someone who may not see it.
       avatarUrl: null,
       coverUrl: null,
       isFollowing: false,

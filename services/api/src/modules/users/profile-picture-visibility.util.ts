@@ -3,7 +3,7 @@ import { BlockRelation } from '../block/block.util';
 import { effectiveProfilePublic, publicProfileUnavailable } from './profile-visibility.util';
 import { isPublicProfileKey } from './profile-image.util';
 
-// Decision Log #933 (founder decisions 2026-12-15). THE one rule for "may this viewer see this person's
+// Decision Log #934 (founder decisions 2026-12-15). THE one rule for "may this viewer see this person's
 // profile picture", so the profile page and every list that draws a picture next to a name can never disagree.
 //
 //   - GET /users/:id/public-profile (UsersService.getPublicProfile) calls visibleProfilePictureUrl for its

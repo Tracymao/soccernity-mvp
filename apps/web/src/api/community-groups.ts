@@ -76,7 +76,7 @@ export interface JoinGroupResult {
 export interface CommunityGroupMember {
   id: string;
   publicName: string;
-  // Decision Log #933: the member's approved picture, only when the viewer may see it on their profile page.
+  // Decision Log #934: the member's approved picture, only when the viewer may see it on their profile page.
   picture?: ProfilePicture | null;
 }
 

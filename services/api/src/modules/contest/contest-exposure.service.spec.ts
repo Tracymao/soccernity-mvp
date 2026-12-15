@@ -219,7 +219,7 @@ describe('ContestExposureService.getCarousel', () => {
     expect(JSON.stringify(res)).not.toMatch(/Real nelson|impression|\b7\b/);
   });
 
-  describe('the finalist picture on a tile (Decision Log #933)', () => {
+  describe('the finalist picture on a tile (Decision Log #934)', () => {
     const pictureRow = (id: string, over: Record<string, unknown> = {}) => ({
       id,
       accountStatus: 'active',

@@ -4,7 +4,7 @@ import { policyStub } from './test-username-policy';
 import { loadProfilePictures, visibleProfilePictureUrl } from './profile-picture-visibility.util';
 import { UsersService } from './users.service';
 
-// Decision Log #933 (founder decisions 2026-12-15): one rule for "may this viewer see this person's picture",
+// Decision Log #934 (founder decisions 2026-12-15): one rule for "may this viewer see this person's picture",
 // shared by the profile page (GET /users/:id/public-profile) and every list that draws a picture next to a name.
 // Mocked Prisma only; no database.
 
@@ -131,7 +131,7 @@ async function profilePictureInLists(row: Author, relation: Relation): Promise<s
   return pictures.get('t1')?.url ?? null;
 }
 
-describe('the profile picture rule (Decision Log #933)', () => {
+describe('the profile picture rule (Decision Log #934)', () => {
   describe('the profile page and the lists can never disagree', () => {
     for (const [name, row] of CASES) {
       for (const relation of RELATIONS) {

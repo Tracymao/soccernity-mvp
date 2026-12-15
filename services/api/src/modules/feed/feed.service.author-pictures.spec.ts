@@ -1,7 +1,7 @@
 import { PrismaService } from '../../prisma/prisma.service';
 import { FeedPostWithViewerState, FeedService } from './feed.service';
 
-// Decision Log #933 (founder decisions 2026-12-15): each author's approved picture on posts and comments, for
+// Decision Log #934 (founder decisions 2026-12-15): each author's approved picture on posts and comments, for
 // what the viewer may see on that person's profile page. Mocked Prisma with a tiny fake `user` table, so the
 // real rule (users/profile-picture-visibility.util.ts) runs end to end. The rule itself, and the proof that the
 // profile page and the lists cannot disagree, are in users/profile-picture-visibility.util.spec.ts.
@@ -106,7 +106,7 @@ function build(people: Person[]) {
 
 const feedOf = async (service: FeedService) => (await service.getFeed(VIEWER, {})).items;
 
-describe('FeedService: the author picture on posts and comments (Decision Log #933)', () => {
+describe('FeedService: the author picture on posts and comments (Decision Log #934)', () => {
   describe('posts', () => {
     it('an approved picture of a public-profile author appears as { url } and nothing else', async () => {
       const ada = person('ada');

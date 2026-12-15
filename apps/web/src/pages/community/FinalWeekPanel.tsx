@@ -51,7 +51,7 @@ export default function FinalWeekPanel({ accessToken, contest, closed = false, o
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
-  // Decision Log #933: the signed-in person's own approved picture, from the header's profile copy.
+  // Decision Log #934: the signed-in person's own approved picture, from the header's profile copy.
   const ownPictureUrl = useOwnPictureUrl();
 
   const isFinalist = contest.callerIsFinalist;

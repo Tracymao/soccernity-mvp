@@ -91,7 +91,7 @@ const GROUP_MEMBER_SELECT = {
   ...PUBLIC_NAME_SELECT,
 } as const;
 
-// Decision Log #933: `picture` is `{ url }` only when the viewer may see this member's approved picture on their
+// Decision Log #934: `picture` is `{ url }` only when the viewer may see this member's approved picture on their
 // profile page (users/profile-picture-visibility.util.ts), else null. A signed-out read always gets null.
 export type CommunityGroupMemberView = { id: string; publicName: string; picture: ProfilePicture | null };
 
@@ -430,7 +430,7 @@ export class CommunityGroupsService {
     const last = trimmed[trimmed.length - 1];
     const nextCursor = hasMore && last ? userNameCursorOf(last) : null;
 
-    // Decision Log #933: one batched read of the page's pictures (none for an empty page or a signed-out read).
+    // Decision Log #934: one batched read of the page's pictures (none for an empty page or a signed-out read).
     const pictures = await loadProfilePictures(this.prisma, viewerId, trimmed.map((m) => m.id));
     const items = trimmed.map((member) => ({
       ...toPublicUser(member),

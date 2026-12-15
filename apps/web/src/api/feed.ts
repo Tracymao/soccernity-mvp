@@ -33,7 +33,7 @@ export interface FeedPostAuthor {
   // `true` iff the caller follows this author. Always `false` for the
   // caller's own posts (you can't follow yourself).
   isFollowing: boolean;
-  // Decision Log #933: the author's approved picture, only when the viewer may see it on their profile page.
+  // Decision Log #934: the author's approved picture, only when the viewer may see it on their profile page.
   picture?: ProfilePicture | null;
 }
 

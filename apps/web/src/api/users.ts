@@ -80,7 +80,7 @@ export interface ProfileImage {
   rejectionReason?: string | null;
 }
 
-// Decision Log #933: another person's picture as a list payload carries it (posts, comments, club and group
+// Decision Log #934: another person's picture as a list payload carries it (posts, comments, club and group
 // member rows, contest winners, the final-week carousel): the public media URL and nothing else, present only when
 // this viewer may see that person's picture on their profile page. Absent or null draws the default avatar.
 export interface ProfilePicture {

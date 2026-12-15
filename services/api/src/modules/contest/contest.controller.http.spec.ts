@@ -89,7 +89,7 @@ describe('ContestController (HTTP layer)', () => {
     it('GET /contest/cycles/:id passes the id through; "current" is not swallowed by :id', async () => {
       contestService.getCycleById.mockResolvedValue({});
       await request(app.getHttpServer()).get('/contest/cycles/abc').expect(200);
-      // Decision Log #933: the caller is passed so the winners' pictures follow what they may see.
+      // Decision Log #934: the caller is passed so the winners' pictures follow what they may see.
       expect(contestService.getCycleById).toHaveBeenCalledWith('abc', undefined, CALLER.sub);
       contestService.getCurrentContest.mockResolvedValue({});
       await request(app.getHttpServer()).get('/contest/current').expect(200);
