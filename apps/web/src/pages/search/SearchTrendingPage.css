@@ -216,6 +216,21 @@
   color: var(--sn-text-primary);
 }
 
+/* The avatar and the name are one link (same look as before; no underline until hover, like .post__author--link). */
+.search-page__user-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .search-page__user-link:hover .search-page__user-name {
+    text-decoration: underline;
+  }
+}
+
 /* Clubs */
 
 .search-page__club-list {
@@ -342,6 +357,8 @@
 .search-page__load-more:focus-visible,
 .search-page-status a:focus-visible,
 .search-page__club-row:focus-visible,
+.search-page__user-link:focus-visible,
+.suggested-card__link:focus-visible,
 .trends-card__refresh:focus-visible,
 .trends-card__see-more:focus-visible,
 .news-card__link:focus-visible,
@@ -643,6 +660,23 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* The avatar and the name are one link; it takes the width the name used to, so the Follow pill stays put. */
+.suggested-card__link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .suggested-card__link:hover .suggested-card__name {
+    text-decoration: underline;
+  }
 }
 
 .suggested-card__name {

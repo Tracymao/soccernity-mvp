@@ -263,6 +263,73 @@ describe("SearchTrendingPage", () => {
     expect(screen.queryByRole("button", { name: /load more people/i })).toBeNull();
   });
 
+  describe("People results link to the person's profile", () => {
+    function Where() {
+      return <div data-testid="where">{useLocation().pathname}</div>;
+    }
+    function renderWithWhere() {
+      render(
+        <MemoryRouter initialEntries={["/search"]}>
+          <Where />
+          <SearchTrendingPage />
+        </MemoryRouter>,
+      );
+    }
+
+    it("each row's avatar and name are one link to /users/<id>; clicking the name navigates; focus reaches it", async () => {
+      seedSession(fakeAccessToken("me"));
+      vi.mocked(searchAll).mockResolvedValueOnce({
+        ...emptyResults(),
+        users: { items: [{ id: "u1", publicName: "Ada Obi" }, { id: "u2", publicName: "Bola Ade" }], nextCursor: null },
+      });
+      renderWithWhere();
+      fireEvent.change(screen.getByLabelText(/search players, clubs, posts/i), { target: { value: "ad" } });
+
+      const link = await screen.findByRole("link", { name: "Ada Obi" });
+      expect(link.getAttribute("href")).toBe("/users/u1");
+      expect(screen.getByRole("link", { name: "Bola Ade" }).getAttribute("href")).toBe("/users/u2");
+      expect(link.className).toBe("search-page__user-link");
+      expect(link.querySelector(".search-page__avatar[aria-hidden='true'] svg.sn-default-avatar")).not.toBeNull();
+
+      link.focus();
+      expect(document.activeElement).toBe(link);
+
+      expect(screen.getByTestId("where").textContent).toBe("/search");
+      fireEvent.click(screen.getByText("Ada Obi"));
+      expect(screen.getByTestId("where").textContent).toBe("/users/u1");
+    });
+
+    it("the signed-in person's own row is plain text, not a link (as PostCard shows its own name)", async () => {
+      seedSession(fakeAccessToken("me"));
+      vi.mocked(searchAll).mockResolvedValueOnce({
+        ...emptyResults(),
+        users: { items: [{ id: "me", publicName: "Me Myself" }, { id: "u2", publicName: "Bola Ade" }], nextCursor: null },
+      });
+      renderWithWhere();
+      fireEvent.change(screen.getByLabelText(/search players, clubs, posts/i), { target: { value: "me" } });
+
+      expect(await screen.findByText("Me Myself")).not.toBeNull();
+      expect(screen.queryByRole("link", { name: "Me Myself" })).toBeNull();
+      expect(screen.getByText("Me Myself").closest("a")).toBeNull();
+      expect(screen.getByRole("link", { name: "Bola Ade" }).getAttribute("href")).toBe("/users/u2");
+    });
+
+    it("rows added by Load more are linked too", async () => {
+      seedSession(fakeAccessToken("me"));
+      vi.mocked(searchAll).mockResolvedValueOnce({
+        ...emptyResults(),
+        users: { items: [{ id: "u1", publicName: "Ada Obi" }], nextCursor: "cursor-1" },
+      });
+      vi.mocked(searchUsers).mockResolvedValueOnce({ items: [{ id: "u2", publicName: "Bola Ade" }], nextCursor: null });
+      renderWithWhere();
+      fireEvent.change(screen.getByLabelText(/search players, clubs, posts/i), { target: { value: "ad" } });
+
+      await screen.findByText("Ada Obi");
+      fireEvent.click(screen.getByRole("button", { name: /load more people/i }));
+      expect((await screen.findByRole("link", { name: "Bola Ade" })).getAttribute("href")).toBe("/users/u2");
+    });
+  });
+
   it("shows the server's own error message rather than a generic failure", async () => {
     seedSession(fakeAccessToken());
     vi.mocked(searchAll).mockRejectedValueOnce(new SearchApiError("q must be at least 2 characters", { status: 400 }));

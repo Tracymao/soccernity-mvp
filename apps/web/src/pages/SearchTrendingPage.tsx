@@ -318,10 +318,25 @@ export default function SearchTrendingPage() {
                   <ul className="search-page__user-list">
                     {results.users.items.map((u) => (
                       <li key={u.id} className="search-page__user-row">
-                        <span className="search-page__avatar" aria-hidden="true">
-                          <DefaultAvatar />
-                        </span>
-                        <span className="search-page__user-name">{u.publicName}</span>
+                        {u.id === decoded.sub ? (
+                          // The viewer's own account (the search does not leave it out): plain text, like PostCard's own
+                          // name. Their own profile is reached from the header menu, not from here.
+                          <>
+                            <span className="search-page__avatar" aria-hidden="true">
+                              <DefaultAvatar />
+                            </span>
+                            <span className="search-page__user-name">{u.publicName}</span>
+                          </>
+                        ) : (
+                          // One link on the avatar and the name, as PostCard links an author (B-082, /users/:userId).
+                          // The avatar is decorative, so the visible name is the link's accessible name.
+                          <Link to={`/users/${u.id}`} className="search-page__user-link">
+                            <span className="search-page__avatar" aria-hidden="true">
+                              <DefaultAvatar />
+                            </span>
+                            <span className="search-page__user-name">{u.publicName}</span>
+                          </Link>
+                        )}
                       </li>
                     ))}
                   </ul>
