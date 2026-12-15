@@ -25,6 +25,7 @@
 // excluded by the server; `currentUserId` is only a defensive guard
 // against a self-follow (400).
 import { useCallback, useState } from "react";
+import { Link } from "react-router";
 import { followUser, getSuggestedUsers, unfollowUser, UsersApiError, type FollowUserSummary } from "../../api/users";
 import LoadingState from "../../components/loading/LoadingState";
 import { RailError, RailUpdated, RefreshButton, useRailFeed } from "./RailRefresh";
@@ -61,10 +62,15 @@ function SuggestedRow({ user, accessToken }: SuggestedRowProps) {
 
   return (
     <li className="suggested-card__row">
-      <span className="suggested-card__avatar" aria-hidden="true">
-        <DefaultAvatar />
-      </span>
-      <span className="suggested-card__name">{user.publicName}</span>
+      {/* One link on the avatar and the name, as PostCard links an author (B-082, /users/:userId). The Follow button
+          stays outside it. The caller's own account never reaches a row (filtered in the panel), so there is no
+          own-account variant here. */}
+      <Link to={`/users/${user.id}`} className="suggested-card__link">
+        <span className="suggested-card__avatar" aria-hidden="true">
+          <DefaultAvatar />
+        </span>
+        <span className="suggested-card__name">{user.publicName}</span>
+      </Link>
       <button
         type="button"
         className={following ? "suggested-card__follow suggested-card__follow--following" : "suggested-card__follow"}
