@@ -4,7 +4,8 @@ import { policyStub } from './test-username-policy';
 import { loadProfilePictures, visibleProfilePictureUrl } from './profile-picture-visibility.util';
 import { UsersService } from './users.service';
 
-// Decision Log #934 (founder decisions 2026-12-15): one rule for "may this viewer see this person's picture",
+// Decision Log #934 (founder decisions 2026-12-15), amended by #935 (a private profile keeps showing its approved
+// picture): one rule for "may this viewer see this person's picture",
 // shared by the profile page (GET /users/:id/public-profile) and every list that draws a picture next to a name.
 // Mocked Prisma only; no database.
 
@@ -108,7 +109,6 @@ function listDbFor(row: Author, relation: Relation) {
       findMany: jest.fn().mockResolvedValue([
         {
           ...row,
-          followedBy: relation === 'follower' ? one : [],
           blockedBy: relation === 'viewer_blocked_author' ? one : [],
           blocksMade: relation === 'author_blocked_viewer' ? one : [],
         },
@@ -131,7 +131,7 @@ async function profilePictureInLists(row: Author, relation: Relation): Promise<s
   return pictures.get('t1')?.url ?? null;
 }
 
-describe('the profile picture rule (Decision Log #934)', () => {
+describe('the profile picture rule (Decision Log #934 / #935)', () => {
   describe('the profile page and the lists can never disagree', () => {
     for (const [name, row] of CASES) {
       for (const relation of RELATIONS) {
@@ -145,26 +145,29 @@ describe('the profile picture rule (Decision Log #934)', () => {
   });
 
   describe('what the rule answers', () => {
-    const stranger = { isSelf: false, viewerFollows: false, blockRelation: 'none' as const };
+    const stranger = { blockRelation: 'none' as const };
 
     it('shows an approved, published picture of a public profile as the public media URL', () => {
       expect(visibleProfilePictureUrl(author(), stranger)).toBe(URL);
     });
 
-    it('shows nothing for a private profile to a stranger, and the picture to the owner and to a follower', () => {
-      const priv = author({ isProfilePublic: false });
-      expect(visibleProfilePictureUrl(priv, stranger)).toBeNull();
-      expect(visibleProfilePictureUrl(priv, { ...stranger, isSelf: true })).toBe(URL);
-      expect(visibleProfilePictureUrl(priv, { ...stranger, viewerFollows: true })).toBe(URL);
+    it('shows a private profile its approved picture to a stranger (Decision Log #935, founder reversal)', () => {
+      expect(visibleProfilePictureUrl(author({ isProfilePublic: false }), stranger)).toBe(URL);
     });
 
-    it('follows the profile setting for everyone: an under-18 is always effectively public', () => {
+    it('does not let the Public profile setting hide the picture of an under-18 either', () => {
       const minor = author({
         isMinor: true,
         isProfilePublic: false,
         guardian: { email: 'g@example.com', consentStatus: 'confirmed' },
       });
       expect(visibleProfilePictureUrl(minor, stranger)).toBe(URL);
+    });
+
+    it('still shows nothing for a private profile whose picture is not approved and published', () => {
+      const priv = { isProfilePublic: false };
+      expect(visibleProfilePictureUrl(author({ ...priv, avatarStatus: 'pending', avatarKey: PRIVATE_KEY }), stranger)).toBeNull();
+      expect(visibleProfilePictureUrl(author({ ...priv, avatarStatus: 'held' }), stranger)).toBeNull();
     });
 
     it.each(['pending', 'rejected', 'held', 'set_aside', 'in_review', null])(
@@ -191,9 +194,9 @@ describe('the profile picture rule (Decision Log #934)', () => {
       const db = {
         user: {
           findMany: jest.fn().mockResolvedValue([
-            { ...author({ id: 'a' }), followedBy: [], blockedBy: [], blocksMade: [] },
-            { ...author({ id: 'b', avatarStatus: 'pending', avatarKey: PRIVATE_KEY }), followedBy: [], blockedBy: [], blocksMade: [] },
-            { ...author({ id: 'c' }), followedBy: [], blockedBy: [], blocksMade: [] },
+            { ...author({ id: 'a' }), blockedBy: [], blocksMade: [] },
+            { ...author({ id: 'b', avatarStatus: 'pending', avatarKey: PRIVATE_KEY }), blockedBy: [], blocksMade: [] },
+            { ...author({ id: 'c' }), blockedBy: [], blocksMade: [] },
           ]),
         },
       };

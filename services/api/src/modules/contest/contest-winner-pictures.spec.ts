@@ -59,12 +59,13 @@ describe('ContestService winners: the picture (Decision Log #934)', () => {
   }
   const urls = (list: Array<{ picture: { url: string } | null }>) => list.map((r) => r.picture?.url ?? null);
   const PUB = 'https://media.example/profile-media/pub/a.jpg';
+  const PRIV = 'https://media.example/profile-media/priv/a.jpg'; // a private profile keeps its approved picture (Decision Log #935)
 
   it('GET /contest/current: winners and monthly standings carry the picture the caller may see, from one batched read', async () => {
     const { service, prisma } = setup();
     const res = await service.getCurrentContest('viewer-1', NOW);
-    expect(urls(res.weeklyWinners)).toEqual([PUB, null, null]);
-    expect(urls(res.monthlyStandings)).toEqual([PUB, null, null]);
+    expect(urls(res.weeklyWinners)).toEqual([PUB, PRIV, null]);
+    expect(urls(res.monthlyStandings)).toEqual([PUB, PRIV, null]);
     const pictureReads = prisma.user.findMany.mock.calls.filter(([a]) => !(a as { where: { accountStatus?: string } }).where.accountStatus);
     expect(pictureReads).toHaveLength(1);
     expect(Object.keys(res.weeklyWinners[0].picture ?? {})).toEqual(['url']);
@@ -73,8 +74,8 @@ describe('ContestService winners: the picture (Decision Log #934)', () => {
   it('GET /contest/cycles/:id: the same, for the viewer; a signed-out read carries none', async () => {
     const { service } = setup();
     const res = await service.getCycleById('cycle-1', NOW, 'viewer-1');
-    expect(urls(res.weeklyWinners)).toEqual([PUB, null, null]);
-    expect(urls(res.monthlyStandings)).toEqual([PUB, null, null]);
+    expect(urls(res.weeklyWinners)).toEqual([PUB, PRIV, null]);
+    expect(urls(res.monthlyStandings)).toEqual([PUB, PRIV, null]);
     const anon = await service.getCycleById('cycle-1', NOW);
     expect(urls(anon.weeklyWinners)).toEqual([null, null, null]);
   });
@@ -82,6 +83,6 @@ describe('ContestService winners: the picture (Decision Log #934)', () => {
   it('GET /contest/cycles: the top three of each month carry it too', async () => {
     const { service } = setup();
     const { items } = await service.listPastCycles({}, NOW, 'viewer-1');
-    expect(urls(items[0].topThree)).toEqual([PUB, null, null]);
+    expect(urls(items[0].topThree)).toEqual([PUB, PRIV, null]);
   });
 });
