@@ -45,17 +45,11 @@ import LoadingState from "../../components/loading/LoadingState";
 import { usePopoverFlip } from "./usePopoverFlip";
 import "../../styles/socialControls.css";
 import { prefersReducedMotionNow as prefersReducedMotion } from "../../lib/accessibilityPrefs";
+import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
 
 // How long the comments section stays mounted after you close it so its exit (opacity to 0, a 4px drop) can play.
 // Matches --social-fast (150ms) in styles/socialControls.css. With reduced motion it closes at once.
 const COMMENTS_EXIT_MS = 150;
-
-function initialsFor(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
 
 function relativeTime(iso: string): string {
   const then = new Date(iso).getTime();
@@ -345,7 +339,7 @@ export default function PostCard({
     >
       <div className="post__head">
         <div className="post__avatar" aria-hidden="true">
-          {initialsFor(post.author.publicName)}
+          <DefaultAvatar />
         </div>
         <div className="post__identity">
           {isOwnPost ? (
@@ -496,7 +490,7 @@ export default function PostCard({
               style={c.hidden ? { opacity: 0.6 } : undefined}
             >
               <div className="comment__avatar" aria-hidden="true">
-                {initialsFor(c.author.publicName)}
+                <DefaultAvatar />
               </div>
               <div className="comment__main">
                 <span className="comment__author">

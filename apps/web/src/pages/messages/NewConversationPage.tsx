@@ -46,15 +46,9 @@ import { getStoredAccessToken } from "../../lib/session";
 import "../../styles/socialControls.css";
 import "./MessagesPage.css";
 import LoadingState from "../../components/loading/LoadingState";
+import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
 
 type SearchState = "idle" | "loading" | "loaded" | "error";
-
-function initialsFor(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
 
 export default function NewConversationPage() {
   const token = getStoredAccessToken();
@@ -219,7 +213,7 @@ export default function NewConversationPage() {
           {people.map((person) => (
             <li key={person.id} className="messages-recipient">
               <span className="messages-recipient__avatar" aria-hidden="true">
-                {initialsFor(person.publicName)}
+                <DefaultAvatar />
               </span>
               <span className="messages-recipient__name">{person.publicName}</span>
               <button

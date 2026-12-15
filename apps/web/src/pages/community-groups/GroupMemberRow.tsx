@@ -1,4 +1,4 @@
-// A single Community Group roster row: avatar (initials) + display name +
+// A single Community Group roster row: avatar (the default avatar) + display name +
 // a Follow / Following toggle. Figma source: the "Member Row" pattern on
 // frames 6453:18580 / 6454:18580 (sprint-3/community-groups-design),
 // adapted from ClubMemberRow.tsx (identical roster shape).
@@ -17,13 +17,7 @@
 import { useState } from "react";
 import { followUser, unfollowUser, UsersApiError } from "../../api/users";
 import type { CommunityGroupMember } from "../../api/community-groups";
-
-function initialsFor(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
+import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
 
 interface GroupMemberRowProps {
   member: CommunityGroupMember;
@@ -59,7 +53,7 @@ export default function GroupMemberRow({ member, accessToken, currentUserId }: G
     <li className="groups-roster__row">
       <div className="groups-roster__identity">
         <span className="groups-roster__avatar" aria-hidden="true">
-          {initialsFor(member.publicName)}
+          <DefaultAvatar />
         </span>
         <span className="groups-roster__name">{member.publicName}</span>
       </div>

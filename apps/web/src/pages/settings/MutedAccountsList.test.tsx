@@ -46,13 +46,14 @@ const renderPage = () =>
   );
 
 describe("Muted accounts list", () => {
-  it("keeps the three switches and lists people: name once, avatar, Unmute, no @ line, no date", async () => {
+  it("keeps the three switches and lists people: name once, default avatar, Unmute, no @ line, no date", async () => {
     vi.mocked(getMutedUsers).mockResolvedValue({ items: [{ id: "u2", publicName: "tobi_9" }], nextCursor: null });
     renderPage();
     expect(await screen.findAllByRole("switch")).toHaveLength(3);
     const name = await screen.findByText("tobi_9");
     const row = name.closest("li") as HTMLElement;
-    expect(row.textContent).toBe("Ttobi_9Unmute");
+    expect(row.textContent).toBe("tobi_9Unmute");
+    expect(row.querySelector("svg.sn-default-avatar")).not.toBeNull();
     expect(getMutedUsers).toHaveBeenCalledWith(expect.any(String), "me", undefined);
   });
 

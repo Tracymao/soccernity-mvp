@@ -369,7 +369,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 var(--sn-text-body-size)/var(--sn-text-body-line) var(--sn-font-ui);
   color: var(--sn-brand-navy);
   background: var(--sn-green-tint-12);
 }

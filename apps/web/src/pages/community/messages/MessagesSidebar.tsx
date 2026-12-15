@@ -10,7 +10,7 @@
 //     already loaded, by the other person's name (there is no message
 //     search endpoint).
 //   - The "Inbox" chip: the only list there is, drawn as a static chip.
-//   - Conversation rows: initials avatar (no photo data), name, the last
+//   - Conversation rows: default avatar (no photo data), name, the last
 //     message ("You: ..." for your own), a relative age, and a green dot for
 //     an unread conversation. The hover "..." on the first row belongs to
 //     the conversation actions menu (B-067) and is not built.
@@ -26,8 +26,9 @@ import { isRemovedPreview, type Conversation } from "../../../api/messaging";
 import { REMOVED_MESSAGE_TEXT } from "../../../components/removed/removedContent";
 import msgCompose from "../../../assets/icons/msg-compose.svg";
 import msgUnreadDot from "../../../assets/icons/msg-unread-dot.svg";
-import { initialsFor, relativeShort } from "./time";
+import { relativeShort } from "./time";
 import LoadingState from "../../../components/loading/LoadingState";
+import DefaultAvatar from "../../../components/DefaultAvatar/DefaultAvatar";
 
 export type ListState = "loading" | "loaded" | "error";
 
@@ -172,7 +173,7 @@ export default function MessagesSidebar({
               <li key={c.id}>
                 <button type="button" className={className} onClick={() => onOpen(c)}>
                   <span className="msg-row__avatar" aria-hidden="true">
-                    {initialsFor(c.otherParticipant?.publicName ?? null)}
+                    <DefaultAvatar />
                   </span>
                   <span className="msg-row__text">
                     <span className="msg-row__head">

@@ -21,7 +21,7 @@
 //     away (Header closes every overlay on a route change), so a row has no exit animation.
 //
 // Identity block (Decision Log #168): the signed-in user's real
-// displayName + an initials avatar, fetched once by Header via
+// displayName + the default avatar (Decision Log #932), fetched once by Header via
 // getUser(accessToken, sub) and passed in as `profile`.
 //   - No @handle / username row: there is no such field on UserProfile
 //     and no backend column for it (Decision Log #58) -- the "@christine001"
@@ -45,7 +45,7 @@ import { NavLink } from "react-router";
 import { topLevelLinkProps } from "../components/loading/usePageArrival";
 import logoMark from "../assets/icons/soccernity-logo-mark.svg";
 import type { UserProfile } from "../api/users";
-import { initialsFor } from "../lib/initials";
+import DefaultAvatar from "../components/DefaultAvatar/DefaultAvatar";
 import { drawerNavItems, loggedOutDrawerNavItems } from "./navigation";
 import { useFocusTrap } from "../lib/useFocusTrap";
 import "../styles/socialControls.css";
@@ -183,7 +183,7 @@ export default function NavDrawer({
             {profile ? (
               <>
                 <span className="sn-drawer__avatar" aria-hidden="true">
-                  {initialsFor(profile.publicName)}
+                  <DefaultAvatar />
                 </span>
                 <span className="sn-drawer__name">{profile.publicName}</span>
               </>

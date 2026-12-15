@@ -23,7 +23,7 @@
 //     gap. Rendered as "Someone liked/commented on your post", the
 //     established generic-fallback pattern this app already uses for
 //     missing identity data (NavDrawer's "Signed in" row, the ghost
-//     participant "?" initials) — not invented for this page.
+//     participant default avatar) — not invented for this page.
 //   - message: the real other participant's name (a Conversation is
 //     always exactly 2 people).
 //   - fixture_scheduled / result_logged: the real initiating team's name
@@ -84,19 +84,10 @@ import { USERNAME_REVIEW_APPROVED_REST, USERNAME_REVIEW_DECLINED_REST } from "./
 import { COMPETITION_NOTIFICATION_ROWS } from "./competitions/competitionCopy";
 import "./notifications/NotificationCentrePage.css";
 import LoadingState from "../components/loading/LoadingState";
+import DefaultAvatar from "../components/DefaultAvatar/DefaultAvatar";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
 type Tab = "all" | "unread";
-
-// Same pattern as NavDrawer.tsx / PostCard.tsx / ProfilePage.tsx (a
-// fourth small local copy — extracting a shared util is a nice-to-have,
-// not done here).
-function initialsFor(displayName: string): string {
-  const parts = displayName.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
 
 // Absolute date/time, matching MessagesPage.tsx / ConversationPage.tsx's
 // own established convention — not the Figma sample's illustrative
@@ -334,7 +325,7 @@ function isKnownType(type: string): boolean {
 }
 
 function RowAvatar({ notification }: { notification: Notification }) {
-  const { type, data, read } = notification;
+  const { type, read } = notification;
   const usesIconDisc =
     type === "message" ||
     type === "fixture_scheduled" ||
@@ -352,12 +343,14 @@ function RowAvatar({ notification }: { notification: Notification }) {
     ? "notif-row__avatar notif-row__avatar--icon"
     : `notif-row__avatar ${read ? "notif-row__avatar--read" : "notif-row__avatar--unread"}`;
 
-  if (type === "follow") {
-    const name = data && "actor" in data ? data.actor.publicName : null;
-    return <span className={className}>{name ? initialsFor(name) : "?"}</span>;
-  }
-  if (type === "like" || type === "comment") {
-    return <span className={className}>?</span>;
+  // follow / like / comment: a person, so the default avatar (Decision Log #932), whether or not the
+  // notification names them (like / comment never do).
+  if (type === "follow" || type === "like" || type === "comment") {
+    return (
+      <span className={className}>
+        <DefaultAvatar />
+      </span>
+    );
   }
   if (type === "message") {
     return (

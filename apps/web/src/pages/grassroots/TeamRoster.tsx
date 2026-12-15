@@ -25,6 +25,8 @@ import {
 import { searchUsers, type SearchUserResult } from "../../api/search";
 import Skeleton from "../../components/loading/Skeleton";
 import "./Roster.css";
+import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
+import AvatarPicture from "../../components/DefaultAvatar/AvatarPicture";
 
 const POSITION_LABELS: Record<RosterPosition, string> = {
   goalkeeper: "Goalkeeper",
@@ -43,10 +45,10 @@ function Person({ person, note }: { person: RosterPerson; note?: string }) {
   return (
     <span className="roster-person">
       {person.avatarUrl ? (
-        <img className="roster-person__avatar" src={person.avatarUrl} alt="" width={40} height={40} />
+        <AvatarPicture src={person.avatarUrl} className="roster-person__avatar" frameClassName="roster-person__avatar" />
       ) : (
         <span className="roster-person__avatar" aria-hidden="true">
-          {person.publicName[0]?.toUpperCase() ?? "?"}
+          <DefaultAvatar />
         </span>
       )}
       <span className="roster-person__text">

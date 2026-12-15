@@ -22,10 +22,10 @@ import { Link } from "react-router";
 import { ContestApiError, submitFinalEntry, type CurrentContestResponse } from "../../api/contest";
 import MediaUploadTray from "./MediaUploadTray";
 import { useMediaUploads } from "./useMediaUploads";
+import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
 
 interface Props {
   accessToken: string;
-  authorName: string;
   contest: CurrentContestResponse;
   /**
    * CH-H51: the entry window is over (after the day-24 deadline). EVERYONE, finalists included, sees the
@@ -37,7 +37,7 @@ interface Props {
 
 const MAX_CAPTION = 3000;
 
-export default function FinalWeekPanel({ accessToken, authorName, contest, closed = false, onSubmitted }: Props) {
+export default function FinalWeekPanel({ accessToken, contest, closed = false, onSubmitted }: Props) {
   const [text, setText] = useState("");
   const uploads = useMediaUploads({ accessToken, only: "video" });
   const videoInput = useRef<HTMLInputElement>(null);
@@ -135,13 +135,7 @@ export default function FinalWeekPanel({ accessToken, authorName, contest, close
       <form className="composer__final-form" onSubmit={handleSubmit}>
         <div className="composer__row">
           <div className="composer__avatar" aria-hidden="true">
-            {authorName
-              .trim()
-              .split(/\s+/)
-              .filter(Boolean)
-              .map((part) => part[0]?.toUpperCase())
-              .slice(0, 2)
-              .join("") || "?"}
+            <DefaultAvatar />
           </div>
           <div className="composer__field">
             <textarea

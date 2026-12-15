@@ -25,7 +25,7 @@ import "../Roster.css";
 import { orderedSides } from "./EntryMatchesPanel";
 import { matchMeta } from "./matchShared";
 import { kickoffLong, zoneLine } from "./matchTime";
-import { Initial } from "./tournamentPlayerShared";
+import { PlayerAvatar } from "./tournamentPlayerShared";
 import { messageOf, type LoadState } from "./tournamentShared";
 import "./matches.css";
 
@@ -193,7 +193,7 @@ export default function TeamSheetEditor({
                 if (!open && !isPicked) {
                   return (
                     <li className="tm-sheet-row" key={row.id}>
-                      <Initial name={row.name} />
+                      <PlayerAvatar />
                       <span className="tm-sheet-row__name">{row.name}</span>
                     </li>
                   );
@@ -208,7 +208,7 @@ export default function TeamSheetEditor({
                       onChange={(e) => toggle(row.id, e.target.checked)}
                       aria-label={`${row.name} on the team sheet`}
                     />
-                    <Initial name={row.name} />
+                    <PlayerAvatar />
                     <label className="tm-sheet-row__name" htmlFor={`ts-${row.id}`}>
                       {row.name}
                     </label>
@@ -236,7 +236,7 @@ export default function TeamSheetEditor({
               })}
               {withdrawn.map((p) => (
                 <li className="tm-sheet-row" key={p.tournamentPlayerId}>
-                  <Initial name="?" />
+                  <PlayerAvatar />
                   <span className="tm-sheet-row__name">
                     <span>Player withdrawn</span>
                     <span className="tm-sheet-row__sub">{open ? "Removed from this sheet when you save." : "No longer cleared."}</span>

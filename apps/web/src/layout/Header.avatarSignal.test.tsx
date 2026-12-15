@@ -86,7 +86,8 @@ function renderHeader() {
 }
 const accountButton = () => screen.getByRole("button", { name: /^Account menu/ });
 const avatarSrc = () => accountButton().querySelector("img")?.getAttribute("src") ?? null;
-const initials = () => accountButton().querySelector(".sn-header__avatar-initials")?.textContent ?? null;
+// The default avatar (Decision Log #932): the silhouette that replaced the owner's initials.
+const hasDefaultAvatar = () => accountButton().querySelector("svg.sn-default-avatar") !== null;
 
 async function renderLoadedHeader() {
   renderHeader();
@@ -115,18 +116,18 @@ describe("header avatar follows the person's own picture change", () => {
     expect(getUser).toHaveBeenCalledTimes(1);
   });
 
-  it("a replacement that is still pending draws no picture (initials, as a reload would show)", async () => {
+  it("a replacement that is still pending draws no picture (the default avatar, as a reload would show)", async () => {
     await renderLoadedHeader();
     act(() => emitOwnAvatar(NEW_PENDING));
     expect(avatarSrc()).toBeNull();
-    expect(initials()).toBe("AC");
+    expect(hasDefaultAvatar()).toBe(true);
   });
 
   it("removal clears the picture", async () => {
     await renderLoadedHeader();
     act(() => emitOwnAvatar(null));
     expect(avatarSrc()).toBeNull();
-    expect(initials()).toBe("AC");
+    expect(hasDefaultAvatar()).toBe(true);
   });
 
   it("a rejected result clears the picture", async () => {
@@ -134,7 +135,7 @@ describe("header avatar follows the person's own picture change", () => {
     act(() => emitOwnAvatar(NEW_PENDING));
     act(() => emitOwnAvatar(NEW_REJECTED));
     expect(avatarSrc()).toBeNull();
-    expect(initials()).toBe("AC");
+    expect(hasDefaultAvatar()).toBe(true);
   });
 
   it("pending, then approved by the check, shows the approved picture", async () => {
@@ -145,12 +146,12 @@ describe("header avatar follows the person's own picture change", () => {
     expect(avatarSrc()).toBe(NEW_APPROVED.url);
   });
 
-  it("changes only the avatar: the name's initials and the unread dot are as they were", async () => {
+  it("changes only the avatar: the default avatar and the unread dot are as they were", async () => {
     vi.mocked(getUnreadCount).mockResolvedValue(3);
     await renderLoadedHeader();
     await waitFor(() => expect(accountButton().getAttribute("aria-label")).toBe("Account menu, 3 unread notifications"));
     act(() => emitOwnAvatar(null));
-    expect(initials()).toBe("AC");
+    expect(hasDefaultAvatar()).toBe(true);
     expect(accountButton().getAttribute("aria-label")).toBe("Account menu, 3 unread notifications");
     expect(accountButton().querySelector(".sn-header__avatar-dot")).not.toBeNull();
   });
@@ -169,15 +170,15 @@ describe("what the header ignores or survives", () => {
     vi.mocked(getUser).mockReturnValue(new Promise<UserProfile>((r) => (resolve = r)));
     renderHeader();
     // Still loading: the plain circle, nothing drawn.
-    expect(accountButton().querySelector("img, .sn-header__avatar-initials")).toBeNull();
+    expect(accountButton().querySelector("img, svg.sn-default-avatar")).toBeNull();
 
     act(() => emitOwnAvatar(NEW_APPROVED));
-    expect(accountButton().querySelector("img, .sn-header__avatar-initials")).toBeNull();
+    expect(accountButton().querySelector("img, svg.sn-default-avatar")).toBeNull();
 
-    // The load that follows is what is shown: the early signal left nothing behind, and no "?" initials flash.
+    // The load that follows is what is shown: the early signal left nothing behind, and no default avatar flashes early.
     await act(async () => resolve({ ...PROFILE, avatar: null }));
     expect(avatarSrc()).toBeNull();
-    expect(initials()).toBe("AC");
+    expect(hasDefaultAvatar()).toBe(true);
   });
 
   it("unsubscribes on unmount, and a later signal does nothing", async () => {

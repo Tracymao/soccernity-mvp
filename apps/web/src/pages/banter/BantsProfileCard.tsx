@@ -1,5 +1,5 @@
 // The Bants left-rail profile card (Decision Log #902). The signed-in person's own card: their picture (the
-// header's avatar face, so initials only when there is no approved picture), their public name, @username,
+// header's avatar face, so the default avatar when there is no approved picture), their public name, @username,
 // their real Followers and Following numbers, and a link to /profile.
 //
 // The numbers are the followerCount / followingCount the page's own GET /users/:id response carries (the same

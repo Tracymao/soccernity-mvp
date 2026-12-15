@@ -26,8 +26,8 @@
 // #162): the account dropdown on desktop, the Navigation Drawer on
 // mobile -- picked by useIsMobile().
 //
-// B-230 (Decision Log #417 item 2, #468): the avatar circle shows the owner's
-// initials (their displayName, lib/initials.ts -- the same rule the drawer uses)
+// B-230 (Decision Log #417 item 2, #468): the avatar circle shows the default
+// avatar (Decision Log #932, components/DefaultAvatar -- the same figure the drawer uses)
 // when there is no approved picture, and the approved picture otherwise; see
 // HeaderAvatarFace.tsx. It reads the same `profile` as NavDrawer below.
 //

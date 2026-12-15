@@ -28,8 +28,6 @@
   justify-content: center;
   overflow: hidden;
   background-color: var(--sn-green-tint-12);
-  color: var(--sn-text-primary);
-  font: 600 var(--sn-text-headline-size) var(--sn-font-display);
 }
 
 /* Avatar: a circle. */

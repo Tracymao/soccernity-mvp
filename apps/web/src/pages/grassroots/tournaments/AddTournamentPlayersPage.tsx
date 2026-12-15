@@ -22,7 +22,7 @@ import { getMyTournamentEntries, type MyTournamentEntry } from "../../../api/tou
 import { getStoredAccessToken } from "../../../lib/session";
 import "../GrassrootsPage.css";
 import "../Roster.css";
-import { Chip, Initial, SignInPrompt, canAddPlayers, closedPlayersMessage } from "./tournamentPlayerShared";
+import { Chip, PlayerAvatar, SignInPrompt, canAddPlayers, closedPlayersMessage } from "./tournamentPlayerShared";
 import { ShowMore, messageOf, useShowMore, type LoadState } from "./tournamentShared";
 
 
@@ -60,7 +60,7 @@ function AddRow({
     <li className="tp-row">
       <div className="roster-row tp-add-row">
         <span className="roster-person">
-          <Initial name={name} />
+          <PlayerAvatar />
           <span className="roster-person__text">
             <span className="roster-person__name">{name}</span>
           </span>

@@ -89,18 +89,11 @@ import { firstNameOf, seenLabelMessageId } from "./actions/messageActionRules";
 import "../../styles/socialControls.css";
 import "./MessagesPage.css";
 import LoadingState from "../../components/loading/LoadingState";
+import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
 
 type LoadState = "loading" | "loaded" | "error" | "not-found" | "no-session";
 
 const MAX_LENGTH = 3000;
-
-function initialsFor(name: string | null): string {
-  if (!name) return "?";
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
 
 function timeFor(iso: string): string {
   return new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -300,7 +293,7 @@ export default function ConversationPage() {
 
       <header className="conversation-page__header">
         <span className="conversation-page__avatar" aria-hidden="true">
-          {initialsFor(passedOther?.publicName ?? null)}
+          <DefaultAvatar />
         </span>
         <h1 className="conversation-page__name">{headerName}</h1>
         <ConversationActions
