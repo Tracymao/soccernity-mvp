@@ -34,7 +34,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 40px var(--sn-font-display);
   color: var(--sn-brand-navy);
   overflow: hidden;
 }

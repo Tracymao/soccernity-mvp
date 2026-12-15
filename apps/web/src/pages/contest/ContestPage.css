@@ -109,7 +109,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 var(--sn-text-body-sm-size) var(--sn-font-ui);
   flex-shrink: 0;
 }
 

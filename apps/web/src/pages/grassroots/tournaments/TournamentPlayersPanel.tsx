@@ -22,7 +22,7 @@ import {
 import type { MyTournamentEntry } from "../../../api/tournaments";
 import "../GrassrootsPage.css";
 import "../Roster.css";
-import { ClearanceChip, Initial, canAddPlayers, closedPlayersMessage } from "./tournamentPlayerShared";
+import { ClearanceChip, PlayerAvatar, canAddPlayers, closedPlayersMessage } from "./tournamentPlayerShared";
 import { messageOf, type LoadState } from "./tournamentShared";
 
 type RowNote = { id: string; kind: "ok" | "error"; text: string };
@@ -142,7 +142,7 @@ export default function TournamentPlayersPanel({ token, entry }: { token: string
                 <li key={player.id} className="tp-row">
                   <div className="roster-row">
                     <span className="roster-person">
-                      <Initial name={name} />
+                      <PlayerAvatar />
                       <span className="roster-person__text">
                         <span className="roster-person__name">{name}</span>
                       </span>

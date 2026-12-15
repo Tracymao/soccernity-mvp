@@ -324,7 +324,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 var(--sn-text-nav-size) / var(--sn-text-nav-line) var(--sn-font-ui);
   flex-shrink: 0;
 }
 
@@ -495,7 +494,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 var(--sn-text-body-size) / var(--sn-text-body-line) var(--sn-font-ui);
   flex-shrink: 0;
 }
 
@@ -777,7 +775,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 var(--sn-text-caption-size) / var(--sn-text-caption-line) var(--sn-font-ui);
   flex-shrink: 0;
 }
 

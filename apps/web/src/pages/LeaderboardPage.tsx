@@ -50,13 +50,13 @@ import ClubSearch, { type ClubOption } from "./leaderboard/ClubSearch";
 import CompetitionBoard from "./leaderboard/CompetitionBoard";
 import { useCompetitionBoard } from "./leaderboard/useCompetitionBoard";
 import { describeRankChange } from "./leaderboard/rankChange";
-import { initialsFor } from "./leaderboard/leaderboardData";
 import type { CompetitionType } from "../api/competitions";
 import { COMPETITION_COPY, COMPETITION_RESULTS_COPY } from "./competitions/competitionCopy";
 import "./leaderboard/LeaderboardPage.css";
 import { SkeletonList } from "../components/loading/Skeleton";
 import LeaderboardColumns from "./leaderboard/LeaderboardColumns";
 import LeaderboardPageSkeleton, { LeaderboardRowsSkeleton } from "./leaderboard/LeaderboardSkeleton";
+import DefaultAvatar from "../components/DefaultAvatar/DefaultAvatar";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
 type BoardTab = "overall" | "contest" | "competition";
@@ -516,7 +516,7 @@ export default function LeaderboardPage() {
                     <td>
                       <div className="lb-player">
                         <span className="lb-avatar" aria-hidden="true">
-                          {initialsFor(row.publicName)}
+                          <DefaultAvatar />
                         </span>
                         <span className="lb-player__text">
                           <span className="lb-player__name">

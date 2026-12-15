@@ -47,7 +47,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 16px "Inter", sans-serif;
   color: var(--sn-brand-navy);
   background: var(--sn-green-tint-12);
 }

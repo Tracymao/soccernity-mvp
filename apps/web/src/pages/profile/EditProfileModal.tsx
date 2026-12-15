@@ -58,7 +58,6 @@ import {
   BIO_MAX_LENGTH,
   USERNAME_PATTERN,
   formatDobField,
-  initialsFor,
   splitDisplayName,
 } from "./profileFields";
 import PreferredClubField from "./PreferredClubField";
@@ -336,7 +335,6 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved, 
                 setAvatar(image);
                 onImageChange?.("avatar", image);
               }}
-              initials={initialsFor(user.publicName)}
             />
 
             <div className="edit-profile-field">

@@ -12,12 +12,7 @@ import { getUser, type UserProfile } from "../../api/users";
 import { decodeAccessToken, getStoredAccessToken } from "../../lib/session";
 import { useIsMobile } from "../../layout/useIsMobile";
 import { SETTINGS_SECTIONS } from "./settingsSections";
-
-export function initialsFor(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
-}
+import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
 
 export default function SettingsLandingPage() {
   const isMobile = useIsMobile();
@@ -55,7 +50,7 @@ export default function SettingsLandingPage() {
       {profile ? (
         <div className="settings-identity">
           <span className="settings-identity__disc" aria-hidden="true">
-            {initialsFor(profile.publicName)}
+            <DefaultAvatar />
           </span>
           <div>
             <p className="settings-identity__name">{profile.publicName}</p>

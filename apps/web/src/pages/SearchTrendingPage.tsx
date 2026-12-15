@@ -76,6 +76,7 @@ import SuggestedPeoplePanel from "./search/SuggestedPeoplePanel";
 import VideosCarousel from "./search/VideosCarousel";
 import "./search/SearchTrendingPage.css";
 import LoadingState from "../components/loading/LoadingState";
+import DefaultAvatar from "../components/DefaultAvatar/DefaultAvatar";
 
 type SearchState = "idle" | "loading" | "loaded" | "error";
 
@@ -90,13 +91,6 @@ const FILTER_LABELS: Record<FilterChip, string> = {
   news: "News",
   sport: "Sport",
 };
-
-function initialsFor(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
 
 function clubPlace(club: SearchClubResult): string {
   const place = [club.league, club.country].filter(Boolean).join(" • ");
@@ -325,7 +319,7 @@ export default function SearchTrendingPage() {
                     {results.users.items.map((u) => (
                       <li key={u.id} className="search-page__user-row">
                         <span className="search-page__avatar" aria-hidden="true">
-                          {initialsFor(u.publicName)}
+                          <DefaultAvatar />
                         </span>
                         <span className="search-page__user-name">{u.publicName}</span>
                       </li>
@@ -381,7 +375,7 @@ export default function SearchTrendingPage() {
                       <li key={p.id} className="search-page__post-row">
                         <div className="search-page__post-header">
                           <span className="search-page__avatar" aria-hidden="true">
-                            {initialsFor(p.author.publicName)}
+                            <DefaultAvatar />
                           </span>
                           <span className="search-page__post-author">{p.author.publicName}</span>
                           <span className="search-page__post-time">{relativeTime(p.createdAt)}</span>

@@ -217,7 +217,7 @@ describe("page and header together (the real components)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove picture" }));
 
     await waitFor(() => expect(account().querySelector("img")).toBeNull());
-    expect(account().querySelector(".sn-header__avatar-initials")?.textContent).toBe("AC");
+    expect(account().querySelector("svg.sn-default-avatar")).not.toBeNull();
     expect(vi.mocked(getUser).mock.calls.length).toBe(loads);
   });
 });

@@ -14,11 +14,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getMutedUsers, unmuteUser, type MutedUserEntry } from "../../api/users";
 import { decodeAccessToken, getStoredAccessToken } from "../../lib/session";
-import { initialsFor } from "../profile/profileFields";
 import "../../styles/socialControls.css";
 import "./BlockedUsersPage.css";
 import "./MutedAccountsList.css";
 import LoadingState from "../../components/loading/LoadingState";
+import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
 
 export default function MutedAccountsList() {
   const token = getStoredAccessToken();
@@ -102,7 +102,7 @@ export default function MutedAccountsList() {
           {items.map((entry) => (
             <li key={entry.id} className="blocked-users__row">
               <span className="blocked-users__avatar" aria-hidden="true">
-                {initialsFor(entry.publicName)}
+                <DefaultAvatar />
               </span>
               <div className="blocked-users__identity">
                 <p className="blocked-users__name">{entry.publicName}</p>

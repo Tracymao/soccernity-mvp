@@ -13,8 +13,8 @@
 //
 // The endpoint returns only { id, displayName }: the Figma frame's
 // photo avatars and "@handle" line have no backing data (no avatar or
-// username column on `User`, Decision Log #58), so rows render an
-// initials avatar and no handle -- nothing is fabricated.
+// username column on `User`, Decision Log #58), so rows render a
+// default avatar and no handle -- nothing is fabricated.
 //
 // The endpoint has no cursor (a fixed top-N panel), so "See more"
 // re-requests a larger `limit`, the same approach TrendsForYou.tsx takes
@@ -28,18 +28,12 @@ import { useCallback, useState } from "react";
 import { followUser, getSuggestedUsers, unfollowUser, UsersApiError, type FollowUserSummary } from "../../api/users";
 import LoadingState from "../../components/loading/LoadingState";
 import { RailError, RailUpdated, RefreshButton, useRailFeed } from "./RailRefresh";
+import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
 
 // Figma shows three rows; "See more" widens to a larger top-N (the server
 // caps `limit` at 50).
 const INITIAL_LIMIT = 3;
 const EXPANDED_LIMIT = 10;
-
-function initialsFor(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
 
 interface SuggestedRowProps {
   user: FollowUserSummary;
@@ -68,7 +62,7 @@ function SuggestedRow({ user, accessToken }: SuggestedRowProps) {
   return (
     <li className="suggested-card__row">
       <span className="suggested-card__avatar" aria-hidden="true">
-        {initialsFor(user.publicName)}
+        <DefaultAvatar />
       </span>
       <span className="suggested-card__name">{user.publicName}</span>
       <button

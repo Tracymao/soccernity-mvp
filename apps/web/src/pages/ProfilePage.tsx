@@ -42,17 +42,12 @@ import ProfilePostsTab from "./profile/ProfilePostsTab";
 import PrivateProfileNote from "./profile/PrivateProfileNote";
 import "./profile/ProfilePage.css";
 import LoadingState from "../components/loading/LoadingState";
+import AvatarPicture from "../components/DefaultAvatar/AvatarPicture";
+import DefaultAvatar from "../components/DefaultAvatar/DefaultAvatar";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
 type Tab = "posts" | "media" | "saved";
 type FollowPanel = null | "followers" | "following";
-
-function initialsFor(displayName: string): string {
-  const parts = displayName.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? "?";
-  return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
 
 export default function ProfilePage() {
   const token = getStoredAccessToken();
@@ -210,9 +205,9 @@ export default function ProfilePage() {
       <div className="profile-header">
         <div className="profile-header__avatar" aria-hidden="true">
           {profile.avatar ? (
-            <img className="profile-header__avatar-image" src={profile.avatar.url} alt="" />
+            <AvatarPicture src={profile.avatar.url} className="profile-header__avatar-image" />
           ) : (
-            initialsFor(profile.publicName)
+            <DefaultAvatar />
           )}
         </div>
 

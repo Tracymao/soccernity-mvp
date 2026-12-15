@@ -705,7 +705,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font: 600 var(--sn-text-body-size) / 1 var(--sn-font-ui);
   color: var(--sn-text-primary);
   background: var(--sn-green-tint-12);
 }
