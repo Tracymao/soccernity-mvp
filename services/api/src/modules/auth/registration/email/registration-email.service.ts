@@ -11,6 +11,7 @@ import { emailLogoUrl, renderEmailButton, renderEmailFallback, renderEmailLayout
 import { escapeHtml } from './escape-html';
 import { indefiniteArticle } from './indefinite-article.util';
 import { buildWebAppLink } from './web-app-link.util';
+import { addressRef, safeErrorMessage } from '../../../../logging/log-safety';
 import { GUARDIAN_APPROVAL_STATEMENTS } from '../../../tournaments/tournament-player.constants';
 
 // sprint-1/guardian-consent-decline-withdraw-expiry added the five
@@ -915,7 +916,7 @@ export class RegistrationEmailService {
 
   // To an ADULT account's own address: the link that lets them confirm the request. Opening it changes nothing.
   async sendTwoFactorRecoveryLinkEmail(to: string, token: string): Promise<void> {
-    const link = this.linkFor('two-factor-recovery-link', RECOVERY_CONFIRM_PATH, token);
+    const link = this.linkFor('two-factor-recovery-link', RECOVERY_CONFIRM_PATH, token, true);
     if (!link) return;
     await this.dispatch({
       to,
@@ -927,7 +928,7 @@ export class RegistrationEmailService {
 
   // To the GUARDIAN of a minor (confirmed consent). 72 hours. Names the minor the way the other guardian emails do.
   async sendTwoFactorRecoveryGuardianLinkEmail(to: string, token: string, minorDisplayName: string): Promise<void> {
-    const link = this.linkFor('two-factor-recovery-guardian-link', RECOVERY_GUARDIAN_PATH, token);
+    const link = this.linkFor('two-factor-recovery-guardian-link', RECOVERY_GUARDIAN_PATH, token, true);
     if (!link) return;
     await this.dispatch({
       to,
@@ -949,7 +950,7 @@ export class RegistrationEmailService {
 
   // To an adult account's address when they confirm: the wait has started, with the separate cancel link.
   async sendTwoFactorRecoveryWaitingEmail(to: string, cancelToken: string, executeAtText: string): Promise<void> {
-    const link = this.linkFor('two-factor-recovery-waiting', RECOVERY_CANCEL_PATH, cancelToken);
+    const link = this.linkFor('two-factor-recovery-waiting', RECOVERY_CANCEL_PATH, cancelToken, true);
     if (!link) return;
     await this.dispatch({
       to,
@@ -1021,7 +1022,7 @@ export class RegistrationEmailService {
         return r.ErrorCode === 0 ? { to: i.to, ok: true, errorCode: null } : { to: i.to, ok: false, errorCode: `postmark_${r.ErrorCode}` };
       });
     } catch (err) {
-      this.logger.error(`[email] failed to send a batch of ${items.length} "member-invitation" emails: ${(err as Error).message}`);
+      this.logger.error(`[email] failed to send a batch of ${items.length} "member-invitation" emails: ${safeErrorMessage(err)}`);
       return items.map((i) => ({ to: i.to, ok: false, errorCode: 'send_error' }));
     }
   }
@@ -1032,8 +1033,14 @@ export class RegistrationEmailService {
   // token or the address). Callers are fire-and-forget, so the request that
   // triggered the email still succeeds; the minor can use "resend" once the
   // value is fixed. Fails safe: no email is better than a misleading one.
-  private linkFor(template: RegistrationEmailTemplate, path: string, token: string): string | null {
-    const link = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), path, { token });
+  //
+  // W1-B: `inFragment` puts the token after `#` (`/path#token=...`) instead of in the query string. A fragment is never
+  // sent to a server, so the token cannot reach a request log (the web host's or the API's) or a Referer header. The
+  // two-factor recovery links use it; the page reads the token from the fragment and sends it in a POST body.
+  private linkFor(template: RegistrationEmailTemplate, path: string, token: string, inFragment = false): string | null {
+    const link = inFragment
+      ? buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), path, {}, { token })
+      : buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), path, { token });
     if (!link) {
       this.logger.error(
         `[email] WEB_APP_BASE_URL is missing, a placeholder, or not https -- NOT sending "${template}" ` +
@@ -1047,13 +1054,16 @@ export class RegistrationEmailService {
   // logged here and never thrown); TRN-4O1's staff password reset reads it, because it must not leave a usable link behind
   // for an email that was never sent.
   private async dispatch(email: OutboundRegistrationEmail): Promise<boolean> {
+    // W1-B. No branch writes an address, a name, a link, a token or the template's data. A line names the template and,
+    // for the older templates, a short salted reference for the recipient (`ref:1a2b3c4d`, the same mailbox always gets
+    // the same one) so two failures can be told apart; the RECOVERY_TEMPLATES leave even that out. A provider's error
+    // text often quotes the address it refused, so it goes through safeErrorMessage before it is logged.
     const quiet = RECOVERY_TEMPLATES.has(email.template);
+    const who = quiet ? '' : ` to ${addressRef(email.to)}`;
     if (!this.isConfigured) {
       this.logger.log(
-        quiet
-          ? `[email] EMAIL_PROVIDER_API_KEY not set — wired but inactive. Would send "${email.template}" (recipient and content are not logged for this template).`
-          : `[email] EMAIL_PROVIDER_API_KEY not set — wired but inactive. ` +
-              `Would send "${email.template}" to ${email.to} with data=${JSON.stringify(email.data)}`,
+        `[email] EMAIL_PROVIDER_API_KEY not set — wired but inactive. Would send "${email.template}"${who} ` +
+          `(the address, links and content are never logged).`,
       );
       return false;
     }
@@ -1073,18 +1083,10 @@ export class RegistrationEmailService {
         TextBody: renderTextBody(email.template, email.data),
         MessageStream: 'outbound',
       });
-      this.logger.log(
-        quiet
-          ? `[email] sent "${email.template}" (MessageID=${result.MessageID})`
-          : `[email] sent "${email.template}" to ${email.to} (MessageID=${result.MessageID})`,
-      );
+      this.logger.log(`[email] sent "${email.template}"${who} (MessageID=${result.MessageID})`);
       return true;
     } catch (err) {
-      this.logger.error(
-        quiet
-          ? `[email] failed to send "${email.template}": ${(err as Error).message}`
-          : `[email] failed to send "${email.template}" to ${email.to}: ${(err as Error).message}`,
-      );
+      this.logger.error(`[email] failed to send "${email.template}"${who}: ${safeErrorMessage(err)}`);
       return false;
     }
   }

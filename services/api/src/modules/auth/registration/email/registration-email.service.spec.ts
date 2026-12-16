@@ -723,15 +723,18 @@ describe('RegistrationEmailService', () => {
       );
 
     it.each([
-      ['link', (s: RegistrationEmailService) => s.sendTwoFactorRecoveryLinkEmail('adult@example.com', 'id.secret'), 'https://app.soccernity.com/two-factor-recovery/confirm?token=id.secret'],
-      ['guardian link', (s: RegistrationEmailService) => s.sendTwoFactorRecoveryGuardianLinkEmail('guardian@example.com', 'id.secret', 'Sam'), 'https://app.soccernity.com/two-factor-recovery/guardian?token=id.secret'],
-      ['waiting', (s: RegistrationEmailService) => s.sendTwoFactorRecoveryWaitingEmail('adult@example.com', 'id.cancel', '2 January 2030, 10:00 UTC'), 'https://app.soccernity.com/two-factor-recovery/cancel?token=id.cancel'],
+      ['link', (s: RegistrationEmailService) => s.sendTwoFactorRecoveryLinkEmail('adult@example.com', 'id.secret'), 'https://app.soccernity.com/two-factor-recovery/confirm#token=id.secret'],
+      ['guardian link', (s: RegistrationEmailService) => s.sendTwoFactorRecoveryGuardianLinkEmail('guardian@example.com', 'id.secret', 'Sam'), 'https://app.soccernity.com/two-factor-recovery/guardian#token=id.secret'],
+      ['waiting', (s: RegistrationEmailService) => s.sendTwoFactorRecoveryWaitingEmail('adult@example.com', 'id.cancel', '2 January 2030, 10:00 UTC'), 'https://app.soccernity.com/two-factor-recovery/cancel#token=id.cancel'],
     ])('the %s email carries the right web link in both bodies', async (_name, send, link) => {
       mockSendEmail.mockResolvedValueOnce({ MessageID: 'msg-rec' });
       await send(live());
       const sent = mockSendEmail.mock.calls[0][0];
       expect(sent.TextBody).toContain(link);
       expect(sent.HtmlBody).toContain(link);
+      // W1-B: the token is in the fragment (never sent to a server), not in the query string.
+      expect(sent.TextBody).not.toContain('?token=');
+      expect(sent.HtmlBody).not.toContain('?token=');
     });
 
     it('the waiting email says when two-factor will be removed, and the guardian email says it works for 72 hours', async () => {
@@ -784,6 +787,34 @@ describe('RegistrationEmailService', () => {
       logSpy.mockRestore();
       errorSpy.mockRestore();
     });
+
+    // W1-B: the OLDER templates used to log `to <address>` and, when no key was set, `data=` JSON that held the whole
+    // payload (names, links, tokens). No branch does now.
+    it.each(['verify-email', 'guardian-consent', 'welcome', 'password-reset-completed'])(
+      'a non-recovery send (%s) logs a short reference for the recipient but never the address, name, link, token or data, in any branch',
+      async (kind) => {
+        const spies = (['log', 'warn', 'error'] as const).map((m) => jest.spyOn(Logger.prototype, m).mockImplementation(() => undefined));
+        const send = (svc: RegistrationEmailService) =>
+          kind === 'verify-email'
+            ? svc.sendVerificationEmail('minor.kid@example.com', 'tok-secret-1')
+            : kind === 'guardian-consent'
+              ? svc.sendGuardianConsentEmail('parent.name@example.com', 'tok-secret-1', 'Ada Lovelace')
+              : kind === 'welcome'
+                ? svc.sendWelcomeEmail('minor.kid@example.com', 'Ada')
+                : svc.sendPasswordResetCompletedEmail('minor.kid@example.com', 'Ada');
+        const inactive = new RegistrationEmailService(buildConfig({ EMAIL_PROVIDER_API_KEY: 'replace-me', WEB_APP_BASE_URL: 'https://app.soccernity.com' }));
+        await send(inactive);
+        mockSendEmail.mockResolvedValueOnce({ MessageID: 'msg-ok' });
+        await send(live());
+        // Postmark's own error text routinely quotes the address it refused.
+        mockSendEmail.mockRejectedValueOnce(new Error("Invalid 'To' address: 'minor.kid@example.com' (https://app.soccernity.com/x?token=tok-secret-1)"));
+        await send(live());
+        const logged = spies.flatMap((x) => x.mock.calls.map((c) => String(c[0]))).join(' | ');
+        expect(logged).toMatch(/ref:[0-9a-f]{8}/);
+        expect(logged).not.toMatch(/example\.com|Ada|Lovelace|tok-secret-1|data=|token=/);
+        spies.forEach((x) => x.mockRestore());
+      },
+    );
 
     it('sends nothing, and logs an error without the token, when WEB_APP_BASE_URL is unusable', async () => {
       const errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);

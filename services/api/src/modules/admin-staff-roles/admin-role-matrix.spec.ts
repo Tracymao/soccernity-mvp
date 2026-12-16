@@ -136,6 +136,9 @@ const CLUB_READS = ['GET admin/clubs', 'GET admin/clubs/filters'];
 const SUPERADMIN_ONLY_MATCH_ROUTE = 'POST admin/tournaments/:id/matches/:matchId/reopen';
 export const COORDINATOR_ROUTES = [...SELF_SERVICE, ...TOURNAMENT_READS, ...CLUB_READS, ...MATCH_ROUTES, ...FIXTURE_ROUTES].sort();
 
+// The roles guard reads `request.admin.role`. On a real request AdminJwtAuthGuard puts the account's CURRENT role from the database
+// there (not the role the token was signed with), so the roles in this matrix are the stored roles. guards/admin-fresh-role.guard.spec.ts
+// runs the two guards together over a changing account table.
 function guardFor(route: AdminRoute) {
   const guard = new AdminRolesGuard(new Reflector());
   const context = (role: string) =>

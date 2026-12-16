@@ -359,8 +359,16 @@ export class UserInvitationsService {
   }
 
   private optOutSecret(): string {
-    // A dedicated secret if set, else the user access-token secret: either way a server secret that is not in the link.
-    return this.config.get<string>('INVITATION_OPT_OUT_SECRET') || this.config.get<string>('JWT_SECRET') || 'dev-invitation-opt-out-secret';
+    // W1-B. The opt-out link is signed with its OWN secret. In production there is no fallback: assertProductionEnv
+    // (validate-runtime-env.ts) refuses to start without it, and this refuses to sign or verify if it somehow is not there,
+    // rather than quietly signing with the user access-token secret. Outside production (local development, tests) the old
+    // fallback chain is kept so a developer does not need a third secret.
+    const dedicated = this.config.get<string>('INVITATION_OPT_OUT_SECRET')?.trim();
+    if (dedicated) return dedicated;
+    if (this.config.get<string>('NODE_ENV') === 'production') {
+      throw new Error('INVITATION_OPT_OUT_SECRET is not set (it has no fallback in production).');
+    }
+    return this.config.get<string>('JWT_SECRET') || 'dev-invitation-opt-out-secret';
   }
 
   private optOutToken(email: string): string {

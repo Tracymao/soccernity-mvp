@@ -241,6 +241,31 @@ describe('public endpoints: one answer for every failure', () => {
   });
 });
 
+// W1-B: the opt-out link has its OWN secret. The fallback to JWT_SECRET survives for local development only.
+describe('opt-out secret', () => {
+  it('uses INVITATION_OPT_OUT_SECRET when it is set, never JWT_SECRET', () => {
+    const { service } = build({ env: { INVITATION_OPT_OUT_SECRET: 'dedicated-secret' } });
+    expect(service.checkOptOut(signOptOutToken('a@b.com', 'dedicated-secret'))).toEqual({ valid: true });
+    expect(() => service.checkOptOut(signOptOutToken('a@b.com', 'test-secret'))).toThrow(NotFoundException);
+  });
+
+  it('outside production it still falls back to JWT_SECRET (local development)', () => {
+    const { service } = build();
+    expect(service.checkOptOut(signOptOutToken('a@b.com', 'test-secret'))).toEqual({ valid: true });
+  });
+
+  it('in production there is NO fallback: without its own secret it refuses to sign or verify', async () => {
+    const { service } = build({ env: { NODE_ENV: 'production' } });
+    expect(() => service.checkOptOut(signOptOutToken('a@b.com', 'test-secret'))).toThrow(/INVITATION_OPT_OUT_SECRET is not set/);
+    await expect(service.confirmOptOut(signOptOutToken('a@b.com', 'test-secret'))).rejects.toThrow(/INVITATION_OPT_OUT_SECRET is not set/);
+  });
+
+  it('in production it works with the dedicated secret', () => {
+    const { service } = build({ env: { NODE_ENV: 'production', INVITATION_OPT_OUT_SECRET: 'dedicated-secret' } });
+    expect(service.checkOptOut(signOptOutToken('a@b.com', 'dedicated-secret'))).toEqual({ valid: true });
+  });
+});
+
 describe('acceptance on verified sign-up', () => {
   it('marks a pending, unexpired invitation for the same address accepted', async () => {
     const prisma = { user: { findUnique: jest.fn().mockResolvedValue({ email: 'Ada@Example.com' }) }, userInvitation: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) } };

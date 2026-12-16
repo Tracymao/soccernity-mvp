@@ -116,6 +116,8 @@ const OPEN_ROUTES: Record<string, string> = {
   // what it carries.
   'POST /auth/two-factor/recovery/request':
     'unauthenticated by design: email + password is the credential; the same 202 for every failure; limited per IP, per account and by the login limiter',
+  'POST /auth/two-factor/recovery/link':
+    'unauthenticated by design: reads a link\'s state, changes nothing; the token is in the body (never a URL) and is the credential (W1-B)',
   'POST /auth/two-factor/recovery/confirm': 'unauthenticated by design: the single-use link token emailed to the account is the credential',
   'POST /auth/two-factor/recovery/cancel': 'unauthenticated by design: the single-use cancel token emailed to the account is the credential',
   'POST /auth/two-factor/recovery/guardian/approve':

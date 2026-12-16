@@ -4,6 +4,8 @@ import { UnauthorizedException } from '@nestjs/common';
 import { InMemoryRedisFake } from './test-support/in-memory-redis.fake';
 import { RefreshTokenStore } from './refresh-token.store';
 import { TokenService } from './token.service';
+import { USER_TOKEN_AUDIENCE, USER_TOKEN_ISSUER } from './jwt-claims';
+import { createHmac } from 'crypto';
 
 // @nestjs/config v3's ConfigService.get() checked process.env BEFORE the
 // internalConfig object passed to `new ConfigService(...)` (see
@@ -68,7 +70,7 @@ describe('TokenService', () => {
       // isMinor, no consentStatus, no other field — just identity + role
       // (plus jsonwebtoken's own iat/exp).
       const keys = Object.keys(decoded).sort();
-      expect(keys).toEqual(['exp', 'iat', 'role', 'sub'].sort());
+      expect(keys).toEqual(['aud', 'exp', 'iat', 'iss', 'role', 'sub'].sort());
       expect(decoded.sub).toBe('user-42');
       expect(decoded.role).toBe('fan');
       expect(decoded).not.toHaveProperty('isMinor');
@@ -156,5 +158,62 @@ describe('TokenService', () => {
 
     await expect(tokenService.rotateRefreshToken(sessionA.refreshToken.token)).rejects.toThrow();
     await expect(tokenService.rotateRefreshToken(sessionB.refreshToken.token)).rejects.toThrow();
+  });
+
+  // W1-B: JWT hygiene. HS256 pinned, an issuer and an audience on user tokens, and a grace window for tokens minted before them.
+  describe('claims and algorithm (W1-B)', () => {
+    const SECRET = 'unit-test-secret-do-not-use-in-real-env';
+    const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+    // Signs by hand so a test can choose the header and claims freely.
+    const forge = (header: Record<string, unknown>, claims: Record<string, unknown>, alg: 'sha256' | 'sha512' | null = 'sha256') => {
+      const data = `${b64(header)}.${b64(claims)}`;
+      return alg ? `${data}.${createHmac(alg, SECRET).update(data).digest('base64url')}` : `${data}.`;
+    };
+    const base = () => ({ sub: 'user-1', role: 'fan', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 600 });
+
+    it('signs HS256 with the user issuer and audience', async () => {
+      const pair = await buildTokenService().issueTokenPair('user-1', 'fan');
+      const [header, body] = pair.accessToken.token.split('.').slice(0, 2).map((p) => JSON.parse(Buffer.from(p, 'base64url').toString()));
+      expect(header.alg).toBe('HS256');
+      expect(body.iss).toBe(USER_TOKEN_ISSUER);
+      expect(body.aud).toBe(USER_TOKEN_AUDIENCE);
+    });
+
+    it('the user issuer and audience differ from the admin ones', () => {
+      expect(USER_TOKEN_ISSUER).not.toBe('soccernity-api:admin');
+      expect(USER_TOKEN_AUDIENCE).not.toBe('admin-console');
+    });
+
+    it('accepts a token minted BEFORE the claims existed (no iss, no aud): nobody is signed out by the rollout', () => {
+      const token = forge({ alg: 'HS256', typ: 'JWT' }, base());
+      expect(buildTokenService().verifyAccessToken(token)).toEqual({ sub: 'user-1', role: 'fan' });
+    });
+
+    it('accepts a token with the right iss and aud', () => {
+      const token = forge({ alg: 'HS256', typ: 'JWT' }, { ...base(), iss: USER_TOKEN_ISSUER, aud: USER_TOKEN_AUDIENCE });
+      expect(buildTokenService().verifyAccessToken(token).sub).toBe('user-1');
+    });
+
+    it.each([
+      ['a wrong issuer', { iss: 'someone-else' }],
+      ['the admin issuer', { iss: 'soccernity-api:admin' }],
+      ['a wrong audience', { aud: 'someone-else' }],
+      ['the admin audience', { aud: 'admin-console' }],
+      ['an audience list without ours', { aud: ['a', 'b'] }],
+      ['a non-string audience', { aud: 7 }],
+    ])('refuses a token with %s (a WRONG claim is never accepted, grace or not)', (_label, extra) => {
+      const token = forge({ alg: 'HS256', typ: 'JWT' }, { ...base(), ...extra });
+      expect(() => buildTokenService().verifyAccessToken(token)).toThrow(UnauthorizedException);
+    });
+
+    it('refuses a token signed with another algorithm, even with the right secret (HS512)', () => {
+      const token = forge({ alg: 'HS512', typ: 'JWT' }, { ...base(), iss: USER_TOKEN_ISSUER, aud: USER_TOKEN_AUDIENCE }, 'sha512');
+      expect(() => buildTokenService().verifyAccessToken(token)).toThrow(UnauthorizedException);
+    });
+
+    it('refuses alg "none"', () => {
+      const token = forge({ alg: 'none', typ: 'JWT' }, { ...base(), iss: USER_TOKEN_ISSUER, aud: USER_TOKEN_AUDIENCE }, null);
+      expect(() => buildTokenService().verifyAccessToken(token)).toThrow(UnauthorizedException);
+    });
   });
 });

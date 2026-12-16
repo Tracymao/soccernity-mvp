@@ -1,9 +1,11 @@
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { UnauthorizedException } from '@nestjs/common';
+import { Logger, UnauthorizedException } from '@nestjs/common';
+import { AuthLimitsStore } from '../auth/rate-limit/auth-limits/auth-limits.store';
 import { InMemoryRedisFake } from '../auth/token/test-support/in-memory-redis.fake';
 import { PasswordService } from '../auth/password/password.service';
 import { AdminAuthService } from './admin-auth.service';
+import { AdminLoginAccountLimiter } from './admin-login-account-limiter';
 import { AdminAuthResponse } from './admin-response.mapper';
 import { AdminRefreshTokenStore } from './token/admin-refresh-token.store';
 import { AdminTokenService } from './token/admin-token.service';
@@ -86,13 +88,14 @@ class SessionAdminAuthService extends AdminAuthService {
   }
 }
 
-async function buildHarness(options: { enforced?: boolean } = {}) {
+async function buildHarness(options: { enforced?: boolean; limiter?: AdminLoginAccountLimiter } = {}) {
   const passwordService = new PasswordService();
   const jwtService = new JwtService({ secret: 'unit-test-admin-secret-do-not-use-in-real-env' });
   const refreshTokenStore = new AdminRefreshTokenStore(new InMemoryRedisFake());
   const configService = new ConfigService({});
-  const adminTokenService = new AdminTokenService(jwtService, refreshTokenStore, configService);
   const prisma = new FakePrismaAdmins();
+  // The token service reads the admin's current role and status from the same fake table.
+  const adminTokenService = new AdminTokenService(jwtService, refreshTokenStore, configService, prisma as never);
 
   // Two-factor has its own specs; admins seeded here have it off and enforcement is off, so it is never reached.
   const twoFactorStub = {
@@ -105,6 +108,7 @@ async function buildHarness(options: { enforced?: boolean } = {}) {
     passwordService,
     adminTokenService,
     twoFactorStub as never,
+    options.limiter,
   );
   await adminAuthService.onModuleInit();
 
@@ -150,7 +154,7 @@ describe('AdminAuthService', () => {
       const payload = JSON.parse(
         Buffer.from(result.accessToken.split('.')[1], 'base64').toString('utf8'),
       );
-      expect(Object.keys(payload).sort()).toEqual(['aud', 'exp', 'iat', 'role', 'sub'].sort());
+      expect(Object.keys(payload).sort()).toEqual(['aud', 'exp', 'iat', 'iss', 'role', 'sub'].sort());
       expect(payload.aud).toBe('admin-console');
     });
 
@@ -186,6 +190,78 @@ describe('AdminAuthService', () => {
       const result = await adminAuthService.login('Admin@Example.COM', 'correct-horse-battery-staple');
 
       expect(result.accessToken).toEqual(expect.any(String));
+    });
+
+    // Per-account limit (10 wrong passwords per 15 minutes per email), see AdminLoginAccountLimiter.
+    describe('per-account limit', () => {
+      const CORRECT = 'correct-horse-battery-staple';
+
+      async function seeded(limiter: AdminLoginAccountLimiter) {
+        const harness = await buildHarness({ limiter });
+        const passwordHash = await harness.passwordService.hash(CORRECT);
+        harness.prisma.seed('admin@example.com', { id: 'admin-1', role: 'superadmin', passwordHash });
+        return { ...harness, passwordHash };
+      }
+
+      it('a locked account gets the wrong-password 401 even with the CORRECT password: the password is never compared, the database is not read, a dummy hash is still computed, nothing is issued', async () => {
+        const limiter = { begin: jest.fn().mockResolvedValue({ key: 'k', locked: true }), reset: jest.fn() };
+        const { adminAuthService, prisma, passwordService, adminTokenService, passwordHash } = await seeded(limiter as never);
+        const findUnique = jest.spyOn(prisma.adminUser, 'findUnique');
+        const verify = jest.spyOn(passwordService, 'verify');
+        const issue = jest.spyOn(adminTokenService, 'issueTokenPair');
+
+        const error = await adminAuthService.login('admin@example.com', CORRECT).then(() => null, (e: unknown) => e);
+
+        expect(error).toBeInstanceOf(UnauthorizedException);
+        expect((error as UnauthorizedException).message).toBe('Invalid credentials');
+        expect(verify).toHaveBeenCalledTimes(1); // the dummy hash: same argon2 work as a real check
+        expect(verify.mock.calls[0][0]).not.toBe(passwordHash); // the dummy hash, never the account's
+        expect(findUnique).not.toHaveBeenCalled();
+        expect(issue).not.toHaveBeenCalled();
+        expect(limiter.reset).not.toHaveBeenCalled();
+      });
+
+      it('a correct password resets the counter; a wrong one does not', async () => {
+        const ticket = { key: 'k', locked: false };
+        const limiter = { begin: jest.fn().mockResolvedValue(ticket), reset: jest.fn().mockResolvedValue(undefined) };
+        const { adminAuthService } = await seeded(limiter as never);
+
+        await expect(adminAuthService.login('admin@example.com', 'wrong')).rejects.toThrow('Invalid credentials');
+        await expect(adminAuthService.login('nobody@example.com', 'wrong')).rejects.toThrow('Invalid credentials');
+        expect(limiter.reset).not.toHaveBeenCalled();
+
+        await adminAuthService.login('admin@example.com', CORRECT);
+        expect(limiter.reset).toHaveBeenCalledTimes(1);
+        expect(limiter.reset).toHaveBeenCalledWith(ticket);
+      });
+
+      it('with the real limiter: 10 wrong passwords lock the account, so the 11th attempt fails even with the right password', async () => {
+        jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+        const boom = async () => {
+          throw new Error('redis down'); // the store then counts in memory
+        };
+        const store = new AuthLimitsStore({ incr: boom, decr: boom, expire: boom, ttl: boom, del: boom, set: boom });
+        const { adminAuthService } = await seeded(new AdminLoginAccountLimiter(store));
+
+        for (let i = 0; i < 10; i++) {
+          await expect(adminAuthService.login('Admin@Example.com', 'wrong-password')).rejects.toThrow('Invalid credentials');
+        }
+        await expect(adminAuthService.login('admin@example.com', CORRECT)).rejects.toThrow('Invalid credentials');
+      });
+
+      it('with the real limiter: a correct password in between resets the count', async () => {
+        jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+        const boom = async () => {
+          throw new Error('redis down');
+        };
+        const store = new AuthLimitsStore({ incr: boom, decr: boom, expire: boom, ttl: boom, del: boom, set: boom });
+        const { adminAuthService } = await seeded(new AdminLoginAccountLimiter(store));
+
+        for (let i = 0; i < 9; i++) await expect(adminAuthService.login('admin@example.com', 'wrong')).rejects.toThrow();
+        await adminAuthService.login('admin@example.com', CORRECT); // 10th attempt, correct: allowed, and resets
+        for (let i = 0; i < 9; i++) await expect(adminAuthService.login('admin@example.com', 'wrong')).rejects.toThrow('Invalid credentials');
+        await expect(adminAuthService.login('admin@example.com', CORRECT)).resolves.toBeDefined();
+      });
     });
 
     it('rejects login for a deactivated admin account with the same generic message', async () => {
