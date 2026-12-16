@@ -18,6 +18,7 @@
 // precedent — see admin-staff-roles.controller.ts's own header comment
 // for why.
 import { adminFetch, AdminApiError } from "./adminClient";
+import { ADMIN_PASSWORD_MIN } from "./adminAuth";
 import { SUPERADMIN_ONLY_MESSAGE, mayActOnStaffRole, mayAssignStaffRole } from "../auth/adminRoles";
 
 // Mirrors services/api admin-staff-roles.constants.ts exactly (the order of ADMIN_USER_ROLES). apps/admin can't import from
@@ -126,11 +127,11 @@ export function listStaff(
 
 // POST /admin/staff (feat/admin-staff-create, PR #340, Decision Log #191) — superadmin-only. Mirrors
 // services/api CreateAdminStaffDto: email (valid, <= 254), fullName (1-120), role, and an OPTIONAL
-// temporaryPassword (8-128). Omitted -> the server generates one and returns it ONCE as `temporaryPassword`;
+// temporaryPassword (12-128). Omitted -> the server generates one and returns it ONCE as `temporaryPassword`;
 // supplied -> it is never returned. An "account created" email is sent to the new person (best effort) but never contains the password. 409 = an account with that email exists.
 export const ADMIN_STAFF_EMAIL_MAX = 254;
 export const ADMIN_STAFF_NAME_MAX = 120;
-export const ADMIN_STAFF_PASSWORD_MIN = 8;
+export const ADMIN_STAFF_PASSWORD_MIN = ADMIN_PASSWORD_MIN;
 export const ADMIN_STAFF_PASSWORD_MAX = 128;
 
 export interface CreateAdminStaffInput {

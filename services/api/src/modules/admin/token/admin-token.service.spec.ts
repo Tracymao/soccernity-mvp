@@ -2,19 +2,43 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { UnauthorizedException } from '@nestjs/common';
 import { InMemoryRedisFake } from '../../auth/token/test-support/in-memory-redis.fake';
+import { InvalidRefreshTokenError } from '../../auth/token/token.errors';
 import { AdminRefreshTokenStore } from './admin-refresh-token.store';
+import { ADMIN_REFRESH_CHAIN_MAX_AGE_MS } from './admin-token.constants';
 import { AdminTokenService } from './admin-token.service';
+
+// The admin table, as the token service sees it: one `findUnique` by id, returning role, status and removedAt.
+interface FakeAdminRow {
+  role: string;
+  accountStatus: string;
+  removedAt?: Date | null;
+}
+const admins = new Map<string, FakeAdminRow>();
+const prismaStub = {
+  adminUser: { findUnique: jest.fn(async ({ where }: { where: { id: string } }) => admins.get(where.id) ?? null) },
+};
+// Every admin id the plain issue/verify tests use is a real, active admin unless a test changes it.
+function seedAdmin(id: string, role: string, accountStatus = 'active', removedAt: Date | null = null) {
+  admins.set(id, { role, accountStatus, removedAt });
+}
+beforeEach(() => {
+  admins.clear();
+  prismaStub.adminUser.findUnique.mockClear();
+  for (const [id, role] of [
+    ['admin-1', 'editor'], ['admin-7', 'moderator'], ['admin-9', 'editor'], ['admin-10', 'editor'], ['admin-42', 'moderator'],
+  ] as const) seedAdmin(id, role);
+});
 
 // `new ConfigService(overrides)` reading `overrides` correctly (rather
 // than losing to process.env) is already proven safe by @nestjs/config v4
 // per token.service.spec.ts's own header comment / sprint-2/
 // nestjs-11-upgrade's report — no withClearedProcessEnv() wrapper needed
 // here, mirroring that file's own conclusion rather than re-litigating it.
-function buildAdminTokenService(configOverrides: Record<string, unknown> = {}) {
+function buildAdminTokenService(configOverrides: Record<string, unknown> = {}, redis = new InMemoryRedisFake()) {
   const jwtService = new JwtService({ secret: 'unit-test-admin-secret-do-not-use-in-real-env' });
-  const refreshTokenStore = new AdminRefreshTokenStore(new InMemoryRedisFake());
+  const refreshTokenStore = new AdminRefreshTokenStore(redis);
   const configService = new ConfigService(configOverrides);
-  return new AdminTokenService(jwtService, refreshTokenStore, configService);
+  return new AdminTokenService(jwtService, refreshTokenStore, configService, prismaStub as never);
 }
 
 describe('AdminTokenService', () => {
@@ -92,6 +116,7 @@ describe('AdminTokenService', () => {
       new JwtService({ secret: sharedSecret }),
       new AdminRefreshTokenStore(new InMemoryRedisFake()),
       new ConfigService({}),
+      prismaStub as never,
     );
     const userStyleJwt = new JwtService({ secret: sharedSecret });
     const userStyleToken = userStyleJwt.sign({ sub: 'user-1', role: 'admin' }, { expiresIn: '15m' });
@@ -142,5 +167,174 @@ describe('AdminTokenService', () => {
 
     await expect(tokenService.rotateRefreshToken(sessionA.refreshToken.token)).rejects.toThrow();
     await expect(tokenService.rotateRefreshToken(sessionB.refreshToken.token)).rejects.toThrow();
+  });
+});
+
+// The role and the account status are read from the database on every refresh and on every guarded request; nothing in the
+// token or in the stored refresh record decides them.
+describe('AdminTokenService: current role and status come from the database', () => {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  describe('rotateRefreshToken', () => {
+    it('signs the new access token with the role in the database now, not the role the session started with', async () => {
+      const tokenService = buildAdminTokenService();
+      const original = await tokenService.issueTokenPair('admin-7', 'moderator');
+      seedAdmin('admin-7', 'editor'); // demoted since sign-in
+
+      const rotated = await tokenService.rotateRefreshToken(original.refreshToken.token);
+
+      expect(tokenService.verifyAccessToken(rotated.accessToken.token).role).toBe('editor');
+      // ...and the replacement refresh record carries the current role too, so the next rotation starts from it.
+      seedAdmin('admin-7', 'superadmin');
+      const again = await tokenService.rotateRefreshToken(rotated.refreshToken.token);
+      expect(tokenService.verifyAccessToken(again.accessToken.token).role).toBe('superadmin');
+    });
+
+    it.each([
+      ['a deactivated admin', () => seedAdmin('admin-7', 'moderator', 'deactivated')],
+      ['a removed admin (status)', () => seedAdmin('admin-7', 'moderator', 'removed')],
+      ['an admin with a removal time', () => seedAdmin('admin-7', 'moderator', 'active', new Date())],
+      ['an admin whose row is gone', () => admins.delete('admin-7')],
+    ])('refuses %s with the ordinary invalid-refresh-token error and ends every session of that admin', async (_label, change) => {
+      const tokenService = buildAdminTokenService();
+      const presented = await tokenService.issueTokenPair('admin-7', 'moderator');
+      const otherSession = await tokenService.issueTokenPair('admin-7', 'moderator');
+      change();
+
+      const error = await tokenService.rotateRefreshToken(presented.refreshToken.token).then(() => null, (e: unknown) => e);
+      expect(error).toBeInstanceOf(InvalidRefreshTokenError);
+
+      // The OTHER session is dead too, even if the account is reactivated straight away.
+      seedAdmin('admin-7', 'moderator');
+      await expect(tokenService.rotateRefreshToken(otherSession.refreshToken.token)).rejects.toBeInstanceOf(InvalidRefreshTokenError);
+    });
+
+    it('an invalid refresh token never touches the database', async () => {
+      const tokenService = buildAdminTokenService();
+      await expect(tokenService.rotateRefreshToken('not-a-real-token')).rejects.toBeInstanceOf(InvalidRefreshTokenError);
+      expect(prismaStub.adminUser.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('a database error is a failed refresh: nothing is issued', async () => {
+      const tokenService = buildAdminTokenService();
+      const original = await tokenService.issueTokenPair('admin-7', 'moderator');
+      prismaStub.adminUser.findUnique.mockRejectedValueOnce(new Error('db down'));
+
+      await expect(tokenService.rotateRefreshToken(original.refreshToken.token)).rejects.toThrow('db down');
+    });
+  });
+
+  describe('refresh chain maximum age (30 days from the sign-in)', () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('refuses a rotation once 30 days have passed since the sign-in that started the chain, however often it rotated', async () => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-12-01T00:00:00.000Z'));
+      // A 40-day refresh TTL, so it is the chain cap (not the token's own expiry) that ends this chain.
+      const tokenService = buildAdminTokenService({ ADMIN_JWT_REFRESH_TTL_DAYS: 40 });
+      let pair = await tokenService.issueTokenPair('admin-1', 'editor');
+
+      jest.setSystemTime(new Date(Date.now() + 10 * DAY_MS));
+      pair = await tokenService.rotateRefreshToken(pair.refreshToken.token);
+      jest.setSystemTime(new Date(Date.now() + 19 * DAY_MS)); // day 29: still inside
+      pair = await tokenService.rotateRefreshToken(pair.refreshToken.token);
+
+      jest.setSystemTime(new Date(Date.now() + 2 * DAY_MS)); // day 31: past the cap, though this token is 2 days old
+      await expect(tokenService.rotateRefreshToken(pair.refreshToken.token)).rejects.toBeInstanceOf(InvalidRefreshTokenError);
+    });
+
+    it('a record written before the field existed is valid until its own expiry, and rotating it starts a bounded chain', async () => {
+      const redis = new InMemoryRedisFake();
+      const store = new AdminRefreshTokenStore(redis);
+      const tokenService = buildAdminTokenService({}, redis);
+      const legacy = await tokenService.issueTokenPair('admin-1', 'editor');
+      // Strip the new field, as a record written by the previous release would be.
+      const key = `admin:refresh:token:${legacy.refreshToken.token.split('.')[0]}`;
+      const record = JSON.parse((await redis.get(key)) as string) as Record<string, unknown>;
+      delete record.chainStartedAt;
+      await redis.set(key, JSON.stringify(record), 'PX', 60_000);
+
+      const rotated = await tokenService.rotateRefreshToken(legacy.refreshToken.token);
+
+      const consumed = await store.verifyAndConsume(rotated.refreshToken.token);
+      expect(consumed.chainStartedAt).toEqual(expect.any(Number));
+      expect(Date.now() - (consumed.chainStartedAt as number)).toBeLessThan(5_000);
+    });
+
+    it('the chain start is carried unchanged through a rotation', async () => {
+      const redis = new InMemoryRedisFake();
+      const store = new AdminRefreshTokenStore(redis);
+      const tokenService = buildAdminTokenService({}, redis);
+      const first = await tokenService.issueTokenPair('admin-1', 'editor');
+      const key = `admin:refresh:token:${first.refreshToken.token.split('.')[0]}`;
+      const startedAt = (JSON.parse((await redis.get(key)) as string) as { chainStartedAt: number }).chainStartedAt;
+      expect(startedAt).toEqual(expect.any(Number));
+
+      const rotated = await tokenService.rotateRefreshToken(first.refreshToken.token);
+
+      expect((await store.verifyAndConsume(rotated.refreshToken.token)).chainStartedAt).toBe(startedAt);
+    });
+  });
+
+  describe('verifyActiveAccessToken (what AdminJwtAuthGuard calls on every request)', () => {
+    it('returns the role in the database, not the role claim inside the token', async () => {
+      const tokenService = buildAdminTokenService();
+      const pair = await tokenService.issueTokenPair('admin-1', 'superadmin'); // token claims superadmin
+      seedAdmin('admin-1', 'editor'); // database says editor now
+
+      await expect(tokenService.verifyActiveAccessToken(pair.accessToken.token)).resolves.toEqual({
+        sub: 'admin-1',
+        role: 'editor',
+        aud: 'admin-console',
+      });
+    });
+
+    it.each([
+      ['deactivated', () => seedAdmin('admin-1', 'editor', 'deactivated')],
+      ['removed (status)', () => seedAdmin('admin-1', 'editor', 'removed')],
+      ['removed (removal time)', () => seedAdmin('admin-1', 'editor', 'active', new Date())],
+      ['missing', () => admins.delete('admin-1')],
+    ])('refuses a %s admin with the same 401 as an invalid token', async (_label, change) => {
+      const tokenService = buildAdminTokenService();
+      const pair = await tokenService.issueTokenPair('admin-1', 'editor');
+      change();
+
+      const error = await tokenService.verifyActiveAccessToken(pair.accessToken.token).then(() => null, (e: unknown) => e);
+      expect(error).toBeInstanceOf(UnauthorizedException);
+      expect((error as UnauthorizedException).message).toBe('Invalid or expired admin access token');
+    });
+
+    it('a bad signature is refused before any database read', async () => {
+      const tokenService = buildAdminTokenService();
+      await expect(tokenService.verifyActiveAccessToken('not.a.token')).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(prismaStub.adminUser.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('a database error fails the request (fail closed)', async () => {
+      const tokenService = buildAdminTokenService();
+      const pair = await tokenService.issueTokenPair('admin-1', 'editor');
+      prismaStub.adminUser.findUnique.mockRejectedValueOnce(new Error('db down'));
+
+      await expect(tokenService.verifyActiveAccessToken(pair.accessToken.token)).rejects.toThrow('db down');
+    });
+
+    it('Redis unreadable: the revocation marker check fails open, but the database check still applies', async () => {
+      class FlakyRedis extends InMemoryRedisFake {
+        override async get(key: string): Promise<string | null> {
+          if (key.startsWith('admin:revoked-at:')) throw new Error('redis down');
+          return super.get(key);
+        }
+      }
+      const tokenService = buildAdminTokenService({}, new FlakyRedis());
+      const pair = await tokenService.issueTokenPair('admin-1', 'editor');
+
+      await expect(tokenService.verifyActiveAccessToken(pair.accessToken.token)).resolves.toMatchObject({ role: 'editor' });
+      seedAdmin('admin-1', 'editor', 'deactivated');
+      await expect(tokenService.verifyActiveAccessToken(pair.accessToken.token)).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+  });
+
+  it('keeps the 30-day cap as a named constant', () => {
+    expect(ADMIN_REFRESH_CHAIN_MAX_AGE_MS).toBe(30 * 24 * 60 * 60 * 1000);
   });
 });

@@ -12,18 +12,13 @@ import { AuthenticatedAdminRequest } from './authenticated-admin-request';
 //
 // MUST run after AdminJwtAuthGuard in the same @UseGuards(...) list —
 // this guard reads request.admin.role, which AdminJwtAuthGuard is what
-// attaches. It does NOT re-verify the token itself and does NOT re-read
-// AdminUser from Postgres — it trusts the `role` claim already baked into
-// the verified access-token payload (AdminAccessTokenPayload), the same
-// trust boundary AdminJwtAuthGuard's own header comment already draws
-// for `sub`: a short-lived access token's claims are trusted for the
-// life of that token; a role change taking effect only on the admin's
-// NEXT login (not retroactively, mid-session) is the same trade-off
-// Section 5.7's fresh-read-from-Postgres discipline deliberately does
-// NOT extend to here — that discipline is about safety-sensitive USER
-// state (isMinor/consentStatus), not admin role assignment, which has no
-// equivalent "must react to Postgres on this literal request" language
-// anywhere in Section 5.7/8.3/8.4.
+// attaches. It does NOT re-verify the token itself and does not query the
+// database itself: the `role` on request.admin is ALREADY the admin's current
+// role, read from Postgres for this very request by AdminJwtAuthGuard (see its
+// header comment; a missing, deactivated or removed admin never reaches this
+// guard, they are refused there with a 401). So a role change, a demotion or a
+// deactivation applies on the admin's next request, never "at next login". The
+// role claim inside the access token is never what a route is gated on.
 //
 // No required-roles metadata at all (the common case for every admin
 // route built before this PR existed) => allow through unconditionally.

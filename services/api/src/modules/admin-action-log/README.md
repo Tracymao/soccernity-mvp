@@ -14,11 +14,18 @@ Zero `schema.prisma` diff, zero new migration — the model already existed
 ## What this is
 
 A small, reusable service — `AdminActionLogService.record(adminId, action,
-targetType, targetId, notes?)` — that writes one append-only
+targetType, targetId, notes?, tx?)` — that writes one append-only
 `AdminActionLog` row per call. No controller, no read endpoint (see
 "Not built" below). Every module that performs a moderator/admin action
 worth an audit record imports `AdminActionLogModule` and calls this one
 method, rather than each writing its own inline `prisma.adminActionLog.create(...)`.
+
+The optional last argument is the **transaction client** of the change the row audits (`AdminActionLogDb`, the callback
+argument of `prisma.$transaction`). Passed, the row is written on that client, so the change and its row commit or roll back
+together and no state has a change without its row. Omitted, the row is written on its own connection after the caller's own
+work (the moderation actions). The staff-management actions pass it: create staff, role change, status change, two-factor
+reset, password-reset request, removal and child-safety vetting. A failed audit write is not swallowed; with a transaction
+client it undoes the whole change.
 
 This is deliberately a **separate concept** from `Report`'s own
 `reviewedByAdminId`/`actionTaken`/`appealStatus`/`appealReviewedByAdminId`/
@@ -37,13 +44,16 @@ changes, ...), not just Report review.
 | `ModerationService` | `actionReport` | `report.actioned` | `report` / the report id | the recorded `dto.action` (e.g. `content_removed`) |
 | `ModerationService` | `decideAppeal` | `report.appeal_decided` | `report` / the report id | the recorded `dto.decision` (`upheld`/`overturned`) |
 | `ModerationService` | `escalateReport` | `report.escalated` | `report` / the report id | `escalatedToAuthority=<bool>: <escalationNotes>` |
-| `AdminPasswordResetService` | `sendLink` (TRN-4O1) | `admin.staff_password_reset_requested` | `admin_user` / the staff member's id | none (never an address, link or token) |
+| `AdminStaffRolesService` | `sendPasswordResetLink` (TRN-4O1) | `admin.staff_password_reset_requested` | `admin_user` / the staff member's id | none (never an address, link or token). Written in the transaction that checked the caller and the target, before the email is sent |
 | `AdminPasswordResetService` | `completeReset` (TRN-4O1) | `admin.staff_password_reset_completed` | `admin_user` / the staff member's id (also the actor) | none (never a token or password) |
 | `send-superadmin-password-reset` command (TRN-4P, `src/scripts/`) | server-side, no signed-in admin | `admin.superadmin_password_reset_command` | `admin_user` / the superadmin's id (also the adminId, as the table needs one) | `server_command` or `server_command_print_link` (never an address, link or token) |
-| `AdminStaffVettingService` | `setChildSafetyVetting` | `admin_user.child_safety_vetting_updated` | `admin_user` / the **target** admin's id (not the caller) | `childSafetyVetted=<bool>` |
+| `AdminStaffVettingService` | `setChildSafetyVetting` | `admin_user.child_safety_vetting_updated` | `admin_user` / the **target** admin's id (not the caller) | `childSafetyVetted=<bool>`, or `first_grant` for the one-time self-grant when no active superadmin is vetted. In the same transaction as the update |
 | `AdminUsersService` | `updateUserStatus` | `user.status_updated` | `user` / the user id | `status=<active\|suspended\|deleted>` |
-| `AdminStaffRolesService` | `updateAdminRole` | `admin_user.role_changed` | `admin_user` / the **target** admin's id | `role=<editor\|moderator\|superadmin>` |
-| `AdminStaffRolesService` | `updateAdminStatus` | `admin_user.status_updated` | `admin_user` / the **target** admin's id | `status=<active\|deactivated>` |
+| `AdminStaffRolesService` | `createStaff` | `admin_user.created` | `admin_user` / the new admin's id | `role=<role>`; in the same transaction as the create (the email is sent after the commit) |
+| `AdminStaffRolesService` | `resetTwoFactor` | `admin_user.two_factor_reset` | `admin_user` / the **target** admin's id | `sessions_ended`; in the reset's own transaction |
+| `AdminStaffRolesService` | `removeStaff` | `admin_user.staff_removed` | `admin_user` / the **target** admin's id | `staff_removed`; in the same transaction as the removal |
+| `AdminStaffRolesService` | `updateAdminRole` | `admin_user.role_changed` | `admin_user` / the **target** admin's id | `role=<role>`, plus `;vetting_cleared` when the account was vetted. In the same transaction as the write |
+| `AdminStaffRolesService` | `updateAdminStatus` | `admin_user.status_updated` | `admin_user` / the **target** admin's id | `status=<active\|deactivated>`, plus `;vetting_cleared` on a deactivation of a vetted account. In the same transaction as the write |
 
 In every case `adminId` passed to `record()` is the **acting** admin (the
 `AdminAccessTokenPayload.sub` of whoever made the call) — for
