@@ -40,8 +40,9 @@ export class AdminPasswordResetService {
   }
 
   // Called by AdminStaffRolesService AFTER it has checked authority, self, removed and suspended. Charges the per-target and
-  // per-caller limits, makes the token (replacing any earlier one), emails it to the staff member's own address and records
-  // the audit row. If the email cannot be sent the token is withdrawn again and the caller gets a plain error.
+  // per-caller limits, makes the token (replacing any earlier one) and emails it to the staff member's own address. The
+  // audit row is written by the caller, inside its own transaction, before this runs. If the email cannot be sent the token
+  // is withdrawn again and the caller gets a plain error.
   async sendLink(
     callerAdminId: string,
     target: { id: string; email: string; fullName: string },
@@ -64,12 +65,6 @@ export class AdminPasswordResetService {
     if (!sent) return this.failSend(target.id, true);
 
     this.logger.log(`Admin ${callerAdminId} sent a password-reset link to staff account ${target.id}.`);
-    await this.actionLog.record(
-      callerAdminId,
-      ADMIN_ACTION_LOG_ACTIONS.ADMIN_STAFF_PASSWORD_RESET_REQUESTED,
-      ADMIN_ACTION_LOG_TARGET_TYPES.ADMIN_USER,
-      target.id,
-    );
   }
 
   private async failSend(targetId: string, tokenIssued: boolean): Promise<never> {

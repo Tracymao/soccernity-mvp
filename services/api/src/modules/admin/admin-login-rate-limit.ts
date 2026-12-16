@@ -25,3 +25,10 @@ export const ADMIN_LOGIN_RATE_LIMIT = {
   limit: () => readAdminLoginRateLimitMax(),
   windowMs: ADMIN_LOGIN_RATE_LIMIT_WINDOW_MS,
 };
+
+// PER-ACCOUNT limit, on top of the per-IP one above (which does not change). After ADMIN_LOGIN_ACCOUNT_MAX wrong
+// passwords for one email address within ADMIN_LOGIN_ACCOUNT_WINDOW_MS, every further attempt for that address is
+// answered with the same 401 as a wrong password until the window ends, WITHOUT checking the password. Short on purpose
+// (15 minutes): it must not become a way to lock staff out for long. Fixed numbers, not settings.
+export const ADMIN_LOGIN_ACCOUNT_MAX = 10;
+export const ADMIN_LOGIN_ACCOUNT_WINDOW_MS = 15 * 60 * 1000;
