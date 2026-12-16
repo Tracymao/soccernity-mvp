@@ -151,7 +151,7 @@ describe('Withhold guardian notices (B-280) -- real Postgres + real Redis', () =
   // A minor/adult with two-factor on, enrolled over HTTP.
   async function enrolled(opts: Parameters<typeof seedUser>[0] = {}) {
     const user = await seedUser(opts);
-    const start = await http().post('/auth/two-factor/enrol/start').set(user.auth).expect(200);
+    const start = await http().post('/auth/two-factor/enrol/start').set(user.auth).send({ password: PASSWORD }).expect(200);
     await http().post('/auth/two-factor/enrol/confirm').set(user.auth).send({ code: totp(start.body.secret) }).expect(200);
     await settle();
     sent.length = 0; // the B-275 "two-factor turned on" notice is not part of this test

@@ -96,4 +96,59 @@ describe('RefreshTokenStore', () => {
     await expect(store.verifyAndConsume(b.token)).rejects.toThrow();
     await expect(store.verifyAndConsume(other.token)).resolves.toMatchObject({ userId: 'user-2' });
   });
+
+  // W1-D: the retire is ONE atomic GETDEL, so parallel uses of one token cannot both pass.
+  describe('parallel use of one token (W1-D)', () => {
+    it('exactly one of two parallel consumes succeeds, and the loser is treated as reuse (family revoked)', async () => {
+      const issued = await store.issue('user-1', 'fan', ONE_DAY_SECONDS);
+
+      const results = await Promise.allSettled([store.verifyAndConsume(issued.token), store.verifyAndConsume(issued.token)]);
+
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      const rejected = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+      expect(rejected).toHaveLength(1);
+      expect(rejected[0].reason).toBeInstanceOf(RefreshTokenReuseDetectedError);
+    });
+
+    it('exactly one of many parallel consumes succeeds', async () => {
+      const issued = await store.issue('user-1', 'fan', ONE_DAY_SECONDS);
+
+      const results = await Promise.allSettled(Array.from({ length: 8 }, () => store.verifyAndConsume(issued.token)));
+
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    });
+
+    it('the loser revokes the family: a token issued in the same family stops working', async () => {
+      const first = await store.issue('user-1', 'fan', ONE_DAY_SECONDS);
+      const sibling = await store.issue('user-1', 'fan', ONE_DAY_SECONDS, first.familyId);
+
+      await Promise.allSettled([store.verifyAndConsume(first.token), store.verifyAndConsume(first.token)]);
+
+      await expect(store.verifyAndConsume(sibling.token)).rejects.toBeInstanceOf(InvalidRefreshTokenError);
+    });
+  });
+
+  // W1-D: the secret is checked BEFORE anything is revoked. The id alone is not a credential.
+  describe('secret checked first (W1-D)', () => {
+    it('an already-consumed id with a WRONG secret is just invalid: the family is not revoked', async () => {
+      const first = await store.issue('user-1', 'fan', ONE_DAY_SECONDS);
+      const [id] = first.token.split('.');
+      await store.verifyAndConsume(first.token);
+      const sibling = await store.issue('user-1', 'fan', ONE_DAY_SECONDS, first.familyId);
+
+      await expect(store.verifyAndConsume(`${id}.not-the-secret`)).rejects.toBeInstanceOf(InvalidRefreshTokenError);
+
+      // The family survived: the legitimate rotated token still works.
+      await expect(store.verifyAndConsume(sibling.token)).resolves.toMatchObject({ userId: 'user-1' });
+    });
+
+    it('a live id with a wrong secret consumes nothing', async () => {
+      const issued = await store.issue('user-1', 'fan', ONE_DAY_SECONDS);
+      const [id] = issued.token.split('.');
+
+      await expect(store.verifyAndConsume(`${id}.wrong`)).rejects.toBeInstanceOf(InvalidRefreshTokenError);
+
+      await expect(store.verifyAndConsume(issued.token)).resolves.toMatchObject({ userId: 'user-1' });
+    });
+  });
 });

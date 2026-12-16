@@ -28,6 +28,8 @@ describe('AuthController two-factor sign-in (HTTP layer)', () => {
   const authService = {
     login: jest.fn(),
     reactivateAccount: jest.fn(),
+    deleteInactiveAccount: jest.fn(),
+    completeInactiveDeletion: jest.fn(),
     completeTwoFactorLogin: jest.fn(),
   };
 
@@ -170,6 +172,62 @@ describe('AuthController two-factor sign-in (HTTP layer)', () => {
         .send({ challengeToken: 'id.secret', code: '000000' })
         .expect(429);
       expect(locked.headers['retry-after']).toBe('812');
+    });
+  });
+
+  // W1-D: delete-inactive-account for an account with two-factor on is a challenge, like reactivate-account.
+  describe('POST /auth/delete-inactive-account for an account with two-factor on', () => {
+    it('answers the challenge with 200 (not 204), no tokens and no cookie', async () => {
+      authService.deleteInactiveAccount.mockResolvedValue(CHALLENGE);
+      const res = await request(app.getHttpServer())
+        .post('/auth/delete-inactive-account')
+        .send({ email: 'kid@example.com', password: 'pw' })
+        .expect(200);
+      expect(res.body).toEqual(CHALLENGE);
+      expect(res.body).not.toHaveProperty('accessToken');
+      expect(res.headers['set-cookie']).toBeUndefined();
+    });
+
+    it('an account without two-factor is still 204 with an empty body', async () => {
+      authService.deleteInactiveAccount.mockResolvedValue(undefined);
+      const res = await request(app.getHttpServer())
+        .post('/auth/delete-inactive-account')
+        .send({ email: 'kid@example.com', password: 'pw' })
+        .expect(204);
+      expect(res.text).toBe('');
+    });
+  });
+
+  describe('POST /auth/delete-inactive-account/two-factor', () => {
+    it('is public (the challenge is the credential); 204 on success and no cookie, no session', async () => {
+      authService.completeInactiveDeletion.mockResolvedValue(undefined);
+      const res = await request(app.getHttpServer())
+        .post('/auth/delete-inactive-account/two-factor')
+        .send({ challengeToken: 'id.secret', code: '123456' })
+        .expect(204);
+      expect(res.headers['set-cookie']).toBeUndefined();
+      expect(authService.completeInactiveDeletion).toHaveBeenCalledWith('id.secret', '123456');
+    });
+
+    it('validates the body before the service is touched', async () => {
+      await request(app.getHttpServer()).post('/auth/delete-inactive-account/two-factor').send({ code: '123456' }).expect(400);
+      await request(app.getHttpServer()).post('/auth/delete-inactive-account/two-factor').send({ challengeToken: 'x' }).expect(400);
+      expect(authService.completeInactiveDeletion).not.toHaveBeenCalled();
+    });
+
+    it('a wrong code is a 401; a locked account is a 429 with Retry-After', async () => {
+      authService.completeInactiveDeletion.mockRejectedValueOnce(new UnauthorizedException('That code did not work.'));
+      await request(app.getHttpServer())
+        .post('/auth/delete-inactive-account/two-factor')
+        .send({ challengeToken: 'id.secret', code: '000000' })
+        .expect(401);
+
+      authService.completeInactiveDeletion.mockRejectedValueOnce(new CodeEntryLockedException(600));
+      const locked = await request(app.getHttpServer())
+        .post('/auth/delete-inactive-account/two-factor')
+        .send({ challengeToken: 'id.secret', code: '000000' })
+        .expect(429);
+      expect(locked.headers['retry-after']).toBe('600');
     });
   });
 });

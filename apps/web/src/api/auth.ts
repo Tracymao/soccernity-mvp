@@ -786,6 +786,24 @@ export async function reactivateAccount(
   return (await response.json()) as LoginResponse | TwoFactorChallenge;
 }
 
+// The error for a refused second step (POST /auth/login/two-factor and POST /auth/delete-inactive-account/two-factor
+// answer alike): an expired or no-longer-valid challenge, a wrong code, or a locked account.
+async function twoFactorStepError(response: Response, fallback: string): Promise<AuthApiError> {
+  if (response.status === 401) {
+    if ((await errorBodyCode(response)) === TWO_FACTOR_INVALID_CHALLENGE) {
+      return new AuthApiError("This sign-in step has expired.", {
+        status: 401,
+        code: TWO_FACTOR_INVALID_CHALLENGE,
+      });
+    }
+    return new AuthApiError("That code didn’t work.", { status: 401, code: TWO_FACTOR_INVALID_CODE });
+  }
+  if (response.status === 429) {
+    return new AuthApiError("Too many incorrect codes.", { status: 429, code: TWO_FACTOR_CODE_LOCKED });
+  }
+  return new AuthApiError(fallback, { status: response.status });
+}
+
 // POST /auth/login/two-factor -- the second step of sign-in (and of reactivating a
 // deactivated account) for an account with two-factor on. `code` is a 6-digit
 // authenticator code OR a backup code; the server tells them apart. The "stay signed in"
@@ -816,21 +834,7 @@ export async function completeTwoFactorLogin(challengeToken: string, code: strin
     });
   }
 
-  if (!response.ok) {
-    if (response.status === 401) {
-      if ((await errorBodyCode(response)) === TWO_FACTOR_INVALID_CHALLENGE) {
-        throw new AuthApiError("This sign-in step has expired.", {
-          status: 401,
-          code: TWO_FACTOR_INVALID_CHALLENGE,
-        });
-      }
-      throw new AuthApiError("That code didn’t work.", { status: 401, code: TWO_FACTOR_INVALID_CODE });
-    }
-    if (response.status === 429) {
-      throw new AuthApiError("Too many incorrect codes.", { status: 429, code: TWO_FACTOR_CODE_LOCKED });
-    }
-    throw new AuthApiError("Something went wrong signing you in.", { status: response.status });
-  }
+  if (!response.ok) throw await twoFactorStepError(response, "Something went wrong signing you in.");
 
   return (await response.json()) as LoginResponse;
 }
@@ -846,7 +850,11 @@ export async function completeTwoFactorLogin(challengeToken: string, code: strin
 // any failure (wrong password, account not actually "deactivated",
 // account already "pending_deletion") gets a generic 401. Callers MUST
 // present 30-day-grace copy, never "your account has been deleted".
-export async function deleteInactiveAccount(email: string, password: string): Promise<void> {
+//
+// W1-D: for an account with two-factor ON the API answers 200 with a challenge instead (like
+// reactivate-account); the deletion starts only when completeInactiveDeletion() below is accepted.
+// Callers get the challenge back and ask for a code; every other success is `undefined`.
+export async function deleteInactiveAccount(email: string, password: string): Promise<TwoFactorChallenge | undefined> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}/auth/delete-inactive-account`, {
@@ -865,6 +873,31 @@ export async function deleteInactiveAccount(email: string, password: string): Pr
       response.status === 401 ? "That password is incorrect." : "Couldn't process that request.";
     throw new AuthApiError(message, { status: response.status });
   }
+
+  if (response.status === 200) {
+    const body: unknown = await response.json().catch(() => null);
+    if (isTwoFactorChallenge(body)) return body;
+  }
+  return undefined;
+}
+
+// POST /auth/delete-inactive-account/two-factor -- the second step of deleteInactiveAccount() for an account with
+// two-factor on: the challenge from the password step plus a 6-digit code or a backup code. 204 on success (no
+// session is issued). Errors carry the same codes as completeTwoFactorLogin.
+export async function completeInactiveDeletion(challengeToken: string, code: string): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/auth/delete-inactive-account/two-factor`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ challengeToken, code }),
+    });
+  } catch (networkError) {
+    throw new AuthApiError("Couldn't reach the Soccernity server. Please try again shortly.", {
+      cause: networkError,
+    });
+  }
+  if (!response.ok) throw await twoFactorStepError(response, "Couldn't process that request.");
 }
 
 export async function registerUser(payload: RegisterRequest): Promise<RegisterResponse> {

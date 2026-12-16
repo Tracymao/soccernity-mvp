@@ -108,7 +108,7 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
     await login('198.51.103.252', addr, 'a-brand-new-password-456').expect(200);
   }, 120_000);
 
-  it('records the once-per-24h lockout-notice claim for a real account and never for an unknown address', async () => {
+  it('records one lockout-link claim per kind of lock for a real account and never for an unknown address', async () => {
     const real = email('notice-real');
     const ghost = email('notice-ghost');
     await register('198.51.100.23', real).expect(201);
@@ -117,13 +117,14 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
     // The notifier runs in the background; give it a moment.
     await new Promise((r) => setTimeout(r, 500));
     const client = app.get(RedisService);
-    const claims = await client.keys('auth-limit:login-lockout-notice:*');
+    const claims = await client.keys('auth-limit:lockout-link-pair:*');
     expect(claims).toHaveLength(1);
-    expect(await client.ttl(claims[0])).toBeGreaterThan(86_000);
-    // A second spent pair (another IP) does not make a second claim and cannot reset it.
+    // The claim lives as long as the link it guards: at least the pair window (15 minutes) and at least the reset-link lifetime.
+    expect(await client.ttl(claims[0])).toBeGreaterThan(800);
+    // A second spent pair (another IP) does not make a second claim and cannot reset it while the link is live.
     for (let i = 0; i < 5; i++) await login('198.51.104.3', real, WRONG).expect(401);
     await new Promise((r) => setTimeout(r, 300));
-    expect(await client.keys('auth-limit:login-lockout-notice:*')).toHaveLength(1);
+    expect(await client.keys('auth-limit:lockout-link-pair:*')).toHaveLength(1);
   }, 60_000);
 
   it('answers an email with no account exactly as it answers a real one (same statuses, same bodies)', async () => {
@@ -196,7 +197,7 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
       const ttl = await client.ttl(k);
       expect(ttl).toBeGreaterThan(0);
       // The longest window is the account-wide login ceiling (24 hours); the pair counter is 15 minutes.
-      expect(ttl).toBeLessThanOrEqual(k.includes('login-account') || k.includes('lockout-notice') ? 86_400 : 900);
+      expect(ttl).toBeLessThanOrEqual(k.includes('login-account') || k.includes('lockout-link') || k.includes('login-generation') ? 86_400 : 900);
     }
   });
 
@@ -214,18 +215,29 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
     }
   });
 
-  it('leaves the other @AuthRateLimit() routes on the shared limit (reactivate-account: 5 per minute per IP)', async () => {
-    const statuses: number[] = [];
-    for (let i = 0; i < 8; i++) {
-      const r = await request(app.getHttpServer())
-        .post('/auth/reactivate-account')
-        .set('X-Forwarded-For', '198.51.100.95')
-        .send({ email: email('react'), password: WRONG });
-      statuses.push(r.status);
-    }
-    // The shared 'auth' throttler is untouched by test/env.ts in the Jest layer: its default is 5 per 60 s, so
-    // the sixth call from one IP is a 429.
-    expect(statuses.slice(0, 5).every((s) => s === 401)).toBe(true);
-    expect(statuses.slice(5).every((s) => s === 429)).toBe(true);
+  it('reactivate-account is on the same per-account failed-attempt budget as sign-in, with the same answers for known and unknown accounts', async () => {
+    const real = email('react-real');
+    const ghost = email('react-ghost');
+    await register('198.51.100.94', real).expect(201);
+    const run = async (addr: string) => {
+      const out: number[] = [];
+      for (let i = 0; i < 7; i++) {
+        const r = await request(app.getHttpServer())
+          .post('/auth/reactivate-account')
+          .set('X-Forwarded-For', '198.51.100.95')
+          .send({ email: addr, password: WRONG });
+        out.push(r.status);
+      }
+      return out;
+    };
+    const a = await run(real);
+    const b = await run(ghost);
+    // Five failures for this account and this address, then locked: the same five-then-lock shape as sign-in.
+    expect(a).toEqual([401, 401, 401, 401, 401, 429, 429]);
+    expect(b).toEqual(a);
+    // The failures were counted against the SAME budget: sign-in from that address is now locked out too.
+    await login('198.51.100.95', real, PASSWORD).expect(429);
+    // Another address is not locked out.
+    await login('198.51.100.96', real, PASSWORD).expect(200);
   });
 });

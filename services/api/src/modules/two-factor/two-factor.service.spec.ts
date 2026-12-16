@@ -184,6 +184,37 @@ describe('TwoFactorService: enrolment', () => {
     });
   });
 
+  // W1-D: turning two-factor on from the settings screen needs the current password.
+  describe('startEnrolmentWithPassword', () => {
+    it('starts the enrolment for the right password', async () => {
+      const h = build();
+      h.users.seed({ id: 'u1', passwordHash: 'hash:correct-password' });
+      const start = await h.svc.startEnrolmentWithPassword('user', 'u1', 'correct-password');
+      expect(start.secret).toMatch(/^[A-Z2-7]{16,}$/);
+      expect(start.otpauthUri).toContain('otpauth://totp/');
+    });
+
+    it('refuses a wrong password with the coded 401 and starts nothing', async () => {
+      const h = build();
+      h.users.seed({ id: 'u1', passwordHash: 'hash:correct-password' });
+      await expect(h.svc.startEnrolmentWithPassword('user', 'u1', 'wrong')).rejects.toMatchObject({
+        response: { code: TWO_FACTOR_INCORRECT_PASSWORD_CODE },
+      });
+      // Nothing is pending: a confirm has nothing to confirm.
+      await expect(h.svc.confirmEnrolment('user', 'u1', '123456')).rejects.toMatchObject({
+        response: { code: 'two_factor_no_pending_enrolment' },
+      });
+    });
+
+    it('is 409 once two-factor is on, for the right password', async () => {
+      const h = build();
+      await enrol(h, 'user', 'u1');
+      await expect(h.svc.startEnrolmentWithPassword('user', 'u1', 'correct-password')).rejects.toMatchObject({
+        response: { code: 'two_factor_already_enabled' },
+      });
+    });
+  });
+
   it('five wrong codes lock confirmation even for the right one', async () => {
     const h = build();
     h.users.seed({ id: 'u1' });

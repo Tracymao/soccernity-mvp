@@ -1777,3 +1777,57 @@ Since B-305 a password change revokes EVERY session of the account, the caller's
 - Cookie mode: the controller calls `assertAllowedCookieOrigin` and `applyCookieSession`, so a fresh `sn_rt` replaces the
   revoked one (same persistent/session lifetime).
 - The guardian notice and the "password changed" email stay non-blocking background work.
+
+## Status update -- sign-in limits on reactivate and delete-inactive, lockout recovery link, one-time tokens taken atomically (`auth-lockout-and-token-stores`, W1-D)
+
+Five changes. No existing number changed (5 failures in 15 minutes per account and address, 20 per day per account,
+60 in 10 minutes per address, 3 forgot-password requests per hour).
+
+**1. One-time tokens are taken in one Redis step.** `refresh-token.store.ts`, `admin-refresh-token.store.ts`,
+`reset-token.store.ts` (and its admin subclass `admin-reset-token.store.ts`) and `email-verification-token.store.ts` now
+consume with `GETDEL`, so two parallel uses of one token cannot both succeed (needs Redis 6.2 or newer; `redis:7` in
+compose). Order for every store: read the record, check the secret FIRST in constant time (SHA-256 digests,
+`timingSafeEqual`), then take the key. A wrong secret never consumes and never raises an alarm. For the two refresh stores,
+a token already used (tombstone) or lost in a race (`GETDEL` returned nothing) revokes the whole token family and throws the
+re-use error, but only after the secret matched, so nobody can revoke a family by guessing an id. Specs run two parallel
+consumes and expect exactly one success.
+
+**2. Reactivate and delete-inactive share the sign-in budget.** `POST /auth/reactivate-account` and
+`POST /auth/delete-inactive-account` use `@AuthLimit('login')` instead of the old 5 per minute per address
+`@AuthRateLimit()`. Same counters, same lock, same 401 and 429 answers, same answers for a known and an unknown address.
+`POST /auth/delete-inactive-account` now needs the second step for an account with two-factor, exactly as reactivate does:
+the first call answers `200` with the challenge (`TwoFactorChallenge`), and the new `POST /auth/delete-inactive-account/two-factor`
+(`{ challengeToken, code }`, `204`) finishes it. The challenge purpose is `delete-inactive`; a challenge made for sign-in or
+reactivate is refused (before its code is checked) and the reverse. An account without two-factor still gets `204` straight away.
+The web page `InactiveAccountPage` shows the code prompt for it.
+
+**3. Lockout recovery link.** When a lock starts (the 5th failure for an account and address, or the 20th for the account) the
+owner gets one plain email, `login-lockout-notice`: "Your Soccernity account is temporarily locked ... Set a new password"
+with a `/reset-password?token=` link. No legal tag, nothing about who guessed.
+
+- It is a normal reset link with four differences: it does not count against the 3 per hour forgot-password cap, it is valid
+  for the whole lock window (the longer of the lock's remaining time and `RESET_TOKEN_TTL_MINUTES`, default 60), it is issued
+  once per kind of lock while a link is live (an atomic claim, `lockout-link-pair` or `lockout-link-ceiling`, whose TTL equals
+  the link's, so anonymous requests can neither replace the link nor ask for another), and using it clears the failed-attempt
+  counters and the lock (`AuthLimitsService.clearLoginLocks`: bumps the per-account generation that is part of every pair key,
+  and deletes the ceiling counter and both claims). An ordinary reset link still only clears the ceiling.
+- If one failed attempt spends both limits, only the ceiling email is sent.
+- For a minor the email goes to the minor's own address only; the guardian notice is unchanged.
+- If the email cannot be sent the claim and the link are withdrawn, so the next lock tries again.
+- The link lives in its own slot (`<ns>:lockout:<kind>:<userId>`), outside the three-link pool below.
+- Cadence changed on purpose: before, one notice per account per 24 hours; now one per kind of lock per link lifetime (about
+  once an hour at most for a repeated pair lock). The claim TTL in `login-lockout.notifier.ts` sets it.
+
+**4. Forgot-password no longer cancels earlier links (M2).** `reset-token.store.ts` keeps a per-account pool (a Redis sorted set
+`<ns>:links:<userId>`) of up to 3 live links; a fourth drops the oldest. Every link is single use, and using one withdraws the
+account's other links (pool and lockout slot). The admin staff reset keeps exactly one (`AdminResetTokenStore.maxLiveLinks`).
+The old `<ns>:user:<id>` key is no longer written (those keys expire within an hour).
+
+**5. Turning on two-factor needs the password.** See `modules/two-factor/README.md`.
+
+**Tests.** `refresh-token.store.spec.ts`, `admin-refresh-token.store.spec.ts`, `reset-token.store.spec.ts`,
+`email-verification-token.store.spec.ts`, `auth.service.two-factor.spec.ts`, `auth.controller.two-factor.http.spec.ts`,
+`auth-limits.http.spec.ts`, `auth-limits.shared-budget.http.spec.ts` (the real controller and limits module: reactivate, delete-inactive
+and login spend one budget), `auth-limits.store.spec.ts`, `password-reset.service.spec.ts`, `registration-email.service.spec.ts`.
+`test/*.e2e-spec.ts` (real Postgres and Redis) were updated for the new password on `enrol/start`, the lockout-link claim and the
+shared budget, but not run in this change.

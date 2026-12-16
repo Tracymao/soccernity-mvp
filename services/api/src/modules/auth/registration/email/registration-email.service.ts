@@ -99,6 +99,8 @@ export interface OutboundRegistrationEmail {
 // the log (no recipient, no data, so no token and no link), live or not. The older templates keep their existing
 // logging, which is deliberate for dev (see dispatch()).
 const RECOVERY_TEMPLATES: ReadonlySet<RegistrationEmailTemplate> = new Set<RegistrationEmailTemplate>([
+  // W1-D: the sign-in lock email now carries a single-use password reset link, so it is logged like the recovery emails.
+  'login-lockout-notice',
   'two-factor-recovery-link',
   'two-factor-recovery-guardian-link',
   'two-factor-recovery-minor-notice',
@@ -691,15 +693,16 @@ export class RegistrationEmailService {
     });
   }
 
-  // To the account's own address, the first time repeated wrong passwords spent the sign-in budget for it
-  // (LoginLockoutNotifier). Plain security notice: it says only that someone entered the wrong password several
-  // times, that nothing needs doing if it was the owner, and where to reset the password if it was not. It
-  // carries nothing about the guesser (no IP, no times, no count) and makes no legal or safety promise, so it
-  // is untagged. Returns false (sending nothing) when WEB_APP_BASE_URL is
-  // unusable, because the reset link is the point of the email; a send failure inside dispatch() is logged and
-  // swallowed like every other template here.
-  async sendLoginLockoutNoticeEmail(to: string): Promise<boolean> {
-    const link = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/forgot-password', {});
+  // To the account's own address when repeated wrong passwords have locked sign-in for it (LoginLockoutNotifier).
+  // W1-D: the email now carries a single-use password reset link (`resetToken`, issued by ResetTokenStore.
+  // issueLockoutLink), so the owner can set a new password instead of waiting. Plain wording in the style of the
+  // reset email: it says the account is temporarily locked and gives the link. It carries nothing about the guesser
+  // (no IP, no times, no count) and makes no legal or safety promise, so it is untagged. Returns false (sending
+  // nothing) when WEB_APP_BASE_URL is unusable, because the link is the point of the email, and false when the
+  // provider did not accept the message, so the caller can withdraw the link and give its claim back.
+  // Nothing identifying is logged (RECOVERY_TEMPLATES).
+  async sendLoginLockoutNoticeEmail(to: string, resetToken: string): Promise<boolean> {
+    const link = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/reset-password', { token: resetToken });
     if (!link) {
       this.logger.error(
         `[email] WEB_APP_BASE_URL is missing, a placeholder, or not https -- NOT sending ` +
@@ -708,13 +711,12 @@ export class RegistrationEmailService {
       );
       return false;
     }
-    await this.dispatch({
+    return this.dispatch({
       to,
-      subject: 'Someone entered the wrong password on your Soccernity account',
+      subject: 'Your Soccernity account is temporarily locked',
       template: 'login-lockout-notice',
       data: { link },
     });
-    return true;
   }
 
   // backend/email-change (B-059; Decision Log #472 default (f)). To the NEW address: a single-use link that
@@ -1188,13 +1190,16 @@ function renderTextBody(template: RegistrationEmailTemplate, data: Record<string
         `Hi,
 
 ` +
-        `Someone entered the wrong password for your Soccernity account several times, so we have temporarily paused further sign-in attempts.
+        `Your Soccernity account is temporarily locked because the wrong password was entered for it several times.
 
 ` +
-        `If this was you, there is nothing to do.
+        `To set a new password and unlock it, use this link. It can be used once:
 
 ` +
-        `If it was not you, reset your password: ${data.link}`
+        `${data.link}
+
+` +
+        `If you remember your password, you can ignore this email and sign in again after a while.`
       );
     case 'username-revoked':
       return (
@@ -1673,10 +1678,11 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
     case 'login-lockout-notice':
       return (
         `<p>Hi,</p>` +
-        `<p>Someone entered the wrong password for your Soccernity account several times, so we have temporarily paused further sign-in attempts.</p>` +
-        `<p>If this was you, there is nothing to do.</p>` +
-        `<p>If it was not you, <a href="${escapeHtml(data.link)}">reset your password</a>.</p>` +
-        renderEmailFallback('If the link does not work, copy this into your browser:', data.link)
+        `<p>Your Soccernity account is temporarily locked because the wrong password was entered for it several times.</p>` +
+        `<p>To set a new password and unlock it, use the button below. The link can be used once.</p>` +
+        renderEmailButton('Set a new password', data.link) +
+        renderEmailFallback('If the button does not work, copy this into your browser:', data.link) +
+        `<p>If you remember your password, you can ignore this email and sign in again after a while.</p>`
       );
     case 'username-revoked':
       return (

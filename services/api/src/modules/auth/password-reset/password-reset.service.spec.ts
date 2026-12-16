@@ -42,7 +42,7 @@ function buildService(options: { existingUser?: ReturnType<typeof buildFakeUser>
   const resetTokenStore = new ResetTokenStore(new InMemoryResetRedisFake());
   const passwordService = new PasswordService();
   const tokenService = { revokeAllSessionsForUser: jest.fn(async () => undefined) };
-  const authLimits = { clearAccountCeiling: jest.fn(async () => undefined) };
+  const authLimits = { clearAccountCeiling: jest.fn(async () => undefined), clearLoginLocks: jest.fn(async () => undefined) };
   const emailService = { sendPasswordResetEmail: jest.fn(async () => undefined) };
   const guardianNotices = { notifyInBackground: jest.fn() };
   const configService = new ConfigService({});
@@ -132,6 +132,20 @@ describe('PasswordResetService', () => {
       });
     });
 
+    // W1-D (M2): an anonymous request no longer withdraws an earlier unused link. Up to 3 live links per account,
+    // a fourth drops the oldest, every link is single use.
+    it('keeps earlier unused links valid: up to three live, the fourth drops the oldest', async () => {
+      const { service, emailService, existingUser } = buildService();
+      for (let i = 0; i < 4; i++) await service.forgotPassword(existingUser!.email);
+      const tokens = emailService.sendPasswordResetEmail.mock.calls.map((c) => (c as unknown as [string, string])[1]);
+      expect(tokens).toHaveLength(4);
+
+      await expect(service.resetPassword(tokens[0], 'a-long-enough-password')).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(service.resetPassword(tokens[1], 'a-long-enough-password')).resolves.toBeUndefined();
+      // Using one withdraws the owner's other links (the old single-link behaviour once a reset has happened).
+      await expect(service.resetPassword(tokens[2], 'a-long-enough-password')).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
     it('does not send an email and does not throw for a non-existent account', async () => {
       const { service, emailService } = buildService();
 
@@ -191,6 +205,28 @@ describe('PasswordResetService', () => {
 
       await expect(service.resetPassword(issued.token, 'another-password-123')).rejects.toBeInstanceOf(UnauthorizedException);
       expect(guardianNotices.notifyInBackground).not.toHaveBeenCalled();
+    });
+
+    // W1-D (M1 item d): the emailed lockout link also clears the failed-attempt counters and the lock.
+    it('a lockout link clears the failed-attempt counters and the lock; an ordinary link only clears the ceiling', async () => {
+      const { service, resetTokenStore, authLimits, existingUser } = buildService();
+      const lockout = await resetTokenStore.issueLockoutLink(existingUser!.id, 'pair', 3600);
+      await service.resetPassword(lockout.token, 'a-brand-new-password');
+      expect(authLimits.clearLoginLocks).toHaveBeenCalledWith(existingUser!.email);
+      expect(authLimits.clearAccountCeiling).not.toHaveBeenCalled();
+
+      authLimits.clearLoginLocks.mockClear();
+      const ordinary = await resetTokenStore.issue(existingUser!.id, 60);
+      await service.resetPassword(ordinary.token, 'another-new-password-1');
+      expect(authLimits.clearAccountCeiling).toHaveBeenCalledWith(existingUser!.email);
+      expect(authLimits.clearLoginLocks).not.toHaveBeenCalled();
+    });
+
+    it('still succeeds when clearing the lock fails', async () => {
+      const { service, resetTokenStore, authLimits, existingUser } = buildService();
+      authLimits.clearLoginLocks.mockRejectedValueOnce(new Error('redis down'));
+      const lockout = await resetTokenStore.issueLockoutLink(existingUser!.id, 'ceiling', 3600);
+      await expect(service.resetPassword(lockout.token, 'a-brand-new-password')).resolves.toBeUndefined();
     });
 
     it('still succeeds when clearing the ceiling fails', async () => {

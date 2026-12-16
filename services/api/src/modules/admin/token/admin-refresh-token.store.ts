@@ -119,7 +119,8 @@ export class AdminRefreshTokenStore {
 
   // Validates a refresh token and, if valid, atomically retires it. See
   // RefreshTokenStore.verifyAndConsume's own comment — identical
-  // reasoning, genuinely separate storage.
+  // reasoning (secret checked first, constant-time; one atomic GETDEL;
+  // tombstone written before it), genuinely separate storage.
   async verifyAndConsume(rawToken: string): Promise<ConsumedAdminRefreshToken> {
     const parsed = parseRawToken(rawToken);
     if (!parsed) throw new InvalidRefreshTokenError('Malformed refresh token');
@@ -130,6 +131,9 @@ export class AdminRefreshTokenStore {
       const tombstone = await this.redis.get(adminUsedTombstoneKey(id));
       if (tombstone) {
         const used = JSON.parse(tombstone) as StoredAdminRefreshToken;
+        if (!secretMatchesHash(secret, used.secretHash)) {
+          throw new InvalidRefreshTokenError('Refresh token secret mismatch');
+        }
         await this.revokeFamily(used.familyId);
         throw new RefreshTokenReuseDetectedError();
       }
@@ -147,7 +151,11 @@ export class AdminRefreshTokenStore {
       'PX',
       ADMIN_REFRESH_TOKEN_REUSE_DETECTION_WINDOW_MS,
     );
-    await this.redis.del(adminTokenKey(id));
+    const taken = await this.redis.getdel(adminTokenKey(id));
+    if (taken === null) {
+      await this.revokeFamily(record.familyId);
+      throw new RefreshTokenReuseDetectedError();
+    }
 
     return {
       adminId: record.adminId,
