@@ -151,12 +151,12 @@ export class AuthService implements OnModuleInit {
   private async challengeWithRecoveryState(
     userId: string,
     persistent: boolean,
-    purpose: 'login' | 'reactivate',
+    purpose: 'login' | 'reactivate' | 'delete-inactive',
   ): Promise<TwoFactorChallenge> {
     const challenge =
-      purpose === 'reactivate'
-        ? await this.twoFactor.issueChallenge('user', userId, persistent, 'reactivate')
-        : await this.twoFactor.issueChallenge('user', userId, persistent);
+      purpose === 'login'
+        ? await this.twoFactor.issueChallenge('user', userId, persistent)
+        : await this.twoFactor.issueChallenge('user', userId, persistent, purpose);
     const waiting = await this.recovery.findWaiting(userId);
     return waiting
       ? { ...challenge, recoveryPending: true, recoveryExecuteAt: waiting.executeAt.toISOString() }
@@ -335,7 +335,13 @@ export class AuthService implements OnModuleInit {
   // ConsentAuditRecord retention (Decision Log #42/#44) then applies
   // byte-for-byte identically, with zero duplicated deletion logic. The
   // deletion flow itself is untouched by this PR.
-  async deleteInactiveAccount(email: string, password: string): Promise<void> {
+  //
+  // W1-D: an account with two-factor ON is not deleted on the password alone, exactly as reactivateAccount() below is
+  // not. The password step ends in the same kind of challenge (purpose 'delete-inactive') and
+  // POST /auth/delete-inactive-account/two-factor starts the deletion once a code is accepted (completeInactiveDeletion).
+  // The password step sits on the sign-in failed-attempt budget (AuthLimit('login') on the route: same counters, same
+  // lock, same generic 401); the code step is bounded like sign-in's own (per-account code lock plus a per-IP limit).
+  async deleteInactiveAccount(email: string, password: string): Promise<void | TwoFactorChallenge> {
     const user = await this.prisma.user.findUnique({ where: { email: email.toLowerCase() } });
     const hashToCheck = user?.passwordHash ?? this.dummyPasswordHash;
     const passwordValid = await this.passwordService.verify(hashToCheck, password);
@@ -344,8 +350,26 @@ export class AuthService implements OnModuleInit {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    if (user.totpEnabledAt) {
+      return this.challengeWithRecoveryState(user.id, false, 'delete-inactive');
+    }
+
     await this.startPendingDeletion(user.id);
     // B-069: the other self-service entry point (Inactive Account screen); same email as deleteAccount().
+    this.accountEmails?.deletionRequestedInBackground(user.id);
+  }
+
+  // POST /auth/delete-inactive-account/two-factor -- the second step of deleteInactiveAccount() for an account with
+  // two-factor on. Only a challenge made for this purpose is accepted (see TwoFactorService.completeChallenge), the
+  // account must still be "deactivated" (re-checked here on the full row), and the deletion is the same
+  // startPendingDeletion() every other entry point uses. No session is issued.
+  async completeInactiveDeletion(challengeToken: string, code: string): Promise<void> {
+    const done = await this.twoFactor.completeChallenge('user', challengeToken, code, ['delete-inactive']);
+    // B-276: a correct code proves the person still has a factor, so a recovery request waiting out its 24 hours is cancelled.
+    await this.recovery.cancelWaitingOnSignIn(done.subjectId);
+    const user = await this.prisma.user.findUnique({ where: { id: done.subjectId } });
+    if (!user || user.accountStatus !== 'deactivated') throw new UnauthorizedException('Invalid credentials');
+    await this.startPendingDeletion(user.id);
     this.accountEmails?.deletionRequestedInBackground(user.id);
   }
 

@@ -318,11 +318,13 @@ If you did not mean to do this, contact support@soccernity.com."
 exports[`plain-text email bodies login-lockout-notice is unchanged 1`] = `
 "Hi,
 
-Someone entered the wrong password for your Soccernity account several times, so we have temporarily paused further sign-in attempts.
+Your Soccernity account is temporarily locked because the wrong password was entered for it several times.
 
-If this was you, there is nothing to do.
+To set a new password and unlock it, use this link. It can be used once:
 
-If it was not you, reset your password: https://app.soccernity.com/forgot-password"
+https://app.soccernity.com/reset-password?token=sample
+
+If you remember your password, you can ignore this email and sign in again after a while."
 `;
 
 exports[`plain-text email bodies member-invitation is unchanged 1`] = `

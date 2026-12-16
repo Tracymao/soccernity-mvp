@@ -36,6 +36,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import {
   AuthApiError,
+  completeInactiveDeletion,
   deleteInactiveAccount,
   isTwoFactorChallenge,
   reactivateAccount,
@@ -72,6 +73,9 @@ export default function InactiveAccountPage() {
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
   // B-278: the challenge says a lost-device recovery request is waiting for this account.
   const [recoveryPending, setRecoveryPending] = useState(false);
+  // W1-D: the same for "Delete account": with two-factor on, the password step is answered with a challenge and the
+  // deletion starts only when a code is accepted (POST /auth/delete-inactive-account/two-factor).
+  const [deleteChallengeToken, setDeleteChallengeToken] = useState<string | null>(null);
 
   useEffect(() => {
     if (step !== "deleted") return;
@@ -121,14 +125,42 @@ export default function InactiveAccountPage() {
     }
     setBusy(true);
     try {
-      await deleteInactiveAccount(email, deletePassword);
+      const challenge = await deleteInactiveAccount(email, deletePassword);
       setDeletePassword("");
+      if (challenge) {
+        setDeleteChallengeToken(challenge.challengeToken);
+        setRecoveryPending(challenge.recoveryPending === true);
+        return;
+      }
       setStep("deleted");
     } catch (err) {
       setError(err instanceof AuthApiError ? err.message : "Couldn't process that request.");
     } finally {
       setBusy(false);
     }
+  }
+
+  if (deleteChallengeToken) {
+    return (
+      <TwoFactorCodePrompt
+        challengeToken={deleteChallengeToken}
+        email={email}
+        recoveryPending={recoveryPending}
+        complete={completeInactiveDeletion}
+        onCompleted={() => {
+          setDeleteChallengeToken(null);
+          setStep("deleted");
+        }}
+        onBackToLogin={() => {
+          setDeleteChallengeToken(null);
+          navigate("/login");
+        }}
+        onExpired={() => {
+          setDeleteChallengeToken(null);
+          setError("This step has expired. Select Delete account to try again.");
+        }}
+      />
+    );
   }
 
   if (challengeToken) {

@@ -13,4 +13,9 @@ export class AdminResetTokenStore extends ResetTokenStore {
   protected override get namespace(): string {
     return ADMIN_RESET_NAMESPACE;
   }
+
+  // W1-D (M2) gave a USER three live links; the staff reset keeps its rule: one outstanding token, a new one replaces the old.
+  protected override get maxLiveLinks(): number {
+    return 1;
+  }
 }

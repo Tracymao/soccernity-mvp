@@ -19,9 +19,10 @@ import { TwoFactorAudience } from './two-factor.constants';
 // atomic gate: of two concurrent successes, exactly one sees 1.
 export type TwoFactorTokenKind = 'user-login' | 'admin-login' | 'admin-enrol';
 
-// What the token is for: an ordinary sign-in, or a reactivation of a deactivated account (which also needs the
-// second factor, otherwise reactivate-account would be a way round it).
-export type TwoFactorTokenPurpose = 'login' | 'reactivate';
+// What the token is for: an ordinary sign-in, a reactivation of a deactivated account (which also needs the
+// second factor, otherwise reactivate-account would be a way round it), or W1-D the deletion of a deactivated
+// account through POST /auth/delete-inactive-account (same reason: a password alone must not be enough).
+export type TwoFactorTokenPurpose = 'login' | 'reactivate' | 'delete-inactive';
 
 export interface TwoFactorTokenRedisClient {
   set(key: string, value: string, mode: 'EX', seconds: number): Promise<unknown>;

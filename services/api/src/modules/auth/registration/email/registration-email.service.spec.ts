@@ -407,22 +407,22 @@ describe('RegistrationEmailService', () => {
         WEB_APP_BASE_URL: 'https://app.soccernity.com',
       };
 
-      it('sends a plain notice with a reset link and nothing about the guesser', async () => {
+      it('sends a plain notice with a set-a-new-password link and nothing about the guesser', async () => {
         mockSendEmail.mockResolvedValueOnce({ MessageID: 'msg-lockout' });
         const service = new RegistrationEmailService(buildConfig(liveConfig));
 
-        await expect(service.sendLoginLockoutNoticeEmail('owner@example.com')).resolves.toBe(true);
+        await expect(service.sendLoginLockoutNoticeEmail('owner@example.com', 'lockout-token-abc')).resolves.toBe(true);
 
         const sent = mockSendEmail.mock.calls[0][0] as { To: string; Subject: string; TextBody: string; HtmlBody: string };
         expect(sent.To).toBe('owner@example.com');
-        expect(sent.Subject).toBe('Someone entered the wrong password on your Soccernity account');
+        expect(sent.Subject).toBe('Your Soccernity account is temporarily locked');
         for (const body of [sent.TextBody, sent.HtmlBody]) {
-          expect(body).toContain('https://app.soccernity.com/forgot-password');
-          expect(body).toContain('there is nothing to do');
-          // No IP address, no times, no counts, no token.
+          expect(body).toContain('https://app.soccernity.com/reset-password?token=lockout-token-abc');
+          expect(body).toContain('temporarily locked');
+          expect(body).toMatch(/can be used once/);
+          // No IP address, no times, no counts.
           expect(body).not.toMatch(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/);
           expect(body).not.toMatch(/\d+\s*(times|attempts|minutes)/i);
-          expect(body).not.toContain('token=');
           expect(body).not.toContain('COPY PENDING LEGAL REVIEW');
         }
       });
@@ -431,17 +431,34 @@ describe('RegistrationEmailService', () => {
         const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
         const service = new RegistrationEmailService(buildConfig({ ...liveConfig, WEB_APP_BASE_URL: undefined }));
 
-        await expect(service.sendLoginLockoutNoticeEmail('owner@example.com')).resolves.toBe(false);
+        await expect(service.sendLoginLockoutNoticeEmail('owner@example.com', 'tok')).resolves.toBe(false);
 
         expect(mockSendEmail).not.toHaveBeenCalled();
         expect(error).toHaveBeenCalledWith(expect.stringContaining('login-lockout-notice'));
         error.mockRestore();
       });
 
-      it('is wired but inactive without a Postmark key: resolves true, calls nothing, logs no content to Postmark', async () => {
+      it('is wired but inactive without a Postmark key: resolves false (so the caller withdraws the link), calls nothing, logs no recipient or token', async () => {
+        const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
         const service = new RegistrationEmailService(buildConfig({ ...liveConfig, EMAIL_PROVIDER_API_KEY: undefined }));
-        await expect(service.sendLoginLockoutNoticeEmail('owner@example.com')).resolves.toBe(true);
+        await expect(service.sendLoginLockoutNoticeEmail('owner@example.com', 'secret-token-xyz')).resolves.toBe(false);
         expect(mockSendEmail).not.toHaveBeenCalled();
+        const logged = log.mock.calls.map((c) => String(c[0])).join('\n');
+        expect(logged).not.toContain('owner@example.com');
+        expect(logged).not.toContain('secret-token-xyz');
+        log.mockRestore();
+      });
+
+      it('does not log the recipient or the token when it sends', async () => {
+        const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+        mockSendEmail.mockResolvedValueOnce({ MessageID: 'msg-lockout-2' });
+        const service = new RegistrationEmailService(buildConfig(liveConfig));
+        await service.sendLoginLockoutNoticeEmail('owner@example.com', 'secret-token-xyz');
+        const logged = log.mock.calls.map((c) => String(c[0])).join('\n');
+        expect(logged).toContain('login-lockout-notice');
+        expect(logged).not.toContain('owner@example.com');
+        expect(logged).not.toContain('secret-token-xyz');
+        log.mockRestore();
       });
     });
 

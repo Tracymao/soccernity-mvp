@@ -164,7 +164,7 @@ describe('User two-factor recovery (B-276) -- real Postgres + real Redis', () =>
   // A user with two-factor on, enrolled over HTTP at BASE. Returns the secret and the 10 backup codes.
   async function enrolledUser(opts: SeedOpts = {}) {
     const user = await seedUser(opts);
-    const start = await http().post('/auth/two-factor/enrol/start').set(user.auth).expect(200);
+    const start = await http().post('/auth/two-factor/enrol/start').set(user.auth).send({ password: PASSWORD }).expect(200);
     const confirm = await http()
       .post('/auth/two-factor/enrol/confirm')
       .set(user.auth)

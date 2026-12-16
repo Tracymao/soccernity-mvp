@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { ThrottlerException } from '@nestjs/throttler';
 import { AuthLimitNumbers, readAuthLimitNumbers } from './auth-limits.config';
 import { AUTH_LIMIT_DEFAULTS as D } from './auth-limits.constants';
-import { AuthLimitsStore, limitKey, normaliseEmail } from './auth-limits.store';
+import { AuthLimitsStore, generationKeyFor, limitKey, lockoutClaimKeyFor, normaliseEmail } from './auth-limits.store';
 import { LoginLockoutNotifier } from './login-lockout.notifier';
 
 // Thrown when a budget is spent. Same status and body as every other throttled route
@@ -23,6 +23,9 @@ export interface LoginTicket {
   pairKey: string | null;
   pairCount: number;
   accountKey: string | null;
+  // The account-wide counter's value after this attempt's own increment (0 when no slot was taken); it tells endLogin
+  // whether this failed attempt spent the account ceiling.
+  accountCount: number;
 }
 
 export type LoginOutcome = 'failed-credentials' | 'success' | 'other';
@@ -30,7 +33,12 @@ export type LoginOutcome = 'failed-credentials' | 'success' | 'other';
 const seconds = (ms: number) => Math.max(1, Math.ceil(ms / 1000));
 
 // The login keys. Both are derived from the request alone, never from whether the account exists.
-const pairKeyFor = (email: string, ip: string) => limitKey('login-failed', `${email}
+// `generation` is 0 until an owner clears the account's locks with a lockout recovery link (see clearLoginLocks); at 0
+// the key is exactly what it always was, so a deploy does not strand a live counter.
+const pairKeyFor = (email: string, ip: string, generation: number) =>
+  limitKey('login-failed', generation > 0 ? `${email}
+${ip}
+${generation}` : `${email}
 ${ip}`);
 export const accountCeilingKeyFor = (email: string) => limitKey('login-account', email);
 
@@ -88,10 +96,10 @@ export class AuthLimitsService {
   async beginLogin(ip: string, rawEmail: string | undefined): Promise<LoginTicket> {
     const n = this.numbers;
     await this.charge(limitKey('login-ip', ip), seconds(n.ipCeilingWindowMs), n.ipCeilingMax);
-    if (rawEmail === undefined) return { email: null, pairKey: null, pairCount: 0, accountKey: null };
+    if (rawEmail === undefined) return { email: null, pairKey: null, pairCount: 0, accountKey: null, accountCount: 0 };
     const email = normaliseEmail(rawEmail);
 
-    const pairKey = pairKeyFor(email, ip);
+    const pairKey = pairKeyFor(email, ip, await this.store.readCount(generationKeyFor(email)));
     const pair = await this.store.hit(pairKey, seconds(n.loginFailedWindowMs));
     if (pair !== null && pair.count > n.loginFailedMax) {
       const retry = await this.store.retryAfterSeconds(pairKey, pair.windowSeconds);
@@ -113,17 +121,26 @@ export class AuthLimitsService {
       pairKey: pair === null ? null : pairKey,
       pairCount: pair?.count ?? 0,
       accountKey: account === null ? null : accountKey,
+      accountCount: account?.count ?? 0,
     };
   }
 
   // After the handler. A wrong password/unknown email (401) keeps both slots; a success, a validation error or
   // anything else gives them back, so only FAILED attempts consume either budget. The failed attempt that
-  // takes the pair counter to its maximum is the one that spends the pair's budget, and triggers the
-  // lockout notice (once per account per 24 hours, fire-and-forget; see LoginLockoutNotifier).
+  // takes the pair counter to its maximum spends the pair's budget; the one that takes the account counter to its
+  // maximum spends the account ceiling. Either one locks, and triggers the lockout email with its reset link
+  // (once per lock; fire-and-forget; see LoginLockoutNotifier). When one attempt spends both, only the ceiling's
+  // email goes: its window is the longer one.
   async endLogin(ticket: LoginTicket, outcome: LoginOutcome): Promise<void> {
     if (outcome === 'failed-credentials') {
-      if (ticket.email !== null && ticket.pairKey !== null && ticket.pairCount === this.numbers.loginFailedMax) {
-        this.notifier.notifyInBackground(ticket.email);
+      if (ticket.email !== null) {
+        if (ticket.accountKey !== null && ticket.accountCount === this.numbers.accountCeilingMax) {
+          const windowSeconds = await this.store.retryAfterSeconds(ticket.accountKey, seconds(this.numbers.accountCeilingWindowMs));
+          this.notifier.notifyInBackground(ticket.email, { kind: 'ceiling', windowSeconds });
+        } else if (ticket.pairKey !== null && ticket.pairCount === this.numbers.loginFailedMax) {
+          const windowSeconds = await this.store.retryAfterSeconds(ticket.pairKey, seconds(this.numbers.loginFailedWindowMs));
+          this.notifier.notifyInBackground(ticket.email, { kind: 'pair', windowSeconds });
+        }
       }
       return;
     }
@@ -136,6 +153,21 @@ export class AuthLimitsService {
   // throws: the reset itself has already succeeded.
   async clearAccountCeiling(rawEmail: string): Promise<void> {
     await this.store.clear(accountCeilingKeyFor(normaliseEmail(rawEmail)));
+  }
+
+  // W1-D (M1, item d). Run after a password was set with the lockout recovery link: forgets every failed attempt
+  // for the address and lifts the lock. The pair counters of all IPs go at once (their generation moves on), the
+  // account-wide ceiling is deleted, and the two "email already sent" claims are given back, so a LATER lock gets its
+  // own email. Never throws: the reset has already succeeded.
+  async clearLoginLocks(rawEmail: string): Promise<void> {
+    const email = normaliseEmail(rawEmail);
+    const n = this.numbers;
+    // The generation must outlive every counter that carries the old one.
+    const ttl = seconds(Math.max(n.accountCeilingWindowMs, n.loginFailedWindowMs)) + 60 * 60;
+    await this.store.bump(generationKeyFor(email), ttl);
+    await this.store.clear(accountCeilingKeyFor(email));
+    await this.store.clear(lockoutClaimKeyFor('pair', email));
+    await this.store.clear(lockoutClaimKeyFor('ceiling', email));
   }
 
   private async charge(key: string, windowSeconds: number, max: number): Promise<void> {

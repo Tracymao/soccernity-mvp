@@ -8,6 +8,7 @@ import { InMemoryCounters } from './auth-limits.fallback';
 // Narrow Redis subset (same convention as guardian-email-change.limiter.ts) so a unit test can substitute
 // an in-memory fake with no real Redis instance.
 export interface AuthLimitsRedisClient {
+  get(key: string): Promise<string | null>;
   incr(key: string): Promise<number>;
   decr(key: string): Promise<number>;
   expire(key: string, seconds: number): Promise<number>;
@@ -32,6 +33,19 @@ export function normaliseEmail(email: string): string {
 }
 
 export const limitKey = (scope: string, subject: string) => `${AUTH_LIMIT_KEY_PREFIX}${scope}:${digest(subject)}`;
+
+// W1-D (M1). The claim that makes the lockout email (and its reset link) happen ONCE per lock: one per account per kind
+// of lock ('pair' = the account-and-IP pair spent its budget, 'ceiling' = the account-wide ceiling was spent). It lives as
+// long as the link does, so no second link is issued while one is live. Shared by the notifier (takes it) and the
+// service (gives it back when the owner has cleared the lock).
+export type LockoutKind = 'pair' | 'ceiling';
+export const lockoutClaimKeyFor = (kind: LockoutKind, normalisedEmail: string) =>
+  limitKey(`lockout-link-${kind}`, normalisedEmail);
+
+// W1-D (M1, item d). A small per-account counter that is part of every pair key once it is above zero. Bumping it
+// leaves every account-and-IP pair counter of that account behind at once (their keys no longer match), which is how
+// a completed lockout recovery link "clears the failed-attempt counters" without knowing which IPs failed.
+export const generationKeyFor = (normalisedEmail: string) => limitKey('login-generation', normalisedEmail);
 
 export interface HitResult {
   count: number;
@@ -112,6 +126,30 @@ export class AuthLimitsStore {
       this.redisUnavailable(err);
     }
     return this.fromMemory(() => this.memory.claim(key, ttlSeconds), null);
+  }
+
+  // The value of a small counter written by bump(); 0 when absent, unreadable or Redis is down (the pair keys then keep
+  // their original form, so a blip never changes which counter a request lands on by more than the clear itself).
+  async readCount(key: string): Promise<number> {
+    try {
+      const raw = await this.redis.get(key);
+      const n = raw === null ? 0 : Number(raw);
+      return Number.isInteger(n) && n > 0 ? n : 0;
+    } catch (err) {
+      this.redisUnavailable(err);
+      return 0;
+    }
+  }
+
+  // Adds one to a small counter and restarts its expiry. Never throws: callers run it after the thing it records has
+  // already succeeded. (No in-memory fallback: the lockout link that leads here lives in Redis itself.)
+  async bump(key: string, ttlSeconds: number): Promise<void> {
+    try {
+      await this.redis.incr(key);
+      await this.redis.expire(key, ttlSeconds);
+    } catch (err) {
+      this.redisUnavailable(err);
+    }
   }
 
   // Delete a key outright (a password reset clears the account-wide ceiling; a failed notice send gives its

@@ -86,6 +86,10 @@ test.describe.serial('user two-factor (B-087 / B-111)', () => {
     await expect(page.getByText('Authenticator app', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Turn on' }).click();
 
+    // Step 0: turning it on asks for the current password first (a stolen session alone cannot enrol an authenticator).
+    await page.getByLabel('Password').fill(USER_PASSWORD);
+    await page.getByRole('button', { name: 'Continue' }).click();
+
     // Step 1: the QR code is drawn in the browser from the otpauth URI.
     await expect(page.getByText('Scan the QR code')).toBeVisible();
     await expect(page.getByRole('img', { name: /qr code for your authenticator app/i }).locator('svg')).toBeVisible();
