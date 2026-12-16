@@ -1,5 +1,6 @@
 // Adult confirm page -- the link in the lost-device recovery email (B-278; backend B-276, Decision Log #455).
-// Route: /two-factor-recovery/confirm?token=... (public, under AuthChrome's logo-only Top Bar).
+// Route: /two-factor-recovery/confirm#token=... (public, under AuthChrome's logo-only Top Bar; the token is in the URL
+// FRAGMENT so no server ever sees it, see useRecoveryToken.ts).
 // Figma "Soccernity-MVP" (weZWWqggy9j13eX8bhFgs6), desktop / mobile:
 //   2.1 Confirm                    6914:34766 / 6914:34794
 //   2.2 Waiting period started     6914:34822 / 6914:34850
@@ -7,7 +8,7 @@
 //   2.4 Cancelled                  6914:34926 / 6914:34950
 //   2.5 / 2.6 / 2.7 not valid / expired / already used  6914:34974 / 35018 / 35062 (mobile 6914:34996 / 35040 / 35084)
 //
-// On load the page only READS the link (GET link/:token, no side effects). Nothing changes until a BUTTON is pressed:
+// On load the page only READS the link (POST link with the token in the body, no side effects). Nothing changes until a BUTTON is pressed:
 // "Confirm" -> POST confirm (starts the 24-hour wait; the answer carries `cancelToken`, held in memory ONLY);
 // "Cancel the request" -> POST cancel with that token. "This wasn't me" BEFORE confirming makes no call: nothing has
 // started, and the unused link simply lapses (the API has no way to cancel a request that is still unconfirmed).
@@ -15,7 +16,7 @@
 // Two-factor stays on until the wait ends, and a successful two-factor sign-in during the wait also cancels (the
 // sign-in prompt says so, Figma 2.8). The date is shown in the browser's own time zone, with the zone named.
 import { useState, type RefObject } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import {
   RecoveryApiError,
   cancelRecovery,
@@ -35,6 +36,7 @@ import {
   useHeadingFocus,
   useLinkPreview,
 } from "./recoveryParts";
+import { useRecoveryToken } from "./useRecoveryToken";
 import LoadingState from "../../../components/loading/LoadingState";
 
 type View =
@@ -45,8 +47,7 @@ type View =
   | { name: "problem"; problem: RecoveryLinkProblem };
 
 export default function RecoveryConfirmPage() {
-  const [searchParams] = useSearchParams();
-  const token = (searchParams.get("token") ?? "").trim();
+  const token = useRecoveryToken();
   const preview = useLinkPreview(token, "adult");
   const [view, setView] = useState<View>({ name: "confirm" });
   const [busy, setBusy] = useState(false);

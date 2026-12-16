@@ -174,10 +174,10 @@ describe('TokenService: user session revocation marker', () => {
     await expect(service.verifyActiveAccessToken('not.a.jwt')).rejects.toThrow('Invalid or expired access token');
   });
 
-  it('adds no claim to the token: still exactly sub, role, iat, exp', async () => {
+  it('adds no claim to the token beyond iss and aud (W1-B): sub, role, iat, exp, iss, aud', async () => {
     const { service, jwt } = buildUserSide();
     const token = (await service.issueTokenPair('user-1', 'fan')).accessToken.token;
-    expect(Object.keys(jwt.decode(token) as object).sort()).toEqual(['exp', 'iat', 'role', 'sub']);
+    expect(Object.keys(jwt.decode(token) as object).sort()).toEqual(['aud', 'exp', 'iat', 'iss', 'role', 'sub']);
   });
 
   it('Redis unreadable: accepts the token, reports to Sentry with tag session_revocation=user, never throws; reports at most once a minute', async () => {

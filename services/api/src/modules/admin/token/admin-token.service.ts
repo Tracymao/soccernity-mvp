@@ -11,6 +11,7 @@ import {
   DEFAULT_ADMIN_REFRESH_TOKEN_TTL_DAYS,
 } from './admin-token.constants';
 import { AdminAccessTokenPayload, AdminAccessTokenResult, AdminTokenPair } from './admin-token.types';
+import { ADMIN_JWT_SIGN_OPTIONS, ADMIN_TOKEN_ISSUER, JWT_VERIFY_OPTIONS, claimsMatch } from '../../auth/token/jwt-claims';
 import {
   isIssuedBeforeRevocation,
   parseRevocationMarker,
@@ -194,9 +195,14 @@ export class AdminTokenService {
 
   private verifyWithIssuedAt(token: string): { payload: AdminAccessTokenPayload; issuedAt: number | undefined } {
     try {
-      const decoded = this.jwtService.verify<AdminAccessTokenPayload & { iat?: number }>(token);
+      // W1-B: HS256 only. `aud` was always required here; `iss` is new, so a WRONG issuer is refused and an ABSENT one is
+      // accepted until the date in auth/token/jwt-claims.ts.
+      const decoded = this.jwtService.verify<AdminAccessTokenPayload & { iat?: number; iss?: unknown }>(token, JWT_VERIFY_OPTIONS);
       if (decoded.aud !== ADMIN_TOKEN_AUDIENCE) {
         throw new Error('Token is not an admin-console token');
+      }
+      if (!claimsMatch(decoded, { issuer: ADMIN_TOKEN_ISSUER })) {
+        throw new Error('Token was not issued by the admin console');
       }
       return {
         payload: { sub: decoded.sub, role: decoded.role, aud: ADMIN_TOKEN_AUDIENCE },
@@ -230,7 +236,7 @@ export class AdminTokenService {
 
   private signAccessToken(adminId: string, role: string): AdminAccessTokenResult {
     const payload: AdminAccessTokenPayload = { sub: adminId, role, aud: ADMIN_TOKEN_AUDIENCE };
-    const token = this.jwtService.sign(payload, { expiresIn: this.accessTokenTtlSeconds });
+    const token = this.jwtService.sign(payload, { ...ADMIN_JWT_SIGN_OPTIONS, expiresIn: this.accessTokenTtlSeconds });
     return { token, expiresIn: this.accessTokenTtlSeconds };
   }
 }
