@@ -17,8 +17,8 @@ import { roleLabel } from "../api/adminStaff";
 import { useState } from "react";
 import AdminPageHeader from "../layout/AdminPageHeader";
 import { useAdminAuth } from "../auth/AdminAuthContext";
+import { ADMIN_PASSWORD_MIN } from "../api/adminPassword";
 import {
-  ADMIN_PASSWORD_MIN,
   changeAdminPassword,
   updateAdminProfile,
   type AdminSummary,

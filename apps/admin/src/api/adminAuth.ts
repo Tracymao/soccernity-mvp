@@ -165,8 +165,7 @@ export async function changeAdminPassword(
   return null;
 }
 
-// The shortest password a staff account may be given (new, changed or reset). Mirrors the server's ADMIN_PASSWORD_MIN_LENGTH.
-export const ADMIN_PASSWORD_MIN = 12;
+// The 12-character minimum for a staff password is ADMIN_PASSWORD_MIN in ./adminPassword (a 400 here means a password under it).
 
 // POST /admin/auth/reset-password (TRN-4O1, Decision Log #871). PUBLIC: the person is signed out, the one-time token from the
 // emailed link is the credential. No bearer header, no cookie, and no 401 refresh-and-replay (`auth: false`). A 401 here is the

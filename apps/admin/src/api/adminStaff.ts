@@ -18,7 +18,7 @@
 // precedent — see admin-staff-roles.controller.ts's own header comment
 // for why.
 import { adminFetch, AdminApiError } from "./adminClient";
-import { ADMIN_PASSWORD_MIN } from "./adminAuth";
+import { ADMIN_PASSWORD_MIN } from "./adminPassword";
 import { SUPERADMIN_ONLY_MESSAGE, mayActOnStaffRole, mayAssignStaffRole } from "../auth/adminRoles";
 
 // Mirrors services/api admin-staff-roles.constants.ts exactly (the order of ADMIN_USER_ROLES). apps/admin can't import from

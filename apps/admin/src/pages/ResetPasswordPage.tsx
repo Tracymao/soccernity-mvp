@@ -10,7 +10,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { AdminApiError } from "../api/adminClient";
-import { ADMIN_PASSWORD_MIN, resetAdminPassword } from "../api/adminAuth";
+import { resetAdminPassword } from "../api/adminAuth";
+import { ADMIN_PASSWORD_MIN } from "../api/adminPassword";
 import logoMark from "../assets/icons/logo-mark.svg";
 import "./AdminLoginPage.css";
 import "./ResetPasswordPage.css";
