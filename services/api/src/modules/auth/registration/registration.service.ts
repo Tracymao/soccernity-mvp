@@ -1,7 +1,6 @@
 import { DobEncryptionService } from '../../../crypto/dob-encryption.service';
 import { BadRequestException, ConflictException, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { randomUUID } from 'crypto';
 import { Guardian, User } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { AccountEmailService } from '../../account-emails/account-email.service';
@@ -11,7 +10,7 @@ import {
   normalizeCountryCode,
   requiresCardVerification,
 } from '../guardian-consent/card-verification-policy.util';
-import { computeConsentTokenExpiresAt } from '../guardian-consent/consent-token.constants';
+import { computeConsentTokenExpiresAt, newGuardianToken } from '../guardian-consent/consent-token.constants';
 import { GuardianConsentService } from '../guardian-consent/guardian-consent.service';
 import { PasswordService } from '../password/password.service';
 import { TokenService } from '../token/token.service';
@@ -207,7 +206,11 @@ export class RegistrationService {
     });
 
     let guardian: Guardian | null = null;
+    // W1-C: only the hash is stored; the raw token exists only in the email.
+    let guardianConsentToken: string | null = null;
     if (isMinor && dto.guardian) {
+      const consentToken = newGuardianToken();
+      guardianConsentToken = consentToken.token;
       // Guardian.consentStatus defaults to "pending" and
       // consentTimestamp is left null in the schema (Section 3) — both
       // only change once the guardian actually consents via the separate
@@ -225,7 +228,7 @@ export class RegistrationService {
           // control). Guardian.declaredCountry is deprecated and no longer
           // written -- see schema.prisma.
           cardVerificationRequired: requiresCardVerification(dateOfBirth, derivedCountry),
-          consentToken: randomUUID(),
+          consentTokenHash: consentToken.tokenHash,
           // DPIA finding R5: the token is a permanent credential without
           // an expiry -- see guardian-consent/consent-token.constants.ts.
           consentTokenExpiresAt: computeConsentTokenExpiresAt(this.config),
@@ -256,9 +259,9 @@ export class RegistrationService {
       this.logger.warn(`Failed to queue verification email for user ${user.id}: ${err.message}`);
     });
 
-    if (guardian) {
+    if (guardian && guardianConsentToken) {
       void this.emailService
-        .sendGuardianConsentEmail(guardian.email, guardian.consentToken, user.displayName)
+        .sendGuardianConsentEmail(guardian.email, guardianConsentToken, user.displayName)
         .catch((err: Error) => {
           this.logger.warn(`Failed to queue guardian consent email for user ${user.id}: ${err.message}`);
         });
