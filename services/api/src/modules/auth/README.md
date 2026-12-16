@@ -342,11 +342,12 @@ that gate is already true.
   `PasswordResetService` already treat email sending as
   fire-and-forget-with-logging (see their own `.catch()` sites), so a
   Postmark outage must not fail registration or a password reset.
-- The live branch logs only send success/failure and Postmark's
-  `MessageID` — never the token, reset link, or other email content.
-  (The not-live branch keeps logging the raw token/link, unchanged —
-  that's deliberate dev/test-only behavior, not something this PR
-  weakens.)
+- No branch writes the address, the link, the token or the template's data to a log (W1-B). A line carries a short salted
+  reference for the recipient (`ref:1a2b3c4d`, from `logging/log-safety.ts`), success/failure and Postmark's `MessageID`.
+  A provider's error text, which often quotes the address it refused, goes through `safeErrorMessage` first. The not-live
+  branch (no `EMAIL_PROVIDER_API_KEY`) used to print the full reset link; it no longer does, so render the message with
+  `npm run email:preview` instead. `main.ts` also installs `RedactingLogger`, which removes addresses, link query strings
+  and token path segments from every Nest log line as a last safety net.
 - `verify-email` and `guardian-consent` emails mention their token as
   plain text, not a clickable link — unlike password-reset's real,
   built `ResetPasswordPage` (`apps/web`), there is no real frontend

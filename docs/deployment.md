@@ -132,12 +132,35 @@ No two may be the same.
   with the post-media setup steps below. Locally and in tests it is on unless set to `false`.
 - None of the three generated secrets (`JWT_SECRET`, `ADMIN_JWT_SECRET` and
   `DOB_ENCRYPTION_KEY`) has a code default. In production (`NODE_ENV=production`,
-  which Render sets) the app now **refuses to start** if `JWT_SECRET` or
-  `ADMIN_JWT_SECRET` is unset, still a placeholder such as `replace-me`, or if
-  the two are the same value. The deploy then fails and the previous version
+  which Render sets) the app **refuses to start** when a required setting is missing or unsafe: see
+  "Start-up checks" just below. The deploy then fails and the previous version
   keeps serving, instead of a half-working API (before this check, an unset
   `ADMIN_JWT_SECRET` booted fine and every admin login returned a 500 after the
-  password had been checked). The error names the variable, never its value.
+  password had been checked). The error names the variable and the rule, never its value.
+
+### Start-up checks (`assertProductionEnv`, `services/api/src/validate-runtime-env.ts`)
+
+**Render sets `NODE_ENV=production` on staging too, so every check below runs on BOTH API services.** Each refusal names the
+variable and the rule it broke and never prints a value. They run before the app listens; the failure is in the deploy log.
+
+| Setting | The API refuses to start when |
+|---|---|
+| `JWT_SECRET`, `ADMIN_JWT_SECRET` | unset or blank; shorter than 32 characters; starts with `ci-test-only`, `e2e-test-only` or another known placeholder (`replace-me`, `changeme`, `your-...`); one repeated character or word or phrase; or the two are equal. `openssl rand -base64 48` passes. |
+| `ADMIN_2FA_ENFORCED` | anything other than the exact text `true` |
+| `EMAIL_PROVIDER_API_KEY` | unset, blank or a placeholder (no email would ever be sent) |
+| `TRUST_PROXY_HOPS` | unset, or not an integer from 1 to 3 (see "Country derivation" for how to find the number) |
+| `DOB_ENCRYPTION_KEY` (and `_PREVIOUS`) | equals the key committed in `.env.test.example` and the CI workflows, is one repeated byte, or decodes to readable "test" text (it is also still required to be 32 bytes of base64) |
+| `INVITATION_OPT_OUT_SECRET` | unset, blank, a placeholder, or equal to `JWT_SECRET` or `ADMIN_JWT_SECRET`. It used to fall back to `JWT_SECRET`; in production it no longer does (locally it still does). |
+| plus the older checks | app URLs (B-163), the QA test clock and admin login limit, the DOB key's size and rotation settings (B-252), the private bucket (B-265) |
+
+After a deploy, the first lines of the API's log (`[startup] ...`) print the `TRUST_PROXY_HOPS` value and yes/no flags for
+the admin two-factor switch, the email key and the opt-out secret. No secret is printed. Read them once.
+
+**Moving an existing deployment onto these checks.** Set `INVITATION_OPT_OUT_SECRET` (a fresh `openssl rand -base64 48`, not
+the same as any other secret) and check `TRUST_PROXY_HOPS`, `ADMIN_2FA_ENFORCED` and `EMAIL_PROVIDER_API_KEY` exist on
+**both** API services BEFORE the deploy that contains this change, or that deploy fails its start-up and the old version
+keeps serving. Opt-out links in invitation emails already sent were signed with `JWT_SECRET`; they stop validating when the
+dedicated secret takes over. If invitations have been sent from a real environment, tell the engineer before deploying.
 
 ## 4. Render (the API host)
 

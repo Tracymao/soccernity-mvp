@@ -2,16 +2,16 @@
 // Decision Log #455, #456). For someone who lost BOTH the authenticator device and the backup codes.
 //
 //   POST /auth/two-factor/recovery/request          { email, password }  -> 202 { audience }
-//   GET  /auth/two-factor/recovery/link/:token                           -> { state, kind, minor?, requestedAt? }
+//   POST /auth/two-factor/recovery/link             { token }            -> { state, kind, minor?, requestedAt? }   (reads only)
 //   POST /auth/two-factor/recovery/confirm          { token }            -> { state: "waiting", executeAt, cancelToken }
 //   POST /auth/two-factor/recovery/cancel           { cancelToken }      -> { state: "cancelled" }
 //   POST /auth/two-factor/recovery/guardian/approve { token }            -> { state: "done" }
 //   POST /auth/two-factor/recovery/guardian/decline { token }            -> { state: "declined" }
 //
 // No sign-in is involved: the person cannot sign in and a guardian has no account, so no call here
-// sends the access token or cookies, and the session code is not touched. The ONLY GET is `link/:token`
-// (it changes nothing, so an email scanner may open the link safely); every state-changing call is a POST
-// that a page makes ONLY when a button is pressed.
+// sends the access token or cookies, and the session code is not touched. `link` only READS (it changes
+// nothing); every state-changing call is a POST that a page makes ONLY when a button is pressed. Every token goes in
+// a POST body, never in a URL (W1-B: a token in a path or query string is written to request logs).
 //
 // The password, every token and the cancel token are credentials. Callers keep them in component
 // state only: never logged, never in storage or a URL. Nothing here logs.
@@ -144,11 +144,9 @@ export function requestRecovery(email: string, password: string): Promise<{ audi
   return postJson<{ audience: RecoveryAudience }>("/request", { email, password });
 }
 
-/** Reads a link's state. Changes nothing (safe for link scanners). */
-export async function getRecoveryLink(token: string): Promise<RecoveryLinkSummary> {
-  const response = await send(`/link/${encodeURIComponent(token)}`, { method: "GET" });
-  if (!response.ok) throw await failure(response);
-  return (await response.json()) as RecoveryLinkSummary;
+/** Reads a link's state. Changes nothing. A POST so the token is in the body, not in a URL. */
+export function getRecoveryLink(token: string): Promise<RecoveryLinkSummary> {
+  return postJson<RecoveryLinkSummary>("/link", { token });
 }
 
 /** Adult: starts the 24-hour wait. Button press only. */

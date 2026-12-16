@@ -66,11 +66,22 @@ these routes**: the person cannot sign in and a guardian has no account; each ro
 | Route | Body | Answer |
 |---|---|---|
 | `POST request` | `{ email, password }` | `202 { audience: "account" \| "guardian" \| "no_guardian" }` |
-| `GET link/:token` | | `{ state: "valid"\|"expired"\|"used"\|"invalid", kind: "adult"\|"guardian"\|null, minor?: { publicName }, requestedAt? }` (no side effects; `Cache-Control: no-store`) |
+| `POST link` | `{ token }` | `{ state: "valid"\|"expired"\|"used"\|"invalid", kind: "adult"\|"guardian"\|null, minor?: { publicName }, requestedAt? }` (no side effects; `Cache-Control: no-store`, `Referrer-Policy: no-referrer`) |
+| `GET link/:token` | | **Deprecated (W1-B), removed on 2026-12-30.** `302` to the web page with the token in the `#fragment`; returns no data. See "Where the token travels". |
 | `POST confirm` | `{ token }` | `{ state: "waiting", executeAt, cancelToken }` (adult) |
 | `POST cancel` | `{ cancelToken }` | `{ state: "cancelled" }` (adult; the notice email's link, or the confirm page's "This wasn't me") |
 | `POST guardian/approve` | `{ token }` | `{ state: "done" }` |
 | `POST guardian/decline` | `{ token }` | `{ state: "declined" }` |
+
+**Where the token travels (W1-B).** A token in a URL path is written to every request log between the browser and the API, so none
+travels there any more. The emailed link is `https://<web>/two-factor-recovery/<confirm|guardian|cancel>#token=...`. A URL fragment
+is never sent to any server, so the token reaches no log and no `Referer`. The web page reads it (`apps/web/src/pages/twoFactor/
+recovery/useRecoveryToken.ts`), replaces the address with the bare path, and sends the token in a POST body: `POST link` to read
+the link's state, then `confirm` / `cancel` / `guardian/approve` / `guardian/decline`. The static site serves these pages with
+`Cache-Control: no-store` and `Referrer-Policy: no-referrer` (`render.yaml`). Emails already sent carry `?token=` links and the
+page still reads those until the same date; the old `GET link/:token` answers with a redirect to the fragment page so an old
+cached web bundle ends up on the new flow. **TODO(2026-12-30): remove the GET route, its test, this note's last sentence and the
+`?token=` fallback in `useRecoveryToken.ts`.**
 
 A rejected link action is **400** `{ statusCode, error, code, state, message }` with `state` one of `invalid` / `expired`
 / `used` and `code` `two_factor_recovery_link_<state>`. A superseded link reads as `expired`; every other ended state as
@@ -147,7 +158,7 @@ the minor's account, and the minor recovers like an adult instead (Decision Log 
   ended and the link reads as `expired` (the same answer as any other changed account); and the hourly sweep
   (`completeDue`) cancels a confirmed wait for a minor whose flag was cleared during the 24 hours and removes nothing
   (it is counted in `cancelled`). An adult account is never affected by the flag.
-- The guardian routes (`GET link/:token` for a guardian link, `guardian/approve`, `guardian/decline`) treat a withheld
+- The guardian routes (`POST link` for a guardian link, `guardian/approve`, `guardian/decline`) treat a withheld
   account as an **expired** link and do nothing (no session ended, no email, the request row untouched).
 - Setting the flag also **cancels, in the same transaction**, any active guardian-kind request for the account
   (`state: cancelled`, `doneAt` set), so an old link stays dead after the flag is cleared (it reads as used/expired).

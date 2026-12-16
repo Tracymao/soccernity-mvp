@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit, UnauthorizedException } from '@nestjs/common';
+import { Injectable, OnModuleInit, Optional, UnauthorizedException } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { AdminUser } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -12,6 +12,7 @@ import {
   toAdminSummary,
   toAdminTokenPairResponse,
 } from './admin-response.mapper';
+import { AdminLoginAccountLimiter } from './admin-login-account-limiter';
 import { AdminTokenService } from './token/admin-token.service';
 
 // Sprint 2 / sprint-2/admin-console-account-entity (Decision Log #54) —
@@ -36,21 +37,20 @@ export class AdminAuthService implements OnModuleInit {
     private readonly adminTokenService: AdminTokenService,
     // backend/b086-two-factor (B-086, B-270): the second step of admin sign-in, and the enrolment gate.
     private readonly twoFactor: TwoFactorService,
+    // Per-account wrong-password limit (10 per 15 minutes per email). @Optional so a spec that builds this service by hand
+    // with the four older arguments keeps compiling; AdminModule always provides it.
+    @Optional() private readonly accountLimiter?: AdminLoginAccountLimiter,
   ) {}
 
   async onModuleInit(): Promise<void> {
     this.dummyPasswordHash = await this.passwordService.hash(randomBytes(32).toString('hex'));
   }
 
-  // POST /admin/auth/login. No dedicated rate-limiting is applied to this
-  // route in this PR — flagged, not silently skipped, see
-  // admin/README.md's Decision Log candidate note (reusing the shared
-  // 'auth' named Throttler config via @AuthRateLimit() on
-  // admin-auth.controller.ts's login handler was considered and is the
-  // recommended follow-up; it was left out of this PR specifically to
-  // keep this PR's own verification scope to schema + auth-isolation +
-  // CRUD, not because it's an intentional security choice to skip it
-  // forever).
+  // POST /admin/auth/login. Limits: the route's own per-IP limit (5 per 15 minutes, admin-login-rate-limit.ts, applied by the
+  // controller) and, here, a per-ACCOUNT limit: after 10 wrong passwords for one email address in 15 minutes every further
+  // attempt for it gets the same 401 as a wrong password until the window ends, without the password being checked (a dummy
+  // hash is still computed so the timing does not tell a refused attempt from a checked one). A correct password resets the
+  // counter. See AdminLoginAccountLimiter.
   //
   // backend/b086-two-factor (B-086, B-270; Decision Log #446). After the password and the account status, one of three
   // things happens, and only the third issues a session:
@@ -71,10 +71,19 @@ export class AdminAuthService implements OnModuleInit {
     // for User — email is expected to be stored lowercase (see
     // updateOwnProfile's normalization) so matching here must normalize
     // the same way.
+    const ticket = (await this.accountLimiter?.begin(email)) ?? { key: null, locked: false };
+    if (ticket.locked) {
+      // Spent budget: same work as a real check (one argon2 verify), same answer as a wrong password, password never compared.
+      await this.passwordService.verify(this.dummyPasswordHash, password);
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
     const admin = await this.prisma.adminUser.findUnique({ where: { email: email.toLowerCase() } });
 
     const hashToCheck = admin?.passwordHash ?? this.dummyPasswordHash;
     const passwordValid = await this.passwordService.verify(hashToCheck, password);
+
+    if (admin && passwordValid) await this.accountLimiter?.reset(ticket);
 
     if (!admin || !passwordValid) {
       // Deliberately generic — never reveal whether the email or the

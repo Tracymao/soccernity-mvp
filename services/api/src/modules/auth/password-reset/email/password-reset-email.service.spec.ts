@@ -31,6 +31,46 @@ describe('PasswordResetEmailService', () => {
     expect(mockSendEmail).not.toHaveBeenCalled();
   });
 
+  // W1-B: nothing that works as a credential or identifies a person reaches a log line, in any branch.
+  describe('logging', () => {
+    const URL_BASE = 'https://app.soccernity.com';
+    function spies() {
+      return (['log', 'warn', 'error'] as const).map((m) => jest.spyOn(Logger.prototype, m).mockImplementation(() => undefined));
+    }
+    const text = (ss: jest.SpyInstance[]) => ss.flatMap((x) => x.mock.calls.map((c) => String(c[0]))).join(' | ');
+
+    it('not-live: logs a short reference, never the address, the reset link or the token', async () => {
+      const ss = spies();
+      const service = new PasswordResetEmailService(buildConfig({ EMAIL_PROVIDER_API_KEY: undefined, WEB_APP_BASE_URL: URL_BASE }));
+      await service.sendPasswordResetEmail('player@example.com', 'reset-tok-secret');
+      expect(text(ss)).toMatch(/not-live.*ref:[0-9a-f]{8}/);
+      expect(text(ss)).not.toMatch(/player@example\.com|reset-tok-secret|reset-password|https?:\/\//);
+      ss.forEach((x) => x.mockRestore());
+    });
+
+    it('live, sent: logs the reference and the MessageID only', async () => {
+      const ss = spies();
+      mockSendEmail.mockResolvedValueOnce({ MessageID: 'msg-9' });
+      const service = new PasswordResetEmailService(buildConfig({ EMAIL_PROVIDER_API_KEY: 'a-real-key', WEB_APP_BASE_URL: URL_BASE }));
+      await service.sendPasswordResetEmail('player@example.com', 'reset-tok-secret');
+      expect(text(ss)).toContain('msg-9');
+      expect(text(ss)).not.toMatch(/player@example\.com|reset-tok-secret|reset-password/);
+      ss.forEach((x) => x.mockRestore());
+    });
+
+    it('live, failed: a provider error that quotes the address and the link is redacted before it is logged', async () => {
+      const ss = spies();
+      mockSendEmail.mockRejectedValueOnce(
+        new Error(`Invalid 'To' address: 'player@example.com' for ${URL_BASE}/reset-password?token=reset-tok-secret`),
+      );
+      const service = new PasswordResetEmailService(buildConfig({ EMAIL_PROVIDER_API_KEY: 'a-real-key', WEB_APP_BASE_URL: URL_BASE }));
+      await service.sendPasswordResetEmail('player@example.com', 'reset-tok-secret');
+      expect(text(ss)).toContain('[email]');
+      expect(text(ss)).not.toMatch(/player@example\.com|reset-tok-secret|token=/);
+      ss.forEach((x) => x.mockRestore());
+    });
+  });
+
   describe('once a real key is set (Decision Log #17 — Postmark live)', () => {
     it('calls Postmark with the correct recipient, subject, and reset link', async () => {
       mockSendEmail.mockResolvedValueOnce({ MessageID: 'msg-1' });

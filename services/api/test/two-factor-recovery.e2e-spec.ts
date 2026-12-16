@@ -266,7 +266,7 @@ describe('User two-factor recovery (B-276) -- real Postgres + real Redis', () =>
       expect(req1.expiresAt.getTime() - req1.createdAt.getTime()).toBe(DAY);
 
       // the link preview changes nothing
-      const preview = await http().get(`/auth/two-factor/recovery/link/${linkToken}`).expect(200);
+      const preview = await http().post('/auth/two-factor/recovery/link').send({ token: linkToken }).expect(200);
       expect(preview.body).toEqual({ state: 'valid', kind: 'adult' });
       expect((await rows(user.id))[0].state).toBe('pending');
 
@@ -401,7 +401,7 @@ describe('User two-factor recovery (B-276) -- real Postgres + real Redis', () =>
         .send({ token: linkToken })
         .expect(400)
         .expect((r) => expect(r.body).toMatchObject({ state: 'expired', code: 'two_factor_recovery_link_expired' }));
-      expect((await http().get(`/auth/two-factor/recovery/link/${linkToken}`).expect(200)).body).toEqual({ state: 'expired', kind: 'adult' });
+      expect((await http().post('/auth/two-factor/recovery/link').send({ token: linkToken }).expect(200)).body).toEqual({ state: 'expired', kind: 'adult' });
       expect((await rows(user.id))[0].state).toBe('pending');
     });
 
@@ -432,8 +432,8 @@ describe('User two-factor recovery (B-276) -- real Postgres + real Redis', () =>
       const all = await rows(user.id);
       expect(all.map((r) => r.state).sort()).toEqual(['pending', 'superseded']);
       expect(all.find((r) => r.state === 'superseded')!.doneAt).not.toBeNull();
-      expect((await http().get(`/auth/two-factor/recovery/link/${firstToken}`).expect(200)).body.state).toBe('expired');
-      expect((await http().get(`/auth/two-factor/recovery/link/${secondToken}`).expect(200)).body.state).toBe('valid');
+      expect((await http().post('/auth/two-factor/recovery/link').send({ token: firstToken }).expect(200)).body.state).toBe('expired');
+      expect((await http().post('/auth/two-factor/recovery/link').send({ token: secondToken }).expect(200)).body.state).toBe('valid');
     });
   });
 
@@ -488,7 +488,7 @@ describe('User two-factor recovery (B-276) -- real Postgres + real Redis', () =>
       expect(row).toMatchObject({ kind: 'guardian', state: 'pending' });
       expect(row.expiresAt.getTime() - row.createdAt.getTime()).toBe(72 * HOUR);
 
-      const preview = await http().get(`/auth/two-factor/recovery/link/${token}`).expect(200);
+      const preview = await http().post('/auth/two-factor/recovery/link').send({ token: token }).expect(200);
       expect(preview.body).toEqual({
         state: 'valid',
         kind: 'guardian',
@@ -532,7 +532,7 @@ describe('User two-factor recovery (B-276) -- real Postgres + real Redis', () =>
       await requestRecovery(minor.email).expect(202);
       const [, token] = lastArgs('sendTwoFactorRecoveryGuardianLinkEmail');
       clock.current += 71 * HOUR;
-      expect((await http().get(`/auth/two-factor/recovery/link/${token}`).expect(200)).body.state).toBe('valid');
+      expect((await http().post('/auth/two-factor/recovery/link').send({ token: token }).expect(200)).body.state).toBe('valid');
       clock.current += 2 * HOUR;
 
       await http().post('/auth/two-factor/recovery/guardian/approve').send({ token }).expect(400).expect((r) => expect(r.body.state).toBe('expired'));

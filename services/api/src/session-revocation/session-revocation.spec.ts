@@ -55,8 +55,13 @@ function buildAdminSide(config: Record<string, unknown> = {}) {
   const redis = new FlakyRedis();
   const store = new AdminRefreshTokenStore(redis);
   const jwt = new JwtService({ secret: 'unit-test-admin-secret-do-not-use' });
-  const service = new AdminTokenService(jwt, store, new ConfigService(config));
-  return { redis, store, jwt, service };
+  // The per-request account read: every admin in these tests is active; `account.role` is the stored role (a test sets it).
+  const account = { role: 'editor' };
+  const prisma = {
+    adminUser: { findUnique: jest.fn(async () => ({ role: account.role, accountStatus: 'active', removedAt: null })) },
+  };
+  const service = new AdminTokenService(jwt, store, new ConfigService(config), prisma as never);
+  return { redis, store, jwt, service, account };
 }
 
 beforeEach(() => {
@@ -169,10 +174,10 @@ describe('TokenService: user session revocation marker', () => {
     await expect(service.verifyActiveAccessToken('not.a.jwt')).rejects.toThrow('Invalid or expired access token');
   });
 
-  it('adds no claim to the token: still exactly sub, role, iat, exp', async () => {
+  it('adds no claim to the token beyond iss and aud (W1-B): sub, role, iat, exp, iss, aud', async () => {
     const { service, jwt } = buildUserSide();
     const token = (await service.issueTokenPair('user-1', 'fan')).accessToken.token;
-    expect(Object.keys(jwt.decode(token) as object).sort()).toEqual(['exp', 'iat', 'role', 'sub']);
+    expect(Object.keys(jwt.decode(token) as object).sort()).toEqual(['aud', 'exp', 'iat', 'iss', 'role', 'sub']);
   });
 
   it('Redis unreadable: accepts the token, reports to Sentry with tag session_revocation=user, never throws; reports at most once a minute', async () => {
@@ -213,7 +218,8 @@ describe('AdminTokenService: admin session revocation marker', () => {
   });
 
   it('refuses an admin token issued before the revocation second; accepts one at or after it', async () => {
-    const { service } = buildAdminSide();
+    const { service, account } = buildAdminSide();
+    account.role = 'moderator';
     const old = (await service.issueTokenPair('admin-1', 'moderator')).accessToken.token;
 
     setNow(T0 + 5);

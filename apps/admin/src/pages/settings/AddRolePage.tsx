@@ -9,7 +9,7 @@
 // The frame draws Email, Name, Role, Create Password, Confirm Password and Submit. The server's password is
 // OPTIONAL (omitted -> it generates one and returns it once), so the two password fields are optional here:
 // leave both empty to have one generated and shown once. If either is filled, both are required, they must
-// match, and the length rule is the server's (8 to 128). An "account created" email IS sent to the new person
+// match, and the length rule is the server's (12 to 128). An "account created" email IS sent to the new person
 // (best effort), but it never contains the password — whoever adds the account has to pass the password on
 // themselves.
 //

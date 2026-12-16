@@ -17,6 +17,7 @@ import { roleLabel } from "../api/adminStaff";
 import { useState } from "react";
 import AdminPageHeader from "../layout/AdminPageHeader";
 import { useAdminAuth } from "../auth/AdminAuthContext";
+import { ADMIN_PASSWORD_MIN } from "../api/adminPassword";
 import {
   changeAdminPassword,
   updateAdminProfile,
@@ -151,8 +152,8 @@ function ChangePasswordPanel({ onClose }: { onClose: () => void }) {
 
   const handleSubmit = async () => {
     setError(null);
-    if (next.length < 8) {
-      setError("Your new password must be at least 8 characters.");
+    if (next.length < ADMIN_PASSWORD_MIN) {
+      setError(`Your new password must be at least ${ADMIN_PASSWORD_MIN} characters.`);
       return;
     }
     if (next !== confirm) {
@@ -224,7 +225,7 @@ function ChangePasswordPanel({ onClose }: { onClose: () => void }) {
           value={next}
           onChange={(e) => setNext(e.target.value)}
         />
-        <span className="admin-profile__hint">Use at least 8 characters.</span>
+        <span className="admin-profile__hint">Use at least {ADMIN_PASSWORD_MIN} characters.</span>
       </label>
       <label className="admin-profile__field">
         <span className="admin-profile__label">Confirm new password</span>

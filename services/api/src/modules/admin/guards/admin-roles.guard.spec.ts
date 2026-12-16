@@ -3,6 +3,9 @@ import { Reflector } from '@nestjs/core';
 import { AdminAccessTokenPayload } from '../token/admin-token.types';
 import { AdminRolesGuard } from './admin-roles.guard';
 
+// The guard under test judges `request.admin.role` and does not read the database itself. On a real request that value is the
+// account's CURRENT stored role, set by AdminJwtAuthGuard through AdminTokenService.verifyActiveAccessToken (see
+// admin-fresh-role.guard.spec.ts for the two guards together). The payloads below stand in for that.
 function buildContext(
   admin: AdminAccessTokenPayload | undefined,
   metadata: string[] | undefined,

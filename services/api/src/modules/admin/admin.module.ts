@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../prisma/prisma.module';
+import { AuthLimitsModule } from '../auth/rate-limit/auth-limits/auth-limits.module';
 import { AuthRateLimitModule } from '../auth/rate-limit/rate-limit.module';
 import { TwoFactorModule } from '../two-factor/two-factor.module';
 import { AdminTwoFactorController } from './admin-two-factor.controller';
 import { AdminAuthFoundationModule } from './admin-auth-foundation.module';
 import { AdminAuthController } from './admin-auth.controller';
+import { AdminLoginAccountLimiter } from './admin-login-account-limiter';
 import { AdminAuthService } from './admin-auth.service';
 import { AdminProfileController } from './admin-profile.controller';
 import { AdminProfileService } from './admin-profile.service';
@@ -29,8 +31,9 @@ import { AdminProfileService } from './admin-profile.service';
 // top-level module in this codebase (AuthModule, FeedModule, etc.) does
 // the same thing today.
 @Module({
-  imports: [PrismaModule, AdminAuthFoundationModule, AuthRateLimitModule, TwoFactorModule],
+  // AuthLimitsModule: the shared Redis-backed counter store, for the per-account admin login limit.
+  imports: [PrismaModule, AdminAuthFoundationModule, AuthRateLimitModule, AuthLimitsModule, TwoFactorModule],
   controllers: [AdminAuthController, AdminProfileController, AdminTwoFactorController],
-  providers: [AdminAuthService, AdminProfileService],
+  providers: [AdminAuthService, AdminProfileService, AdminLoginAccountLimiter],
 })
 export class AdminModule {}

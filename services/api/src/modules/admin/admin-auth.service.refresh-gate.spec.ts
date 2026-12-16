@@ -11,16 +11,20 @@ import { AdminTokenService } from './token/admin-token.service';
 // backend/b086-two-factor-followups: the refresh gate. With ADMIN_2FA_ENFORCED "true", an admin with no two-factor
 // cannot keep refreshing a session that predates the switch: the refresh is a coded 401 and every session of that
 // admin ends. The REAL token service and refresh-token store run here (so "no usable refresh token is left" is
-// observed, not assumed); only Postgres and the enforcement switch are stubs.
+// observed, not assumed); only Postgres and the enforcement switch are stubs. The one `findUnique` stub answers both
+// reads: the token service's role-and-status read on every rotation, and the gate's `totpEnabledAt` read.
 function build(opts: { enforced: boolean; totpEnabledAt?: Date | null; rowExists?: boolean }) {
   const store = new AdminRefreshTokenStore(new InMemoryRedisFake());
-  const tokens = new AdminTokenService(new JwtService({ secret: 'unit-test-admin-secret' }), store, new ConfigService({}));
   const findUnique = jest.fn(async (args: { where: { id: string } }) =>
-    opts.rowExists === false ? null : { id: args.where.id, totpEnabledAt: opts.totpEnabledAt ?? null },
+    opts.rowExists === false
+      ? null
+      : { id: args.where.id, role: 'editor', accountStatus: 'active', removedAt: null, totpEnabledAt: opts.totpEnabledAt ?? null },
   );
+  const prisma = { adminUser: { findUnique } };
+  const tokens = new AdminTokenService(new JwtService({ secret: 'unit-test-admin-secret' }), store, new ConfigService({}), prisma as never);
   const twoFactor = { isAdminEnforced: jest.fn(() => opts.enforced) };
   const service = new AdminAuthService(
-    { adminUser: { findUnique } } as never,
+    prisma as never,
     new PasswordService(),
     tokens,
     twoFactor as never,
@@ -88,18 +92,22 @@ describe('AdminAuthService.refreshSession: enrolment gate', () => {
     await expect(service.refreshSession(response.refreshToken)).resolves.toBeDefined();
   });
 
-  it('enforcement OFF: an admin with no two-factor refreshes as before, with no extra database read', async () => {
+  it('enforcement OFF: an admin with no two-factor refreshes as before, with no two-factor read', async () => {
     const { service, tokens, findUnique } = build({ enforced: false });
     const session = await tokens.issueTokenPair('admin-1', 'editor');
     const { response } = await service.refreshSession(session.refreshToken.token);
     expect(response.refreshToken).toEqual(expect.any(String));
-    expect(findUnique).not.toHaveBeenCalled();
+    // Exactly one read: the token service's role-and-status read. The gate's totpEnabledAt read is not made.
+    expect(findUnique).toHaveBeenCalledTimes(1);
+    expect(findUnique).not.toHaveBeenCalledWith({ where: { id: 'admin-1' }, select: { totpEnabledAt: true } });
   });
 
-  it('enforcement ON, but the admin row no longer exists: unchanged behaviour (nothing to gate)', async () => {
+  it('enforcement ON, but the admin row no longer exists: the ordinary refresh 401, every session ends (the token service refuses it before the gate)', async () => {
     const { service, tokens } = build({ enforced: true, rowExists: false });
     const session = await tokens.issueTokenPair('admin-1', 'editor');
-    await expect(service.refreshSession(session.refreshToken.token)).resolves.toBeDefined();
+    const other = await tokens.issueTokenPair('admin-1', 'editor');
+    await expect(service.refreshSession(session.refreshToken.token)).rejects.toThrow('Invalid or expired refresh token');
+    await expect(service.refreshSession(other.refreshToken.token)).rejects.toThrow('Invalid or expired refresh token');
   });
 
   it('an invalid refresh token is the ordinary 401 and touches nothing: no lookup, no revocation', async () => {

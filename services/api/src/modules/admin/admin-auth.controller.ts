@@ -16,7 +16,7 @@ import type { Request, Response } from 'express';
 import {
   ADMIN_SESSION_COOKIE,
   applyCookieSession,
-  assertAllowedCookieOrigin,
+  assertAllowedAdminCookieOrigin,
   clearRefreshCookie,
   isCookieMode,
   readRefreshCookie,
@@ -155,7 +155,7 @@ export class AdminAuthController {
       if (!dto.refreshToken) throw new BadRequestException(MISSING_REFRESH_TOKEN_MESSAGES);
       return this.adminAuthService.refresh(dto.refreshToken);
     }
-    assertAllowedCookieOrigin(req);
+    assertAllowedAdminCookieOrigin(req);
     const cookieToken = readRefreshCookie(req, ADMIN_SESSION_COOKIE);
     if (!cookieToken) throw new UnauthorizedException('No refresh cookie');
     try {
@@ -181,7 +181,7 @@ export class AdminAuthController {
       await this.adminAuthService.logout(dto.refreshToken, dto.allSessions ?? false, accessToken);
       return;
     }
-    assertAllowedCookieOrigin(req);
+    assertAllowedAdminCookieOrigin(req);
     clearRefreshCookie(req, res, ADMIN_SESSION_COOKIE);
     await this.adminAuthService.logout(
       readRefreshCookie(req, ADMIN_SESSION_COOKIE),
@@ -205,7 +205,7 @@ export class AdminAuthController {
     @Res({ passthrough: true }) res?: Response,
   ): Promise<AdminTokenPairResponse | Omit<AdminTokenPairResponse, 'refreshToken'> | void> {
     const cookieMode = !!req && !!res && isCookieMode(req);
-    if (cookieMode) assertAllowedCookieOrigin(req);
+    if (cookieMode) assertAllowedAdminCookieOrigin(req);
     const currentRefreshToken = cookieMode ? readRefreshCookie(req, ADMIN_SESSION_COOKIE) : undefined;
     const result = await this.adminAuthService.changePassword(
       admin.sub,
