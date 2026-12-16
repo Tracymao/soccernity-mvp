@@ -341,7 +341,7 @@ describe('Email change (B-059) -- real Postgres + real Redis', () => {
 
   describe('two-factor', () => {
     async function enrol(u: Awaited<ReturnType<typeof seedUser>>) {
-      const start = await http().post('/auth/two-factor/enrol/start').set(u.auth).expect(200);
+      const start = await http().post('/auth/two-factor/enrol/start').set(u.auth).send({ password: PASSWORD }).expect(200);
       await http().post('/auth/two-factor/enrol/confirm').set(u.auth).send({ code: generateTotpCode(start.body.secret, clock.current) }).expect(200);
       return start.body.secret as string;
     }

@@ -147,7 +147,7 @@ describe('Two-factor e2e (B-086, B-270)', () => {
   // A user who has turned two-factor on over HTTP, at BASE (step S). Returns the secret and the 10 backup codes.
   async function enrolledUser() {
     const user = await seedUser();
-    const start = await http().post('/auth/two-factor/enrol/start').set(user.auth).expect(200);
+    const start = await http().post('/auth/two-factor/enrol/start').set(user.auth).send({ password: PASSWORD }).expect(200);
     const confirm = await http()
       .post('/auth/two-factor/enrol/confirm')
       .set(user.auth)
@@ -199,7 +199,7 @@ describe('Two-factor e2e (B-086, B-270)', () => {
   describe('user: enrolment', () => {
     it('the secret is CIPHERTEXT in Postgres, the backup codes are argon2id HASHES, and nothing is stored before confirmation', async () => {
       const user = await seedUser();
-      const start = await http().post('/auth/two-factor/enrol/start').set(user.auth).expect(200);
+      const start = await http().post('/auth/two-factor/enrol/start').set(user.auth).send({ password: PASSWORD }).expect(200);
       expect(start.body.secret).toMatch(/^[A-Z2-7]{32}$/);
       expect(start.body.otpauthUri).toContain('otpauth://totp/Soccernity:');
       expect(start.body.otpauthUri).toContain(`secret=${start.body.secret}`);
@@ -248,12 +248,12 @@ describe('Two-factor e2e (B-086, B-270)', () => {
 
       const status = await http().get('/auth/two-factor/status').set(user.auth).expect(200);
       expect(status.body).toEqual({ enabled: true, backupCodesRemaining: 10 });
-      await http().post('/auth/two-factor/enrol/start').set(user.auth).expect(409);
+      await http().post('/auth/two-factor/enrol/start').set(user.auth).send({ password: PASSWORD }).expect(409);
     });
 
     it('is open to a restricted-pending minor (JwtAuthGuard only, not GuardianConsentGuard)', async () => {
       const minor = await seedUser({ isMinor: true, guardian: 'pending' });
-      await http().post('/auth/two-factor/enrol/start').set(minor.auth).expect(200);
+      await http().post('/auth/two-factor/enrol/start').set(minor.auth).send({ password: PASSWORD }).expect(200);
     });
 
     it('needs a signed-in user, and an ADMIN token is not one', async () => {

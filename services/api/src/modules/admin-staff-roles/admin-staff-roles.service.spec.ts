@@ -16,7 +16,10 @@ const twoFactorMock = { resetAdmin: jest.fn() };
 // The caller of a staff list in the tests that do not care who asks.
 const SUPER = { id: 'super-0', role: 'superadmin' };
 
-function buildPrismaMock() {
+// Every caller in these tests is an active superadmin unless a test says otherwise (see `callers`).
+const VETTING_CLEARED = { childSafetyVetted: false, vettedAt: null, vettedByAdminId: null };
+
+function buildPrismaMock(callers: Record<string, { role: string; accountStatus?: string } | null> = {}) {
   const prisma = {
     adminUser: {
       findUnique: jest.fn(),
@@ -28,6 +31,12 @@ function buildPrismaMock() {
   } as unknown as PrismaService;
   // TRN-4A2: the role and status writes run in one interactive transaction; the mock hands the same client to the callback.
   (prisma as unknown as { $transaction: jest.Mock }).$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma));
+  // The caller lock: ONE raw SELECT ... FOR UPDATE, whose first interpolated value is the caller's id. The mock answers with
+  // that caller's row (an active superadmin unless `callers` says otherwise; `null` = no such row).
+  (prisma as unknown as { $queryRaw: jest.Mock }).$queryRaw = jest.fn(async (_strings: unknown, callerId: string) => {
+    const entry = callerId in callers ? callers[callerId] : { role: 'superadmin' };
+    return entry ? [{ id: callerId, role: entry.role, accountStatus: entry.accountStatus ?? 'active' }] : [];
+  });
 
   return prisma;
 }
@@ -195,7 +204,7 @@ describe('AdminStaffRolesService', () => {
 
       expect(prisma.adminUser.update).toHaveBeenCalledWith({
         where: { id: 'admin-1', role: 'editor' },
-        data: { role: 'moderator' },
+        data: { role: 'moderator', ...VETTING_CLEARED },
         select: {
           id: true,
           email: true,
@@ -304,6 +313,7 @@ describe('AdminStaffRolesService', () => {
         'admin_user',
         'admin-1',
         'role=moderator',
+        prisma,
       );
     });
 
@@ -361,7 +371,7 @@ describe('AdminStaffRolesService', () => {
 
       expect(prisma.adminUser.update).toHaveBeenCalledWith({
         where: { id: 'admin-1', role: 'editor' },
-        data: { accountStatus: 'deactivated' },
+        data: { accountStatus: 'deactivated', ...VETTING_CLEARED },
         select: {
           id: true,
           email: true,
@@ -484,6 +494,7 @@ describe('AdminStaffRolesService', () => {
         'admin_user',
         'admin-1',
         'status=deactivated',
+        prisma,
       );
     });
 
@@ -545,7 +556,7 @@ describe('AdminStaffRolesService', () => {
       );
       expect(res.temporaryPassword).toBeUndefined();
       expect((res as unknown as Record<string, unknown>).passwordHash).toBeUndefined();
-      expect(log.record).toHaveBeenCalledWith('super-1', 'admin_user.created', 'admin_user', 'new-admin', 'role=moderator');
+      expect(log.record).toHaveBeenCalledWith('super-1', 'admin_user.created', 'admin_user', 'new-admin', 'role=moderator', prisma);
     });
 
     it('generates a password when none is supplied, hashes it, and returns it once', async () => {
@@ -615,11 +626,22 @@ describe('AdminStaffRolesService.resetTwoFactor (B-270, Decision Log #446)', () 
     expect(twoFactor.resetAdmin).not.toHaveBeenCalled();
   });
 
+  // The transaction handed to the callback: a stand-in table where the CALLER is an active superadmin and the target a moderator.
+  function txStub(callerRow: { id: string; role: string; accountStatus: string } | null = { id: 'super-1', role: 'superadmin', accountStatus: 'active' }) {
+    return {
+      adminUser: {
+        findUnique: jest.fn(async ({ where }: { where: { id: string } }) =>
+          where.id === 'super-1' ? callerRow : { id: 'target-1', role: 'moderator', accountStatus: 'active' },
+        ),
+      },
+    };
+  }
+
   it('a peer superadmin clears the target, writes the audit row INSIDE the same transaction, then ends every session', async () => {
-    const { twoFactor, tokens, service } = setup();
-    const txCreate = jest.fn().mockResolvedValue(undefined);
+    const { log, twoFactor, tokens, service } = setup();
+    const tx = txStub();
     twoFactor.resetAdmin.mockImplementation(async (_id: string, extra: (tx: unknown) => Promise<void>) => {
-      await extra({ adminActionLog: { create: txCreate }, adminUser: { findUnique: jest.fn().mockResolvedValue({ id: 'target-1', role: 'moderator', accountStatus: 'active' }) } });
+      await extra(tx);
       return true;
     });
 
@@ -627,27 +649,46 @@ describe('AdminStaffRolesService.resetTwoFactor (B-270, Decision Log #446)', () 
 
     expect(result).toEqual({ id: 'target-1', twoFactorEnabled: false });
     expect(twoFactor.resetAdmin).toHaveBeenCalledWith('target-1', expect.any(Function));
-    expect(txCreate).toHaveBeenCalledWith({
-      data: {
-        adminId: 'super-1', // the CALLER, not the target
-        action: 'admin_user.two_factor_reset',
-        targetType: 'admin_user',
-        targetId: 'target-1',
-        notes: 'sessions_ended',
-      },
-    });
+    // The audit row goes through the audit service with the SAME transaction client the reset ran in.
+    expect(log.record).toHaveBeenCalledTimes(1);
+    expect(log.record).toHaveBeenCalledWith(
+      'super-1', // the CALLER, not the target
+      'admin_user.two_factor_reset',
+      'admin_user',
+      'target-1',
+      'sessions_ended',
+      tx,
+    );
     expect(tokens.revokeAllSessionsForAdmin).toHaveBeenCalledWith('target-1');
   });
 
+  it('re-reads the CALLER inside the transaction: a caller who is no longer an active superadmin changes nothing', async () => {
+    const { log, twoFactor, tokens, service } = setup();
+    for (const callerRow of [
+      { id: 'super-1', role: 'moderator', accountStatus: 'active' }, // demoted since the token was issued
+      { id: 'super-1', role: 'superadmin', accountStatus: 'deactivated' },
+      null,
+    ]) {
+      log.record.mockClear();
+      twoFactor.resetAdmin.mockImplementation(async (_id: string, extra: (tx: unknown) => Promise<void>) => {
+        await extra(txStub(callerRow));
+        return true;
+      });
+      const attempt = service.resetTwoFactor('target-1', 'super-1', 'superadmin');
+      await expect(attempt).rejects.toMatchObject({ status: callerRow && callerRow.accountStatus === 'active' ? 403 : 401 });
+      expect(log.record).not.toHaveBeenCalled();
+      expect(tokens.revokeAllSessionsForAdmin).not.toHaveBeenCalled();
+    }
+  });
+
   it('the audit notes carry no secret, code, hash or password', async () => {
-    const { twoFactor, service } = setup();
-    const txCreate = jest.fn().mockResolvedValue(undefined);
+    const { log, twoFactor, service } = setup();
     twoFactor.resetAdmin.mockImplementation(async (_id: string, extra: (tx: unknown) => Promise<void>) => {
-      await extra({ adminActionLog: { create: txCreate }, adminUser: { findUnique: jest.fn().mockResolvedValue({ id: 'target-1', role: 'moderator', accountStatus: 'active' }) } });
+      await extra(txStub());
       return true;
     });
     await service.resetTwoFactor('target-1', 'super-1', 'superadmin');
-    const notes = String(txCreate.mock.calls[0][0].data.notes);
+    const notes = String(log.record.mock.calls[0][4]);
     expect(notes).not.toMatch(/secret|code|hash|password|totp/i);
   });
 

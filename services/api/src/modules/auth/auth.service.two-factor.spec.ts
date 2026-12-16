@@ -39,6 +39,7 @@ function build(row: ReturnType<typeof userRow> | null) {
     verify: jest.fn(async (h: string, p: string) => h === `hash:${p}`),
   };
   const tokens = {
+    revokeAllSessionsForUser: jest.fn(async (_userId: string) => undefined),
     issueTokenPair: jest.fn(async (_id: string, _role: string, persistent = false) => ({
       accessToken: { token: 'access', expiresIn: 900 },
       refreshToken: { token: 'refresh', expiresAt: new Date('2026-12-01T00:00:00.000Z') },
@@ -229,5 +230,96 @@ describe('AuthService.completeTwoFactorLogin', () => {
     twoFactor.completeChallenge.mockRejectedValue(new UnauthorizedException('That code did not work. Check it and try again.'));
     await expect(service.completeTwoFactorLogin('id.secret', '000000')).rejects.toThrow('That code did not work');
     expect(tokens.issueTokenPair).not.toHaveBeenCalled();
+  });
+});
+
+// W1-D: delete-inactive-account is a way round the second factor just like reactivate-account was, so it ends in a
+// challenge for an account with two-factor on, and the deletion starts only when a code is accepted.
+describe('AuthService.deleteInactiveAccount with two-factor', () => {
+  it('a deactivated account with two-factor gets a DELETION challenge; nothing is deleted yet', async () => {
+    const { service, prisma, twoFactor } = build(userRow({ accountStatus: 'deactivated' }));
+    await service.onModuleInit();
+
+    const result = await service.deleteInactiveAccount('Kid@Example.com', 'correct-password');
+
+    expect(result).toEqual({ ...CHALLENGE, recoveryPending: false });
+    expect(twoFactor.issueChallenge).toHaveBeenCalledWith('user', 'user-1', false, 'delete-inactive');
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('the challenge carries the same recovery state as the other doors', async () => {
+    const { service, recovery } = build(userRow({ accountStatus: 'deactivated' }));
+    recovery.findWaiting.mockResolvedValue({ executeAt: new Date('2030-01-02T10:00:00.000Z') });
+    await service.onModuleInit();
+
+    const result = await service.deleteInactiveAccount('kid@example.com', 'correct-password');
+
+    expect(result).toMatchObject({ twoFactorRequired: true, recoveryPending: true, recoveryExecuteAt: '2030-01-02T10:00:00.000Z' });
+  });
+
+  it('a wrong password, an unknown address, or an account that is not deactivated gets the same generic 401 and no challenge', async () => {
+    const wrong = build(userRow({ accountStatus: 'deactivated' }));
+    await wrong.service.onModuleInit();
+    await expect(wrong.service.deleteInactiveAccount('kid@example.com', 'nope')).rejects.toThrow('Invalid credentials');
+    expect(wrong.twoFactor.issueChallenge).not.toHaveBeenCalled();
+
+    const unknown = build(null);
+    await unknown.service.onModuleInit();
+    await expect(unknown.service.deleteInactiveAccount('ghost@example.com', 'x')).rejects.toThrow('Invalid credentials');
+
+    for (const accountStatus of ['active', 'pending_deletion', 'suspended']) {
+      const other = build(userRow({ accountStatus }));
+      await other.service.onModuleInit();
+      await expect(other.service.deleteInactiveAccount('kid@example.com', 'correct-password')).rejects.toThrow('Invalid credentials');
+      expect(other.twoFactor.issueChallenge).not.toHaveBeenCalled();
+    }
+  });
+
+  it('an account WITHOUT two-factor is still deleted straight away (204 path unchanged)', async () => {
+    const { service, prisma, twoFactor } = build(userRow({ accountStatus: 'deactivated', totpEnabledAt: null }));
+    await service.onModuleInit();
+
+    const result = await service.deleteInactiveAccount('kid@example.com', 'correct-password');
+
+    expect(result).toBeUndefined();
+    expect(twoFactor.issueChallenge).not.toHaveBeenCalled();
+    expect(prisma.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ accountStatus: 'pending_deletion' }) }),
+    );
+  });
+});
+
+describe('AuthService.completeInactiveDeletion', () => {
+  it('only a deletion challenge is accepted, and a right code starts the 30-day deletion (no session)', async () => {
+    const { service, prisma, tokens, twoFactor, recovery } = build(userRow({ accountStatus: 'deactivated' }));
+    twoFactor.completeChallenge.mockResolvedValue({ subjectId: 'user-1', persistent: false, purpose: 'delete-inactive' });
+
+    await service.completeInactiveDeletion('id.secret', '123456');
+
+    expect(twoFactor.completeChallenge).toHaveBeenCalledWith('user', 'id.secret', '123456', ['delete-inactive']);
+    expect(recovery.cancelWaitingOnSignIn).toHaveBeenCalledWith('user-1');
+    expect(prisma.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ accountStatus: 'pending_deletion' }) }),
+    );
+    expect(tokens.issueTokenPair).not.toHaveBeenCalled();
+  });
+
+  it('a wrong code deletes nothing and cancels no recovery request', async () => {
+    const { service, prisma, twoFactor, recovery } = build(userRow({ accountStatus: 'deactivated' }));
+    twoFactor.completeChallenge.mockRejectedValue(new UnauthorizedException('That code did not work.'));
+
+    await expect(service.completeInactiveDeletion('id.secret', '000000')).rejects.toThrow('That code did not work');
+
+    expect(prisma.user.update).not.toHaveBeenCalled();
+    expect(recovery.cancelWaitingOnSignIn).not.toHaveBeenCalled();
+  });
+
+  it('the account must still be deactivated when the code is accepted', async () => {
+    const { service, prisma, twoFactor } = build(userRow({ accountStatus: 'active' }));
+    twoFactor.completeChallenge.mockResolvedValue({ subjectId: 'user-1', persistent: false, purpose: 'delete-inactive' });
+
+    await expect(service.completeInactiveDeletion('id.secret', '123456')).rejects.toThrow('Invalid credentials');
+
+    expect(prisma.user.update).not.toHaveBeenCalled();
   });
 });

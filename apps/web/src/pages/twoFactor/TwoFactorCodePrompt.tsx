@@ -34,7 +34,14 @@ import "./twoFactor.css";
 
 interface Props {
   challengeToken: string;
-  onSignedIn: (result: LoginResponse) => void;
+  /** Sign-in and reactivation: called with the session the code opened. Not used when `complete` is given. */
+  onSignedIn?: (result: LoginResponse) => void;
+  /**
+   * W1-D: another step that ends in a code (deleting an inactive account). When given, it is called instead of
+   * completeTwoFactorLogin (same errors), and `onCompleted` runs on success; no session is involved.
+   */
+  complete?: (challengeToken: string, code: string) => Promise<void>;
+  onCompleted?: () => void;
   /** The challenge ran out (or the account changed mid-flow): the caller sends the person back. */
   onExpired: () => void;
   /** The email just signed in with; prefills the recovery request. */
@@ -54,6 +61,8 @@ const LOCKED = "Too many incorrect codes. Try again later.";
 export default function TwoFactorCodePrompt({
   challengeToken,
   onSignedIn,
+  complete,
+  onCompleted,
   onExpired,
   email,
   recoveryPending = false,
@@ -75,10 +84,17 @@ export default function TwoFactorCodePrompt({
     setError(null);
     setBusy(true);
     try {
-      const result = await completeTwoFactorLogin(challengeToken, value);
-      setCode("");
-      setBackup("");
-      onSignedIn(result);
+      if (complete) {
+        await complete(challengeToken, value);
+        setCode("");
+        setBackup("");
+        onCompleted?.();
+      } else {
+        const result = await completeTwoFactorLogin(challengeToken, value);
+        setCode("");
+        setBackup("");
+        onSignedIn?.(result);
+      }
     } catch (err) {
       if (err instanceof AuthApiError && err.code === TWO_FACTOR_INVALID_CHALLENGE) {
         setCode("");

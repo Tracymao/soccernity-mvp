@@ -142,8 +142,8 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
       data: { displayName: 'Ada', lastDayToAsk: '3 December 2026' },
     },
     'login-lockout-notice': {
-      subject: 'Someone entered the wrong password on your Soccernity account',
-      data: { link: link('/forgot-password') },
+      subject: 'Your Soccernity account is temporarily locked',
+      data: { link: link('/reset-password?token=sample') },
     },
     'contact-enquiry-notification': {
       subject: 'New Contact Us enquiry: General',

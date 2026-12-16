@@ -159,12 +159,48 @@ describe("turning on", () => {
     vi.mocked(getTwoFactorStatus).mockResolvedValue(OFF);
     open();
     fireEvent.click(await screen.findByRole("button", { name: "Turn on" }));
+    // W1-D: starting setup asks for the current password first.
+    fireEvent.change(await screen.findByLabelText("Password"), { target: { value: "my-password" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     await screen.findByText("Scan the QR code");
   }
 
+  it("Turn on asks for the password first and starts nothing until it is sent", async () => {
+    vi.mocked(getTwoFactorStatus).mockResolvedValue(OFF);
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Turn on" }));
+    expect(await screen.findByText("Enter your password to confirm.")).not.toBeNull();
+    expect(startTwoFactorEnrolment).not.toHaveBeenCalled();
+    const submit = screen.getByRole("button", { name: "Continue" }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "x" } });
+    expect(submit.disabled).toBe(false);
+  });
+
+  it("a wrong password shows 'That password is incorrect.', clears the field and shows no setup key", async () => {
+    vi.mocked(getTwoFactorStatus).mockResolvedValue(OFF);
+    vi.mocked(startTwoFactorEnrolment).mockRejectedValue(err("two_factor_incorrect_password", 401));
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Turn on" }));
+    fireEvent.change(await screen.findByLabelText("Password"), { target: { value: "nope" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("That password is incorrect.");
+    expect((screen.getByLabelText("Password") as HTMLInputElement).value).toBe("");
+    expect(screen.queryByText("Scan the QR code")).toBeNull();
+  });
+
+  it("Cancel on the password step goes back to the status without calling the API", async () => {
+    vi.mocked(getTwoFactorStatus).mockResolvedValue(OFF);
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Turn on" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(await screen.findByRole("button", { name: "Turn on" })).not.toBeNull();
+    expect(startTwoFactorEnrolment).not.toHaveBeenCalled();
+  });
+
   it("step 1: starts enrolment and draws the QR code from the otpauth URI in the browser", async () => {
     await toScan();
-    expect(startTwoFactorEnrolment).toHaveBeenCalledWith("access-1");
+    expect(startTwoFactorEnrolment).toHaveBeenCalledWith("access-1", "my-password");
     expect(screen.getByText("Step 1 of 2")).not.toBeNull();
     expect(screen.getByText("Open your authenticator app and scan this code to add Soccernity.")).not.toBeNull();
     const qr = screen.getByRole("img", { name: /qr code for your authenticator app/i });

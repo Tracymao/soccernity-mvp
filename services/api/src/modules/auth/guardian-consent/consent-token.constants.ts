@@ -17,7 +17,7 @@ export function generateGuardianToken(): string {
   return randomBytes(GUARDIAN_TOKEN_BYTES).toString('base64url');
 }
 
-// Lowercase SHA-256 hex of the UTF-8 token. Must match the SQL in migration 20261216090000_guardian_token_hashes:
+// Lowercase SHA-256 hex of the UTF-8 token. Must match the SQL in migration 20261216100000_guardian_token_hashes:
 // encode(sha256(convert_to(token, 'UTF8')), 'hex').
 export function hashGuardianToken(token: string): string {
   return createHash('sha256').update(token, 'utf8').digest('hex');

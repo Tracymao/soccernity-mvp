@@ -157,7 +157,7 @@ describe('Guardian security notices (B-275) -- real Postgres + real Redis', () =
   describe('two-factor changes on a minor with a confirmed guardian', () => {
     it('turning on, regenerating backup codes and turning off each email the guardian ONCE, and the routes answer as before', async () => {
       const minor = await seedUser();
-      const start = await http().post('/auth/two-factor/enrol/start').set(minor.auth).expect(200);
+      const start = await http().post('/auth/two-factor/enrol/start').set(minor.auth).send({ password: PASSWORD }).expect(200);
       await settle();
       expect(guardianNotices()).toHaveLength(0); // starting is not a security change yet
 
@@ -198,7 +198,7 @@ describe('Guardian security notices (B-275) -- real Postgres + real Redis', () =
 
     it('a failed action (wrong code, wrong password) sends nothing; only the real change is reported', async () => {
       const minor = await seedUser();
-      const start = await http().post('/auth/two-factor/enrol/start').set(minor.auth).expect(200);
+      const start = await http().post('/auth/two-factor/enrol/start').set(minor.auth).send({ password: PASSWORD }).expect(200);
       await http().post('/auth/two-factor/enrol/confirm').set(minor.auth).send({ code: '000000' }).expect(401);
       await settle();
       expect(guardianNotices()).toHaveLength(0); // the wrong code changed nothing

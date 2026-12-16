@@ -65,6 +65,8 @@ export class PasswordResetService {
       return;
     }
 
+    // W1-D (M2): issuing does NOT withdraw the earlier unused links (up to three stay live, a fourth drops the oldest),
+    // so an anonymous request cannot cancel the link already in the owner's inbox.
     const issued = await this.resetTokenStore.issue(user.id, this.resetTokenTtlMinutes);
     await this.emailService.sendPasswordResetEmail(user.email, issued.token);
   }
@@ -98,10 +100,17 @@ export class PasswordResetService {
     // Clear the account-wide failed-login ceiling for this address so an owner who has just proved control
     // of their mailbox is not left behind failed guesses made by someone else (the per-IP-and-account
     // counters expire on their own). Best-effort: the reset has already succeeded.
+    //
+    // W1-D (M1): when the link was the lockout recovery link emailed at the moment the account locked, the person
+    // asked to unlock it, so everything goes: the pair counters of every IP, the ceiling, and the "email already
+    // sent" claims (a later lock then gets its own email).
     try {
-      if (updated?.email) await this.authLimits.clearAccountCeiling(updated.email);
+      if (updated?.email) {
+        if (consumed.lockout) await this.authLimits.clearLoginLocks(updated.email);
+        else await this.authLimits.clearAccountCeiling(updated.email);
+      }
     } catch (err) {
-      this.logger.warn(`Could not clear the login ceiling after a password reset: ${(err as Error).message}`);
+      this.logger.warn(`Could not clear the login limits after a password reset: ${(err as Error).message}`);
     }
 
     // B-275: the reset has committed; a minor's confirmed guardian is told, in the background (never fails the reset).

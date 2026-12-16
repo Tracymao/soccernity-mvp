@@ -109,19 +109,19 @@ describe("validateAddRole (mirrors CreateAdminStaffDto)", () => {
     expect(validateAddRole({ ...ok, role: "owner" }).role).toBe("Choose a role.");
   });
 
-  it("password: 8 to 128 characters, and the confirmation must match", () => {
-    expect(validateAddRole({ ...ok, password: "1234567", confirm: "1234567" }).password).toBe("Use at least 8 characters.");
-    expect(validateAddRole({ ...ok, password: "12345678", confirm: "12345678" })).toEqual({});
+  it("password: 12 to 128 characters, and the confirmation must match", () => {
+    expect(validateAddRole({ ...ok, password: "12345678901", confirm: "12345678901" }).password).toBe("Use at least 12 characters.");
+    expect(validateAddRole({ ...ok, password: "123456789012", confirm: "123456789012" })).toEqual({});
     const long = "p".repeat(128);
     expect(validateAddRole({ ...ok, password: long, confirm: long })).toEqual({});
     const tooLong = "p".repeat(129);
     expect(validateAddRole({ ...ok, password: tooLong, confirm: tooLong }).password).toBe("Use 128 characters or fewer.");
-    expect(validateAddRole({ ...ok, password: "12345678", confirm: "12345679" }).confirm).toBe("The passwords don't match.");
-    expect(validateAddRole({ ...ok, password: "12345678", confirm: "" }).confirm).toBe("Confirm the password.");
+    expect(validateAddRole({ ...ok, password: "123456789012", confirm: "123456789013" }).confirm).toBe("The passwords don't match.");
+    expect(validateAddRole({ ...ok, password: "123456789012", confirm: "" }).confirm).toBe("Confirm the password.");
   });
 
   it("a confirmation typed with no password is still an error", () => {
-    expect(validateAddRole({ ...ok, password: "", confirm: "12345678" }).password).toBe("Use at least 8 characters.");
+    expect(validateAddRole({ ...ok, password: "", confirm: "123456789012" }).password).toBe("Use at least 12 characters.");
   });
 });
 
@@ -175,7 +175,7 @@ describe("AddRolePage — the form (Figma 1658:2456)", () => {
   it("a password mismatch is a field error on Confirm Password and sends nothing", () => {
     renderPage();
     fillValid();
-    fill({ password: "12345678", confirm: "87654321" });
+    fill({ password: "123456789012", confirm: "210987654321" });
     fireEvent.click(submit());
     expect(screen.getByText("The passwords don't match.")).toBeTruthy();
     expect(document.activeElement).toBe(confirmField());
@@ -187,7 +187,7 @@ describe("AddRolePage — the form (Figma 1658:2456)", () => {
     fillValid();
     fill({ password: "short", confirm: "short" });
     fireEvent.click(submit());
-    expect(screen.getByText("Use at least 8 characters.")).toBeTruthy();
+    expect(screen.getByText("Use at least 12 characters.")).toBeTruthy();
     expect(document.activeElement).toBe(password());
     expect(create).not.toHaveBeenCalled();
   });

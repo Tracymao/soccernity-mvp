@@ -296,7 +296,7 @@ test.describe.serial('email change with two-factor on', () => {
     // refused), so the enrolment code, a sign-in code and this flow's code would otherwise collide.
     await signIn(page, acct.email);
     const { token } = await me(acct);
-    const start = await api('POST', '/auth/two-factor/enrol/start', { token });
+    const start = await api('POST', '/auth/two-factor/enrol/start', { token, body: { password: USER_PASSWORD } });
     expect(start.status).toBeLessThan(300);
     secret = start.body.secret;
     const enrol = await api('POST', '/auth/two-factor/enrol/confirm', { token, body: { code: totp(secret) } });

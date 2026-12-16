@@ -236,6 +236,6 @@ describe('premium email helpers', () => {
       [...renderEmailHtml({ template, ...samples[template] }, BASE).matchAll(/>(If the (?:button|link) does not work, copy this[^<]*:)<br>/g)].map((m) => m[1]);
     expect(lead('password-reset-completed')).toEqual(['If the button does not work, copy this into your browser:']);
     expect(lead('verify-email')).toEqual(['If the button does not work, copy this link into your browser:']);
-    expect(lead('login-lockout-notice')).toEqual(['If the link does not work, copy this into your browser:']);
+    expect(lead('login-lockout-notice')).toEqual(['If the button does not work, copy this into your browser:']);
   });
 });

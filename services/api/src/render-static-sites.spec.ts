@@ -153,6 +153,15 @@ describe('render.yaml static sites (B-179)', () => {
       else expect(hsts).toBeUndefined();
     });
 
+    // W1-B: the emailed two-factor recovery link carries its single-use token in the URL fragment of this page.
+    if (app === 'web') {
+      it('serves the two-factor recovery pages with Cache-Control: no-store and Referrer-Policy: no-referrer', () => {
+        const recovery = hs.filter((h) => h.path === '/two-factor-recovery/*');
+        expect(recovery.find((h) => h.name === 'Cache-Control')?.value).toBe('no-store');
+        expect(recovery.find((h) => h.name === 'Referrer-Policy')?.value).toBe('no-referrer');
+      });
+    }
+
     it('has a strict CSP: no inline or eval script, nothing framing the site, deny by default', () => {
       const d = directives(csp.value);
       expect(d.get('default-src')).toEqual(["'none'"]);

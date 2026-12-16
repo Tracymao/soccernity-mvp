@@ -136,6 +136,9 @@ const CLUB_READS = ['GET admin/clubs', 'GET admin/clubs/filters'];
 const SUPERADMIN_ONLY_MATCH_ROUTE = 'POST admin/tournaments/:id/matches/:matchId/reopen';
 export const COORDINATOR_ROUTES = [...SELF_SERVICE, ...TOURNAMENT_READS, ...CLUB_READS, ...MATCH_ROUTES, ...FIXTURE_ROUTES].sort();
 
+// The roles guard reads `request.admin.role`. On a real request AdminJwtAuthGuard puts the account's CURRENT role from the database
+// there (not the role the token was signed with), so the roles in this matrix are the stored roles. guards/admin-fresh-role.guard.spec.ts
+// runs the two guards together over a changing account table.
 function guardFor(route: AdminRoute) {
   const guard = new AdminRolesGuard(new Reflector());
   const context = (role: string) =>
@@ -263,8 +266,15 @@ describe('the admin role matrix', () => {
   describe('the club routes', () => {
     const routeOf = (key: string) => ROUTES.find((r) => r.key === key) as AdminRoute;
 
-    it('exist: list, create, edit, and no delete', () => {
-      expect(ROUTES.filter((r) => r.key.includes('admin/clubs')).map((r) => r.key).sort()).toEqual(['GET admin/clubs', 'GET admin/clubs/filters', 'PATCH admin/clubs/:id', 'POST admin/clubs']);
+    it('exist: list, create, edit, disable, enable (CH-H57), and no delete', () => {
+      expect(ROUTES.filter((r) => r.key.includes('admin/clubs')).map((r) => r.key).sort()).toEqual([
+        'GET admin/clubs',
+        'GET admin/clubs/filters',
+        'PATCH admin/clubs/:id',
+        'PATCH admin/clubs/:id/disable',
+        'PATCH admin/clubs/:id/enable',
+        'POST admin/clubs',
+      ]);
     });
 
     it.each(['GET admin/clubs', 'GET admin/clubs/filters'])('%s names every role explicitly, the coordinator included', (key) => {
@@ -272,7 +282,7 @@ describe('the admin role matrix', () => {
       for (const role of ADMIN_USER_ROLES) expect(guardFor(routeOf(key))(role)).toBe(true);
     });
 
-    it.each(['POST admin/clubs', 'PATCH admin/clubs/:id'])('%s: editor, admin and superadmin pass; moderator and coordinator get 403; nothing is @SuperadminOnly()', (key) => {
+    it.each(['POST admin/clubs', 'PATCH admin/clubs/:id', 'PATCH admin/clubs/:id/disable', 'PATCH admin/clubs/:id/enable'])('%s: editor, admin and superadmin pass; moderator and coordinator get 403; nothing is @SuperadminOnly()', (key) => {
       const route = routeOf(key);
       expect(route.roles).toEqual(['editor', 'superadmin']);
       expect(route.superadminOnly).toBe(false);

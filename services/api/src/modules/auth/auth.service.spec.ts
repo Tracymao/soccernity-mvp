@@ -308,7 +308,7 @@ describe('AuthService', () => {
       expect(serializedPayload).not.toContain('is_minor');
       expect(serializedPayload).not.toContain('consentstatus');
       expect(serializedPayload).not.toContain('consent_status');
-      expect(Object.keys(payload).sort()).toEqual(['exp', 'iat', 'role', 'sub'].sort());
+      expect(Object.keys(payload).sort()).toEqual(['aud', 'exp', 'iat', 'iss', 'role', 'sub'].sort());
     });
 
     it('rejects a wrong password with a generic message', async () => {

@@ -55,7 +55,7 @@ describe('RegistrationService', () => {
     // sprint-2/auto-join-on-signup: mocked ClubsService, matching the
     // real ClubsService's two methods RegistrationService actually calls.
     const clubsService = {
-      assertClubExists: jest.fn().mockResolvedValue(undefined),
+      assertClubJoinable: jest.fn().mockResolvedValue(undefined),
       joinClub: jest.fn().mockResolvedValue({ clubId: 'club-1', joined: true, memberCount: 1 }),
     };
     // Decision Log #38 (sprint-2/verify-email-consent-status-field):
@@ -478,7 +478,7 @@ describe('RegistrationService', () => {
         clubId: 'club-1',
       } as any);
 
-      expect(clubsService.assertClubExists).toHaveBeenCalledWith('club-1');
+      expect(clubsService.assertClubJoinable).toHaveBeenCalledWith('club-1');
       expect(clubsService.joinClub).toHaveBeenCalledWith('user-1', 'club-1');
       expect(result.user.id).toBe('user-1');
     });
@@ -493,7 +493,7 @@ describe('RegistrationService', () => {
         ...asOfAdult,
       } as any);
 
-      expect(clubsService.assertClubExists).not.toHaveBeenCalled();
+      expect(clubsService.assertClubJoinable).not.toHaveBeenCalled();
       expect(clubsService.joinClub).not.toHaveBeenCalled();
     });
 
@@ -502,7 +502,7 @@ describe('RegistrationService', () => {
     // committed, not after.
     it('propagates a NotFoundException for a bad clubId and never creates the User row', async () => {
       const { service, prisma, clubsService } = buildService();
-      clubsService.assertClubExists.mockRejectedValueOnce(new NotFoundException('Club not found'));
+      clubsService.assertClubJoinable.mockRejectedValueOnce(new NotFoundException('Club not found'));
 
       await expect(
         service.register({
@@ -518,11 +518,11 @@ describe('RegistrationService', () => {
       expect(clubsService.joinClub).not.toHaveBeenCalled();
     });
 
-    it('calls assertClubExists before user.create (ordering, not just outcome)', async () => {
+    it('calls assertClubJoinable before user.create (ordering, not just outcome)', async () => {
       const { service, prisma, clubsService } = buildService();
       const callOrder: string[] = [];
-      clubsService.assertClubExists.mockImplementationOnce(async () => {
-        callOrder.push('assertClubExists');
+      clubsService.assertClubJoinable.mockImplementationOnce(async () => {
+        callOrder.push('assertClubJoinable');
       });
       prisma.user.create.mockImplementationOnce(({ data }: any) => {
         callOrder.push('user.create');
@@ -543,7 +543,7 @@ describe('RegistrationService', () => {
         clubId: 'club-1',
       } as any);
 
-      expect(callOrder).toEqual(['assertClubExists', 'user.create']);
+      expect(callOrder).toEqual(['assertClubJoinable', 'user.create']);
     });
 
     it('issues an access/refresh token pair carrying only { sub, role } worth of identity', async () => {

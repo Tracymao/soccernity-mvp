@@ -29,6 +29,14 @@ export class InMemoryRedisFake implements RefreshTokenRedisClient {
     return this.store.get(key)?.value ?? null;
   }
 
+  // Atomic by construction: the read and the delete happen in one synchronous step.
+  async getdel(key: string): Promise<string | null> {
+    if (this.isExpired(key)) return null;
+    const value = this.store.get(key)?.value ?? null;
+    this.store.delete(key);
+    return value;
+  }
+
   async del(...keys: string[]): Promise<number> {
     let count = 0;
     for (const key of keys) {

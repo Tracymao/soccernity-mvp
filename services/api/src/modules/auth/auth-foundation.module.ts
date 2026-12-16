@@ -10,6 +10,7 @@ import { OptionalJwtAuthGuard } from './guards/optional-jwt-auth.guard';
 import { PasswordService } from './password/password.service';
 import { AuthRateLimitModule } from './rate-limit/rate-limit.module';
 import { AuthLimitsModule } from './rate-limit/auth-limits/auth-limits.module';
+import { JWT_VERIFY_OPTIONS, USER_JWT_SIGN_OPTIONS } from './token/jwt-claims';
 import { RefreshTokenStore } from './token/refresh-token.store';
 import { TokenService } from './token/token.service';
 
@@ -58,6 +59,9 @@ import { TokenService } from './token/token.service';
         // Per-token expiresIn is set explicitly by TokenService on every
         // sign() call (access vs refresh-adjacent use), so no default
         // signOptions.expiresIn here.
+        // W1-B: HS256 pinned for signing and verifying, plus the user-token issuer and audience (token/jwt-claims.ts).
+        signOptions: USER_JWT_SIGN_OPTIONS,
+        verifyOptions: JWT_VERIFY_OPTIONS,
       }),
     }),
   ],
