@@ -88,6 +88,36 @@ describe('ClubsService', () => {
       });
     });
 
+    it('CH-H57: leaves disabled clubs out of GET /clubs (disabledAt: null on every list, with or without other filters)', async () => {
+      const prisma = buildPrismaMock();
+      const service = new ClubsService(prisma);
+      await service.listClubs({}, 'user-1');
+      expect((prisma.clubPage.findMany as jest.Mock).mock.calls[0][0].where).toEqual({ AND: [{ disabledAt: null }] });
+    });
+
+    it('CH-H57: club search (GET /clubs?q=) is ANDed with the same disabledAt: null filter, so a disabled club is never found by name', async () => {
+      const prisma = buildPrismaMock();
+      (prisma as unknown as { $queryRaw: jest.Mock }).$queryRaw = jest.fn().mockResolvedValue([{ id: 'club-1' }]);
+      const service = new ClubsService(prisma);
+      await service.listClubs({ q: 'river' }, 'user-1');
+      expect((prisma.clubPage.findMany as jest.Mock).mock.calls[0][0].where).toEqual({
+        AND: [{ disabledAt: null }, { id: { in: ['club-1'] } }],
+      });
+    });
+
+    it('CH-H57: the joined flag still resolves for a page without reading disabledAt (the membership subset is not filtered)', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.clubPage.findMany as jest.Mock)
+        .mockResolvedValueOnce([buildClubRow({ id: 'club-1' })])
+        .mockResolvedValueOnce([{ id: 'club-1' }]);
+      const result = await new ClubsService(prisma).listClubs({}, 'user-1');
+      expect(result.items[0].joined).toBe(true);
+      expect((prisma.clubPage.findMany as jest.Mock).mock.calls[1][0].where).toEqual({
+        id: { in: ['club-1'] },
+        members: { some: { id: 'user-1' } },
+      });
+    });
+
     it('never selects `members` on the list response (low-bandwidth discipline, Section 5.5)', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findMany as jest.Mock).mockResolvedValueOnce([]);
@@ -128,6 +158,7 @@ describe('ClubsService', () => {
       const callArgs = (prisma.clubPage.findMany as jest.Mock).mock.calls[0][0];
       expect(callArgs.where).toEqual({
         AND: [
+          { disabledAt: null },
           { league: 'Sunday League' },
           { country: 'England' },
           { OR: [{ name: { gt: 'Alpha FC' } }, { name: 'Alpha FC', id: { gt: 'club-1' } }] },
@@ -221,6 +252,16 @@ describe('ClubsService', () => {
         where: { id: 'club-1', members: { some: { id: 'user-1' } } },
         select: { id: true },
       });
+    });
+
+    it('CH-H57: a DISABLED club is still returned by id (for its members and any direct link): the lookup has no disabledAt filter', async () => {
+      const prisma = buildPrismaMock();
+      const row = buildClubRow();
+      (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue(row);
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      const result = await new ClubsService(prisma).getClubById('club-1', 'user-1');
+      expect(result).toEqual({ ...row, joined: true });
+      expect((prisma.clubPage.findUnique as jest.Mock).mock.calls[0][0]).toEqual({ where: { id: 'club-1' }, select: expect.any(Object) });
     });
 
     it('throws NotFoundException for a non-existent id, before any membership lookup', async () => {
@@ -441,6 +482,23 @@ describe('ClubsService', () => {
   });
 
   describe('joinClub', () => {
+    it('CH-H57: a disabled club cannot be joined: 404 like a missing club, nothing inserted, memberCount untouched', async () => {
+      const prisma = buildPrismaMock();
+      // The joinable lookup is `findFirst({ id, disabledAt: null })`: a disabled club matches nothing.
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue(null);
+      await expect(new ClubsService(prisma).joinClub('user-1', 'club-1')).rejects.toThrow(NotFoundException);
+      expect((prisma.clubPage.findFirst as jest.Mock).mock.calls[0][0]).toEqual({ where: { id: 'club-1', disabledAt: null }, select: { id: true } });
+      expect(prisma.$executeRaw).not.toHaveBeenCalled();
+      expect(prisma.clubPage.update).not.toHaveBeenCalled();
+    });
+
+    it('CH-H57: assertClubExists (feed, roster, leave, direct link) still sees a disabled club, so existing members keep it', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      await expect(new ClubsService(prisma).assertClubExists('club-1')).resolves.toBeUndefined();
+      expect(prisma.clubPage.findFirst).not.toHaveBeenCalled();
+    });
+
     it('throws NotFoundException when :id does not reference a real ClubPage, before ever touching the join table', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue(null);
@@ -452,8 +510,8 @@ describe('ClubsService', () => {
 
     it('on a genuine new join (raw insert affects 1 row), increments memberCount exactly once', async () => {
       const prisma = buildPrismaMock();
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' }); // assertClubJoinable (enabled)
       (prisma.clubPage.findUnique as jest.Mock)
-        .mockResolvedValueOnce({ id: 'club-1' }) // assertClubExists
         .mockResolvedValueOnce({ memberCount: 1 }); // currentMemberCount, post-join
       (prisma.$executeRaw as jest.Mock).mockResolvedValue(1);
       (prisma.clubPage.update as jest.Mock).mockResolvedValue(buildClubRow({ memberCount: 1 }));
@@ -470,8 +528,8 @@ describe('ClubsService', () => {
 
     it('idempotent: on a duplicate join (raw insert affects 0 rows), does NOT increment memberCount a second time', async () => {
       const prisma = buildPrismaMock();
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' }); // assertClubJoinable (enabled)
       (prisma.clubPage.findUnique as jest.Mock)
-        .mockResolvedValueOnce({ id: 'club-1' }) // assertClubExists
         .mockResolvedValueOnce({ memberCount: 1 }); // currentMemberCount, unchanged
       (prisma.$executeRaw as jest.Mock).mockResolvedValue(0); // ON CONFLICT DO NOTHING — already a member
 
@@ -485,6 +543,7 @@ describe('ClubsService', () => {
     it('two sequential joinClub calls for the same (userId, clubId) leave memberCount exactly 1 higher than baseline, never 2', async () => {
       const prisma = buildPrismaMock();
       let memberCount = 0;
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' }); // assertClubJoinable (enabled)
       (prisma.clubPage.findUnique as jest.Mock).mockImplementation(async (args: { select?: Record<string, boolean> }) => {
         if (args.select?.memberCount) return { memberCount };
         return { id: 'club-1' };

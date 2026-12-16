@@ -663,9 +663,16 @@ export class UsersService {
 
     const data: Prisma.UserUncheckedUpdateManyInput = toUpdateData(dto);
     // Decision Log #904: an id that is not a catalogue club is refused, and nothing is saved.
-    // (ClubPage has no active/hidden flag, so "in the catalogue" is the whole test.)
+    // CH-H57: a DISABLED club is not in the catalogue for a new pick, so it is refused the same way. Sending back the
+    // club the profile already has (a person who picked it before it was disabled) is not a new pick and still saves.
     if (typeof data.preferredClubId === 'string') {
-      const club = await this.prisma.clubPage.findUnique({ where: { id: data.preferredClubId }, select: { id: true } });
+      const club = await this.prisma.clubPage.findFirst({
+        where: {
+          id: data.preferredClubId,
+          OR: [{ disabledAt: null }, { preferredBy: { some: { id: userId } } }],
+        },
+        select: { id: true },
+      });
       if (!club) {
         throw new BadRequestException({
           message: "That club isn't in the list. Choose one from the list.",
@@ -877,6 +884,15 @@ export class UsersService {
       });
       if (!membership) {
         throw new BadRequestException('You can only represent a club you have joined');
+      }
+      // CH-H57: a disabled club cannot be newly chosen as the represented club. Someone already representing it keeps
+      // it, and re-sending the same id stays a no-op.
+      const chosen = await this.prisma.clubPage.findFirst({
+        where: { id: clubId, OR: [{ disabledAt: null }, { representedBy: { some: { id: userId } } }] },
+        select: { id: true },
+      });
+      if (!chosen) {
+        throw new NotFoundException('Club not found');
       }
     }
     const updated = await this.prisma.user.update({

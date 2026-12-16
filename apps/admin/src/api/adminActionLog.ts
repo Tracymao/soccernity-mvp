@@ -170,6 +170,8 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "tournament.progression_applied", label: "Tournament progression applied" },
   { value: "club.created", label: "Club created" },
   { value: "club.updated", label: "Club updated" },
+  { value: "club.disabled", label: "Club disabled" },
+  { value: "club.enabled", label: "Club enabled" },
 ];
 
 // The actions the server never returns to an admin who is not child-safety vetted (guardian notices, date of

@@ -168,6 +168,8 @@ export async function runSeedClubs(io: SeedIo): Promise<number> {
     return 1;
   }
 
+  // CH-H57: every row counts here, disabled ones too, and the only write below is createMany of new rows, so a re-run
+  // never changes (or re-enables) a disabled club: `disabledAt` is never read or written by this script.
   const existing = await io.prisma.clubPage.findMany({ select: { name: true, country: true } });
   const taken = new Set(existing.filter((c) => c.country).map((c) => rowKey(c.name, c.country as string)));
   const toCreate: SeedRow[] = [];

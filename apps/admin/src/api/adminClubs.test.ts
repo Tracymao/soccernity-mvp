@@ -6,7 +6,7 @@ vi.mock("./adminClient", async (importOriginal) => {
   return { ...actual, adminFetch: vi.fn().mockResolvedValue({}) };
 });
 import { AdminApiError, adminFetch } from "./adminClient";
-import { ClubNameTakenError, ClubRequestError, createClub, getClubFilters, listClubs, updateClub } from "./adminClubs";
+import { ClubNameTakenError, ClubRequestError, createClub, disableClub, enableClub, getClubFilters, listClubs, updateClub } from "./adminClubs";
 
 const fetchMock = vi.mocked(adminFetch);
 beforeEach(() => fetchMock.mockReset().mockResolvedValue({}));
@@ -20,6 +20,29 @@ describe("admin clubs client", () => {
   it("sends only the filters that are set, with the cursor and limit", async () => {
     await listClubs({ country: "England", league: "", cursor: "abc", limit: 20 });
     expect(fetchMock).toHaveBeenCalledWith("/admin/clubs?country=England&cursor=abc&limit=20");
+  });
+
+  it("sends the status filter only when it is set", async () => {
+    await listClubs({ status: "disabled", limit: 20 });
+    expect(fetchMock).toHaveBeenCalledWith("/admin/clubs?status=disabled&limit=20");
+    await listClubs({ status: undefined });
+    expect(fetchMock).toHaveBeenLastCalledWith("/admin/clubs");
+  });
+
+  it("disables and enables with PATCH on the club's own route, and returns the club", async () => {
+    const club = { id: "c 1", name: "Arsenal", league: null, country: null, memberCount: 3, disabledAt: "2026-12-16T10:00:00.000Z" };
+    fetchMock.mockResolvedValueOnce(club);
+    await expect(disableClub("c 1")).resolves.toEqual(club);
+    expect(fetchMock).toHaveBeenLastCalledWith("/admin/clubs/c%201/disable", { method: "PATCH" });
+    await enableClub("c 1");
+    expect(fetchMock).toHaveBeenLastCalledWith("/admin/clubs/c%201/enable", { method: "PATCH" });
+  });
+
+  it.each([403, 404, 500])("maps a %s on disable and enable to the generic error", async (status) => {
+    fetchMock.mockRejectedValueOnce(new AdminApiError(status, "Internal detail"));
+    await expect(disableClub("c1")).rejects.toBeInstanceOf(ClubRequestError);
+    fetchMock.mockRejectedValueOnce(new AdminApiError(status, "Internal detail"));
+    await expect(enableClub("c1")).rejects.toBeInstanceOf(ClubRequestError);
   });
 
   it("reads the filters", async () => {
