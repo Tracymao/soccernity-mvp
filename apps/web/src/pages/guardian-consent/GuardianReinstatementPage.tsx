@@ -6,7 +6,8 @@
 //   ?token=      the emailed link: checked, then the SAME consent screen the first consent uses
 //                (GuardianConsentConfirmPage), or "link expired" / "can't be reinstated".
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
+import { useLinkToken } from "../../lib/useLinkToken";
 import {
   AuthApiError,
   checkGuardianReinstatement,
@@ -28,8 +29,8 @@ function errorText(error: unknown): string {
 }
 
 export default function GuardianReinstatementPage() {
-  const [searchParams] = useSearchParams();
-  const token = (searchParams.get("token") ?? "").trim();
+  // W1-C: read once from the fragment (new emails) or ?token= (older ones), then removed from the address bar.
+  const token = useLinkToken();
   return token ? <ReinstatementLink key={token} token={token} /> : <RequestLink />;
 }
 
@@ -51,7 +52,7 @@ function ReinstatementLink({ token }: { token: string }) {
     };
   }, [token]);
 
-  if (state === "ready") return <GuardianConsentConfirmPage reinstatement />;
+  if (state === "ready") return <GuardianConsentConfirmPage reinstatement token={token} />;
 
   if (error) {
     return (

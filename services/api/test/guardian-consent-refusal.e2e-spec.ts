@@ -7,16 +7,19 @@ import { GuardianConsentExpirySweepService } from '../src/modules/auth/guardian-
 import { PasswordService } from '../src/modules/auth/password/password.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { settle, waitFor } from './support/wait-for';
+import { RegistrationEmailService } from '../src/modules/auth/registration/email/registration-email.service';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // Real-Postgres coverage for sprint-1/guardian-consent-decline-withdraw-expiry.
 //
 // Why this needs a real database rather than only the mocked unit suites
 // (per test/README.md's own guiding principle — this hits reasons 3 and 4):
 //
-//  3. Genuinely new constraints: Guardian.withdrawalToken's @unique and
+//  3. Genuinely new constraints: Guardian.withdrawalTokenHash's @unique and
 //     the new @@index([consentStatus, consentTokenExpiresAt]) the sweep
 //     query relies on have never run against a live schema. A mock also
-//     cannot tell you that a NULLed withdrawalToken stops matching a
+//     cannot tell you that a NULLed withdrawalTokenHash stops matching a
 //     lookup — the thing that actually makes a withdrawal link
 //     single-use — because that is Postgres's NULL semantics, not
 //     application logic.
@@ -95,7 +98,7 @@ async function seedMinorWithGuardian(
       email: `e2e-guardian-${label}-${suffix}@example.com`,
       relationship: 'Parent',
       consentStatus: guardianOverrides.consentStatus ?? 'pending',
-      consentToken,
+      consentTokenHash: hashGuardianToken(consentToken),
       consentTokenExpiresAt: guardianOverrides.consentTokenExpiresAt ?? new Date(Date.now() + 48 * HOUR),
       consentTimestamp: guardianOverrides.consentTimestamp ?? null,
       consentAutoResentAt: guardianOverrides.consentAutoResentAt ?? null,
@@ -180,7 +183,7 @@ describe('Guardian consent refusal e2e: explicit decline -> pending_deletion -> 
       .send({ consentToken: seeded.consentToken })
       .expect(200);
 
-    // Guardian.consentToken is NOT NULL and @unique, so it keeps
+    // Guardian.consentTokenHash is NOT NULL and @unique, so it keeps
     // resolving after a decline. Confirming must not silently undo a
     // refusal on an account already scheduled for deletion.
     await request(app.getHttpServer())
@@ -224,6 +227,13 @@ describe('Guardian consent refusal e2e: withdrawal -> pending_deletion -> 30-day
     await disconnectTestPrismaClient();
   });
 
+  let withdrawalEmailSpy: jest.SpyInstance;
+  beforeEach(() => {
+    // Only the hash is stored; the raw link token is read from the email, as the guardian does.
+    withdrawalEmailSpy = jest.spyOn(RegistrationEmailService.prototype, 'sendGuardianWithdrawalRequestEmail').mockResolvedValue(undefined);
+  });
+  afterEach(() => withdrawalEmailSpy.mockRestore());
+
   it('issues a withdrawal token, consumes it once, and hands off to the deletion sweep', async () => {
     const prisma = getTestPrismaClient();
     const seeded = await seedMinorWithGuardian(app, 'withdraw', {
@@ -237,8 +247,10 @@ describe('Guardian consent refusal e2e: withdrawal -> pending_deletion -> 30-day
       .send({ email: seeded.minorEmail })
       .expect(200);
 
+    // The route answers first; the write and the email follow.
+    const withdrawalToken: string = (await waitFor(() => withdrawalEmailSpy.mock.calls.at(-1)))[1];
     const issued = await prisma.guardian.findUnique({ where: { id: seeded.guardianId } });
-    expect(issued?.withdrawalToken).toEqual(expect.any(String));
+    expect(issued?.withdrawalTokenHash).toBe(hashGuardianToken(withdrawalToken));
     expect(issued?.withdrawalTokenExpiresAt).toBeInstanceOf(Date);
     // Issuing a withdrawal link must not, by itself, change consent.
     expect(issued?.consentStatus).toBe('confirmed');
@@ -246,13 +258,13 @@ describe('Guardian consent refusal e2e: withdrawal -> pending_deletion -> 30-day
     // Step 2 — consume it.
     await request(app.getHttpServer())
       .post('/auth/guardian-consent/withdraw')
-      .send({ withdrawalToken: issued!.withdrawalToken })
+      .send({ withdrawalToken })
       .expect(200);
 
     const withdrawn = await prisma.guardian.findUnique({ where: { id: seeded.guardianId } });
     expect(withdrawn?.consentStatus).toBe('declined');
     expect(withdrawn?.consentDeclineSource).toBe('guardian_withdrawal');
-    expect(withdrawn?.withdrawalToken).toBeNull();
+    expect(withdrawn?.withdrawalTokenHash).toBeNull();
     // Preserved: this is what lets ConsentAuditRecord distinguish a
     // withdrawal ('declined' + a real timestamp) from a plain decline
     // ('declined' + null).
@@ -263,10 +275,10 @@ describe('Guardian consent refusal e2e: withdrawal -> pending_deletion -> 30-day
 
     // Replay: the same link is genuinely spent. Proven against real
     // Postgres specifically because it depends on `WHERE
-    // "withdrawalToken" = $1` not matching a NULL row.
+    // "withdrawalTokenHash" = $1` not matching a NULL row.
     await request(app.getHttpServer())
       .post('/auth/guardian-consent/withdraw')
-      .send({ withdrawalToken: issued!.withdrawalToken })
+      .send({ withdrawalToken })
       .expect(400);
 
     const sweep = app.get(AccountDeletionSweepService);
@@ -293,8 +305,10 @@ describe('Guardian consent refusal e2e: withdrawal -> pending_deletion -> 30-day
       .send({ email: seeded.minorEmail })
       .expect(200);
 
+    await settle();
     const guardian = await prisma.guardian.findUnique({ where: { id: seeded.guardianId } });
-    expect(guardian?.withdrawalToken).toBeNull();
+    expect(guardian?.withdrawalTokenHash).toBeNull();
+    expect(withdrawalEmailSpy).not.toHaveBeenCalled();
     expect(guardian?.consentStatus).toBe('pending');
   });
 });
@@ -336,7 +350,7 @@ describe('Guardian consent refusal e2e: two lapsed requests -> implicit decline 
     expect(chased?.consentAutoResentAt).toBeInstanceOf(Date);
     // A genuinely fresh token, with a fresh window — the old one no
     // longer resolves.
-    expect(chased?.consentToken).not.toEqual(seeded.consentToken);
+    expect(chased?.consentTokenHash).not.toEqual(hashGuardianToken(seeded.consentToken));
     expect(chased!.consentTokenExpiresAt.getTime()).toBeGreaterThan(Date.now());
     expect(
       await prisma.user.findUnique({ where: { id: seeded.userId } }),
@@ -417,7 +431,7 @@ describe('Guardian consent refusal e2e: two lapsed requests -> implicit decline 
     expect(result.autoResentGuardianIds).toEqual([]);
     const guardian = await prisma.guardian.findUnique({ where: { id: seeded.guardianId } });
     expect(guardian?.consentAutoResentAt).toBeNull();
-    expect(guardian?.consentToken).toEqual(seeded.consentToken);
+    expect(guardian?.consentTokenHash).toEqual(hashGuardianToken(seeded.consentToken));
   });
 });
 

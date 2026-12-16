@@ -152,13 +152,16 @@ describe('AdminUserDetailService.getUserDetail', () => {
     for (const forbidden of [
       'consentToken',
       'withdrawalToken',
+      'consentTokenHash',
+      'withdrawalTokenHash',
+      'reinstatementTokenHash',
       'withdrawalTokenExpiresAt',
       'stripePaymentIntentId',
       'declineCount',
     ]) {
       expect(guardianSelect).not.toHaveProperty(forbidden);
     }
-    expect(JSON.stringify(detail)).not.toMatch(/"(passwordHash|consentToken|withdrawalToken|withdrawalTokenExpiresAt|stripePaymentIntentId|declineCount)"/);
+    expect(JSON.stringify(detail)).not.toMatch(/"(passwordHash|consentToken|withdrawalToken|consentTokenHash|withdrawalTokenHash|reinstatementTokenHash|withdrawalTokenExpiresAt|stripePaymentIntentId|declineCount)"/);
   });
 
   it('shows the safeguarding country to support', async () => {
@@ -242,12 +245,12 @@ describe('AdminUserDetailService.getUserSummary (B-129)', () => {
     const call = prisma.user.findUnique.mock.calls[0] as unknown as [
       { select: Record<string, unknown> & { guardian: { select: Record<string, unknown> } } },
     ];
-    for (const forbidden of ['passwordHash', 'consentToken', 'withdrawalToken', 'stripePaymentIntentId', 'declineCount']) {
+    for (const forbidden of ['passwordHash', 'consentToken', 'withdrawalToken', 'consentTokenHash', 'withdrawalTokenHash', 'stripePaymentIntentId', 'declineCount']) {
       expect(call[0].select).not.toHaveProperty(forbidden);
       expect(call[0].select.guardian.select).not.toHaveProperty(forbidden);
     }
     expect(JSON.stringify(summary)).not.toMatch(
-      /"(passwordHash|consentToken|withdrawalToken|stripePaymentIntentId|declineCount)"/,
+      /"(passwordHash|consentToken|withdrawalToken|consentTokenHash|withdrawalTokenHash|reinstatementTokenHash|stripePaymentIntentId|declineCount)"/,
     );
   });
 });

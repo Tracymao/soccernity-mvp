@@ -1,5 +1,6 @@
 import { BadRequestException, Logger } from '@nestjs/common';
 import { buildTestDobEncryption } from '../../../crypto/test-dob-encryption';
+import { hashGuardianToken } from './consent-token.constants';
 import { GuardianConsentSummaryService, SUMMARY_REJECTION_MESSAGE } from './guardian-consent-summary.service';
 
 const FUTURE = new Date(Date.now() + 60 * 60 * 1000);
@@ -83,9 +84,11 @@ describe('GuardianConsentSummaryService (B-021, Decision Log #372)', () => {
     const { svc, prisma } = build(liveRow(dob));
     await svc.getSummary('  tok  ');
     const arg = prisma.guardian.findUnique.mock.calls[0][0];
-    expect(arg.where).toEqual({ consentToken: 'tok' });
+    // W1-C: the token is looked up by its SHA-256 hash; the raw value never reaches the query.
+    expect(arg.where).toEqual({ consentTokenHash: hashGuardianToken('tok') });
+    expect(JSON.stringify(arg.where)).not.toContain('"tok"');
     expect(arg.select).not.toHaveProperty('email');
-    expect(arg.select).not.toHaveProperty('consentToken');
+    expect(arg.select).not.toHaveProperty('consentTokenHash');
   });
 
   it('does not leak the ciphertext, the guardian email or the token in the response', async () => {

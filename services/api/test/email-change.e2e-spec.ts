@@ -14,6 +14,7 @@ import { RedisService } from '../src/redis/redis.service';
 import { clearAuthLimitCounters } from './auth-limits';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // ---------------------------------------------------------------------------------------------------------------
 // backend/email-change (B-059; Decision Log #472 default (f)): changing the sign-in email, against the REAL app, real
@@ -146,7 +147,7 @@ describe('Email change (B-059) -- real Postgres + real Redis', () => {
           name: 'Guardian Person',
           email: guardianEmail,
           relationship: 'Parent',
-          consentToken: `consent-${rand()}`,
+          consentTokenHash: hashGuardianToken(`consent-${rand()}`),
           consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
           consentStatus: consent,
         },

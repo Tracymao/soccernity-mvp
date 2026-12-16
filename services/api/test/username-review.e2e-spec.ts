@@ -13,6 +13,7 @@ import { TokenService } from '../src/modules/auth/token/token.service';
 import { RedisService } from '../src/redis/redis.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // ---------------------------------------------------------------------------------------------------------------
 // B-139 part (c) (Decision Log #467): the revoked-username REVIEW route, against the REAL app, real Postgres and
@@ -138,7 +139,7 @@ describe('Username review route (B-139 part (c)) -- real Postgres + real Redis',
           name: 'Guardian Person',
           email: guardianEmail,
           relationship: 'Parent',
-          consentToken: `consent-${rand()}`,
+          consentTokenHash: hashGuardianToken(`consent-${rand()}`),
           consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
           consentStatus: consent,
         },

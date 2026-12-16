@@ -1,5 +1,4 @@
-import { Controller, Get, Headers, Res } from '@nestjs/common';
-import type { Response } from 'express';
+import { Controller, Get, Headers } from '@nestjs/common';
 import { AuthRateLimit } from '../rate-limit/auth-rate-limit.decorator';
 import {
   CONSENT_TOKEN_HEADER,
@@ -7,6 +6,7 @@ import {
   GuardianRequestSummary,
 } from './guardian-consent-summary.service';
 import { SkipGlobalWriteLimit } from '../../../rate-limit/global-rate-limit.decorators';
+import { NoStore } from '../../../http-cache/no-store.interceptor';
 
 // B-021 (Decision Log #372): GET /auth/guardian-consent/request-summary.
 //
@@ -18,11 +18,12 @@ import { SkipGlobalWriteLimit } from '../../../rate-limit/global-rate-limit.deco
 // - Rate limited (@AuthRateLimit): this returns a child's date of birth to a
 //   token holder, so it gets the same throttle as every credential-adjacent
 //   auth route.
-// - Uncacheable on EVERY outcome: the headers are set before the service runs,
-//   so a thrown rejection carries them too. The response is per-token personal
+// - Uncacheable on EVERY outcome (@NoStore(): the headers are set before the service runs,
+//   so a thrown rejection carries them too). The response is per-token personal
 //   data and must never be stored by a browser, proxy or CDN.
 // - The token travels in the X-Consent-Token header, not the URL (see
 //   CONSENT_TOKEN_HEADER).
+@NoStore()
 @Controller('auth')
 export class GuardianConsentSummaryController {
   constructor(private readonly summaryService: GuardianConsentSummaryService) {}
@@ -30,13 +31,7 @@ export class GuardianConsentSummaryController {
   @SkipGlobalWriteLimit()
   @AuthRateLimit()
   @Get('guardian-consent/request-summary')
-  async requestSummary(
-    @Headers(CONSENT_TOKEN_HEADER) consentToken: string | undefined,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<GuardianRequestSummary> {
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
-    res.setHeader('Pragma', 'no-cache');
-    res.setHeader('Expires', '0');
+  async requestSummary(@Headers(CONSENT_TOKEN_HEADER) consentToken: string | undefined): Promise<GuardianRequestSummary> {
     return this.summaryService.getSummary(consentToken);
   }
 }

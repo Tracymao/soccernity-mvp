@@ -8,6 +8,7 @@ import { AuthRateLimit } from '../auth/rate-limit/auth-rate-limit.decorator';
 import { AccessTokenPayload } from '../auth/token/token.types';
 import { GuardianFeatureDecisionDto, SetFeatureOnHomeDto } from './dto/talents.dto';
 import { TalentsConsentService } from './talents-consent.service';
+import { NoStore } from '../../http-cache/no-store.interceptor';
 
 export const GUARDIAN_FEATURE_RATE_LIMIT = { limit: 20, windowMs: 60_000 };
 
@@ -45,6 +46,8 @@ export class GuardianFeatureController {
   @SkipGlobalWriteLimit()
   @AuthRateLimit(GUARDIAN_FEATURE_RATE_LIMIT)
   @Get()
+  // W1-C: the answer names the child and the clip for whoever holds the link; no browser, proxy or CDN may keep it.
+  @NoStore()
   view(@Query('token') token: string) {
     return this.consent.guardianView(String(token ?? ''));
   }

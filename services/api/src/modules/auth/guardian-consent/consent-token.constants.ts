@@ -1,4 +1,33 @@
 import { ConfigService } from '@nestjs/config';
+import { createHash, randomBytes } from 'crypto';
+
+// W1-C: how the three guardian link tokens (consent, withdrawal, reinstatement) are made and stored.
+//
+// A token is 32 bytes from the operating system's secure generator (crypto.randomBytes), written as base64url (43
+// characters, URL- and fragment-safe, no padding). That is 256 bits; the v4 UUIDs used before had 122. Links already
+// emailed are UUIDs and still work: the migration hashed each stored value, and a lookup hashes whatever it is given.
+//
+// Only the hash is stored (Guardian.consentTokenHash, withdrawalTokenHash, reinstatementTokenHash). The raw token
+// exists in the email being sent and nowhere else, so these functions are the only place a token and its hash meet.
+// No salt or key: a 32-byte random input cannot be guessed from its hash, and a salt would stop the hash being a
+// unique, indexed lookup key.
+export const GUARDIAN_TOKEN_BYTES = 32;
+
+export function generateGuardianToken(): string {
+  return randomBytes(GUARDIAN_TOKEN_BYTES).toString('base64url');
+}
+
+// Lowercase SHA-256 hex of the UTF-8 token. Must match the SQL in migration 20261216090000_guardian_token_hashes:
+// encode(sha256(convert_to(token, 'UTF8')), 'hex').
+export function hashGuardianToken(token: string): string {
+  return createHash('sha256').update(token, 'utf8').digest('hex');
+}
+
+// A fresh token and the hash to store for it, together, so no caller can store one and send the other.
+export function newGuardianToken(): { token: string; tokenHash: string } {
+  const token = generateGuardianToken();
+  return { token, tokenHash: hashGuardianToken(token) };
+}
 
 // DPIA finding R5 (docs/sprint-1-dpia-outline-draft.md): Guardian.consentToken
 // had no expiry at all -- a permanent credential granting the power to

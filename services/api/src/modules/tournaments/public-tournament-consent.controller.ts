@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Header, HttpCode, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
+import { NoStore } from '../../http-cache/no-store.interceptor';
 import { SkipGlobalWriteLimit } from '../../rate-limit/global-rate-limit.decorators';
 import { AuthRateLimit } from '../auth/rate-limit/auth-rate-limit.decorator';
 import { ConsentTokenDto, GuardianApproveDto } from './dto/tournament-player.dto';
@@ -17,7 +18,8 @@ export class PublicTournamentConsentController {
   @Get()
   // TRN-4G: never cached. The answer names the child's username, the team and the tournament for whoever holds the link, and the
   // link's token is in the URL, so no browser, proxy or service worker may keep either (same as the withdraw read below).
-  @Header('Cache-Control', 'no-store')
+  // W1-C: the shared @NoStore() sets it on EVERY outcome, a 404 included (the old @Header only applied on success).
+  @NoStore()
   view(@Query('token') token: string) {
     return this.consent.guardianView(String(token ?? ''));
   }
@@ -43,7 +45,7 @@ export class PublicTournamentConsentController {
   @SkipGlobalWriteLimit()
   @AuthRateLimit(TOURNAMENT_CONSENT_RATE_LIMIT)
   @Get('withdraw')
-  @Header('Cache-Control', 'no-store')
+  @NoStore()
   viewWithdraw(@Query('token') token: string) {
     return this.consent.guardianWithdrawView(String(token ?? ''));
   }

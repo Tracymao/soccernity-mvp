@@ -10,6 +10,7 @@ import { AccessTokenPayload } from '../auth/token/token.types';
 import { GuardianRosterDecisionDto, InviteMemberDto, ListMembersQueryDto, SetPositionDto } from './dto/roster.dto';
 import { GUARDIAN_ROSTER_RATE_LIMIT } from './roster.constants';
 import { RosterService } from './roster.service';
+import { NoStore } from '../../http-cache/no-store.interceptor';
 
 // CH-H35. Guards follow the pinned write-route rule (write-route-guards.spec.ts): GuardianConsentGuard on every
 // write, EmailVerifiedGuard on the creating forms. NOT ProfileCompleteGuard, the same as the other "join" writes
@@ -134,6 +135,8 @@ export class GuardianRosterController {
   @SkipGlobalWriteLimit()
   @AuthRateLimit(GUARDIAN_ROSTER_RATE_LIMIT)
   @Get()
+  // W1-C: the answer names the child and the team for whoever holds the link; no browser, proxy or CDN may keep it.
+  @NoStore()
   view(@Query('token') token: string) {
     return this.roster.guardianView(String(token ?? ''));
   }

@@ -12,6 +12,7 @@ import { RedisService } from '../src/redis/redis.service';
 import { applyRealAuthLimits, clearAuthLimitCounters } from './auth-limits';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // ---------------------------------------------------------------------------------------------------------------
 // B-276 (Decision Log #455, #456): USER two-factor recovery (lost device AND backup codes), against the REAL app, real
@@ -145,7 +146,7 @@ describe('User two-factor recovery (B-276) -- real Postgres + real Redis', () =>
           name: 'Guardian Person',
           email: guardianEmail,
           relationship: 'Parent',
-          consentToken: `consent-${rand()}`,
+          consentTokenHash: hashGuardianToken(`consent-${rand()}`),
           consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
           consentStatus: g.consentStatus,
         },

@@ -12,6 +12,7 @@ import { RedisService } from '../src/redis/redis.service';
 import { applyRealAuthLimits, clearAuthLimitCounters } from './auth-limits';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // ---------------------------------------------------------------------------------------------------------------
 // B-275 (Decision Log #456): guardian security-event notices, against the REAL app, real Postgres and real Redis.
@@ -130,7 +131,7 @@ describe('Guardian security notices (B-275) -- real Postgres + real Redis', () =
           name: 'Guardian Person',
           email: guardianEmail ?? '',
           relationship: 'Parent',
-          consentToken: `consent-${rand()}`,
+          consentTokenHash: hashGuardianToken(`consent-${rand()}`),
           consentTokenExpiresAt: new Date(Date.now() + (opts.tokenExpired ? -48 : 48) * 3600 * 1000),
           consentStatus: consent,
         },

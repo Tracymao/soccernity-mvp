@@ -8,6 +8,7 @@ import { TokenService } from '../src/modules/auth/token/token.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // backend/b067-message-report (founder decision 2026-11-08). Reporting a message in a chat, against REAL Postgres:
 // the participant/visibility rules (every refusal is the same 404, IDOR checks), the one-open-report-per-message
@@ -208,7 +209,7 @@ describe('Message reports e2e (b067-message-report)', () => {
           name: 'G',
           email: `g-${rand()}@example.com`,
           relationship: 'Parent',
-          consentToken: `t-${rand()}`,
+          consentTokenHash: hashGuardianToken(`t-${rand()}`),
           consentStatus: 'pending',
           consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000),
         },

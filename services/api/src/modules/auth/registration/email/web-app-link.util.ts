@@ -13,6 +13,9 @@ export function buildWebAppLink(
   baseUrl: string | undefined | null,
   path: string,
   query: Record<string, string>,
+  // W1-C: values for the URL fragment (after "#"). A fragment is never sent to a server, written to an access log or
+  // passed in a Referer header, so a one-time token belongs there rather than in `query`.
+  fragment: Record<string, string> = {},
 ): string | null {
   const raw = baseUrl?.trim();
   if (!raw) return null;
@@ -36,5 +39,6 @@ export function buildWebAppLink(
   const prefix = base.pathname.replace(/\/+$/, '');
   const link = new URL(`${base.origin}${prefix}${path.startsWith('/') ? path : `/${path}`}`);
   for (const [k, v] of Object.entries(query)) link.searchParams.set(k, v);
+  if (Object.keys(fragment).length > 0) link.hash = new URLSearchParams(fragment).toString();
   return link.toString();
 }

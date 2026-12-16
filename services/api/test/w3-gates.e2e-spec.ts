@@ -9,6 +9,7 @@ import { RegistrationEmailService } from '../src/modules/auth/registration/email
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // W3 gates (build register B-026, B-118, B-027, B-028, B-029, B-030; Decision
 // Log #367, #369, #370, #372, #373, #403 item 15), against the real app and
@@ -61,7 +62,7 @@ async function seedUser(app: INestApplication, o: SeedOptions) {
         name: 'Guardian Person',
         email: `guardian-${suffix}@example.com`,
         relationship: 'Parent',
-        consentToken,
+        consentTokenHash: hashGuardianToken(consentToken),
         consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
         consentStatus: o.consentStatus ?? 'pending',
       },

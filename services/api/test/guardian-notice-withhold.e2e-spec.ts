@@ -13,6 +13,7 @@ import { generateTotpCode } from '../src/modules/two-factor/totp.util';
 import { RedisService } from '../src/redis/redis.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // ---------------------------------------------------------------------------------------------------------------
 // B-280 (Decision Log #458): the "withhold guardian notices" flag, against the REAL app, real Postgres and real Redis.
@@ -123,7 +124,7 @@ describe('Withhold guardian notices (B-280) -- real Postgres + real Redis', () =
           name: 'Guardian Person',
           email: guardianEmail,
           relationship: 'Parent',
-          consentToken: `consent-${rand()}`,
+          consentTokenHash: hashGuardianToken(`consent-${rand()}`),
           consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
           consentStatus: consent,
         },
@@ -394,7 +395,13 @@ describe('Withhold guardian notices (B-280) -- real Postgres + real Redis', () =
       const admin = await seedAdmin('moderator', true);
       await withhold(minor.id, admin);
 
+      // W1-C: a resend only acts once the previous link has run out (a live link is never replaced).
+      await getTestPrismaClient().guardian.updateMany({
+        where: { minorUserId: minor.id },
+        data: { consentTokenExpiresAt: new Date(Date.now() - 1000) },
+      });
       await http().post('/auth/guardian-consent/resend').send({ email: minor.email }).expect(200);
+      await settle();
 
       expect(calls('sendGuardianConsentEmail')).toHaveLength(1);
       expect(lastArgs('sendGuardianConsentEmail')[0]).toBe(minor.guardianEmail);

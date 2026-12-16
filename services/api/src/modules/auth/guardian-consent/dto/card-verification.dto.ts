@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
 // Body for all three card-verification routes. Just the consent token --
 // no card fields exist anywhere, and the global ValidationPipe's
@@ -7,5 +7,6 @@ import { IsNotEmpty, IsString } from 'class-validator';
 export class CardVerificationDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(200)
   consentToken!: string;
 }
