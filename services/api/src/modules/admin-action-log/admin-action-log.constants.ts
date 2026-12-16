@@ -218,6 +218,9 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   // person. Notes carry the name, league and country (created) or each changed field old to new (updated).
   CLUB_CREATED: 'club.created',
   CLUB_UPDATED: 'club.updated',
+  // CH-H57 (founder decision 2026-12-16). Disabled clubs are hidden from lists and pickers, never deleted. Notes: the club name.
+  CLUB_DISABLED: 'club.disabled',
+  CLUB_ENABLED: 'club.enabled',
 } as const;
 
 export type AdminActionLogAction = (typeof ADMIN_ACTION_LOG_ACTIONS)[keyof typeof ADMIN_ACTION_LOG_ACTIONS];

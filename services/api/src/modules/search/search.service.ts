@@ -298,7 +298,8 @@ export class SearchService {
     // accent insensitive, q must start a word of the official name. No mid-word match any more ("ham" no longer
     // finds Fulham). Ids first, then the usual keyset query over them.
     const ids = await findClubIdsByName(this.prisma, q);
-    const filters: Prisma.ClubPageWhereInput[] = [{ id: { in: ids } }];
+    // CH-H57: a disabled club is not a search result.
+    const filters: Prisma.ClubPageWhereInput[] = [{ id: { in: ids } }, { disabledAt: null }];
     if (cursor) {
       const c = decodeSearchClubCursor(cursor);
       filters.push({

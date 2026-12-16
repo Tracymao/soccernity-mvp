@@ -107,7 +107,31 @@
 
 .cb-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 8px;
+}
+
+/* The name and, for a disabled club, its tag. The tag carries the word "Disabled", so colour is never the only signal. */
+.cb-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.cb-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--sn-radius-full);
+  border: 1px solid var(--sn-icon-inactive);
+  background-color: var(--sn-green-tint-12);
+  color: var(--sn-text-primary);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .cb-more {
@@ -176,6 +200,13 @@
   color: var(--sn-text-primary);
 }
 
+.cb-dialog__text {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--sn-text-primary);
+}
+
 .cb-callout-slot:empty {
   display: none;
 }
@@ -184,6 +215,56 @@
   display: flex;
   gap: 8px;
   margin-top: 4px;
+}
+
+/* Phone width (390px): the filters share the width, and each club becomes a card (one column, the column headings stay
+ * for screen readers only) so the name, the Disabled tag and the Edit and Disable buttons wrap instead of overflowing.
+ * The buttons are 44px high here. */
+@media (max-width: 720px) {
+  .cb-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .cb-filter {
+    flex: 1 1 140px;
+    width: auto;
+    min-width: 0;
+  }
+
+  .cb-add {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .cb-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 12px 16px;
+  }
+
+  .cb-row.ac-table__row--head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .cb-actions {
+    justify-content: flex-start;
+    margin-top: 8px;
+  }
+
+  .cb-actions .ac-btn {
+    min-height: 44px;
+  }
+
+  .cb-dialog__actions .ac-btn {
+    min-height: 44px;
+  }
 }
 
 @keyframes cb-fade {

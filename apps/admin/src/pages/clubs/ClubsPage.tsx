@@ -1,13 +1,14 @@
 // Admin Clubs (R134; Figma "Admin — Clubs — List" 7955:218821 and its state and dialog frames, R132 report).
 // The club catalogue fans pick from: list with Country and League filters, Add club and Edit for editor, admin and
-// superadmin. A moderator and a tournament coordinator only view. What a role may do comes from auth/adminRoles.ts
+// superadmin, and Disable / Enable (never delete: CH-H57). A moderator and a tournament coordinator only view. What a role may do comes from auth/adminRoles.ts
 // (`can.viewClubs`, `can.manageClubs`), never from a comparison with a role name.
 import { useCallback, useEffect, useRef, useState } from "react";
 import AdminPageHeader from "../../layout/AdminPageHeader";
-import { CLUBS_PAGE_SIZE, getClubFilters, listClubs, type AdminClub, type ClubFilters } from "../../api/adminClubs";
+import { CLUBS_PAGE_SIZE, enableClub, getClubFilters, listClubs, type AdminClub, type ClubFilters, type ClubStatusFilter } from "../../api/adminClubs";
 import { can, useCan } from "../../auth/adminRoles";
 import NoAccessPage from "../NoAccessPage";
 import ClubDialog from "./ClubDialog";
+import DisableClubDialog from "./DisableClubDialog";
 import { formatMembers, leagueOptions } from "./clubsShared";
 import "../content/content.css";
 import "./clubs.css";
@@ -18,11 +19,18 @@ const NO_FILTERS: ClubFilters = { countries: [], leagues: [] };
 type Load = "loading" | "ready" | "error";
 type DialogState = { club?: AdminClub } | null;
 
+const STATUS_OPTIONS: { value: ClubStatusFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "active", label: "Active" },
+  { value: "disabled", label: "Disabled" },
+];
+
 export default function ClubsPage() {
   const mayView = useCan(can.viewClubs);
   const mayManage = useCan(can.manageClubs);
   const [country, setCountry] = useState("");
   const [league, setLeague] = useState("");
+  const [clubStatus, setClubStatus] = useState<ClubStatusFilter>("all");
   const [items, setItems] = useState<AdminClub[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [load, setLoad] = useState<Load>("loading");
@@ -32,9 +40,14 @@ export default function ClubsPage() {
   const [filters, setFilters] = useState<ClubFilters>(NO_FILTERS);
   const [status, setStatus] = useState("");
   const [dialog, setDialog] = useState<DialogState>(null);
+  const [disabling, setDisabling] = useState<AdminClub | null>(null);
+  const [enablingId, setEnablingId] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
   const silentRef = useRef(false);
   const requestRef = useRef(0);
+
+  // "All" is the server's default, so it is not sent.
+  const statusParam = clubStatus === "all" ? undefined : clubStatus;
 
   const refreshFilters = useCallback(() => {
     getClubFilters()
@@ -50,7 +63,7 @@ export default function ClubsPage() {
     silentRef.current = false;
     if (!silent) setLoad("loading");
     setMoreError(false);
-    listClubs({ country: country || undefined, league: league || undefined, limit: CLUBS_PAGE_SIZE })
+    listClubs({ country: country || undefined, league: league || undefined, status: statusParam, limit: CLUBS_PAGE_SIZE })
       .then((page) => {
         if (request !== requestRef.current) return;
         setItems(page.items);
@@ -61,7 +74,7 @@ export default function ClubsPage() {
       .catch(() => {
         if (request === requestRef.current) setLoad("error");
       });
-  }, [country, league, nonce]);
+  }, [country, league, statusParam, nonce]);
 
   async function loadMore() {
     if (!nextCursor || moreBusy) return;
@@ -69,7 +82,7 @@ export default function ClubsPage() {
     setMoreBusy(true);
     setMoreError(false);
     try {
-      const page = await listClubs({ country: country || undefined, league: league || undefined, cursor: nextCursor, limit: CLUBS_PAGE_SIZE });
+      const page = await listClubs({ country: country || undefined, league: league || undefined, status: statusParam, cursor: nextCursor, limit: CLUBS_PAGE_SIZE });
       if (request !== requestRef.current) return;
       setItems((rows) => [...rows, ...page.items]);
       setNextCursor(page.nextCursor);
@@ -92,6 +105,11 @@ export default function ClubsPage() {
     setLeague(next);
   }
 
+  function chooseStatus(next: ClubStatusFilter) {
+    setStatus("");
+    setClubStatus(next);
+  }
+
   function openDialog(next: DialogState) {
     setStatus("");
     setDialog(next);
@@ -110,11 +128,37 @@ export default function ClubsPage() {
     }
   }
 
+  // A disable or enable updates the row where it stands, with no reload. Under the Active or Disabled filter the row stays
+  // until the filter is changed, so the button the person just used keeps its place and its focus.
+  function replaceRow(club: AdminClub) {
+    setItems((rows) => rows.map((row) => (row.id === club.id ? club : row)));
+  }
+
+  function disabled(club: AdminClub) {
+    setDisabling(null);
+    replaceRow(club);
+    setStatus("Club disabled.");
+  }
+
+  async function enable(club: AdminClub) {
+    if (enablingId) return;
+    setStatus("");
+    setEnablingId(club.id);
+    try {
+      replaceRow(await enableClub(club.id));
+      setStatus("Club enabled.");
+    } catch {
+      setStatus(LOAD_ERROR);
+    } finally {
+      setEnablingId(null);
+    }
+  }
+
   // The list's API gate names all five roles, so this only catches an unknown role.
   if (!mayView) return <NoAccessPage homePath="/dashboard" homeLabel="Go to the Dashboard" />;
 
   const leagues = leagueOptions(filters, country);
-  const filtered = country !== "" || league !== "";
+  const filtered = country !== "" || league !== "" || clubStatus !== "all";
   const showToolbar = loadedOnce;
 
   return (
@@ -146,6 +190,18 @@ export default function ClubsPage() {
                   {leagues.map((l) => (
                     <option key={l} value={l}>
                       {l}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            </label>
+            <label className="cb-filter">
+              <span>Status</span>
+              <span className="cb-select">
+                <select value={clubStatus} onChange={(e) => chooseStatus(e.target.value as ClubStatusFilter)}>
+                  {STATUS_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
                     </option>
                   ))}
                 </select>
@@ -186,7 +242,8 @@ export default function ClubsPage() {
               {items.map((club) => (
                 <div className="ac-table__row cb-row" role="row" key={club.id}>
                   <span role="cell" className="cb-name">
-                    {club.name}
+                    <span>{club.name}</span>
+                    {club.disabledAt && <span className="cb-tag">Disabled</span>}
                   </span>
                   <span role="cell">{club.league ?? ""}</span>
                   <span role="cell">{club.country ?? ""}</span>
@@ -195,6 +252,17 @@ export default function ClubsPage() {
                     {mayManage && (
                       <button type="button" className="ac-btn ac-btn--outline ac-btn--sm" aria-label={`Edit ${club.name}`} onClick={() => openDialog({ club })}>
                         Edit
+                      </button>
+                    )}
+                    {mayManage && (
+                      <button
+                        type="button"
+                        className="ac-btn ac-btn--outline ac-btn--sm"
+                        aria-label={`${club.disabledAt ? "Enable" : "Disable"} ${club.name}`}
+                        aria-disabled={enablingId === club.id || undefined}
+                        onClick={() => (club.disabledAt ? void enable(club) : (setStatus(""), setDisabling(club)))}
+                      >
+                        {club.disabledAt ? "Enable" : "Disable"}
                       </button>
                     )}
                   </span>
@@ -219,6 +287,7 @@ export default function ClubsPage() {
           </>
         )}
       </div>
+      {disabling && <DisableClubDialog club={disabling} errorText={LOAD_ERROR} onDisabled={disabled} onClose={() => setDisabling(null)} />}
       {dialog && <ClubDialog club={dialog.club} filters={filters} onSaved={saved} onClose={() => setDialog(null)} />}
     </>
   );

@@ -177,7 +177,7 @@ export class RegistrationService {
     // written. See test/registration-club-join.e2e-spec.ts for the
     // regression proof.
     if (dto.clubId) {
-      await this.clubsService.assertClubExists(dto.clubId);
+      await this.clubsService.assertClubJoinable(dto.clubId);
     }
 
     const passwordHash = await this.passwordService.hash(dto.password);

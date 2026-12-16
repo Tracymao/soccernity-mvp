@@ -45,4 +45,17 @@ export class AdminClubsController {
   async update(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string, @Body() dto: UpdateClubDto) {
     return this.adminClubsService.updateClub(admin.sub, id, dto);
   }
+
+  // CH-H57. Disable or enable a club (never a delete). The same write gate as create and update. Idempotent.
+  @Patch(':id/disable')
+  @AdminRoles('editor', 'superadmin')
+  async disable(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string) {
+    return this.adminClubsService.setClubDisabled(admin.sub, id, true);
+  }
+
+  @Patch(':id/enable')
+  @AdminRoles('editor', 'superadmin')
+  async enable(@CurrentAdmin() admin: AdminAccessTokenPayload, @Param('id') id: string) {
+    return this.adminClubsService.setClubDisabled(admin.sub, id, false);
+  }
 }

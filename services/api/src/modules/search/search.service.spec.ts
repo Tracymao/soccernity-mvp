@@ -83,6 +83,13 @@ describe('SearchService', () => {
       expect((prisma.$queryRaw as jest.Mock).mock.calls[0].at(-1)).toBe(' chelsea');
     });
 
+    it('CH-H57: club search leaves disabled clubs out (disabledAt: null is ANDed with the name match)', async () => {
+      const prisma = buildPrismaMock();
+      await new SearchService(prisma).searchClubs('chelsea', undefined, 20);
+      const call = (prisma.clubPage.findMany as jest.Mock).mock.calls[0][0];
+      expect(call.where.AND).toContainEqual({ disabledAt: null });
+    });
+
     it('rejects a query that trims to fewer than 2 characters', async () => {
       const prisma = buildPrismaMock();
       const service = new SearchService(prisma);
@@ -279,7 +286,7 @@ describe('SearchService', () => {
       await service.searchClubs('brighton', undefined, 20);
 
       const call = (prisma.clubPage.findMany as jest.Mock).mock.calls[0][0];
-      expect(call.where.AND).toEqual([{ id: { in: ['club-bha'] } }]);
+      expect(call.where.AND).toEqual([{ id: { in: ['club-bha'] } }, { disabledAt: null }]);
       expect(call.orderBy).toEqual([{ name: 'asc' }, { id: 'asc' }]);
       expect(call.take).toBe(21);
     });
