@@ -351,9 +351,12 @@ describe('B-069 send points', () => {
   describe('AdminStaffRolesService.createStaff', () => {
     function buildStaff(emailService: unknown, baseUrl: string | undefined = 'https://admin.soccernity.com') {
       const created = { id: 'a1', email: 'new@soccernity.com', fullName: 'Sam Newadmin', role: 'moderator', accountStatus: 'active', createdAt: new Date(), childSafetyVetted: false, vettedAt: null, vettedByAdminId: null, totpEnabledAt: null };
-      const prisma = {
+      const prisma: Record<string, unknown> = {
         adminUser: { findUnique: jest.fn().mockResolvedValue(null), create: jest.fn().mockResolvedValue(created) },
+        // The caller as the database holds them: an active superadmin.
+        $queryRaw: jest.fn().mockResolvedValue([{ id: 'boss', role: 'superadmin', accountStatus: 'active' }]),
       };
+      prisma.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma));
       const twoFactor = { isAdminEnforced: jest.fn().mockReturnValue(true) };
       const svc = new AdminStaffRolesService(
         prisma as never,

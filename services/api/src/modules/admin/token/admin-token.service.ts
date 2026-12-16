@@ -1,8 +1,11 @@
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { AdminRefreshTokenStore } from './admin-refresh-token.store';
+import { PrismaService } from '../../../prisma/prisma.service';
+import { InvalidRefreshTokenError } from '../../auth/token/token.errors';
+import { AdminRefreshTokenStore, ConsumedAdminRefreshToken } from './admin-refresh-token.store';
 import {
+  ADMIN_REFRESH_CHAIN_MAX_AGE_MS,
   ADMIN_TOKEN_AUDIENCE,
   DEFAULT_ADMIN_ACCESS_TOKEN_TTL_SECONDS,
   DEFAULT_ADMIN_REFRESH_TOKEN_TTL_DAYS,
@@ -74,6 +77,9 @@ export class AdminTokenService {
     private readonly jwtService: JwtService,
     private readonly refreshTokenStore: AdminRefreshTokenStore,
     @Inject(ConfigService) configService: ConfigService,
+    // The admin's CURRENT role and status are read from here on every refresh and on every authenticated request;
+    // nothing about either is trusted from a token or a stored refresh record.
+    private readonly prisma: PrismaService,
   ) {
     this.accessTokenTtlSeconds =
       Number(configService.get('ADMIN_JWT_ACCESS_TTL_SECONDS')) ||
@@ -100,45 +106,91 @@ export class AdminTokenService {
 
   // Consumes a refresh token and issues a replacement pair in the same
   // family — the "rotated on every use" half of Section 5.7.
+  //
+  // The replacement is signed with the admin's role AS IT IS IN THE DATABASE NOW, not the role stored in the refresh
+  // record. If the admin row is missing, is not `active` (deactivated or removed), the chain ends and so does every other
+  // session of that admin, and the caller gets the same InvalidRefreshTokenError (the same 401 and message) as for a
+  // refresh token that was never valid. A chain also ends once it is older than ADMIN_REFRESH_CHAIN_MAX_AGE_MS (30 days)
+  // counted from the sign-in that started it: the start is carried unchanged through every rotation. A record written
+  // before that field existed is valid until its own normal expiry; rotating it starts a bounded chain from that moment.
   async rotateRefreshToken(rawRefreshToken: string): Promise<AdminTokenPair> {
     const consumed = await this.refreshTokenStore.verifyAndConsume(rawRefreshToken);
-    const accessToken = this.signAccessToken(consumed.adminId, consumed.role);
+
+    const now = Date.now();
+    const chainStartedAt = consumed.chainStartedAt ?? now;
+    if (now >= chainStartedAt + ADMIN_REFRESH_CHAIN_MAX_AGE_MS) {
+      await this.refreshTokenStore.revokeFamily(consumed.familyId);
+      throw new InvalidRefreshTokenError('Refresh chain reached its maximum age');
+    }
+
+    const current = await this.loadCurrentActiveAdmin(consumed.adminId);
+    if (!current) {
+      await this.endChainAndSessions(consumed);
+      throw new InvalidRefreshTokenError('Admin account is not active');
+    }
+
+    const accessToken = this.signAccessToken(consumed.adminId, current.role);
     const refreshToken = await this.refreshTokenStore.issue(
       consumed.adminId,
-      consumed.role,
+      current.role,
       this.refreshTokenTtlSeconds,
       consumed.familyId,
       consumed.persistent,
+      chainStartedAt,
     );
     return { accessToken, refreshToken, persistent: consumed.persistent };
+  }
+
+  private async endChainAndSessions(consumed: ConsumedAdminRefreshToken): Promise<void> {
+    await this.refreshTokenStore.revokeFamily(consumed.familyId);
+    await this.revokeAllSessionsForAdmin(consumed.adminId);
+  }
+
+  // The admin's current role, or null when there is no such admin or the account is not active (deactivated, removed).
+  // One indexed query by primary key. A database error propagates (the caller fails closed: nothing is issued or allowed).
+  private async loadCurrentActiveAdmin(adminId: string): Promise<{ role: string } | null> {
+    const admin = await this.prisma.adminUser.findUnique({
+      where: { id: adminId },
+      select: { role: true, accountStatus: true, removedAt: true },
+    });
+    if (!admin || admin.accountStatus !== 'active' || admin.removedAt != null) return null;
+    return { role: admin.role };
   }
 
   // Verifies an admin access token's signature, expiry, AND audience
   // claim (see this class's header comment for why both checks matter).
   // Deliberately returns only { sub, role, aud } — nothing
   // safety/state-sensitive (e.g. accountStatus) is ever put in the token
-  // itself; every safety-sensitive check must re-read Postgres.
+  // itself; every safety-sensitive check must re-read Postgres. The `role`
+  // returned here is only the token's own claim: it is NOT what a request is
+  // authorised with. verifyActiveAccessToken (used by AdminJwtAuthGuard) swaps
+  // in the role read from the database.
   verifyAccessToken(token: string): AdminAccessTokenPayload {
     return this.verifyWithIssuedAt(token).payload;
   }
 
-  // B-305 (Decision Log #500): what AdminJwtAuthGuard calls. Verifies as verifyAccessToken does, THEN refuses the
-  // token when this admin's sessions were revoked after it was issued (Redis marker written by
-  // revokeAllSessionsForAdmin, compared with the token's standard `iat`). Same 401 as an invalid token. Redis
-  // unreadable: accept (fail open), log and report to Sentry (tag session_revocation=admin), never throw.
+  // What AdminJwtAuthGuard calls, on every request. Verifies as verifyAccessToken does, THEN:
+  //  1. B-305 (Decision Log #500): refuses the token when this admin's sessions were revoked after it was issued (Redis
+  //     marker written by revokeAllSessionsForAdmin, compared with the token's standard `iat`). Redis unreadable: accept
+  //     this step (fail open), log and report to Sentry (tag session_revocation=admin), never throw.
+  //  2. Reads the admin's CURRENT role and account status from Postgres (one query by id). A missing, deactivated or
+  //     removed admin is refused, and the role returned is the database's, NOT the one inside the token: a demoted or
+  //     deactivated admin loses access on their very next request. A database error propagates (fail closed).
+  // Every refusal is the same 401 as an invalid token.
   async verifyActiveAccessToken(token: string): Promise<AdminAccessTokenPayload> {
     const { payload, issuedAt } = this.verifyWithIssuedAt(token);
-    let marker: number | null = null;
     try {
-      marker = parseRevocationMarker(await this.refreshTokenStore.getSessionsRevokedAt(payload.sub));
+      const marker = parseRevocationMarker(await this.refreshTokenStore.getSessionsRevokedAt(payload.sub));
+      if (isIssuedBeforeRevocation(issuedAt, marker)) {
+        throw new UnauthorizedException('Invalid or expired admin access token');
+      }
     } catch (err) {
+      if (err instanceof UnauthorizedException) throw err;
       reportRevocationCheckFailure('admin', err);
-      return payload;
     }
-    if (isIssuedBeforeRevocation(issuedAt, marker)) {
-      throw new UnauthorizedException('Invalid or expired admin access token');
-    }
-    return payload;
+    const current = await this.loadCurrentActiveAdmin(payload.sub);
+    if (!current) throw new UnauthorizedException('Invalid or expired admin access token');
+    return { sub: payload.sub, role: current.role, aud: ADMIN_TOKEN_AUDIENCE };
   }
 
   private verifyWithIssuedAt(token: string): { payload: AdminAccessTokenPayload; issuedAt: number | undefined } {

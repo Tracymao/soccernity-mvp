@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
+import { PrismaModule } from '../../prisma/prisma.module';
 import { RedisModule } from '../../redis/redis.module';
 import { PasswordService } from '../auth/password/password.service';
 import { ADMIN_JWT_SIGN_OPTIONS, JWT_VERIFY_OPTIONS } from '../auth/token/jwt-claims';
@@ -44,6 +45,8 @@ import { AdminTokenService } from './token/admin-token.service';
   imports: [
     ConfigModule,
     RedisModule,
+    // AdminTokenService reads the admin's current role and status from Postgres (refresh, and every guarded request).
+    PrismaModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
