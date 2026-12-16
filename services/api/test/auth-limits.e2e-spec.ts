@@ -2,6 +2,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { RegistrationEmailService } from '../src/modules/auth/registration/email/registration-email.service';
 import { ResetTokenStore } from '../src/modules/auth/password-reset/reset-token.store';
 import { RedisService } from '../src/redis/redis.service';
 import { applyRealAuthLimits, authLimitKeys, clearAuthLimitCounters } from './auth-limits';
@@ -14,6 +15,8 @@ import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from '
 // What this proves that the HTTP spec (src/modules/auth/rate-limit/auth-limits/auth-limits.http.spec.ts)
 // cannot: the Redis commands themselves (INCR / EXPIRE / DECR / TTL) behave as the limiter assumes, the
 // counters really expire, and the real login/register/forgot-password handlers sit behind the interceptor.
+// Only the outgoing email is stubbed (a recorder that says "sent"): with no email provider the real service reports
+// "not sent", and the lockout notifier then withdraws its claim and link, so nothing could be observed.
 
 const PASSWORD = 'a-real-password-123';
 const WRONG = 'definitely-not-the-password';
@@ -22,10 +25,28 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
   let app: INestApplication;
   let restoreEnv: () => void;
   let counter = 0;
+  const sent: Array<{ method: string; args: unknown[] }> = [];
+  // Only send* methods exist (answering every property would make it look like a thenable and Nest would hang).
+  const emailRecorder = new Proxy(
+    {},
+    {
+      get: (_t, name: string | symbol) => {
+        if (typeof name !== 'string' || !name.startsWith('send')) return undefined;
+        return (...args: unknown[]) => {
+          sent.push({ method: name, args });
+          return Promise.resolve(name === 'sendLoginLockoutNoticeEmail' ? true : undefined);
+        };
+      },
+    },
+  );
+  const lockoutEmails = () => sent.filter((c) => c.method === 'sendLoginLockoutNoticeEmail');
 
   beforeAll(async () => {
     restoreEnv = applyRealAuthLimits();
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(RegistrationEmailService)
+      .useValue(emailRecorder)
+      .compile();
     app = moduleRef.createNestApplication();
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     (app.getHttpAdapter().getInstance() as { set(k: string, v: unknown): void }).set('trust proxy', true);
@@ -33,6 +54,7 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
   });
 
   beforeEach(async () => {
+    sent.length = 0;
     await resetDatabase();
     await clearAuthLimitCounters(app);
   });
@@ -125,6 +147,35 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
     for (let i = 0; i < 5; i++) await login('198.51.104.3', real, WRONG).expect(401);
     await new Promise((r) => setTimeout(r, 300));
     expect(await client.keys('auth-limit:lockout-link-pair:*')).toHaveLength(1);
+    // One email, to the real account only, and nothing for the unknown address.
+    expect(lockoutEmails()).toHaveLength(1);
+    expect(lockoutEmails()[0].args[0]).toBe(real.toLowerCase());
+  }, 60_000);
+
+  it('the emailed lockout link sets a new password and clears the lock for every address', async () => {
+    const addr = email('recover');
+    await register('198.51.100.24', addr).expect(201);
+    for (let i = 0; i < 5; i++) await login('198.51.105.1', addr, WRONG).expect(401);
+    await login('198.51.105.1', addr, PASSWORD).expect(429);
+    await new Promise((r) => setTimeout(r, 500));
+    expect(lockoutEmails()).toHaveLength(1);
+    const token = lockoutEmails()[0].args[1] as string;
+
+    await request(app.getHttpServer())
+      .post('/auth/reset-password')
+      .set('X-Forwarded-For', '198.51.105.9')
+      .send({ token, newPassword: 'a-brand-new-password-456' })
+      .expect(200);
+    // The same link cannot be used twice.
+    await request(app.getHttpServer())
+      .post('/auth/reset-password')
+      .set('X-Forwarded-For', '198.51.105.9')
+      .send({ token, newPassword: 'another-new-password-789' })
+      .expect(401);
+
+    // The locked address is let in again with the new password, and the failed-attempt counters are gone.
+    await login('198.51.105.1', addr, 'a-brand-new-password-456').expect(200);
+    for (let i = 0; i < 4; i++) await login('198.51.105.1', addr, WRONG).expect(401);
   }, 60_000);
 
   it('answers an email with no account exactly as it answers a real one (same statuses, same bodies)', async () => {
