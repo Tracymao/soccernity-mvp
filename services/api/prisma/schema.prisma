@@ -826,6 +826,12 @@ model ClubPage {
   // leave" gap.
   memberCount Int     @default(0)
 
+  // CH-H57 (Decision Log, founder decision 2026-12-16): clubs are disabled, never deleted. null = enabled; a timestamp
+  // = disabled since then. A disabled club is left out of GET /clubs, club search and every picker, and cannot be joined
+  // or newly chosen; people who already belong keep it (profile, posts, Bants room, standings, memberCount, direct
+  // link). Written only by PATCH /admin/clubs/:id/disable and /enable; seed-clubs.ts never touches it.
+  disabledAt DateTime?
+
   // Real, verified fix to a pre-existing bug in this field, found while
   // building POST /clubs/:id/join (sprint-2/club-pages) — flagged as a
   // Decision Log candidate, see clubs/README.md. Before this PR,

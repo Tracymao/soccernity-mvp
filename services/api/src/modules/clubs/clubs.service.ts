@@ -155,7 +155,8 @@ export class ClubsService {
   async listClubs(query: ListClubsQueryDto, userId: string): Promise<ClubPageResult> {
     const limit = Math.min(query.limit ?? CLUBS_DEFAULT_PAGE_SIZE, CLUBS_MAX_PAGE_SIZE);
 
-    const filters: Prisma.ClubPageWhereInput[] = [];
+    // CH-H57: a disabled club is not listed (the catalogue every picker and the Leaderboard club filter read).
+    const filters: Prisma.ClubPageWhereInput[] = [{ disabledAt: null }];
     if (query.league) filters.push({ league: query.league });
     if (query.country) filters.push({ country: query.country });
     // The search only narrows the set; order and keyset paging stay those of the plain list.
@@ -259,6 +260,16 @@ export class ClubsService {
   // clubId exist" defined in exactly one place.
   async assertClubExists(clubId: string): Promise<void> {
     const club = await this.prisma.clubPage.findUnique({ where: { id: clubId }, select: { id: true } });
+    if (!club) {
+      throw new NotFoundException('Club not found');
+    }
+  }
+
+  // CH-H57: the check for a NEW join (POST /clubs/:id/join and the sign-up club). A disabled club answers the same
+  // 404 as a missing one. Everything for existing members (GET /clubs/:id, the feed, the roster, leaving) keeps using
+  // assertClubExists, which still sees a disabled club.
+  async assertClubJoinable(clubId: string): Promise<void> {
+    const club = await this.prisma.clubPage.findFirst({ where: { id: clubId, disabledAt: null }, select: { id: true } });
     if (!club) {
       throw new NotFoundException('Club not found');
     }
@@ -385,7 +396,7 @@ export class ClubsService {
   // only incremented when the raw insert actually affected a row, inside
   // the same transaction, so the two writes can never drift apart.
   async joinClub(userId: string, clubId: string): Promise<JoinState> {
-    await this.assertClubExists(clubId);
+    await this.assertClubJoinable(clubId);
 
     await this.prisma.$transaction(async (tx) => {
       const affected = await tx.$executeRaw`INSERT INTO "_ClubMembership" ("A", "B") VALUES (${clubId}, ${userId}) ON CONFLICT DO NOTHING`;
