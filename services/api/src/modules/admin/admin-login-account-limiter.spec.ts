@@ -50,6 +50,10 @@ class FakeRedis implements AuthLimitsRedisClient {
     this.expiresAt.delete(key);
     return had ? 1 : 0;
   }
+  async get(key: string): Promise<string | null> {
+    this.guard();
+    return this.live(key) ? String(this.counters.get(key)) : null;
+  }
   async set(): Promise<'OK' | null> {
     this.guard();
     return 'OK';

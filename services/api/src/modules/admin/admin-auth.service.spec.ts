@@ -240,7 +240,7 @@ describe('AdminAuthService', () => {
         const boom = async () => {
           throw new Error('redis down'); // the store then counts in memory
         };
-        const store = new AuthLimitsStore({ incr: boom, decr: boom, expire: boom, ttl: boom, del: boom, set: boom });
+        const store = new AuthLimitsStore({ incr: boom, decr: boom, expire: boom, ttl: boom, del: boom, set: boom, get: boom });
         const { adminAuthService } = await seeded(new AdminLoginAccountLimiter(store));
 
         for (let i = 0; i < 10; i++) {
@@ -254,7 +254,7 @@ describe('AdminAuthService', () => {
         const boom = async () => {
           throw new Error('redis down');
         };
-        const store = new AuthLimitsStore({ incr: boom, decr: boom, expire: boom, ttl: boom, del: boom, set: boom });
+        const store = new AuthLimitsStore({ incr: boom, decr: boom, expire: boom, ttl: boom, del: boom, set: boom, get: boom });
         const { adminAuthService } = await seeded(new AdminLoginAccountLimiter(store));
 
         for (let i = 0; i < 9; i++) await expect(adminAuthService.login('admin@example.com', 'wrong')).rejects.toThrow();
