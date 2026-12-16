@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { RedisModule } from '../../redis/redis.module';
 import { PasswordService } from '../auth/password/password.service';
+import { ADMIN_JWT_SIGN_OPTIONS, JWT_VERIFY_OPTIONS } from '../auth/token/jwt-claims';
 import { AdminJwtAuthGuard } from './guards/admin-jwt-auth.guard';
 import { AdminRolesGuard } from './guards/admin-roles.guard';
 import { AdminRefreshTokenStore } from './token/admin-refresh-token.store';
@@ -48,6 +49,9 @@ import { AdminTokenService } from './token/admin-token.service';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         secret: config.get<string>('ADMIN_JWT_SECRET'),
+        // W1-B: HS256 pinned, and the admin issuer (the admin `aud` is in the payload, see AdminTokenService).
+        signOptions: ADMIN_JWT_SIGN_OPTIONS,
+        verifyOptions: JWT_VERIFY_OPTIONS,
       }),
     }),
   ],

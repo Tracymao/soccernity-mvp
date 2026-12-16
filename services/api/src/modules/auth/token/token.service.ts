@@ -7,6 +7,7 @@ import {
   DEFAULT_REFRESH_TOKEN_TTL_DAYS,
 } from './token.constants';
 import { AccessTokenPayload, AccessTokenResult, TokenPair } from './token.types';
+import { JWT_VERIFY_OPTIONS, USER_JWT_SIGN_OPTIONS, USER_TOKEN_AUDIENCE, USER_TOKEN_ISSUER, claimsMatch } from './jwt-claims';
 import {
   isIssuedBeforeRevocation,
   parseRevocationMarker,
@@ -98,7 +99,11 @@ export class TokenService {
 
   private verifyWithIssuedAt(token: string): { payload: AccessTokenPayload; issuedAt: number | undefined } {
     try {
-      const decoded = this.jwtService.verify<AccessTokenPayload & { iat?: number }>(token);
+      // W1-B: HS256 only; a WRONG issuer or audience is refused, an ABSENT one is accepted until the date in jwt-claims.ts.
+      const decoded = this.jwtService.verify<AccessTokenPayload & { iat?: number; iss?: unknown; aud?: unknown }>(token, JWT_VERIFY_OPTIONS);
+      if (!claimsMatch(decoded, { issuer: USER_TOKEN_ISSUER, audience: USER_TOKEN_AUDIENCE })) {
+        throw new Error('Token was not issued for this audience');
+      }
       return { payload: { sub: decoded.sub, role: decoded.role }, issuedAt: decoded.iat };
     } catch {
       throw new UnauthorizedException('Invalid or expired access token');
@@ -132,7 +137,7 @@ export class TokenService {
 
   private signAccessToken(userId: string, role: string): AccessTokenResult {
     const payload: AccessTokenPayload = { sub: userId, role };
-    const token = this.jwtService.sign(payload, { expiresIn: this.accessTokenTtlSeconds });
+    const token = this.jwtService.sign(payload, { ...USER_JWT_SIGN_OPTIONS, expiresIn: this.accessTokenTtlSeconds });
     return { token, expiresIn: this.accessTokenTtlSeconds };
   }
 }

@@ -159,12 +159,13 @@ services:
         value: "7"
       # ADMIN_2FA_ENFORCED (B-086 / B-270): only the literal "true" makes authenticator-app two-factor mandatory
       # for admins at sign-in. Set by hand in the dashboard (sync: false) so a Blueprint re-sync can never silently
-      # switch it back off. Unset = off, with a warning logged at start; it MUST be "true" in production at launch
-      # (docs/deployment.md, launch-gate check B-267).
+      # switch it back off. REQUIRED (W1-B): the API refuses to start unless it is exactly "true", on staging too
+      # (docs/deployment.md, "Start-up checks"; launch-gate check B-267).
       - key: ADMIN_2FA_ENFORCED
         sync: false
       # INVITATION_OPT_OUT_SECRET (sprint-6/user-invitations, #865): signs the opt-out link in an invitation email. Set by hand in
-      # the dashboard (sync: false). Unset = the API falls back to JWT_SECRET, so opt-out links still work.
+      # the dashboard (sync: false), to its OWN secret (`openssl rand -base64 48`), different from JWT_SECRET and ADMIN_JWT_SECRET.
+      # REQUIRED (W1-B): the API refuses to start without it, on staging too. It used to fall back to JWT_SECRET; in production it no longer does.
       - key: INVITATION_OPT_OUT_SECRET
         sync: false
       # MEDIA_UPLOADS_ENABLED (B-306, Decision Log #501): user uploads of images and video (post media, contest
@@ -185,6 +186,7 @@ services:
       - key: GUARDIAN_DECLINE_LAPSE_DAYS
         value: "14"
       # --- Email (Postmark) and links ---
+      # EMAIL_PROVIDER_API_KEY: REQUIRED (W1-B): the API refuses to start with it unset, blank or a placeholder, on staging too.
       - key: EMAIL_PROVIDER_API_KEY
         sync: false
       - key: POSTMARK_FROM_EMAIL
@@ -373,7 +375,8 @@ services:
       # GeoLite2 country lookup AND for per-client rate limiting. Left UNSET it
       # trusts no proxy (fail-safe: lookups come out "unresolved"). Set it to the
       # verified hop count (start by testing 1) -- too high lets a client forge
-      # its IP. See docs/deployment.md before setting.
+      # its IP. See docs/deployment.md before setting. REQUIRED (W1-B): the API
+      # refuses to start unless it is an integer from 1 to 3, on staging too.
       - key: TRUST_PROXY_HOPS
         sync: false
       # GEOLITE2_DB_PATH: leave blank (default /app/services/api/geoip/GeoLite2-Country.mmdb, owned by the container's non-root user;
@@ -533,12 +536,13 @@ services:
         value: "7"
       # ADMIN_2FA_ENFORCED (B-086 / B-270): only the literal "true" makes authenticator-app two-factor mandatory
       # for admins at sign-in. Set by hand in the dashboard (sync: false) so a Blueprint re-sync can never silently
-      # switch it back off. Unset = off, with a warning logged at start; it MUST be "true" in production at launch
-      # (docs/deployment.md, launch-gate check B-267).
+      # switch it back off. REQUIRED (W1-B): the API refuses to start unless it is exactly "true", on staging too
+      # (docs/deployment.md, "Start-up checks"; launch-gate check B-267).
       - key: ADMIN_2FA_ENFORCED
         sync: false
       # INVITATION_OPT_OUT_SECRET (sprint-6/user-invitations, #865): signs the opt-out link in an invitation email. Set by hand in
-      # the dashboard (sync: false). Unset = the API falls back to JWT_SECRET, so opt-out links still work.
+      # the dashboard (sync: false), to its OWN secret (`openssl rand -base64 48`), different from JWT_SECRET and ADMIN_JWT_SECRET.
+      # REQUIRED (W1-B): the API refuses to start without it, on staging too. It used to fall back to JWT_SECRET; in production it no longer does.
       - key: INVITATION_OPT_OUT_SECRET
         sync: false
       # MEDIA_UPLOADS_ENABLED (B-306, Decision Log #501): user uploads of images and video (post media, contest
@@ -559,6 +563,7 @@ services:
       - key: GUARDIAN_DECLINE_LAPSE_DAYS
         value: "14"
       # --- Email (Postmark) and links ---
+      # EMAIL_PROVIDER_API_KEY: REQUIRED (W1-B): the API refuses to start with it unset, blank or a placeholder, on staging too.
       - key: EMAIL_PROVIDER_API_KEY
         sync: false
       - key: POSTMARK_FROM_EMAIL
@@ -747,7 +752,8 @@ services:
       # GeoLite2 country lookup AND for per-client rate limiting. Left UNSET it
       # trusts no proxy (fail-safe: lookups come out "unresolved"). Set it to the
       # verified hop count (start by testing 1) -- too high lets a client forge
-      # its IP. See docs/deployment.md before setting.
+      # its IP. See docs/deployment.md before setting. REQUIRED (W1-B): the API
+      # refuses to start unless it is an integer from 1 to 3, on staging too.
       - key: TRUST_PROXY_HOPS
         sync: false
       # GEOLITE2_DB_PATH: leave blank (default /app/services/api/geoip/GeoLite2-Country.mmdb, owned by the container's non-root user;
@@ -851,6 +857,15 @@ services:
       - path: /*
         name: Permissions-Policy
         value: "camera=(), microphone=(), geolocation=(), usb=()"
+      # The two-factor recovery pages (W1-B): the emailed link carries a single-use token in the URL fragment, which no server
+      # sees. The page itself must never be cached or kept in a shared cache, and must send no Referer (also set for every path
+      # by the Referrer-Policy rule above). The pages are the single-page app's index.html, served by the rewrite above.
+      - path: /two-factor-recovery/*
+        name: Cache-Control
+        value: no-store
+      - path: /two-factor-recovery/*
+        name: Referrer-Policy
+        value: no-referrer
       # The push service worker (B-285): the browser must always re-check it. Served as a real file, never the rewrite above.
       - path: /sw.js
         name: Cache-Control
@@ -953,6 +968,15 @@ services:
       - path: /*
         name: Strict-Transport-Security
         value: "max-age=31536000; includeSubDomains"
+      # The two-factor recovery pages (W1-B): the emailed link carries a single-use token in the URL fragment, which no server
+      # sees. The page itself must never be cached or kept in a shared cache, and must send no Referer (also set for every path
+      # by the Referrer-Policy rule above). The pages are the single-page app's index.html, served by the rewrite above.
+      - path: /two-factor-recovery/*
+        name: Cache-Control
+        value: no-store
+      - path: /two-factor-recovery/*
+        name: Referrer-Policy
+        value: no-referrer
       # The push service worker (B-285): the browser must always re-check it. Served as a real file, never the rewrite above.
       - path: /sw.js
         name: Cache-Control

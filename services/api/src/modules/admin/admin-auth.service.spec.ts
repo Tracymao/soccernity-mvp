@@ -150,7 +150,7 @@ describe('AdminAuthService', () => {
       const payload = JSON.parse(
         Buffer.from(result.accessToken.split('.')[1], 'base64').toString('utf8'),
       );
-      expect(Object.keys(payload).sort()).toEqual(['aud', 'exp', 'iat', 'role', 'sub'].sort());
+      expect(Object.keys(payload).sort()).toEqual(['aud', 'exp', 'iat', 'iss', 'role', 'sub'].sort());
       expect(payload.aud).toBe('admin-console');
     });
 

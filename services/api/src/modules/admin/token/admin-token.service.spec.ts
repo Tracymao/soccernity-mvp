@@ -4,6 +4,8 @@ import { UnauthorizedException } from '@nestjs/common';
 import { InMemoryRedisFake } from '../../auth/token/test-support/in-memory-redis.fake';
 import { AdminRefreshTokenStore } from './admin-refresh-token.store';
 import { AdminTokenService } from './admin-token.service';
+import { ADMIN_TOKEN_ISSUER, USER_TOKEN_AUDIENCE, USER_TOKEN_ISSUER } from '../../auth/token/jwt-claims';
+import { createHmac } from 'crypto';
 
 // `new ConfigService(overrides)` reading `overrides` correctly (rather
 // than losing to process.env) is already proven safe by @nestjs/config v4
@@ -26,7 +28,7 @@ describe('AdminTokenService', () => {
       const decoded = jwtService.decode(pair.accessToken.token) as Record<string, unknown>;
 
       const keys = Object.keys(decoded).sort();
-      expect(keys).toEqual(['aud', 'exp', 'iat', 'role', 'sub'].sort());
+      expect(keys).toEqual(['aud', 'exp', 'iat', 'iss', 'role', 'sub'].sort());
       expect(decoded.sub).toBe('admin-42');
       expect(decoded.role).toBe('moderator');
       expect(decoded.aud).toBe('admin-console');
@@ -142,5 +144,49 @@ describe('AdminTokenService', () => {
 
     await expect(tokenService.rotateRefreshToken(sessionA.refreshToken.token)).rejects.toThrow();
     await expect(tokenService.rotateRefreshToken(sessionB.refreshToken.token)).rejects.toThrow();
+  });
+
+  // W1-B: JWT hygiene for admin tokens.
+  describe('claims and algorithm (W1-B)', () => {
+    const SECRET = 'unit-test-admin-secret-do-not-use-in-real-env';
+    const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+    const forge = (header: Record<string, unknown>, claims: Record<string, unknown>, alg: 'sha256' | 'sha512' | null = 'sha256') => {
+      const data = `${b64(header)}.${b64(claims)}`;
+      return alg ? `${data}.${createHmac(alg, SECRET).update(data).digest('base64url')}` : `${data}.`;
+    };
+    const base = () => ({ sub: 'admin-1', role: 'editor', aud: 'admin-console', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 600 });
+
+    it('signs HS256 with the admin issuer and the admin audience', async () => {
+      const pair = await buildAdminTokenService().issueTokenPair('admin-1', 'editor');
+      const [header, body] = pair.accessToken.token.split('.').slice(0, 2).map((p) => JSON.parse(Buffer.from(p, 'base64url').toString()));
+      expect(header.alg).toBe('HS256');
+      expect(body.iss).toBe(ADMIN_TOKEN_ISSUER);
+      expect(body.aud).toBe('admin-console');
+      expect(ADMIN_TOKEN_ISSUER).not.toBe(USER_TOKEN_ISSUER);
+    });
+
+    it('accepts a token minted BEFORE the issuer existed (aud only): admins are not signed out by the rollout', () => {
+      const token = forge({ alg: 'HS256', typ: 'JWT' }, base());
+      expect(buildAdminTokenService().verifyAccessToken(token)).toEqual({ sub: 'admin-1', role: 'editor', aud: 'admin-console' });
+    });
+
+    it('still requires the admin audience (a token without one is refused)', () => {
+      const { aud: _aud, ...noAud } = base();
+      void _aud;
+      expect(() => buildAdminTokenService().verifyAccessToken(forge({ alg: 'HS256', typ: 'JWT' }, noAud))).toThrow(UnauthorizedException);
+      expect(() =>
+        buildAdminTokenService().verifyAccessToken(forge({ alg: 'HS256', typ: 'JWT' }, { ...base(), aud: USER_TOKEN_AUDIENCE })),
+      ).toThrow(UnauthorizedException);
+    });
+
+    it.each([['a wrong issuer', 'someone-else'], ['the user issuer', USER_TOKEN_ISSUER]])('refuses a token with %s', (_label, iss) => {
+      expect(() => buildAdminTokenService().verifyAccessToken(forge({ alg: 'HS256', typ: 'JWT' }, { ...base(), iss }))).toThrow(UnauthorizedException);
+    });
+
+    it('refuses HS512 and alg "none"', () => {
+      const claims = { ...base(), iss: ADMIN_TOKEN_ISSUER };
+      expect(() => buildAdminTokenService().verifyAccessToken(forge({ alg: 'HS512', typ: 'JWT' }, claims, 'sha512'))).toThrow(UnauthorizedException);
+      expect(() => buildAdminTokenService().verifyAccessToken(forge({ alg: 'none', typ: 'JWT' }, claims, null))).toThrow(UnauthorizedException);
+    });
   });
 });

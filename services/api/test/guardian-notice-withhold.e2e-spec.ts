@@ -443,7 +443,7 @@ describe('Withhold guardian notices (B-280) -- real Postgres + real Redis', () =
       const admin = await seedAdmin('moderator', true);
       await http().post('/auth/two-factor/recovery/request').send({ email: minor.email, password: PASSWORD }).expect(202);
       const [, token] = lastArgs('sendTwoFactorRecoveryGuardianLinkEmail');
-      expect((await http().get(`/auth/two-factor/recovery/link/${token}`).expect(200)).body.state).toBe('valid');
+      expect((await http().post('/auth/two-factor/recovery/link').send({ token: token }).expect(200)).body.state).toBe('valid');
 
       await withhold(minor.id, admin);
 
@@ -452,13 +452,13 @@ describe('Withhold guardian notices (B-280) -- real Postgres + real Redis', () =
       expect(row.doneAt).not.toBeNull();
       expect((await logsFor(minor.id))[0].notes).toContain('cancelled_guardian_recovery_requests=1');
       // the link is dead, and approving it removes nothing
-      expect((await http().get(`/auth/two-factor/recovery/link/${token}`).expect(200)).body.state).not.toBe('valid');
+      expect((await http().post('/auth/two-factor/recovery/link').send({ token: token }).expect(200)).body.state).not.toBe('valid');
       await http().post('/auth/two-factor/recovery/guardian/approve').send({ token }).expect(400);
       expect((await prisma().user.findUniqueOrThrow({ where: { id: minor.id } })).totpEnabledAt).not.toBeNull();
 
       await http().post(flagUrl(minor.id, '/clear')).set(admin.auth).send({ reason: 'The plan has ended.' }).expect(200);
       // still dead after the clear
-      expect((await http().get(`/auth/two-factor/recovery/link/${token}`).expect(200)).body.state).not.toBe('valid');
+      expect((await http().post('/auth/two-factor/recovery/link').send({ token: token }).expect(200)).body.state).not.toBe('valid');
       await http().post('/auth/two-factor/recovery/guardian/approve').send({ token }).expect(400);
       await http().post('/auth/two-factor/recovery/guardian/decline').send({ token }).expect(400);
       expect((await prisma().user.findUniqueOrThrow({ where: { id: minor.id } })).totpEnabledAt).not.toBeNull();
