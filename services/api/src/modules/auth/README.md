@@ -1823,6 +1823,10 @@ with a `/reset-password?token=` link. No legal tag, nothing about who guessed.
 `<ns>:links:<userId>`) of up to 3 live links; a fourth drops the oldest. Every link is single use, and using one withdraws the
 account's other links (pool and lockout slot). The admin staff reset keeps exactly one (`AdminResetTokenStore.maxLiveLinks`).
 The old `<ns>:user:<id>` key is no longer written (those keys expire within an hour).
+The secret half of a link is stored only as a salted scrypt hash (`scrypt$<salt>$<hash>`, per-link salt), no longer a plain
+SHA-256 (CodeQL `js/insufficient-password-hash`). No new setting, and the superadmin recovery command needs nothing extra. It costs a few
+tens of milliseconds only after the link's random id was found in Redis, so an anonymous caller cannot trigger it. A link emailed
+BEFORE this deploy (old format) stops working; links live an hour at most, so the owner asks for a new one.
 
 **5. Turning on two-factor needs the password.** See `modules/two-factor/README.md`.
 

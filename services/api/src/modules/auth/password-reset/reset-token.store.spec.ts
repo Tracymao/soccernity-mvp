@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { InMemoryResetRedisFake } from './test-support/in-memory-reset-redis.fake';
 import { InvalidResetTokenError } from './reset-token.errors';
 import { AdminResetTokenStore } from '../../admin-staff-roles/admin-reset-token.store';
@@ -19,6 +20,46 @@ describe('ResetTokenStore', () => {
 
     expect(issued.token).toMatch(/^[0-9a-f-]{36}\.[A-Za-z0-9_-]+$/);
     expect(issued.expiresAt.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  // The secret half is kept only as a salted scrypt hash.
+  describe('how the secret is stored', () => {
+    const storedHashes = () =>
+      [...redis.data.entries()]
+        .filter(([key]) => key.includes(':token:'))
+        .map(([, value]) => (JSON.parse(value) as { secretHash: string }).secretHash);
+
+    it('is a salted scrypt hash, never the secret, and differs for every link', async () => {
+      const a = await store.issue('user-1', SIXTY_MINUTES);
+      const b = await store.issue('user-1', SIXTY_MINUTES);
+      const hashes = storedHashes();
+      expect(hashes).toHaveLength(2);
+      for (const h of hashes) expect(h).toMatch(/^scrypt\$[0-9a-f]{32}\$[0-9a-f]{64}$/);
+      expect(new Set(hashes).size).toBe(2);
+      expect(JSON.stringify([...redis.data.values()])).not.toContain(a.token.split('.')[1]);
+      expect(JSON.stringify([...redis.data.values()])).not.toContain(b.token.split('.')[1]);
+    });
+
+    it('refuses a record in the old format (a plain SHA-256 hex string) without consuming it', async () => {
+      const issued = await store.issue('user-1', SIXTY_MINUTES);
+      const [id, secret] = issued.token.split('.');
+      const key = [...redis.data.keys()].find((k) => k.endsWith(`:token:${id}`))!;
+      const legacy = createHash('sha256').update(secret).digest('hex');
+      await redis.set(key, JSON.stringify({ userId: 'user-1', secretHash: legacy }), 'PX', 60_000);
+      await expect(store.verifyAndConsume(issued.token)).rejects.toBeInstanceOf(InvalidResetTokenError);
+      // A refusal on the secret check retires nothing.
+      expect(await redis.get(key)).not.toBeNull();
+    });
+
+    it('refuses a malformed stored hash', async () => {
+      const issued = await store.issue('user-1', SIXTY_MINUTES);
+      const id = issued.token.split('.')[0];
+      const key = [...redis.data.keys()].find((k) => k.endsWith(`:token:${id}`))!;
+      for (const bad of ['scrypt$', 'scrypt$zz$', 'scrypt$00$11']) {
+        await redis.set(key, JSON.stringify({ userId: 'user-1', secretHash: bad }), 'PX', 60_000);
+        await expect(store.verifyAndConsume(issued.token)).rejects.toBeInstanceOf(InvalidResetTokenError);
+      }
+    });
   });
 
   it('verifies and consumes a freshly issued token, returning its owner', async () => {

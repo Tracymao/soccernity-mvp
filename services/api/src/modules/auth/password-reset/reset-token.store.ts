@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
+import { randomBytes, randomUUID, scrypt, timingSafeEqual } from 'crypto';
 import { RedisService } from '../../../redis/redis.service';
 import { InvalidResetTokenError } from './reset-token.errors';
 
@@ -59,15 +59,36 @@ export const MAX_LIVE_RESET_LINKS = 3;
 // (admin-staff-roles/admin-reset-token.store.ts), so a user token can never open a staff reset or the other way round.
 export const USER_RESET_NAMESPACE = 'auth:password-reset';
 
-function hashSecret(secret: string): string {
-  return createHash('sha256').update(secret).digest('hex');
+// The secret half of a link is stored only as a salted scrypt hash (`scrypt$<salt hex>$<hash hex>`), never as the
+// secret and never as a plain fast hash. The secret is 256 bits of randomness, so this is not about guessing; it keeps
+// the stored value a password-grade hash, so a copy of Redis is of no use for checking a guessed link. The cost is paid
+// only after the link's id has been found in Redis, and ids are random, so an anonymous caller cannot make the server
+// do this work. A record written before this change (a plain SHA-256 hex string) no longer matches: a link emailed
+// before the deploy simply stops working (they live an hour at most) and the owner asks for a new one.
+const SCRYPT_KEY_BYTES = 32;
+const SCRYPT_SALT_BYTES = 16;
+const SCRYPT_PREFIX = 'scrypt$';
+
+function scryptKey(secret: string, salt: Buffer): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    scrypt(secret, salt, SCRYPT_KEY_BYTES, (err, key) => (err ? reject(err) : resolve(key)));
+  });
 }
 
-function secretMatchesHash(secret: string, storedHashHex: string): boolean {
-  const candidate = Buffer.from(hashSecret(secret), 'hex');
-  const stored = Buffer.from(storedHashHex, 'hex');
-  if (candidate.length !== stored.length) return false;
-  return timingSafeEqual(candidate, stored);
+async function hashSecret(secret: string): Promise<string> {
+  const salt = randomBytes(SCRYPT_SALT_BYTES);
+  const key = await scryptKey(secret, salt);
+  return `${SCRYPT_PREFIX}${salt.toString('hex')}$${key.toString('hex')}`;
+}
+
+async function secretMatchesHash(secret: string, stored: string): Promise<boolean> {
+  if (!stored.startsWith(SCRYPT_PREFIX)) return false;
+  const [saltHex, keyHex] = stored.slice(SCRYPT_PREFIX.length).split('$');
+  if (!saltHex || !keyHex) return false;
+  const expected = Buffer.from(keyHex, 'hex');
+  if (expected.length !== SCRYPT_KEY_BYTES) return false;
+  const candidate = await scryptKey(secret, Buffer.from(saltHex, 'hex'));
+  return timingSafeEqual(candidate, expected);
 }
 
 function parseRawToken(rawToken: string): { id: string; secret: string } | null {
@@ -123,10 +144,10 @@ export class ResetTokenStore {
     await this.redis.del(this.lockoutKey(userId, kind));
   }
 
-  private mint(userId: string, extra: Partial<StoredResetToken> = {}) {
+  private async mint(userId: string, extra: Partial<StoredResetToken> = {}) {
     const id = randomUUID();
     const secret = randomBytes(32).toString('base64url');
-    const record: StoredResetToken = { userId, secretHash: hashSecret(secret), ...extra };
+    const record: StoredResetToken = { userId, secretHash: await hashSecret(secret), ...extra };
     return { id, secret, record };
   }
 
@@ -135,7 +156,7 @@ export class ResetTokenStore {
   // link already sitting in the owner's inbox; on one too many the OLDEST is dropped. Every link is still single use,
   // expires on its own TTL, and is never replaced by a request for the lockout recovery link (a separate slot).
   async issue(userId: string, ttlMinutes: number): Promise<IssuedResetToken> {
-    const { id, secret, record } = this.mint(userId);
+    const { id, secret, record } = await this.mint(userId);
     const ttlMs = ttlMinutes * 60 * 1000;
     const now = Date.now();
 
@@ -168,7 +189,7 @@ export class ResetTokenStore {
   // Using it clears the sign-in lock (PasswordResetService.resetPassword).
   async issueLockoutLink(userId: string, kind: LockoutLinkKind, ttlSeconds: number): Promise<IssuedResetToken> {
     await this.revokeLockoutLink(userId, kind);
-    const { id, secret, record } = this.mint(userId, { lockout: true });
+    const { id, secret, record } = await this.mint(userId, { lockout: true });
     const ttlMs = ttlSeconds * 1000;
     await this.redis.set(this.tokenKey(id), JSON.stringify(record), 'PX', ttlMs);
     await this.redis.set(this.lockoutKey(userId, kind), id, 'PX', ttlMs);
@@ -191,7 +212,7 @@ export class ResetTokenStore {
     if (!raw) throw new InvalidResetTokenError();
 
     const record = JSON.parse(raw) as StoredResetToken;
-    if (!secretMatchesHash(secret, record.secretHash)) {
+    if (!(await secretMatchesHash(secret, record.secretHash))) {
       throw new InvalidResetTokenError('Reset token secret mismatch');
     }
 
