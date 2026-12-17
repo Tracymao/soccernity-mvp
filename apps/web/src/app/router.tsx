@@ -88,6 +88,7 @@ import ContinuePage from "../pages/ContinuePage";
 import ClubPickerRoute from "../pages/signup/ClubPickerRoute";
 import ProfilePage from "../pages/ProfilePage";
 import NotificationCentrePage from "../pages/NotificationCentrePage";
+import FollowRequestsPage from "../pages/followRequests/FollowRequestsPage";
 import FeatureOnHomePage from "../pages/talents/FeatureOnHomePage";
 import GuardianFeaturePage from "../pages/talents/GuardianFeaturePage";
 import GuardianTeamPage from "../pages/grassroots/GuardianTeamPage";
@@ -447,6 +448,8 @@ const pageRoutes: RouteObject[] = [
       // finalized Figma design (Decision Log #279). No site footer — not
       // in the Figma frame, matching Community/Clubs/Grassroots/Banter.
       { path: "notifications", element: <NotificationCentrePage /> },
+      // Follow requests: the account under 18 approves or declines the adults who asked to follow it.
+      { path: "follow-requests", element: <FollowRequestsPage /> },
       { path: "feature-on-home/:postId", element: <FeatureOnHomePage /> },
 
       // Settings (Decision Log #230 consolidated structure). SettingsLayout

@@ -935,3 +935,73 @@ adjusted by the filter.
 `visible-or-not-found.ts` holds `assertVisibleOrNotFound` and `visibleUserWhere`: one read where a missing user, a
 user blocked either way, an inactive account and a restricted minor all give the same 404. `POST /users/:id/block`
 and report creation use it; follow and unfollow use it through `assertUserExists`.
+
+## Guardian contact on `GET /users/:id/public-profile`: two brakes (W2-D)
+
+`GET /users/:id/public-profile` (class-level `JwtAuthGuard`: sign-in only) is the only route that returns another person's
+guardian contact (`guardianContactFor`). No route returns it without sign-in. The public tournament, talents, search, blog
+and contest routes were checked: none returns a guardian email or contact (tournament and talents code reads the address
+only to send consent emails or to compare a hash, and never puts it in a response).
+
+Two brakes decide whether a viewer is shown it (`guardian-contact-gate.service.ts`; the numbers are in
+`guardian-contact-ceiling.constants.ts`). They only withhold: the body is otherwise identical, `guardianContact` is `null`,
+and no field is added.
+
+1. **The viewer must be verified and have a complete profile.** The same two tests as `EmailVerifiedGuard`
+   (`isEmailVerified`) and `ProfileCompleteGuard` (`isProfileComplete`), read fresh from Postgres.
+2. **A daily ceiling of different minors' contacts per viewer.** 50 in a rolling 24 hours for an account under 28 days old,
+   200 after. A Redis sorted set per viewer (`guardian-contact:viewed:<viewerId>`, member = the minor's id, score = when it
+   was first shown) is trimmed to the last 24 hours and counted in one Lua script, so the check and the count are atomic.
+   The same minor shown again to the same viewer does not count. The set expires 24 hours after the last new minor.
+   The first time a viewer reaches the ceiling in a UTC day one structured log line is written
+   (`guardian_contact_ceiling_reached`, with the viewer's account id) and one Sentry message is sent with the count only.
+3. **Redis down: nothing is shown** (fail closed) and the failure goes to Sentry.
+
+Not affected: a person's own profile (a minor still sees their own guardian contact), and staff routes (they do not use
+`getPublicProfile`). A contact is still never shown once the minor turns 18 or when the profile is private.
+
+## Follow requests and follow pacing (`follow-pacing.*`, `follow-request.service.ts`)
+
+**Follow requests.** When an adult account follows a current minor (`User.isMinor`), `followUser` creates a
+`FollowRequest` (`pending | approved | declined`, unique on the pair) instead of a `Follow` and answers
+`{ following: false, requested: true }`. The minor gets one `follow_request` notification (at most one per requester per
+24 hours; their notification options apply, so `follow_request` is one of the suppressible types). Everything else is a
+direct follow as before: a minor following anyone, anyone following an adult, and every adult who already follows a
+minor (no re-approval). Comments on a minor's public posts, team joins and direct messages are unchanged.
+
+- `GET /users/me/follow-requests` (pending, newest first, keyset cursor), `POST /users/me/follow-requests/:id/approve`
+  and `.../decline`. Only the target can act; anyone else, a missing id, an answered request and a requester the minor
+  cannot see all give the same 404. Approving creates the `Follow` row, marks the request approved and writes one
+  `follow_request_approved` notification for the requester, in one transaction. Declining tells the requester nothing.
+  Both routes carry `GuardianConsentGuard` (like every social write). Approving is not counted by the pacing.
+- A declined request cannot be repeated for 30 days (`FOLLOW_REQUEST_REPEAT_AFTER_DECLINE_DAYS`); until then pressing
+  Follow answers the same words as a pending one and writes nothing. After 30 days the same row goes back to pending.
+  A request approved earlier and followed by an unfollow starts a new request.
+- Pending and declined requests are in no follower count, follower list or feed. `GET /users/:id/public-profile`
+  carries `followRequested` next to `isFollowing` (true for a pending request, or a decline under 30 days old).
+- `DELETE /users/:id/follow` also cancels a pending request, never a declined one. Blocking either way deletes the
+  pending requests between the two accounts. At 18 the rule stops applying: pending requests are no longer listed or
+  approvable (nothing is deleted). If a date-of-birth correction turns an adult into a minor, existing followers stay.
+- The anonymiser deletes a person's requests in both directions (like `Follow`); the data export lists the requests the
+  person sent that are still waiting (`pendingFollowRequests`: id and public name only).
+
+**Follow pacing.** Every new follow an account creates (a direct follow of an adult or a minor, or a request to a
+minor) counts against a daily and an hourly limit that depend on the age of the account, and on nothing else.
+The numbers are in `follow-pacing.constants.ts` (one typed table, pinned by `follow-pacing.constants.spec.ts`):
+
+| Tier | Account age | Per day (rolling 24 hours) | Per hour |
+|---|---|---|---|
+| new | under 28 days | 20 on day 0 rising evenly to 100 on day 27 | 10 |
+| established | 28 to 179 days | 150 on day 28 rising evenly to 200 on day 179 | 25 |
+| well established | 180 days or more | 200 on day 180 rising evenly to 500 on day 365, then 500 | 50 |
+
+Order of work in `followUser`: self-follow 400; read the caller's own row; **read the two counters** and, at or over
+either limit, answer 429 ("You are following people too quickly. Try again a little later.", with `Retry-After`) before
+the target is looked at, so the answer is the same for a missing, blocked, restricted or ordinary target; then the one
+visibility read for the target. A follow or request that is actually created takes a slot with one Redis Lua
+check-and-increment (`FollowPacingService.reserve`, two sorted sets per account), inside the transaction and after the
+row exists; losing the race gives the same 429 and rolls the transaction back. Pressing Follow on someone already
+followed or already requested creates nothing and takes no slot; unfollow then follow counts again. Redis down: a
+generic 503 and a Sentry report. Role `admin` accounts are not paced. A limit hit writes one JSON log line (tier and
+which limit, no ids).
+

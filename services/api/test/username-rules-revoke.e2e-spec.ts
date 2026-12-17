@@ -354,7 +354,9 @@ describe('Username rules, admin revoke and name keyset e2e (real Postgres)', () 
 
     function assertNoRealNames(cursors: string[], body: unknown) {
       for (const c of cursors) {
-        const decoded = Buffer.from(c, 'base64url').toString('utf8');
+        // A signed cursor is s1.<pages>.<position>.<tag>; the position is the part that must carry no real name.
+        const position = c.startsWith('s1.') ? c.split('.')[2] : c;
+        const decoded = Buffer.from(position, 'base64url').toString('utf8');
         expect(decoded).not.toContain('Realname');
         expect(Object.keys(JSON.parse(decoded)).sort()).toEqual(['id', 'username']);
       }

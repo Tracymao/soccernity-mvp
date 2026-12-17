@@ -5,6 +5,7 @@ import { EmailVerifiedGuard } from '../auth/guards/email-verified.guard';
 import { GuardianConsentGuard } from '../auth/guards/guardian-consent.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UsersController } from './users.controller';
+import { FollowRequestService } from './follow-request.service';
 import { UsersService } from './users.service';
 
 // B-061: GET / PATCH /users/me/settings at the HTTP layer -- route order (the `me` routes must
@@ -17,7 +18,10 @@ describe('/users/me/settings (HTTP layer)', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [UsersController],
-      providers: [{ provide: UsersService, useValue: usersService }],
+      providers: [
+        { provide: UsersService, useValue: usersService },
+        { provide: FollowRequestService, useValue: {} },
+      ],
     })
       .overrideGuard(EmailVerifiedGuard)
       .useValue({ canActivate: () => true })

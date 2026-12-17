@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RedisService } from '../redis/redis.service';
+import { isAnonymousSportsCaller } from './sports-caller-context';
 import { SportsDataBudgetExhaustedError } from './sports-data.errors';
 
 // Highlightly's free tier is a CONFIRMED 100 requests/day (per the task brief and this project's
@@ -9,6 +10,11 @@ import { SportsDataBudgetExhaustedError } from './sports-data.errors';
 // lower) paid-plan quota needs a founder decision on which plan to buy, then an env override here.
 // Stated plainly rather than silently assumed unlimited, per this PR's own task brief.
 export const DEFAULT_DAILY_REQUEST_BUDGET = 100;
+
+// Once this many upstream calls have been made in a UTC day, a request with no signed-in caller no longer spends one:
+// it is served from what is already stored (or told to try again later). The rest of the daily budget is left for
+// signed-in callers and the app's own refresh jobs. Never above the configured daily budget.
+export const ANONYMOUS_DAILY_CALL_CEILING = 80;
 
 // Narrow Redis subset (mirrors RefreshTokenRedisClient's own convention in
 // modules/auth/token/refresh-token.store.ts) — just enough for an atomic daily counter, so a unit
@@ -51,6 +57,17 @@ export class SportsDataBudgetService {
   // but the caller is told to abort BEFORE spending an HTTP call once the budget's already gone.
   async reserveRequest(now: Date = new Date()): Promise<void> {
     const key = todayUtcKey(now);
+    // A request with no signed-in caller stops at the anonymous ceiling. This is a read first, so a refused call is
+    // not counted against the budget.
+    if (isAnonymousSportsCaller()) {
+      const ceiling = Math.min(ANONYMOUS_DAILY_CALL_CEILING, this.dailyBudget);
+      const used = Number((await this.redis.get(key)) ?? 0);
+      if (used >= ceiling) {
+        throw new SportsDataBudgetExhaustedError(
+          `Anonymous sports-data ceiling (${ceiling}) reached for ${now.toISOString().slice(0, 10)} UTC`,
+        );
+      }
+    }
     const count = await this.redis.incr(key);
     if (count === 1) {
       // First increment for this UTC day — set this key's own expiry to roll it over at the next

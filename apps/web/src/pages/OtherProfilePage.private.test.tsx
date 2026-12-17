@@ -56,6 +56,7 @@ function profile(over: Partial<PublicProfile> = {}): PublicProfile {
     avatarUrl: null,
     coverUrl: "https://cdn.example/cover.jpg",
     isFollowing: false,
+    followRequested: false,
     viewerHasBlocked: false,
     viewerHasMuted: false,
     isPrivate: false,

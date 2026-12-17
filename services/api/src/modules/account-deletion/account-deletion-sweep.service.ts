@@ -273,6 +273,9 @@ export class AccountDeletionSweepService {
     // account must not keep receiving pushes, and the keys are credential-like data.
     await tx.pushSubscription.deleteMany({ where: { userId } });
     await tx.follow.deleteMany({ where: { OR: [{ followerId: userId }, { followeeId: userId }] } });
+    // Follow requests (pending, approved or declined) in both directions: the same personal-relationship record as a
+    // Follow, with RESTRICT foreign keys.
+    await tx.followRequest.deleteMany({ where: { OR: [{ requesterId: userId }, { targetId: userId }] } });
     // B-039: a Block is a personal-relationship record in BOTH directions (the
     // ones this user made, and the ones made against them); like Follow it is
     // not content other users depend on, and its FKs are RESTRICT.

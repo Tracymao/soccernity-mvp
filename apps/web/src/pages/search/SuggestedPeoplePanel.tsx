@@ -24,9 +24,10 @@
 // the next refresh drops it server-side. The caller's own account is
 // excluded by the server; `currentUserId` is only a defensive guard
 // against a self-follow (400).
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { Link } from "react-router";
-import { followUser, getSuggestedUsers, unfollowUser, UsersApiError, type FollowUserSummary } from "../../api/users";
+import { getSuggestedUsers, UsersApiError, type FollowUserSummary } from "../../api/users";
+import { followButtonLabel, useFollowToggle } from "../../lib/useFollowToggle";
 import LoadingState from "../../components/loading/LoadingState";
 import { RailError, RailUpdated, RefreshButton, useRailFeed } from "./RailRefresh";
 import DefaultAvatar from "../../components/DefaultAvatar/DefaultAvatar";
@@ -42,23 +43,7 @@ interface SuggestedRowProps {
 }
 
 function SuggestedRow({ user, accessToken }: SuggestedRowProps) {
-  const [following, setFollowing] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function toggle() {
-    if (pending) return;
-    setPending(true);
-    setError(null);
-    try {
-      const result = following ? await unfollowUser(accessToken, user.id) : await followUser(accessToken, user.id);
-      setFollowing(result.following);
-    } catch (err) {
-      setError(err instanceof UsersApiError ? err.message : "Couldn't update that follow.");
-    } finally {
-      setPending(false);
-    }
-  }
+  const { state, pending, error, toggle } = useFollowToggle(accessToken, user.id);
 
   return (
     <li className="suggested-card__row">
@@ -73,13 +58,13 @@ function SuggestedRow({ user, accessToken }: SuggestedRowProps) {
       </Link>
       <button
         type="button"
-        className={following ? "suggested-card__follow suggested-card__follow--following" : "suggested-card__follow"}
-        onClick={toggle}
+        className={state === "following" ? "suggested-card__follow suggested-card__follow--following" : "suggested-card__follow"}
+        onClick={() => void toggle()}
         disabled={pending}
-        aria-pressed={following}
-        aria-label={`${following ? "Unfollow" : "Follow"} ${user.publicName}`}
+        aria-pressed={state !== "none"}
+        aria-label={`${state === "following" ? "Unfollow" : state === "requested" ? "Cancel follow request to" : "Follow"} ${user.publicName}`}
       >
-        {pending ? "…" : following ? "Following" : "Follow"}
+        {pending ? "…" : followButtonLabel(state)}
       </button>
       {error && (
         <p className="suggested-card__row-error" role="alert">

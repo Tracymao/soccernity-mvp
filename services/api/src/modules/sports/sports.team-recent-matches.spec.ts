@@ -1,3 +1,4 @@
+import { AnonymousIpLimitGuard } from '../../rate-limit/anonymous-ip-limit';
 import { INestApplication, ServiceUnavailableException, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
@@ -162,6 +163,8 @@ describe('GET /sports/teams/:teamId/recent-matches (HTTP)', () => {
       .overrideGuard(JwtAuthGuard)
       .useValue({ canActivate: () => false })
       .overrideGuard(OptionalJwtAuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(AnonymousIpLimitGuard)
       .useValue({ canActivate: () => true })
       .compile();
     app = moduleRef.createNestApplication();

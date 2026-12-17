@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { withStatementTimeout } from '../../db/statement-timeout';
 import { PrismaService } from '../../prisma/prisma.service';
 import { TRENDING_HALF_LIFE_HOURS, TRENDING_WINDOW_HOURS } from './trending.constants';
 
@@ -51,7 +52,10 @@ export class TrendingService {
   // can prove window/decay behavior deterministically without mocking
   // global time. The real HTTP path (TrendingController) always calls
   // this with no second argument, which is fine: the default covers it.
-  async getTrending(limit: number, now: Date = new Date()): Promise<TrendingResult> {
+  //
+  // `adultsOnly` is true for a caller with no sign-in: posts by minors are then left out of the counts, so the topics a
+  // signed-out visitor sees are built from adults' posts only. A signed-in caller's list is unchanged.
+  async getTrending(limit: number, now: Date = new Date(), adultsOnly = false): Promise<TrendingResult> {
     const windowStart = new Date(now.getTime() - TRENDING_WINDOW_HOURS * 60 * 60 * 1000);
 
     // One raw, parameterized $queryRaw, not Prisma's query builder — the
@@ -84,7 +88,7 @@ export class TrendingService {
     // Rows older than `windowStart` are excluded from the query entirely
     // (never merely decayed toward zero) — see trending.constants.ts on
     // why the window and the half-life are chosen to work together.
-    const rows = await this.prisma.$queryRaw<TrendingHashtagRow[]>`
+    const rows = await withStatementTimeout(this.prisma, 'trending', (tx) => tx.$queryRaw<TrendingHashtagRow[]>`
       SELECT
         h."tag" AS "tag",
         CAST(COUNT(*) AS INTEGER) AS "postCount",
@@ -96,12 +100,14 @@ export class TrendingService {
       FROM "PostHashtag" ph
       INNER JOIN "Hashtag" h ON h.id = ph."hashtagId"
       INNER JOIN "Post" p ON p.id = ph."postId"
+      INNER JOIN "User" u ON u.id = p."authorId"
       WHERE ph."createdAt" >= ${windowStart}
         AND p."removedByModerationAt" IS NULL
+        AND (NOT ${adultsOnly} OR u."isMinor" = FALSE)
       GROUP BY h.id, h."tag"
       ORDER BY "score" DESC
       LIMIT ${limit}
-    `;
+    `);
 
     return { items: rows };
   }

@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsLeagueId } from './sports-params';
 import { SPORTS_MAX_PAGE_SIZE } from '../sports.constants';
 
 // GET /sports/live-scores?league=&cursor=&limit= — NO AUTH REQUIRED (Section 4.6). Reads
@@ -8,12 +9,12 @@ import { SPORTS_MAX_PAGE_SIZE } from '../sports.constants';
 // GET /sports/fixtures?date=<today> refresh already covers it).
 export class ListLiveScoresQueryDto {
   @IsOptional()
-  @IsString()
-  @MaxLength(64)
+  @IsLeagueId()
   league?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(512)
   cursor?: string;
 
   @IsOptional()

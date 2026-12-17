@@ -1,3 +1,4 @@
+import { openCursor, sealCursor } from '../../signed-cursor/signed-cursor';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -66,7 +67,10 @@ export class PublicTournamentMatchesService {
   async list(tournamentId: string, query: PublicMatchesQueryDto) {
     const tournament = await this.visible(tournamentId);
     const limit = pageSize(query.limit);
-    const cursor = query.cursor ? decodeMatchCursor(query.cursor) : null;
+    // Public route, no sign-in: the signed-out page limit applies. Past it the answer is an empty last page.
+    const opened = openCursor(query.cursor, 'tournaments:matches', false);
+    if (opened.exhausted) return { timezone: tournament.timezone, items: [], nextCursor: null };
+    const cursor = opened.inner ? decodeMatchCursor(opened.inner) : null;
     const filters: Prisma.TournamentMatchWhereInput[] = [{ tournamentId, publishedAt: { not: null } }];
     if (query.stageId) filters.push({ stageId: query.stageId });
     if (query.areaId) filters.push({ areaId: query.areaId });
@@ -85,7 +89,7 @@ export class PublicTournamentMatchesService {
     return {
       timezone: tournament.timezone,
       items: rows.slice(0, limit).map((r) => this.shape(r, tournament.timezone)),
-      nextCursor: next ? encodeMatchCursor(next) : null,
+      nextCursor: next ? sealCursor(encodeMatchCursor(next), 'tournaments:matches', opened.pages + 1) : null,
     };
   }
 

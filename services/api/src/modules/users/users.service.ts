@@ -1,3 +1,5 @@
+import { GuardianContactGate } from './guardian-contact-gate.service';
+import { openCursor, sealCursor } from '../../signed-cursor/signed-cursor';
 import { DobEncryptionService } from '../../crypto/dob-encryption.service';
 import {
   BadRequestException,
@@ -29,6 +31,8 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { UpdateUserSettingsDto } from './dto/update-user-settings.dto';
 import { DmPermission, effectiveReadReceipts, UserSettings } from './user-settings.constants';
 import { PUBLIC_NAME_SELECT, resolvePublicName, toPublicUser } from './public-name.util';
+import { FOLLOW_REQUEST_REPEAT_AFTER_DECLINE_DAYS } from './follow-pacing.constants';
+import { FollowPacingService, FollowPacingTicket } from './follow-pacing.service';
 import { isPublicProfileKey } from './profile-image.util';
 import {
   effectiveProfilePublic,
@@ -149,6 +153,10 @@ export type PublicProfile = {
   // viewerHasBlocked is safe to return: a user who is blocked by the target
   // never gets this far (they receive the not-found response instead).
   isFollowing: boolean;
+  // The viewer (an adult) has asked to follow this person (under 18) and the answer has not been a follow: the
+  // request is waiting, or was declined less than 30 days ago (a decline looks the same as a wait). Always false
+  // when isFollowing is true and for the viewer's own profile.
+  followRequested: boolean;
   viewerHasBlocked: boolean;
   // sprint-6/muted-accounts-list: has the viewer muted this person (notifications only; not a block).
   viewerHasMuted: boolean;
@@ -162,6 +170,20 @@ export type PublicProfile = {
   isPrivate: boolean;
   viewerFollows: boolean;
 };
+
+// A follow request still blocks a new one: it is waiting, or it was declined less than 30 days ago. A decline looks
+// exactly like a wait to the person who asked.
+export function followRequestStillCounts(
+  row: { status: string; decidedAt: Date | null } | null,
+  now: Date,
+): boolean {
+  if (!row) return false;
+  if (row.status === 'pending') return true;
+  if (row.status === 'declined' && row.decidedAt) {
+    return now.getTime() - row.decidedAt.getTime() < FOLLOW_REQUEST_REPEAT_AFTER_DECLINE_DAYS * 24 * 60 * 60 * 1000;
+  }
+  return false;
+}
 
 // safeguarding/guardian-contact-public-visibility (legal-copy Part C row
 // 32): a minor's guardian's email is shown on their profile to ANY viewer,
@@ -368,6 +390,9 @@ const FOLLOW_USER_SELECT = {
 // What a client receives: { id, publicName } (see public-name.util.ts).
 export type FollowUser = { id: string; publicName: string };
 
+// followUser's answer. A request to an account under 18 is { following: false, requested: true }.
+export type FollowResult = { following: true } | { following: false; requested: true };
+
 export interface FollowPage {
   items: FollowUser[];
   nextCursor: string | null;
@@ -422,6 +447,13 @@ export class UsersService {
     // link to the private file). Optional so a spec that builds this service without it keeps its shape; the module
     // always provides it. Without it a picture that is not approved has url null.
     @Optional() private readonly images?: ProfileImageViewService,
+    // Follow pacing (follow-pacing.service.ts). Optional only so the specs that build this service without it keep
+    // their shape; the module always provides it, and without it a follow is not paced.
+    @Optional() private readonly followPacing?: FollowPacingService,
+    // W2-D: the two brakes on showing another person's guardian contact (guardian-contact-gate.service.ts). Optional so a
+    // spec that builds this service without it keeps its shape; the module always provides it. Without it no guardian
+    // contact is ever shown to another viewer (fail closed).
+    @Optional() private readonly guardianContactGate?: GuardianContactGate,
   ) {}
 
   // The owner's picture URLs for a profile row. See ProfileImageViewService.
@@ -485,7 +517,7 @@ export class UsersService {
   //   - Preferred club is NOT exposed (not in the #371 list; OPEN).
   async getPublicProfile(userId: string, viewerId: string): Promise<PublicProfile> {
     const isSelf = userId === viewerId;
-    const [user, blockRows, followRow, muteRow] = await Promise.all([
+    const [user, blockRows, followRow, muteRow, requestRow] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: userId },
         select: {
@@ -524,6 +556,12 @@ export class UsersService {
             where: { muterId_mutedId: { muterId: viewerId, mutedId: userId } },
             select: { id: true },
           }),
+      isSelf
+        ? Promise.resolve(null)
+        : this.prisma.followRequest.findUnique({
+            where: { requesterId_targetId: { requesterId: viewerId, targetId: userId } },
+            select: { status: true, decidedAt: true },
+          }),
     ]);
     if (!user || publicProfileUnavailable(user)) {
       throw new NotFoundException('User not found');
@@ -533,6 +571,7 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
     const viewerFollows = followRow !== null;
+    const followRequested = !viewerFollows && user.isMinor && followRequestStillCounts(requestRow, new Date());
     // B-060: a profile is private to this viewer when the owner turned the toggle off (an under-18 owner is
     // always effectively public) and the viewer is neither the owner nor a follower. Decided here from the
     // same fresh read as everything else; the shared rule is profile-visibility.util.ts.
@@ -545,21 +584,40 @@ export class UsersService {
     const avatarUrl = visibleProfilePictureUrl(user, { blockRelation: relation });
     const coverUrl =
       user.coverStatus === 'approved' && user.coverKey && isPublicProfileKey(user.coverKey) ? user.coverUrl : null;
+    const guardianContact = isPrivate
+      ? null
+      : guardianContactFor(user.isMinor, user.guardian, this.dobEncryption.decryptNullable(user.dateOfBirth));
     return {
       ...toPublicUser(user),
-      guardianContact: isPrivate
-        ? null
-        : guardianContactFor(user.isMinor, user.guardian, this.dobEncryption.decryptNullable(user.dateOfBirth)),
+      // Someone else's guardian contact goes through the two brakes; the owner's own profile does not.
+      guardianContact: guardianContact && !isSelf ? await this.guardianContactIfAllowed(viewerId, userId, guardianContact) : guardianContact,
       bio: isPrivate ? null : user.bio,
       country: isPrivate ? null : user.profileCountry,
       avatarUrl,
       coverUrl: isPrivate ? null : coverUrl,
       isFollowing: viewerFollows,
+      followRequested,
       viewerHasBlocked: relation === 'viewer_blocked_other',
       viewerHasMuted: muteRow !== null,
       isPrivate,
       viewerFollows,
     };
+  }
+
+  // See guardian-contact-gate.service.ts. Reads the viewer fresh from Postgres (verification, username, age of the
+  // account), so a change takes effect on the next request. Anything missing means nothing is shown.
+  private async guardianContactIfAllowed(
+    viewerId: string,
+    minorId: string,
+    contact: GuardianContact,
+  ): Promise<GuardianContact | null> {
+    if (!this.guardianContactGate) return null;
+    const viewer = await this.prisma.user.findUnique({
+      where: { id: viewerId },
+      select: { id: true, verificationStatus: true, username: true, createdAt: true },
+    });
+    if (!viewer) return null;
+    return (await this.guardianContactGate.mayShow(viewer, minorId)) ? contact : null;
   }
 
   // backend/b061-dm-permission-media-sensitive (B-061; Decision Log #472 (d) and (i)).
@@ -755,11 +813,11 @@ export class UsersService {
   //     together for every call, so the two paths do the same work);
   //   - the follower has blocked the followee -> 403 with a code only the blocker
   //     can ever receive ("Unblock them to do that").
-  private async assertUserExistsAndNotBlocked(callerId: string, otherId: string): Promise<void> {
+  private async assertUserExistsAndNotBlocked(callerId: string, otherId: string): Promise<{ isMinor: boolean }> {
     const [user, blockRows] = await Promise.all([
       this.prisma.user.findUnique({
         where: visibleUserWhere(otherId, { viewerId: callerId, block: 'other_blocked_viewer' }),
-        select: { id: true },
+        select: { id: true, isMinor: true },
       }),
       this.prisma.block.findMany({
         where: blockedPairWhere(callerId, otherId),
@@ -774,6 +832,7 @@ export class UsersService {
     if (relation === 'viewer_blocked_other') {
       throw new ForbiddenException({ message: YOU_BLOCKED_THIS_USER_MESSAGE, code: YOU_BLOCKED_THIS_USER_CODE });
     }
+    return { isMinor: user.isMinor };
   }
 
   // Existence + safeguarding visibility check for getFollowers/getFollowing
@@ -923,15 +982,47 @@ export class UsersService {
   // documented enum in schema.prisma exactly), payloadRefId: the
   // follower's own userId, so the recipient's client can resolve "who
   // followed me" from the notification alone.
-  async followUser(followerId: string, followeeId: string): Promise<{ following: true }> {
+  //
+  // Order of work (W2-B):
+  //   1. Self-follow: 400.
+  //   2. The caller's own account row (age of the account, whether it is a minor).
+  //   3. Pacing: read the caller's two counters and, at or over either limit, a 429 with the same words whoever the
+  //      target is. This runs BEFORE the target is looked at, and every kind of follow counts the same, so the answer
+  //      says nothing about the target.
+  //   4. The one visibility read for the target (missing, blocked either way, closed or restricted: the same 404).
+  //   5. An adult following a CURRENT minor becomes a follow request the minor approves; everything else is a follow
+  //      as before. Someone who already follows keeps following (existing followers stay approved).
+  // A follow or a request that is actually created takes a slot from the pacing counters (atomically, inside the
+  // transaction, after the row exists); pressing Follow on someone already followed or already requested creates
+  // nothing and counts nothing.
+  async followUser(followerId: string, followeeId: string): Promise<FollowResult> {
     if (followerId === followeeId) {
       throw new BadRequestException('You cannot follow yourself');
     }
-    await this.assertUserExistsAndNotBlocked(followerId, followeeId);
+    const follower = await this.prisma.user.findUnique({
+      where: { id: followerId },
+      select: { createdAt: true, isMinor: true, role: true },
+    });
+    if (!follower) {
+      throw new NotFoundException('User not found');
+    }
+    // Staff accounts are not paced.
+    const paced = this.followPacing && follower.role !== 'admin' ? this.followPacing : null;
+    if (paced) await paced.assertUnderLimits(followerId, follower.createdAt);
 
+    const target = await this.assertUserExistsAndNotBlocked(followerId, followeeId);
+
+    if (!follower.isMinor && target.isMinor) {
+      return this.requestToFollow(followerId, followeeId, follower.createdAt, paced);
+    }
+
+    let ticket = null as FollowPacingTicket | null;
     try {
       await this.prisma.$transaction(async (tx) => {
         await tx.follow.create({ data: { followerId, followeeId } });
+        // The Follow row exists, so this is a new follow: take a pacing slot. Over the limit now (another request took
+        // the last slot first): the same 429, and the transaction rolls back.
+        if (paced) ticket = await paced.reserve(followerId, follower.createdAt);
         // B-197: no new Notification where the pair has a Block (the follow itself is
         // refused earlier for a blocked pair; this keeps the rule in one place).
         // B-062: then the recipient's notification preferences (the Block rule above stays first).
@@ -948,15 +1039,76 @@ export class UsersService {
         // B-094 (Decision Log #382): a follow earns no points.
       });
     } catch (err) {
+      // The follow did not complete: give a taken slot back.
+      if (ticket && paced) await paced.release(ticket);
       if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) {
         throw err;
       }
       // Already following -- idempotent success, no duplicate Follow row
       // and (because the create never got this far) no duplicate
-      // Notification either.
+      // Notification either, and (because the slot is taken only after the create) nothing counted.
     }
 
     return { following: true };
+  }
+
+  // An adult asking to follow an account under 18. Answers { following: false, requested: true } for a new request,
+  // for one already waiting, and for one declined less than 30 days ago (the three look the same). Someone who
+  // already follows stays following.
+  private async requestToFollow(
+    requesterId: string,
+    targetId: string,
+    requesterCreatedAt: Date,
+    paced: FollowPacingService | null,
+  ): Promise<FollowResult> {
+    const [existingFollow, existingRequest] = await Promise.all([
+      this.prisma.follow.findUnique({
+        where: { followerId_followeeId: { followerId: requesterId, followeeId: targetId } },
+        select: { id: true },
+      }),
+      this.prisma.followRequest.findUnique({
+        where: { requesterId_targetId: { requesterId, targetId } },
+        select: { id: true, status: true, decidedAt: true },
+      }),
+    ]);
+    // Existing followers stay approved: no re-approval.
+    if (existingFollow) return { following: true };
+    if (existingRequest && followRequestStillCounts(existingRequest, new Date())) {
+      return { following: false, requested: true };
+    }
+
+    let ticket = null as FollowPacingTicket | null;
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        if (existingRequest) {
+          // Declined 30 or more days ago, or approved earlier and since unfollowed: asking again starts a new request.
+          await tx.followRequest.update({
+            where: { id: existingRequest.id },
+            data: { status: 'pending', decidedAt: null, createdAt: new Date() },
+          });
+        } else {
+          await tx.followRequest.create({ data: { requesterId, targetId } });
+        }
+        if (paced) ticket = await paced.reserve(requesterId, requesterCreatedAt);
+        // One notification for the minor, at most one per requester per 24 hours, and their notification options apply.
+        if (
+          !(await hasBlockBetween(tx, requesterId, targetId)) &&
+          (await shouldCreateNotification(tx, targetId, requesterId, 'follow_request')) &&
+          !(await notifiedWithinChurnWindow(tx, targetId, 'follow_request', requesterId, null))
+        ) {
+          await tx.notification.create({
+            data: { userId: targetId, type: 'follow_request', payloadRefId: requesterId },
+          });
+        }
+      });
+    } catch (err) {
+      if (ticket && paced) await paced.release(ticket);
+      if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) {
+        throw err;
+      }
+      // Two presses at once: the other one created it. Same answer, nothing counted here.
+    }
+    return { following: false, requested: true };
   }
 
   // DELETE /users/:id/follow. Symmetric idempotency to unlikePost: no
@@ -987,6 +1139,9 @@ export class UsersService {
       }
       // Wasn't following -- idempotent success.
     }
+    // Pressing Follow again on someone who has not answered a request cancels it. A DECLINED request stays as it is,
+    // so unfollowing cannot be used to clear the 30-day wait.
+    await this.prisma.followRequest.deleteMany({ where: { requesterId: followerId, targetId: followeeId, status: 'pending' } });
 
     return { following: false };
   }
@@ -1027,6 +1182,8 @@ export class UsersService {
   // :id not referencing a real User -> 404.
   async getFollowers(userId: string, query: FeedQueryDto, viewerId?: string): Promise<FollowPage> {
     await this.assertFollowGraphVisible(userId, viewerId);
+    const opened = openCursor(query.cursor, 'users:followers', !!viewerId);
+    if (opened.exhausted) return { items: [], nextCursor: null };
 
     const limit = Math.min(query.limit ?? FEED_DEFAULT_PAGE_SIZE, FEED_MAX_PAGE_SIZE);
 
@@ -1035,7 +1192,7 @@ export class UsersService {
     const where: Prisma.FollowWhereInput = {
       followeeId: userId,
       follower: { is: visibleFollowEntry(viewerId) },
-      ...(query.cursor ? this.buildFollowCursorFilter(query.cursor) : {}),
+      ...(opened.inner ? this.buildFollowCursorFilter(opened.inner) : {}),
     };
 
     const rows = await this.prisma.follow.findMany({
@@ -1045,7 +1202,7 @@ export class UsersService {
       select: { sequence: true, createdAt: true, follower: { select: FOLLOW_USER_SELECT } },
     });
 
-    return this.toFollowPage(rows, limit, (row) => row.follower);
+    return this.toFollowPage(rows, limit, (row) => row.follower, 'users:followers', opened.pages);
   }
 
   // GET /users/:id/following -- users :id follows (Follow rows where
@@ -1053,13 +1210,15 @@ export class UsersService {
   // reasoning as getFollowers above, mirrored exactly.
   async getFollowing(userId: string, query: FeedQueryDto, viewerId?: string): Promise<FollowPage> {
     await this.assertFollowGraphVisible(userId, viewerId);
+    const opened = openCursor(query.cursor, 'users:following', !!viewerId);
+    if (opened.exhausted) return { items: [], nextCursor: null };
 
     const limit = Math.min(query.limit ?? FEED_DEFAULT_PAGE_SIZE, FEED_MAX_PAGE_SIZE);
 
     const where: Prisma.FollowWhereInput = {
       followerId: userId,
       followee: { is: visibleFollowEntry(viewerId) },
-      ...(query.cursor ? this.buildFollowCursorFilter(query.cursor) : {}),
+      ...(opened.inner ? this.buildFollowCursorFilter(opened.inner) : {}),
     };
 
     const rows = await this.prisma.follow.findMany({
@@ -1069,7 +1228,7 @@ export class UsersService {
       select: { sequence: true, createdAt: true, followee: { select: FOLLOW_USER_SELECT } },
     });
 
-    return this.toFollowPage(rows, limit, (row) => row.followee);
+    return this.toFollowPage(rows, limit, (row) => row.followee, 'users:following', opened.pages);
   }
 
   // GET /users/suggested?limit= -- the Search & Trending "Suggested"
@@ -1131,12 +1290,20 @@ export class UsersService {
     rows: T[],
     limit: number,
     pickUser: (row: T) => { id: string; username: string | null; displayName: string },
+    cursorScope: string,
+    pagesServed: number,
   ): FollowPage {
     const hasMore = rows.length > limit;
     const sliced = hasMore ? rows.slice(0, limit) : rows;
     const last = sliced[sliced.length - 1];
     const nextCursor =
-      hasMore && last ? encodeFeedSequenceCursor({ createdAt: last.createdAt, sequence: last.sequence }) : null;
+      hasMore && last
+        ? sealCursor(
+            encodeFeedSequenceCursor({ createdAt: last.createdAt, sequence: last.sequence }),
+            cursorScope,
+            pagesServed + 1,
+          )
+        : null;
 
     return { items: sliced.map((row) => toPublicUser(pickUser(row))), nextCursor };
   }

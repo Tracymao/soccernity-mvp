@@ -51,7 +51,7 @@ export async function notificationBlockHiddenFilter(
   ]);
 
   const hidden: Prisma.NotificationWhereInput[] = [
-    { type: 'follow', payloadRefId: { in: otherIds } },
+    { type: { in: ['follow', 'follow_request', 'follow_request_approved'] }, payloadRefId: { in: otherIds } },
     // `not: null` is load-bearing: the filter is wrapped in NOT(...), and in SQL
     // `NOT (type IN (...) AND actorId IN (...))` is NULL, not true, for a row whose actorId
     // is NULL -- which would silently hide every pre-column like/comment row. Requiring a

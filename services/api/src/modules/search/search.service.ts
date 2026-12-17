@@ -1,7 +1,10 @@
+import { escapeLike } from '../../db/escape-like';
 import { postMediaVisibleTo } from '../post-media/post-media-visibility.util';
 import { BadRequestException, Inject, Injectable, Optional } from '@nestjs/common';
 import { visibleAuthorWhere, visiblePostAuthorWhere } from '../users/visible-author';
 import { Prisma } from '@prisma/client';
+import { withStatementTimeout } from '../../db/statement-timeout';
+import { openCursor, sealCursor } from '../../signed-cursor/signed-cursor';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
 import { findClubIdsByName } from '../clubs/club-name-search';
@@ -176,6 +179,18 @@ export interface SearchAllResult {
 // Section 4.6) and GET /articles's (Section 4, sprint-4/public-blog-articles-feed):
 // same category of read as Blog, not a private, caller-scoped feed like
 // GET /posts/feed.
+// What each search method reads through: the plain client, or the transaction that carries the time limit.
+type SearchDb = Pick<Prisma.TransactionClient, 'user' | 'clubPage' | 'post' | '$queryRaw'>;
+
+// Cursor scopes: a cursor made for one list is refused on another (signed-cursor/signed-cursor.ts).
+const SCOPE_USERS = 'search:users';
+const SCOPE_CLUBS = 'search:clubs';
+const SCOPE_POSTS = 'search:posts';
+
+// A search with no signed-in caller sees adults only: no minor appears as a person or as the author of a post, whatever
+// their consent state. A signed-in caller's results are unchanged.
+const ADULT_ONLY_USER_FILTER: Prisma.UserWhereInput = { isMinor: false };
+
 @Injectable()
 export class SearchService {
   constructor(
@@ -196,29 +211,33 @@ export class SearchService {
     // parameter's property on every access.
     const scope = query.scope;
 
-    if (!scope) {
-      if (query.cursor) {
-        // See SearchQueryDto's own header comment — a single opaque
-        // cursor can't disambiguate which of the three differently-
-        // ordered lists it continues.
-        throw new BadRequestException('cursor requires scope to be specified');
-      }
-      const [users, clubs, posts] = await Promise.all([
-        this.searchUsers(q, undefined, limit, viewerId),
-        this.searchClubs(q, undefined, limit),
-        this.searchPosts(q, undefined, limit, viewerId),
-      ]);
-      return { users, clubs, posts };
+    if (!scope && query.cursor) {
+      // See SearchQueryDto's own header comment — a single opaque
+      // cursor can't disambiguate which of the three differently-
+      // ordered lists it continues.
+      throw new BadRequestException('cursor requires scope to be specified');
     }
 
-    switch (scope) {
-      case 'users':
-        return this.searchUsers(q, query.cursor, limit, viewerId);
-      case 'clubs':
-        return this.searchClubs(q, query.cursor, limit);
-      case 'posts':
-        return this.searchPosts(q, query.cursor, limit, viewerId);
-    }
+    // One short transaction with a statement time limit around everything the search reads (db/statement-timeout.ts).
+    return withStatementTimeout(this.prisma, 'search', async (tx) => {
+      if (!scope) {
+        const [users, clubs, posts] = await Promise.all([
+          this.searchUsers(q, undefined, limit, viewerId, tx),
+          this.searchClubs(q, undefined, limit, viewerId, tx),
+          this.searchPosts(q, undefined, limit, viewerId, tx),
+        ]);
+        return { users, clubs, posts };
+      }
+
+      switch (scope) {
+        case 'users':
+          return this.searchUsers(q, query.cursor, limit, viewerId, tx);
+        case 'clubs':
+          return this.searchClubs(q, query.cursor, limit, viewerId, tx);
+        case 'posts':
+          return this.searchPosts(q, query.cursor, limit, viewerId, tx);
+      }
+    });
   }
 
   // Alphabetical by PUBLIC name (username asc, no-username last, id; B-034,
@@ -230,18 +249,21 @@ export class SearchService {
     cursor: string | undefined,
     limit: number,
     viewerId?: string,
+    db: SearchDb = this.prisma,
   ): Promise<SearchResultPage<SearchUserResult>> {
+    const opened = openCursor(cursor, SCOPE_USERS, !!viewerId);
+    if (opened.exhausted) return { items: [], nextCursor: null };
     const filters: Prisma.UserWhereInput[] = [
       VISIBLE_SEARCH_USER_FILTER,
-      ...(viewerId ? [notBlockedWith(viewerId)] : []),
+      ...(viewerId ? [notBlockedWith(viewerId)] : [ADULT_ONLY_USER_FILTER]),
       // Matches the username only (B-027, #369): an account with no username has
       // only the shared placeholder as its public name, and a real name must not
       // be usable to find the account behind it.
       publicNameContains(q) as Prisma.UserWhereInput,
     ];
-    if (cursor) filters.push(userNameAfterCursor(decodeUserNameCursor(cursor)));
+    if (opened.inner) filters.push(userNameAfterCursor(decodeUserNameCursor(opened.inner)));
 
-    const rows = await this.prisma.user.findMany({
+    const rows = await db.user.findMany({
       where: { AND: filters },
       select: SEARCH_USER_SELECT,
       orderBy: USER_NAME_ORDER_BY,
@@ -252,7 +274,7 @@ export class SearchService {
     const pageRows = hasMore ? rows.slice(0, limit) : rows;
     const items = pageRows.map(toSearchUserResult);
     const last = pageRows[pageRows.length - 1];
-    const nextCursor = hasMore && last ? userNameCursorOf(last) : null;
+    const nextCursor = hasMore && last ? sealCursor(userNameCursorOf(last), SCOPE_USERS, opened.pages + 1) : null;
 
     return { items, nextCursor };
   }
@@ -263,21 +285,25 @@ export class SearchService {
     q: string,
     cursor: string | undefined,
     limit: number,
+    viewerId?: string,
+    db: SearchDb = this.prisma,
   ): Promise<SearchResultPage<SearchClubResult>> {
+    const opened = openCursor(cursor, SCOPE_CLUBS, !!viewerId);
+    if (opened.exhausted) return { items: [], nextCursor: null };
     // R133: the same word-start rule as GET /clubs?q= (clubs/club-name-search.ts, Decision Log #662): case and
     // accent insensitive, q must start a word of the official name. No mid-word match any more ("ham" no longer
     // finds Fulham). Ids first, then the usual keyset query over them.
-    const ids = await findClubIdsByName(this.prisma, q);
+    const ids = await findClubIdsByName(db, q);
     // CH-H57: a disabled club is not a search result.
     const filters: Prisma.ClubPageWhereInput[] = [{ id: { in: ids } }, { disabledAt: null }];
-    if (cursor) {
-      const c = decodeSearchClubCursor(cursor);
+    if (opened.inner) {
+      const c = decodeSearchClubCursor(opened.inner);
       filters.push({
         OR: [{ name: { gt: c.name } }, { name: c.name, id: { gt: c.id } }],
       });
     }
 
-    const rows = await this.prisma.clubPage.findMany({
+    const rows = await db.clubPage.findMany({
       where: { AND: filters },
       select: SEARCH_CLUB_SELECT,
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
@@ -287,7 +313,8 @@ export class SearchService {
     const hasMore = rows.length > limit;
     const pageRows = hasMore ? rows.slice(0, limit) : rows;
     const last = pageRows[pageRows.length - 1];
-    const nextCursor = hasMore && last ? encodeSearchClubCursor({ name: last.name, id: last.id }) : null;
+    const nextCursor =
+      hasMore && last ? sealCursor(encodeSearchClubCursor({ name: last.name, id: last.id }), SCOPE_CLUBS, opened.pages + 1) : null;
 
     return { items: pageRows, nextCursor };
   }
@@ -299,11 +326,18 @@ export class SearchService {
     cursor: string | undefined,
     limit: number,
     viewerId?: string,
+    db: SearchDb = this.prisma,
   ): Promise<SearchResultPage<SearchPostResult>> {
+    const opened = openCursor(cursor, SCOPE_POSTS, !!viewerId);
+    if (opened.exhausted) return { items: [], nextCursor: null };
     const now = this.clock.now();
     const filters: Prisma.PostWhereInput[] = [
       ACTIVE_AUTHOR_SEARCH_FILTER,
-      ...(viewerId ? [{ author: { is: notBlockedWith(viewerId) } } as Prisma.PostWhereInput] : []),
+      // Signed in: not a blocked person either way. Signed out: posts by adults only (a minor's posts are not
+      // searchable by someone with no account).
+      ...(viewerId
+        ? [{ author: { is: notBlockedWith(viewerId) } } as Prisma.PostWhereInput]
+        : [{ author: { is: ADULT_ONLY_USER_FILTER } } as Prisma.PostWhereInput]),
       // A FINAL contest entry is invisible to everyone but its author until the reveal
       // (Post.visibleFrom, backend/w7-contest): search must not leak it either.
       {
@@ -320,16 +354,16 @@ export class SearchService {
       postProfileVisibleTo(viewerId),
       // B-289 (Decision Log #483): a post a moderator removed is not searchable.
       POST_NOT_REMOVED,
-      { contentText: { contains: q, mode: 'insensitive' } },
+      { contentText: { contains: escapeLike(q), mode: 'insensitive' } },
     ];
-    if (cursor) {
-      const c = decodeSearchPostCursor(cursor);
+    if (opened.inner) {
+      const c = decodeSearchPostCursor(opened.inner);
       filters.push({
         OR: [{ createdAt: { lt: c.createdAt } }, { createdAt: c.createdAt, id: { lt: c.id } }],
       });
     }
 
-    const rows = await this.prisma.post.findMany({
+    const rows = await db.post.findMany({
       where: { AND: filters },
       select: SEARCH_POST_SELECT,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -341,7 +375,9 @@ export class SearchService {
     const items = pageRows.map(toSearchPostResult);
     const last = pageRows[pageRows.length - 1];
     const nextCursor =
-      hasMore && last ? encodeSearchPostCursor({ createdAt: last.createdAt, id: last.id }) : null;
+      hasMore && last
+        ? sealCursor(encodeSearchPostCursor({ createdAt: last.createdAt, id: last.id }), SCOPE_POSTS, opened.pages + 1)
+        : null;
 
     return { items, nextCursor };
   }

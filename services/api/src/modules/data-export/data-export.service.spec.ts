@@ -62,7 +62,7 @@ function withEmptyAccount(prisma: ReturnType<typeof build>['prisma']) {
         isTeamOrganiser: false, representedClub: null,
       }),
     },
-    post: { findMany: empty }, comment: { findMany: empty }, follow: { findMany: empty }, message: { findMany: empty },
+    post: { findMany: empty }, comment: { findMany: empty }, follow: { findMany: empty }, followRequest: { findMany: empty }, message: { findMany: empty },
     competitionEntry: { findMany: empty },
   });
 }

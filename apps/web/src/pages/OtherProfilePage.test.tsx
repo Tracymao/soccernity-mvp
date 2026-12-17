@@ -53,6 +53,7 @@ function profile(over: Partial<PublicProfile> = {}): PublicProfile {
     avatarUrl: null,
     coverUrl: null,
     isFollowing: false,
+    followRequested: false,
     viewerHasBlocked: false,
     viewerHasMuted: false,
     isPrivate: false,
@@ -83,6 +84,43 @@ function renderAt(path = "/users/u2") {
     </MemoryRouter>,
   );
 }
+
+describe("OtherProfilePage follow requests", () => {
+  it("shows Requested after asking to follow someone under 18, and pressing it again cancels the request", async () => {
+    // The page reads the profile again after a follow that did not end up following; the server now says "requested".
+    vi.mocked(getPublicProfile)
+      .mockResolvedValueOnce(profile())
+      .mockResolvedValueOnce(profile({ followRequested: true }))
+      .mockResolvedValue(profile());
+    vi.mocked(followUser).mockResolvedValue({ following: false, requested: true });
+    vi.mocked(unfollowUser).mockResolvedValue({ following: false });
+    renderAt();
+    fireEvent.click(await screen.findByRole("button", { name: "Follow" }));
+    const requested = await screen.findByRole("button", { name: "Requested" });
+    expect(requested.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(requested);
+    await screen.findByRole("button", { name: "Follow" });
+    expect(unfollowUser).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts as Requested when the server says a request is waiting", async () => {
+    vi.mocked(getPublicProfile).mockResolvedValue(profile({ followRequested: true }));
+    renderAt();
+    await screen.findByRole("button", { name: "Requested" });
+  });
+
+  it("shows the server's plain 429 words when following too quickly", async () => {
+    vi.mocked(getPublicProfile).mockResolvedValue(profile());
+    vi.mocked(followUser).mockRejectedValue(
+      new UsersApiError("You are following people too quickly. Try again a little later.", { status: 429 }),
+    );
+    renderAt();
+    fireEvent.click(await screen.findByRole("button", { name: "Follow" }));
+    await screen.findByText("You are following people too quickly. Try again a little later.");
+    await screen.findByRole("button", { name: "Follow" });
+  });
+});
 
 describe("OtherProfilePage", () => {
   it("shows the public name, bio, and the country only when filled in", async () => {

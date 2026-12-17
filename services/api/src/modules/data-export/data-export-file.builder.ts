@@ -28,6 +28,7 @@ export interface DataExportFile {
   posts: Array<Record<string, unknown>>;
   comments: Array<Record<string, unknown>>;
   following: Array<{ id: string; publicName: string }>;
+  pendingFollowRequests: Array<{ id: string; publicName: string }>;
   sentMessages: Array<Record<string, unknown>>;
   competitionEntries: Array<Record<string, unknown>>;
 }
@@ -71,6 +72,13 @@ export const COMMENT_SELECT = { id: true, postId: true, contentText: true, creat
 export const FOLLOWING_SELECT = {
   id: true,
   followee: { select: { id: true, username: true, displayName: true } },
+} as const;
+
+// Follow requests the person has sent that are still waiting. A declined or approved request is not listed: the person
+// is never told a decline, and an approved one is a follow, which `following` already shows.
+export const PENDING_FOLLOW_REQUEST_SELECT = {
+  id: true,
+  target: { select: { id: true, username: true, displayName: true } },
 } as const;
 
 export const MESSAGE_SELECT = {
@@ -124,7 +132,7 @@ export async function buildDataExportFile(
   const user = await prisma.user.findUnique({ where: { id: userId }, select: PROFILE_SELECT });
   if (!user) throw new Error('Account not found');
 
-  const [posts, comments, follows, messages, competitionEntries] = await Promise.all([
+  const [posts, comments, follows, pendingRequests, messages, competitionEntries] = await Promise.all([
     readAll((cursor, take) =>
       prisma.post.findMany({
         where: { authorId: userId },
@@ -147,6 +155,15 @@ export async function buildDataExportFile(
       prisma.follow.findMany({
         where: { followerId: userId },
         select: FOLLOWING_SELECT,
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        take,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      }),
+    ),
+    readAll((cursor, take) =>
+      prisma.followRequest.findMany({
+        where: { requesterId: userId, status: 'pending' },
+        select: PENDING_FOLLOW_REQUEST_SELECT,
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         take,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
@@ -223,6 +240,10 @@ export async function buildDataExportFile(
     following: follows.map((f) => ({
       id: f.followee.id,
       publicName: resolvePublicName({ username: f.followee.username, displayName: f.followee.displayName }),
+    })),
+    pendingFollowRequests: pendingRequests.map((r) => ({
+      id: r.target.id,
+      publicName: resolvePublicName({ username: r.target.username, displayName: r.target.displayName }),
     })),
     sentMessages: messages.map((m) => ({
       id: m.id,

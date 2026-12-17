@@ -23,13 +23,15 @@ codebase before that PR).
 GET /search?q=&scope=&cursor=&limit=
 ```
 
-Genuinely public — no guard at all on `SearchController`, the same
-no-guard-at-all precedent `ArticlesController`/`CategoriesController`
+Genuinely public — no sign-in is required on `SearchController` (it reads
+the bearer token optionally, through `OptionalJwtAuthGuard`, only to know
+whether the caller is signed in and who they have blocked). The same
+no-login-gate precedent `ArticlesController`/`CategoriesController`
 (`blog.module.ts`) and the Sports Hub routes (`sports.module.ts`) already
 use, mirroring `GET /sports/fixtures`'s own "no login gate for a basic
 query" line.
 
-- `q` — **required**, 2–100 chars, trimmed. Validated on the raw string
+- `q` — **required**, 2–64 chars (`SEARCH_QUERY_MAX_LENGTH`), trimmed. Validated on the raw string
   at the DTO layer (`SearchQueryDto`); `SearchService.normalizeQuery`
   trims it and re-checks the *trimmed* length is still ≥ 2 (covers a
   string like `"  a"`, whose raw length passes `MinLength(2)` but trims
@@ -42,6 +44,53 @@ query" line.
   `clubs/dto/list-clubs-query.dto.ts`). Default page size 20, max 50.
   `cursor` is only meaningful when `scope` is also given — see
   "Response shape" below.
+
+### Who sees what: signed-out callers see adults only (W2-D)
+
+A request with **no signed-in caller** gets results for adults only:
+
+- **Users** — an account with `isMinor = true` never appears, even one
+  whose guardian has confirmed consent.
+- **Posts** — a post whose author is a minor never appears.
+- **Trending** — hashtag counts are built from adults' posts only
+  (`GET /trending` reads the token optionally for this).
+
+A **signed-in** caller's results are unchanged: the confirmed-consent rule
+(`visibleAuthorWhere`) still decides which minors appear, plus the caller's
+own blocks. `SearchService` decides this from `viewerId`
+(`ADULT_ONLY_USER_FILTER`); there is no other suggestion or trending path a
+signed-out caller can reach (`GET /users/suggested` needs sign-in).
+
+### Limits on what one caller can ask for (W2-D)
+
+- **Wildcards are plain text.** Prisma's `contains` does not escape `%`,
+  `_` or `\`, so `q` goes through `escapeLike` (`src/db/escape-like.ts`,
+  shared with the admin search) before it reaches a `contains`. `q=0% s`
+  finds "100% sure", not "1000 sure". (A one-character query such as `%` is
+  refused anyway: `q` needs two characters.)
+- **Signed cursors.** `nextCursor` is `s1.<pages served>.<position>.<tag>`
+  (`src/signed-cursor/signed-cursor.ts`): the position is the module's own
+  cursor, the tag is an HMAC-SHA256 keyed from `JWT_SECRET` (purpose
+  "cursor") over the page count, the list name and the position. An edited
+  cursor, one signed with another key, or one made for another list is a
+  400 `Invalid pagination cursor`, as an invalid cursor always was.
+- **Page limit.** After **20** pages for a signed-out caller and **100** for
+  a signed-in one the next request is answered with an empty last page
+  (`{ "items": [], "nextCursor": null }`), not an error.
+- **Old cursors.** A cursor with no signature (made before this change) is
+  still accepted for 24 hours after the API process starts, and counts as
+  one page. TODO(2027-01-15): remove that branch.
+- **Time limit.** Search and trending queries run in a short transaction
+  that sets `statement_timeout` for that transaction only, from
+  `SEARCH_STATEMENT_TIMEOUT_MS` (optional; default 10000; 1000 to 60000;
+  a value outside that range stops a production start). A query that runs
+  out of time is answered with a plain 503 and a log line that names the
+  search, never the query text.
+- **Per-address limit.** A signed-out caller may run **20 searches a
+  minute** from one address (`AnonymousIpLimitGuard`, Redis-backed; an IPv6
+  address counts as its /64). A signed-in caller is not counted. The 21st
+  request is a 429 with `Retry-After`. If Redis cannot be reached the
+  request is let through and the failure is reported.
 
 ### Response shape
 
@@ -109,7 +158,8 @@ only name field this module can match against or expose for a user.
 
 ## Exclusion rules — what "other modules already treat as non-public"
 
-`GET /search` carries **no auth**, so unlike `GET /posts/feed` there is
+`GET /search` needs **no sign-in** (a signed-out caller is the common case; see
+"Who sees what" above), so unlike `GET /posts/feed` there is
 no calling user to compute a per-caller viewer-state boolean against
 (`isLiked`/`joined`/etc. are never attached to a search result). What it
 *does* do is make sure a search never surfaces something another,
@@ -198,8 +248,10 @@ this codebase before this PR** (confirmed: `schema.prisma` had no
 `Hashtag`/`Topic` model at all) — this is genuinely new, both the schema
 and the extraction/ranking logic.
 
-Genuinely public, no guard at all — the same "no login gate for a basic
-query" precedent as `GET /search` itself and `GET /sports/fixtures`.
+Genuinely public, no sign-in needed — the same "no login gate for a basic
+query" precedent as `GET /search` itself and `GET /sports/fixtures`. The
+query runs inside the same statement time limit as search, and a caller
+with no sign-in gets counts from adults' posts only (see "Who sees what").
 
 ### Extraction — where hashtags come from
 

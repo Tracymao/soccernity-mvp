@@ -274,22 +274,68 @@ export async function getSuggestedUsers(accessToken: string, limit?: number): Pr
 // :id is the caller's own id; 404 if :id isn't a real, visible user.
 // Lives here rather than in api/feed.ts because it's a User Service
 // endpoint (Section 4.2) -- api/feed.ts is Section 4.3 only.
-export async function followUser(accessToken: string, userId: string): Promise<{ following: boolean }> {
+//
+// Following an account under 18 as an adult is a request that account approves: the answer is
+// { following: false, requested: true }. Too many follows too quickly is a 429 whose message is plain words.
+export interface FollowResult {
+  following: boolean;
+  requested?: boolean;
+}
+
+export async function followUser(accessToken: string, userId: string): Promise<FollowResult> {
   const response = await authedFetch(`/users/${userId}/follow`, accessToken, { method: "POST" });
   if (!response.ok) {
     throw await apiErrorFrom(response, `Couldn't follow that user (${response.status}).`);
   }
-  return (await response.json()) as { following: boolean };
+  return (await response.json()) as FollowResult;
 }
 
 // DELETE /users/:id/follow -- JwtAuthGuard only. Idempotent (unfollowing
 // someone you don't follow still succeeds with { following: false }).
-export async function unfollowUser(accessToken: string, userId: string): Promise<{ following: boolean }> {
+// Also cancels a follow request that is still waiting.
+export async function unfollowUser(accessToken: string, userId: string): Promise<FollowResult> {
   const response = await authedFetch(`/users/${userId}/follow`, accessToken, { method: "DELETE" });
   if (!response.ok) {
     throw new UsersApiError(`Couldn't unfollow that user (${response.status}).`, { status: response.status });
   }
-  return (await response.json()) as { following: boolean };
+  return (await response.json()) as FollowResult;
+}
+
+// --- Follow requests (an account under 18 answers the adults who asked to follow it) ---
+export interface FollowRequestItem {
+  id: string;
+  createdAt: string;
+  requester: { id: string; publicName: string; picture: { url: string } | null };
+}
+
+export interface FollowRequestPage {
+  items: FollowRequestItem[];
+  nextCursor: string | null;
+}
+
+// GET /users/me/follow-requests: the waiting requests, newest first.
+export async function getFollowRequests(accessToken: string, cursor?: string): Promise<FollowRequestPage> {
+  const qs = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+  const response = await authedFetch(`/users/me/follow-requests${qs}`, accessToken);
+  if (!response.ok) {
+    throw await apiErrorFrom(response, `Couldn't load follow requests (${response.status}).`);
+  }
+  return (await response.json()) as FollowRequestPage;
+}
+
+// POST /users/me/follow-requests/:id/approve | decline. A request that is not there (or not yours) is a plain 404.
+export async function answerFollowRequest(
+  accessToken: string,
+  requestId: string,
+  answer: "approve" | "decline",
+): Promise<{ id: string; status: "approved" | "declined" }> {
+  const response = await authedFetch(`/users/me/follow-requests/${encodeURIComponent(requestId)}/${answer}`, accessToken, {
+    method: "POST",
+  });
+  if (!response.ok) {
+    throw await apiErrorFrom(response, `Couldn't ${answer} that request (${response.status}).`);
+  }
+  return (await response.json()) as { id: string; status: "approved" | "declined" };
 }
 
 // PATCH /users/:id/represented-club (Decision Log #74) — the one club this
@@ -433,6 +479,9 @@ export interface PublicProfile {
   avatarUrl: string | null;
   coverUrl: string | null;
   isFollowing: boolean;
+  // The viewer (an adult) asked to follow this person (under 18) and it is waiting, or was declined less than 30 days
+  // ago (a decline looks like a wait). The button then reads "Requested".
+  followRequested: boolean;
   // True when the VIEWER has blocked this user (the only block state a viewer can see).
   viewerHasBlocked: boolean;
   // True when the VIEWER has muted this user (notifications only; not a block).
