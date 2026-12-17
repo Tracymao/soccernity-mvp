@@ -1,6 +1,7 @@
 import { buildTestDobEncryption } from '../../../crypto/test-dob-encryption';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { RegistrationService } from './registration.service';
+import { hashGuardianToken } from '../guardian-consent/consent-token.constants';
 
 describe('RegistrationService', () => {
   const asOfAdult = { dateOfBirth: '1990-01-01' };
@@ -345,14 +346,18 @@ describe('RegistrationService', () => {
             name: 'Parent Name',
             email: 'parent@example.com',
             relationship: 'Parent',
-            consentToken: expect.any(String),
+            consentTokenHash: expect.any(String),
             consentTokenExpiresAt: expect.any(Date),
           }),
         }),
       );
-      // Real, unique-looking consent token — not a placeholder/empty string.
+      // W1-C: only the SHA-256 hash is stored; the raw token (32 random bytes, base64url) exists only in the email.
       const createCall = prisma.guardian.create.mock.calls[0][0];
-      expect(createCall.data.consentToken).toMatch(/^[0-9a-f-]{36}$/);
+      expect(createCall.data.consentTokenHash).toMatch(/^[0-9a-f]{64}$/);
+      expect(createCall.data).not.toHaveProperty('consentToken');
+      const emailedToken: string = emailService.sendGuardianConsentEmail.mock.calls[0][1];
+      expect(emailedToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      expect(createCall.data.consentTokenHash).toBe(hashGuardianToken(emailedToken));
       // DPIA finding R5: ~72 hours out by default (DEFAULT_CONSENT_TOKEN_TTL_HOURS),
       // not left unset/permanent. Asserted as a range rather than an exact
       // value to tolerate real test-execution time passing.
@@ -362,7 +367,7 @@ describe('RegistrationService', () => {
       expect(expiresInMs).toBeLessThanOrEqual(seventyTwoHoursMs);
       expect(emailService.sendGuardianConsentEmail).toHaveBeenCalledWith(
         'parent@example.com',
-        createCall.data.consentToken,
+        emailedToken,
         'Minor User',
       );
     });
