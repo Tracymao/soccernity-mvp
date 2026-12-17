@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // B-061 (Decision Log #472 (d) and (i)): the 'Who can message me' setting and the sensitive-media toggle,
 // against real Postgres. New work only: the CHECK constraint on User.dmPermission, the nested
@@ -77,7 +78,7 @@ describe('DM permission + sensitive media settings (B-061) e2e', () => {
             email: `guardian-${name}@example.com`,
             relationship: 'Parent',
             consentStatus,
-            consentToken: `tok-${name}-${Math.random().toString(36).slice(2)}`,
+            consentTokenHash: hashGuardianToken(`tok-${name}-${Math.random().toString(36).slice(2)}`),
             consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000),
             consentTimestamp: consentStatus === 'confirmed' ? new Date() : null,
           },

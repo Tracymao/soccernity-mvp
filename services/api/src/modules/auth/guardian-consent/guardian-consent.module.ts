@@ -17,6 +17,7 @@ import { GuardianConsentService } from './guardian-consent.service';
 import { GuardianReinstatementController } from './guardian-reinstatement.controller';
 import { GuardianReinstatementService } from './guardian-reinstatement.service';
 import { GuardianEmailChangeLimiter } from './guardian-email-change.limiter';
+import { GuardianLinkBudget } from './guardian-link-budget.service';
 import { RedisModule } from '../../../redis/redis.module';
 
 // Sprint 1 / PR B5 (Build Plan Section 4.1): POST /auth/guardian-consent.
@@ -90,6 +91,8 @@ import { RedisModule } from '../../../redis/redis.module';
     // CH-H34: reinstatement link request and check.
     GuardianReinstatementService,
     GuardianEmailChangeLimiter,
+    // W1-C: the 15-minute gap and the daily caps on guardian emails sent for the minor's email alone.
+    GuardianLinkBudget,
     GuardianConsentExpirySweepService,
     // B-126: acts on declined-at-1-or-2 rows the minor never reopened.
     GuardianStaleDeclineSweepService,

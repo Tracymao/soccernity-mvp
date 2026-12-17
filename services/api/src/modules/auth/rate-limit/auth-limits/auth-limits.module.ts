@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from '../../../../prisma/prisma.module';
 import { RedisModule } from '../../../../redis/redis.module';
 import { GuardianSecurityNoticeModule } from '../../../guardian-security-notice/guardian-security-notice.module';
+import { ResetTokenStore } from '../../password-reset/reset-token.store';
 import { RegistrationEmailService } from '../../registration/email/registration-email.service';
 import { AuthLimitsInterceptor } from './auth-limits.interceptor';
 import { AuthLimitsService } from './auth-limits.service';
@@ -15,7 +16,7 @@ import { LoginLockoutNotifier } from './login-lockout.notifier';
   imports: [PrismaModule, ConfigModule, RedisModule, GuardianSecurityNoticeModule],
   // PrismaService and RegistrationEmailService are provided here directly, the same way every other module
   // outside auth/registration does it (age-reclassification, moderation), for the lockout notice.
-  providers: [AuthLimitsStore, AuthLimitsService, AuthLimitsInterceptor, LoginLockoutNotifier, RegistrationEmailService],
+  providers: [AuthLimitsStore, AuthLimitsService, AuthLimitsInterceptor, LoginLockoutNotifier, RegistrationEmailService, ResetTokenStore],
   exports: [AuthLimitsStore, AuthLimitsService, AuthLimitsInterceptor],
 })
 export class AuthLimitsModule {}

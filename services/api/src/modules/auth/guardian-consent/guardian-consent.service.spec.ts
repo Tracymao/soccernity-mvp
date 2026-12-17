@@ -1,5 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { CONSENT_SCREEN_VERSION } from './consent-screen-version.constants';
+import { hashGuardianToken } from './consent-token.constants';
 import { GuardianConsentService } from './guardian-consent.service';
 
 // Fakes rather than @nestjs/testing's TestingModule — matches B1/B4's
@@ -12,6 +13,7 @@ function buildFakeGuardian(
     id: string;
     minorUserId: string;
     email: string;
+    // Test-only: the raw token a guardian would hold. The row stores only its hash (W1-C).
     consentToken: string;
     consentStatus: string;
     consentTokenExpiresAt: Date;
@@ -21,13 +23,15 @@ function buildFakeGuardian(
     cardVerifiedAt: Date | null;
   }> = {},
 ) {
+  const consentToken = overrides.consentToken ?? 'a-real-token';
   return {
     id: 'guardian-1',
     minorUserId: 'user-1',
     name: 'Guardian Name',
     email: 'guardian@example.com',
     relationship: 'Parent',
-    consentToken: 'a-real-token',
+    consentToken,
+    consentTokenHash: hashGuardianToken(consentToken),
     consentStatus: 'pending',
     // Not-yet-expired by default, so every pre-existing test (written
     // before DPIA finding R5's expiry was added) keeps passing unless a
@@ -41,8 +45,17 @@ function buildFakeGuardian(
   };
 }
 
-function buildFakeUser(overrides: Partial<{ id: string; email: string; displayName: string }> = {}) {
-  return { id: 'user-1', email: 'minor@example.com', displayName: 'Minor Name', ...overrides };
+function buildFakeUser(
+  overrides: Partial<{ id: string; email: string; displayName: string; isMinor: boolean; accountStatus: string }> = {},
+) {
+  return {
+    id: 'user-1',
+    email: 'minor@example.com',
+    displayName: 'Minor Name',
+    isMinor: true,
+    accountStatus: 'active',
+    ...overrides,
+  };
 }
 
 function buildService(options: {
@@ -52,10 +65,10 @@ function buildService(options: {
   const guardian = options.guardian === undefined ? buildFakeGuardian() : options.guardian;
   const user = options.user === undefined ? buildFakeUser() : options.user;
 
-  const guardiansByToken = new Map<string, ReturnType<typeof buildFakeGuardian>>();
+  const guardiansByHash = new Map<string, ReturnType<typeof buildFakeGuardian>>();
   const guardiansByMinorUserId = new Map<string, ReturnType<typeof buildFakeGuardian>>();
   if (guardian) {
-    guardiansByToken.set(guardian.consentToken, guardian);
+    guardiansByHash.set(guardian.consentTokenHash, guardian);
     guardiansByMinorUserId.set(guardian.minorUserId, guardian);
   }
   const usersByEmail = new Map<string, ReturnType<typeof buildFakeUser>>();
@@ -69,8 +82,8 @@ function buildService(options: {
     },
     guardian: {
       findUnique: jest.fn(
-        async ({ where }: { where: { consentToken?: string; minorUserId?: string } }) => {
-          if (where.consentToken !== undefined) return guardiansByToken.get(where.consentToken) ?? null;
+        async ({ where }: { where: { consentTokenHash?: string; minorUserId?: string } }) => {
+          if (where.consentTokenHash !== undefined) return guardiansByHash.get(where.consentTokenHash) ?? null;
           if (where.minorUserId !== undefined) return guardiansByMinorUserId.get(where.minorUserId) ?? null;
           return null;
         },
@@ -83,11 +96,11 @@ function buildService(options: {
           where,
           data,
         }: {
-          where: { consentToken: string; consentStatus: { not: string } };
+          where: { consentTokenHash: string; consentStatus: string };
           data: { consentStatus: string; consentTimestamp: Date; consentScreenVersion?: string; consentDeviceType?: string };
         }) => {
-          const row = guardiansByToken.get(where.consentToken);
-          if (!row || row.consentStatus === where.consentStatus.not) {
+          const row = guardiansByHash.get(where.consentTokenHash);
+          if (!row || row.consentStatus !== where.consentStatus) {
             return { count: 0 };
           }
           row.consentStatus = data.consentStatus;
@@ -101,17 +114,24 @@ function buildService(options: {
           where,
           data,
         }: {
-          where: { id: string };
-          data: { consentToken: string; consentTokenExpiresAt: Date };
+          where: { id: string; consentStatus?: string; consentTokenExpiresAt?: { lte: Date } };
+          data: { consentTokenHash: string; consentTokenExpiresAt: Date };
         }) => {
           const row = guardian && guardian.id === where.id ? guardian : undefined;
-          if (!row) throw new Error('guardian not found');
-          // The old token no longer resolves once overwritten — same as
+          // Mirrors the real update with an extended where: no match is Prisma's P2025.
+          if (
+            !row ||
+            (where.consentStatus !== undefined && row.consentStatus !== where.consentStatus) ||
+            (where.consentTokenExpiresAt && row.consentTokenExpiresAt.getTime() > where.consentTokenExpiresAt.lte.getTime())
+          ) {
+            throw Object.assign(new Error('Record not found'), { code: 'P2025' });
+          }
+          // The old token no longer resolves once its hash is overwritten — same as
           // the real @unique column holding only one current value.
-          guardiansByToken.delete(row.consentToken);
-          row.consentToken = data.consentToken;
+          guardiansByHash.delete(row.consentTokenHash);
+          row.consentTokenHash = data.consentTokenHash;
           row.consentTokenExpiresAt = data.consentTokenExpiresAt;
-          guardiansByToken.set(row.consentToken, row);
+          guardiansByHash.set(row.consentTokenHash, row);
           return row;
         },
       ),
@@ -129,26 +149,32 @@ function buildService(options: {
   // guardian-consent-refusal.service.spec.ts.
   const authService = { startPendingDeletion: jest.fn().mockResolvedValue(undefined) };
 
+  // W1-C: the budget allows every email by default; a test makes it refuse where it matters.
+  const linkBudget = { reserve: jest.fn().mockResolvedValue(true), release: jest.fn().mockResolvedValue(undefined) };
+
   const service = new GuardianConsentService(
     prisma as never,
     config,
     emailService as never,
     authService as never,
+    undefined,
+    undefined,
+    linkBudget as never,
   );
 
-  return { service, prisma, guardiansByToken, emailService, authService, guardian, user };
+  return { service, prisma, guardiansByHash, emailService, authService, linkBudget, guardian, user };
 }
 
 describe('GuardianConsentService', () => {
   describe('confirmConsent -- card verification gate (sprint-1/coppa-card-verification)', () => {
     it('REFUSES an email-link confirmation when card verification is required and not done, writes nothing', async () => {
       const g = buildFakeGuardian({ cardVerificationRequired: true, cardVerifiedAt: null });
-      const { service, prisma, guardiansByToken } = buildService({ guardian: g });
+      const { service, prisma, guardiansByHash } = buildService({ guardian: g });
 
       await expect(service.confirmConsent(g.consentToken, 'desktop')).rejects.toBeInstanceOf(BadRequestException);
 
       expect(prisma.guardian.updateMany).not.toHaveBeenCalled();
-      expect(guardiansByToken.get(g.consentToken)!.consentStatus).toBe('pending');
+      expect(guardiansByHash.get(g.consentTokenHash)!.consentStatus).toBe('pending');
     });
 
     it('confirms once the card step is done, recording email_link_plus_card_charge at the same instant as consentTimestamp', async () => {
@@ -203,23 +229,23 @@ describe('GuardianConsentService', () => {
     });
 
     it('confirms a valid, unused token and sets consentTimestamp', async () => {
-      const { service, guardiansByToken, guardian } = buildService();
+      const { service, guardiansByHash, guardian } = buildService();
 
       await service.confirmConsent(guardian!.consentToken);
 
-      const stored = guardiansByToken.get(guardian!.consentToken)!;
+      const stored = guardiansByHash.get(guardian!.consentTokenHash)!;
       expect(stored.consentStatus).toBe('confirmed');
       expect(stored.consentTimestamp).toBeInstanceOf(Date);
     });
 
     it('is idempotent: submitting the same token again still succeeds without changing consentTimestamp', async () => {
-      const { service, guardiansByToken, prisma, guardian } = buildService();
+      const { service, guardiansByHash, prisma, guardian } = buildService();
 
       await service.confirmConsent(guardian!.consentToken);
-      const firstTimestamp = guardiansByToken.get(guardian!.consentToken)!.consentTimestamp;
+      const firstTimestamp = guardiansByHash.get(guardian!.consentTokenHash)!.consentTimestamp;
 
       await expect(service.confirmConsent(guardian!.consentToken)).resolves.toBeUndefined();
-      const secondTimestamp = guardiansByToken.get(guardian!.consentToken)!.consentTimestamp;
+      const secondTimestamp = guardiansByHash.get(guardian!.consentTokenHash)!.consentTimestamp;
 
       expect(secondTimestamp).toBe(firstTimestamp);
       // The second call short-circuits on the already-confirmed check
@@ -237,13 +263,13 @@ describe('GuardianConsentService', () => {
 
     it('does not flip an already-confirmed guardian back or perform a duplicate write when re-submitted', async () => {
       const originalTimestamp = new Date('2026-01-01T00:00:00.000Z');
-      const { service, guardiansByToken, prisma, guardian } = buildService({
+      const { service, guardiansByHash, prisma, guardian } = buildService({
         guardian: buildFakeGuardian({ consentStatus: 'confirmed', consentTimestamp: originalTimestamp }),
       });
 
       await service.confirmConsent(guardian!.consentToken);
 
-      const stored = guardiansByToken.get(guardian!.consentToken)!;
+      const stored = guardiansByHash.get(guardian!.consentTokenHash)!;
       expect(stored.consentStatus).toBe('confirmed');
       expect(stored.consentTimestamp).toBe(originalTimestamp);
       expect(prisma.guardian.updateMany).not.toHaveBeenCalled();
@@ -252,7 +278,7 @@ describe('GuardianConsentService', () => {
     // DPIA finding R5.
     describe('token expiry', () => {
       it('rejects an expired-but-otherwise-valid token, leaving consentStatus/consentTimestamp unchanged', async () => {
-        const { service, guardiansByToken, guardian } = buildService({
+        const { service, guardiansByHash, guardian } = buildService({
           guardian: buildFakeGuardian({ consentTokenExpiresAt: new Date(Date.now() - ONE_HOUR_MS) }),
         });
 
@@ -260,19 +286,19 @@ describe('GuardianConsentService', () => {
           BadRequestException,
         );
 
-        const stored = guardiansByToken.get(guardian!.consentToken)!;
+        const stored = guardiansByHash.get(guardian!.consentTokenHash)!;
         expect(stored.consentStatus).toBe('pending');
         expect(stored.consentTimestamp).toBeNull();
       });
 
       it('accepts a valid, unexpired token (regression)', async () => {
-        const { service, guardiansByToken, guardian } = buildService({
+        const { service, guardiansByHash, guardian } = buildService({
           guardian: buildFakeGuardian({ consentTokenExpiresAt: new Date(Date.now() + ONE_HOUR_MS) }),
         });
 
         await expect(service.confirmConsent(guardian!.consentToken)).resolves.toBeUndefined();
 
-        expect(guardiansByToken.get(guardian!.consentToken)!.consentStatus).toBe('confirmed');
+        expect(guardiansByHash.get(guardian!.consentTokenHash)!.consentStatus).toBe('confirmed');
       });
 
       it('rejects an expired token even when consentStatus is already "confirmed" — expiry applies regardless of prior confirmation', async () => {
@@ -292,44 +318,115 @@ describe('GuardianConsentService', () => {
     });
   });
 
-  // DPIA finding R5's re-send path.
+  // DPIA finding R5's re-send path, as tightened by W1-C: anonymous, so it never rotates a live link and never reopens.
   describe('resendConsent', () => {
-    it('issues a new token, invalidates the old one, and re-sends the email for a pending guardian', async () => {
-      const { service, guardiansByToken, emailService, guardian, user } = buildService();
-      const oldToken = guardian!.consentToken;
+    const expired = () => buildFakeGuardian({ consentTokenExpiresAt: new Date(Date.now() - ONE_HOUR_MS) });
+
+    it('replaces an EXPIRED link: stores only the hash of a new 32-byte token and emails the raw token', async () => {
+      const { service, guardiansByHash, emailService, linkBudget, guardian, user } = buildService({ guardian: expired() });
+      const oldHash = guardian!.consentTokenHash;
 
       await service.resendConsent(user!.email);
 
-      expect(guardiansByToken.has(oldToken)).toBe(false);
-      const newToken = guardian!.consentToken;
-      expect(newToken).not.toBe(oldToken);
-      expect(guardiansByToken.get(newToken)).toBe(guardian);
-      expect(emailService.sendGuardianConsentEmail).toHaveBeenCalledWith(
-        guardian!.email,
-        newToken,
-        user!.displayName,
-      );
+      expect(guardiansByHash.has(oldHash)).toBe(false);
+      const [to, rawToken, name] = emailService.sendGuardianConsentEmail.mock.calls[0];
+      expect([to, name]).toEqual([guardian!.email, user!.displayName]);
+      // 32 random bytes as base64url: 43 characters, no padding.
+      expect(rawToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      expect(guardian!.consentTokenHash).toBe(hashGuardianToken(rawToken));
+      expect(guardiansByHash.get(hashGuardianToken(rawToken))).toBe(guardian);
+      // Nothing in the stored row is the raw token.
+      expect(JSON.stringify({ ...guardian, consentToken: undefined })).not.toContain(rawToken);
+      expect(linkBudget.reserve).toHaveBeenCalledWith('consent', 'user-1', guardian!.email);
     });
 
-    it('sets a fresh expiry window on resend, not an extension of the old one', async () => {
-      const { service, guardian, user } = buildService({
-        guardian: buildFakeGuardian({ consentTokenExpiresAt: new Date(Date.now() - ONE_HOUR_MS) }),
-      });
+    it('sets a fresh expiry window, not an extension of the old one', async () => {
+      const { service, guardian, user } = buildService({ guardian: expired() });
 
       await service.resendConsent(user!.email);
 
       expect(guardian!.consentTokenExpiresAt.getTime()).toBeGreaterThan(Date.now());
     });
 
-    it('is a silent no-op for an already-confirmed guardian: no new token, no email', async () => {
-      const { service, emailService, guardian, user } = buildService({
-        guardian: buildFakeGuardian({ consentStatus: 'confirmed' }),
-      });
-      const originalToken = guardian!.consentToken;
+    it('does NOTHING while the link is live: no rotation, no new expiry, no email, no budget spent', async () => {
+      const live = buildFakeGuardian({ consentTokenExpiresAt: new Date(Date.now() + ONE_HOUR_MS) });
+      const { service, prisma, emailService, linkBudget, user } = buildService({ guardian: live });
+      const hashBefore = live.consentTokenHash;
+      const expiryBefore = live.consentTokenExpiresAt;
+
+      await service.resendConsent(user!.email);
+
+      expect(live.consentTokenHash).toBe(hashBefore);
+      expect(live.consentTokenExpiresAt).toBe(expiryBefore);
+      expect(prisma.guardian.update).not.toHaveBeenCalled();
+      expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+      expect(linkBudget.reserve).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing and changes nothing when the email budget says no', async () => {
+      const { service, prisma, emailService, linkBudget, guardian, user } = buildService({ guardian: expired() });
+      linkBudget.reserve.mockResolvedValue(false);
+      const hashBefore = guardian!.consentTokenHash;
 
       await expect(service.resendConsent(user!.email)).resolves.toBeUndefined();
 
-      expect(guardian!.consentToken).toBe(originalToken);
+      expect(guardian!.consentTokenHash).toBe(hashBefore);
+      expect(prisma.guardian.update).not.toHaveBeenCalled();
+      expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing at all when no budget is wired (fails closed)', async () => {
+      const { prisma, emailService, guardian, user } = buildService({ guardian: expired() });
+      const bare = new GuardianConsentService(prisma as never, { get: () => undefined } as never, emailService as never, {} as never);
+
+      await bare.resendConsent(user!.email);
+
+      expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+      expect(guardian!.consentTokenExpiresAt.getTime()).toBeLessThan(Date.now());
+    });
+
+    it('gives the budget back when the write loses a race and nothing is sent', async () => {
+      const { service, prisma, emailService, linkBudget, user } = buildService({ guardian: expired() });
+      (prisma.guardian.update as jest.Mock).mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'P2025' }));
+
+      await service.resendConsent(user!.email);
+
+      expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+      expect(linkBudget.release).toHaveBeenCalledWith('consent', 'user-1', 'guardian@example.com');
+    });
+
+    it('never reopens a DECLINED request: that needs the signed-in minor (reopenConsent)', async () => {
+      const { service, prisma, emailService, user } = buildService({
+        guardian: { ...expired(), consentStatus: 'declined' },
+      });
+
+      await service.resendConsent(user!.email);
+
+      expect(prisma.guardian.update).not.toHaveBeenCalled();
+      expect(prisma.guardian.updateMany).not.toHaveBeenCalled();
+      expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+    });
+
+    it('is a silent no-op for an already-confirmed guardian: no new token, no email', async () => {
+      const { service, emailService, guardian, user } = buildService({
+        guardian: buildFakeGuardian({ consentStatus: 'confirmed', consentTokenExpiresAt: new Date(Date.now() - ONE_HOUR_MS) }),
+      });
+      const originalHash = guardian!.consentTokenHash;
+
+      await expect(service.resendConsent(user!.email)).resolves.toBeUndefined();
+
+      expect(guardian!.consentTokenHash).toBe(originalHash);
+      expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+    });
+
+    it('is a silent no-op for an adult account, even with an old pending Guardian row', async () => {
+      const { service, emailService, user } = buildService({
+        guardian: expired(),
+        user: buildFakeUser({ isMinor: false }),
+      });
+
+      await service.resendConsent(user!.email);
+
       expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
     });
 

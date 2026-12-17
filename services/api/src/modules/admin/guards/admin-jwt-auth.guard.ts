@@ -27,11 +27,18 @@ import { AdminAccessTokenPayload } from '../token/admin-token.types';
 //     // admin is exactly { sub, role, aud } — see admin-token.types.ts.
 //   }
 //
-// WHAT IT DELIBERATELY DOES NOT DO: it does not attach accountStatus (or
-// any other safety/state-sensitive AdminUser field) to the request — see
-// admin-token.types.ts's comment. Any handler that needs current
-// accountStatus must re-query Prisma itself, the same discipline
-// JwtAuthGuard's own doc comment establishes for isMinor/consentStatus.
+// THE ROLE IS READ FRESH ON EVERY REQUEST. AdminTokenService.verifyActiveAccessToken (which this guard calls) looks the
+// admin up in Postgres by id, one indexed query, and refuses a missing, deactivated or removed admin with the same 401 as
+// an invalid token. The `role` it hands back is the database's current value, NOT the claim inside the token, and that is
+// what lands on `request.admin.role`. So AdminRolesGuard, every `admin.role` a controller passes to a service, and every
+// role list in the API see the role the admin has right now: a demotion or deactivation takes effect on the very next
+// request, not at the next sign-in and not after the access token expires. A database error is a failed request (fail
+// closed), never an allowed one.
+//
+// WHAT IT DELIBERATELY DOES NOT DO: it does not attach accountStatus (or any other safety/state-sensitive AdminUser
+// field) to the request: a request that reaches a handler has, by construction, an `active` account. A handler that
+// needs any other AdminUser field re-queries Prisma itself, the same discipline JwtAuthGuard's own doc comment
+// establishes for isMinor/consentStatus.
 // ---------------------------------------------------------------------
 @Injectable()
 export class AdminJwtAuthGuard implements CanActivate {

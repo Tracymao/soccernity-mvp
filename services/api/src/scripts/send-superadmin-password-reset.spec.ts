@@ -1,5 +1,6 @@
 import { PassThrough, Writable } from 'stream';
 import { AdminResetTokenStore } from '../modules/admin-staff-roles/admin-reset-token.store';
+import { InMemoryResetRedisFake } from '../modules/auth/password-reset/test-support/in-memory-reset-redis.fake';
 import { InvalidResetTokenError } from '../modules/auth/password-reset/reset-token.errors';
 import { CliIo } from './create-first-superadmin';
 import {
@@ -15,22 +16,6 @@ import {
 const DB_URL = 'postgresql://app_user:secret-db-pass@db.example.internal:5432/soccernity_prod?sslmode=require';
 const BASE = 'https://admin.soccernity.test';
 
-class MemoryRedis {
-  data = new Map<string, string>();
-  async set(key: string, value: string) {
-    this.data.set(key, value);
-    return 'OK';
-  }
-  async get(key: string) {
-    return this.data.get(key) ?? null;
-  }
-  async del(...keys: string[]) {
-    let n = 0;
-    for (const k of keys) if (this.data.delete(k)) n++;
-    return n;
-  }
-}
-
 const sa = (over: Partial<ResetTarget> = {}): ResetTarget => ({
   id: 'sa-1',
   email: 'founder@example.com',
@@ -41,7 +26,7 @@ const sa = (over: Partial<ResetTarget> = {}): ResetTarget => ({
 });
 
 function setup(accounts: ResetTarget[], opts: { sendResult?: boolean | 'throw'; auditFails?: boolean; baseUrl?: string | undefined } = {}) {
-  const redis = new MemoryRedis();
+  const redis = new InMemoryResetRedisFake();
   const tokens = new AdminResetTokenStore(redis);
   const audit: { adminId: string; notes: string }[] = [];
   const sent: { to: string; link: string | null }[] = [];

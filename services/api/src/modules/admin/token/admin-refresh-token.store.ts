@@ -36,6 +36,9 @@ interface StoredAdminRefreshToken {
   secretHash: string;
   // B-245: "Stay signed in", carried across rotation. Absent = false.
   persistent?: boolean;
+  // When the sign-in that started this chain happened (epoch milliseconds), carried unchanged across every rotation so
+  // the chain's absolute maximum age can be enforced. Absent on a record written before the field existed.
+  chainStartedAt?: number;
 }
 
 export interface IssuedAdminRefreshToken {
@@ -49,6 +52,8 @@ export interface ConsumedAdminRefreshToken {
   role: string;
   familyId: string;
   persistent: boolean;
+  /** Epoch milliseconds of the sign-in that started the chain; null for a record written before the field existed. */
+  chainStartedAt: number | null;
 }
 
 const adminTokenKey = (id: string) => `admin:refresh:token:${id}`;
@@ -91,6 +96,9 @@ export class AdminRefreshTokenStore {
     ttlSeconds: number,
     familyId?: string,
     persistent = false,
+    // Epoch milliseconds of the sign-in that started the chain. A new chain (login) leaves it out and gets "now";
+    // a rotation passes the consumed token's value so the chain's start never moves.
+    chainStartedAt: number = Date.now(),
   ): Promise<IssuedAdminRefreshToken> {
     const id = randomUUID();
     const secret = randomBytes(32).toString('base64url');
@@ -101,6 +109,7 @@ export class AdminRefreshTokenStore {
       familyId: resolvedFamilyId,
       secretHash: hashSecret(secret),
       ...(persistent ? { persistent: true } : {}),
+      chainStartedAt,
     };
     const ttlMs = ttlSeconds * 1000;
 
@@ -119,7 +128,8 @@ export class AdminRefreshTokenStore {
 
   // Validates a refresh token and, if valid, atomically retires it. See
   // RefreshTokenStore.verifyAndConsume's own comment — identical
-  // reasoning, genuinely separate storage.
+  // reasoning (secret checked first, constant-time; one atomic GETDEL;
+  // tombstone written before it), genuinely separate storage.
   async verifyAndConsume(rawToken: string): Promise<ConsumedAdminRefreshToken> {
     const parsed = parseRawToken(rawToken);
     if (!parsed) throw new InvalidRefreshTokenError('Malformed refresh token');
@@ -130,6 +140,9 @@ export class AdminRefreshTokenStore {
       const tombstone = await this.redis.get(adminUsedTombstoneKey(id));
       if (tombstone) {
         const used = JSON.parse(tombstone) as StoredAdminRefreshToken;
+        if (!secretMatchesHash(secret, used.secretHash)) {
+          throw new InvalidRefreshTokenError('Refresh token secret mismatch');
+        }
         await this.revokeFamily(used.familyId);
         throw new RefreshTokenReuseDetectedError();
       }
@@ -147,13 +160,18 @@ export class AdminRefreshTokenStore {
       'PX',
       ADMIN_REFRESH_TOKEN_REUSE_DETECTION_WINDOW_MS,
     );
-    await this.redis.del(adminTokenKey(id));
+    const taken = await this.redis.getdel(adminTokenKey(id));
+    if (taken === null) {
+      await this.revokeFamily(record.familyId);
+      throw new RefreshTokenReuseDetectedError();
+    }
 
     return {
       adminId: record.adminId,
       role: record.role,
       familyId: record.familyId,
       persistent: record.persistent === true,
+      chainStartedAt: typeof record.chainStartedAt === 'number' ? record.chainStartedAt : null,
     };
   }
 

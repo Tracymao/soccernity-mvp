@@ -1,6 +1,7 @@
 import { buildTestDobEncryption } from '../../../crypto/test-dob-encryption';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { RegistrationService } from './registration.service';
+import { hashGuardianToken } from '../guardian-consent/consent-token.constants';
 
 describe('RegistrationService', () => {
   const asOfAdult = { dateOfBirth: '1990-01-01' };
@@ -55,7 +56,7 @@ describe('RegistrationService', () => {
     // sprint-2/auto-join-on-signup: mocked ClubsService, matching the
     // real ClubsService's two methods RegistrationService actually calls.
     const clubsService = {
-      assertClubExists: jest.fn().mockResolvedValue(undefined),
+      assertClubJoinable: jest.fn().mockResolvedValue(undefined),
       joinClub: jest.fn().mockResolvedValue({ clubId: 'club-1', joined: true, memberCount: 1 }),
     };
     // Decision Log #38 (sprint-2/verify-email-consent-status-field):
@@ -345,14 +346,18 @@ describe('RegistrationService', () => {
             name: 'Parent Name',
             email: 'parent@example.com',
             relationship: 'Parent',
-            consentToken: expect.any(String),
+            consentTokenHash: expect.any(String),
             consentTokenExpiresAt: expect.any(Date),
           }),
         }),
       );
-      // Real, unique-looking consent token — not a placeholder/empty string.
+      // W1-C: only the SHA-256 hash is stored; the raw token (32 random bytes, base64url) exists only in the email.
       const createCall = prisma.guardian.create.mock.calls[0][0];
-      expect(createCall.data.consentToken).toMatch(/^[0-9a-f-]{36}$/);
+      expect(createCall.data.consentTokenHash).toMatch(/^[0-9a-f]{64}$/);
+      expect(createCall.data).not.toHaveProperty('consentToken');
+      const emailedToken: string = emailService.sendGuardianConsentEmail.mock.calls[0][1];
+      expect(emailedToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      expect(createCall.data.consentTokenHash).toBe(hashGuardianToken(emailedToken));
       // DPIA finding R5: ~72 hours out by default (DEFAULT_CONSENT_TOKEN_TTL_HOURS),
       // not left unset/permanent. Asserted as a range rather than an exact
       // value to tolerate real test-execution time passing.
@@ -362,7 +367,7 @@ describe('RegistrationService', () => {
       expect(expiresInMs).toBeLessThanOrEqual(seventyTwoHoursMs);
       expect(emailService.sendGuardianConsentEmail).toHaveBeenCalledWith(
         'parent@example.com',
-        createCall.data.consentToken,
+        emailedToken,
         'Minor User',
       );
     });
@@ -478,7 +483,7 @@ describe('RegistrationService', () => {
         clubId: 'club-1',
       } as any);
 
-      expect(clubsService.assertClubExists).toHaveBeenCalledWith('club-1');
+      expect(clubsService.assertClubJoinable).toHaveBeenCalledWith('club-1');
       expect(clubsService.joinClub).toHaveBeenCalledWith('user-1', 'club-1');
       expect(result.user.id).toBe('user-1');
     });
@@ -493,7 +498,7 @@ describe('RegistrationService', () => {
         ...asOfAdult,
       } as any);
 
-      expect(clubsService.assertClubExists).not.toHaveBeenCalled();
+      expect(clubsService.assertClubJoinable).not.toHaveBeenCalled();
       expect(clubsService.joinClub).not.toHaveBeenCalled();
     });
 
@@ -502,7 +507,7 @@ describe('RegistrationService', () => {
     // committed, not after.
     it('propagates a NotFoundException for a bad clubId and never creates the User row', async () => {
       const { service, prisma, clubsService } = buildService();
-      clubsService.assertClubExists.mockRejectedValueOnce(new NotFoundException('Club not found'));
+      clubsService.assertClubJoinable.mockRejectedValueOnce(new NotFoundException('Club not found'));
 
       await expect(
         service.register({
@@ -518,11 +523,11 @@ describe('RegistrationService', () => {
       expect(clubsService.joinClub).not.toHaveBeenCalled();
     });
 
-    it('calls assertClubExists before user.create (ordering, not just outcome)', async () => {
+    it('calls assertClubJoinable before user.create (ordering, not just outcome)', async () => {
       const { service, prisma, clubsService } = buildService();
       const callOrder: string[] = [];
-      clubsService.assertClubExists.mockImplementationOnce(async () => {
-        callOrder.push('assertClubExists');
+      clubsService.assertClubJoinable.mockImplementationOnce(async () => {
+        callOrder.push('assertClubJoinable');
       });
       prisma.user.create.mockImplementationOnce(({ data }: any) => {
         callOrder.push('user.create');
@@ -543,7 +548,7 @@ describe('RegistrationService', () => {
         clubId: 'club-1',
       } as any);
 
-      expect(callOrder).toEqual(['assertClubExists', 'user.create']);
+      expect(callOrder).toEqual(['assertClubJoinable', 'user.create']);
     });
 
     it('issues an access/refresh token pair carrying only { sub, role } worth of identity', async () => {

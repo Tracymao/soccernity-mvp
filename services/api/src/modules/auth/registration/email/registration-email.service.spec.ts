@@ -121,8 +121,8 @@ describe('RegistrationEmailService', () => {
           From: 'no-reply@soccernity.example',
           To: 'guardian@example.com',
           Subject: "Consent requested for Minor Name's Soccernity account",
-          HtmlBody: expect.stringContaining('https://app.soccernity.com/guardian-consent/confirm?token=consent-tok'),
-          TextBody: expect.stringContaining('https://app.soccernity.com/guardian-consent/confirm?token=consent-tok'),
+          HtmlBody: expect.stringContaining('https://app.soccernity.com/guardian-consent/confirm#token=consent-tok'),
+          TextBody: expect.stringContaining('https://app.soccernity.com/guardian-consent/confirm#token=consent-tok'),
         }),
       );
     });
@@ -407,22 +407,22 @@ describe('RegistrationEmailService', () => {
         WEB_APP_BASE_URL: 'https://app.soccernity.com',
       };
 
-      it('sends a plain notice with a reset link and nothing about the guesser', async () => {
+      it('sends a plain notice with a set-a-new-password link and nothing about the guesser', async () => {
         mockSendEmail.mockResolvedValueOnce({ MessageID: 'msg-lockout' });
         const service = new RegistrationEmailService(buildConfig(liveConfig));
 
-        await expect(service.sendLoginLockoutNoticeEmail('owner@example.com')).resolves.toBe(true);
+        await expect(service.sendLoginLockoutNoticeEmail('owner@example.com', 'lockout-token-abc')).resolves.toBe(true);
 
         const sent = mockSendEmail.mock.calls[0][0] as { To: string; Subject: string; TextBody: string; HtmlBody: string };
         expect(sent.To).toBe('owner@example.com');
-        expect(sent.Subject).toBe('Someone entered the wrong password on your Soccernity account');
+        expect(sent.Subject).toBe('Your Soccernity account is temporarily locked');
         for (const body of [sent.TextBody, sent.HtmlBody]) {
-          expect(body).toContain('https://app.soccernity.com/forgot-password');
-          expect(body).toContain('there is nothing to do');
-          // No IP address, no times, no counts, no token.
+          expect(body).toContain('https://app.soccernity.com/reset-password?token=lockout-token-abc');
+          expect(body).toContain('temporarily locked');
+          expect(body).toMatch(/can be used once/);
+          // No IP address, no times, no counts.
           expect(body).not.toMatch(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/);
           expect(body).not.toMatch(/\d+\s*(times|attempts|minutes)/i);
-          expect(body).not.toContain('token=');
           expect(body).not.toContain('COPY PENDING LEGAL REVIEW');
         }
       });
@@ -431,17 +431,34 @@ describe('RegistrationEmailService', () => {
         const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
         const service = new RegistrationEmailService(buildConfig({ ...liveConfig, WEB_APP_BASE_URL: undefined }));
 
-        await expect(service.sendLoginLockoutNoticeEmail('owner@example.com')).resolves.toBe(false);
+        await expect(service.sendLoginLockoutNoticeEmail('owner@example.com', 'tok')).resolves.toBe(false);
 
         expect(mockSendEmail).not.toHaveBeenCalled();
         expect(error).toHaveBeenCalledWith(expect.stringContaining('login-lockout-notice'));
         error.mockRestore();
       });
 
-      it('is wired but inactive without a Postmark key: resolves true, calls nothing, logs no content to Postmark', async () => {
+      it('is wired but inactive without a Postmark key: resolves false (so the caller withdraws the link), calls nothing, logs no recipient or token', async () => {
+        const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
         const service = new RegistrationEmailService(buildConfig({ ...liveConfig, EMAIL_PROVIDER_API_KEY: undefined }));
-        await expect(service.sendLoginLockoutNoticeEmail('owner@example.com')).resolves.toBe(true);
+        await expect(service.sendLoginLockoutNoticeEmail('owner@example.com', 'secret-token-xyz')).resolves.toBe(false);
         expect(mockSendEmail).not.toHaveBeenCalled();
+        const logged = log.mock.calls.map((c) => String(c[0])).join('\n');
+        expect(logged).not.toContain('owner@example.com');
+        expect(logged).not.toContain('secret-token-xyz');
+        log.mockRestore();
+      });
+
+      it('does not log the recipient or the token when it sends', async () => {
+        const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+        mockSendEmail.mockResolvedValueOnce({ MessageID: 'msg-lockout-2' });
+        const service = new RegistrationEmailService(buildConfig(liveConfig));
+        await service.sendLoginLockoutNoticeEmail('owner@example.com', 'secret-token-xyz');
+        const logged = log.mock.calls.map((c) => String(c[0])).join('\n');
+        expect(logged).toContain('login-lockout-notice');
+        expect(logged).not.toContain('owner@example.com');
+        expect(logged).not.toContain('secret-token-xyz');
+        log.mockRestore();
       });
     });
 
@@ -570,13 +587,13 @@ describe('RegistrationEmailService', () => {
       expect(sent.TextBody).not.toMatch(/verification code/i);
     });
 
-    it('guardian-consent carries a /guardian-consent/confirm?token= link and no bare "consent code"', async () => {
+    it('guardian-consent carries a /guardian-consent/confirm#token= link (fragment, W1-C) and no bare "consent code"', async () => {
       mockSendEmail.mockResolvedValueOnce({ MessageID: 'm' });
       const service = new RegistrationEmailService(buildConfig({ ...live, WEB_APP_BASE_URL: 'https://app.soccernity.com/' }));
       await service.sendGuardianConsentEmail('g@example.com', 'uuid-1', 'Minor Name');
       const sent = mockSendEmail.mock.calls[0][0];
-      expect(sent.TextBody).toContain('https://app.soccernity.com/guardian-consent/confirm?token=uuid-1');
-      expect(sent.HtmlBody).toContain('href="https://app.soccernity.com/guardian-consent/confirm?token=uuid-1"');
+      expect(sent.TextBody).toContain('https://app.soccernity.com/guardian-consent/confirm#token=uuid-1');
+      expect(sent.HtmlBody).toContain('href="https://app.soccernity.com/guardian-consent/confirm#token=uuid-1"');
       expect(sent.TextBody).not.toMatch(/consent code/i);
     });
 
@@ -593,7 +610,7 @@ describe('RegistrationEmailService', () => {
       expect(sent.TextBody).not.toContain('guardian-consent/withdraw?');
       expect(sent.HtmlBody).not.toContain('guardian-consent/withdraw?');
       // The confirm link is unchanged.
-      expect(sent.TextBody).toContain('https://app.soccernity.com/guardian-consent/confirm?token=uuid-1');
+      expect(sent.TextBody).toContain('https://app.soccernity.com/guardian-consent/confirm#token=uuid-1');
     });
 
     it('keeps the withdrawal link when the base URL carries a path prefix', async () => {
@@ -608,9 +625,9 @@ describe('RegistrationEmailService', () => {
       const service = new RegistrationEmailService(buildConfig({ ...live, WEB_APP_BASE_URL: 'https://app.soccernity.com' }));
       await service.sendGuardianWithdrawalRequestEmail('g@example.com', 'wd-1', 'Minor Name');
       const sent = mockSendEmail.mock.calls[0][0];
-      expect(sent.TextBody).toContain('https://app.soccernity.com/guardian-consent/withdraw?token=wd-1');
+      expect(sent.TextBody).toContain('https://app.soccernity.com/guardian-consent/withdraw#token=wd-1');
       expect(sent.TextBody).toContain('withdrawal code on the page: wd-1');
-      expect(sent.HtmlBody).toContain('href="https://app.soccernity.com/guardian-consent/withdraw?token=wd-1"');
+      expect(sent.HtmlBody).toContain('href="https://app.soccernity.com/guardian-consent/withdraw#token=wd-1"');
     });
 
     it.each([
@@ -723,15 +740,18 @@ describe('RegistrationEmailService', () => {
       );
 
     it.each([
-      ['link', (s: RegistrationEmailService) => s.sendTwoFactorRecoveryLinkEmail('adult@example.com', 'id.secret'), 'https://app.soccernity.com/two-factor-recovery/confirm?token=id.secret'],
-      ['guardian link', (s: RegistrationEmailService) => s.sendTwoFactorRecoveryGuardianLinkEmail('guardian@example.com', 'id.secret', 'Sam'), 'https://app.soccernity.com/two-factor-recovery/guardian?token=id.secret'],
-      ['waiting', (s: RegistrationEmailService) => s.sendTwoFactorRecoveryWaitingEmail('adult@example.com', 'id.cancel', '2 January 2030, 10:00 UTC'), 'https://app.soccernity.com/two-factor-recovery/cancel?token=id.cancel'],
+      ['link', (s: RegistrationEmailService) => s.sendTwoFactorRecoveryLinkEmail('adult@example.com', 'id.secret'), 'https://app.soccernity.com/two-factor-recovery/confirm#token=id.secret'],
+      ['guardian link', (s: RegistrationEmailService) => s.sendTwoFactorRecoveryGuardianLinkEmail('guardian@example.com', 'id.secret', 'Sam'), 'https://app.soccernity.com/two-factor-recovery/guardian#token=id.secret'],
+      ['waiting', (s: RegistrationEmailService) => s.sendTwoFactorRecoveryWaitingEmail('adult@example.com', 'id.cancel', '2 January 2030, 10:00 UTC'), 'https://app.soccernity.com/two-factor-recovery/cancel#token=id.cancel'],
     ])('the %s email carries the right web link in both bodies', async (_name, send, link) => {
       mockSendEmail.mockResolvedValueOnce({ MessageID: 'msg-rec' });
       await send(live());
       const sent = mockSendEmail.mock.calls[0][0];
       expect(sent.TextBody).toContain(link);
       expect(sent.HtmlBody).toContain(link);
+      // W1-B: the token is in the fragment (never sent to a server), not in the query string.
+      expect(sent.TextBody).not.toContain('?token=');
+      expect(sent.HtmlBody).not.toContain('?token=');
     });
 
     it('the waiting email says when two-factor will be removed, and the guardian email says it works for 72 hours', async () => {
@@ -784,6 +804,34 @@ describe('RegistrationEmailService', () => {
       logSpy.mockRestore();
       errorSpy.mockRestore();
     });
+
+    // W1-B: the OLDER templates used to log `to <address>` and, when no key was set, `data=` JSON that held the whole
+    // payload (names, links, tokens). No branch does now.
+    it.each(['verify-email', 'guardian-consent', 'welcome', 'password-reset-completed'])(
+      'a non-recovery send (%s) logs a short reference for the recipient but never the address, name, link, token or data, in any branch',
+      async (kind) => {
+        const spies = (['log', 'warn', 'error'] as const).map((m) => jest.spyOn(Logger.prototype, m).mockImplementation(() => undefined));
+        const send = (svc: RegistrationEmailService) =>
+          kind === 'verify-email'
+            ? svc.sendVerificationEmail('minor.kid@example.com', 'tok-secret-1')
+            : kind === 'guardian-consent'
+              ? svc.sendGuardianConsentEmail('parent.name@example.com', 'tok-secret-1', 'Ada Lovelace')
+              : kind === 'welcome'
+                ? svc.sendWelcomeEmail('minor.kid@example.com', 'Ada')
+                : svc.sendPasswordResetCompletedEmail('minor.kid@example.com', 'Ada');
+        const inactive = new RegistrationEmailService(buildConfig({ EMAIL_PROVIDER_API_KEY: 'replace-me', WEB_APP_BASE_URL: 'https://app.soccernity.com' }));
+        await send(inactive);
+        mockSendEmail.mockResolvedValueOnce({ MessageID: 'msg-ok' });
+        await send(live());
+        // Postmark's own error text routinely quotes the address it refused.
+        mockSendEmail.mockRejectedValueOnce(new Error("Invalid 'To' address: 'minor.kid@example.com' (https://app.soccernity.com/x?token=tok-secret-1)"));
+        await send(live());
+        const logged = spies.flatMap((x) => x.mock.calls.map((c) => String(c[0]))).join(' | ');
+        expect(logged).toMatch(/ref:[0-9a-f]{8}/);
+        expect(logged).not.toMatch(/example\.com|Ada|Lovelace|tok-secret-1|data=|token=/);
+        spies.forEach((x) => x.mockRestore());
+      },
+    );
 
     it('sends nothing, and logs an error without the token, when WEB_APP_BASE_URL is unusable', async () => {
       const errorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
@@ -1023,5 +1071,57 @@ describe('RegistrationEmailService.sendInvitationBatch', () => {
     await expect(live.sendInvitationBatch([item])).resolves.toEqual([{ to: 'a@b.com', ok: false, errorCode: 'send_error' }]);
     const off = new RegistrationEmailService({ get: () => undefined } as never);
     await expect(off.sendInvitationBatch([item])).resolves.toEqual([{ to: 'a@b.com', ok: false, errorCode: 'email_not_configured' }]);
+  });
+
+  // W1-C: the child's display name comes from a sign-up form. In a guardian email it is capped at 60 characters, cannot
+  // carry a line break into the Subject, and is escaped in the HTML part.
+  describe('names in guardian emails (W1-C)', () => {
+    const live = () =>
+      new RegistrationEmailService(
+        buildConfig({ EMAIL_PROVIDER_API_KEY: 'a-real-key', POSTMARK_FROM_EMAIL: 'no-reply@soccernity.example', WEB_APP_BASE_URL: 'https://app.soccernity.com' }),
+      );
+    const LF = String.fromCharCode(10);
+    const CR = String.fromCharCode(13);
+    const HOSTILE = `Sam${CR}${LF}Bcc: evil@example.com <script>alert(1)</script> ${'x'.repeat(200)}`;
+    const SENDS: Array<[string, (s: RegistrationEmailService, name: string) => Promise<unknown>]> = [
+      ['consent request', (s, name) => s.sendGuardianConsentEmail('g@example.com', 'tok', name)],
+      ['withdrawal request', (s, name) => s.sendGuardianWithdrawalRequestEmail('g@example.com', 'tok', name)],
+      ['reinstatement link', (s, name) => s.sendGuardianReinstatementLinkEmail('g@example.com', 'tok', name)],
+    ];
+
+    it.each(SENDS)('%s: no line break in the Subject, the name capped at 60 characters, no raw markup in the HTML', async (_label, send) => {
+      mockSendEmail.mockResolvedValue({ MessageID: 'm' });
+
+      await send(live(), HOSTILE);
+
+      const sent = mockSendEmail.mock.calls.at(-1)![0];
+      expect(sent.Subject).not.toMatch(/[\r\n]/);
+      expect(sent.TextBody).not.toContain('x'.repeat(61));
+      expect(sent.HtmlBody).not.toContain('x'.repeat(61));
+      expect(sent.HtmlBody).not.toContain('<script>');
+      // The name that survives is the cleaned, capped one.
+      expect(sent.Subject).toContain('Sam Bcc: evil@example.com');
+    });
+
+    it('a name of only control characters falls back to a neutral phrase instead of an empty gap', async () => {
+      mockSendEmail.mockResolvedValue({ MessageID: 'm' });
+      await live().sendGuardianConsentEmail('g@example.com', 'tok', `${LF}${CR}`);
+      expect(mockSendEmail.mock.calls.at(-1)![0].Subject).toContain('the account holder');
+    });
+
+    it('an ordinary name is unchanged', async () => {
+      mockSendEmail.mockResolvedValue({ MessageID: 'm' });
+      await live().sendGuardianConsentEmail('g@example.com', 'tok', 'Zoë O’Brien');
+      expect(mockSendEmail.mock.calls.at(-1)![0].Subject).toBe('Consent requested for Zoë O’Brien\'s Soccernity account');
+    });
+
+    it('puts the consent token in the URL fragment, never the query string', async () => {
+      mockSendEmail.mockResolvedValue({ MessageID: 'm' });
+      await live().sendGuardianConsentEmail('g@example.com', 'secret-token-1', 'Sam');
+      const sent = mockSendEmail.mock.calls.at(-1)![0];
+      expect(sent.TextBody).toContain('/guardian-consent/confirm#token=secret-token-1');
+      expect(sent.TextBody).not.toContain('?token=secret-token-1');
+      expect(sent.HtmlBody).not.toContain('?token=secret-token-1');
+    });
   });
 });

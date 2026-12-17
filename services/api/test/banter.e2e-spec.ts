@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // sprint-3/banter-rooms-backend — Build Plan Section 4.4 (Banter Rooms
 // half). Hits test/README.md's e2e triggers:
@@ -95,7 +96,7 @@ describe('Banter Rooms e2e (Section 4.4, /banter-rooms half)', () => {
             email: `guardian-${label}-${Date.now()}@example.com`,
             relationship: 'Parent',
             consentStatus: 'pending',
-            consentToken: `tok-${label}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            consentTokenHash: hashGuardianToken(`tok-${label}-${Date.now()}-${Math.random().toString(36).slice(2)}`),
             consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000),
           },
         },
@@ -939,7 +940,7 @@ describe('Banter Rooms e2e (Section 4.4, /banter-rooms half)', () => {
               email: `guardian-detach-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`,
               relationship: 'Parent',
               consentStatus: 'confirmed',
-              consentToken: `tok-detach-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+              consentTokenHash: hashGuardianToken(`tok-detach-${Date.now()}-${Math.random().toString(36).slice(2)}`),
               consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000),
             },
           },
@@ -1052,7 +1053,7 @@ describe('Banter Rooms e2e (Section 4.4, /banter-rooms half)', () => {
               email: `guardian-${kind}-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`,
               relationship: 'Parent',
               consentStatus: 'confirmed',
-              consentToken: `tok-${kind}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+              consentTokenHash: hashGuardianToken(`tok-${kind}-${Date.now()}-${Math.random().toString(36).slice(2)}`),
               consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000),
             },
           },

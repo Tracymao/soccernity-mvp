@@ -16,7 +16,7 @@ describe('UserTwoFactorController (HTTP layer)', () => {
   const guardianNotices = { notifyInBackground: jest.fn(), notify: jest.fn() };
   const twoFactor = {
     getStatus: jest.fn(),
-    startEnrolment: jest.fn(),
+    startEnrolmentWithPassword: jest.fn(),
     confirmEnrolment: jest.fn(),
     regenerateBackupCodes: jest.fn(),
     disable: jest.fn(),
@@ -73,11 +73,26 @@ describe('UserTwoFactorController (HTTP layer)', () => {
     expect(twoFactor.getStatus).toHaveBeenCalledWith('user', 'user-1');
   });
 
-  it('POST enrol/start returns the manual key and the otpauth URI (200, no QR image)', async () => {
-    twoFactor.startEnrolment.mockResolvedValue({ secret: 'ABC', otpauthUri: 'otpauth://totp/x' });
-    const res = await request(app.getHttpServer()).post('/auth/two-factor/enrol/start').expect(200);
+  it('POST enrol/start needs the current password, and returns the manual key and the otpauth URI (200, no QR image)', async () => {
+    twoFactor.startEnrolmentWithPassword.mockResolvedValue({ secret: 'ABC', otpauthUri: 'otpauth://totp/x' });
+    const res = await request(app.getHttpServer()).post('/auth/two-factor/enrol/start').send({ password: 'the-password' }).expect(200);
     expect(res.body).toEqual({ secret: 'ABC', otpauthUri: 'otpauth://totp/x' });
-    expect(twoFactor.startEnrolment).toHaveBeenCalledWith('user', 'user-1');
+    expect(twoFactor.startEnrolmentWithPassword).toHaveBeenCalledWith('user', 'user-1', 'the-password');
+  });
+
+  it('POST enrol/start rejects a missing, empty, over-long or extra field before the service is touched', async () => {
+    const http = request(app.getHttpServer());
+    await http.post('/auth/two-factor/enrol/start').expect(400);
+    await http.post('/auth/two-factor/enrol/start').send({}).expect(400);
+    await http.post('/auth/two-factor/enrol/start').send({ password: '' }).expect(400);
+    await http.post('/auth/two-factor/enrol/start').send({ password: 'x'.repeat(1025) }).expect(400);
+    await http.post('/auth/two-factor/enrol/start').send({ password: 'x', extra: 1 }).expect(400);
+    expect(twoFactor.startEnrolmentWithPassword).not.toHaveBeenCalled();
+  });
+
+  it('POST enrol/start passes a wrong-password refusal (401) straight through', async () => {
+    twoFactor.startEnrolmentWithPassword.mockRejectedValueOnce(new UnauthorizedException('Your password was not right.'));
+    await request(app.getHttpServer()).post('/auth/two-factor/enrol/start').send({ password: 'nope' }).expect(401);
   });
 
   it('POST enrol/confirm returns the backup codes under backupCodes', async () => {
@@ -151,9 +166,9 @@ describe('UserTwoFactorController (HTTP layer)', () => {
 
     it('sends nothing for status or enrol/start (no security change has happened yet)', async () => {
       twoFactor.getStatus.mockResolvedValue({ enabled: false, backupCodesRemaining: 0 });
-      twoFactor.startEnrolment.mockResolvedValue({ secret: 'S', otpauthUri: 'otpauth://x' });
+      twoFactor.startEnrolmentWithPassword.mockResolvedValue({ secret: 'S', otpauthUri: 'otpauth://x' });
       await request(app.getHttpServer()).get('/auth/two-factor/status').expect(200);
-      await request(app.getHttpServer()).post('/auth/two-factor/enrol/start').expect(200);
+      await request(app.getHttpServer()).post('/auth/two-factor/enrol/start').send({ password: 'pw' }).expect(200);
       expect(guardianNotices.notifyInBackground).not.toHaveBeenCalled();
     });
   });

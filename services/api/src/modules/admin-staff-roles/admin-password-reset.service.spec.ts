@@ -63,14 +63,11 @@ describe('AdminPasswordResetService.sendLink', () => {
     expect(url.searchParams.get('token')).toMatch(/^[0-9a-f-]{36}\./);
   });
 
-  it('returns nothing (no token, no link) and records one audit row with no notes', async () => {
-    const { service, actionLog, sent } = build();
+  it('returns nothing (no token, no link) and writes no audit row itself (the caller writes it inside its transaction)', async () => {
+    const { service, actionLog } = build();
     const result = await service.sendLink('super-1', TARGET);
     expect(result).toBeUndefined();
-    expect(actionLog.record).toHaveBeenCalledTimes(1);
-    expect(actionLog.record).toHaveBeenCalledWith('super-1', 'admin.staff_password_reset_requested', 'admin_user', 'staff-1');
-    expect(JSON.stringify(actionLog.record.mock.calls)).not.toContain('ada@club.test');
-    expect(JSON.stringify(actionLog.record.mock.calls)).not.toContain(new URL(sent[0].link as string).searchParams.get('token') as string);
+    expect(actionLog.record).not.toHaveBeenCalled();
   });
 
   it('stores only a hash: the raw secret appears nowhere in the Redis store', async () => {
@@ -99,7 +96,7 @@ describe('AdminPasswordResetService.sendLink', () => {
     await expect(attempt).rejects.toMatchObject({ response: { message: STAFF_RESET_EMAIL_FAILED_MESSAGE } });
     // The link that was handed to the (failed) email cannot be used...
     await expect(store.verifyAndConsume(tokenFromLink(sent[0].link))).rejects.toThrow();
-    // ...and nothing was recorded as sent.
+    // ...and this service wrote no audit row.
     expect(actionLog.record).not.toHaveBeenCalled();
   });
 

@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { encodeClubCursor } from '../clubs/cursor.util';
 import { AdminClubsService } from './admin-clubs.service';
 
-type Club = { id: string; name: string; league: string | null; country: string | null; memberCount: number };
+type Club = { id: string; name: string; league: string | null; country: string | null; memberCount: number; disabledAt?: Date | null };
 
 function setup(clubs: Club[]) {
   const norm = (s: string | null) => (s ?? '').toLowerCase();
@@ -22,6 +22,14 @@ function setup(clubs: Club[]) {
       findUnique: jest.fn(async ({ where }: { where: { id: string } }) => clubs.find((c) => c.id === where.id) ?? null),
       create: jest.fn(async ({ data }: { data: Partial<Club> }) => ({ id: 'new-1', memberCount: 0, ...data })),
       update: jest.fn(async ({ where, data }: { where: { id: string }; data: Partial<Club> }) => ({ ...clubs.find((c) => c.id === where.id), ...data })),
+      // CH-H57: applies the write to the in-memory row only when the row still matches the asked-for opposite state.
+      updateMany: jest.fn(async ({ where, data }: { where: { id: string; disabledAt: null | { not: null } }; data: { disabledAt: Date | null } }) => {
+        const row = clubs.find((c) => c.id === where.id);
+        const enabled = !row?.disabledAt;
+        if (!row || (where.disabledAt === null ? !enabled : enabled)) return { count: 0 };
+        row.disabledAt = data.disabledAt;
+        return { count: 1 };
+      }),
     },
   };
   const auditLog = { record: jest.fn(async () => ({})) };
@@ -29,8 +37,8 @@ function setup(clubs: Club[]) {
   return { service, prisma, auditLog };
 }
 
-const ARSENAL: Club = { id: 'c1', name: 'Arsenal', league: 'Premier League', country: 'England', memberCount: 7 };
-const RANGERS_PL: Club = { id: 'c2', name: 'Rangers', league: 'Scottish Premiership', country: 'Scotland', memberCount: 0 };
+const ARSENAL: Club = { id: 'c1', name: 'Arsenal', league: 'Premier League', country: 'England', memberCount: 7, disabledAt: null };
+const RANGERS_PL: Club = { id: 'c2', name: 'Rangers', league: 'Scottish Premiership', country: 'Scotland', memberCount: 0, disabledAt: null };
 
 describe('AdminClubsService', () => {
   describe('createClub', () => {
@@ -156,6 +164,61 @@ describe('AdminClubsService', () => {
     });
   });
 
+  describe('setClubDisabled (CH-H57)', () => {
+    it('disables an enabled club, returns it with disabledAt set and writes one club.disabled Activity entry with the name', async () => {
+      const club = { ...ARSENAL };
+      const { service, prisma, auditLog } = setup([club]);
+      const result = await service.setClubDisabled('admin-1', 'c1', true);
+      expect(prisma.clubPage.updateMany).toHaveBeenCalledWith({ where: { id: 'c1', disabledAt: null }, data: { disabledAt: expect.any(Date) } });
+      expect(result.disabledAt).toBeInstanceOf(Date);
+      expect(result.memberCount).toBe(7);
+      expect(auditLog.record).toHaveBeenCalledTimes(1);
+      expect(auditLog.record).toHaveBeenCalledWith('admin-1', 'club.disabled', 'club', 'c1', 'name "Arsenal"');
+    });
+
+    it('enables a disabled club (disabledAt back to null) and writes one club.enabled entry', async () => {
+      const club = { ...ARSENAL, disabledAt: new Date('2026-12-16T10:00:00Z') };
+      const { service, prisma, auditLog } = setup([club]);
+      const result = await service.setClubDisabled('admin-1', 'c1', false);
+      expect(prisma.clubPage.updateMany).toHaveBeenCalledWith({ where: { id: 'c1', disabledAt: { not: null } }, data: { disabledAt: null } });
+      expect(result.disabledAt).toBeNull();
+      expect(auditLog.record).toHaveBeenCalledWith('admin-1', 'club.enabled', 'club', 'c1', 'name "Arsenal"');
+    });
+
+    it('is idempotent: disabling a disabled club (or enabling an enabled one) returns it unchanged, with no write and no Activity entry', async () => {
+      const at = new Date('2026-12-16T10:00:00Z');
+      const disabled = setup([{ ...ARSENAL, disabledAt: at }]);
+      expect((await disabled.service.setClubDisabled('a', 'c1', true)).disabledAt).toBe(at);
+      const enabled = setup([{ ...ARSENAL }]);
+      await enabled.service.setClubDisabled('a', 'c1', false);
+      for (const t of [disabled, enabled]) {
+        expect(t.prisma.clubPage.updateMany).not.toHaveBeenCalled();
+        expect(t.auditLog.record).not.toHaveBeenCalled();
+      }
+    });
+
+    it('a request that lost a race (the row changed state first) writes no second Activity entry', async () => {
+      const t = setup([{ ...ARSENAL }]);
+      t.prisma.clubPage.updateMany.mockResolvedValueOnce({ count: 0 });
+      await t.service.setClubDisabled('a', 'c1', true);
+      expect(t.auditLog.record).not.toHaveBeenCalled();
+    });
+
+    it('404 for an unknown id, and nothing is written', async () => {
+      const t = setup([ARSENAL]);
+      await expect(t.service.setClubDisabled('a', 'nope', true)).rejects.toBeInstanceOf(NotFoundException);
+      expect(t.prisma.clubPage.updateMany).not.toHaveBeenCalled();
+      expect(t.auditLog.record).not.toHaveBeenCalled();
+    });
+
+    it('a disabled club can still be edited, and still counts for the duplicate rule', async () => {
+      const t = setup([{ ...ARSENAL, disabledAt: new Date() }]);
+      await t.service.updateClub('a', 'c1', { name: 'Arsenal FC' });
+      expect(t.prisma.clubPage.update).toHaveBeenCalled();
+      await expect(t.service.createClub('a', { name: 'ARSENAL', league: 'Premier League', country: 'England' })).rejects.toBeInstanceOf(ConflictException);
+    });
+  });
+
   describe('getFilters', () => {
     it('returns distinct countries and leagues, sorted case-insensitively, leagues unique by name plus country', async () => {
       const { service, prisma } = setup([]);
@@ -191,11 +254,24 @@ describe('AdminClubsService', () => {
       const { service, prisma } = setup([]);
       prisma.clubPage.findMany.mockResolvedValueOnce(Array.from({ length: 21 }, (_, i) => ({ id: `i${i}`, name: `C${i}`, league: 'L', country: 'X', memberCount: 0 })) as never);
       const page = await service.listClubs({});
-      expect(prisma.clubPage.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 21, orderBy: [{ name: 'asc' }, { id: 'asc' }], select: { id: true, name: true, league: true, country: true, memberCount: true } }));
+      expect(prisma.clubPage.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 21, orderBy: [{ name: 'asc' }, { id: 'asc' }], select: { id: true, name: true, league: true, country: true, memberCount: true, disabledAt: true } }));
       expect(page.items).toHaveLength(20);
       expect(page.nextCursor).toBe(encodeClubCursor({ name: 'C19', id: 'i19' }));
       await service.listClubs({ limit: 500 });
       expect(prisma.clubPage.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ take: 51 }));
+    });
+
+    it('CH-H57: status filters the list: active = disabledAt null, disabled = disabledAt not null, all (or absent) adds nothing', async () => {
+      const { service, prisma } = setup([ARSENAL]);
+      const whereOf = () => (prisma.clubPage.findMany.mock.calls.at(-1) as unknown as [{ where: unknown }])[0].where;
+      await service.listClubs({ status: 'active' });
+      expect(whereOf()).toEqual({ AND: [{ disabledAt: null }] });
+      await service.listClubs({ status: 'disabled' });
+      expect(whereOf()).toEqual({ AND: [{ disabledAt: { not: null } }] });
+      await service.listClubs({ status: 'all' });
+      expect(whereOf()).toEqual({});
+      await service.listClubs({});
+      expect(whereOf()).toEqual({});
     });
 
     it('filters by country and league (case insensitive) and by a substring name search', async () => {

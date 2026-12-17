@@ -31,6 +31,8 @@ describe('GuardianConsentController (HTTP layer)', () => {
   const guardianConsentService = {
     confirmConsent: jest.fn(),
     resendConsent: jest.fn(),
+    // W1-C
+    reopenConsent: jest.fn(),
     getConsentStatus: jest.fn(),
     // sprint-1/guardian-consent-decline-withdraw-expiry
     declineConsent: jest.fn(),
@@ -172,6 +174,40 @@ describe('GuardianConsentController (HTTP layer)', () => {
         .expect(400);
 
       expect(guardianConsentService.confirmConsent).not.toHaveBeenCalled();
+    });
+  });
+
+  // W1-C: reopening a DECLINED request needs the signed-in minor; the anonymous resend no longer does it.
+  describe('POST /auth/guardian-consent/reopen', () => {
+    it('reopens for the signed-in minor, using the JWT subject and no body', async () => {
+      guardianConsentService.reopenConsent.mockResolvedValueOnce(undefined);
+
+      const response = await request(app.getHttpServer()).post('/auth/guardian-consent/reopen').expect(200);
+
+      expect(response.body).toEqual({
+        message: 'Your request has been reopened and a new email has been sent to your guardian.',
+      });
+      expect(guardianConsentService.reopenConsent).toHaveBeenCalledWith(AUTHENTICATED_MINOR.sub);
+    });
+
+    it('does not let a body name a different minor', async () => {
+      guardianConsentService.reopenConsent.mockResolvedValueOnce(undefined);
+      await request(app.getHttpServer()).post('/auth/guardian-consent/reopen').send({ email: 'someone-else@example.com', minorUserId: 'other' });
+      expect(guardianConsentService.reopenConsent).toHaveBeenCalledWith(AUTHENTICATED_MINOR.sub);
+    });
+
+    it('passes the service refusals straight through (409 not reopenable, 429 over the email limits) and never caches them', async () => {
+      guardianConsentService.reopenConsent.mockRejectedValueOnce(new ConflictException('not reopenable'));
+      const conflict = await request(app.getHttpServer()).post('/auth/guardian-consent/reopen').expect(409);
+      expect(conflict.headers['cache-control']).toContain('no-store');
+
+      guardianConsentService.reopenConsent.mockRejectedValueOnce(new HttpException('slow down', HttpStatus.TOO_MANY_REQUESTS));
+      await request(app.getHttpServer()).post('/auth/guardian-consent/reopen').expect(429);
+    });
+
+    it('is behind the JWT guard', () => {
+      const guards = Reflect.getMetadata('__guards__', GuardianConsentController.prototype.reopen) as unknown[];
+      expect(guards).toContain(JwtAuthGuard);
     });
   });
 

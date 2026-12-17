@@ -1,5 +1,7 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { SkipGlobalWriteLimit } from '../../../rate-limit/global-rate-limit.decorators';
+import { NoStore } from '../../../http-cache/no-store.interceptor';
+import { runInBackground } from './run-in-background.util';
 import { CheckReinstatementDto } from './dto/check-reinstatement.dto';
 import { RequestReinstatementDto } from './dto/request-reinstatement.dto';
 import { GuardianReinstatementService, ReinstatementLinkState } from './guardian-reinstatement.service';
@@ -10,6 +12,8 @@ export const REINSTATEMENT_REQUEST_MESSAGE =
 
 // CH-H34. No guard: the guardian has no account. Same throttle as the withdrawal routes (5 per 15 minutes per
 // IP, counted per route).
+// W1-C: the check route answers about one link, so none of it may be cached.
+@NoStore()
 @Controller('auth')
 export class GuardianReinstatementController {
   constructor(private readonly reinstatement: GuardianReinstatementService) {}
@@ -19,7 +23,9 @@ export class GuardianReinstatementController {
   @Post('guardian-consent/reinstate/request')
   @HttpCode(HttpStatus.OK)
   async request(@Body() dto: RequestReinstatementDto): Promise<{ message: string }> {
-    await this.reinstatement.requestLink(dto.email);
+    // W1-C: answered before any lookup or send, so nothing about the account can show in the response or its timing.
+    const email = dto.email;
+    runInBackground('guardian-reinstatement-request', () => this.reinstatement.requestLink(email));
     return { message: REINSTATEMENT_REQUEST_MESSAGE };
   }
 

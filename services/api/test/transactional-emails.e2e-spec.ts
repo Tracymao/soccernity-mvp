@@ -10,6 +10,7 @@ import { RegistrationEmailService } from '../src/modules/auth/registration/email
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // ---------------------------------------------------------------------------------------------------------------
 // B-069 (Decision Log #472, adopted default (a)): the plain account emails, against the REAL app and real Postgres.
@@ -110,7 +111,7 @@ describe('Transactional account emails (B-069) -- real Postgres', () => {
           name: 'Guardian Person',
           email: `guardian-${rand()}@example.com`,
           relationship: 'Parent',
-          consentToken,
+          consentTokenHash: hashGuardianToken(consentToken),
           consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
           consentStatus: opts.consent ?? 'pending',
         },

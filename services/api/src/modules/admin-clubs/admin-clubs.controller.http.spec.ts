@@ -9,7 +9,7 @@ import { AdminClubsService } from './admin-clubs.service';
 // The real AdminRolesGuard runs; only AdminJwtAuthGuard is overridden (same pattern as the staff-roles http spec).
 describe('AdminClubsController (HTTP layer)', () => {
   let app: INestApplication;
-  const service = { listClubs: jest.fn(), getFilters: jest.fn(), createClub: jest.fn(), updateClub: jest.fn() };
+  const service = { listClubs: jest.fn(), getFilters: jest.fn(), createClub: jest.fn(), updateClub: jest.fn(), setClubDisabled: jest.fn() };
   let currentAdmin: { sub: string; role: string; aud: string };
   const as = (role: string) => (currentAdmin = { sub: 'admin-1', role, aud: 'admin-console' });
   const body = { name: 'Chelsea', league: 'Premier League', country: 'England' };
@@ -38,6 +38,7 @@ describe('AdminClubsController (HTTP layer)', () => {
     service.getFilters.mockResolvedValue({ countries: [], leagues: [] });
     service.createClub.mockResolvedValue({ id: 'n1' });
     service.updateClub.mockResolvedValue({ id: 'c1' });
+    service.setClubDisabled.mockResolvedValue({ id: 'c1' });
   });
 
   it.each(['editor', 'moderator', 'superadmin', 'admin', 'tournament_coordinator'])('%s may read the list', async (role) => {
@@ -70,6 +71,22 @@ describe('AdminClubsController (HTTP layer)', () => {
     expect(service.updateClub).not.toHaveBeenCalled();
   });
 
+  // CH-H57: the same write gate as create and update.
+  it.each(['editor', 'admin', 'superadmin'])('%s may disable and enable a club', async (role) => {
+    as(role);
+    await request(app.getHttpServer()).patch('/admin/clubs/c1/disable').expect(200);
+    await request(app.getHttpServer()).patch('/admin/clubs/c1/enable').expect(200);
+    expect(service.setClubDisabled).toHaveBeenNthCalledWith(1, 'admin-1', 'c1', true);
+    expect(service.setClubDisabled).toHaveBeenNthCalledWith(2, 'admin-1', 'c1', false);
+  });
+
+  it.each(['moderator', 'tournament_coordinator'])('%s gets 403 on disable and enable (the service is never called)', async (role) => {
+    as(role);
+    await request(app.getHttpServer()).patch('/admin/clubs/c1/disable').expect(403);
+    await request(app.getHttpServer()).patch('/admin/clubs/c1/enable').expect(403);
+    expect(service.setClubDisabled).not.toHaveBeenCalled();
+  });
+
   it('has no delete route', async () => {
     as('superadmin');
     await request(app.getHttpServer()).delete('/admin/clubs/c1').expect(404);
@@ -97,6 +114,15 @@ describe('AdminClubsController (HTTP layer)', () => {
     it('PATCH refuses memberCount and members', async () => {
       await request(app.getHttpServer()).patch('/admin/clubs/c1').send({ memberCount: 5 }).expect(400);
       await request(app.getHttpServer()).patch('/admin/clubs/c1').send({ members: [] }).expect(400);
+    });
+    it('PATCH cannot set disabledAt (only the disable and enable routes can)', async () => {
+      await request(app.getHttpServer()).patch('/admin/clubs/c1').send({ disabledAt: null }).expect(400);
+      expect(service.updateClub).not.toHaveBeenCalled();
+    });
+    it('the list status filter accepts all, active and disabled and refuses anything else', async () => {
+      for (const status of ['all', 'active', 'disabled']) await request(app.getHttpServer()).get(`/admin/clubs?status=${status}`).expect(200);
+      await request(app.getHttpServer()).get('/admin/clubs?status=deleted').expect(400);
+      expect(service.listClubs).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'disabled' }));
     });
     it('the list limit may not pass 50', async () => {
       await request(app.getHttpServer()).get('/admin/clubs?limit=51').expect(400);

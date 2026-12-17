@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { hashGuardianToken } from './consent-token.constants';
 import { GuardianConsentService } from './guardian-consent.service';
 import { MAX_EXPLICIT_DECLINES, isReopenableDecline } from './guardian-decline-cap.constants';
 
@@ -23,11 +24,11 @@ interface GuardianRow {
   email: string;
   relationship: string;
   consentStatus: string;
-  consentToken: string;
+  consentTokenHash: string;
   consentTokenExpiresAt: Date;
   consentTimestamp: Date | null;
   consentAutoResentAt: Date | null;
-  withdrawalToken: string | null;
+  withdrawalTokenHash: string | null;
   withdrawalTokenExpiresAt: Date | null;
   consentDeclineSource: string | null;
   declineCount: number;
@@ -58,11 +59,11 @@ function buildHarness(overrides: { guardian?: Partial<GuardianRow>; user?: Parti
     email: 'guardian@example.com',
     relationship: 'Parent',
     consentStatus: 'pending',
-    consentToken: 'token-0',
+    consentTokenHash: hashGuardianToken('token-0'),
     consentTokenExpiresAt: new Date(Date.now() + 24 * HOUR),
     consentTimestamp: null,
     consentAutoResentAt: null,
-    withdrawalToken: null,
+    withdrawalTokenHash: null,
     withdrawalTokenExpiresAt: null,
     consentDeclineSource: null,
     declineCount: 0,
@@ -94,13 +95,16 @@ function buildHarness(overrides: { guardian?: Partial<GuardianRow>; user?: Parti
         case 'minorUserId':
           if (cond !== guardian.minorUserId) return false;
           break;
-        case 'consentToken':
-          if (cond !== guardian.consentToken) return false;
+        case 'consentTokenHash':
+          if (cond !== guardian.consentTokenHash) return false;
           break;
-        case 'reinstatementToken':
+        case 'consentTokenExpiresAt':
+          if (!((cond as { lte?: Date }).lte && guardian.consentTokenExpiresAt <= (cond as { lte: Date }).lte)) return false;
+          break;
+        case 'reinstatementTokenHash':
           return false; // CH-H34: no reinstatement link in this harness
-        case 'withdrawalToken':
-          if (guardian.withdrawalToken === null || cond !== guardian.withdrawalToken) return false;
+        case 'withdrawalTokenHash':
+          if (guardian.withdrawalTokenHash === null || cond !== guardian.withdrawalTokenHash) return false;
           break;
         case 'consentStatus': {
           if (typeof cond === 'string') {
@@ -187,8 +191,20 @@ function buildHarness(overrides: { guardian?: Partial<GuardianRow>; user?: Parti
     }),
   };
 
-  const service = new GuardianConsentService(prisma as never, config, emailService as never, authService as never);
-  return { service, prisma, emailService, authService, guardian, user };
+  // W1-C: the budget allows every email here; its own limits are tested in guardian-link-budget.service.spec.ts.
+  const linkBudget = { reserve: jest.fn().mockResolvedValue(true), release: jest.fn().mockResolvedValue(undefined) };
+  const service = new GuardianConsentService(
+    prisma as never,
+    config,
+    emailService as never,
+    authService as never,
+    undefined,
+    undefined,
+    linkBudget as never,
+  );
+  // The raw token of the most recent consent email: the row stores only its hash.
+  const latestToken = (): string => emailService.sendGuardianConsentEmail.mock.calls.at(-1)![1];
+  return { service, prisma, emailService, authService, linkBudget, guardian, user, latestToken };
 }
 
 const newGuardian = { name: 'New Guardian', email: 'new-guardian@example.com', relationship: 'Parent' };
@@ -281,15 +297,15 @@ describe('decline 3 (the cap): login blocked at once, pending deletion with the 
   });
 
   it('three declines in ONE day (decline, resend, decline, resend, decline) close the account', async () => {
-    const { service, guardian, user, authService, emailService } = buildHarness();
+    const { service, guardian, user, authService, emailService, latestToken } = buildHarness();
 
     await service.declineConsent('token-0');
     expect(user.accountStatus).toBe('active');
-    await service.resendConsent('minor@example.com');
-    await service.declineConsent(guardian.consentToken);
+    await service.reopenConsent('minor-1');
+    await service.declineConsent(latestToken());
     expect(user.accountStatus).toBe('active');
-    await service.resendConsent('minor@example.com');
-    await service.declineConsent(guardian.consentToken);
+    await service.reopenConsent('minor-1');
+    await service.declineConsent(latestToken());
 
     expect(guardian.declineCount).toBe(3);
     expect(user.accountStatus).toBe('pending_deletion');
@@ -305,42 +321,61 @@ describe('decline 3 (the cap): login blocked at once, pending deletion with the 
     expect(emailService.sendConsentDeclinedEmail).toHaveBeenCalledTimes(1);
   });
 
-  it('is not reopenable afterwards: resend does nothing once the cap is reached', async () => {
+  it('is not reopenable afterwards: reopening does nothing once the cap is reached', async () => {
     const { service, guardian, emailService } = buildHarness({ guardian: { declineCount: 2 } });
     await service.declineConsent('token-0');
     emailService.sendGuardianConsentEmail.mockClear();
 
-    await service.resendConsent('minor@example.com');
+    await expect(service.reopenConsent('minor-1')).rejects.toBeInstanceOf(ConflictException);
 
     expect(guardian.consentStatus).toBe('declined');
     expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
   });
 });
 
-describe('resend after a decline (B-110)', () => {
-  it('reopens a row with fewer than three declines: pending, new token, email sent, counter kept', async () => {
-    const { service, guardian, emailService } = buildHarness({
-      guardian: { consentStatus: 'declined', consentDeclineSource: 'guardian_explicit', declineCount: 2 },
+// W1-C: reopening a declined request is the SIGNED-IN minor's action (POST /auth/guardian-consent/reopen). The anonymous
+// resend, which takes only the minor's email, never reopens it.
+describe('reopen after a decline (B-110, W1-C)', () => {
+  const declined = (declineCount: number) => ({
+    consentStatus: 'declined',
+    consentDeclineSource: 'guardian_explicit',
+    declineCount,
+  });
+
+  it('reopens a row with fewer than three declines: pending, new token (hash only), email sent, counter kept', async () => {
+    const { service, guardian, emailService, linkBudget, latestToken } = buildHarness({
+      guardian: declined(2),
     });
 
-    await service.resendConsent('Minor@Example.com');
+    await service.reopenConsent('minor-1');
 
     expect(guardian.consentStatus).toBe('pending');
     expect(guardian.consentDeclineSource).toBeNull();
-    expect(guardian.consentToken).not.toBe('token-0');
+    expect(guardian.consentTokenHash).not.toBe(hashGuardianToken('token-0'));
+    expect(guardian.consentTokenHash).toBe(hashGuardianToken(latestToken()));
     expect(guardian.declineCount).toBe(2); // not reset, not incremented
     expect(emailService.sendGuardianConsentEmail).toHaveBeenCalledWith(
       'guardian@example.com',
-      guardian.consentToken,
+      expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
       'Minor Person',
     );
+    expect(linkBudget.reserve).toHaveBeenCalledWith('consent', 'minor-1', 'guardian@example.com');
   });
 
-  it('the old link stops working after the resend', async () => {
-    const { service, guardian } = buildHarness({
-      guardian: { consentStatus: 'declined', consentDeclineSource: 'guardian_explicit', declineCount: 1 },
-    });
+  it('the anonymous resend does NOT reopen a declined request, whatever the count', async () => {
+    const { service, guardian, emailService, prisma } = buildHarness({ guardian: declined(1) });
+
     await service.resendConsent('minor@example.com');
+
+    expect(guardian.consentStatus).toBe('declined');
+    expect(guardian.consentTokenHash).toBe(hashGuardianToken('token-0'));
+    expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+    expect(prisma.guardian.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('the old link stops working after the reopen', async () => {
+    const { service, guardian } = buildHarness({ guardian: declined(1) });
+    await service.reopenConsent('minor-1');
     await expect(service.declineConsent('token-0')).rejects.toBeInstanceOf(BadRequestException);
     expect(guardian.declineCount).toBe(1);
   });
@@ -353,33 +388,50 @@ describe('resend after a decline (B-110)', () => {
     const { service, guardian, emailService } = buildHarness({
       guardian: { consentStatus: 'declined', consentDeclineSource: source, declineCount: count },
     });
-    await service.resendConsent('minor@example.com');
+    await expect(service.reopenConsent('minor-1')).rejects.toBeInstanceOf(ConflictException);
     expect(guardian.consentStatus).toBe('declined');
     expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
   });
 
   it('does not reopen when the account is no longer active', async () => {
     const { service, guardian, emailService } = buildHarness({
-      guardian: { consentStatus: 'declined', consentDeclineSource: 'guardian_explicit', declineCount: 1 },
+      guardian: declined(1),
       user: { accountStatus: 'pending_deletion' },
     });
-    await service.resendConsent('minor@example.com');
+    await expect(service.reopenConsent('minor-1')).rejects.toBeInstanceOf(ConflictException);
     expect(guardian.consentStatus).toBe('declined');
     expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
   });
 
-  it('a plain resend of a still-pending request is unchanged (no reopen path used)', async () => {
-    const { service, guardian, prisma } = buildHarness();
+  it('404s for an account with no guardian flow (an adult)', async () => {
+    const { service, emailService } = buildHarness({ guardian: declined(1), user: { isMinor: false } });
+    await expect(service.reopenConsent('minor-1')).rejects.toBeInstanceOf(NotFoundException);
+    expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+  });
+
+  it('429s, and changes nothing, when the email budget is spent', async () => {
+    const { service, guardian, emailService, linkBudget } = buildHarness({ guardian: declined(1) });
+    linkBudget.reserve.mockResolvedValue(false);
+
+    await expect(service.reopenConsent('minor-1')).rejects.toMatchObject({ status: 429 });
+
+    expect(guardian.consentStatus).toBe('declined');
+    expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+  });
+
+  it('a plain anonymous resend of a still-pending request with a LIVE link does nothing', async () => {
+    const { service, guardian, prisma, emailService } = buildHarness();
     await service.resendConsent('minor@example.com');
-    expect(guardian.consentToken).not.toBe('token-0');
-    expect(prisma.guardian.update).toHaveBeenCalledTimes(1);
+    expect(guardian.consentTokenHash).toBe(hashGuardianToken('token-0'));
+    expect(prisma.guardian.update).not.toHaveBeenCalled();
+    expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
     expect(guardian.consentAutoResentAt).toBeNull();
   });
 });
 
 describe('change guardian email after a decline (B-110)', () => {
   it('accepts a declined account under the cap, reopens it, and does NOT reset the counter', async () => {
-    const { service, guardian, emailService } = buildHarness({
+    const { service, guardian, emailService, latestToken } = buildHarness({
       guardian: { consentStatus: 'declined', consentDeclineSource: 'guardian_explicit', declineCount: 2 },
     });
 
@@ -391,17 +443,18 @@ describe('change guardian email after a decline (B-110)', () => {
     expect(guardian.declineCount).toBe(2); // #395 B2 / #403 item 15: only a DOB-correction restart resets it
     expect(emailService.sendGuardianConsentEmail).toHaveBeenCalledWith(
       'new-guardian@example.com',
-      guardian.consentToken,
+      latestToken(),
       'Minor Person',
     );
+    expect(guardian.consentTokenHash).toBe(hashGuardianToken(latestToken()));
   });
 
   it('then the new guardian declining is decline 3: the cap is per account, not per guardian', async () => {
-    const { service, guardian, user } = buildHarness({
+    const { service, guardian, user, latestToken } = buildHarness({
       guardian: { consentStatus: 'declined', consentDeclineSource: 'guardian_explicit', declineCount: 2 },
     });
     await service.changeGuardianEmail('minor-1', newGuardian);
-    await service.declineConsent(guardian.consentToken);
+    await service.declineConsent(latestToken());
     expect(guardian.declineCount).toBe(3);
     expect(user.accountStatus).toBe('pending_deletion');
   });

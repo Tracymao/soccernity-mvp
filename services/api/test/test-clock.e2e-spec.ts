@@ -203,8 +203,9 @@ describe('Test clock e2e', () => {
 
     const PROD_OK = {
       NODE_ENV: 'production',
-      JWT_SECRET: 'j'.repeat(48),
-      ADMIN_JWT_SECRET: 'a'.repeat(48),
+      // Realistic values: the start-up check rejects repeated-character and test-fixture secrets (W1-B).
+      JWT_SECRET: 'q7Hn2vXk9Lm4Zt8RbW3cYd6Fs1GjP5aE0uTiOyNwKxCe',
+      ADMIN_JWT_SECRET: 'M3rVb8Dz5QfJh1TnXs7Uy4LcAo9WgKp2EiYe6ZtRxNq0',
       WEB_APP_BASE_URL: 'https://soccernity.example.org',
       ADMIN_APP_BASE_URL: 'https://admin.soccernity.example.org',
       PORT: '0',

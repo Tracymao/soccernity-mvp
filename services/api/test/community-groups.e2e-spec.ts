@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // sprint-3/community-groups-backend — Build Plan Sprint 3, Decision Log
 // #281. Hits test/README.md's e2e triggers:
@@ -92,7 +93,7 @@ describe('Community Groups e2e (Build Plan Sprint 3, Decision Log #281)', () => 
             email: `guardian-${label}-${Date.now()}@example.com`,
             relationship: 'Parent',
             consentStatus: 'pending',
-            consentToken: `tok-${label}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            consentTokenHash: hashGuardianToken(`tok-${label}-${Date.now()}-${Math.random().toString(36).slice(2)}`),
             consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000),
           },
         },
@@ -471,7 +472,7 @@ describe('Community Groups e2e (Build Plan Sprint 3, Decision Log #281)', () => 
               email: `guardian-roster-${Date.now()}@example.com`,
               relationship: 'Parent',
               consentStatus: 'pending',
-              consentToken: `tok-roster-${Date.now()}`,
+              consentTokenHash: hashGuardianToken(`tok-roster-${Date.now()}`),
               consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000),
             },
           },

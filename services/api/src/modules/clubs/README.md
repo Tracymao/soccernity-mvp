@@ -876,3 +876,13 @@ aliases. It is used by `GET /clubs?q=` (the web Clubs page, the sign-up club pic
 all call it, each debounced and server side across the whole catalogue) and by `GET /search` (clubs scope,
 `SearchService.searchClubs`, same ids then the usual name/id keyset). The admin list (`GET /admin/clubs`) keeps
 `'substring'` on purpose. Mid-word text ("ham" for Fulham) matches nothing in any of them.
+
+## Disabled clubs (CH-H57, Decision Log #937)
+
+`ClubPage.disabledAt` (nullable; null = enabled) is the switch staff use instead of deleting a club (founder decision
+2026-12-16; there is still no delete route). It is written only by `PATCH /admin/clubs/:id/disable` and `/enable` and is
+never touched by `scripts/seed-clubs.ts`. A disabled club is left out of `GET /clubs` (and so the sign-up and profile
+pickers and the Leaderboard club filter), of `?q=` and of `GET /search`, and cannot be joined (`assertClubJoinable`, used by
+join and sign-up, answers the same 404 as a missing club), picked as the Preferred Club or newly represented. Everything
+for people who already belong keeps working (`assertClubExists`, `GET /clubs/:id`, the feed, the roster, leaving, the
+Bants room, standings, `memberCount`). The admin list still returns it, and the duplicate rule still counts it.

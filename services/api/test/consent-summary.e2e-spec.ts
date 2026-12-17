@@ -6,6 +6,7 @@ import { SUMMARY_REJECTION_MESSAGE } from '../src/modules/auth/guardian-consent/
 import { applyTrustProxy } from '../src/trust-proxy';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // B-021 (Decision Log #372) against real Postgres: GET
 // /auth/guardian-consent/request-summary returns the minor's name, decrypted
@@ -60,7 +61,7 @@ describe('Guardian consent request summary e2e (B-021)', () => {
         name: 'Grace Parent',
         email: `g-${suffix}@example.com`,
         relationship: 'Parent',
-        consentToken,
+        consentTokenHash: hashGuardianToken(consentToken),
         consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
         ...opts.guardian,
       },
@@ -136,7 +137,7 @@ describe('Guardian consent request summary e2e (B-021)', () => {
     it('a token replaced by a re-send stops working', async () => {
       const { consentToken, userId } = await seed('rotated');
       await get(consentToken).expect(200);
-      await getTestPrismaClient().guardian.update({ where: { minorUserId: userId }, data: { consentToken: 'rotated-new-token' } });
+      await getTestPrismaClient().guardian.update({ where: { minorUserId: userId }, data: { consentTokenHash: hashGuardianToken('rotated-new-token') } });
       await get(consentToken).expect(400);
       await get('rotated-new-token').expect(200);
     });

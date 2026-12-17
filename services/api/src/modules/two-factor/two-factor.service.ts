@@ -147,6 +147,16 @@ export class TwoFactorService implements OnModuleInit {
     return { secret, otpauthUri: buildOtpauthUri(secret, subject.email) };
   }
 
+  // W1-D: the signed-in settings route for turning two-factor on. Starting needs the CURRENT PASSWORD, like turning it
+  // off or regenerating backup codes does, so a stolen or left-open session cannot enrol the attacker's own authenticator
+  // (which would then lock the owner out of their own second factor). Confirming still needs the code. The password is
+  // checked before anything else is said about the account (an already-enrolled account is only told so after it).
+  async startEnrolmentWithPassword(aud: TwoFactorAudience, id: string, password: string): Promise<EnrolmentStart> {
+    const subject = await this.requireSubject(aud, id);
+    await this.assertPassword(subject, password);
+    return this.startEnrolment(aud, id);
+  }
+
   // Confirms enrolment with the first valid code and returns the 10 backup codes, ONCE (only their hashes are kept).
   async confirmEnrolment(aud: TwoFactorAudience, id: string, code: string): Promise<string[]> {
     const subject = await this.requireSubject(aud, id);
@@ -272,16 +282,26 @@ export class TwoFactorService implements OnModuleInit {
   // Second step of sign-in. Everything wrong about the challenge itself (malformed, expired, wrong audience, the
   // account deactivated or suspended or reset in between) is the SAME generic 401. A wrong code is the other 401;
   // a locked account is a 429. The challenge is consumed only on success.
-  async completeChallenge(aud: TwoFactorAudience, rawToken: unknown, code: string): Promise<CompletedChallenge> {
+  //
+  // W1-D: `purposes` says which kinds of challenge THIS endpoint may finish (default: a sign-in or a reactivation). A
+  // challenge made for something else is refused the same generic way, BEFORE any code is checked and without being
+  // consumed, so a deletion challenge cannot be finished at the sign-in endpoint nor a sign-in challenge at the deletion one.
+  async completeChallenge(
+    aud: TwoFactorAudience,
+    rawToken: unknown,
+    code: string,
+    purposes: readonly TwoFactorTokenPurpose[] = ['login', 'reactivate'],
+  ): Promise<CompletedChallenge> {
     const kind = challengeKind(aud);
     const peeked = await this.tokens.peek(kind, rawToken);
-    if (!peeked) throw this.invalidChallenge();
+    if (!peeked || !purposes.includes(peeked.purpose)) throw this.invalidChallenge();
 
     const subject = await this.repo(aud).find(peeked.subjectId);
     // A reactivation challenge is for a deactivated account (it is flipped back to active by the caller after this
     // returns); an ordinary sign-in is only for an active one. Anything else is the generic 401, re-checked HERE
     // because the account may have changed since the password step.
-    const allowed = peeked.purpose === 'reactivate' ? ['active', 'deactivated'] : ['active'];
+    const allowed =
+      peeked.purpose === 'reactivate' ? ['active', 'deactivated'] : peeked.purpose === 'delete-inactive' ? ['deactivated'] : ['active'];
     if (!subject || !subject.totpEnabledAt || !allowed.includes(subject.accountStatus)) {
       throw this.invalidChallenge();
     }

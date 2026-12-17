@@ -11,6 +11,7 @@ import { StorageService } from '../src/storage/storage.service';
 import { InMemoryStorage } from './support/post-media-doubles';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // backend/w5-profile-block (B-035, B-038, B-039, B-082 backend leg, B-081), against the
 // real app and real Postgres. Two describes with their OWN app instance:
@@ -75,7 +76,7 @@ async function seedUser(app: INestApplication, o: SeedOptions) {
         name: 'Guardian Person',
         email: `guardian-${suffix}@example.com`,
         relationship: 'Parent',
-        consentToken: `consent-${suffix}`,
+        consentTokenHash: hashGuardianToken(`consent-${suffix}`),
         consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
         consentStatus: o.minor,
       },

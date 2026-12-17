@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString } from 'class-validator';
+import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
 // sprint-1/guardian-consent-decline-withdraw-expiry
 // (POST /auth/guardian-consent/decline). Deliberately the SAME field name
@@ -10,5 +10,6 @@ import { IsNotEmpty, IsString } from 'class-validator';
 export class DeclineGuardianConsentDto {
   @IsString()
   @IsNotEmpty()
+  @MaxLength(200)
   consentToken!: string;
 }

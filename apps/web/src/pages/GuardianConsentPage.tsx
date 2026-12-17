@@ -50,6 +50,7 @@ import { Link } from "react-router";
 import {
   AuthApiError,
   getGuardianConsentStatus,
+  reopenGuardianConsentRequest,
   resendGuardianConsentRequest,
   type GuardianConsentStatus,
 } from "../api/auth";
@@ -240,6 +241,13 @@ export default function GuardianConsentPage() {
     if (!status || !token) return;
     setResendState("sending");
     try {
+      // W1-C: a request the guardian DECLINED is reopened with the signed-in session, not with the email address alone.
+      if (status.consentStatus === "declined") {
+        await reopenGuardianConsentRequest(token);
+        setResendState("sent");
+        await loadStatus();
+        return;
+      }
       // POST /auth/guardian-consent/resend takes the MINOR's registered email
       // (guardian-consent.service.ts resendConsent), not the guardian's
       // address from the status response -- sending that silently did nothing

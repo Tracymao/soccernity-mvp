@@ -22,7 +22,7 @@ function buildPrisma() {
     notificationPreference: { findUnique: jest.fn().mockResolvedValue(null) },
     mute: { findUnique: jest.fn().mockResolvedValue(null) },
     guardian: { findUnique: jest.fn() },
-    clubPage: { findUnique: jest.fn() },
+    clubPage: { findFirst: jest.fn() },
     notification: { create: jest.fn() },
     pointsLedgerEntry: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
   } as unknown as PrismaService;
@@ -194,9 +194,12 @@ describe('UsersService — profile content (B-038, B-081)', () => {
     describe('Preferred Club is a catalogue pick (Decision Log #904)', () => {
       it('sets a catalogue club and clears the legacy free text in the same write', async () => {
         const prisma = setup();
-        p(prisma).clubPage.findUnique.mockResolvedValue({ id: 'c1' });
+        p(prisma).clubPage.findFirst.mockResolvedValue({ id: 'c1' });
         await service(prisma).updateOwnProfile('u1', { preferredClubId: ' c1 ' });
-        expect(p(prisma).clubPage.findUnique).toHaveBeenCalledWith({ where: { id: 'c1' }, select: { id: true } });
+        expect(p(prisma).clubPage.findFirst).toHaveBeenCalledWith({
+          where: { id: 'c1', OR: [{ disabledAt: null }, { preferredBy: { some: { id: 'u1' } } }] },
+          select: { id: true },
+        });
         expect(written(prisma)).toEqual({ preferredClubId: 'c1', preferredClub: null });
       });
 
@@ -204,13 +207,22 @@ describe('UsersService — profile content (B-038, B-081)', () => {
         const prisma = setup();
         await service(prisma).updateOwnProfile('u1', { preferredClubId: null });
         expect(written(prisma)).toEqual({ preferredClubId: null, preferredClub: null });
-        expect(p(prisma).clubPage.findUnique).not.toHaveBeenCalled();
+        expect(p(prisma).clubPage.findFirst).not.toHaveBeenCalled();
       });
 
       it('refuses an id that is not in the catalogue (400, coded) and writes nothing', async () => {
         const prisma = setup();
-        p(prisma).clubPage.findUnique.mockResolvedValue(null);
+        p(prisma).clubPage.findFirst.mockResolvedValue(null);
         const err = await service(prisma).updateOwnProfile('u1', { displayName: 'Fine', preferredClubId: 'nope' }).catch((e) => e);
+        expect(err).toBeInstanceOf(BadRequestException);
+        expect(err.getResponse()).toMatchObject({ code: 'preferred_club_unknown' });
+        expect(p(prisma).user.update).not.toHaveBeenCalled();
+      });
+
+      it('CH-H57: a disabled club is refused as a new pick with the same coded 400 (the lookup only lets it through for the person who already has it)', async () => {
+        const prisma = setup();
+        p(prisma).clubPage.findFirst.mockResolvedValue(null);
+        const err = await service(prisma).updateOwnProfile('u1', { preferredClubId: 'c-disabled' }).catch((e) => e);
         expect(err).toBeInstanceOf(BadRequestException);
         expect(err.getResponse()).toMatchObject({ code: 'preferred_club_unknown' });
         expect(p(prisma).user.update).not.toHaveBeenCalled();
@@ -225,7 +237,7 @@ describe('UsersService — profile content (B-038, B-081)', () => {
 
       it('a club pick is not free text and is not screened', async () => {
         const prisma = setup();
-        p(prisma).clubPage.findUnique.mockResolvedValue({ id: 'c1' });
+        p(prisma).clubPage.findFirst.mockResolvedValue({ id: 'c1' });
         await service(prisma).updateOwnProfile('u1', { preferredClubId: 'c1' });
         expect(p(prisma).user.update).toHaveBeenCalledTimes(1);
       });

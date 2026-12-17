@@ -8,9 +8,11 @@ import {
 } from '../../../two-factor/recovery/two-factor-recovery.constants';
 import { DEFAULT_EMAIL_VERIFICATION_TTL_MS } from '../email-verification/email-verification-token.store';
 import { emailLogoUrl, renderEmailButton, renderEmailFallback, renderEmailLayout, renderEmailList } from './email-layout';
+import { sanitizeEmailName } from './email-name.util';
 import { escapeHtml } from './escape-html';
 import { indefiniteArticle } from './indefinite-article.util';
 import { buildWebAppLink } from './web-app-link.util';
+import { addressRef, safeErrorMessage } from '../../../../logging/log-safety';
 import { GUARDIAN_APPROVAL_STATEMENTS } from '../../../tournaments/tournament-player.constants';
 
 // sprint-1/guardian-consent-decline-withdraw-expiry added the five
@@ -99,6 +101,8 @@ export interface OutboundRegistrationEmail {
 // the log (no recipient, no data, so no token and no link), live or not. The older templates keep their existing
 // logging, which is deliberate for dev (see dispatch()).
 const RECOVERY_TEMPLATES: ReadonlySet<RegistrationEmailTemplate> = new Set<RegistrationEmailTemplate>([
+  // W1-D: the sign-in lock email now carries a single-use password reset link, so it is logged like the recovery emails.
+  'login-lockout-notice',
   'two-factor-recovery-link',
   'two-factor-recovery-guardian-link',
   'two-factor-recovery-minor-notice',
@@ -187,9 +191,12 @@ export class RegistrationEmailService {
     consentToken: string,
     minorDisplayName: string,
   ): Promise<void> {
+    // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
+    // used in the subject or either body; the HTML body still escapes it.
+    minorDisplayName = sanitizeEmailName(minorDisplayName);
     // B-016: the link opens apps/web's unauthenticated /guardian-consent/confirm
     // page (reads ?token=). No account, no app install, as step 3 requires.
-    const link = this.linkFor('guardian-consent', '/guardian-consent/confirm', consentToken);
+    const link = this.linkFor('guardian-consent', '/guardian-consent/confirm', consentToken, true);
     if (!link) return;
     // B-112 / B-225 (Decision Log #414 item 1): a second link to the guardian
     // withdrawal REQUEST page, WITHOUT a token. The guardian keeps this email
@@ -230,13 +237,16 @@ export class RegistrationEmailService {
     withdrawalToken: string,
     minorDisplayName: string,
   ): Promise<void> {
+    // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
+    // used in the subject or either body; the HTML body still escapes it.
+    minorDisplayName = sanitizeEmailName(minorDisplayName);
     // B-016 / B-112. The link carries the single-use token as ?token= so the
     // page opens its Confirm step with the code pre-filled (Decision Log #414
     // item 1; the same route without a token is the request step). The code
     // stays in the body too: the designed confirm screen (Figma 6654:57) has a
     // "withdrawal code" input, so a guardian can paste it if the link fails.
     // The web page itself is FC6 (B-080); this path is the contract it adopts.
-    const link = this.linkFor('guardian-consent-withdrawal-request', '/guardian-consent/withdraw', withdrawalToken);
+    const link = this.linkFor('guardian-consent-withdrawal-request', '/guardian-consent/withdraw', withdrawalToken, true);
     if (!link) return;
     await this.dispatch({
       to,
@@ -316,7 +326,10 @@ export class RegistrationEmailService {
 
   // To the GUARDIAN: the single-use reinstatement link.
   async sendGuardianReinstatementLinkEmail(to: string, token: string, minorDisplayName: string): Promise<void> {
-    const link = this.linkFor('guardian-reinstatement-link', '/guardian-consent/reinstate', token);
+    // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
+    // used in the subject or either body; the HTML body still escapes it.
+    minorDisplayName = sanitizeEmailName(minorDisplayName);
+    const link = this.linkFor('guardian-reinstatement-link', '/guardian-consent/reinstate', token, true);
     if (!link) return;
     await this.dispatch({
       to,
@@ -328,6 +341,9 @@ export class RegistrationEmailService {
 
   // To the GUARDIAN, after reinstating. Sent even without a usable base URL (the link line is then left out).
   async sendGuardianReinstatementConfirmedEmail(to: string, minorDisplayName: string): Promise<void> {
+    // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
+    // used in the subject or either body; the HTML body still escapes it.
+    minorDisplayName = sanitizeEmailName(minorDisplayName);
     const link = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/guardian-consent/withdraw', {});
     await this.dispatch({
       to,
@@ -426,11 +442,15 @@ export class RegistrationEmailService {
     minorDisplayName: string,
     guardianName: string,
   ): Promise<void> {
+    // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
+    // used in the subject or either body; the HTML body still escapes it.
+    minorDisplayName = sanitizeEmailName(minorDisplayName);
+    guardianName = sanitizeEmailName(guardianName, '');
     await this.dispatch({
       to,
       subject: `An update on ${minorDisplayName}'s Soccernity account`,
       template: 'guardian-minor-turned-18',
-      data: { minorDisplayName, guardianFirstName: guardianName.trim().split(/\s+/)[0] ?? '' },
+      data: { minorDisplayName, guardianFirstName: guardianName.split(' ')[0] ?? '' },
     });
   }
 
@@ -443,6 +463,9 @@ export class RegistrationEmailService {
   // has no claim on it) and asks nothing of them beyond contacting support if
   // this is unexpected. Plain functional copy, NOT counsel-reviewed.
   async sendGuardianEmailReplacedEmail(to: string, minorDisplayName: string): Promise<void> {
+    // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
+    // used in the subject or either body; the HTML body still escapes it.
+    minorDisplayName = sanitizeEmailName(minorDisplayName);
     await this.dispatch({
       to,
       subject: `The Soccernity approval request for ${minorDisplayName} was withdrawn`,
@@ -471,6 +494,9 @@ export class RegistrationEmailService {
   // clip appear on the public homepage? The link is the only way to answer, so with
   // no usable link nothing is sent.
   async sendGuardianFeatureRequestEmail(to: string, minorDisplayName: string, token: string): Promise<void> {
+    // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
+    // used in the subject or either body; the HTML body still escapes it.
+    minorDisplayName = sanitizeEmailName(minorDisplayName);
     const link = this.linkFor('guardian-feature-request', '/guardian-consent/feature', token);
     if (!link) return;
     await this.dispatch({
@@ -490,11 +516,13 @@ export class RegistrationEmailService {
   ): Promise<void> {
     const link = this.linkFor('guardian-roster-request', '/guardian-consent/team', token);
     if (!link) return;
+    // W1-C: the child's name is cleaned (60 characters, no line breaks or control characters) for the subject and bodies.
+    const minorDisplayName = sanitizeEmailName(data.minorDisplayName);
     await this.dispatch({
       to,
-      subject: `Can ${data.minorDisplayName} join a team on Soccernity?`,
+      subject: `Can ${minorDisplayName} join a team on Soccernity?`,
       template: 'guardian-roster-request',
-      data: { ...data, link },
+      data: { ...data, minorDisplayName, link },
     });
   }
 
@@ -691,15 +719,16 @@ export class RegistrationEmailService {
     });
   }
 
-  // To the account's own address, the first time repeated wrong passwords spent the sign-in budget for it
-  // (LoginLockoutNotifier). Plain security notice: it says only that someone entered the wrong password several
-  // times, that nothing needs doing if it was the owner, and where to reset the password if it was not. It
-  // carries nothing about the guesser (no IP, no times, no count) and makes no legal or safety promise, so it
-  // is untagged. Returns false (sending nothing) when WEB_APP_BASE_URL is
-  // unusable, because the reset link is the point of the email; a send failure inside dispatch() is logged and
-  // swallowed like every other template here.
-  async sendLoginLockoutNoticeEmail(to: string): Promise<boolean> {
-    const link = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/forgot-password', {});
+  // To the account's own address when repeated wrong passwords have locked sign-in for it (LoginLockoutNotifier).
+  // W1-D: the email now carries a single-use password reset link (`resetToken`, issued by ResetTokenStore.
+  // issueLockoutLink), so the owner can set a new password instead of waiting. Plain wording in the style of the
+  // reset email: it says the account is temporarily locked and gives the link. It carries nothing about the guesser
+  // (no IP, no times, no count) and makes no legal or safety promise, so it is untagged. Returns false (sending
+  // nothing) when WEB_APP_BASE_URL is unusable, because the link is the point of the email, and false when the
+  // provider did not accept the message, so the caller can withdraw the link and give its claim back.
+  // Nothing identifying is logged (RECOVERY_TEMPLATES).
+  async sendLoginLockoutNoticeEmail(to: string, resetToken: string): Promise<boolean> {
+    const link = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/reset-password', { token: resetToken });
     if (!link) {
       this.logger.error(
         `[email] WEB_APP_BASE_URL is missing, a placeholder, or not https -- NOT sending ` +
@@ -708,13 +737,12 @@ export class RegistrationEmailService {
       );
       return false;
     }
-    await this.dispatch({
+    return this.dispatch({
       to,
-      subject: 'Someone entered the wrong password on your Soccernity account',
+      subject: 'Your Soccernity account is temporarily locked',
       template: 'login-lockout-notice',
       data: { link },
     });
-    return true;
   }
 
   // backend/email-change (B-059; Decision Log #472 default (f)). To the NEW address: a single-use link that
@@ -915,7 +943,7 @@ export class RegistrationEmailService {
 
   // To an ADULT account's own address: the link that lets them confirm the request. Opening it changes nothing.
   async sendTwoFactorRecoveryLinkEmail(to: string, token: string): Promise<void> {
-    const link = this.linkFor('two-factor-recovery-link', RECOVERY_CONFIRM_PATH, token);
+    const link = this.linkFor('two-factor-recovery-link', RECOVERY_CONFIRM_PATH, token, true);
     if (!link) return;
     await this.dispatch({
       to,
@@ -927,7 +955,10 @@ export class RegistrationEmailService {
 
   // To the GUARDIAN of a minor (confirmed consent). 72 hours. Names the minor the way the other guardian emails do.
   async sendTwoFactorRecoveryGuardianLinkEmail(to: string, token: string, minorDisplayName: string): Promise<void> {
-    const link = this.linkFor('two-factor-recovery-guardian-link', RECOVERY_GUARDIAN_PATH, token);
+    // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
+    // used in the subject or either body; the HTML body still escapes it.
+    minorDisplayName = sanitizeEmailName(minorDisplayName);
+    const link = this.linkFor('two-factor-recovery-guardian-link', RECOVERY_GUARDIAN_PATH, token, true);
     if (!link) return;
     await this.dispatch({
       to,
@@ -949,7 +980,7 @@ export class RegistrationEmailService {
 
   // To an adult account's address when they confirm: the wait has started, with the separate cancel link.
   async sendTwoFactorRecoveryWaitingEmail(to: string, cancelToken: string, executeAtText: string): Promise<void> {
-    const link = this.linkFor('two-factor-recovery-waiting', RECOVERY_CANCEL_PATH, cancelToken);
+    const link = this.linkFor('two-factor-recovery-waiting', RECOVERY_CANCEL_PATH, cancelToken, true);
     if (!link) return;
     await this.dispatch({
       to,
@@ -1021,7 +1052,7 @@ export class RegistrationEmailService {
         return r.ErrorCode === 0 ? { to: i.to, ok: true, errorCode: null } : { to: i.to, ok: false, errorCode: `postmark_${r.ErrorCode}` };
       });
     } catch (err) {
-      this.logger.error(`[email] failed to send a batch of ${items.length} "member-invitation" emails: ${(err as Error).message}`);
+      this.logger.error(`[email] failed to send a batch of ${items.length} "member-invitation" emails: ${safeErrorMessage(err)}`);
       return items.map((i) => ({ to: i.to, ok: false, errorCode: 'send_error' }));
     }
   }
@@ -1032,8 +1063,15 @@ export class RegistrationEmailService {
   // token or the address). Callers are fire-and-forget, so the request that
   // triggered the email still succeeds; the minor can use "resend" once the
   // value is fixed. Fails safe: no email is better than a misleading one.
-  private linkFor(template: RegistrationEmailTemplate, path: string, token: string): string | null {
-    const link = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), path, { token });
+  //
+  // W1-B: `inFragment` puts the token after `#` (`/path#token=...`) instead of in the query string. A fragment is never
+  // sent to a server, so the token cannot reach a request log (the web host's or the API's) or a Referer header. The
+  // two-factor recovery links use it, and (W1-C) so do the three account-level guardian links (consent, withdrawal,
+  // reinstatement). The web pages read the token from the fragment or ?token=, so links already sent keep working.
+  private linkFor(template: RegistrationEmailTemplate, path: string, token: string, inFragment = false): string | null {
+    const link = inFragment
+      ? buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), path, {}, { token })
+      : buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), path, { token });
     if (!link) {
       this.logger.error(
         `[email] WEB_APP_BASE_URL is missing, a placeholder, or not https -- NOT sending "${template}" ` +
@@ -1047,13 +1085,16 @@ export class RegistrationEmailService {
   // logged here and never thrown); TRN-4O1's staff password reset reads it, because it must not leave a usable link behind
   // for an email that was never sent.
   private async dispatch(email: OutboundRegistrationEmail): Promise<boolean> {
+    // W1-B. No branch writes an address, a name, a link, a token or the template's data. A line names the template and,
+    // for the older templates, a short salted reference for the recipient (`ref:1a2b3c4d`, the same mailbox always gets
+    // the same one) so two failures can be told apart; the RECOVERY_TEMPLATES leave even that out. A provider's error
+    // text often quotes the address it refused, so it goes through safeErrorMessage before it is logged.
     const quiet = RECOVERY_TEMPLATES.has(email.template);
+    const who = quiet ? '' : ` to ${addressRef(email.to)}`;
     if (!this.isConfigured) {
       this.logger.log(
-        quiet
-          ? `[email] EMAIL_PROVIDER_API_KEY not set — wired but inactive. Would send "${email.template}" (recipient and content are not logged for this template).`
-          : `[email] EMAIL_PROVIDER_API_KEY not set — wired but inactive. ` +
-              `Would send "${email.template}" to ${email.to} with data=${JSON.stringify(email.data)}`,
+        `[email] EMAIL_PROVIDER_API_KEY not set — wired but inactive. Would send "${email.template}"${who} ` +
+          `(the address, links and content are never logged).`,
       );
       return false;
     }
@@ -1073,18 +1114,10 @@ export class RegistrationEmailService {
         TextBody: renderTextBody(email.template, email.data),
         MessageStream: 'outbound',
       });
-      this.logger.log(
-        quiet
-          ? `[email] sent "${email.template}" (MessageID=${result.MessageID})`
-          : `[email] sent "${email.template}" to ${email.to} (MessageID=${result.MessageID})`,
-      );
+      this.logger.log(`[email] sent "${email.template}"${who} (MessageID=${result.MessageID})`);
       return true;
     } catch (err) {
-      this.logger.error(
-        quiet
-          ? `[email] failed to send "${email.template}": ${(err as Error).message}`
-          : `[email] failed to send "${email.template}" to ${email.to}: ${(err as Error).message}`,
-      );
+      this.logger.error(`[email] failed to send "${email.template}"${who}: ${safeErrorMessage(err)}`);
       return false;
     }
   }
@@ -1188,13 +1221,16 @@ function renderTextBody(template: RegistrationEmailTemplate, data: Record<string
         `Hi,
 
 ` +
-        `Someone entered the wrong password for your Soccernity account several times, so we have temporarily paused further sign-in attempts.
+        `Your Soccernity account is temporarily locked because the wrong password was entered for it several times.
 
 ` +
-        `If this was you, there is nothing to do.
+        `To set a new password and unlock it, use this link. It can be used once:
 
 ` +
-        `If it was not you, reset your password: ${data.link}`
+        `${data.link}
+
+` +
+        `If you remember your password, you can ignore this email and sign in again after a while.`
       );
     case 'username-revoked':
       return (
@@ -1673,10 +1709,11 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
     case 'login-lockout-notice':
       return (
         `<p>Hi,</p>` +
-        `<p>Someone entered the wrong password for your Soccernity account several times, so we have temporarily paused further sign-in attempts.</p>` +
-        `<p>If this was you, there is nothing to do.</p>` +
-        `<p>If it was not you, <a href="${escapeHtml(data.link)}">reset your password</a>.</p>` +
-        renderEmailFallback('If the link does not work, copy this into your browser:', data.link)
+        `<p>Your Soccernity account is temporarily locked because the wrong password was entered for it several times.</p>` +
+        `<p>To set a new password and unlock it, use the button below. The link can be used once.</p>` +
+        renderEmailButton('Set a new password', data.link) +
+        renderEmailFallback('If the button does not work, copy this into your browser:', data.link) +
+        `<p>If you remember your password, you can ignore this email and sign in again after a while.</p>`
       );
     case 'username-revoked':
       return (

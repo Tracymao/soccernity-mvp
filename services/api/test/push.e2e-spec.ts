@@ -8,6 +8,7 @@ import { PushSweepService } from '../src/modules/push/push-sweep.service';
 import { PushSendError, WebPushSender } from '../src/modules/push/web-push-sender';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // B-285 (Decision Log #472 adopted default (e)): web push against real Postgres. New work only: the PushSubscription
 // table and Notification.pushSentAt (the migration), the three settings routes through the real app, the per-minute
@@ -207,7 +208,7 @@ describe('Web push (B-285) e2e', () => {
       const u = await createUser('minor');
       await prisma().user.update({ where: { id: u.userId }, data: { isMinor: true } });
       await prisma().guardian.create({
-        data: { minorUserId: u.userId, name: 'G', email: 'g@example.com', relationship: 'Parent', consentToken: `t-${u.userId}`, consentStatus: 'pending', consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000) },
+        data: { minorUserId: u.userId, name: 'G', email: 'g@example.com', relationship: 'Parent', consentTokenHash: hashGuardianToken(`t-${u.userId}`), consentStatus: 'pending', consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000) },
       });
       await subscribe(u.accessToken, 'minor').expect(200);
     });

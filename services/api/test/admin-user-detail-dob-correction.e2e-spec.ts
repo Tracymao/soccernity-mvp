@@ -7,6 +7,7 @@ import { AgeReclassificationSweepService } from '../src/modules/age-reclassifica
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { decryptDob, parseDobKey } from '../src/crypto/dob-crypto';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // B-109 (GET /admin/users/:id) and B-103 (POST /admin/users/:id/dob-correction),
 // Decision Log #390, #395 B4, #398, #403 item 15, against real Postgres.
@@ -96,6 +97,7 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
       },
     });
     let guardianId: string | null = null;
+    const consentToken = `dob-${label}-${suffix}`;
     if (opts.guardian !== null && age < 18) {
       const g = await prisma.guardian.create({
         data: {
@@ -103,14 +105,14 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
           name: 'Pat Guardian',
           email: `guardian-${suffix}@example.com`,
           relationship: 'Parent',
-          consentToken: `dob-${label}-${suffix}`,
+          consentTokenHash: hashGuardianToken(consentToken),
           consentTokenExpiresAt: new Date(Date.now() + 2 * DAY),
           ...(opts.guardian ?? {}),
         },
       });
       guardianId = g.id;
     }
-    return { userId: user.id, email: user.email, guardianId };
+    return { userId: user.id, email: user.email, guardianId, consentToken };
   }
 
   const guardianOf = (userId: string) => getTestPrismaClient().guardian.findUnique({ where: { minorUserId: userId } });
@@ -149,7 +151,7 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
       expect(raw).not.toContain(String(new Date().getUTCFullYear() - 12));
       expect(raw).not.toMatch(/"v1:/);
       // And no token / counter leaked through the guardian block.
-      expect(raw).not.toMatch(/"(consentToken|withdrawalToken|stripePaymentIntentId|declineCount)"/);
+      expect(raw).not.toMatch(/"(consentToken|withdrawalToken|consentTokenHash|withdrawalTokenHash|stripePaymentIntentId|declineCount)"/);
 
       expect(await getTestPrismaClient().adminActionLog.count({ where: { action: 'user.dob_viewed' } })).toBe(0);
     });
@@ -234,7 +236,7 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
 
     it('the stored value is ciphertext, and the response carries no secrets, tokens or counter', async () => {
       const superadmin = await createAdmin('super', 'superadmin');
-      const u = await createUser('secrets', 12, { guardian: { declineCount: 2, withdrawalToken: 'w-secret-token' } });
+      const u = await createUser('secrets', 12, { guardian: { declineCount: 2, withdrawalTokenHash: hashGuardianToken('w-secret-token') } });
 
       const stored = await getTestPrismaClient().user.findUnique({ where: { id: u.userId } });
       expect(stored?.dateOfBirth).toMatch(/^v1:/);
@@ -246,8 +248,8 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
       const text = JSON.stringify(res.body);
       expect(text).not.toContain(stored!.dateOfBirth as string);
       expect(text).not.toContain('w-secret-token');
-      expect(text).not.toMatch(/passwordHash|declineCount|stripePaymentIntentId|"consentToken"|"withdrawalToken"/);
-      expect(text).not.toContain((await guardianOf(u.userId))!.consentToken);
+      expect(text).not.toMatch(/passwordHash|declineCount|stripePaymentIntentId|"consentToken"|"withdrawalToken"|"consentTokenHash"|"withdrawalTokenHash"/);
+      expect(text).not.toContain((await guardianOf(u.userId))!.consentTokenHash);
     });
 
     it('404s for an unknown id and writes no audit row', async () => {
@@ -285,7 +287,7 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
       const u = await createUser('c1', 12, {
         guardian: { declineCount: 2, consentStatus: 'declined', consentDeclineSource: 'guardian_explicit', incorrectDetailsReportedAt: new Date() },
       });
-      const oldToken = (await guardianOf(u.userId))!.consentToken;
+      const oldToken = u.consentToken;
 
       const res = await request(server())
         .post(`/admin/users/${u.userId}/dob-correction`)
@@ -315,8 +317,8 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
       expect(g.consentDeclineSource).toBeNull();
       expect(g.declineCount).toBe(0);
       expect(g.incorrectDetailsReportedAt).toBeNull();
-      expect(g.consentToken).not.toBe(oldToken);
-      expect(await getTestPrismaClient().guardian.findUnique({ where: { consentToken: oldToken } })).toBeNull();
+      expect(g.consentTokenHash).not.toBe(hashGuardianToken(oldToken));
+      expect(await getTestPrismaClient().guardian.findUnique({ where: { consentTokenHash: hashGuardianToken(oldToken) } })).toBeNull();
 
       const rows = await auditFor(u.userId, 'user.dob_corrected');
       expect(rows).toHaveLength(1);
@@ -345,7 +347,7 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
     it('minor -> adult: the open request is cancelled (old link dead), isMinor false, history kept', async () => {
       const moderator = await createAdmin('mod-c3', 'moderator');
       const u = await createUser('c3', 15, { guardian: { declineCount: 1 } });
-      const oldToken = (await guardianOf(u.userId))!.consentToken;
+      const oldToken = u.consentToken;
 
       const res = await request(server())
         .post(`/admin/users/${u.userId}/dob-correction`)
@@ -358,7 +360,7 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
       expect(user.isMinor).toBe(false);
       expect(user.isUnder16).toBe(false);
       const g = (await guardianOf(u.userId))!;
-      expect(g.consentToken).not.toBe(oldToken);
+      expect(g.consentTokenHash).not.toBe(hashGuardianToken(oldToken));
       expect(g.consentTokenExpiresAt.getTime()).toBeLessThanOrEqual(Date.now());
       expect(g.declineCount).toBe(1);
 

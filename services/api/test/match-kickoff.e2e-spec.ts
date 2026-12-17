@@ -8,6 +8,7 @@ import { MatchKickoffService } from '../src/modules/sports/match-kickoff.service
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // sprint-4/match-kickoff-alerts (Decision Log #336 item 2). Proves what a mocked unit test cannot,
 // against real Postgres: the MatchSubscription @@unique and RESTRICT FK, the at-most-once claim that
@@ -107,7 +108,7 @@ describe('Match kickoff alerts e2e (sprint-4/match-kickoff-alerts)', () => {
             email: `guardian-mk-${label}-${Date.now()}@example.com`,
             relationship: 'Parent',
             consentStatus: 'pending',
-            consentToken: `tok-mk-${label}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            consentTokenHash: hashGuardianToken(`tok-mk-${label}-${Date.now()}-${Math.random().toString(36).slice(2)}`),
             consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000),
           },
         },

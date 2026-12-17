@@ -1,6 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { randomUUID } from 'crypto';
 import { DobEncryptionService } from '../../crypto/dob-encryption.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -8,7 +7,7 @@ import {
   ADMIN_ACTION_LOG_TARGET_TYPES,
 } from '../admin-action-log/admin-action-log.constants';
 import { requiresCardVerification } from '../auth/guardian-consent/card-verification-policy.util';
-import { computeConsentTokenExpiresAt } from '../auth/guardian-consent/consent-token.constants';
+import { computeConsentTokenExpiresAt, newGuardianToken } from '../auth/guardian-consent/consent-token.constants';
 import {
   BELOW_MINIMUM_AGE_CODE,
   BELOW_MINIMUM_AGE_MESSAGE,
@@ -178,7 +177,7 @@ export class AdminUserDobCorrectionService {
       const incorrectDetailsFlagCleared = guardian?.incorrectDetailsReportedAt != null;
 
       if (plan.kind === 'restart' && guardian) {
-        const token = randomUUID();
+        const { token, tokenHash } = newGuardianToken();
         await tx.guardian.update({
           where: { id: guardian.id },
           data: {
@@ -193,7 +192,7 @@ export class AdminUserDobCorrectionService {
                 }
               : {}),
             consentStatus: 'pending',
-            consentToken: token,
+            consentTokenHash: tokenHash,
             consentTokenExpiresAt: computeConsentTokenExpiresAt(this.config),
             consentAutoResentAt: null,
             consentDeclineSource: null,
@@ -201,7 +200,7 @@ export class AdminUserDobCorrectionService {
             consentDeclinedAt: null,
             declineCount: 0,
             incorrectDetailsReportedAt: null,
-            withdrawalToken: null,
+            withdrawalTokenHash: null,
             withdrawalTokenExpiresAt: null,
             // The earlier consent (if any) was given on the wrong age facts and
             // is superseded; the new approval will stamp these afresh.
@@ -222,7 +221,7 @@ export class AdminUserDobCorrectionService {
         const to = plan.newGuardian?.email.trim().toLowerCase() ?? guardian.email;
         emailsToSend.push(() => this.emailService.sendGuardianConsentEmail(to, token, user.displayName));
       } else if (plan.kind === 'create') {
-        const token = randomUUID();
+        const { token, tokenHash } = newGuardianToken();
         await tx.guardian.create({
           data: {
             minorUserId: userId,
@@ -230,7 +229,7 @@ export class AdminUserDobCorrectionService {
             email: plan.guardian.email.trim().toLowerCase(),
             relationship: buildStoredGuardianRelationship(plan.guardian.relationship, plan.guardian.relationshipOther),
             cardVerificationRequired: plan.cardNowRequired,
-            consentToken: token,
+            consentTokenHash: tokenHash,
             consentTokenExpiresAt: computeConsentTokenExpiresAt(this.config),
           },
         });
@@ -244,7 +243,8 @@ export class AdminUserDobCorrectionService {
         await tx.guardian.update({
           where: { id: guardian.id },
           data: {
-            consentToken: randomUUID(),
+            // A hash nobody holds the token for: the link stops working at once.
+            consentTokenHash: newGuardianToken().tokenHash,
             consentTokenExpiresAt: now,
             incorrectDetailsReportedAt: null,
           },

@@ -125,7 +125,7 @@ On Windows PowerShell (no `openssl`), the equivalent, one value per run:
 $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
 ```
 
-You need SIX different outputs: `JWT_SECRET`, `ADMIN_JWT_SECRET` and `DOB_ENCRYPTION_KEY` for staging, and again for production. All six must be different (the API refuses to start if the two JWT secrets are equal, or if one still reads `replace-me`). YOU SHOULD SEE: a 44-character line ending in `=`. ROW/SOURCE: B-018, B-163, B-252; `.env.example`; `validate-runtime-env.ts`.
+You need SIX different outputs: `JWT_SECRET`, `ADMIN_JWT_SECRET` and `DOB_ENCRYPTION_KEY` for staging, and again for production. All six must be different. The API refuses to start, on staging as well as production, if a JWT secret is under 32 characters, a placeholder or test value (`replace-me`, `ci-test-only...`), one repeated character or word, or if the two JWT secrets are equal; if the date-of-birth key is the test key from the repository; or if `ADMIN_2FA_ENFORCED` is not exactly `true`, `EMAIL_PROVIDER_API_KEY` is blank or a placeholder, `TRUST_PROXY_HOPS` is not 1, 2 or 3, or `INVITATION_OPT_OUT_SECRET` is unset or equals a JWT secret (a seventh and eighth output: one more `openssl rand -base64 48` per environment for `INVITATION_OPT_OUT_SECRET`). The messages name the variable and never the value (`docs/deployment.md`, "Start-up checks"). YOU SHOULD SEE: a 44-character line ending in `=`. ROW/SOURCE: B-018, B-163, B-252; `.env.example`; `validate-runtime-env.ts`.
 
 **3.3 The date-of-birth key is special. Back it up now.** The same `DOB_ENCRYPTION_KEY` encrypts every date of birth AND every authenticator (2FA) secret, for users and admins. If it is lost or replaced by another value, all of those become unreadable, and the recovery is resetting and re-enrolling every enrolled account (`docs/dob-encryption-rollback.md`). It must base64-decode to exactly 32 bytes or the API will not start in production. ROW/SOURCE: B-252, B-272.
 
@@ -482,9 +482,10 @@ Source: `render.yaml`. "From" is where the value comes from. Render asks for the
 | `AUTH_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_WINDOW_MS` | optional; defaults 5 and 60000 | leave blank or default |
 | `RESET_TOKEN_TTL_MINUTES` | optional; default 60 | leave blank or default |
 | `GUARDIAN_CONSENT_TOKEN_TTL_HOURS` | optional; default 72 | leave blank or default |
-| `ADMIN_2FA_ENFORCED` | exact `true` to require admin 2FA | step 8.6 (staging: true, founder statement 2026-12-04) |
+| `ADMIN_2FA_ENFORCED` | exact `true` to require admin 2FA. **The API refuses to start on any other value** | step 8.6 (staging: true, founder statement 2026-12-04) |
 | `MEDIA_UPLOADS_ENABLED` | exact `true` to allow uploads | step 8.7 (after the launch condition) |
-| `EMAIL_PROVIDER_API_KEY` | Postmark server token | step 1.5 |
+| `INVITATION_OPT_OUT_SECRET` | its own secret, `openssl rand -base64 48`, different from both JWT secrets. **Required: the API refuses to start without it** | step 3.2 |
+| `EMAIL_PROVIDER_API_KEY` | Postmark server token. **Required: the API refuses to start without a real value** | step 1.5 |
 | `POSTMARK_FROM_EMAIL` | sender on a verified domain | step 1.5 |
 | `SPORTS_DATA_API_KEY` | Highlightly key | step 1.10 |
 | `SPORTS_DATA_RAPIDAPI_HOST` | blank for a direct account | step 1.10 |
@@ -495,7 +496,7 @@ Source: `render.yaml`. "From" is where the value comes from. Render asks for the
 | `REKOGNITION_ACCESS_KEY_ID`, `REKOGNITION_SECRET_ACCESS_KEY` | AWS IAM user | step 1.9 |
 | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY` | Stripe (test until decided) | step 1.6 |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | web push | step 3.4 |
-| `TRUST_PROXY_HOPS` | number of proxies; verified, not guessed | step 6.3 |
+| `TRUST_PROXY_HOPS` | number of proxies, 1 to 3; verified, not guessed. **Required: the API refuses to start without it** | step 6.3 |
 | `GEOLITE2_DB_PATH` | leave blank | - |
 | `MAXMIND_ACCOUNT_ID`, `MAXMIND_LICENSE_KEY` | MaxMind | step 1.7 |
 | `SENTRY_DSN` | Sentry project | step 1.8 |
