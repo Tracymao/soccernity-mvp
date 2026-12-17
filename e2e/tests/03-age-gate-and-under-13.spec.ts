@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 import {
   GUARDIAN,
+  confirmSignupViaApi,
+  db,
   api,
   dobForAge,
   fillAgeGate,
@@ -187,20 +189,25 @@ test.describe('Register API validation (real server)', () => {
         guardian: { name: 'Pat Guardian', email: uniqueEmail('g'), relationship: 'Parent' },
       }),
     });
-    expect(res.status).toBe(201);
+    // CH-H58: since #1327 the server answers 202 and creates nothing until the emailed link is opened.
+    expect(res.status).toBe(202);
   });
 
-  test('the same email cannot register twice (case-insensitive)', async () => {
+  test('the same email cannot end up with two accounts (case-insensitive); the answer is the same either way', async () => {
     const email = uniqueEmail('dupe');
     const first = await api('POST', '/auth/register', { body: valid({ email }) });
-    expect(first.status).toBe(201);
+    expect(first.status).toBe(202);
     const second = await api('POST', '/auth/register', { body: valid({ email: email.toUpperCase() }) });
-    expect(second.status).toBe(409);
+    // Same status and body whether or not the address is already taken (so the route cannot be used to probe accounts).
+    expect(second.status).toBe(202);
+    expect(second.body).toEqual(first.body);
+    await confirmSignupViaApi(email);
+    expect(await db().user.count({ where: { email: email.toLowerCase() } })).toBe(1);
   });
 
   test('the register response never carries the password hash or the stored DOB ciphertext', async () => {
     const res = await api('POST', '/auth/register', { body: valid() });
-    expect(res.status).toBe(201);
+    expect(res.status).toBe(202);
     const text = JSON.stringify(res.body);
     expect(text).not.toMatch(/passwordHash|argon2|v1:/);
   });
@@ -214,7 +221,9 @@ test.describe.serial('under 13 (age 10): card verification gates the guardian ap
     // The local API has no GeoLite2 database, so the derived country is
     // "unresolved", which by design applies the stronger control even though
     // the child declared the UK. (Decision Log #368.)
-    await signUpViaUi(page, { email, age: 10, country: 'GB', guardian, expectUrl: /\/guardian-consent$/ });
+    // CH-H58: the form ends on "Check your email"; the account (and the guardian row) exist once the link is opened.
+    await signUpViaUi(page, { email, age: 10, country: 'GB', guardian, expectUrl: /\/verify-email\/prompt$/ });
+    await confirmSignupViaApi(email);
     const user = await userByEmail(email);
     expect(user.isMinor).toBe(true);
     expect(user.isUnder16).toBe(true);

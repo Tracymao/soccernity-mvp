@@ -33,6 +33,7 @@ describe('GuardianConsentController (HTTP layer)', () => {
     resendConsent: jest.fn(),
     // W1-C
     reopenConsent: jest.fn(),
+    resendConsentForMinor: jest.fn(),
     getConsentStatus: jest.fn(),
     // sprint-1/guardian-consent-decline-withdraw-expiry
     declineConsent: jest.fn(),
@@ -207,6 +208,47 @@ describe('GuardianConsentController (HTTP layer)', () => {
 
     it('is behind the JWT guard', () => {
       const guards = Reflect.getMetadata('__guards__', GuardianConsentController.prototype.reopen) as unknown[];
+      expect(guards).toContain(JwtAuthGuard);
+    });
+  });
+
+  // CH-H58: the signed-in minor's own resend, always sends. The anonymous route below stays silent.
+  describe('POST /auth/guardian-consent/resend-request', () => {
+    it('resends for the signed-in minor, using the JWT subject and no body', async () => {
+      guardianConsentService.resendConsentForMinor.mockResolvedValueOnce(undefined);
+
+      const response = await request(app.getHttpServer()).post('/auth/guardian-consent/resend-request').expect(200);
+
+      expect(response.body).toEqual({ message: 'A fresh approval request has been emailed to your guardian.' });
+      expect(response.headers['cache-control']).toContain('no-store');
+      expect(guardianConsentService.resendConsentForMinor).toHaveBeenCalledWith(AUTHENTICATED_MINOR.sub);
+    });
+
+    it('does not let a body name a different minor', async () => {
+      guardianConsentService.resendConsentForMinor.mockResolvedValueOnce(undefined);
+      await request(app.getHttpServer())
+        .post('/auth/guardian-consent/resend-request')
+        .send({ email: 'someone-else@example.com', minorUserId: 'other' });
+      expect(guardianConsentService.resendConsentForMinor).toHaveBeenCalledWith(AUTHENTICATED_MINOR.sub);
+    });
+
+    it('passes the service refusals straight through: 404 no guardian flow, 409 not pending, 429 over the email budget', async () => {
+      guardianConsentService.resendConsentForMinor.mockRejectedValueOnce(new NotFoundException('none'));
+      await request(app.getHttpServer()).post('/auth/guardian-consent/resend-request').expect(404);
+
+      guardianConsentService.resendConsentForMinor.mockRejectedValueOnce(new ConflictException('not pending'));
+      const conflict = await request(app.getHttpServer()).post('/auth/guardian-consent/resend-request').expect(409);
+      expect(conflict.headers['cache-control']).toContain('no-store');
+
+      guardianConsentService.resendConsentForMinor.mockRejectedValueOnce(
+        new HttpException('Too many emails have been sent to your guardian. Please try again later.', HttpStatus.TOO_MANY_REQUESTS),
+      );
+      const limited = await request(app.getHttpServer()).post('/auth/guardian-consent/resend-request').expect(429);
+      expect(limited.body.message).toBe('Too many emails have been sent to your guardian. Please try again later.');
+    });
+
+    it('is behind the JWT guard', () => {
+      const guards = Reflect.getMetadata('__guards__', GuardianConsentController.prototype.resendRequest) as unknown[];
       expect(guards).toContain(JwtAuthGuard);
     });
   });

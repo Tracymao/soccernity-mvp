@@ -3,6 +3,7 @@ import {
   api,
   db,
   dobForAge,
+  linkPath,
   linkToken,
   uniqueEmail,
   userByEmail,
@@ -153,9 +154,85 @@ test('a club disabled between the sign-up form and the emailed link: the account
   const mail = await waitForEmail(email, 'signup-confirm');
   const done = await api('POST', '/auth/verify-email', { body: { token: linkToken(mail.data.link) } });
   expect(done.status, JSON.stringify(done.body)).toBe(200);
+  // CH-H58: the answer carries one boolean saying the picked club is gone (nothing else about it, no personal data).
+  expect(done.body).toEqual({ verified: true, nextStep: 'sign_in', clubUnavailable: true });
   const user = await userByEmail(email);
   expect(user).not.toBeNull();
   expect(user.preferredClubId).toBeNull();
   expect(await membershipCount(club.id)).toBe(0);
   expect(await memberCount(club.id)).toBe(0);
+});
+
+// CH-H58 (founder decision 2026-12-17): the screen the person lands on after confirming says so.
+test('a club disabled before the emailed link is opened: the confirmed screen says the account was made without it', async ({ page }) => {
+  const club = await addClub(`Late Whistle Rovers ${RUN}`);
+  const email = uniqueEmail('q5note');
+  const signup = await api('POST', '/auth/register', {
+    body: {
+      email,
+      password: USER_PASSWORD,
+      displayName: 'Robin Latecomer',
+      dateOfBirth: dobForAge(24).iso,
+      countryCode: 'GB',
+      clubId: club.id,
+    },
+  });
+  expect(signup.status, JSON.stringify(signup.body)).toBe(202);
+  await disable(club.id);
+
+  const mail = await waitForEmail(email, 'signup-confirm');
+  await page.goto(linkPath(mail.data.link));
+  await expect(page.getByRole('heading', { name: 'Your email is confirmed' })).toBeVisible();
+  await expect(page.getByTestId('signup-club-unavailable')).toHaveText(
+    'The club you picked isn’t available any more, so your account was made without one. You can choose a club in Settings.',
+  );
+  await expect(page.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
+  expect((await userByEmail(email)).preferredClubId).toBeNull();
+});
+
+// CH-H58 (founder decision 2026-12-17): GET /clubs/:id says `disabled` (never the date), and a NEW club room is refused for
+// a disabled club with the same 404 as an unknown club, even for a member; a room made before keeps working for its members.
+test('a disabled club: GET /clubs/:id carries disabled, a new club room is refused, an existing room keeps working', async () => {
+  const club = await addClub(`Closing Time Athletic ${RUN}`);
+  const who = await member('qfiveroom', club.id);
+  const outsider = await verifiedAccount('qfiveroomout');
+  const outsiderToken = outsider.token;
+
+  const before = await api('GET', `/clubs/${club.id}`, { token: who.token });
+  expect(before.status).toBe(200);
+  expect(before.body.disabled).toBe(false);
+
+  const made = await api('POST', '/banter-rooms', {
+    token: who.token,
+    body: { name: `Before closing ${RUN}`, scopeType: 'club', scopeRef: club.id },
+  });
+  expect(made.status, JSON.stringify(made.body)).toBe(201);
+  const roomId = made.body.id as string;
+
+  await disable(club.id);
+
+  for (const token of [who.token, outsiderToken]) {
+    const page = await api('GET', `/clubs/${club.id}`, { token });
+    expect(page.status).toBe(200);
+    expect(page.body.disabled).toBe(true);
+    expect(JSON.stringify(page.body)).not.toMatch(/disabledAt/);
+  }
+  expect((await api('GET', `/clubs/${club.id}`, { token: who.token })).body.joined).toBe(true);
+  expect((await api('GET', `/clubs/${club.id}`, { token: outsiderToken })).body.joined).toBe(false);
+
+  const refused = await api('POST', '/banter-rooms', {
+    token: who.token,
+    body: { name: `After closing ${RUN}`, scopeType: 'club', scopeRef: club.id },
+  });
+  expect(refused.status).toBe(404);
+  expect(refused.body.message).toBe('Club not found');
+  const unknown = await api('POST', '/banter-rooms', {
+    token: who.token,
+    body: { name: `Nowhere ${RUN}`, scopeType: 'club', scopeRef: '00000000-0000-4000-8000-000000000000' },
+  });
+  expect(unknown.status).toBe(404);
+  expect(unknown.body.message).toBe(refused.body.message);
+
+  const stillThere = await api('GET', `/banter-rooms/${roomId}`, { token: who.token });
+  expect(stillThere.status).toBe(200);
 });

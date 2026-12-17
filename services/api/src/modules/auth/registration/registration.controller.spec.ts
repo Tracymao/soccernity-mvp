@@ -17,7 +17,7 @@ describe('RegistrationController (HTTP layer)', () => {
   const registrationService = {
     register: jest.fn(),
     verifyEmail: jest.fn(),
-    confirmSignup: jest.fn().mockResolvedValue(false),
+    confirmSignup: jest.fn().mockResolvedValue(null),
   };
   const resendVerificationService = { resend: jest.fn() };
 
@@ -57,7 +57,7 @@ describe('RegistrationController (HTTP layer)', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
-    registrationService.confirmSignup.mockResolvedValue(false);
+    registrationService.confirmSignup.mockResolvedValue(null);
   });
 
   describe('POST /auth/register', () => {
@@ -244,20 +244,26 @@ describe('RegistrationController (HTTP layer)', () => {
 
     // W2-A: a link from a sign-up confirmation email creates the account; the person is NOT signed in.
     it('a sign-up confirmation link answers { verified, nextStep: "sign_in" } with no tokens and no user id', async () => {
-      registrationService.confirmSignup.mockResolvedValueOnce(true);
+      registrationService.confirmSignup.mockResolvedValueOnce({ clubUnavailable: false });
 
       const response = await request(app.getHttpServer())
         .post('/auth/verify-email')
         .send({ token: 'signup-link-token' })
         .expect(200);
 
-      expect(response.body).toEqual({ verified: true, nextStep: 'sign_in' });
+      expect(response.body).toEqual({ verified: true, nextStep: 'sign_in', clubUnavailable: false });
       expect(registrationService.verifyEmail).not.toHaveBeenCalled();
       expect(response.headers['set-cookie']).toBeUndefined();
     });
 
+    it('CH-H58: carries clubUnavailable: true when the picked club was disabled before the link was opened (a boolean, nothing else)', async () => {
+      registrationService.confirmSignup.mockResolvedValueOnce({ clubUnavailable: true });
+      const response = await request(app.getHttpServer()).post('/auth/verify-email').send({ token: 'signup-link-token' }).expect(200);
+      expect(response.body).toEqual({ verified: true, nextStep: 'sign_in', clubUnavailable: true });
+    });
+
     it('a used, expired or unknown sign-up link falls through to the same 400 as any invalid token', async () => {
-      registrationService.confirmSignup.mockResolvedValueOnce(false);
+      registrationService.confirmSignup.mockResolvedValueOnce(null);
       registrationService.verifyEmail.mockRejectedValueOnce(new BadRequestException('Invalid or expired verification token'));
       const res = await request(app.getHttpServer()).post('/auth/verify-email').send({ token: 'used' }).expect(400);
       expect(res.body.message).toBe('Invalid or expired verification token');

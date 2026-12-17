@@ -111,6 +111,43 @@ describe("ClubFanPage", () => {
     expect(screen.queryByText(/aren.t part of club pages yet/i)).toBeNull();
   });
 
+  describe("a disabled club (CH-H58)", () => {
+    it("shows 'This club isn't available right now.' in place of Join to a non-member", async () => {
+      seedSession("test-token");
+      vi.mocked(getClubById).mockResolvedValueOnce({ ...SURULERE, disabled: true });
+
+      renderPage();
+
+      expect(await screen.findByRole("heading", { name: "Surulere United" })).not.toBeNull();
+      expect(screen.getByText("This club isn\u2019t available right now.").getAttribute("role")).toBe("status");
+      expect(screen.queryByRole("button", { name: /^join/i })).toBeNull();
+      expect(screen.queryByRole("button", { name: /^leave/i })).toBeNull();
+    });
+
+    it("a member of a disabled club sees the page as before, with Leave still working", async () => {
+      seedSession("test-token");
+      vi.mocked(getClubById).mockResolvedValueOnce({ ...SURULERE, disabled: true, joined: true });
+      vi.mocked(leaveClub).mockResolvedValueOnce({ clubId: "club-s", joined: false, memberCount: 2105 });
+
+      renderPage();
+
+      const leave = await screen.findByRole("button", { name: /leave/i });
+      expect(screen.queryByText(/isn.t available right now/i)).toBeNull();
+      fireEvent.click(leave);
+      await waitFor(() => expect(leaveClub).toHaveBeenCalledWith("test-token", "club-s"));
+    });
+
+    it("an enabled club still shows Join and no unavailable line", async () => {
+      seedSession("test-token");
+      vi.mocked(getClubById).mockResolvedValueOnce({ ...SURULERE, disabled: false });
+
+      renderPage();
+
+      expect(await screen.findByRole("button", { name: /join/i })).not.toBeNull();
+      expect(screen.queryByText(/isn.t available right now/i)).toBeNull();
+    });
+  });
+
   it("renders the club feed from GET /clubs/:id/feed", async () => {
     seedSession("test-token");
     vi.mocked(getClubById).mockResolvedValueOnce(SURULERE);
