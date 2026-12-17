@@ -13,7 +13,7 @@ export const SAFE_EMAIL_MAX_LENGTH = 254;
 const LOCAL_PART_MAX_LENGTH = 64;
 const LOCAL_PART = /^[\p{L}\p{N}!#$%&'*+/=?^_`{|}~-]+(?:\.[\p{L}\p{N}!#$%&'*+/=?^_`{|}~-]+)*$/u;
 // Whitespace, C0 and C1 controls, DEL, line and paragraph separators, and the invisible direction controls.
-const FORBIDDEN = /[\s\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
+const FORBIDDEN = /[\s\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
 
 export function isSafeEmailAddress(value: unknown): value is string {
   if (typeof value !== 'string' || value.length === 0 || value.length > SAFE_EMAIL_MAX_LENGTH) return false;
