@@ -1,6 +1,6 @@
 # CH-Q5: disabling and enabling clubs, end to end
 
-Run 17 December 2026, branch `ch-q5-disable-clubs` from `origin/main` (`a0334865`), with `main` merged in twice as it moved (#1327 confirm-first sign-up, #1328 visibility rules). Local QA harness only (local Postgres and Redis, real API, real Google Chrome). Staging and production were not touched. Decision Log #939, B-476, register Section 480.
+Run 17 December 2026, branch `ch-q5-disable-clubs` from `origin/main` (`a0334865`), with `main` merged in as it moved (#1327 confirm-first sign-up, #1328 visibility rules, #1329 follow pacing, #1331 search and guardian contact). Local QA harness only (local Postgres and Redis, real API, real Google Chrome). Staging and production were not touched. Decision Log #939, B-476, register Section 480.
 
 ## Verdict: pass after three fixes
 
@@ -71,5 +71,5 @@ Wording, order of buttons, tag, row actions, Status options and both view-only s
 
 - The Claude in Chrome extension: signing in there means typing a password, which the brief forbids. The specs drive installed Google Chrome through the harness instead.
 - Full API, web and admin suites, `npm run build`, `services/api/test`: left to CI. No unit spec, `tsc` or lint for `apps/admin` (one CSS line).
-- The older specs in the first table were not rerun after the two merges. 10-screenshots and the other unrelated e2e specs were not run.
+- The older specs in the first table were not rerun after the merges. 10-screenshots and the other unrelated e2e specs were not run.
 - One combined run was cut off by a machine restart and was rerun in two batches.
