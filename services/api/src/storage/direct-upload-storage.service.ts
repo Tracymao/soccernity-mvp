@@ -20,6 +20,14 @@ export class StorageListNotPermittedError extends Error {
   }
 }
 
+/** An object was written again between the moment it was measured and the moment it was read (a read tied to its version failed). */
+export class StorageObjectChangedError extends Error {
+  constructor(message = 'The object changed while it was being read') {
+    super(message);
+    this.name = 'StorageObjectChangedError';
+  }
+}
+
 // backend/w14-post-media-pipeline (B-041; Decision Log #419). The extra capabilities the user-media
 // pipeline needs on top of plain upload()/delete(): a one-time upload link, and reading an object back to
 // the server for verification. A SUBCLASS of StorageService (not more abstract methods on it) so the many
@@ -41,11 +49,15 @@ export abstract class DirectUploadStorageService extends StorageService {
     expiresInSeconds: number,
   ): Promise<{ url: string; headers: Record<string, string> }>;
 
-  /** Size and content type of the object at `key`, or null if it does not exist. */
-  abstract head(key: string): Promise<{ size: number; contentType: string | null } | null>;
+  /** Size and content type of the object at `key` (and its version tag when the store gives one), or null if it does not exist. */
+  abstract head(key: string): Promise<{ size: number; contentType: string | null; etag?: string | null } | null>;
 
-  /** Streams the object at `key` into the local file `destPath` (never into memory). */
-  abstract downloadToFile(key: string, destPath: string): Promise<void>;
+  /**
+   * Streams the object at `key` into the local file `destPath` (never into memory). With `ifMatch` (a version tag
+   * from head()) the read succeeds only if the object is still that version; otherwise it throws
+   * StorageObjectChangedError and writes nothing.
+   */
+  abstract downloadToFile(key: string, destPath: string, options?: { ifMatch?: string }): Promise<void>;
 
   /** Streams the local file at `filePath` to `key` and returns its public URL (like upload()). */
   abstract uploadFile(filePath: string, key: string, contentType: string): Promise<string>;

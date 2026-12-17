@@ -188,16 +188,11 @@ describe('Remove of a HELD file', () => {
     await expect(loadAttachableMedia(t.prisma as never, 'u1', ['h'])).rejects.toMatchObject({ response: { code: 'media_not_attachable' } });
   });
 
-  it('no longer counts against the per-person upload limit', async () => {
-    const max = new PostMediaConfig(new ConfigService({})).uploadRateLimit.max;
-    const removed = Array.from({ length: max }, (_, i) => ready({ id: `r${i}`, status: 'pending', removedByUserAt: NOW, createdAt: NOW }));
-    const t = build(removed);
-    const limit = (t.service as unknown as { enforceUploadRateLimit(u: string, n: Date): Promise<void> }).enforceUploadRateLimit.bind(t.service);
-    await expect(limit('u1', NOW)).resolves.toBeUndefined();
-    // the same number of ordinary rows would block, so the exclusion is what lets it through
-    const live = build(Array.from({ length: max }, (_, i) => ready({ id: `l${i}`, status: 'pending', createdAt: NOW })));
-    const liveLimit = (live.service as unknown as { enforceUploadRateLimit(u: string, n: Date): Promise<void> }).enforceUploadRateLimit.bind(live.service);
-    await expect(liveLimit('u1', NOW)).rejects.toMatchObject({ status: 429 });
+  it('does not give the upload attempt back (the throttle counts attempts, kept apart from the rows: see post-media-limits.spec.ts)', async () => {
+    // Before, a removed file stopped counting because the throttle counted rows. The throttle no longer reads the rows at all.
+    const t = build([ready({ id: 'r0', status: 'pending', removedByUserAt: NOW, createdAt: NOW })]);
+    await t.service.createUpload('u1', { contentType: 'image/png', size: 10 }).catch(() => undefined); // this fake has no upload-link store
+    expect((t.prisma as { postMedia: { count: jest.Mock } }).postMedia.count).not.toHaveBeenCalled();
   });
 
   it('the repeat check still matches it ("already under review"), for the same uploader only', async () => {

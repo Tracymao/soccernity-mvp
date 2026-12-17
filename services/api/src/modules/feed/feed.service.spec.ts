@@ -2154,7 +2154,7 @@ describe('FeedService', () => {
       expect(result).toEqual({ postId: 'post-1', viewCount: 1 });
     });
 
-    it('records an anonymous view with viewerId null', async () => {
+    it('a signed-out view writes NO PostView row, but the post counter still counts it', async () => {
       const prisma = buildPrismaMock();
       mockPostExists(prisma);
       (prisma.postView.create as jest.Mock).mockResolvedValue({ id: 'view-1' });
@@ -2163,8 +2163,10 @@ describe('FeedService', () => {
 
       const result = await service.recordView(undefined, 'post-1');
 
-      expect(prisma.postView.create).toHaveBeenCalledWith({
-        data: { viewerId: null, postId: 'post-1' },
+      expect(prisma.postView.create).not.toHaveBeenCalled();
+      expect(prisma.post.update).toHaveBeenCalledWith({
+        where: { id: 'post-1' },
+        data: { viewCount: { increment: 1 } },
       });
       expect(result).toEqual({ postId: 'post-1', viewCount: 1 });
     });
