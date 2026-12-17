@@ -45,6 +45,13 @@ function buildPrismaMock() {
       create: jest.fn(),
       findFirst: jest.fn().mockResolvedValue(null),
     },
+    // W2-B: follow requests (an adult asking to follow an account under 18).
+    followRequest: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      create: jest.fn(),
+      update: jest.fn(),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
     // sprint-2/contest-data-model-backend (Decision Log #219): followUser
     // now writes a baseline-engagement PointsLedgerEntry for the follower
     // inside its transaction callback (via awardPoints).
@@ -262,7 +269,7 @@ describe('UsersService', () => {
       const prisma = buildPrismaMock();
       (prisma.user.findUnique as jest.Mock).mockResolvedValue(r);
       // The two brakes on a guardian contact have their own spec (guardian-contact-gate.service.spec.ts); here they allow.
-      return new UsersService(prisma, dobEnc, policyStub(), undefined, { mayShow: jest.fn().mockResolvedValue(true) } as never).getPublicProfile('minor-1', 'viewer-1');
+      return new UsersService(prisma, dobEnc, policyStub(), undefined, undefined, { mayShow: jest.fn().mockResolvedValue(true) } as never).getPublicProfile('minor-1', 'viewer-1');
     };
 
     it('shows a minor guardianContact to any viewer, and nothing else about them', async () => {
@@ -276,6 +283,7 @@ describe('UsersService', () => {
         avatarUrl: null,
         coverUrl: null,
         isFollowing: false,
+        followRequested: false,
         viewerHasBlocked: false,
         viewerHasMuted: false,
         // B-060: a public (here: under-18) profile is the full card.

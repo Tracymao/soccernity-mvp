@@ -76,6 +76,17 @@ export class BlockService {
             ],
           },
         });
+        // Follow requests that are still waiting, in both directions. A declined one stays (its 30-day wait is not
+        // something a block should clear).
+        await tx.followRequest.deleteMany({
+          where: {
+            status: 'pending',
+            OR: [
+              { requesterId: blockerId, targetId },
+              { requesterId: targetId, targetId: blockerId },
+            ],
+          },
+        });
       });
     } catch (err) {
       if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) {

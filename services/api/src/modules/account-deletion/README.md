@@ -121,7 +121,7 @@
 > |---|---|
 > | `User` | `email` -> `deleted-<id>@deleted.soccernity.internal` (deterministic, unique); `phone` -> null; `displayName` -> `"[deleted user]"`; `passwordHash` -> `"!anonymized"` (not a valid argon2 string, `PasswordService.verify` returns false — defence in depth); `dateOfBirth` -> null (column is now nullable); `clubAffiliationId` -> null; `pendingDeletionAt` -> null; `accountStatus` -> `'deleted'`. `role`/`isMinor` untouched. |
 > | `GrassrootsTeam.createdById` (now nullable) | set to `null` for every team they organised. The existing `createdById !== caller -> 403` checks then make the team read-only with no new guard code (proven by e2e). |
-> | `Follow` (both directions), `Like`, `SavedPost`, `Notification` | deleted outright (ephemeral signal). `Post.likeCount` is decremented for each removed like so the denormalized cache never drifts. |
+> | `Follow` and `FollowRequest` (both directions), `Like`, `SavedPost`, `Notification` | deleted outright (ephemeral signal). `Post.likeCount` is decremented for each removed like so the denormalized cache never drifts. |
 > | `Guardian` (minors) | unchanged from #42: snapshot into `ConsentAuditRecord`, then delete the `Guardian` row. The audit record keeps its own 6-month purge clock, measured from anonymization time. |
 > | `Post`, `Comment`, `Message`, `Result` | **untouched** — their FKs keep pointing at the now-anonymized row, which is the point. |
 > |  | *(B-287: direct `Message` rows are removed 12 months after `sentAt` by `MessageRetentionService`, independent of the account; see messaging/README.md "Retention".)* |

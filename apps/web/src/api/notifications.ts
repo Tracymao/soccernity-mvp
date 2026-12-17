@@ -94,6 +94,8 @@ export function isContestEventType(type: string): type is ContestEventType {
 
 export type NotificationData =
   | { actor: NotificationActor }
+  // follow_request: the person who asked, and the request the Approve and Decline buttons act on (null if it is gone).
+  | { actor: NotificationActor; request: { id: string; status: string } | null }
   // CH-H35 roster rows (roster_*): the team they are about.
   | { team: { id: string; name: string } }
   // tournament_* (TRN-3A, TRN-3C): the tournament and team names, the player's PUBLIC username, and for a rejected age

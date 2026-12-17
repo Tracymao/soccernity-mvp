@@ -45,11 +45,12 @@ function setup(opts: { target?: unknown; viewer?: unknown; mayShow?: boolean; wi
   const prisma = {
     user: { findUnique },
     follow: { findUnique: jest.fn().mockResolvedValue(null) },
+    followRequest: { findUnique: jest.fn().mockResolvedValue(null) },
     block: { findMany: jest.fn().mockResolvedValue([]) },
     mute: { findUnique: jest.fn().mockResolvedValue(null) },
   } as unknown as PrismaService;
   const gate = { mayShow: jest.fn().mockResolvedValue(opts.mayShow ?? true) };
-  const service = new UsersService(prisma, dobEnc, policyStub(), undefined, opts.withGate === false ? undefined : (gate as never));
+  const service = new UsersService(prisma, dobEnc, policyStub(), undefined, undefined, opts.withGate === false ? undefined : (gate as never));
   return { service, gate, findUnique };
 }
 

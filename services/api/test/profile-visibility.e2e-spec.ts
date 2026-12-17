@@ -163,6 +163,7 @@ describe('Public profile toggle (B-060) e2e', () => {
         avatarUrl: null,
         coverUrl: null,
         isFollowing: false,
+        followRequested: false,
         viewerFollows: false,
         viewerHasBlocked: false,
         viewerHasMuted: false,

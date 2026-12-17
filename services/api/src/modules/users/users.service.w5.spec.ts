@@ -24,6 +24,7 @@ function buildPrisma() {
     // B-062: the notification triggers read the recipient's notification preferences (none = all off).
     notificationPreference: { findUnique: jest.fn().mockResolvedValue(null) },
     mute: { findUnique: jest.fn().mockResolvedValue(null) },
+    followRequest: { findUnique: jest.fn().mockResolvedValue(null) },
     guardian: { findUnique: jest.fn() },
     clubPage: { findFirst: jest.fn() },
     notification: { create: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },
@@ -67,7 +68,7 @@ const imageView = () => new ProfileImageViewService({ createDownloadUrl: SIGN } 
 
 function service(prisma: PrismaService) {
   // The two brakes on a guardian contact have their own spec (guardian-contact-gate.service.spec.ts); here they allow.
-  return new UsersService(prisma, dobEnc, policyStub(), imageView(), { mayShow: jest.fn().mockResolvedValue(true) } as never);
+  return new UsersService(prisma, dobEnc, policyStub(), imageView(), undefined, { mayShow: jest.fn().mockResolvedValue(true) } as never);
 }
 
 describe('UsersService — profile content (B-038, B-081)', () => {

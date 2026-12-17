@@ -35,6 +35,7 @@ function buildPrismaMock(opts: { held?: boolean } = {}) {
     // B-280: the withhold-guardian-notices flag goes with the anonymised account.
     guardianNoticeWithhold: { deleteMany: jest.fn() },
     follow: { deleteMany: jest.fn() },
+    followRequest: { deleteMany: jest.fn() },
     // B-039: Block rows (both directions) are removed with the user's other relationship rows.
     block: { deleteMany: jest.fn() },
     mute: { deleteMany: jest.fn() },
@@ -576,6 +577,9 @@ describe('AccountDeletionSweepService', () => {
       expect(prisma.pushSubscription.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
       expect(prisma.follow.deleteMany).toHaveBeenCalledWith({
         where: { OR: [{ followerId: 'user-1' }, { followeeId: 'user-1' }] },
+      });
+      expect(prisma.followRequest.deleteMany).toHaveBeenCalledWith({
+        where: { OR: [{ requesterId: 'user-1' }, { targetId: 'user-1' }] },
       });
       expect(prisma.block.deleteMany).toHaveBeenCalledWith({
         where: { OR: [{ blockerId: 'user-1' }, { blockedId: 'user-1' }] },

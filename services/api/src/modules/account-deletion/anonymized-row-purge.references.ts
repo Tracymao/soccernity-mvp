@@ -116,6 +116,8 @@ export const ANONYMISER_DELETES_RELATIONS: readonly RelationKey[] = [
   'Like.user',
   'Follow.follower',
   'Follow.followee',
+  'FollowRequest.requester', // deleted by anonymizeUser, like Follow
+  'FollowRequest.target',
   'Block.blocker',
   'Block.blocked',
   'Mute.muter', // sprint-6/muted-accounts-list: deleted by anonymizeUser

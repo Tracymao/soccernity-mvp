@@ -25,6 +25,7 @@ function buildPrisma() {
     user: { findUnique: jest.fn() },
     block: { create: jest.fn(), deleteMany: jest.fn().mockResolvedValue({ count: 1 }), findMany: jest.fn().mockResolvedValue([]) },
     follow: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+    followRequest: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
   } as unknown as PrismaService;
   (prisma as unknown as { $transaction: jest.Mock }).$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(prisma));
   return prisma;
@@ -54,6 +55,20 @@ describe('BlockService (B-039)', () => {
           OR: [
             { followerId: 'me', followeeId: 't' },
             { followerId: 't', followeeId: 'me' },
+          ],
+        },
+      });
+    });
+
+    it('also deletes the follow requests still waiting between the two, in both directions, and keeps declined ones', async () => {
+      p().user.findUnique.mockResolvedValue(visibleUser);
+      await service.blockUser('me', 't', {});
+      expect(p().followRequest.deleteMany).toHaveBeenCalledWith({
+        where: {
+          status: 'pending',
+          OR: [
+            { requesterId: 'me', targetId: 't' },
+            { requesterId: 't', targetId: 'me' },
           ],
         },
       });

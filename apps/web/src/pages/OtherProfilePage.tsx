@@ -58,6 +58,7 @@ import {
 } from "../api/users";
 import { MessagingApiError, startConversation } from "../api/messaging";
 import { countryName } from "../lib/countries";
+import { followButtonLabel, followStateFrom } from "../lib/useFollowToggle";
 import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
 import BlockUserDialog from "../components/block/BlockUserDialog";
 import ReportAction from "./community/ReportAction";
@@ -86,6 +87,8 @@ export default function OtherProfilePage() {
   const [state, setState] = useState<LoadState>("loading");
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [following, setFollowing] = useState(false);
+  // An adult who asked to follow someone under 18 and has not been approved (or was declined less than 30 days ago).
+  const [requested, setRequested] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [muted, setMuted] = useState(false);
   const [tab, setTab] = useState<"posts" | "media">("posts");
@@ -106,6 +109,7 @@ export default function OtherProfilePage() {
         const result = await getPublicProfile(token, userId);
         setProfile(result);
         setFollowing(result.isFollowing);
+        setRequested(result.followRequested === true);
         setBlocked(result.viewerHasBlocked);
         setMuted(result.viewerHasMuted);
         setState("loaded");
@@ -155,8 +159,11 @@ export default function OtherProfilePage() {
     setBusy(true);
     setActionError(null);
     try {
-      const result = following ? await unfollowUser(accessToken, targetId) : await followUser(accessToken, targetId);
+      // "Requested" cancels the request, like "Following" unfollows.
+      const result =
+        following || requested ? await unfollowUser(accessToken, targetId) : await followUser(accessToken, targetId);
       setFollowing(result.following);
+      setRequested(result.requested === true);
       // The view can change with the follow: following a private profile reveals it, and unfollowing a
       // private person's profile hides it again. Read it again (silently). On a public profile a follow
       // changes nothing, so nothing is requested.
@@ -305,9 +312,9 @@ export default function OtherProfilePage() {
                     className="profile-edit-button"
                     onClick={() => void toggleFollow()}
                     disabled={busy}
-                    aria-pressed={following}
+                    aria-pressed={following || requested}
                   >
-                    {following ? "Following" : "Follow"}
+                    {followButtonLabel(followStateFrom({ following, requested }))}
                   </button>
                 </div>
               )}
@@ -363,6 +370,8 @@ export default function OtherProfilePage() {
             onBlocked={() => {
               setBlocked(true);
               setFollowing(false);
+            setRequested(false);
+              setRequested(false);
               setBlockOpen(false);
               setNotice(null);
             }}
@@ -447,9 +456,9 @@ export default function OtherProfilePage() {
                   className={following ? "profile-edit-button other-profile__follow--on" : "profile-edit-button"}
                   onClick={() => void toggleFollow()}
                   disabled={busy}
-                  aria-pressed={following}
+                  aria-pressed={following || requested}
                 >
-                  {following ? "Following" : "Follow"}
+                  {followButtonLabel(followStateFrom({ following, requested }))}
                 </button>
               </div>
             )}

@@ -15,6 +15,9 @@ import { UserAvatarService } from './user-avatar.service';
 import { UserCoverController } from './user-cover.controller';
 import { UserCoverService } from './user-cover.service';
 import { UserImageReviewService } from './user-image-review.service';
+import { FollowPacingInterceptor } from './follow-pacing.interceptor';
+import { FollowPacingService } from './follow-pacing.service';
+import { FollowRequestService } from './follow-request.service';
 import { UsersController } from './users.controller';
 import { UsernamePolicyService } from './username-policy.service';
 import { UsersService } from './users.service';
@@ -39,6 +42,10 @@ import { UsersService } from './users.service';
   providers: [
     UsersService,
     GuardianContactGate,
+    // W2-B: follow pacing by account age (Redis) and the follow requests an account under 18 approves or declines.
+    FollowPacingService,
+    FollowPacingInterceptor,
+    FollowRequestService,
     UsernamePolicyService,
     UserAvatarService,
     UserCoverService,
