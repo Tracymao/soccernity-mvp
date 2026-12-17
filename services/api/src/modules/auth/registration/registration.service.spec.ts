@@ -303,7 +303,7 @@ describe('RegistrationService', () => {
         email: 'adult@example.com',
         ...asOfAdult,
       });
-      expect(confirmed).toBe(true);
+      expect(confirmed).toEqual({ clubUnavailable: false });
       const data = tx.user.create.mock.calls[0][0].data;
       expect(data).toMatchObject({
         email: 'adult@example.com',
@@ -333,7 +333,7 @@ describe('RegistrationService', () => {
         ...asOfMinor,
         guardian: guardianDetails,
       });
-      expect(confirmed).toBe(true);
+      expect(confirmed).toEqual({ clubUnavailable: false });
       expect(tx.user.create.mock.calls[0][0].data).toMatchObject({ isMinor: true, verificationStatus: 'verified' });
       const createCall = tx.guardian.create.mock.calls[0][0];
       expect(createCall.data).toMatchObject({
@@ -357,7 +357,7 @@ describe('RegistrationService', () => {
     it('sends no guardian email when the link is bad (nothing was created)', async () => {
       const { service, tx, emailService } = buildService();
       tx.$queryRaw.mockResolvedValueOnce([]);
-      await expect(service.confirmSignup('stale')).resolves.toBe(false);
+      await expect(service.confirmSignup('stale')).resolves.toBeNull();
       expect(tx.user.create).not.toHaveBeenCalled();
       expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
     });
@@ -380,14 +380,14 @@ describe('RegistrationService', () => {
       h.tx.user.create.mockRejectedValueOnce(
         new Prisma.PrismaClientKnownRequestError('Unique constraint failed', { code: 'P2002', clientVersion: 'x' }),
       );
-      await expect(h.service.confirmSignup('tok')).resolves.toBe(false);
+      await expect(h.service.confirmSignup('tok')).resolves.toBeNull();
       expect(h.prisma.pendingSignup.deleteMany).toHaveBeenCalledWith({ where: { tokenHash: hashGuardianToken('tok') } });
       expect(h.emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
     });
 
     it('joins the club after the commit, and a failed join does not undo the account', async () => {
       const { confirmed, clubsService } = await signUpAndConfirm({ email: 'c@example.com', clubId: 'club-1', ...asOfAdult });
-      expect(confirmed).toBe(true);
+      expect(confirmed).toEqual({ clubUnavailable: false });
       expect(clubsService.joinClub).toHaveBeenCalledWith('user-1', 'club-1');
 
       const h = buildService();
@@ -395,7 +395,25 @@ describe('RegistrationService', () => {
       await h.service.register({ email: 'd@example.com', password: 'password123', displayName: 'D', clubId: 'club-1', ...asOfAdult } as any);
       await flush();
       h.tx.$queryRaw.mockResolvedValueOnce([{ id: 'p', email: 'd@example.com', payload: h.pendingSignups.requestSignup.mock.calls[0][1] }]);
-      await expect(h.service.confirmSignup('t')).resolves.toBe(true);
+      await expect(h.service.confirmSignup('t')).resolves.toEqual({ clubUnavailable: false });
+    });
+
+    // CH-H58 (founder decision 2026-12-17): the club picked at sign-up was disabled before the link was opened.
+    it('flags clubUnavailable when the picked club is no longer joinable (404): the account is still made, without it', async () => {
+      const h = buildService();
+      h.clubsService.joinClub.mockRejectedValueOnce(new NotFoundException('Club not found'));
+      await h.service.register({ email: 'e@example.com', password: 'password123', displayName: 'E', clubId: 'club-1', ...asOfAdult } as any);
+      await flush();
+      h.tx.$queryRaw.mockResolvedValueOnce([{ id: 'p', email: 'e@example.com', payload: h.pendingSignups.requestSignup.mock.calls[0][1] }]);
+      const confirmed = await h.service.confirmSignup('t');
+      expect(confirmed).toEqual({ clubUnavailable: true });
+      expect(h.tx.user.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not flag clubUnavailable when no club was picked, or when the join fails for another reason', async () => {
+      const { confirmed, clubsService } = await signUpAndConfirm({ email: 'f@example.com', ...asOfAdult });
+      expect(confirmed).toEqual({ clubUnavailable: false });
+      expect(clubsService.joinClub).not.toHaveBeenCalled();
     });
 
     describe('consent path selection (sprint-1/coppa-card-verification, re-keyed by B-025)', () => {

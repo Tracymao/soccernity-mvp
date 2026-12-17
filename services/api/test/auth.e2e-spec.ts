@@ -89,7 +89,7 @@ describe('Auth e2e: sign up (confirm the address first) -> login -> GET /users/:
 
     // The link creates the account, verified, and answers with no tokens.
     const verified = await request(app.getHttpServer()).post('/auth/verify-email').send({ token: asked.token }).expect(200);
-    expect(verified.body).toEqual({ verified: true, nextStep: 'sign_in' });
+    expect(verified.body).toEqual({ verified: true, nextStep: 'sign_in', clubUnavailable: false });
     const user = await prisma.user.findUniqueOrThrow({ where: { email: email.toLowerCase() } });
     expect(user.verificationStatus).toBe('verified');
     expect(user.passwordHash.startsWith('$argon2id$')).toBe(true);

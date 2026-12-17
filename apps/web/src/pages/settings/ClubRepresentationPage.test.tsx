@@ -111,6 +111,34 @@ describe("ClubRepresentationPage", () => {
     expect(getUser).not.toHaveBeenCalled();
   });
 
+  // CH-H58: the lead used to say "more than one club page" even with exactly one.
+  it("with exactly one joined club the lead says 'one club page' and asks to pick it", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(listClubs).mockResolvedValueOnce({ items: [IKOYI, NOT_JOINED], nextCursor: null });
+    vi.mocked(getUser).mockResolvedValueOnce(profile(null));
+
+    renderPage();
+
+    const lead = await screen.findByText(/you.ve joined one club page/i);
+    expect(lead.textContent).toBe(
+      "You\u2019ve joined one club page. Pick it to make it the club you represent. Its leaderboard is the one you appear on and earn points for. You can change this any time from Settings.",
+    );
+    expect(screen.queryByText(/more than one club page/i)).toBeNull();
+  });
+
+  it("with more than one joined club the lead reads as before", async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(listClubs).mockResolvedValueOnce({ items: [IKOYI, SURULERE], nextCursor: null });
+    vi.mocked(getUser).mockResolvedValueOnce(profile(null));
+
+    renderPage();
+
+    const lead = await screen.findByText(/you.ve joined more than one club page/i);
+    expect(lead.textContent).toBe(
+      "You\u2019ve joined more than one club page. Pick the one club you represent. Its leaderboard is the one you appear on and earn points for. You can change this any time from Settings.",
+    );
+  });
+
   it("lists only joined clubs and pre-selects the real represented club", async () => {
     seedSession(fakeAccessToken());
     vi.mocked(listClubs).mockResolvedValueOnce({ items: [IKOYI, NOT_JOINED, SURULERE], nextCursor: null });

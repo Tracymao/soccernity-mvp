@@ -30,6 +30,9 @@ export interface ClubSummary {
   // /clubs/:id/join's JoinClubResult carries its own `joined` separately
   // (that's the action result, unrelated to this list-response field).
   joined: boolean;
+  // CH-H58: GET /clubs/:id only. True when staff have disabled the club (never the date). The Clubs list never contains
+  // a disabled club, so list entries leave it out.
+  disabled?: boolean;
 }
 
 export interface ClubPageResult {

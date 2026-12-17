@@ -343,6 +343,18 @@ export async function registerViaApi(opts: {
   return { email, userId: login.body.user.id, accessToken: login.body.accessToken, guardianEmail };
 }
 
+/**
+ * CH-H58: opens the emailed sign-up confirmation link through the API, the way a person opening it would (since #1327 a
+ * sign-up made through the form creates nothing until this happens). `nth` picks the nth confirmation email to that
+ * address. Returns the answer body (`{ verified: true, nextStep: 'sign_in', clubUnavailable }`).
+ */
+export async function confirmSignupViaApi(email: string, nth = 1): Promise<any> {
+  const mail = await waitForEmail(email, 'signup-confirm', nth);
+  const done = await api('POST', '/auth/verify-email', { body: { token: linkToken(mail.data.link) } });
+  if (done.status !== 200) throw new Error(`sign-up confirm failed ${done.status} ${JSON.stringify(done.body)}`);
+  return done.body;
+}
+
 export async function verifyEmailViaApi(acct: Account): Promise<void> {
   // An account made by registerViaApi is already verified: confirming the sign-up did it.
   if ((await userByEmail(acct.email))?.verificationStatus === 'verified') return;

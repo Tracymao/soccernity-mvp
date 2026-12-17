@@ -1,5 +1,5 @@
 import { DobEncryptionService } from '../../../crypto/dob-encryption.service';
-import { BadRequestException, Injectable, Logger, Optional } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Guardian, Prisma, User } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
@@ -62,6 +62,10 @@ import { RegistrationEmailService } from './email/registration-email.service';
 //     all three refusal routes (guardian declined, guardian withdrew, or
 //     two requests lapsed unanswered); a caller seeing it should expect
 //     the account to be closed and scheduled for deletion.
+// CH-H58: what confirmSignup() answers once the emailed link has made the account. `clubUnavailable` is true when the
+// club picked at sign-up was disabled before the link was opened, so the account was made without it. No personal data.
+export type ConfirmSignupResult = { clubUnavailable: boolean };
+
 export type VerifyEmailResult = {
   userId: string;
   guardianConsentStatus: string;
@@ -184,7 +188,11 @@ export class RegistrationService {
   // emailed only once the child has proved their own address), the welcome and the invitation hook. Returns false for
   // an unknown, used or expired link, and for an address that got an account in the meantime: the caller answers all
   // of them with the same 400.
-  async confirmSignup(token: string): Promise<boolean> {
+  //
+  // CH-H58: returns null for those cases and `{ clubUnavailable }` once the account exists. `clubUnavailable` is true
+  // only when a club was picked at sign-up and it is no longer joinable by the time the link is opened (staff
+  // disabled it; the join answers its 404). The account is made without a club either way. A boolean only, no data.
+  async confirmSignup(token: string): Promise<ConfirmSignupResult | null> {
     const tokenHash = hashGuardianToken(token);
 
     let created: { user: User; guardian: Guardian | null; guardianConsentToken: string | null; clubId: string | null } | null;
@@ -242,18 +250,21 @@ export class RegistrationService {
       // The address got an account after the sign-up was requested: the link fails like any other bad link.
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
         await this.prisma.pendingSignup.deleteMany({ where: { tokenHash } }).catch(() => undefined);
-        return false;
+        return null;
       }
       throw err;
     }
-    if (!created) return false;
+    if (!created) return null;
 
     const { user, guardian, guardianConsentToken, clubId } = created;
 
     // Auto-join on signup (sprint-2/auto-join-on-signup). Its own step, after the commit: joinClub is itself
     // transactional. A failure is logged and does not undo the account.
+    let clubUnavailable = false;
     if (clubId) {
       await this.clubsService.joinClub(user.id, clubId).catch((err: Error) => {
+        // CH-H58: a 404 here means the club was disabled after it was picked (CH-H57): tell the person, once.
+        if (err instanceof NotFoundException) clubUnavailable = true;
         this.logger.warn(`Club join after sign-up failed for user ${user.id}: ${err.message}`);
       });
     }
@@ -268,7 +279,7 @@ export class RegistrationService {
 
     this.accountEmails?.welcomeIfReadyInBackground(user.id);
     this.invitationAcceptance?.markAcceptedInBackground(user.id);
-    return true;
+    return { clubUnavailable };
   }
 
   async verifyEmail(token: string): Promise<VerifyEmailResult> {

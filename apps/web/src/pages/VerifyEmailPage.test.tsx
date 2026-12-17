@@ -192,6 +192,24 @@ describe("VerifyEmailPage", () => {
       expect(screen.queryByRole("link", { name: /continue to soccernity/i })).toBeNull();
     });
 
+    it("CH-H58: says the picked club is gone when the server reports clubUnavailable, and offers Sign in as before", async () => {
+      vi.mocked(verifyEmail).mockResolvedValueOnce({ verified: true, nextStep: "sign_in", clubUnavailable: true });
+      renderVerifyPage("#token=fragment-token-9");
+
+      expect(await screen.findByText("Your email is confirmed")).not.toBeNull();
+      expect(screen.getByTestId("signup-club-unavailable").textContent).toBe(
+        "The club you picked isn\u2019t available any more, so your account was made without one. You can choose a club in Settings.",
+      );
+      expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login");
+    });
+
+    it("CH-H58: shows no club line when clubUnavailable is false or absent", async () => {
+      vi.mocked(verifyEmail).mockResolvedValueOnce({ verified: true, nextStep: "sign_in", clubUnavailable: false });
+      renderVerifyPage("#token=fragment-token-9");
+      expect(await screen.findByText("Your email is confirmed")).not.toBeNull();
+      expect(screen.queryByTestId("signup-club-unavailable")).toBeNull();
+    });
+
     it("an invalid or used sign-up link shows the same invalid-link state", async () => {
       vi.mocked(verifyEmail).mockRejectedValueOnce(new AuthApiError("This verification link is invalid or has expired.", { status: 400 }));
       renderVerifyPage("#token=used-already");

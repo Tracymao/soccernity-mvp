@@ -13,8 +13,8 @@ export const RUN = Array.from({ length: 4 }, () => SAFE_LETTERS[Math.floor(Math.
 /** Screenshots are written outside the repository. */
 export const SHOTS = process.env.QA_Q5_SHOTS ?? path.join(os.tmpdir(), 'soccernity-ch-q5');
 export async function shot(page: Page, name: string, fullPage = false): Promise<void> {
-  // Viewport only by default: a full-page capture can resize the window for a moment, and the admin shell rebuilds the
-  // screen when the width crosses its 1023px breakpoint (the open dialog and the filters are lost).
+  // Viewport only by default: a full-page capture can resize the window for a moment. (Before CH-H58 the admin shell also
+  // rebuilt the screen when the width crossed its 1023px breakpoint, losing an open dialog and the filters; it no longer does.)
   fs.mkdirSync(SHOTS, { recursive: true });
   await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage });
 }
