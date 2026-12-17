@@ -886,3 +886,16 @@ pickers and the Leaderboard club filter), of `?q=` and of `GET /search`, and can
 join and sign-up, answers the same 404 as a missing club), picked as the Preferred Club or newly represented. Everything
 for people who already belong keeps working (`assertClubExists`, `GET /clubs/:id`, the feed, the roster, leaving, the
 Bants room, standings, `memberCount`). The admin list still returns it, and the duplicate rule still counts it.
+
+### What a disabled club still shows, and what is refused (CH-H58, founder decision 2026-12-17)
+
+- `GET /clubs/:id` also returns `disabled: boolean`: true when `disabledAt` is set, never the date. Everyone who can open the
+  club page gets it (a link to a disabled club still resolves, for its members). `GET /clubs` never lists a disabled club, so
+  its entries carry no such field. The web club page shows a non-member of a disabled club the line "This club isn't available
+  right now." in the place of the Join button; a member sees the page as before and Leave still works.
+- Creating a NEW club-scoped Bants room (`POST /banter-rooms` with `scopeType: 'club'`) for a disabled club is refused for
+  everyone, members included, with the same `404 Club not found` as an unknown club (`BanterService.resolveScopeTarget`).
+  Rooms made before the club was disabled keep working for their members.
+- A sign-up that picked a club which is disabled by the time the emailed link is opened still makes the account without a
+  club; `POST /auth/verify-email` then answers `clubUnavailable: true` and the confirmed screen says so (see the auth README).
+

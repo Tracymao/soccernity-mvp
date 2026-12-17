@@ -237,7 +237,7 @@ describe('ClubsService', () => {
       const service = new ClubsService(prisma);
       const result = await service.getClubById('club-1', 'user-1');
 
-      expect(result).toEqual({ ...row, joined: false });
+      expect(result).toEqual({ ...row, joined: false, disabled: false });
     });
 
     it('returns joined: true when a membership row exists for the caller', async () => {
@@ -262,8 +262,21 @@ describe('ClubsService', () => {
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue(row);
       (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' });
       const result = await new ClubsService(prisma).getClubById('club-1', 'user-1');
-      expect(result).toEqual({ ...row, joined: true });
+      expect(result).toEqual({ ...row, joined: true, disabled: false });
       expect((prisma.clubPage.findUnique as jest.Mock).mock.calls[0][0]).toEqual({ where: { id: 'club-1' }, select: expect.any(Object) });
+    });
+
+    it('CH-H58: a disabled club carries disabled: true and never the date itself (member and non-member alike)', async () => {
+      for (const membership of [null, { id: 'club-1' }]) {
+        const prisma = buildPrismaMock();
+        const row = buildClubRow();
+        (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ ...row, disabledAt: new Date('2026-12-01T00:00:00Z') });
+        (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue(membership);
+        const result = await new ClubsService(prisma).getClubById('club-1', 'user-1');
+        expect(result).toEqual({ ...row, joined: membership !== null, disabled: true });
+        expect(result).not.toHaveProperty('disabledAt');
+        expect(JSON.stringify(result)).not.toContain('2026-12-01');
+      }
     });
 
     it('throws NotFoundException for a non-existent id, before any membership lookup', async () => {

@@ -49,7 +49,6 @@ const REFUSED: Array<[string, Row, Row]> = [
   ['a minor whose guardian declined', confirmedMinor, { ...confirmedMinor, guardian: { consentStatus: 'declined' } }],
   ['a minor whose guardian withdrew consent', confirmedMinor, { ...confirmedMinor, guardian: { consentStatus: 'withdrawn' } }],
   ['a minor with no guardian row', confirmedMinor, { ...confirmedMinor, guardian: null }],
-  ['an adult writing to a confirmed minor (the adult-to-minor rule)', adult, confirmedMinor],
 ];
 
 describe('MessagingService: a thread freezes when the recipient can no longer receive', () => {
@@ -87,6 +86,7 @@ describe('MessagingService: a thread freezes when the recipient can no longer re
       ['an adult to an adult', adult, adult],
       ['a minor to an adult', confirmedMinor, adult],
       ['a minor to a minor whose guardian confirmed', confirmedMinor, confirmedMinor],
+      ['an adult into a thread with a confirmed minor (the adult-to-minor rule is for starting only)', adult, confirmedMinor],
     ] as Array<[string, Row, Row]>)('%s', async (_n, sender, recipient) => {
       const { service, tx } = build(sender, recipient);
       await expect(service.sendMessage('convo-1', ME, { contentText: 'hi' })).resolves.toBeDefined();

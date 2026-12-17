@@ -120,68 +120,67 @@ export default function AdminShell() {
   // The search bar is left out of the narrow frames (a stated difference, #810 line 4).
   const showSearch = !narrow && (roleMeetsGate(admin?.role, ESTABLISHED_ROLES) || admin?.role === undefined);
 
-  if (narrow) {
-    return (
-      <div className="admin-shell admin-shell--narrow">
-        <header className="admin-narrow__bar">
-          <button
-            type="button"
-            className="admin-narrow__menu"
-            aria-expanded={menuOpen}
-            aria-controls="admin-narrow-nav"
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            <span className="admin-narrow__burger" aria-hidden>
-              <i />
-              <i />
-              <i />
+  // CH-H58: ONE tree for both layouts, so the page under <Outlet /> keeps the same place in it and stays mounted when the
+  // window is resized across 1023px (two different trees made React rebuild the page: an open dialog closed and the
+  // filters reset). Only the first child changes: the sidebar when wide, the bar, name and menu panel when narrow. The
+  // wrapper that holds the content is the same element in both; in the narrow layout it is just a plain column.
+  return (
+    <div className={narrow ? "admin-shell admin-shell--narrow" : "admin-shell"}>
+      {narrow ? (
+        <>
+          <header className="admin-narrow__bar">
+            <button
+              type="button"
+              className="admin-narrow__menu"
+              aria-expanded={menuOpen}
+              aria-controls="admin-narrow-nav"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <span className="admin-narrow__burger" aria-hidden>
+                <i />
+                <i />
+                <i />
+              </span>
+              Menu
+            </button>
+            <span className="admin-narrow__brand">
+              <img src={logoMark} alt="" className="admin-narrow__logo" />
+              <span className="admin-narrow__wordmark">Soccernity</span>
             </span>
-            Menu
-          </button>
-          <span className="admin-narrow__brand">
-            <img src={logoMark} alt="" className="admin-narrow__logo" />
-            <span className="admin-narrow__wordmark">Soccernity</span>
-          </span>
-          <button type="button" className="admin-shell__logout" onClick={handleLogout}>
-            Log Out
-          </button>
-        </header>
-        <div className="admin-narrow__identity">{identity}</div>
-        {menuOpen ? (
-          <nav className="admin-narrow__panel" id="admin-narrow-nav" aria-label="Admin sections">
+            <button type="button" className="admin-shell__logout" onClick={handleLogout}>
+              Log Out
+            </button>
+          </header>
+          <div className="admin-narrow__identity">{identity}</div>
+          {menuOpen ? (
+            <nav className="admin-narrow__panel" id="admin-narrow-nav" aria-label="Admin sections">
+              {navGroups}
+            </nav>
+          ) : null}
+        </>
+      ) : (
+        <aside className="admin-shell__sidebar">
+          <div className="admin-shell__brand">
+            <img src={logoMark} alt="" className="admin-shell__logo" />
+            <span className="admin-shell__wordmark">Soccernity</span>
+          </div>
+
+          {identity}
+
+          <nav className="admin-nav" aria-label="Admin sections">
             {navGroups}
           </nav>
-        ) : null}
-        <main className="admin-shell__content">
-          <AdminChromeContext.Provider value={{ showSearch }}>
-            <Outlet />
-          </AdminChromeContext.Provider>
-        </main>
-      </div>
-    );
-  }
-
-  return (
-    <div className="admin-shell">
-      <aside className="admin-shell__sidebar">
-        <div className="admin-shell__brand">
-          <img src={logoMark} alt="" className="admin-shell__logo" />
-          <span className="admin-shell__wordmark">Soccernity</span>
-        </div>
-
-        {identity}
-
-        <nav className="admin-nav" aria-label="Admin sections">
-          {navGroups}
-        </nav>
-      </aside>
+        </aside>
+      )}
 
       <div className="admin-shell__main">
-        <header className="admin-shell__topbar">
-          <button type="button" className="admin-shell__logout" onClick={handleLogout}>
-            Log Out
-          </button>
-        </header>
+        {narrow ? null : (
+          <header className="admin-shell__topbar">
+            <button type="button" className="admin-shell__logout" onClick={handleLogout}>
+              Log Out
+            </button>
+          </header>
+        )}
         <main className="admin-shell__content">
           <AdminChromeContext.Provider value={{ showSearch }}>
             <Outlet />

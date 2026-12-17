@@ -158,12 +158,35 @@ test.describe.serial('the minor: "New request sent" and the activation page', ()
       '/guardian-consent/change-email',
     );
     await page.screenshot({ path: '.run/shots/w9-resent-desktop.png', fullPage: true });
-    // A real fresh link was mailed.
-    expect(emailsFor(acct.guardianEmail!, 'guardian-consent').length).toBe(2);
+    // CH-H58: the signed-in resend ALWAYS sends, even though the first link was still live. Exactly one more email
+    // went to the guardian on file, with a different link, and the first link no longer resolves.
+    const mails = emailsFor(acct.guardianEmail!, 'guardian-consent');
+    expect(mails.length).toBe(2);
+    expect(mails[1].data.link).not.toBe(mails[0].data.link);
+    const oldProbe = await api('GET', '/auth/guardian-consent/request-summary', {
+      headers: { 'x-consent-token': linkToken(mails[0].data.link) },
+    });
+    expect(oldProbe.status).toBeGreaterThanOrEqual(400);
+    const freshProbe = await api('GET', '/auth/guardian-consent/request-summary', {
+      headers: { 'x-consent-token': linkToken(mails[1].data.link) },
+    });
+    expect(freshProbe.status).toBe(200);
 
     await page.getByRole('button', { name: 'Back to my account' }).click();
     await expect(page.getByTestId('guardian-consent-pending')).toBeVisible();
     await expect(page.getByTestId('guardian-consent-resent')).toHaveCount(0);
+  });
+
+  test('CH-H58: pressing Resend again straight away is over the email limit: the limit sentence, no third email', async ({
+    page,
+  }) => {
+    await loginViaUi(page, acct.email);
+    await expect(page.getByTestId('guardian-consent-pending')).toBeVisible();
+    await page.getByRole('button', { name: 'Resend approval request' }).click();
+
+    await expect(page.getByRole('alert')).toHaveText('Too many emails have been sent to your guardian. Please try again later.');
+    await expect(page.getByTestId('guardian-consent-resent')).toHaveCount(0);
+    expect(emailsFor(acct.guardianEmail!, 'guardian-consent').length).toBe(2);
   });
 
   test('after approval the activation page links Review privacy settings to /settings/privacy', async ({ page }) => {

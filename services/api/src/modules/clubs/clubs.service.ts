@@ -56,6 +56,10 @@ export type ClubSummary = Prisma.ClubPageGetPayload<{ select: typeof CLUB_SELECT
 // atomicity `joinClub`/`leaveClub` require for their INSERT/DELETE.
 export type ClubSummaryWithViewerState = ClubSummary & { joined: boolean };
 
+// CH-H58: GET /clubs/:id only. `disabled` is true when the club has been switched off by staff (`disabledAt` set);
+// the date itself is never sent. The Clubs list never contains a disabled club, so it carries no such flag.
+export type ClubDetailWithViewerState = ClubSummaryWithViewerState & { disabled: boolean };
+
 export interface ClubPageResult {
   items: ClubSummaryWithViewerState[];
   nextCursor: string | null;
@@ -217,16 +221,21 @@ export class ClubsService {
   // (Decision Log #154). One club, so a single `findFirst` existence
   // check — no batching needed. The 404 for a missing club is still
   // thrown before the membership lookup.
-  async getClubById(clubId: string, userId: string): Promise<ClubSummaryWithViewerState> {
-    const club = await this.prisma.clubPage.findUnique({ where: { id: clubId }, select: CLUB_SELECT });
-    if (!club) {
+  async getClubById(clubId: string, userId: string): Promise<ClubDetailWithViewerState> {
+    const row = await this.prisma.clubPage.findUnique({
+      where: { id: clubId },
+      select: { ...CLUB_SELECT, disabledAt: true },
+    });
+    if (!row) {
       throw new NotFoundException('Club not found');
     }
+    const { disabledAt, ...club } = row;
     const membership = await this.prisma.clubPage.findFirst({
       where: { id: clubId, members: { some: { id: userId } } },
       select: { id: true },
     });
-    return { ...club, joined: membership !== null };
+    // CH-H58: `disabled` (never the date) lets the page replace Join for a non-member of a disabled club.
+    return { ...club, joined: membership !== null, disabled: Boolean(disabledAt) };
   }
 
   // Shared existence check for getClubById and joinClub, mirroring
