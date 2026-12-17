@@ -12,7 +12,6 @@ import {
   CONFIRMED_MINOR,
   DEACTIVATED,
   DECLINED_MINOR,
-  FixtureUser,
   idsMatching,
   matchesUserWhere,
   PENDING_MINOR,
@@ -33,7 +32,6 @@ import {
 // the fixture, so a surface that stops using the shared rule fails here.
 
 const FIXTURE = [ADULT, CONFIRMED_MINOR, PENDING_MINOR, DECLINED_MINOR, WITHDRAWN_MINOR, DEACTIVATED, ANONYMISED, ANONYMISED_MINOR];
-type Person = FixtureUser;
 type Where = Record<string, unknown>;
 const matches = matchesUserWhere;
 const visibleIds = (where: Where | undefined) => idsMatching(FIXTURE, where);
