@@ -4,6 +4,7 @@ import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
+import { registerVerified } from './support/register-verified';
 import { seedDob } from './dob-seed';
 import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
@@ -66,31 +67,18 @@ describe('Clubs e2e: POST/DELETE /clubs/:id/join against the real "_ClubMembersh
     const email = uniqueEmail();
     const password = 'a-real-password-123';
 
-    const registerResponse = await request(app.getHttpServer())
-      .post('/auth/register')
-      .send({
-        countryCode: 'GB',
-        email,
-        password,
-        displayName: 'E2E Clubs Test User',
-        dateOfBirth: '1998-07-04', // adult, no guardian branch
-      })
-      .expect(201);
-
-    // POST /auth/register now returns the token pair in the same flat
-    // shape POST /auth/login does (sprint-2/auth-response-shape-
-    // reconciliation) -- see auth.e2e-spec.ts's note and auth/README.md.
-    // W3 gates (B-118): a freshly registered account is unverified and may not
-    // join a club until its email is verified. Mark it verified directly; the
-    // real verify-email route is covered by email-verification.e2e-spec.ts.
-    await getTestPrismaClient().user.update({
-      where: { id: registerResponse.body.user.id as string },
-      data: { verificationStatus: 'verified' },
+    // Sign-up asks for the confirmation link; using it makes the account (already email-verified, as the W3 gate for
+    // joining a club needs), and the person then signs in.
+    const registered = await registerVerified(app, {
+      email,
+      password,
+      displayName: 'E2E Clubs Test User',
+      dateOfBirth: '1998-07-04', // adult, no guardian branch
     });
 
     return {
-      userId: registerResponse.body.user.id as string,
-      accessToken: registerResponse.body.accessToken as string,
+      userId: registered.user.id,
+      accessToken: registered.accessToken,
     };
   }
 

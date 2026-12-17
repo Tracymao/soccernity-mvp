@@ -5,24 +5,20 @@ import {
   HttpStatus,
   Post,
   Req,
-  Res,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
-import type { Request, Response } from 'express';
-import { USER_SESSION_COOKIE, applyCookieSession } from '../../../session-cookie/session-cookie';
-import { toAuthUserSummary, toTokenPairResponse } from '../auth-response.mapper';
+import type { Request } from 'express';
 import { AuthRateLimit } from '../rate-limit/auth-rate-limit.decorator';
 import { AuthLimit } from '../rate-limit/auth-limits/auth-limits.interceptor';
 import { RegisterDto } from './dto/register.dto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
-import { parseStoredGuardianRelationship } from './constants/guardian-relationship.util';
 import {
   RESEND_VERIFICATION_GENERIC_MESSAGE,
   ResendVerificationService,
 } from './email-verification/resend-verification.service';
-import { RegisterResult, RegistrationService } from './registration.service';
+import { RegistrationService } from './registration.service';
 import { SkipGlobalWriteLimit } from '../../../rate-limit/global-rate-limit.decorators';
 
 // Build Plan Section 4.1 (Auth Service): POST /auth/register and
@@ -36,6 +32,9 @@ import { SkipGlobalWriteLimit } from '../../../rate-limit/global-rate-limit.deco
 // main.ts) so this PR doesn't contend with B3/B4/B6's parallel auth PRs
 // over a shared main.ts edit — see this PR's report for the same
 // reasoning CLAUDE.md/the task brief applies to app.module.ts.
+// The one answer to POST /auth/register once the request is valid.
+export const REGISTER_ACCEPTED_MESSAGE = 'Check your email to finish creating your account.';
+
 @Controller('auth')
 @UsePipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }))
 export class RegistrationController {
@@ -46,21 +45,20 @@ export class RegistrationController {
 
   // security/auth-limits-shared-networks: 30 per 10 minutes per IP (a class signing up together), replacing
   // the shared 5-per-60s auth throttler on this route only; resend-verification-email below keeps it.
+  //
+  // W2-A: asking to sign up does not create an account and does not sign anyone in. The answer is the same 202 and
+  // the same words whether or not the address already has an account; the email (a confirmation link, or a notice that
+  // an account exists) is sent after this response has been written. The account is created when the link is used
+  // (POST /auth/verify-email).
   @Post('register')
   @SkipGlobalWriteLimit()
   @AuthLimit('signup')
-  @HttpCode(HttpStatus.CREATED)
-  async register(
-    @Body() dto: RegisterDto,
-    @Req() req: Request,
-    @Res({ passthrough: true }) res?: Response,
-  ) {
+  @HttpCode(HttpStatus.ACCEPTED)
+  async register(@Body() dto: RegisterDto, @Req() req: Request): Promise<{ message: string }> {
     // req.ip is read here and passed on for one transient GeoLite2 lookup. It
     // is deliberately not stored or logged anywhere (B-024, Decision Log #368).
-    const result = await this.registrationService.register(dto, req.ip);
-    // B-245: in cookie mode the refresh token goes into the cookie (session cookie -- register has
-    // no "stay signed in" choice) and is omitted from the body; otherwise unchanged.
-    return applyCookieSession(USER_SESSION_COOKIE, req, res, toRegisterResponse(result), false);
+    await this.registrationService.register(dto, req.ip);
+    return { message: REGISTER_ACCEPTED_MESSAGE };
   }
 
   // Decision Log #38: `guardianConsentStatus` is additive alongside the
@@ -70,9 +68,17 @@ export class RegistrationController {
   // (VerifyEmailPage.tsx) tell a fully-verified user apart from a
   // verified-but-still-restricted-pending one without a second
   // round-trip to GET /auth/guardian-consent/status.
+  //
+  // W2-A: a link from a sign-up confirmation email creates the account (already verified) and answers
+  // { verified: true, nextStep: 'sign_in' } with no tokens and no user id: the person signs in next. An unknown, used or
+  // expired link, and one whose address got an account in the meantime, all answer the same 400. A link for an
+  // existing, not yet verified account (older sign-ups) still marks it verified as before.
   @Post('verify-email')
   @HttpCode(HttpStatus.OK)
   async verifyEmail(@Body() dto: VerifyEmailDto) {
+    if (await this.registrationService.confirmSignup(dto.token)) {
+      return { verified: true, nextStep: 'sign_in' as const };
+    }
     const { userId, guardianConsentStatus } = await this.registrationService.verifyEmail(dto.token);
     return { verified: true, userId, guardianConsentStatus };
   }
@@ -90,33 +96,4 @@ export class RegistrationController {
     await this.resendVerificationService.resend(dto.email);
     return { message: RESEND_VERIFICATION_GENERIC_MESSAGE };
   }
-}
-
-// Explicit response shaping — never spread the raw Prisma User (would
-// leak passwordHash) or Guardian row (would leak consentToken; the
-// guardian, not the registrant, receives that via the consent email).
-//
-// `user` and the token fields now come from auth-response.mapper.ts's
-// shared toAuthUserSummary()/toTokenPairResponse() — the same functions
-// POST /auth/login uses — instead of a second, independently-maintained
-// field list and a nested `accessToken: { token, expiresIn }` shape. See
-// auth/README.md's "response shape reconciliation" note for why these two
-// endpoints intentionally return the identical token/user shape now.
-function toRegisterResponse(result: RegisterResult) {
-  const { user, dateOfBirth, guardian, tokens } = result;
-  return {
-    // A freshly registered minor's guardian row is always 'pending' (B-030).
-    user: toAuthUserSummary(user, dateOfBirth, guardian?.consentStatus ?? null),
-    guardian: guardian
-      ? {
-          id: guardian.id,
-          name: guardian.name,
-          email: guardian.email,
-          // CH-H41: display text (`Other: aunt` -> "Aunt"), same as every other reader.
-          relationship: parseStoredGuardianRelationship(guardian.relationship),
-          consentStatus: guardian.consentStatus,
-        }
-      : null,
-    ...toTokenPairResponse(tokens),
-  };
 }

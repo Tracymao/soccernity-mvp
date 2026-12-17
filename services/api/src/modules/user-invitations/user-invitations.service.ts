@@ -19,6 +19,7 @@ import { decodeInvitationCursor, encodeInvitationCursor } from './cursor.util';
 import { CreateInvitationsDto, ListInvitationsQueryDto } from './dto/create-invitations.dto';
 import { hashInvitationToken, newInvitationToken, signOptOutToken, verifyOptOutToken } from './invitation-token.util';
 import { InvitationConfig, readInvitationConfig } from './user-invitations.config';
+import { isSafeEmailAddress } from '../../email-address/safe-email';
 import {
   INVITATION_EMAIL_MAX,
   INVITATION_NOT_VALID_MESSAGE,
@@ -29,7 +30,6 @@ import {
   InviteResult,
 } from './user-invitations.constants';
 
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export interface InviteRowResult {
   email: string;
@@ -94,7 +94,7 @@ export class UserInvitationsService {
     let duplicatesRemoved = 0;
     for (const raw of dto.emails) {
       const email = normalise(raw);
-      if (email.length === 0 || email.length > INVITATION_EMAIL_MAX || !EMAIL_SHAPE.test(email)) {
+      if (email.length === 0 || email.length > INVITATION_EMAIL_MAX || !isSafeEmailAddress(email)) {
         results.push({ email: raw.trim().slice(0, INVITATION_EMAIL_MAX), result: 'invalid' });
         continue;
       }

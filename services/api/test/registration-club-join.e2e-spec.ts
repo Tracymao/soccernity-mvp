@@ -2,6 +2,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { registerVerified } from './support/register-verified';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 
 // sprint-2/auto-join-on-signup — the backlog item flagged when club pages
@@ -62,19 +63,17 @@ describe('Registration + club auto-join e2e (real Postgres, no mocked PrismaServ
     const club = await seedClub(0);
     const email = uniqueEmail();
 
-    const registerResponse = await request(app.getHttpServer())
-      .post('/auth/register')
-      .send({
-        countryCode: 'GB',
-        email,
-        password: 'a-real-password-123',
-        displayName: 'Club Joiner',
-        dateOfBirth: '1998-04-12', // adult, no guardian branch
-        clubId: club.id,
-      })
-      .expect(201);
+    // Sign-up, the emailed link, sign-in: the club join happens when the account is created, on the link.
+    const registered = await registerVerified(app, {
+      countryCode: 'GB',
+      email,
+      password: 'a-real-password-123',
+      displayName: 'Club Joiner',
+      dateOfBirth: '1998-04-12', // adult, no guardian branch
+      clubId: club.id,
+    });
 
-    const userId = registerResponse.body.user.id as string;
+    const userId = registered.user.id;
 
     const prisma = getTestPrismaClient();
     const membershipRows = await prisma.$queryRaw<{ count: bigint }[]>`
@@ -90,19 +89,16 @@ describe('Registration + club auto-join e2e (real Postgres, no mocked PrismaServ
     const club = await seedClub(0);
     const email = uniqueEmail();
 
-    const registerResponse = await request(app.getHttpServer())
-      .post('/auth/register')
-      .send({
-        countryCode: 'GB',
-        email,
-        password: 'a-real-password-123',
-        displayName: 'No Club For Now',
-        dateOfBirth: '1998-04-12',
-        // clubId omitted entirely — the natural absence, not a sentinel.
-      })
-      .expect(201);
+    const registered = await registerVerified(app, {
+      countryCode: 'GB',
+      email,
+      password: 'a-real-password-123',
+      displayName: 'No Club For Now',
+      dateOfBirth: '1998-04-12',
+      // clubId omitted entirely — the natural absence, not a sentinel.
+    });
 
-    const userId = registerResponse.body.user.id as string;
+    const userId = registered.user.id;
 
     const prisma = getTestPrismaClient();
     const membershipRows = await prisma.$queryRaw<{ count: bigint }[]>`
@@ -143,15 +139,12 @@ describe('Registration + club auto-join e2e (real Postgres, no mocked PrismaServ
 
     // Confirm the email can genuinely still register (proves no orphaned
     // row silently blocked it) once a bad clubId isn't in the way.
-    await request(app.getHttpServer())
-      .post('/auth/register')
-      .send({
-        countryCode: 'GB',
-        email,
-        password: 'a-real-password-123',
-        displayName: 'Retry After Bad Club',
-        dateOfBirth: '1998-04-12',
-      })
-      .expect(201);
+    await registerVerified(app, {
+      countryCode: 'GB',
+      email,
+      password: 'a-real-password-123',
+      displayName: 'Retry After Bad Club',
+      dateOfBirth: '1998-04-12',
+    });
   });
 });

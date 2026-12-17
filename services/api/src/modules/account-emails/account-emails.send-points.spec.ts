@@ -275,12 +275,12 @@ describe('B-069 send points', () => {
       const svc = new RegistrationService(
         prisma as never,
         {} as never,
-        {} as never,
         { verifyAndConsume: jest.fn().mockResolvedValue(userId) } as never,
         {} as never,
         {} as never,
         {} as never,
         { getConsentStatusForUser: jest.fn().mockResolvedValue(null) } as never,
+        {} as never,
         {} as never,
         {} as never,
         accountEmails as never,

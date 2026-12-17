@@ -397,6 +397,24 @@ The content you reported was found to break Soccernity's community guidelines an
 For privacy reasons we can't share further details about any action taken on another account."
 `;
 
+exports[`plain-text email bodies signup-confirm is unchanged 1`] = `
+"Confirm your email address to finish creating your Soccernity account:
+
+https://app.soccernity.com/verify-email#token=sample
+
+The link works for 24 hours. If you did not ask for this, you can safely ignore this email and no account will be created."
+`;
+
+exports[`plain-text email bodies signup-existing-account is unchanged 1`] = `
+"Someone asked to create a Soccernity account with this email address, but it already has one. Nothing has been created or changed.
+
+To sign in: https://app.soccernity.com/login
+
+If you forgot your password: https://app.soccernity.com/forgot-password
+
+If this was not you, you can ignore this email."
+`;
+
 exports[`plain-text email bodies staff-account-created is unchanged 1`] = `
 "Hi Ada,
 

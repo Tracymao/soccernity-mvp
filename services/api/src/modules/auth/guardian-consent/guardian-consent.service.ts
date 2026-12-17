@@ -29,6 +29,7 @@ import {
 import { GuardianLinkBudget } from './guardian-link-budget.service';
 import { DobEncryptionService } from '../../../crypto/dob-encryption.service';
 import { isGuardianNoticeWithheld } from '../../guardian-security-notice/guardian-notice-withhold.util';
+import { isSameMailbox } from '../../../email-address/canonical-email.util';
 import {
   REINSTATEMENT_UNAVAILABLE_MESSAGE,
   isReinstatable,
@@ -748,10 +749,9 @@ export class GuardianConsentService {
     if (normalizedEmail === guardian.email.trim().toLowerCase()) {
       throw new BadRequestException('That is already the guardian email on file.');
     }
-    // A minor must not be able to approve their own consent request. The
-    // registration form has no such check, but this route is reachable
-    // after the fact and cheaply closes the obvious route to it.
-    if (normalizedEmail === minor.email.trim().toLowerCase()) {
+    // A minor must not be able to approve their own consent request. Compared as the mailbox the address delivers to
+    // (lower case, a +tag dropped, Gmail dots ignored, googlemail.com = gmail.com), the same rule as sign-up.
+    if (isSameMailbox(normalizedEmail, minor.email)) {
       throw new BadRequestException("The guardian email can't be your own email address.");
     }
 

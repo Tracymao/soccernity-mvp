@@ -52,14 +52,15 @@ describe("the five cookie routes (B-246)", () => {
     expect(JSON.parse(lastCall("/auth/login").init.body as string).staySignedIn).toBe(false);
   });
 
-  it("register: cookie mode and credentials include", async () => {
-    backend.mockResolvedValue(ok({ accessToken: "a", accessTokenExpiresIn: 900, refreshTokenExpiresAt: "x", user: {}, guardian: null }));
+  // W2-A: asking to sign up starts no session, so it sends neither the cookie-mode header nor credentials.
+  it("register: no cookie mode and no credentials (it starts no session)", async () => {
+    backend.mockResolvedValue(ok({ message: "Check your email to finish creating your account." }));
 
     await registerUser({ email: "a@b.co", password: "pw" } as unknown as RegisterRequest);
 
     const { init, headers } = lastCall("/auth/register");
-    expect(headers.get("X-Auth-Mode")).toBe("cookie");
-    expect(init.credentials).toBe("include");
+    expect(headers.get("X-Auth-Mode")).toBeNull();
+    expect(init.credentials).toBeUndefined();
   });
 
   it("reactivate-account: cookie mode and credentials include", async () => {
