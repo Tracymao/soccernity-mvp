@@ -328,7 +328,15 @@ export default function UserDetailPage() {
                 </div>
                 <div className="ud-fields__row">
                   <dt>Guardian</dt>
-                  <dd>{hasConfirmedGuardian ? "Confirmed" : "None confirmed"}</dd>
+                  {/* A minor's guardian record is for a child-safety-vetted admin only: the server leaves it out and
+                      says so, so "None confirmed" is never shown for a record the admin is not allowed to see. */}
+                  <dd className={user.childDetailsRestricted ? "ud-fields__muted" : undefined}>
+                    {user.childDetailsRestricted
+                      ? "Needs child-safety vetting"
+                      : hasConfirmedGuardian
+                        ? "Confirmed"
+                        : "None confirmed"}
+                  </dd>
                 </div>
                 <div className="ud-fields__row">
                   <dt>User ID</dt>

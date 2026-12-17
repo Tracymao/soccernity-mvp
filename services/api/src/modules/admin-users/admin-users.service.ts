@@ -9,6 +9,7 @@ import {
   ADMIN_ACTION_LOG_TARGET_TYPES,
 } from '../admin-action-log/admin-action-log.constants';
 import { TokenService } from '../auth/token/token.service';
+import { assertAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
 import { GuardianSecurityNoticeService } from '../guardian-security-notice/guardian-security-notice.service';
 import { AccountSuspensionService } from '../account-suspension/account-suspension.service';
 import {
@@ -104,7 +105,10 @@ export class AdminUsersService {
   // rare by nature, so it is one capped read, not a paginated feed; the
   // `truncated` flag says so honestly if the cap is ever hit.
   // -------------------------------------------------------------------
-  async listIncorrectDetailsReports() {
+  async listIncorrectDetailsReports(adminId: string) {
+    // Every row is a child's guardian record (name, email, consent state): child-safety-vetted admins only, the one
+    // coded 403 for anyone else.
+    await assertAdminChildSafetyVetted(this.prisma, adminId);
     const rows = await this.prisma.guardian.findMany({
       where: { incorrectDetailsReportedAt: { not: null } },
       orderBy: [{ incorrectDetailsReportedAt: 'asc' }, { id: 'asc' }],
@@ -132,6 +136,9 @@ export class AdminUsersService {
   }
 
   async resolveIncorrectDetailsReport(userId: string, adminId: string): Promise<{ resolved: true }> {
+    // Acting on a guardian's report about a child: vetted admins only, checked before anything is read, so the answer
+    // does not depend on whether the user or the report exists.
+    await assertAdminChildSafetyVetted(this.prisma, adminId);
     // updateMany keyed on the flag being open, so a double-click or two
     // admins racing resolves it once and the loser gets the same 404 as
     // "nothing to resolve" -- and the audit log gets exactly one row.

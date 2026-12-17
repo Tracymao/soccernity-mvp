@@ -277,7 +277,7 @@ describe('Suspected illegal imagery: profile pictures and covers e2e (B-206)', (
       storage.failCopy = false;
     });
 
-    it('vetting: a non-vetted admin gets 404 on a MINOR\'s picture and a coded 403 on an adult\'s; an editor is refused; nothing changes', async () => {
+    it('vetting: a non-vetted admin gets the same coded 403 on a minor\'s picture and an adult\'s; an editor is refused; nothing changes', async () => {
       const minor = await seedUser('minor', { minor: true });
       const adult = await seedUser('adult');
       const pm = await seedPicture(minor, 'avatar', 'pending');
@@ -286,7 +286,8 @@ describe('Suspected illegal imagery: profile pictures and covers e2e (B-206)', (
       const editor = await seedAdmin('editor', true);
 
       const a = await setAside(pm.itemId, unvetted);
-      expect(a.status).toBe(404);
+      expect(a.status).toBe(403);
+      expect(a.body.code).toBe('child_safety_vetting_required');
       const b = await setAside(pa.itemId, unvetted);
       expect(b.status).toBe(403);
       expect(b.body.code).toBe('child_safety_vetting_required');

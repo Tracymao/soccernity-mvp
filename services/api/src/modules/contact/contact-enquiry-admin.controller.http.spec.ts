@@ -86,7 +86,7 @@ describe('Contact enquiry admin routes (HTTP layer)', () => {
     it('passes status, category, cursor and a numeric limit through', async () => {
       as('moderator');
       await request(app.getHttpServer()).get('/admin/contact-enquiries?status=new&category=data&limit=5&cursor=abc').expect(200);
-      expect(service.list).toHaveBeenCalledWith(expect.objectContaining({ status: 'new', category: 'data', limit: 5, cursor: 'abc' }));
+      expect(service.list).toHaveBeenCalledWith(expect.objectContaining({ status: 'new', category: 'data', limit: 5, cursor: 'abc' }), 'admin-1');
     });
 
     it.each(['status=archived', 'category=nope', 'category=livescores_issues', 'category=enquiries_feedback', 'limit=0', 'limit=51', 'limit=abc', 'extra=1'])('400s on %s', async (qs) => {

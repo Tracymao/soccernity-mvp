@@ -49,7 +49,9 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
   const server = () => app.getHttpServer();
   const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
 
-  async function createAdmin(label: string, role: string) {
+  // Child-safety vetted by default: a minor's date of birth and a correction across an age line are for vetted staff.
+  // Pass `vetted = false` for the admin who must be refused.
+  async function createAdmin(label: string, role: string, vetted = true) {
     const prisma = getTestPrismaClient();
     const admin = await prisma.adminUser.create({
       data: {
@@ -57,6 +59,8 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
         passwordHash: 'unused',
         fullName: `E2E DOB Admin ${label}`,
         role,
+        childSafetyVetted: vetted,
+        ...(vetted ? { vettedAt: new Date() } : {}),
       },
     });
     const { accessToken } = await app.get(AdminTokenService).issueTokenPair(admin.id, admin.role);
@@ -115,6 +119,19 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
     return { userId: user.id, email: user.email, guardianId, consentToken };
   }
 
+  // A correction that crosses an age line is asked for (200 approval_required, nothing changed) and then approved by a
+  // different vetted superadmin. Returns the answer to the approval, which is the applied result, and who approved.
+  async function correctAcrossLine(userId: string, asker: { token: string }, body: Record<string, unknown>) {
+    const ask = await request(server()).post(`/admin/users/${userId}/dob-correction`).set(auth(asker.token)).send(body).expect(200);
+    expect(ask.body.status).toBe('approval_required');
+    const approver = await createAdmin(`approver-${rand()}`, 'superadmin');
+    const res = await request(server())
+      .post(`/admin/users/dob-correction-requests/${ask.body.requestId}/approve`)
+      .set(auth(approver.token))
+      .expect(200);
+    return { ask, res, approver };
+  }
+
   const guardianOf = (userId: string) => getTestPrismaClient().guardian.findUnique({ where: { minorUserId: userId } });
   const auditFor = (userId: string, action: string) =>
     getTestPrismaClient().adminActionLog.findMany({ where: { targetId: userId, action }, orderBy: { createdAt: 'asc' } });
@@ -125,6 +142,17 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
       const editor = await createAdmin('summary-editor', 'editor');
       const u = await createUser('summary-editor-blocked', 12);
       await request(server()).get(`/admin/users/${u.userId}/summary`).set(auth(editor.token)).expect(403);
+    });
+
+    it('an admin who is not vetted gets no guardian record for a minor, and the flag says why; an adult is unchanged', async () => {
+      const unvetted = await createAdmin('summary-unvetted', 'moderator', false);
+      const child = await createUser('summary-unvetted-child', 12);
+      const adult = await createUser('summary-unvetted-adult', 30, { guardian: null });
+      const c = await request(server()).get(`/admin/users/${child.userId}/summary`).set(auth(unvetted.token)).expect(200);
+      expect(c.body.guardian).toBeNull();
+      expect(c.body.childDetailsRestricted).toBe(true);
+      const a = await request(server()).get(`/admin/users/${adult.userId}/summary`).set(auth(unvetted.token)).expect(200);
+      expect(a.body.childDetailsRestricted).toBe(false);
     });
 
     it('404s for an unknown user', async () => {
@@ -194,13 +222,13 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
     it('the same correction with an ordinary reason succeeds and its audit row carries that reason', async () => {
       const moderator = await createAdmin('reason-ok', 'moderator');
       const u = await createUser('reason-ok', 12);
-      await request(server())
-        .post(`/admin/users/${u.userId}/dob-correction`)
-        .set(auth(moderator.token))
-        .send({ dateOfBirth: dobForAge(15), reason: 'Parent supplied a birth certificate showing a different year' })
-        .expect(200);
+      await correctAcrossLine(u.userId, moderator, {
+        dateOfBirth: dobForAge(15),
+        reason: 'Parent supplied a birth certificate showing a different year',
+      });
       const rows = await auditFor(u.userId, 'user.dob_corrected');
       expect(rows).toHaveLength(1);
+      expect(rows[0].notes).toContain('Parent supplied a birth certificate showing a different year');
       expect(JSON.stringify(rows[0])).not.toContain(dobForAge(15));
     });
   });
@@ -210,6 +238,14 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
       const editor = await createAdmin('editor', 'editor');
       const u = await createUser('editor-blocked', 12);
       await request(server()).get(`/admin/users/${u.userId}`).set(auth(editor.token)).expect(403);
+      expect(await auditFor(u.userId, 'user.dob_viewed')).toHaveLength(0);
+    });
+
+    it('an admin who is not vetted gets no date of birth, age band or guardian for a minor, and no dob_viewed row is written', async () => {
+      const unvetted = await createAdmin('full-unvetted', 'moderator', false);
+      const u = await createUser('full-unvetted', 12);
+      const res = await request(server()).get(`/admin/users/${u.userId}`).set(auth(unvetted.token)).expect(200);
+      expect(res.body).toMatchObject({ dateOfBirth: null, ageTier: null, guardian: null, childDetailsRestricted: true });
       expect(await auditFor(u.userId, 'user.dob_viewed')).toHaveLength(0);
     });
 
@@ -289,13 +325,11 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
       });
       const oldToken = u.consentToken;
 
-      const res = await request(server())
-        .post(`/admin/users/${u.userId}/dob-correction`)
-        .set(auth(moderator.token))
-        .send({ dateOfBirth: dobForAge(15), reason: REASON })
-        .expect(200);
+      const { res, approver } = await correctAcrossLine(u.userId, moderator, { dateOfBirth: dobForAge(15), reason: REASON });
 
       expect(res.body).toEqual({
+        status: 'applied',
+        childDetailsRestricted: false,
         userId: u.userId,
         ageTierBefore: 'under_13',
         ageTierAfter: 'under_16',
@@ -322,7 +356,9 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
 
       const rows = await auditFor(u.userId, 'user.dob_corrected');
       expect(rows).toHaveLength(1);
-      expect(rows[0].adminId).toBe(moderator.adminId);
+      // The correction is applied by the second approver; the notes name who asked.
+      expect(rows[0].adminId).toBe(approver.adminId);
+      expect(rows[0].notes).toContain(`requested_by=${moderator.adminId}`);
       expect(rows[0].notes).toContain('under_13 -> under_16');
       expect(rows[0].notes).toContain(REASON);
       for (const forbidden of [dobForAge(12), dobForAge(15), dobForAge(12).slice(0, 7), dobForAge(15).slice(0, 7)]) {
@@ -333,11 +369,7 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
     it('the age-reclassification sweep has nothing to fix afterwards (flags were re-derived in the same write)', async () => {
       const moderator = await createAdmin('mod-c2', 'moderator');
       const u = await createUser('c2', 12);
-      await request(server())
-        .post(`/admin/users/${u.userId}/dob-correction`)
-        .set(auth(moderator.token))
-        .send({ dateOfBirth: dobForAge(17), reason: REASON })
-        .expect(200);
+      await correctAcrossLine(u.userId, moderator, { dateOfBirth: dobForAge(17), reason: REASON });
 
       const result = await app.get(AgeReclassificationSweepService).sweepReclassifications();
       const touched = JSON.stringify(result);
@@ -349,11 +381,7 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
       const u = await createUser('c3', 15, { guardian: { declineCount: 1 } });
       const oldToken = u.consentToken;
 
-      const res = await request(server())
-        .post(`/admin/users/${u.userId}/dob-correction`)
-        .set(auth(moderator.token))
-        .send({ dateOfBirth: dobForAge(30), reason: REASON })
-        .expect(200);
+      const { res } = await correctAcrossLine(u.userId, moderator, { dateOfBirth: dobForAge(30), reason: REASON });
       expect(res.body.guardianRequest).toBe('cancelled');
 
       const user = (await getTestPrismaClient().user.findUnique({ where: { id: u.userId } }))!;
@@ -383,15 +411,11 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
       expect(unchanged.isMinor).toBe(false);
       expect(await auditFor(u.userId, 'user.dob_corrected')).toHaveLength(0);
 
-      await request(server())
-        .post(`/admin/users/${u.userId}/dob-correction`)
-        .set(auth(moderator.token))
-        .send({
-          dateOfBirth: dobForAge(14),
-          reason: REASON,
-          guardian: { name: 'New Parent', email: 'new-parent@example.com', relationship: 'Parent' },
-        })
-        .expect(200);
+      await correctAcrossLine(u.userId, moderator, {
+        dateOfBirth: dobForAge(14),
+        reason: REASON,
+        guardian: { name: 'New Parent', email: 'new-parent@example.com', relationship: 'Parent' },
+      });
       const after = (await getTestPrismaClient().user.findUnique({ where: { id: u.userId } }))!;
       expect(after.isMinor).toBe(true);
       const g = (await guardianOf(u.userId))!;
@@ -424,11 +448,7 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
     it('re-runs the card-verification policy against the DERIVED country', async () => {
       const moderator = await createAdmin('mod-c6', 'moderator');
       const u = await createUser('c6', 15, { derivedCountry: 'US' });
-      await request(server())
-        .post(`/admin/users/${u.userId}/dob-correction`)
-        .set(auth(moderator.token))
-        .send({ dateOfBirth: dobForAge(9), reason: REASON })
-        .expect(200);
+      await correctAcrossLine(u.userId, moderator, { dateOfBirth: dobForAge(9), reason: REASON });
       expect((await guardianOf(u.userId))!.cardVerificationRequired).toBe(true);
     });
 
@@ -447,6 +467,98 @@ describe('Admin user detail + DOB correction e2e (real Postgres)', () => {
         .send({ dateOfBirth: dobForAge(15) })
         .expect(400);
       expect(await auditFor(u.userId, 'user.dob_corrected')).toHaveLength(0);
+    });
+
+    it('a correction that stays in the same age group is applied at once, by one admin', async () => {
+      const moderator = await createAdmin('mod-same', 'moderator');
+      const u = await createUser('same', 12);
+      const res = await request(server())
+        .post(`/admin/users/${u.userId}/dob-correction`)
+        .set(auth(moderator.token))
+        .send({ dateOfBirth: dobForAge(11), reason: REASON })
+        .expect(200);
+      expect(res.body).toMatchObject({ status: 'applied', ageTierBefore: 'under_13', ageTierAfter: 'under_13' });
+      expect(await auditFor(u.userId, 'user.dob_corrected')).toHaveLength(1);
+    });
+
+    describe('across an age line (needs a vetted admin and a second approver)', () => {
+      it('is not applied when asked: 200 approval_required, the date and the guardian are unchanged', async () => {
+        const moderator = await createAdmin('mod-ask', 'moderator');
+        const u = await createUser('ask', 12);
+        const before = await getTestPrismaClient().user.findUniqueOrThrow({ where: { id: u.userId } });
+        const ask = await request(server())
+          .post(`/admin/users/${u.userId}/dob-correction`)
+          .set(auth(moderator.token))
+          .send({ dateOfBirth: dobForAge(15), reason: REASON })
+          .expect(200);
+        expect(ask.body).toMatchObject({ status: 'approval_required', approverRole: 'superadmin' });
+        const after = await getTestPrismaClient().user.findUniqueOrThrow({ where: { id: u.userId } });
+        expect(after.dateOfBirth).toBe(before.dateOfBirth);
+        expect(await auditFor(u.userId, 'user.dob_corrected')).toHaveLength(0);
+        expect(await auditFor(u.userId, 'user.dob_correction_requested')).toHaveLength(1);
+        // The stored request holds the proposed date only as ciphertext.
+        const stored = await getTestPrismaClient().dobCorrectionRequest.findUniqueOrThrow({ where: { id: ask.body.requestId } });
+        expect(stored.newDateOfBirth).not.toContain(dobForAge(15));
+      });
+
+      it('an admin who is not vetted is refused with the coded 403 and no request is created', async () => {
+        const unvetted = await createAdmin('mod-unvetted-ask', 'moderator', false);
+        const u = await createUser('unvetted-ask', 12);
+        const res = await request(server())
+          .post(`/admin/users/${u.userId}/dob-correction`)
+          .set(auth(unvetted.token))
+          .send({ dateOfBirth: dobForAge(15), reason: REASON })
+          .expect(403);
+        expect(res.body.code).toBe('child_safety_vetting_required');
+        expect(await getTestPrismaClient().dobCorrectionRequest.count({ where: { userId: u.userId } })).toBe(0);
+      });
+
+      it('the admin who asked cannot approve their own request, even as a superadmin', async () => {
+        const superadmin = await createAdmin('super-self', 'superadmin');
+        const u = await createUser('self', 12);
+        const ask = await request(server())
+          .post(`/admin/users/${u.userId}/dob-correction`)
+          .set(auth(superadmin.token))
+          .send({ dateOfBirth: dobForAge(15), reason: REASON })
+          .expect(200);
+        const res = await request(server())
+          .post(`/admin/users/dob-correction-requests/${ask.body.requestId}/approve`)
+          .set(auth(superadmin.token))
+          .expect(403);
+        expect(res.body.code).toBe('dob_correction_second_approver_required');
+        expect(await auditFor(u.userId, 'user.dob_corrected')).toHaveLength(0);
+      });
+
+      it('a second admin who is not vetted cannot approve', async () => {
+        const moderator = await createAdmin('mod-ask2', 'moderator');
+        const unvettedSuper = await createAdmin('super-unvetted', 'superadmin', false);
+        const u = await createUser('unvetted-approve', 12);
+        const ask = await request(server())
+          .post(`/admin/users/${u.userId}/dob-correction`)
+          .set(auth(moderator.token))
+          .send({ dateOfBirth: dobForAge(15), reason: REASON })
+          .expect(200);
+        const res = await request(server())
+          .post(`/admin/users/dob-correction-requests/${ask.body.requestId}/approve`)
+          .set(auth(unvettedSuper.token))
+          .expect(403);
+        expect(res.body.code).toBe('child_safety_vetting_required');
+      });
+
+      it('the list shows the open request to a vetted admin and is refused to one who is not', async () => {
+        const moderator = await createAdmin('mod-list', 'moderator');
+        const unvetted = await createAdmin('mod-list-unvetted', 'moderator', false);
+        const u = await createUser('list', 12);
+        await request(server())
+          .post(`/admin/users/${u.userId}/dob-correction`)
+          .set(auth(moderator.token))
+          .send({ dateOfBirth: dobForAge(15), reason: REASON })
+          .expect(200);
+        const ok = await request(server()).get('/admin/users/dob-correction-requests').set(auth(moderator.token)).expect(200);
+        expect(ok.body.items).toHaveLength(1);
+        expect(JSON.stringify(ok.body)).not.toMatch(/\d{4}-\d{2}-\d{2}T?.*dateOfBirth/);
+        await request(server()).get('/admin/users/dob-correction-requests').set(auth(unvetted.token)).expect(403);
+      });
     });
 
     it('409s for an anonymized account', async () => {

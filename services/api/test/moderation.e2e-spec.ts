@@ -577,6 +577,28 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
       expect(afterVettedAction.reviewedByAdminId).toBe(vettedModerator.adminId);
     });
 
+    it('PATCH /admin/moderation/reports/:id: a report that ticks nothing but targets a minor is gated like a flagged one', async () => {
+      const prisma = getTestPrismaClient();
+      const reporter = await createUser('reporter-unticked');
+      const child = await createUser('reported-unticked-child');
+      await prisma.user.update({ where: { id: child.userId }, data: { isMinor: true, isUnder16: true } });
+      const adult = await createUser('reported-unticked-adult');
+      const childPost = await seedPost(child.userId);
+      const adultPost = await seedPost(adult.userId);
+      // concernsMinor is false on both: only the target differs.
+      const childReport = await prisma.report.create({ data: { reporterId: reporter.userId, targetType: 'post', targetId: childPost, reason: 'a report with no minor box ticked', concernsMinor: false } });
+      const adultReport = await prisma.report.create({ data: { reporterId: reporter.userId, targetType: 'post', targetId: adultPost, reason: 'a report with no minor box ticked', concernsMinor: false } });
+
+      const unvetted = await createAdmin('unvetted-unticked', 'moderator', false);
+      const refused = await request(server()).patch(`/admin/moderation/reports/${childReport.id}`).set(auth(unvetted.accessToken)).send({ action: 'content_removed' }).expect(403);
+      expect(refused.body.code).toBe('child_safety_vetting_required');
+      expect((await prisma.report.findUniqueOrThrow({ where: { id: childReport.id } })).status).toBe('open');
+      await request(server()).patch(`/admin/moderation/reports/${adultReport.id}`).set(auth(unvetted.accessToken)).send({ action: 'content_removed' }).expect(200);
+
+      const vetted = await createAdmin('vetted-unticked', 'moderator', true);
+      await request(server()).patch(`/admin/moderation/reports/${childReport.id}`).set(auth(vetted.accessToken)).send({ action: 'content_removed' }).expect(200);
+    });
+
     it('PATCH /admin/moderation/reports/:id/appeal (direct access): 403s a NON-vetted admin reviewing an appeal on a concernsMinor report; a VETTED (different) admin may review it', async () => {
       const reporter = await createUser('reporter-vet-appeal');
       const reported = await createUser('reported-vet-appeal');

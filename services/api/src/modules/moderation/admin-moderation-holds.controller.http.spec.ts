@@ -411,10 +411,11 @@ describe('Admin hold routes (HTTP layer)', () => {
       await request(app.getHttpServer()).patch('/admin/moderation/holds/hold-1/lift').send({ reason: REASON }).expect(200);
     });
 
-    it('a report that does not concern a minor never triggers the vetting lookup', async () => {
+    it('a report that is not flagged and is about an ADULT is not gated, for an admin who is not vetted (the target is looked up)', async () => {
       seedReport({ concernsMinor: false });
       await request(app.getHttpServer()).post('/admin/moderation/reports/r1/holds/bad-faith').send({ reason: REASON }).expect(201);
-      expect(prisma.adminUser.findUnique).not.toHaveBeenCalled();
+      expect(prisma.adminUser.findUnique).toHaveBeenCalled();
+      expect(prisma.post.findUnique).toHaveBeenCalled();
     });
 
     it('404 is settled before the vetting gate: a missing report is 404 for an unvetted admin, with no vetting lookup', async () => {
@@ -450,6 +451,26 @@ describe('Admin hold routes (HTTP layer)', () => {
     const okStatus = (method: 'post' | 'patch') => (method === 'post' ? 201 : 200);
     // Placing a legal hold also reads the message once to find its sender; the VETTING lookup is the one that selects the conversation.
     const threadLookups = () => prisma.message.findUnique.mock.calls.filter(([arg]: [{ select?: Record<string, unknown> }]) => arg.select && 'conversation' in arg.select).length;
+
+    // Nothing ticked, but the person the report is about is under 18: the gate reads the target, not only the tick.
+    it('a report that is NOT flagged but is about a CHILD (the post author is a minor) needs a vetted admin on every hold route', async () => {
+      for (const { method, url } of routes) {
+        prisma.adminActionLog.create.mockClear();
+        seedReport({ concernsMinor: false });
+        prisma.user.findUnique.mockImplementation(async ({ where }: { where: { id: string } }) => ({
+          id: where.id,
+          accountStatus: 'active',
+          isMinor: true,
+        }));
+        prisma.accountHold.findUnique.mockImplementation(async ({ select }: { select?: unknown }) =>
+          select ? { id: 'hold-1', report: { concernsMinor: false, targetType: 'post', targetId: 'p1' } } : { ...HOLD_ROW },
+        );
+        unvetted();
+        const res = await request(app.getHttpServer())[method](url).send({ reason: REASON }).expect(403);
+        expect(res.body.code).toBe('child_safety_vetting_required');
+        nothingWritten();
+      }
+    });
 
     it.each(routes)('$name: 403 for an unvetted admin when the sender is under 18, and nothing is written', async ({ method, url }) => {
       seedMessageReport();
@@ -503,13 +524,12 @@ describe('Admin hold routes (HTTP layer)', () => {
       nothingWritten();
     });
 
-    it.each(routes)('$name: a non-message report that is not concernsMinor never looks at a thread or the vetting flag', async ({ method, url }) => {
+    it.each(routes)('$name: a non-message report that is not concernsMinor and is about an adult never looks at a thread', async ({ method, url }) => {
       seedReport({ targetType: 'post', concernsMinor: false });
       prisma.accountHold.findUnique.mockImplementation(async ({ select }: { select?: unknown }) =>
         select ? { id: 'hold-1', report: { concernsMinor: false, targetType: 'post', targetId: 'p1' } } : { ...HOLD_ROW },
       );
       await request(app.getHttpServer())[method](url).send({ reason: REASON }).expect(okStatus(method));
-      expect(prisma.adminUser.findUnique).not.toHaveBeenCalled();
       expect(threadLookups()).toBe(0);
     });
 

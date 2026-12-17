@@ -29,13 +29,20 @@ import {
   resolveIncorrectDetailsReport,
   type IncorrectDetailsReport,
 } from "../../api/adminUsers";
+import { isChildSafetyVettingRequiredError } from "../../api/moderation";
 import { formatDate, useAsyncData } from "./usersShared";
 import "./users.css";
+import "../moderation/moderation.css";
 import AdminSearchBar from "../../components/search/AdminSearchBar";
 
 const EXPLAINER =
   "A guardian has said the details on a consent request are wrong. While a report is open the guardian cannot approve or start the card payment; they can still decline or withdraw. Resolving a report lets the guardian approve again. No date of birth is shown here.";
 const LOAD_FAILED = "The incorrect-details reports could not be loaded. Check the connection and try again.";
+// Every row is a child's guardian record, so the list is for a child-safety-vetted admin only. The server answers anyone
+// else with a coded 403; the page says so in plain words instead of the generic load error.
+const NEEDS_VETTING = "Needs child-safety vetting";
+const NEEDS_VETTING_BODY =
+  "These reports show a child's guardian details, so only a child-safety-vetted admin can open them. Nothing was changed. Ask a superadmin to review your vetting status if you believe this is wrong.";
 const TRUNCATED = "Showing the first 200 open reports. More open reports exist than this list returns.";
 const ALREADY_RESOLVED =
   "No open incorrect-details report for this user. It may already have been resolved, so the list has been refreshed.";
@@ -98,13 +105,22 @@ function ResolveDialog({
 }
 
 export default function IncorrectDetailsReportsPage() {
-  const { data, loading, error, reload } = useAsyncData(() => listIncorrectDetailsReports(), []);
+  const { data, loading, error, reload } = useAsyncData(async () => {
+    try {
+      return await listIncorrectDetailsReports();
+    } catch (err) {
+      if (isChildSafetyVettingRequiredError(err)) return "restricted" as const;
+      throw err;
+    }
+  }, []);
+  const restricted = data === "restricted";
   const [resolvedIds, setResolvedIds] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState<IncorrectDetailsReport | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const items = data ? data.items.filter((r) => !resolvedIds.has(r.userId)) : [];
+  const list = data && data !== "restricted" ? data : null;
+  const items = list ? list.items.filter((r) => !resolvedIds.has(r.userId)) : [];
 
   async function handleConfirm() {
     if (!pending) return;
@@ -154,7 +170,7 @@ export default function IncorrectDetailsReportsPage() {
             {notice}
           </p>
         ) : null}
-        {data?.truncated ? (
+        {list?.truncated ? (
           <p className="ud-callout" role="status">
             {TRUNCATED}
           </p>
@@ -168,7 +184,14 @@ export default function IncorrectDetailsReportsPage() {
           </p>
         ) : null}
 
-        {!error ? (
+        {restricted ? (
+          <div className="mod-card mod-card--restricted" role="status">
+            <h2 className="mod-card__title">{NEEDS_VETTING}</h2>
+            <p className="mod-note">{NEEDS_VETTING_BODY}</p>
+          </div>
+        ) : null}
+
+        {!error && !restricted ? (
           <div className="us-table ir-table" role="table" aria-label="Incorrect-details reports">
             <div className="us-table__row us-table__row--head ir-row" role="row">
               <span role="columnheader">Minor</span>
@@ -180,12 +203,12 @@ export default function IncorrectDetailsReportsPage() {
               <span role="columnheader">Reported</span>
               <span role="columnheader">Action</span>
             </div>
-            {loading && !data ? (
+            {loading && !list ? (
               <p className="us-loading ir-empty" role="status">
                 Loading the open reports.
               </p>
             ) : null}
-            {!loading && data && items.length === 0 ? (
+            {!loading && list && items.length === 0 ? (
               <div className="ir-empty" role="status">
                 <p className="ud-action__title">No open incorrect-details reports</p>
                 <p className="ud-action__body">

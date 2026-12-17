@@ -103,9 +103,12 @@ export interface AdminUserDetail {
   verificationStatus: string;
   isMinor: boolean;
   isUnder16: boolean;
-  /** 'YYYY-MM-DD'; null only for an anonymised account. */
+  /** 'YYYY-MM-DD'; null for an anonymised account, and for a minor when the admin is not child-safety vetted. */
   dateOfBirth: string | null;
   ageTier: AdminAgeTier | null;
+  /** True when the date of birth, age band and guardian record of a minor were left out because the admin is not
+   *  child-safety vetted. The screen says "Needs child-safety vetting"; it never guesses the missing values. */
+  childDetailsRestricted: boolean;
   createdAt: string;
   pendingDeletionAt: string | null;
   guardian: {
@@ -139,6 +142,8 @@ export interface AdminUserSummary {
   isUnder16: boolean;
   createdAt: string;
   pendingDeletionAt: string | null;
+  /** True when a minor's guardian record was left out because the admin is not child-safety vetted. */
+  childDetailsRestricted: boolean;
   safeguardingCountry: {
     declared: string | null;
     derived: string | null;
@@ -239,18 +244,71 @@ export type DobCorrectionGuardianOutcome =
   | "kept_confirmed"
   | "skipped_pending_deletion";
 
+// Applied at once: the correction did not cross an age line. The age bands and the guardian outcome are null (and
+// childDetailsRestricted is true) when the admin is not child-safety vetted and the account is a minor's.
 export interface DobCorrectionResult {
+  status: "applied";
   userId: string;
-  ageTierBefore: AdminAgeTier;
-  ageTierAfter: AdminAgeTier;
-  guardianRequest: DobCorrectionGuardianOutcome;
-  declineCounterReset: boolean;
-  incorrectDetailsFlagCleared: boolean;
+  ageTierBefore: AdminAgeTier | null;
+  ageTierAfter: AdminAgeTier | null;
+  guardianRequest: DobCorrectionGuardianOutcome | null;
+  declineCounterReset: boolean | null;
+  incorrectDetailsFlagCleared: boolean | null;
+  childDetailsRestricted: boolean;
 }
 
+// The correction crosses an age line (child to adult, adult to child, or across 13, 16 or 18): nothing was changed.
+// It waits for a second child-safety-vetted admin (a different one, role superadmin) to approve it.
+export interface DobCorrectionApprovalRequired {
+  status: "approval_required";
+  requestId: string;
+  /** ISO timestamp. */
+  expiresAt: string;
+  approverRole: string;
+}
+
+export type DobCorrectionOutcome = DobCorrectionResult | DobCorrectionApprovalRequired;
+
 // The response deliberately echoes neither date.
-export function correctDateOfBirth(id: string, payload: CorrectDobRequest): Promise<DobCorrectionResult> {
-  return adminFetch<DobCorrectionResult>(`/admin/users/${id}/dob-correction`, { method: "POST", body: payload });
+export function correctDateOfBirth(id: string, payload: CorrectDobRequest): Promise<DobCorrectionOutcome> {
+  return adminFetch<DobCorrectionOutcome>(`/admin/users/${id}/dob-correction`, { method: "POST", body: payload });
+}
+
+// Corrections waiting for a second approver. Child-safety-vetted admins only (a coded 403 for anyone else). A request
+// holds no date: the list shows who asked, which user, the age bands and the reason, never a date of birth.
+export interface DobCorrectionRequestItem {
+  id: string;
+  userId: string;
+  userDisplayName: string;
+  requestedBy: { id: string; fullName: string };
+  /** True when the signed-in admin asked for it: they may withdraw it but cannot approve it. */
+  requestedByYou: boolean;
+  reason: string;
+  ageTierBefore: AdminAgeTier;
+  ageTierAfter: AdminAgeTier;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface DobCorrectionRequestPage {
+  items: DobCorrectionRequestItem[];
+  nextCursor: string | null;
+}
+
+export function listDobCorrectionRequests(query: { cursor?: string; limit?: number } = {}): Promise<DobCorrectionRequestPage> {
+  const params = new URLSearchParams();
+  if (query.cursor) params.set("cursor", query.cursor);
+  if (query.limit) params.set("limit", String(query.limit));
+  const qs = params.toString();
+  return adminFetch<DobCorrectionRequestPage>(`/admin/users/dob-correction-requests${qs ? `?${qs}` : ""}`);
+}
+
+export function approveDobCorrectionRequest(requestId: string): Promise<DobCorrectionResult> {
+  return adminFetch<DobCorrectionResult>(`/admin/users/dob-correction-requests/${requestId}/approve`, { method: "POST" });
+}
+
+export function declineDobCorrectionRequest(requestId: string): Promise<{ requestId: string; status: "declined" }> {
+  return adminFetch<{ requestId: string; status: "declined" }>(`/admin/users/dob-correction-requests/${requestId}/decline`, { method: "POST" });
 }
 
 // GET /admin/users/held-investigations (moderator / superadmin) -- accounts whose

@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { childSafetyVettingRequired } from '../moderation/child-safety-vetting.util';
 import { MediaModerationClient } from '../post-media/media-moderation-client';
 import { POST_MEDIA_DEFAULTS } from '../post-media/post-media.config';
 import { MEDIA_REVIEW_CODES, postMediaError } from '../post-media/post-media.errors';
@@ -192,6 +193,8 @@ export class ProfileImageReviewService {
         select: { setAsideAt: true },
       });
       if (!record) throw this.notFound();
+      // A picture that was set aside is for a vetted admin only, whoever it belongs to: the coded 403, no link made.
+      if (!vetted) throw childSafetyVettingRequired();
       const [asRecord] = await this.toItems(
         [{ kind: target.kind, userId: target.userId, key: target.key, uploadedAt: target.uploadedAt }],
         now,

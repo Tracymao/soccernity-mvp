@@ -32,6 +32,10 @@ Where the uploader is a minor, the list, the item, approve and reject require a 
 role). A non-vetted admin does not see a minor's items in the list and gets the **same 404** as a missing id by id or on a decision,
 so nothing leaks. `GET /stats` is unchanged: counts only, accurate for everyone.
 
+**Set-aside items (any uploader).** An item that has a suspected-illegal-imagery record is for a vetted admin only, even when an
+adult uploaded it. For a non-vetted admin the list leaves such items out (`set-aside-media.util.ts`), and `GET :id` for one (post
+media or a profile picture whose record exists) answers the coded 403 `child_safety_vetting_required` before any view link is made.
+
 ## View links and reporter reasons (B-257, B-259)
 
 `viewUrl` is a 5-minute signed link to the file's **current** object: the private prefix while the item awaits a decision, is held

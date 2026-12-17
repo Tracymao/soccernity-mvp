@@ -5,7 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { DirectUploadStorageService } from '../../storage/direct-upload-storage.service';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
 import { AdminActionLogService } from '../admin-action-log/admin-action-log.service';
-import { isAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
+import { childSafetyVettingRequired, isAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
 import { PostMediaConfig } from '../post-media/post-media.config';
 import { postMediaError } from '../post-media/post-media.errors';
 import { ModeratorDecisionResult, PostMediaDecisionService } from '../post-media/post-media-decision.service';
@@ -19,6 +19,7 @@ import { decodeMediaReviewPosition, encodeMediaReviewPosition, MediaReviewPositi
 import { MediaReviewItem, MediaReviewPage } from './media-review.types';
 import { ProfileImageReviewService, ProfileQueueRow } from './profile-image-review.service';
 import { isProfileItemId } from './profile-image-item-id';
+import { setAsidePostMediaIds } from './set-aside-media.util';
 
 export { MediaReviewItem, MediaReviewItemType, MediaReviewPage } from './media-review.types';
 
@@ -133,6 +134,11 @@ export class AdminMediaReviewService {
     const vetted = await isAdminChildSafetyVetted(this.prisma, adminId);
     // A minor's items are for child-safety-vetted admins only (B-258): left out of the list, not flagged.
     if (!vetted) conditions.push({ uploader: { is: { isMinor: false } } });
+    // A file set aside as suspected illegal imagery is for a vetted admin only, whoever uploaded it.
+    if (!vetted) {
+      const setAside = await setAsidePostMediaIds(this.prisma);
+      if (setAside.length > 0) conditions.push({ id: { notIn: setAside } });
+    }
 
     if (query.source === 'auto_check') {
       conditions.push({ reviewEntrySource: 'auto_check' });
@@ -221,8 +227,9 @@ export class AdminMediaReviewService {
   // ---- GET /admin/media-review/:id ---------------------------------------------------------------
 
   async get(id: string, adminId: string): Promise<MediaReviewItem> {
+    const vetted = await isAdminChildSafetyVetted(this.prisma, adminId);
     if (isProfileItemId(id) && this.profileImages) {
-      const profileItem = await this.profileImages.get(id, await isAdminChildSafetyVetted(this.prisma, adminId), this.clock.now());
+      const profileItem = await this.profileImages.get(id, vetted, this.clock.now());
       // B-206: read-only, whether this picture has been set aside as suspected illegal imagery.
       const profileRecord = await this.prisma.suspectedIllegalMedia.findUnique({
         // The record's mediaId IS the item id (kind:user:file).
@@ -237,18 +244,20 @@ export class AdminMediaReviewService {
       NOT_A_HASH_RECORD,
       { OR: [{ reviewEnteredAt: { not: null } }, { reportCount: { gt: 0 } }] },
     ];
-    if (!(await isAdminChildSafetyVetted(this.prisma, adminId))) conditions.push({ uploader: { is: { isMinor: false } } });
+    if (!vetted) conditions.push({ uploader: { is: { isMinor: false } } });
     const row = await this.prisma.postMedia.findFirst({
       where: { AND: conditions },
       select: ROW_SELECT,
     });
     if (!row) throw postMediaError(404, 'media_not_found', 'Media not found');
-    const item = await this.toItem(row);
     // B-206: read-only, whether this file has been set aside as suspected illegal imagery.
     const record = await this.prisma.suspectedIllegalMedia.findUnique({
       where: { mediaId: row.id },
       select: { id: true, status: true },
     });
+    // A set-aside file is for a vetted admin only, whoever uploaded it: the coded 403, before any view link is made.
+    if (record && !vetted) throw childSafetyVettingRequired();
+    const item = await this.toItem(row);
     return { ...item, suspectedIllegalRecord: record ?? null };
   }
 
