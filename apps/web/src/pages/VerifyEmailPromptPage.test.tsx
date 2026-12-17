@@ -31,9 +31,9 @@ beforeEach(() => {
   vi.mocked(resendVerificationEmail).mockReset();
 });
 
-function renderAt(path: string) {
+function renderAt(path: string, state?: unknown) {
   render(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter initialEntries={[{ pathname: path, state }]}>
       <Routes>
         <Route path="/verify-email/prompt" element={<VerifyEmailPromptPage />} />
         <Route path="/continue" element={<ContinuePage />} />
@@ -149,5 +149,27 @@ describe("VerifyEmailPromptPage -- W9 frame comparison", () => {
     expect(icon?.getAttribute("width")).toBe("88");
     expect(page.textContent).not.toContain("✉");
     expect(page.querySelector(".verify-icon-circle")).toBeNull();
+  });
+
+  // W2-A: sign-up ends on this page WITHOUT a session. The sign-up form hands over the address it was given.
+  describe("without a session, right after sign-up (W2-A)", () => {
+    it("shows the typed address, offers the resend, and points to sign in instead of continue", async () => {
+      vi.mocked(resendVerificationEmail).mockResolvedValueOnce({ message: "ok" });
+      renderAt("/verify-email/prompt", { email: "new.person@example.com" });
+
+      expect(await screen.findByRole("heading", { name: "Check your email" })).not.toBeNull();
+      expect(screen.getByText(/new\.person@example\.com/)).not.toBeNull();
+      expect(getUser).not.toHaveBeenCalled();
+      expect(screen.getByRole("link", { name: /sign in/i }).getAttribute("href")).toBe("/login");
+
+      fireEvent.click(screen.getByRole("button", { name: /resend verification email/i }));
+      await waitFor(() => expect(resendVerificationEmail).toHaveBeenCalledWith("new.person@example.com"));
+      expect(await screen.findByText(/a new verification link has been sent/i)).not.toBeNull();
+    });
+
+    it("with neither a session nor a handed-over address, goes to sign in", async () => {
+      renderAt("/verify-email/prompt");
+      expect(await screen.findByText("login page")).not.toBeNull();
+    });
   });
 });

@@ -57,7 +57,7 @@ describe("SignupFlow", () => {
 
   it("minor path: the Age Gate country reaches Register; Guardian Details has no country", async () => {
     vi.mocked(registerUser).mockResolvedValue({
-      accessToken: "acc",
+      message: "Check your email to finish creating your account.",
     } as Awaited<ReturnType<typeof registerUser>>);
     renderFlow();
     fillAgeGate(12, "US");

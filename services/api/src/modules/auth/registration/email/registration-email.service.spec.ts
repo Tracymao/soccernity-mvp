@@ -120,7 +120,7 @@ describe('RegistrationEmailService', () => {
         expect.objectContaining({
           From: 'no-reply@soccernity.example',
           To: 'guardian@example.com',
-          Subject: "Consent requested for Minor Name's Soccernity account",
+          Subject: 'Consent requested for a Soccernity account',
           HtmlBody: expect.stringContaining('https://app.soccernity.com/guardian-consent/confirm#token=consent-tok'),
           TextBody: expect.stringContaining('https://app.soccernity.com/guardian-consent/confirm#token=consent-tok'),
         }),
@@ -1099,20 +1099,28 @@ describe('RegistrationEmailService.sendInvitationBatch', () => {
       expect(sent.TextBody).not.toContain('x'.repeat(61));
       expect(sent.HtmlBody).not.toContain('x'.repeat(61));
       expect(sent.HtmlBody).not.toContain('<script>');
-      // The name that survives is the cleaned, capped one.
-      expect(sent.Subject).toContain('Sam Bcc: evil@example.com');
+      // The name that survives is the cleaned, capped one. W2-A: the consent request keeps the name out of the subject
+      // line altogether (it is typed by a stranger); it is in the body only.
+      if (_label === 'consent request') {
+        expect(sent.Subject).toBe('Consent requested for a Soccernity account');
+        expect(sent.TextBody).toContain('Sam Bcc: evil@example.com');
+      } else {
+        expect(sent.Subject).toContain('Sam Bcc: evil@example.com');
+      }
     });
 
     it('a name of only control characters falls back to a neutral phrase instead of an empty gap', async () => {
       mockSendEmail.mockResolvedValue({ MessageID: 'm' });
       await live().sendGuardianConsentEmail('g@example.com', 'tok', `${LF}${CR}`);
-      expect(mockSendEmail.mock.calls.at(-1)![0].Subject).toContain('the account holder');
+      expect(mockSendEmail.mock.calls.at(-1)![0].TextBody).toContain('the account holder');
     });
 
     it('an ordinary name is unchanged', async () => {
       mockSendEmail.mockResolvedValue({ MessageID: 'm' });
       await live().sendGuardianConsentEmail('g@example.com', 'tok', 'Zoë O’Brien');
-      expect(mockSendEmail.mock.calls.at(-1)![0].Subject).toBe('Consent requested for Zoë O’Brien\'s Soccernity account');
+      const sent = mockSendEmail.mock.calls.at(-1)![0];
+      expect(sent.Subject).toBe('Consent requested for a Soccernity account');
+      expect(sent.TextBody).toContain('Zoë O’Brien');
     });
 
     it('puts the consent token in the URL fragment, never the query string', async () => {
@@ -1123,5 +1131,51 @@ describe('RegistrationEmailService.sendInvitationBatch', () => {
       expect(sent.TextBody).not.toContain('?token=secret-token-1');
       expect(sent.HtmlBody).not.toContain('?token=secret-token-1');
     });
+  });
+});
+
+
+// W2-A: the two sign-up emails. Both go to an address somebody else may have typed.
+describe('RegistrationEmailService sign-up emails (W2-A)', () => {
+  const live = () =>
+    new RegistrationEmailService(
+      buildConfig({ EMAIL_PROVIDER_API_KEY: 'a-real-key', POSTMARK_FROM_EMAIL: 'no-reply@soccernity.example', WEB_APP_BASE_URL: 'https://app.soccernity.com' }),
+    );
+  beforeEach(() => mockSendEmail.mockReset());
+
+  it('the confirmation email carries the link with the token after #, and nothing a stranger typed', async () => {
+    mockSendEmail.mockResolvedValue({ MessageID: 'm' });
+    await live().sendSignupConfirmationEmail('new@example.com', 'tok-abc');
+    const sent = mockSendEmail.mock.calls[0][0];
+    expect(sent.To).toBe('new@example.com');
+    expect(sent.Subject).toBe('Confirm your email to finish creating your Soccernity account');
+    expect(sent.TextBody).toContain('https://app.soccernity.com/verify-email#token=tok-abc');
+    expect(sent.HtmlBody).toContain('https://app.soccernity.com/verify-email#token=tok-abc');
+    expect(sent.TextBody).not.toContain('?token=');
+  });
+
+  it('the "already have an account" email has no link that creates or changes anything', async () => {
+    mockSendEmail.mockResolvedValue({ MessageID: 'm' });
+    await live().sendSignupExistingAccountEmail('known@example.com');
+    const sent = mockSendEmail.mock.calls[0][0];
+    expect(sent.Subject).toBe('Someone asked to create a Soccernity account with your email');
+    const links = (sent.TextBody as string).match(/https:\/\/\S+/g) ?? [];
+    expect(links.sort()).toEqual(['https://app.soccernity.com/forgot-password', 'https://app.soccernity.com/login']);
+    expect(sent.TextBody).not.toMatch(/token/i);
+    expect(sent.HtmlBody).not.toMatch(/token=/);
+  });
+
+  it('sends nothing when the web address is not usable, rather than an email with a dead link', async () => {
+    const service = new RegistrationEmailService(
+      buildConfig({ EMAIL_PROVIDER_API_KEY: 'a-real-key', POSTMARK_FROM_EMAIL: 'x@y.example', WEB_APP_BASE_URL: undefined }),
+    );
+    await service.sendSignupConfirmationEmail('a@example.com', 't');
+    await service.sendSignupExistingAccountEmail('a@example.com');
+    expect(mockSendEmail).not.toHaveBeenCalled();
+  });
+
+  it('neither email names the person: no display name is accepted by either sender', () => {
+    expect(RegistrationEmailService.prototype.sendSignupConfirmationEmail.length).toBe(2);
+    expect(RegistrationEmailService.prototype.sendSignupExistingAccountEmail.length).toBe(1);
   });
 });

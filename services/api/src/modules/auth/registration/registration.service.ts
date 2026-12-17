@@ -1,7 +1,7 @@
 import { DobEncryptionService } from '../../../crypto/dob-encryption.service';
-import { BadRequestException, ConflictException, Injectable, Logger, Optional } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Guardian, User } from '@prisma/client';
+import { Guardian, Prisma, User } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { AccountEmailService } from '../../account-emails/account-email.service';
 import { ClubsService } from '../../clubs/clubs.service';
@@ -10,11 +10,11 @@ import {
   normalizeCountryCode,
   requiresCardVerification,
 } from '../guardian-consent/card-verification-policy.util';
-import { computeConsentTokenExpiresAt, newGuardianToken } from '../guardian-consent/consent-token.constants';
+import { computeConsentTokenExpiresAt, hashGuardianToken, newGuardianToken } from '../guardian-consent/consent-token.constants';
+import { runInBackground } from '../guardian-consent/run-in-background.util';
+import { isSameMailbox } from '../../../email-address/canonical-email.util';
 import { GuardianConsentService } from '../guardian-consent/guardian-consent.service';
 import { PasswordService } from '../password/password.service';
-import { TokenService } from '../token/token.service';
-import { TokenPair } from '../token/token.types';
 import {
   BELOW_MINIMUM_AGE_CODE,
   BELOW_MINIMUM_AGE_MESSAGE,
@@ -26,16 +26,10 @@ import {
 import { buildStoredGuardianRelationship } from './constants/guardian-relationship.util';
 import { RegisterDto } from './dto/register.dto';
 import { EmailVerificationTokenStore } from './email-verification/email-verification-token.store';
+import { PendingSignupService } from './pending-signup/pending-signup.service';
+import { PendingSignupPayload } from './pending-signup/pending-signup.types';
 import { UserInvitationAcceptanceService } from '../../user-invitations/user-invitation-acceptance.service';
 import { RegistrationEmailService } from './email/registration-email.service';
-
-export interface RegisterResult {
-  user: User;
-  // Plaintext, for response shaping only -- the stored column is ciphertext.
-  dateOfBirth: Date;
-  guardian: Guardian | null;
-  tokens: TokenPair;
-}
 
 // Sprint 2 / sprint-2/verify-email-consent-status-field (Decision Log
 // #38). POST /auth/verify-email needs to let a minor's own frontend tell
@@ -87,7 +81,6 @@ export class RegistrationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly passwordService: PasswordService,
-    private readonly tokenService: TokenService,
     private readonly emailVerificationTokenStore: EmailVerificationTokenStore,
     private readonly emailService: RegistrationEmailService,
     private readonly config: ConfigService,
@@ -95,6 +88,7 @@ export class RegistrationService {
     private readonly guardianConsentService: GuardianConsentService,
     private readonly dobEncryption: DobEncryptionService,
     private readonly geoIp: GeoIpService,
+    private readonly pendingSignups: PendingSignupService,
     // backend/b069-transactional-emails (B-069): the welcome email. @Optional(): absent = nothing is sent.
     @Optional() private readonly accountEmails?: AccountEmailService,
     // sprint-6/user-invitations (Decision Log #865): marks a pending invitation for the same address accepted. @Optional(): absent = nothing.
@@ -106,24 +100,15 @@ export class RegistrationService {
   // below and is NEVER written to the database, a log or an email: B-024,
   // Decision Log #368. Optional so non-HTTP callers and tests need not supply
   // one -- an absent IP simply resolves to "unresolved" (the stronger control).
-  async register(dto: RegisterDto, clientIp?: string): Promise<RegisterResult> {
-    // Decision Log #16 (Build Plan Section 9): normalize email to
-    // lowercase on write so matching is case-insensitive — a guardian or
-    // player who registered with mixed-case casing shouldn't be unable
-    // to log in (or get a false "not a duplicate" on re-registering)
-    // with the same address typed differently. Normalized once here and
-    // reused below rather than at the DTO layer, so it applies
-    // consistently regardless of which controller path builds the DTO.
-    const email = dto.email.toLowerCase();
-
-    const existing = await this.prisma.user.findUnique({ where: { email } });
-    if (existing) {
-      // Deliberately generic — do not reveal whether the email exists via
-      // timing or message differences beyond this standard 409; that's as
-      // far as this PR's scope goes (no email-enumeration hardening spec
-      // exists in Section 4/5.7 beyond ordinary REST semantics).
-      throw new ConflictException('An account with this email already exists');
-    }
+  //
+  // W2-A: asking to sign up does not create an account. It validates the request, does the slow work (password hash,
+  // country lookup) and returns; AFTER that the address is looked at. An address with no account gets a pending sign-up
+  // and a confirmation link, an address that already has one gets a short notice, and either way the caller was
+  // already given the same answer, after the same work, so neither can be told from the other. The account (and, for
+  // an under-18, the guardian row and the guardian's email) comes into being in confirmSignup().
+  async register(dto: RegisterDto, clientIp?: string): Promise<void> {
+    // Decision Log #16 (Build Plan Section 9): normalize email to lowercase on write so matching is case-insensitive.
+    const email = dto.email.trim().toLowerCase();
 
     const dateOfBirth = new Date(dto.dateOfBirth);
     if (!isPlausibleDateOfBirth(dateOfBirth)) {
@@ -138,7 +123,6 @@ export class RegistrationService {
     }
 
     const isMinor = computeIsMinor(dateOfBirth);
-    const isUnder16 = computeIsUnder16(dateOfBirth);
 
     // Build Plan Section 8.3, step 2: "If the declared age is under 18,
     // the signup flow branches here: capture guardian name, email and
@@ -149,115 +133,130 @@ export class RegistrationService {
       );
     }
 
-    // safeguarding/guardian-email-change-endpoint (Decision Log #365): a
-    // minor must not be able to list THEIR OWN address as their guardian and
-    // then approve their own consent request from their own inbox. The same
-    // rule is enforced on POST /auth/guardian-consent/change-guardian-email;
-    // before this it existed only there, leaving registration -- the first
-    // place a guardian email is captured -- as the easier bypass. Checked
-    // before anything is written. Same lowercase comparison as the
-    // duplicate-account check above (Decision Log #16).
-    if (isMinor && dto.guardian && dto.guardian.email.trim().toLowerCase() === email) {
+    // safeguarding/guardian-email-change-endpoint (Decision Log #365): a minor must not be able to list THEIR OWN inbox
+    // as their guardian and approve their own consent request. Compared as the mailbox it delivers to (lower case, a
+    // +tag dropped, Gmail dots ignored), the same rule as POST /auth/guardian-consent/change-guardian-email.
+    if (isMinor && dto.guardian && isSameMailbox(dto.guardian.email, email)) {
       throw new BadRequestException("The guardian email can't be your own email address.");
     }
 
-    // Sprint 2 / sprint-2/auto-join-on-signup: auto-join on signup (Build
-    // Plan Section 6's Sprint 2 line, left unbuilt when club pages
-    // themselves shipped in PR #58 — RegisterDto had no club-selection
-    // field at all). Critical ordering: this existence check MUST happen
-    // before user.create() below, not after. If it ran after user
-    // creation, a bad clubId would 404 the request while leaving a real,
-    // orphaned User row already committed — un-retryable, since the
-    // duplicate-email check above would then block that same address from
-    // ever registering again. ClubsService.assertClubExists throws
-    // NotFoundException (its existing, already-correct behavior for
-    // standalone POST /clubs/:id/join) and is allowed to propagate here,
-    // failing the whole registration call with a 404 before anything is
-    // written. See test/registration-club-join.e2e-spec.ts for the
-    // regression proof.
+    // The club is checked now (a bad clubId is a 404 whoever the address belongs to); the join itself happens when the
+    // address is confirmed.
     if (dto.clubId) {
       await this.clubsService.assertClubJoinable(dto.clubId);
     }
 
     const passwordHash = await this.passwordService.hash(dto.password);
 
-    // B-023 / B-025 (Decision Log #368). The DERIVED country is authoritative;
-    // the declared one is stored for audit only. lookupCountry never throws and
-    // returns { resolved: false } for every failure, which requiresCardVerification
-    // below treats as "apply the stronger control".
+    // B-023 / B-025 (Decision Log #368). The DERIVED country is authoritative; the declared one is stored for audit
+    // only. lookupCountry never throws and returns { resolved: false } for every failure.
     const declaredCountry = normalizeCountryCode(dto.countryCode);
     const lookup = await this.geoIp.lookupCountry(clientIp);
     const derivedCountry = lookup.resolved ? lookup.countryCode : null;
 
-    const user = await this.prisma.user.create({
-      data: {
-        email,
-        phone: dto.phone,
-        passwordHash,
-        displayName: dto.displayName,
-        dateOfBirth: this.dobEncryption.encrypt(dateOfBirth),
-        isMinor,
-        isUnder16,
-        declaredCountry,
-        derivedCountry,
-        countryDerivationMethod: lookup.method,
-        countryDerivedAt: new Date(),
-      },
-    });
+    const payload: PendingSignupPayload = {
+      displayName: dto.displayName,
+      phone: dto.phone ?? null,
+      passwordHash,
+      dateOfBirthEncrypted: this.dobEncryption.encrypt(dateOfBirth),
+      declaredCountry,
+      derivedCountry,
+      countryDerivationMethod: lookup.method,
+      countryDerivedAt: new Date().toISOString(),
+      clubId: dto.clubId ?? null,
+      guardian:
+        isMinor && dto.guardian
+          ? {
+              name: dto.guardian.name,
+              email: dto.guardian.email.trim(),
+              // CH-H41: `Other: <text>` when the minor typed their own relationship.
+              relationship: buildStoredGuardianRelationship(dto.guardian.relationship, dto.guardian.relationshipOther),
+            }
+          : null,
+    };
 
-    let guardian: Guardian | null = null;
-    // W1-C: only the hash is stored; the raw token exists only in the email.
-    let guardianConsentToken: string | null = null;
-    if (isMinor && dto.guardian) {
-      const consentToken = newGuardianToken();
-      guardianConsentToken = consentToken.token;
-      // Guardian.consentStatus defaults to "pending" and
-      // consentTimestamp is left null in the schema (Section 3) — both
-      // only change once the guardian actually consents via the separate
-      // /auth/guardian-consent endpoint (Section 4.1, out of this PR's
-      // scope), per the restricted-pending state (Section 8.3, step 5).
-      guardian = await this.prisma.guardian.create({
-        data: {
-          minorUserId: user.id,
-          name: dto.guardian.name,
-          email: dto.guardian.email,
-          // CH-H41: `Other: <text>` when the minor typed their own relationship.
-          relationship: buildStoredGuardianRelationship(dto.guardian.relationship, dto.guardian.relationshipOther),
-          // sprint-1/coppa-card-verification: decided once, frozen here. B-025:
-          // keyed off the DERIVED country (null = unresolved = stronger
-          // control). Guardian.declaredCountry is deprecated and no longer
-          // written -- see schema.prisma.
-          cardVerificationRequired: requiresCardVerification(dateOfBirth, derivedCountry),
-          consentTokenHash: consentToken.tokenHash,
-          // DPIA finding R5: the token is a permanent credential without
-          // an expiry -- see guardian-consent/consent-token.constants.ts.
-          consentTokenExpiresAt: computeConsentTokenExpiresAt(this.config),
-        },
+    runInBackground('signup-request', () => this.pendingSignups.requestSignup(email, payload));
+  }
+
+  // W2-A. POST /auth/verify-email for a link from a sign-up confirmation email. In ONE transaction the pending row is
+  // deleted (delete-and-return, so two parallel uses cannot both win) and the account is created already verified, with
+  // its guardian row for an under-18. After the commit: the club join, the guardian's consent email (so a guardian is
+  // emailed only once the child has proved their own address), the welcome and the invitation hook. Returns false for
+  // an unknown, used or expired link, and for an address that got an account in the meantime: the caller answers all
+  // of them with the same 400.
+  async confirmSignup(token: string): Promise<boolean> {
+    const tokenHash = hashGuardianToken(token);
+
+    let created: { user: User; guardian: Guardian | null; guardianConsentToken: string | null; clubId: string | null } | null;
+    try {
+      created = await this.prisma.$transaction(async (tx) => {
+        const rows = await tx.$queryRaw<Array<{ id: string; email: string; payload: unknown }>>`
+          DELETE FROM "PendingSignup" WHERE "tokenHash" = ${tokenHash} AND "expiresAt" > NOW() RETURNING "id", "email", "payload"`;
+        if (rows.length === 0) return null;
+        const row = rows[0];
+        const payload = row.payload as PendingSignupPayload;
+
+        const dateOfBirth = this.dobEncryption.decrypt(payload.dateOfBirthEncrypted);
+        const isMinor = computeIsMinor(dateOfBirth);
+        const isUnder16 = computeIsUnder16(dateOfBirth);
+
+        const user = await tx.user.create({
+          data: {
+            email: row.email,
+            phone: payload.phone,
+            passwordHash: payload.passwordHash,
+            displayName: payload.displayName,
+            dateOfBirth: payload.dateOfBirthEncrypted,
+            isMinor,
+            isUnder16,
+            verificationStatus: 'verified',
+            declaredCountry: payload.declaredCountry,
+            derivedCountry: payload.derivedCountry,
+            countryDerivationMethod: payload.countryDerivationMethod,
+            countryDerivedAt: new Date(payload.countryDerivedAt),
+          },
+        });
+
+        let guardian: Guardian | null = null;
+        let guardianConsentToken: string | null = null;
+        if (isMinor && payload.guardian) {
+          const consentToken = newGuardianToken();
+          guardianConsentToken = consentToken.token;
+          guardian = await tx.guardian.create({
+            data: {
+              minorUserId: user.id,
+              name: payload.guardian.name,
+              email: payload.guardian.email,
+              relationship: payload.guardian.relationship,
+              // sprint-1/coppa-card-verification: decided once, frozen here. B-025: keyed off the DERIVED country.
+              cardVerificationRequired: requiresCardVerification(dateOfBirth, payload.derivedCountry),
+              consentTokenHash: consentToken.tokenHash,
+              // DPIA finding R5: the token has an expiry; see guardian-consent/consent-token.constants.ts.
+              consentTokenExpiresAt: computeConsentTokenExpiresAt(this.config),
+            },
+          });
+        }
+        return { user, guardian, guardianConsentToken, clubId: payload.clubId };
+      });
+    } catch (err) {
+      // The address got an account after the sign-up was requested: the link fails like any other bad link.
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        await this.prisma.pendingSignup.deleteMany({ where: { tokenHash } }).catch(() => undefined);
+        return false;
+      }
+      throw err;
+    }
+    if (!created) return false;
+
+    const { user, guardian, guardianConsentToken, clubId } = created;
+
+    // Auto-join on signup (sprint-2/auto-join-on-signup). Its own step, after the commit: joinClub is itself
+    // transactional. A failure is logged and does not undo the account.
+    if (clubId) {
+      await this.clubsService.joinClub(user.id, clubId).catch((err: Error) => {
+        this.logger.warn(`Club join after sign-up failed for user ${user.id}: ${err.message}`);
       });
     }
-
-    // Auto-join on signup, continued from the pre-user-creation existence
-    // check above: the User (and, for a minor, Guardian) row now exists,
-    // so this is safe to call unconditionally when dto.clubId was
-    // provided — assertClubExists already confirmed the club is real
-    // before we got this far. Deliberately its own sequential step, not
-    // folded into the same $transaction as user/guardian creation
-    // (RegistrationService's brief: follow the existing sequential-steps
-    // pattern, don't force this into an artificial single transaction).
-    // joinClub itself is internally transactional (see clubs.service.ts)
-    // for the membership-row + memberCount pairing.
-    if (dto.clubId) {
-      await this.clubsService.joinClub(user.id, dto.clubId);
-    }
-
-    const verificationToken = await this.emailVerificationTokenStore.issue(user.id);
-
-    // Registration must never block on (or fail because of) email
-    // delivery — see RegistrationEmailService's "wired, not live" note.
-    // Errors here are logged, not rethrown or awaited into the response.
-    void this.emailService.sendVerificationEmail(user.email, verificationToken).catch((err: Error) => {
-      this.logger.warn(`Failed to queue verification email for user ${user.id}: ${err.message}`);
-    });
 
     if (guardian && guardianConsentToken) {
       void this.emailService
@@ -267,17 +266,9 @@ export class RegistrationService {
         });
     }
 
-    // TokenService.issueTokenPair's own doc comment: "Issues a brand-new
-    // session (e.g. on login/register)." A minor's account is created in
-    // the restricted-pending state (Section 8.3, step 5) but still
-    // exists and can authenticate — every safety-sensitive endpoint must
-    // re-check current isMinor/guardian.consentStatus against the
-    // database itself (Section 5.7's non-negotiable), not trust this (or
-    // any) access token, which per token.types.ts carries only
-    // { sub, role }.
-    const tokens = await this.tokenService.issueTokenPair(user.id, user.role);
-
-    return { user, dateOfBirth, guardian, tokens };
+    this.accountEmails?.welcomeIfReadyInBackground(user.id);
+    this.invitationAcceptance?.markAcceptedInBackground(user.id);
+    return true;
   }
 
   async verifyEmail(token: string): Promise<VerifyEmailResult> {

@@ -1,4 +1,5 @@
-import { IsEmail } from 'class-validator';
+import {  } from 'class-validator';
+import { IsSafeEmail } from '../../../../email-address/safe-email';
 
 // Build Plan Section 4.1 / DPIA finding R5's "re-send path"
 // (POST /auth/guardian-consent/resend). Takes the MINOR's registered
@@ -7,6 +8,6 @@ import { IsEmail } from 'class-validator';
 // (added in PR B6), matching every other auth DTO post
 // sprint-1/auth-dto-validation.
 export class ResendGuardianConsentDto {
-  @IsEmail()
+  @IsSafeEmail()
   email!: string;
 }
