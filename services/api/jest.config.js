@@ -67,6 +67,7 @@ module.exports = {
   transform: {
     '^.+\\.ts$': ['ts-jest', { tsconfig: '<rootDir>/../tsconfig.json' }],
   },
+  setupFiles: ['<rootDir>/../jest-support/cursor-test-env.js'],
   testRegex: '.*\\.spec\\.ts$',
   moduleFileExtensions: ['ts', 'js', 'json'],
   testTimeout: 30000,

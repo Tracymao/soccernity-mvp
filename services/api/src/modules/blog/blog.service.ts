@@ -1,3 +1,4 @@
+import { openCursor, sealCursor } from '../../signed-cursor/signed-cursor';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -212,8 +213,11 @@ export class BlogService {
     if (query.categorySlug) {
       conditions.push({ category: { slug: query.categorySlug, status: 'active' } });
     }
-    if (query.cursor) {
-      const cursor = decodeArticleCursor(query.cursor);
+    // Public route, no sign-in: the page limit for a signed-out reader applies (signed-cursor/signed-cursor.ts).
+    const opened = openCursor(query.cursor, 'blog:articles', false);
+    if (opened.exhausted) return { items: [], nextCursor: null };
+    if (opened.inner) {
+      const cursor = decodeArticleCursor(opened.inner);
       conditions.push({
         OR: [{ publishedAt: { lt: cursor.publishedAt } }, { publishedAt: cursor.publishedAt, id: { lt: cursor.id } }],
       });
@@ -231,7 +235,9 @@ export class BlogService {
     const items = pageRows.map(toPublicArticleListItem);
     const last = pageRows[pageRows.length - 1];
     const nextCursor =
-      hasMore && last ? encodeArticleCursor({ publishedAt: last.publishedAt as Date, id: last.id }) : null;
+      hasMore && last
+        ? sealCursor(encodeArticleCursor({ publishedAt: last.publishedAt as Date, id: last.id }), 'blog:articles', opened.pages + 1)
+        : null;
 
     return { items, nextCursor };
   }
@@ -260,8 +266,10 @@ export class BlogService {
     const limit = Math.min(query.limit ?? BLOG_DEFAULT_PAGE_SIZE, BLOG_MAX_PAGE_SIZE);
 
     const conditions: Prisma.CategoryWhereInput[] = [{ status: 'active' }];
-    if (query.cursor) {
-      const cursor = decodeCategoryCursor(query.cursor);
+    const opened = openCursor(query.cursor, 'blog:categories', false);
+    if (opened.exhausted) return { items: [], nextCursor: null };
+    if (opened.inner) {
+      const cursor = decodeCategoryCursor(opened.inner);
       conditions.push({
         OR: [{ createdAt: { lt: cursor.createdAt } }, { createdAt: cursor.createdAt, id: { lt: cursor.id } }],
       });
@@ -279,7 +287,9 @@ export class BlogService {
     const items = pageRows.map(toPublicCategory);
     const last = pageRows[pageRows.length - 1];
     const nextCursor =
-      hasMore && last ? encodeCategoryCursor({ createdAt: last.createdAt, id: last.id }) : null;
+      hasMore && last
+        ? sealCursor(encodeCategoryCursor({ createdAt: last.createdAt, id: last.id }), 'blog:categories', opened.pages + 1)
+        : null;
 
     return { items, nextCursor };
   }

@@ -33,6 +33,15 @@ const GOOD_DOB_KEY = realKey(7);
 const GOOD = { ...GOOD_SECRETS, ...GOOD_URLS, ...GOOD_SAFETY, DOB_ENCRYPTION_KEY: GOOD_DOB_KEY };
 
 describe('assertProductionEnv (B-018)', () => {
+  it('refuses a search time limit that is set but outside 1000 to 60000 (SEARCH_STATEMENT_TIMEOUT_MS), and accepts it unset or in range', () => {
+    const env = { NODE_ENV: 'production', ...GOOD };
+    expect(() => assertProductionEnv(env)).not.toThrow();
+    expect(() => assertProductionEnv({ ...env, SEARCH_STATEMENT_TIMEOUT_MS: '10000' })).not.toThrow();
+    for (const bad of ['500', '60001', 'abc']) {
+      expect(() => assertProductionEnv({ ...env, SEARCH_STATEMENT_TIMEOUT_MS: bad })).toThrow(/SEARCH_STATEMENT_TIMEOUT_MS/);
+    }
+  });
+
   it('does nothing outside production, whatever is missing', () => {
     expect(() => assertProductionEnv({ NODE_ENV: 'development' })).not.toThrow();
     expect(() => assertProductionEnv({ NODE_ENV: 'test', JWT_SECRET: 'replace-me' })).not.toThrow();

@@ -19,3 +19,9 @@ export const SEARCH_MAX_PAGE_SIZE = 50;
 // it.
 export const SEARCH_SCOPES = ['users', 'clubs', 'posts'] as const;
 export type SearchScope = (typeof SEARCH_SCOPES)[number];
+
+// The longest search text accepted (raw length; the DTO also needs at least 2). Longer text only makes the scan slower.
+export const SEARCH_QUERY_MAX_LENGTH = 64;
+
+// A signed-out visitor may run this many searches a minute from one address (a signed-in caller is not counted).
+export const SEARCH_ANONYMOUS_IP_LIMIT = { scope: 'search', max: 20, windowSeconds: 60 } as const;

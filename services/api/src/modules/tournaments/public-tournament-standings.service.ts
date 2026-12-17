@@ -1,3 +1,4 @@
+import { openCursor, sealCursor } from '../../signed-cursor/signed-cursor';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -64,7 +65,9 @@ export class PublicTournamentStandingsService {
     const areaId = await resolveArea(this.prisma, tournamentId, stage, query.areaId);
     const full = await this.standings.forStageArea(this.prisma, stage, areaId, { publishedOnly: true });
     const all = [...full.tables, ...(full.runnersUp ? [full.runnersUp] : [])].filter((t) => query.group === undefined || t.groupLabel === query.group);
-    const offset = query.cursor ? decodeOffsetCursor(query.cursor) : 0;
+    // Public route, no sign-in: the signed-out page limit applies. Past it the offset is the end, so the page is empty.
+    const opened = openCursor(query.cursor, 'tournaments:standings', false);
+    const offset = opened.exhausted ? all.length : opened.inner ? decodeOffsetCursor(opened.inner) : 0;
     const page = pageTables(all, offset, pageSize(query.limit), publicRow, (t, rows) => ({ groupLabel: t.groupLabel, rows }));
     return {
       stageName: stage.name,
@@ -72,7 +75,7 @@ export class PublicTournamentStandingsService {
       pointsDraw: full.settings.pointsDraw,
       pointsLoss: full.settings.pointsLoss,
       tables: page.items,
-      nextCursor: page.next === null ? null : encodeOffsetCursor(page.next),
+      nextCursor: page.next === null ? null : sealCursor(encodeOffsetCursor(page.next), 'tournaments:standings', opened.pages + 1),
     };
   }
 
