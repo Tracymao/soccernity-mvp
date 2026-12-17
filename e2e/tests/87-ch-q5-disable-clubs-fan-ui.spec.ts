@@ -150,7 +150,8 @@ async function everyone(phase: 'before' | 'disabled' | 'enabled') {
 
 test.beforeAll(async ({ browser }) => {
   // "Aa" sorts first, so the club is on the first page of every unfiltered list.
-  club = await addClub(`Aardvale Athletic ${RUN}`);
+  // Digits sort before letters, so the club stays on the unfiltered first page even with the whole catalogue seeded.
+  club = await addClub(`000 Aardvale Athletic ${RUN}`);
   fan = await member('qfivefan', club.id);
   outsider = await verifiedAccount('qfivewalk', 31);
   for (const res of [

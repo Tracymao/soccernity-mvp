@@ -56,6 +56,8 @@ test.describe.serial('adult sign-up', () => {
   test('Create Profile sets a username and goes on to the club picker, then Community', async ({ page }) => {
     await loginViaUi(page, email);
     await expect(page).toHaveURL(/\/create-profile$/);
+    // The form prefills the names after it first renders; Continue before that says "Enter your full name."
+    await expect(page.getByLabel('First name')).not.toHaveValue('');
     await page.getByLabel('Username').fill(username);
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL(/\/signup\/clubs$/);

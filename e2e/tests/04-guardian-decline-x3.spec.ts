@@ -69,10 +69,13 @@ test.describe.serial('guardian declines three times', () => {
     const consent = await waitForEmail(guardian1.email, 'guardian-consent', 1);
     const page = await guardianPage(browser);
     await page.goto(linkPath(consent.data.link));
-    await page.getByLabel(/I confirm I am this account holder/).check();
-    await page.getByRole('button', { name: 'I consent' }).click();
-    await expect(page.getByRole('alert')).toContainText(/declined or withdrawn/);
+    await expect(page.getByRole('heading', { name: 'This approval link can’t be used' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'I consent' })).toHaveCount(0);
     await page.context().close();
+    const refused = await api('POST', '/auth/guardian-consent', {
+      body: { consentToken: linkToken(consent.data.link) },
+    });
+    expect(refused.status).toBeGreaterThanOrEqual(400);
     expect((await userByEmail(email)).guardian.consentStatus).toBe('declined');
   });
 
