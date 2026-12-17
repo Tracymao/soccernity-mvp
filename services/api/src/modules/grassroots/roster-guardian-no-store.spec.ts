@@ -35,4 +35,16 @@ describe('GuardianRosterController: no-store (W1-C)', () => {
     const res = await request(app.getHttpServer()).get('/public/grassroots/membership-approval?token=bad');
     expect(res.headers['cache-control']).toContain('no-store');
   });
+
+  it('takes the token from the X-Consent-Token header (the page reads it from the link fragment), and still from ?token=', async () => {
+    roster.guardianView.mockResolvedValue({ playerName: 'Sam' });
+    const res = await request(app.getHttpServer())
+      .get('/public/grassroots/membership-approval')
+      .set('X-Consent-Token', 'row.secret')
+      .expect(200);
+    expect(roster.guardianView).toHaveBeenLastCalledWith('row.secret');
+    expect(res.headers['cache-control']).toContain('no-store');
+    await request(app.getHttpServer()).get('/public/grassroots/membership-approval?token=row.old').expect(200);
+    expect(roster.guardianView).toHaveBeenLastCalledWith('row.old');
+  });
 });

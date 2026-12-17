@@ -81,6 +81,18 @@ Computed on every read from current data; never stored (`tournament-player-clear
 - The withdraw link is separate and persistent, so a guardian can withdraw after the consent link is used.
 - For TRN-3C the web paths are `/guardian-consent/tournament` and `/guardian-consent/tournament/withdraw`.
 - Three emails are in `registration-email.service.ts`: the consent request, the confirmation that carries the withdraw link, and the withdrawn notice.
+- **Where the token travels.** New emails put the token after `#` in the link (`/guardian-consent/tournament#token=...`); the page reads it once, removes it from the address bar and sends it in the `X-Consent-Token` header on the two GET reads (`GET /public/tournament-consent` and `.../withdraw`) and in the body on the POSTs. `?token=` is still accepted on the two GETs, for links already sent; the header wins when both are present. Both GETs stay `no-store`.
+
+### Guardian consent history, the 30-day rule and the limits on asking
+
+See `../guardian-consent-history/README.md` for the table and the limiter. For a tournament player:
+
+- Each request (add, resend), approval, decline, withdrawal and an organiser removing a registration the guardian had not answered is written to `GuardianConsentEvent` in the same transaction as the change (kind `tournament_player`, subject the `TournamentPlayer` id, which is stable when a removed player is added again). The link is recorded as a hash only.
+- **A guardian's "no" releases the proof.** Declining (like withdrawing) clears `ageProofKey`, deletes the file after the commit through `deleteAgeProofObjects` (the same path a withdrawal and a removal use, honouring a set-aside hold), and sends a proof that was waiting for a decision back to `none`, so the registration leaves the admin age-proof queue. A decided proof keeps its outcome. The rest of the registration is unchanged.
+- **No asking again after a no.** For 30 days after a decline or withdrawal the guardian is not asked again for that player: adding the player again still works but sends no email and returns a plain notice ("This guardian said no recently ..."); the resend route refuses with the same words (409).
+- **Daily cap per guardian address.** A new consent request (add, resend, roster approval) counts against 5 per address per 24 hours across every tournament and roster (default). Past it the player is still added, no email goes out and the organiser's notice says to try tomorrow. Redis outage fails closed.
+- **Resend limits.** The resend keeps its limit per client IP (5 per 15 minutes) and adds 3 per registration per 24 hours (default) and the shared per-address cap. A refusal is a 429 with fixed words and sends nothing.
+- Adding a removed player again keeps `consentGivenAt` and `consentWithdrawnAt` as they were (only the status, tokens, contact and proof are reset).
 
 ### What each role sees
 

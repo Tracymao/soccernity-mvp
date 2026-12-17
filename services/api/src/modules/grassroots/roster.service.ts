@@ -1,11 +1,29 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { visibleAuthorWhere } from '../users/visible-author';
-import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RegistrationEmailService } from '../auth/registration/email/registration-email.service';
 import { hasBlockBetween, notBlockedWith } from '../block/block.util';
+import {
+  GUARDIAN_ASKED_TOO_OFTEN_MESSAGE,
+  GUARDIAN_SAID_NO_RECENTLY_MESSAGE,
+} from '../guardian-consent-history/guardian-consent-history.constants';
+import {
+  guardianSaidNoRecently,
+  recordConsentEvent,
+  rosterSubjectId,
+} from '../guardian-consent-history/guardian-consent-history';
+import { BudgetReservation, GuardianRequestBudget } from '../guardian-consent-history/guardian-request-budget.service';
 import { NotificationPolicyDb, shouldCreateNotification } from '../notifications/notification-policy.util';
 import { isPublicProfileKey } from '../users/profile-image.util';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
@@ -150,6 +168,7 @@ export class RosterService {
     private readonly email: RegistrationEmailService,
     private readonly inviteLimiter: RosterInviteLimiter,
     @Inject(APP_CLOCK) private readonly clock: Clock,
+    private readonly budget: GuardianRequestBudget,
   ) {}
 
   // ---------- Reads ----------
@@ -368,6 +387,8 @@ export class RosterService {
   // ---------- Organiser decisions ----------
 
   async approveRequest(organiserId: string, teamId: string, userId: string) {
+    // The per-address allowance reserved inside the transaction, given back if it does not commit.
+    let reserved: BudgetReservation | null = null;
     const outcome = await this.locked(teamId, userId, async (tx) => {
       const team = await this.organisedTeam(tx, organiserId, teamId);
       const row = await tx.grassrootsTeamMember.findUnique({
@@ -395,14 +416,25 @@ export class RosterService {
       // Under 18: the organiser's yes only opens the question to the guardian. Never straight to active.
       const guardian = guardianWeMayAsk(user);
       if (!guardian) throw new ConflictException(CANNOT_APPROVE_MESSAGE);
+      // A guardian who said no in the last 30 days is not asked again, and one address gets only so many new requests a day.
+      const subjectId = rosterSubjectId(teamId, userId);
+      if (await guardianSaidNoRecently(tx, 'roster', subjectId, this.clock.now())) {
+        throw new ConflictException(GUARDIAN_SAID_NO_RECENTLY_MESSAGE);
+      }
+      reserved = await this.budget.reserveNew(guardian.email);
+      if (!reserved) throw new HttpException(GUARDIAN_ASKED_TOO_OFTEN_MESSAGE, HttpStatus.TOO_MANY_REQUESTS);
       const link = this.newGuardianLink(row.id, guardian.email, organiserId);
       const moved = await tx.grassrootsTeamMember.updateMany({
         where: { id: row.id, status: 'requested' },
         data: { status: 'awaiting_guardian', ...link.data },
       });
       if (moved.count === 0) throw new NotFoundException(NOT_FOUND_ROW_MESSAGE);
+      await recordConsentEvent(tx, { kind: 'roster', subjectId, event: 'requested', token: link.token, at: this.clock.now() });
       const mail = await this.mailFor(tx, team, user.username, guardian.email, link.token);
       return { status: 'awaiting_confirmation' as const, mail };
+    }).catch(async (err: unknown) => {
+      await this.budget.release(reserved);
+      throw err;
     });
     // Sent after the commit, so a link never goes out for a change that was rolled back.
     if (outcome.mail) await this.send(outcome.mail);
@@ -412,16 +444,26 @@ export class RosterService {
   async declineRequest(organiserId: string, teamId: string, userId: string): Promise<void> {
     await this.locked(teamId, userId, async (tx) => {
       await this.organisedTeam(tx, organiserId, teamId);
+      const before = await tx.grassrootsTeamMember.findUnique({
+        where: { teamId_userId: { teamId, userId } },
+        select: { status: true },
+      });
       const gone = await tx.grassrootsTeamMember.deleteMany({
         where: { teamId, userId, status: { in: ['requested', 'awaiting_guardian'] } },
       });
       if (gone.count === 0) throw new NotFoundException(NOT_FOUND_ROW_MESSAGE);
+      // A request the guardian had not answered yet is cancelled by the organiser's no.
+      if (before?.status === 'awaiting_guardian') {
+        await recordConsentEvent(tx, { kind: 'roster', subjectId: rosterSubjectId(teamId, userId), event: 'cancelled', at: this.clock.now() });
+      }
       await this.notify(tx, userId, organiserId, 'roster_request_declined', teamId);
     });
   }
 
   // The person asks for the guardian email again. The new link replaces the old one.
   async resendGuardianLink(userId: string, teamId: string): Promise<{ status: 'awaiting_guardian' }> {
+    // The per-membership and per-address allowance reserved inside the transaction, given back if it does not commit.
+    let reserved: BudgetReservation | null = null;
     const mail = await this.locked(teamId, userId, async (tx) => {
       const team = await this.team(tx, teamId);
       const row = await tx.grassrootsTeamMember.findUnique({
@@ -434,9 +476,16 @@ export class RosterService {
       if (!user || !guardian || !team.createdById || (await hasBlockBetween(tx, userId, team.createdById))) {
         throw new ForbiddenException(NO_GUARDIAN_ROSTER_MESSAGE);
       }
+      // A membership and an address can only be sent so many requests a day. The IP limit on the route stays as it was.
+      reserved = await this.budget.reserveResend(row.id, guardian.email);
+      if (!reserved) throw new HttpException(GUARDIAN_ASKED_TOO_OFTEN_MESSAGE, HttpStatus.TOO_MANY_REQUESTS);
       const link = this.newGuardianLink(row.id, guardian.email, team.createdById);
       await tx.grassrootsTeamMember.update({ where: { id: row.id }, data: link.data });
+      await recordConsentEvent(tx, { kind: 'roster', subjectId: rosterSubjectId(teamId, userId), event: 'requested', token: link.token, at: this.clock.now() });
       return this.mailFor(tx, team, user.username, guardian.email, link.token);
+    }).catch(async (err: unknown) => {
+      await this.budget.release(reserved);
+      throw err;
     });
     await this.send(mail);
     return { status: 'awaiting_guardian' };
@@ -458,6 +507,10 @@ export class RosterService {
       });
       if (!row) throw new NotFoundException(NOT_FOUND_ROW_MESSAGE);
       await tx.grassrootsTeamMember.deleteMany({ where: { teamId, userId } });
+      // A request the guardian had not answered yet is cancelled by the row going.
+      if (row.status === 'awaiting_guardian') {
+        await recordConsentEvent(tx, { kind: 'roster', subjectId: rosterSubjectId(teamId, userId), event: 'cancelled', at: this.clock.now() });
+      }
       // Only a removed PLAYER is told. Withdrawing an invitation is silent.
       if (!own && row.status === 'active') await this.notify(tx, userId, callerId, 'roster_removed', teamId);
     });
@@ -491,9 +544,12 @@ export class RosterService {
       const { row, team, organiser, hash } = await this.byGuardianToken(tx, token);
       const guarded = { id: row.id, status: 'awaiting_guardian', guardianTokenHash: hash };
 
+      const subjectId = rosterSubjectId(team.id, row.userId);
       if (decision === 'cancel') {
         const gone = await tx.grassrootsTeamMember.deleteMany({ where: guarded });
         if (gone.count === 0) throw dead();
+        // The live row is deleted (as before); the history row below stays.
+        await recordConsentEvent(tx, { kind: 'roster', subjectId, event: 'declined', token, at: this.clock.now() });
         await this.notify(tx, row.userId, organiser.id, 'roster_request_declined', team.id);
         return { status: 'declined' as const };
       }
@@ -513,6 +569,7 @@ export class RosterService {
         },
       });
       if (moved.count === 0) throw dead();
+      await recordConsentEvent(tx, { kind: 'roster', subjectId, event: 'given', token, at: now });
       await this.notify(tx, row.userId, organiser.id, 'roster_request_approved', team.id);
       return { status: 'approved' as const };
     });

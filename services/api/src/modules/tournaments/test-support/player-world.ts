@@ -1,4 +1,5 @@
 import { TournamentPlayerClearanceService } from '../tournament-player-clearance.service';
+import { FakeRequestRedis } from '../../guardian-consent-history/test-support/fake-request-redis';
 import { TournamentWorld } from './in-memory-tournament-db';
 
 // TRN-3A test support: one organiser, one team entered (and approved) in two differently shaped tournaments, and a few
@@ -40,7 +41,10 @@ export function playerWorld() {
     upload: jest.fn().mockResolvedValue(undefined),
     delete: jest.fn().mockResolvedValue(undefined),
   };
-  return { world, prisma, clearance, email, storage, a17, a30, e17, e30 };
+  // The guardian request budget (the real service) on a stand-in for Redis.
+  const redis = new FakeRequestRedis();
+  const budget = redis.budget();
+  return { world, prisma, clearance, email, storage, a17, a30, e17, e30, redis, budget };
 }
 
 export const CONTACT = { emergencyName: 'Pat Parent', emergencyRelationship: 'Parent', emergencyPhone: '+44 7000 000001' };
