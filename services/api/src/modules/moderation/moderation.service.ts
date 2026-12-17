@@ -16,6 +16,8 @@ import { isAdminChildSafetyVetted } from './child-safety-vetting.util';
 import { appealWindowLapsed } from '../account-hold/account-hold.rules';
 import { resolveReportAppealWindowDays } from '../account-hold/account-hold.config';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
+import { assertUserVisibleOrNotFound, assertVisibleOrNotFound } from '../users/visible-or-not-found';
+import { reportableCommentWhere, reportablePostWhere } from './report-target-visibility.util';
 import { BanterService } from '../banter/banter.service';
 import { RegistrationEmailService } from '../auth/registration/email/registration-email.service';
 import { GuardianSecurityEventKey } from '../guardian-security-notice/guardian-security-notice.constants';
@@ -181,6 +183,27 @@ function withSourceHint(report: Report): ReportWithSource {
 // reasoning and the two Decision Log candidates this module's own two
 // user-facing endpoints (POST /reports, POST /reports/:id/appeal)
 // surface — Section 4 never defines either route.
+// What the non-admin report routes give back. A report row carries staff-side fields (severity, status of the review,
+// who handled it, the action taken, notes), so callers get only these small objects.
+export interface ReportReceipt {
+  id: string;
+  status: 'received';
+}
+
+export interface AppealReceipt {
+  id: string;
+  status: string;
+  appealStatus: string;
+  appealReason: string;
+  appealedAt: Date;
+}
+
+export const REPORT_RECEIVED_STATUS = 'received' as const;
+
+function toReportReceipt(report: { id: string }): ReportReceipt {
+  return { id: report.id, status: REPORT_RECEIVED_STATUS };
+}
+
 @Injectable()
 export class ModerationService {
   private readonly logger = new Logger(ModerationService.name);
@@ -213,7 +236,7 @@ export class ModerationService {
   // POST /reports (user-facing, JwtAuthGuard only — see README.md for why
   // this is deliberately NOT GuardianConsentGuard-gated).
   // -------------------------------------------------------------------
-  async createReport(reporterId: string, dto: CreateReportDto): Promise<Report> {
+  async createReport(reporterId: string, dto: CreateReportDto): Promise<ReportReceipt> {
     const reason = this.resolveReportReason(dto.reasonCategory, dto.reason);
     // Decision Log #477: contextMessageIds belongs to a 'message' report only. A plain 400, before any database read.
     if (dto.contextMessageIds != null && dto.targetType !== MESSAGE_REPORT_TARGET_TYPE) {
@@ -225,11 +248,11 @@ export class ModerationService {
       });
     }
     if (dto.targetType === MESSAGE_REPORT_TARGET_TYPE) {
-      return this.createMessageReport(reporterId, dto, reason);
+      return toReportReceipt(await this.createMessageReport(reporterId, dto, reason));
     }
-    await this.assertReportTargetExists(dto.targetType, dto.targetId);
+    await this.assertReportTargetExists(dto.targetType, dto.targetId, reporterId);
 
-    return this.prisma.report.create({
+    const created = await this.prisma.report.create({
       data: {
         reporterId,
         targetType: dto.targetType,
@@ -246,6 +269,7 @@ export class ModerationService {
         severity: dto.severity ?? DEFAULT_REPORT_SEVERITY,
       },
     });
+    return toReportReceipt(created);
   }
 
   // -------------------------------------------------------------------
@@ -257,7 +281,7 @@ export class ModerationService {
   // reporterId/reporter became optional, and README.md for this route's
   // Decision Log candidate.
   // -------------------------------------------------------------------
-  async createPublicReport(dto: CreatePublicReportDto): Promise<Report> {
+  async createPublicReport(dto: CreatePublicReportDto): Promise<ReportReceipt> {
     const reason = this.resolveReportReason(dto.reasonCategory, dto.reason);
     await this.assertReportTargetExists(dto.targetType, dto.targetId);
 
@@ -288,7 +312,7 @@ export class ModerationService {
       );
     });
 
-    return report;
+    return toReportReceipt(report);
   }
 
   // B-284 (Decision Log #465). The text stored in Report.reason: the description as given, or the empty string
@@ -479,24 +503,33 @@ export class ModerationService {
   // design: it has to point at three different tables depending on
   // targetType, so Prisma relations can't express this), so nothing
   // at the database layer would otherwise catch a typo'd or already-deleted id.
-  private async assertReportTargetExists(targetType: string, targetId: string): Promise<void> {
+  private async assertReportTargetExists(targetType: string, targetId: string, reporterId?: string): Promise<void> {
     switch (targetType) {
+      // A post, a comment or a person is reportable only if the reporter can see it (see
+      // report-target-visibility.util.ts): one read per type, so a missing target, a block, a hidden or removed
+      // item and a restricted author are the same 404 with the same work. For a PERSON, one the reporter blocked
+      // stays reportable (they are in the reporter's blocked list); one who blocked the reporter does not.
       case 'post': {
-        const post = await this.prisma.post.findUnique({ where: { id: targetId }, select: { id: true } });
-        if (!post) throw new NotFoundException('Post not found');
+        const post = await this.prisma.post.findUnique({
+          where: reportablePostWhere(targetId, reporterId, this.clock.now()),
+          select: { id: true },
+        });
+        assertVisibleOrNotFound(post, 'Post not found');
         return;
       }
       case 'comment': {
         const comment = await this.prisma.comment.findUnique({
-          where: { id: targetId },
+          where: reportableCommentWhere(targetId, reporterId, this.clock.now()),
           select: { id: true },
         });
-        if (!comment) throw new NotFoundException('Comment not found');
+        assertVisibleOrNotFound(comment, 'Comment not found');
         return;
       }
       case 'user': {
-        const user = await this.prisma.user.findUnique({ where: { id: targetId }, select: { id: true } });
-        if (!user) throw new NotFoundException('User not found');
+        await assertUserVisibleOrNotFound(this.prisma, targetId, 'User not found', {
+          viewerId: reporterId,
+          block: 'other_blocked_viewer',
+        });
         return;
       }
       case 'banter_room': {
@@ -682,8 +715,16 @@ export class ModerationService {
   // 'reviewed') took no action against anyone, so there is nothing to
   // appeal.
   // -------------------------------------------------------------------
-  async appealReport(reportId: string, callerId: string, dto: AppealReportDto): Promise<Report> {
-    const report = await this.assertReportExists(reportId);
+  async appealReport(reportId: string, callerId: string, dto: AppealReportDto): Promise<AppealReceipt> {
+    // A report that is missing and a report that is not about the caller are the SAME 404: the caller learns nothing
+    // about reports they are not the subject of. The reported person is resolved for every call (a missing report
+    // resolves a stand-in target), so the cases do the same reads. Only then do the status checks run.
+    const found = await this.prisma.report.findUnique({ where: { id: reportId } });
+    const reportedUserId = await this.resolveReportedUserId(found?.targetType ?? 'user', found?.targetId ?? reportId);
+    if (!found || !reportedUserId || reportedUserId !== callerId) {
+      throw new NotFoundException('Report not found');
+    }
+    const report = found;
 
     if (report.status !== 'actioned') {
       throw new ForbiddenException('Only an actioned report may be appealed');
@@ -691,11 +732,6 @@ export class ModerationService {
 
     if (report.appealStatus) {
       throw new ConflictException('This report has already been appealed');
-    }
-
-    const reportedUserId = await this.resolveReportedUserId(report.targetType, report.targetId);
-    if (!reportedUserId || reportedUserId !== callerId) {
-      throw new ForbiddenException('You may only appeal a report made against you');
     }
 
     // backend/w6-hold-rule-extension (B-044, Decision Log #376): an appeal must be filed within the appeal
@@ -712,14 +748,22 @@ export class ModerationService {
       });
     }
 
-    return this.prisma.report.update({
+    const appealed = await this.prisma.report.update({
       where: { id: reportId },
       data: {
         appealStatus: 'pending',
         appealReason: dto.reason,
         appealedAt: new Date(),
       },
+      select: { id: true, status: true, appealStatus: true, appealReason: true, appealedAt: true },
     });
+    return {
+      id: appealed.id,
+      status: appealed.status,
+      appealStatus: appealed.appealStatus ?? 'pending',
+      appealReason: appealed.appealReason ?? dto.reason,
+      appealedAt: appealed.appealedAt ?? new Date(),
+    };
   }
 
   // -------------------------------------------------------------------

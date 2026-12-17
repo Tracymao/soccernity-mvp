@@ -184,12 +184,12 @@ describe('Guardian safety notices (B-279) -- real Postgres + real Redis', () => 
   /** A report by `reporter` about `minor`'s post, ready for an admin. */
   async function reportAbout(reporter: U, minor: U): Promise<{ reportId: string; postId: string }> {
     const postId = await seedPost(minor.id);
-    const res = await http()
-      .post('/reports')
-      .set(reporter.auth)
-      .send({ targetType: 'post', targetId: postId, reasonCategory: 'harassment_or_bullying', reason: SECRET_REASON })
-      .expect(201);
-    return { reportId: res.body.id as string, postId };
+    // Written directly: the reporter cannot see a post by a minor whose guardian has not yet agreed, so the route
+    // would not take this report.
+    const row = await prisma().report.create({
+      data: { reporterId: reporter.id, targetType: 'post', targetId: postId, reasonCategory: 'harassment_or_bullying', reason: SECRET_REASON },
+    });
+    return { reportId: row.id, postId };
   }
 
   const everythingSent = () => JSON.stringify(sent.map((c) => c.args));

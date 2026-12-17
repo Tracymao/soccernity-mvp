@@ -187,13 +187,13 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
     const recipientsAfterAction = notificationsAfterAction.map((n) => n.userId).sort();
     expect(recipientsAfterAction).toEqual([reported.userId, reporter.userId].sort());
 
-    // 3. The REPORTER (not the reported user) tries to appeal -> 403,
-    // report untouched.
+    // 3. The REPORTER (not the reported user) tries to appeal -> 404 (the same answer as a report that does not
+    // exist), report untouched.
     await request(server())
       .post(`/reports/${reportId}/appeal`)
       .set(auth(reporter.accessToken))
       .send({ reason: "I don't like this outcome" })
-      .expect(403);
+      .expect(404);
     const afterReporterAttempt = await prisma.report.findUniqueOrThrow({ where: { id: reportId } });
     expect(afterReporterAttempt.appealStatus).toBeNull();
 
@@ -364,7 +364,7 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
       .post(`/reports/${reportId}/appeal`)
       .set(auth(unrelatedUser.accessToken))
       .send({ reason: 'not my report' })
-      .expect(403);
+      .expect(404);
 
     // The reported user may.
     // B-305 (Decision Log #500): the suspension above ended every session of the reported user and wrote the
@@ -471,7 +471,7 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
       .set(auth(reporter.accessToken))
       .send({ targetType: 'post', targetId: postId, reasonCategory: 'harassment_or_bullying', reason: 'no severity given' })
       .expect(201);
-    expect(defaultRes.body.severity).toBe('medium');
+    expect(Object.keys(defaultRes.body).sort()).toEqual(['id', 'status']);
     const defaultRow = await prisma.report.findUniqueOrThrow({ where: { id: defaultRes.body.id } });
     expect(defaultRow.severity).toBe('medium');
 
@@ -480,7 +480,8 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
       .set(auth(reporter.accessToken))
       .send({ targetType: 'post', targetId: postId, reasonCategory: 'harassment_or_bullying', reason: 'urgent', severity: 'critical' })
       .expect(201);
-    expect(explicitRes.body.severity).toBe('critical');
+    const explicitRow = await prisma.report.findUniqueOrThrow({ where: { id: explicitRes.body.id } });
+    expect(explicitRow.severity).toBe('critical');
   });
 
   it('POST /reports rejects an invalid severity value', async () => {

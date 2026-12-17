@@ -1,4 +1,5 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
+import { visibleAuthorWhere } from '../users/visible-author';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CommunityGroupsService } from './community-groups.service';
@@ -352,10 +353,7 @@ describe('CommunityGroupsService', () => {
       expect(args.where).toEqual({
         AND: [
           { communityGroupMemberships: { some: { communityGroupId: 'group-1' } } },
-          {
-            accountStatus: 'active',
-            OR: [{ isMinor: false }, { guardian: { consentStatus: 'confirmed' } }],
-          },
+          visibleAuthorWhere(),
         ],
       });
       expect(args.orderBy).toEqual(USER_NAME_ORDER_BY);

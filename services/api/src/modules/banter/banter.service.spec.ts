@@ -571,7 +571,7 @@ describe('BanterService', () => {
     it('creates the member row and increments memberCount in one transaction', async () => {
       const prisma = buildPrismaMock();
       (prisma.banterRoom.findUnique as jest.Mock)
-        .mockResolvedValueOnce({ id: 'room-1' }) // assertRoomExists
+        .mockResolvedValueOnce({ id: 'room-1', status: 'active' }) // assertRoomExists
         .mockResolvedValueOnce({ memberCount: 4 }); // currentMemberCount
       (prisma.banterRoomMember.create as jest.Mock).mockResolvedValue({});
       (prisma.banterRoom.update as jest.Mock).mockResolvedValue({});
@@ -592,7 +592,7 @@ describe('BanterService', () => {
     it('is idempotent — a P2002 on the member create is swallowed and memberCount is NOT touched again', async () => {
       const prisma = buildPrismaMock();
       (prisma.banterRoom.findUnique as jest.Mock)
-        .mockResolvedValueOnce({ id: 'room-1' })
+        .mockResolvedValueOnce({ id: 'room-1', status: 'active' })
         .mockResolvedValueOnce({ memberCount: 1 });
       (prisma.banterRoomMember.create as jest.Mock).mockRejectedValue(p2002());
 
@@ -605,7 +605,7 @@ describe('BanterService', () => {
 
     it('rethrows a non-P2002 error', async () => {
       const prisma = buildPrismaMock();
-      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValueOnce({ id: 'room-1' });
+      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValueOnce({ id: 'room-1', status: 'active' });
       (prisma.banterRoomMember.create as jest.Mock).mockRejectedValue(new Error('boom'));
       const service = new BanterService(prisma, buildFeedMock());
       await expect(service.joinRoom('user-1', 'room-1')).rejects.toThrow('boom');
@@ -616,7 +616,7 @@ describe('BanterService', () => {
     it('is a no-op success when the caller was never a member (never opens a transaction, never a 404)', async () => {
       const prisma = buildPrismaMock();
       (prisma.banterRoom.findUnique as jest.Mock)
-        .mockResolvedValueOnce({ id: 'room-1' })
+        .mockResolvedValueOnce({ id: 'room-1', status: 'active' })
         .mockResolvedValueOnce({ memberCount: 2 });
       (prisma.banterRoomMember.findUnique as jest.Mock).mockResolvedValue(null);
 
@@ -630,7 +630,7 @@ describe('BanterService', () => {
     it('deletes the member row and decrements memberCount with a gt:0 floor guard', async () => {
       const prisma = buildPrismaMock();
       (prisma.banterRoom.findUnique as jest.Mock)
-        .mockResolvedValueOnce({ id: 'room-1' })
+        .mockResolvedValueOnce({ id: 'room-1', status: 'active' })
         .mockResolvedValueOnce({ memberCount: 1 });
       (prisma.banterRoomMember.findUnique as jest.Mock).mockResolvedValue({ id: 'm-1' });
       (prisma.banterRoomMember.delete as jest.Mock).mockResolvedValue({});
@@ -649,7 +649,7 @@ describe('BanterService', () => {
     it('swallows a P2025 concurrent-delete race', async () => {
       const prisma = buildPrismaMock();
       (prisma.banterRoom.findUnique as jest.Mock)
-        .mockResolvedValueOnce({ id: 'room-1' })
+        .mockResolvedValueOnce({ id: 'room-1', status: 'active' })
         .mockResolvedValueOnce({ memberCount: 0 });
       (prisma.banterRoomMember.findUnique as jest.Mock).mockResolvedValue({ id: 'm-1' });
       (prisma.banterRoomMember.delete as jest.Mock).mockRejectedValue(p2025());
@@ -684,7 +684,7 @@ describe('BanterService', () => {
     it('B-117: a non-member posts without joining (no membership read, no 403, memberCount untouched)', async () => {
       const prisma = buildPrismaMock();
       const feed = buildFeedMock();
-      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1' });
+      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'active' });
       (feed.createPost as jest.Mock).mockResolvedValue({ id: 'post-1' });
       const service = new BanterService(prisma, feed);
 
@@ -700,7 +700,7 @@ describe('BanterService', () => {
     it('delegates to FeedService.createPost with banterRoomId set', async () => {
       const prisma = buildPrismaMock();
       const feed = buildFeedMock();
-      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1' });
+      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'active' });
       (feed.createPost as jest.Mock).mockResolvedValue({ id: 'post-1' });
       const service = new BanterService(prisma, feed);
 
@@ -747,7 +747,7 @@ describe('BanterService', () => {
 
     it('403s when the caller is not the room creator (existence settled first)', async () => {
       const prisma = buildPrismaMock();
-      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1' });
+      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'active' });
       (prisma.banterRoom.findUniqueOrThrow as jest.Mock).mockResolvedValue({
         createdBy: 'someone-else',
       });
@@ -761,7 +761,7 @@ describe('BanterService', () => {
 
     it('upserts the Topic by its normalized name and upserts the join row, returning the room\'s full current topics', async () => {
       const prisma = buildPrismaMock();
-      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1' });
+      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'active' });
       (prisma.banterRoom.findUniqueOrThrow as jest.Mock).mockResolvedValue({ createdBy: 'user-1' });
       (prisma.topic.upsert as jest.Mock).mockResolvedValue(topic({ id: 'topic-9', name: 'Transfers' }));
       (prisma.banterRoomTopic.upsert as jest.Mock).mockResolvedValue({});
@@ -795,7 +795,7 @@ describe('BanterService', () => {
 
     it('normalizes case/whitespace before upserting — different input, same normalized key', async () => {
       const prisma = buildPrismaMock();
-      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1' });
+      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'active' });
       (prisma.banterRoom.findUniqueOrThrow as jest.Mock).mockResolvedValue({ createdBy: 'user-1' });
       (prisma.topic.upsert as jest.Mock).mockResolvedValue(topic({ id: 'topic-1', name: 'Transfers' }));
       (prisma.banterRoomTopic.upsert as jest.Mock).mockResolvedValue({});
@@ -815,7 +815,7 @@ describe('BanterService', () => {
     // per-name transaction, not by catching-and-recovering inside it.
     it('retries the whole per-name transaction on a genuine concurrent-write race (P2002), and succeeds', async () => {
       const prisma = buildPrismaMock();
-      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1' });
+      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'active' });
       (prisma.banterRoom.findUniqueOrThrow as jest.Mock).mockResolvedValue({ createdBy: 'user-1' });
       (prisma.topic.upsert as jest.Mock)
         .mockRejectedValueOnce(p2002())
@@ -831,7 +831,7 @@ describe('BanterService', () => {
 
     it('gives up after 3 retries and rethrows a persistent P2002 (4 attempts total)', async () => {
       const prisma = buildPrismaMock();
-      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1' });
+      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'active' });
       (prisma.banterRoom.findUniqueOrThrow as jest.Mock).mockResolvedValue({ createdBy: 'user-1' });
       (prisma.topic.upsert as jest.Mock).mockRejectedValue(p2002());
 
@@ -844,7 +844,7 @@ describe('BanterService', () => {
 
     it('rethrows a non-P2002 error immediately, without retrying', async () => {
       const prisma = buildPrismaMock();
-      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1' });
+      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'active' });
       (prisma.banterRoom.findUniqueOrThrow as jest.Mock).mockResolvedValue({ createdBy: 'user-1' });
       (prisma.topic.upsert as jest.Mock).mockRejectedValue(new Error('boom'));
 
@@ -857,7 +857,7 @@ describe('BanterService', () => {
 
     it('processes multiple names in one call, upserting each independently', async () => {
       const prisma = buildPrismaMock();
-      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1' });
+      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'active' });
       (prisma.banterRoom.findUniqueOrThrow as jest.Mock).mockResolvedValue({ createdBy: 'user-1' });
       (prisma.topic.upsert as jest.Mock)
         .mockResolvedValueOnce(topic({ id: 'topic-1', name: 'Transfers' }))
@@ -895,7 +895,7 @@ describe('BanterService', () => {
 
     it('403s a non-creator (existence settled first) before the topic is even looked up', async () => {
       const prisma = buildPrismaMock();
-      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1' });
+      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'active' });
       (prisma.banterRoom.findUniqueOrThrow as jest.Mock).mockResolvedValue({ createdBy: 'someone-else' });
       const service = new BanterService(prisma, buildFeedMock());
 
@@ -906,7 +906,7 @@ describe('BanterService', () => {
 
     it('404s for a topic id that matches no Topic, deleting nothing', async () => {
       const prisma = buildPrismaMock();
-      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1' });
+      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'active' });
       (prisma.banterRoom.findUniqueOrThrow as jest.Mock).mockResolvedValue({ createdBy: 'user-1' });
       (prisma.topic.findUnique as jest.Mock).mockResolvedValue(null);
       const service = new BanterService(prisma, buildFeedMock());
@@ -917,7 +917,7 @@ describe('BanterService', () => {
 
     it('deletes only the junction row for this room and topic, never the Topic', async () => {
       const prisma = buildPrismaMock();
-      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1' });
+      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'active' });
       (prisma.banterRoom.findUniqueOrThrow as jest.Mock).mockResolvedValue({ createdBy: 'user-1' });
       (prisma.topic.findUnique as jest.Mock).mockResolvedValue({ id: 't-1' });
       (prisma.banterRoomTopic.deleteMany as jest.Mock).mockResolvedValue({ count: 1 });
@@ -932,7 +932,7 @@ describe('BanterService', () => {
 
     it('is a no-op success when the topic exists but is not attached (count 0)', async () => {
       const prisma = buildPrismaMock();
-      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1' });
+      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'active' });
       (prisma.banterRoom.findUniqueOrThrow as jest.Mock).mockResolvedValue({ createdBy: 'user-1' });
       (prisma.topic.findUnique as jest.Mock).mockResolvedValue({ id: 't-1' });
       (prisma.banterRoomTopic.deleteMany as jest.Mock).mockResolvedValue({ count: 0 });
@@ -956,7 +956,7 @@ describe('BanterService', () => {
 
     it('403s when the caller is not the room creator, writing nothing', async () => {
       const prisma = buildPrismaMock();
-      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1' });
+      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'active' });
       (prisma.banterRoom.findUniqueOrThrow as jest.Mock).mockResolvedValue({ createdBy: 'someone-else' });
       const service = new BanterService(prisma, buildFeedMock());
 
@@ -969,7 +969,7 @@ describe('BanterService', () => {
     it('the creator sets the status and gets the room back', async () => {
       const prisma = buildPrismaMock();
       (prisma.banterRoom.findUnique as jest.Mock)
-        .mockResolvedValueOnce({ id: 'room-1' })
+        .mockResolvedValueOnce({ id: 'room-1', status: 'active' })
         .mockResolvedValueOnce({
           id: 'room-1',
           name: 'Room',
@@ -1009,7 +1009,7 @@ describe('BanterService', () => {
       async (accountStatus) => {
         for (const [, run] of controls) {
           const prisma = buildPrismaMock();
-          (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1' });
+          (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'active' });
           (prisma.banterRoom.findUniqueOrThrow as jest.Mock).mockResolvedValue({ createdBy: 'user-1' });
           (prisma.user.findUnique as jest.Mock).mockResolvedValue({ accountStatus });
           const service = new BanterService(prisma, buildFeedMock());
@@ -1024,7 +1024,7 @@ describe('BanterService', () => {
 
     it('refuses when the creator row is gone (a dangling createdBy), the same 403 and message as a non-creator', async () => {
       const prisma = buildPrismaMock();
-      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1' });
+      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'active' });
       (prisma.banterRoom.findUniqueOrThrow as jest.Mock).mockResolvedValue({ createdBy: 'user-1' });
       (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
       const service = new BanterService(prisma, buildFeedMock());
@@ -1043,7 +1043,7 @@ describe('BanterService', () => {
 
     it('does not look the creator up for a caller who is not the creator', async () => {
       const prisma = buildPrismaMock();
-      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1' });
+      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'active' });
       (prisma.banterRoom.findUniqueOrThrow as jest.Mock).mockResolvedValue({ createdBy: 'someone-else' });
       const service = new BanterService(prisma, buildFeedMock());
 
@@ -1055,7 +1055,7 @@ describe('BanterService', () => {
 
     it('an active creator still passes the guard', async () => {
       const prisma = buildPrismaMock();
-      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1' });
+      (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'active' });
       (prisma.banterRoom.findUniqueOrThrow as jest.Mock).mockResolvedValue({ createdBy: 'user-1' });
       (prisma.banterRoom.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
       const service = new BanterService(prisma, buildFeedMock());
@@ -1110,5 +1110,66 @@ describe('BanterService', () => {
       const service = new BanterService(prisma, buildFeedMock());
       await expect(service.listTopics({ cursor: 'not-base64-json' })).rejects.toThrow();
     });
+  });
+});
+
+describe('BanterService: a room that is not active (members are read-only)', () => {
+  function inactiveRoom() {
+    const prisma = buildPrismaMock();
+    (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'inactive' });
+    (prisma.banterRoom.findUniqueOrThrow as jest.Mock).mockResolvedValue({ createdBy: 'user-1' });
+    const feed = buildFeedMock();
+    return { prisma, feed, service: new BanterService(prisma, feed) };
+  }
+
+  it('refuses joining with a 403 and a plain message, writing nothing', async () => {
+    const { prisma, service } = inactiveRoom();
+    const err = await service.joinRoom('user-1', 'room-1').catch((e) => e);
+    expect(err).toBeInstanceOf(ForbiddenException);
+    expect(err.message).toMatch(/not active/i);
+    expect(prisma.banterRoomMember.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses posting with a 403 and creates no post', async () => {
+    const { feed, service } = inactiveRoom();
+    await expect(service.postToRoom('user-1', 'room-1', { contentText: 'hello' } as never)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(feed.createPost).not.toHaveBeenCalled();
+  });
+
+  it('refuses adding topics, even for the creator', async () => {
+    const { prisma, service } = inactiveRoom();
+    await expect(service.attachTopics('user-1', 'room-1', { topics: ['Transfers'] } as never)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(prisma.topic.upsert).not.toHaveBeenCalled();
+  });
+
+  it('refuses removing topics, even for the creator', async () => {
+    const { prisma, service } = inactiveRoom();
+    (prisma.topic.findUnique as jest.Mock).mockResolvedValue({ id: 't1' });
+    await expect(service.detachTopic('user-1', 'room-1', 't1')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.banterRoomTopic.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('still answers a missing room with the usual 404', async () => {
+    const prisma = buildPrismaMock();
+    (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue(null);
+    const service = new BanterService(prisma, buildFeedMock());
+    await expect(service.joinRoom('user-1', 'nope')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('does not change reading: the room feed is forwarded as before', async () => {
+    const { feed, service } = inactiveRoom();
+    await service.getRoomFeed('room-1', 'user-1', {} as never);
+    expect(feed.getBanterRoomFeed).toHaveBeenCalled();
+  });
+
+  it('leaving an inactive room still works', async () => {
+    const { prisma, service } = inactiveRoom();
+    (prisma.banterRoomMember.findUnique as jest.Mock).mockResolvedValue(null);
+    (prisma.banterRoom.findUnique as jest.Mock).mockResolvedValue({ id: 'room-1', status: 'inactive', memberCount: 2 });
+    await expect(service.leaveRoom('user-1', 'room-1')).resolves.toMatchObject({ joined: false });
   });
 });

@@ -248,17 +248,21 @@ describe('Read receipts e2e', () => {
       const a = await adult('y-a');
       await setReceipts(t.userId, true);
       await setReceipts(a.userId, true);
-      // An adult cannot START a conversation with a minor (Decision Log #347): the minor opens it, then the
-      // adult replies in the existing thread.
+      // An adult cannot START a conversation with a minor (Decision Log #347): the minor opens it. The adult can no
+      // longer send into it either, so the adult's earlier message (from before the person was under 18) is written
+      // in the database.
       const start = await request(server()).post('/conversations').set(auth(t.accessToken)).send({ recipientId: a.userId }).expect(201);
       const conversationId = start.body.id as string;
-      const sent = await request(server())
+      await request(server())
         .post(`/conversations/${conversationId}/messages`)
         .set(auth(a.accessToken))
         .send({ contentText: 'reply from the adult' })
-        .expect(201);
+        .expect(404);
+      const stored = await getTestPrismaClient().message.create({
+        data: { conversationId, senderId: a.userId, contentText: 'earlier message from the adult' },
+      });
       await request(server()).patch(`/conversations/${conversationId}/read`).set(auth(t.accessToken)).expect(200);
-      expect(await readAtOf(a, conversationId, sent.body.id)).toBeNull();
+      expect(await readAtOf(a, conversationId, stored.id)).toBeNull();
     });
 
     it('the send response never carries a read time, and an edited message follows the same rule', async () => {

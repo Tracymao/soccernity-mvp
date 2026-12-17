@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { assertBanterRoomActive } from './banter-room-active.util';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { FeedQueryDto } from '../feed/dto/feed-query.dto';
@@ -509,7 +510,7 @@ export class BanterService {
   // place that phrase applies without interpretation (unlike a ClubPage
   // fan-page join, which clubs/README.md argued is NOT a Banter Room).
   async joinRoom(userId: string, roomId: string): Promise<JoinRoomState> {
-    await this.assertRoomExists(roomId);
+    await assertBanterRoomActive(this.prisma, roomId);
 
     try {
       await this.prisma.$transaction(async (tx) => {
@@ -601,7 +602,7 @@ export class BanterService {
     roomId: string,
     dto: CreateBanterPostDto,
   ): Promise<FeedPost> {
-    await this.assertRoomExists(roomId);
+    await assertBanterRoomActive(this.prisma, roomId);
 
     return this.feed.createPost(userId, {
       contentText: dto.contentText,
@@ -668,6 +669,7 @@ export class BanterService {
   ): Promise<AttachTopicsResult> {
     await this.assertRoomExists(roomId);
     await this.assertRoomCreator(userId, roomId, 'Only the room creator may attach topics to this Banter Room');
+    await assertBanterRoomActive(this.prisma, roomId);
 
     // Sequential, not Promise.all — each name is its own independent
     // transaction (see attachOneTopic), and running them concurrently
@@ -699,11 +701,12 @@ export class BanterService {
   // learns nothing about topics. An EXISTING-but-unattached topic is the
   // idempotent 204.
   //
-  // DEFAULT, founder-veto-able: an inactive room (status 'inactive') can
-  // still have topics removed — tidying a room's own tags is not "posting".
+  // An inactive room (status not 'active') takes no topic changes from its members, removals included
+  // (assertBanterRoomActive); staff manage it through the admin routes.
   async detachTopic(userId: string, roomId: string, topicId: string): Promise<void> {
     await this.assertRoomExists(roomId);
     await this.assertRoomCreator(userId, roomId, 'Only the room creator may remove topics from this Banter Room');
+    await assertBanterRoomActive(this.prisma, roomId);
 
     const topic = await this.prisma.topic.findUnique({ where: { id: topicId }, select: { id: true } });
     if (!topic) {

@@ -622,7 +622,8 @@ changes).
 deactivated / `pending_deletion` account — the same treatment a
 restricted-pending minor already gets, checked before the minor branch
 since it applies regardless of age. Separately, `getFollowers` /
-`getFollowing` filter their **list entries** to `accountStatus: 'active'`
+`getFollowing` filter their **list entries** to the shared visible-author rule (`accountStatus: 'active'` and not a minor
+without confirmed guardian consent)
 (`follower: { is: {...} }` / `followee: { is: {...} }`), so a
 follower/followee who has since deactivated drops out of an active
 target's list. There is no follower/following count field, so nothing
@@ -919,3 +920,18 @@ removal path here: `UserAvatarService` / `UserCoverService` (replace, delete), `
 (`profile-image-evidence.util.ts`). **This does not stop the person replacing or deleting their picture, or deleting
 their account: the database row follows the normal rules and only the stored file is kept.** A deferral is written to
 `PostMediaDeferredDeletion` in the same transaction where one exists.
+
+## One visible-author rule (`visible-author.ts`)
+
+`visibleAuthorWhere(allowed)` is the Prisma `where` fragment and `isVisibleAuthor(user, allowed)` the plain-object
+predicate; they agree. It means "the account state the surface allows (`active`, or `active` and anonymised for
+post/comment authors) AND NOT a minor whose guardian consent is not confirmed". Anonymised accounts have no guardian
+row, so they are not held to the consent test. Followers, following, suggestions, search (people and posts), club and
+group members, the leaderboard, comments, saved posts, competition and contest lists, and the roster use it, and so do
+their counts. `visible-author.spec.ts` reads one fixture (adult, confirmed minor, pending minor, declined minor, plus
+withdrawn, deactivated and anonymised) through each surface. Stored counters (`commentCount`, `memberCount`) are not
+adjusted by the filter.
+
+`visible-or-not-found.ts` holds `assertVisibleOrNotFound` and `visibleUserWhere`: one read where a missing user, a
+user blocked either way, an inactive account and a restricted minor all give the same 404. `POST /users/:id/block`
+and report creation use it; follow and unfollow use it through `assertUserExists`.

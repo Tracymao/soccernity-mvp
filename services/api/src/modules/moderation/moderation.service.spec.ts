@@ -431,19 +431,10 @@ describe('ModerationService', () => {
       );
     });
 
-    it("403s when the report is still 'open' (never actioned)", async () => {
+    it("403s when the report is still 'open' (never actioned) and the caller is the reported person", async () => {
       const prisma = buildPrismaMock();
       (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'open' }));
-      const service = buildService(prisma);
-
-      await expect(service.appealReport('report-1', 'reporter-1', { reason: 'unfair' })).rejects.toThrow(
-        ForbiddenException,
-      );
-    });
-
-    it("403s when the report was dismissed ('reviewed', not 'actioned')", async () => {
-      const prisma = buildPrismaMock();
-      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'reviewed' }));
+      (prisma.post.findUnique as jest.Mock).mockResolvedValue({ authorId: 'post-author' });
       const service = buildService(prisma);
 
       await expect(service.appealReport('report-1', 'post-author', { reason: 'unfair' })).rejects.toThrow(
@@ -451,30 +442,52 @@ describe('ModerationService', () => {
       );
     });
 
-    it('403s when the caller is the REPORTER, not the reported user', async () => {
+    it("403s when the report was dismissed ('reviewed', not 'actioned') and the caller is the reported person", async () => {
       const prisma = buildPrismaMock();
-      (prisma.report.findUnique as jest.Mock).mockResolvedValue(
-        report({ status: 'actioned', targetType: 'post', targetId: 'post-1' }),
-      );
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'reviewed' }));
       (prisma.post.findUnique as jest.Mock).mockResolvedValue({ authorId: 'post-author' });
       const service = buildService(prisma);
 
-      // reporter-1 is the reporter (see report() default), not post-author
-      await expect(service.appealReport('report-1', 'reporter-1', { reason: 'unfair' })).rejects.toThrow(
+      await expect(service.appealReport('report-1', 'post-author', { reason: 'unfair' })).rejects.toThrow(
         ForbiddenException,
       );
-      expect(prisma.report.update).not.toHaveBeenCalled();
     });
 
-    it('403s when the reported target no longer resolves to anyone (e.g. the post was deleted)', async () => {
-      const prisma = buildPrismaMock();
-      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'actioned' }));
-      (prisma.post.findUnique as jest.Mock).mockResolvedValue(null);
-      const service = buildService(prisma);
+    // One answer for every report the caller is not the subject of: the reporter, a stranger, a report whose
+    // target no longer resolves, and a report that does not exist. Same exception, same message, same reads.
+    describe('a report the caller cannot appeal is one 404', () => {
+      const cases: Array<{
+        name: string;
+        found: ReturnType<typeof report> | null;
+        post: { authorId: string } | null;
+        caller: string;
+      }> = [
+        { name: 'missing report', found: null, post: null, caller: 'post-author' },
+        { name: 'caller is the reporter', found: report({ status: 'actioned' }), post: { authorId: 'post-author' }, caller: 'reporter-1' },
+        { name: 'caller is a stranger', found: report({ status: 'actioned' }), post: { authorId: 'post-author' }, caller: 'stranger' },
+        { name: 'open report, caller is a stranger', found: report({ status: 'open' }), post: { authorId: 'post-author' }, caller: 'stranger' },
+        { name: 'target no longer resolves', found: report({ status: 'actioned' }), post: null, caller: 'anyone' },
+      ];
 
-      await expect(service.appealReport('report-1', 'anyone', { reason: 'unfair' })).rejects.toThrow(
-        ForbiddenException,
-      );
+      it.each(cases)('$name', async ({ found, post, caller }) => {
+        const prisma = buildPrismaMock();
+        (prisma.report.findUnique as jest.Mock).mockResolvedValue(found);
+        (prisma.post.findUnique as jest.Mock).mockResolvedValue(post);
+        const service = buildService(prisma);
+
+        const error = await service.appealReport('report-1', caller, { reason: 'unfair' }).catch((e) => e);
+
+        expect(error).toBeInstanceOf(NotFoundException);
+        expect(error.message).toBe('Report not found');
+        expect(prisma.report.update).not.toHaveBeenCalled();
+        // The target is resolved on every path, so the cases do the same reads.
+        expect(prisma.report.findUnique).toHaveBeenCalledTimes(1);
+        // One target lookup per call (a missing report resolves a stand-in user target, so it reads user, not post).
+        const targetReads =
+          (prisma.post.findUnique as jest.Mock).mock.calls.length +
+          (prisma.user.findUnique as jest.Mock).mock.calls.length;
+        expect(targetReads).toBe(1);
+      });
     });
 
     it('409s when the report has already been appealed', async () => {
@@ -508,8 +521,23 @@ describe('ModerationService', () => {
           appealReason: 'I was misidentified',
           appealedAt: expect.any(Date),
         }),
+        select: { id: true, status: true, appealStatus: true, appealReason: true, appealedAt: true },
       });
       expect(result.appealStatus).toBe('pending');
+    });
+
+    it('returns only the small receipt, never the report row', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'actioned' }));
+      (prisma.post.findUnique as jest.Mock).mockResolvedValue({ authorId: 'post-author' });
+      (prisma.report.update as jest.Mock).mockResolvedValue({
+        ...report({ status: 'actioned', appealStatus: 'pending', appealReason: 'unfair', appealedAt: new Date() }),
+        reporterId: 'reporter-1',
+        actionTaken: 'post_removed',
+      });
+      const result = await buildService(prisma).appealReport('report-1', 'post-author', { reason: 'unfair' });
+
+      expect(Object.keys(result).sort()).toEqual(['appealReason', 'appealStatus', 'appealedAt', 'id', 'status']);
     });
 
     // backend/w6-hold-rule-extension (B-044, Decision Log #376): the appeal window. 30 days by default
@@ -1750,8 +1778,9 @@ describe('ModerationService', () => {
           severity: 'medium',
         },
       });
-      expect(result.reporterId).toBeNull();
-      expect(result.concernsMinor).toBe(true);
+      // Only an id and a "received" status come back; the stored row (reporterId, concernsMinor, severity) does not.
+      expect(Object.keys(result).sort()).toEqual(['id', 'status']);
+      expect(result.status).toBe('received');
     });
 
     it('defaults severity to medium when omitted', async () => {

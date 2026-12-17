@@ -1,4 +1,5 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -489,6 +490,20 @@ describe('Leaderboard e2e (Section 4.9)', () => {
               : {}),
           },
         });
+        // A minor appears on a board once the guardian has confirmed consent.
+        if (isMinor) {
+          await getTestPrismaClient().guardian.create({
+          data: {
+            minorUserId: user.userId,
+            name: 'Guardian Person',
+            email: `guardian-${label}@example.com`,
+            relationship: 'Parent',
+            consentTokenHash: hashGuardianToken(`consent-${label}`),
+            consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
+            consentStatus: 'confirmed',
+          },
+        });
+        }
         await awardLedgerEntry(user.userId, 'contest_weekly_win', 20 - i, `round-${label}`);
       }
       await rollup.rollupPeriod(PERIOD);

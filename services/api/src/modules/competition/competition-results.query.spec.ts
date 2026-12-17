@@ -1,4 +1,5 @@
 import { usersInContinent } from '../../continents/continent-filter';
+import { visibleAuthorWhere } from '../users/visible-author';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CompetitionLifecycleService } from './competition-lifecycle.service';
 import { readRankedRows, RESULT_ENTRY_SELECT, toResultRow } from './competition-results.query';
@@ -69,7 +70,7 @@ describe('readRankedRows with a region', () => {
 
     const { where, orderBy, take } = findMany.mock.calls[0][0];
     expect(where.user).toEqual({
-      is: { accountStatus: 'active', representedClubId: 'club-a', ...usersInContinent('Africa') },
+      is: { AND: [visibleAuthorWhere()], representedClubId: 'club-a', ...usersInContinent('Africa') },
     });
     expect(where.rank).toEqual({ gt: 4 });
     expect(orderBy).toEqual({ rank: 'asc' });
@@ -79,7 +80,7 @@ describe('readRankedRows with a region', () => {
   it('adds no country condition without a region', async () => {
     const { prisma, findMany } = mock();
     await readRankedRows(prisma, COMPETITION, { limit: 20 });
-    expect(findMany.mock.calls[0][0].where.user).toEqual({ is: { accountStatus: 'active' } });
+    expect(findMany.mock.calls[0][0].where.user).toEqual({ is: { AND: [visibleAuthorWhere()] } });
   });
 
   it('places a minor by profile country only, and an adult by profile then sign-up country', () => {
