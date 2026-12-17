@@ -1,5 +1,16 @@
 import { test, expect } from '@playwright/test';
-import { api, db, verifiedAccount, type Verified } from '../support/helpers';
+import {
+  api,
+  db,
+  dobForAge,
+  linkToken,
+  uniqueEmail,
+  userByEmail,
+  verifiedAccount,
+  waitForEmail,
+  type Verified,
+} from '../support/helpers';
+import { USER_PASSWORD } from '../support/stack';
 import {
   RUN,
   addClub,
@@ -119,6 +130,32 @@ test('a join that overlaps the disable is refused, never landed afterwards', asy
   await held;
   const res = await joining;
   expect(res.status, JSON.stringify(res.body)).toBe(404);
+  expect(await membershipCount(club.id)).toBe(0);
+  expect(await memberCount(club.id)).toBe(0);
+});
+
+test('a club disabled between the sign-up form and the emailed link: the account is made without it', async () => {
+  const club = await addClub(`Late Kickoff Wanderers ${RUN}`);
+  const email = uniqueEmail('q5window');
+  const signup = await api('POST', '/auth/register', {
+    body: {
+      email,
+      password: USER_PASSWORD,
+      displayName: 'Sam Latecomer',
+      dateOfBirth: dobForAge(24).iso,
+      countryCode: 'GB',
+      clubId: club.id,
+    },
+  });
+  expect(signup.status, JSON.stringify(signup.body)).toBe(202);
+  await disable(club.id);
+
+  const mail = await waitForEmail(email, 'signup-confirm');
+  const done = await api('POST', '/auth/verify-email', { body: { token: linkToken(mail.data.link) } });
+  expect(done.status, JSON.stringify(done.body)).toBe(200);
+  const user = await userByEmail(email);
+  expect(user).not.toBeNull();
+  expect(user.preferredClubId).toBeNull();
   expect(await membershipCount(club.id)).toBe(0);
   expect(await memberCount(club.id)).toBe(0);
 });

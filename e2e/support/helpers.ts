@@ -333,11 +333,19 @@ export async function registerViaApi(opts: {
       ...(guardianEmail ? { guardian: { name: 'Pat Guardian', email: guardianEmail, relationship: 'Parent' } } : {}),
     },
   });
-  if (res.status !== 201) throw new Error(`register failed ${res.status} ${JSON.stringify(res.body)}`);
-  return { email, userId: res.body.user.id, accessToken: res.body.accessToken, guardianEmail };
+  if (res.status !== 202) throw new Error(`register failed ${res.status} ${JSON.stringify(res.body)}`);
+  // Sign-up creates nothing until the emailed link is opened, so the harness opens it and signs in.
+  const mail = await waitForEmail(email, 'signup-confirm');
+  const done = await api('POST', '/auth/verify-email', { body: { token: linkToken(mail.data.link) } });
+  if (done.status !== 200) throw new Error(`sign-up confirm failed ${done.status} ${JSON.stringify(done.body)}`);
+  const login = await userLogin(email);
+  if (login.status !== 200 && login.status !== 201) throw new Error(`login failed ${login.status}`);
+  return { email, userId: login.body.user.id, accessToken: login.body.accessToken, guardianEmail };
 }
 
 export async function verifyEmailViaApi(acct: Account): Promise<void> {
+  // An account made by registerViaApi is already verified: confirming the sign-up did it.
+  if ((await userByEmail(acct.email))?.verificationStatus === 'verified') return;
   const mail = await waitForEmail(acct.email, 'verify-email');
   const res = await api('POST', '/auth/verify-email', { body: { token: linkToken(mail.data.link) } });
   if (res.status !== 200 && res.status !== 201) throw new Error(`verify failed ${res.status} ${JSON.stringify(res.body)}`);
