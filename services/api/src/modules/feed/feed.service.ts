@@ -936,6 +936,10 @@ export class FeedService {
     // An ANONYMOUS read (no viewer to be the author) must not see a hidden final contest entry
     // either.
     publicOnly = false,
+    // The author's own delete stays open for their own post after a moderator removed it (Decision Log #483: the
+    // author is shown a removal stub, and the post's files are kept for the report). Everyone else's lookup is
+    // unchanged, and the query is the same for every caller.
+    ownRemovedPostOpen = false,
   ): Promise<{ id: string; authorId: string; commentPermission: string }> {
     // findUnique with a relation filter next to the unique id (Prisma 5
     // extended-where-unique): still a primary-key lookup, now also requiring
@@ -950,7 +954,11 @@ export class FeedService {
             id: postId,
             author: { is: { AND: [notBlockedWith(viewerId), visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED)] } },
             // A final contest entry is a 404 to everyone but its author until the reveal.
-            AND: [visibleToViewer(viewerId, this.clock.now())],
+            AND: [
+              ownRemovedPostOpen
+                ? { OR: [visibleToViewer(viewerId, this.clock.now()), { authorId: viewerId }] }
+                : visibleToViewer(viewerId, this.clock.now()),
+            ],
           }
         : publicOnly
           ? {
@@ -1494,7 +1502,7 @@ export class FeedService {
   // are bare strings, deliberately left: the ledger is historical (Decision
   // Log #128) and notifications degrade to data: null once the post is gone.
   async deletePost(postId: string, callerId: string): Promise<void> {
-    const post = await this.assertPostExists(postId, callerId);
+    const post = await this.assertPostExists(postId, callerId, false, true);
     if (post.authorId !== callerId) {
       throw new ForbiddenException('You may only delete your own posts');
     }

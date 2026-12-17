@@ -66,13 +66,24 @@ describe('post routes: a post the caller cannot see is one 404', () => {
     expect(text).toContain('visibleFrom'); // not yet released
   });
 
-  it('every route reads the post with the same filter', async () => {
+  it('every route but the author\'s own delete reads the post with the same filter', async () => {
     const wheres = new Set<string>();
-    for (const [, call] of routes) {
+    for (const [name, call] of routes) {
+      if (name === 'delete post') continue;
       const { prisma, service } = build();
       await call(service).catch(() => undefined);
       wheres.add(JSON.stringify((prisma.post.findUnique as jest.Mock).mock.calls[0][0].where));
     }
     expect(wheres.size).toBe(1);
+  });
+
+  it('the author\'s own delete adds only "the caller\'s own post" to that filter, so a removed post can still be deleted by its author', async () => {
+    const { prisma, service } = build();
+    await service.deletePost('p1', 'viewer').catch(() => undefined);
+    const where = (prisma.post.findUnique as jest.Mock).mock.calls[0][0].where;
+    expect(where.author).toEqual({
+      is: { AND: [notBlockedWith('viewer'), visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED)] },
+    });
+    expect(JSON.stringify(where.AND)).toContain('"authorId":"viewer"');
   });
 });

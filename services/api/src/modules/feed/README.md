@@ -976,7 +976,8 @@ delete comment) starts with `assertPostExists(postId, callerId)`: ONE read whose
 the release time, the media check, the moderator removal and the author rule. A missing post, a blocked author, a
 hidden or removed post and a restricted author are the same query and the same 404 (`Post not found`). The undo forms
 (unlike, unsave) and the author's own routes go through it too. `feed.service.unseen-post.spec.ts` covers every route
-with the four cases.
+with the four cases. The one exception is the author's own `DELETE /posts/:id` on a post a moderator removed: it stays open for
+the author (they are shown a removal stub, and the post's files are kept for the report).
 
 `POST /posts` with a `banterRoomId` refuses an inactive room (403) and an under-16 caller (`Under16RoomPostGuard`).
 

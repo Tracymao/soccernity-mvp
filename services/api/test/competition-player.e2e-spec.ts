@@ -203,7 +203,8 @@ describe('Competition player API (e2e)', () => {
     const annPost = await post(ann.id, 'ann says');
     const benPost = await post(ben.id, 'ben says');
 
-    await ben.post(`${base}/entries`, { postId: annPost.id }).expect(403);
+    // someone else's post is the same 404 as a post that does not exist
+    await ben.post(`${base}/entries`, { postId: annPost.id }).expect(404);
     const annEntry = (await ann.post(`${base}/entries`, { postId: annPost.id }).expect(201)).body.entryId;
     clockNow = hours(1);
     const benEntry = (await ben.post(`${base}/entries`, { postId: benPost.id }).expect(201)).body.entryId;

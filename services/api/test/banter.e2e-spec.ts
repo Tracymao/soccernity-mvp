@@ -891,14 +891,14 @@ describe('Banter Rooms e2e (Section 4.4, /banter-rooms half)', () => {
       expect(await getTestPrismaClient().banterRoomTopic.count({ where: { banterRoomId: room.id } })).toBe(1);
     });
 
-    it('works on an inactive room (DEFAULT: tidying tags is not posting)', async () => {
+    it('is refused for a member on an inactive room (403), and the tag stays', async () => {
       const creator = await createUser('detach-inactive');
       const room = await createRoom(creator.accessToken, { name: 'Detach Inactive' });
       const [tag] = await attach(room.id, creator.accessToken, ['Quiet']);
       await getTestPrismaClient().banterRoom.update({ where: { id: room.id }, data: { status: 'inactive' } });
 
-      await request(server()).delete(`/banter-rooms/${room.id}/topics/${tag.id}`).set(bearer(creator.accessToken)).expect(204);
-      expect(await getTestPrismaClient().banterRoomTopic.count({ where: { banterRoomId: room.id } })).toBe(0);
+      await request(server()).delete(`/banter-rooms/${room.id}/topics/${tag.id}`).set(bearer(creator.accessToken)).expect(403);
+      expect(await getTestPrismaClient().banterRoomTopic.count({ where: { banterRoomId: room.id } })).toBe(1);
     });
 
     it('rejects unauthenticated requests (401); a restricted-pending minor gets 403 guardian_consent_pending and the tag stays', async () => {

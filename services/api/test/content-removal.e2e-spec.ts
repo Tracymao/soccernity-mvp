@@ -280,11 +280,20 @@ describe('Content removal e2e (b289-content-removal)', () => {
       await request(server()).patch(`/posts/${post.id}/comments/${c1.id}/hide`).set(auth(author.accessToken)).expect(200);
       expect(await count(post.id)).toBe(1);
       // remove the hidden c1: no second subtraction
-      const r1 = (await fileReport(viewer.accessToken, 'comment', c1.id).expect(201)).body;
+      // (a hidden comment is not visible to the viewer, so the report is filed in the database)
+      await fileReport(viewer.accessToken, 'comment', c1.id).expect(404);
+      const r1 = await prisma.report.create({
+        data: { reporterId: viewer.userId, targetType: 'comment', targetId: c1.id, reasonCategory: 'spam_or_scam', reason: 'hidden one' },
+      });
       await action(mod1.accessToken, r1.id, 'content_removed').expect(200);
       expect(await count(post.id)).toBe(1);
       // a second report on the same comment: already_removed, no change
-      const r1b = (await fileReport(author.accessToken, 'comment', c1.id).expect(201)).body;
+      // (filed in the database: once a comment is removed, the report route answers 404 like it does for any comment
+      // the reporter cannot see)
+      await fileReport(author.accessToken, 'comment', c1.id).expect(404);
+      const r1b = await prisma.report.create({
+        data: { reporterId: author.userId, targetType: 'comment', targetId: c1.id, reasonCategory: 'spam_or_scam', reason: 'again' },
+      });
       expect((await action(mod1.accessToken, r1b.id, 'content_removed').expect(200)).body.contentRemoval).toBe('already_removed');
       expect(await count(post.id)).toBe(1);
       // removing the visible c2 takes the count to 0, deleting the removed c2 afterwards leaves it at 0
