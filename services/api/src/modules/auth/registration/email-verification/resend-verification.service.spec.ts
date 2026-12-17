@@ -9,18 +9,21 @@ import { ResendVerificationService } from './resend-verification.service';
 
 type UserRow = { id: string; email: string; verificationStatus: string; accountStatus: string };
 
-function build(user: UserRow | null, allowed = true) {
+function build(user: UserRow | null, allowed = true, pendingHandled = false) {
   const prisma = { user: { findUnique: jest.fn().mockResolvedValue(user) } };
   const tokenStore = { issue: jest.fn().mockResolvedValue('fresh-token') };
   const emailService = { sendVerificationEmail: jest.fn().mockResolvedValue(undefined) };
   const limiter = { tryAcquire: jest.fn().mockResolvedValue(allowed) };
+  // W2-A: an address with a pending sign-up is handled by PendingSignupService before any account lookup.
+  const pendingSignups = { resendFor: jest.fn().mockResolvedValue(pendingHandled) };
   const service = new ResendVerificationService(
     prisma as never,
     tokenStore as never,
     emailService as never,
     limiter as never,
+    pendingSignups as never,
   );
-  return { service, prisma, tokenStore, emailService, limiter };
+  return { service, prisma, tokenStore, emailService, limiter, pendingSignups };
 }
 
 const unverified: UserRow = {
@@ -31,6 +34,15 @@ const unverified: UserRow = {
 };
 
 describe('ResendVerificationService', () => {
+  it('W2-A: an address with a pending sign-up is resent by the sign-up path and no account is looked up', async () => {
+    const { service, prisma, pendingSignups, emailService, limiter } = build(null, true, true);
+    await service.resend('  New@Example.com ');
+    expect(pendingSignups.resendFor).toHaveBeenCalledWith('new@example.com');
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    expect(limiter.tryAcquire).not.toHaveBeenCalled();
+    expect(emailService.sendVerificationEmail).not.toHaveBeenCalled();
+  });
+
   it('sends a fresh link to an active, unverified account', async () => {
     const { service, tokenStore, emailService, limiter } = build(unverified);
     await service.resend('kid@example.com');

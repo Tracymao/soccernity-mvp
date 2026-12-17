@@ -6,6 +6,7 @@ import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { CountryLookupResult, GeoIpService } from '../src/geoip/geoip.service';
 import { applyTrustProxy } from '../src/trust-proxy';
+import { registerVerified } from './support/register-verified';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 
 // B-023 / B-024 / B-025 (Decision Log #368) against real Postgres: country is
@@ -91,6 +92,10 @@ describe('Country derivation e2e (B-023/B-024/B-025): stubbed GeoLite2 lookup', 
   const register = (body: Record<string, any>, ip: string) =>
     request(app.getHttpServer()).post('/auth/register').set('X-Forwarded-For', ip).send(body);
 
+  // Sign-up from `ip` (the country is derived from it), then the emailed link, so the account exists.
+  const signUp = (body: Record<string, any>, ip: string) =>
+    registerVerified(app, body as Parameters<typeof registerVerified>[1], { 'X-Forwarded-For': ip });
+
   async function userAndGuardian(email: string) {
     const prisma = getTestPrismaClient();
     const user = await prisma.user.findUniqueOrThrow({ where: { email } });
@@ -100,7 +105,7 @@ describe('Country derivation e2e (B-023/B-024/B-025): stubbed GeoLite2 lookup', 
 
   it('stores declared + derived country, method and timestamp for an adult (the lookup is not minors-only)', async () => {
     const body = registerBody({ countryCode: 'ng' });
-    await register(body, ipFor('GB')).expect(201);
+    await signUp(body, ipFor('GB'));
     const { user } = await userAndGuardian(body.email);
     expect(user.declaredCountry).toBe('NG');
     expect(user.derivedCountry).toBe('GB');
@@ -130,7 +135,7 @@ describe('Country derivation e2e (B-023/B-024/B-025): stubbed GeoLite2 lookup', 
 
     it('under 13, derived US, declared NG -> card verification REQUIRED (typing another country does not avoid it)', async () => {
       const body = minor(10, { countryCode: 'NG' });
-      await register(body, ipFor('US')).expect(201);
+      await signUp(body, ipFor('US'));
       const { user, guardian: g } = await userAndGuardian(body.email);
       expect(g?.cardVerificationRequired).toBe(true);
       expect(user.declaredCountry).toBe('NG');
@@ -139,14 +144,14 @@ describe('Country derivation e2e (B-023/B-024/B-025): stubbed GeoLite2 lookup', 
 
     it('under 13, derived NG, declared US -> NOT required (derived is authoritative)', async () => {
       const body = minor(10, { countryCode: 'US' });
-      await register(body, ipFor('NG')).expect(201);
+      await signUp(body, ipFor('NG'));
       const { guardian: g } = await userAndGuardian(body.email);
       expect(g?.cardVerificationRequired).toBe(false);
     });
 
     it('under 13, lookup UNRESOLVED -> card verification REQUIRED (the stronger control), recorded as unresolved', async () => {
       const body = minor(10, { countryCode: 'NG' });
-      await register(body, ipFor('UNRESOLVED')).expect(201);
+      await signUp(body, ipFor('UNRESOLVED'));
       const { user, guardian: g } = await userAndGuardian(body.email);
       expect(g?.cardVerificationRequired).toBe(true);
       expect(user.derivedCountry).toBeNull();
@@ -156,20 +161,20 @@ describe('Country derivation e2e (B-023/B-024/B-025): stubbed GeoLite2 lookup', 
 
     it('13-17 is never in scope, even when the lookup is unresolved', async () => {
       const body = minor(15);
-      await register(body, ipFor('UNRESOLVED')).expect(201);
+      await signUp(body, ipFor('UNRESOLVED'));
       expect((await userAndGuardian(body.email)).guardian?.cardVerificationRequired).toBe(false);
     });
 
     it('Guardian.declaredCountry is no longer written', async () => {
       const body = minor(10, { countryCode: 'US' });
-      await register(body, ipFor('US')).expect(201);
+      await signUp(body, ipFor('US'));
       expect((await userAndGuardian(body.email)).guardian?.declaredCountry).toBeNull();
     });
   });
 
   it('hands the lookup the client address Express resolved from X-Forwarded-For', async () => {
     const usIp = ipFor('US');
-    await register(registerBody(), usIp).expect(201);
+    await signUp(registerBody(), usIp);
     expect(seenIps).toEqual([usIp]);
   });
 
@@ -177,7 +182,7 @@ describe('Country derivation e2e (B-023/B-024/B-025): stubbed GeoLite2 lookup', 
     const ip = ipFor('NG');
     const body = registerBody({ dateOfBirth: yearsAgo(10), countryCode: 'NG' });
     body.guardian = guardian(body.email);
-    await register(body, ip).expect(201);
+    await signUp(body, ip);
 
     const prisma = getTestPrismaClient();
     const tables = await prisma.$queryRaw<{ table_name: string }[]>`
@@ -195,7 +200,7 @@ describe('Country derivation e2e (B-023/B-024/B-025): stubbed GeoLite2 lookup', 
   describe('database coherence (CHECK constraints)', () => {
     async function seedUser() {
       const body = registerBody();
-      await register(body, ipFor('GB')).expect(201);
+      await signUp(body, ipFor('GB'));
       return (await userAndGuardian(body.email)).user.id;
     }
 
@@ -235,7 +240,7 @@ describe('Country derivation e2e (B-023/B-024/B-025): stubbed GeoLite2 lookup', 
 
     const body = registerBody({ dateOfBirth: yearsAgo(10) });
     body.guardian = guardian(body.email);
-    await register(body, ipFor('GB')).expect(201);
+    await signUp(body, ipFor('GB'));
     const { user } = await userAndGuardian(body.email);
     // Simulate pre-migration state: country on the Guardian, nothing on the User.
     await prisma.guardian.update({ where: { minorUserId: user.id }, data: { declaredCountry: 'US' } });
@@ -263,9 +268,12 @@ describe('Country derivation e2e: NO GeoLite2 database (the real GeoIpService, f
     await disconnectTestPrismaClient();
   });
 
+  const signUp = (body: Record<string, any>, ip: string) =>
+    registerVerified(app, body as Parameters<typeof registerVerified>[1], { 'X-Forwarded-For': ip });
+
   it('the app still boots and registration still succeeds; the lookup is recorded as unresolved', async () => {
     const body = registerBody();
-    await request(app.getHttpServer()).post('/auth/register').set('X-Forwarded-For', '198.18.1.250').send(body).expect(201);
+    await signUp(body, '198.18.1.250');
     const user = await getTestPrismaClient().user.findUniqueOrThrow({ where: { email: body.email } });
     expect(user.derivedCountry).toBeNull();
     expect(user.countryDerivationMethod).toBe('unresolved');
@@ -274,7 +282,7 @@ describe('Country derivation e2e: NO GeoLite2 database (the real GeoIpService, f
   it('an under-13 therefore gets the STRONGER control (card verification) whatever country they declared', async () => {
     const body = registerBody({ dateOfBirth: yearsAgo(10), countryCode: 'GB' });
     body.guardian = guardian(body.email);
-    await request(app.getHttpServer()).post('/auth/register').set('X-Forwarded-For', '198.18.1.251').send(body).expect(201);
+    await signUp(body, '198.18.1.251');
     const prisma = getTestPrismaClient();
     const user = await prisma.user.findUniqueOrThrow({ where: { email: body.email } });
     const g = await prisma.guardian.findUniqueOrThrow({ where: { minorUserId: user.id } });

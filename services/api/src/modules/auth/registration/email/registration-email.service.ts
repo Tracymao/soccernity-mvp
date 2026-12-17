@@ -64,6 +64,8 @@ export type RegistrationEmailTemplate =
   | 'email-change-verify'
   | 'email-change-notice'
   | 'email-change-unavailable'
+  | 'signup-confirm'
+  | 'signup-existing-account'
   | 'password-changed'
   | 'password-reset-completed'
   | 'welcome'
@@ -119,6 +121,10 @@ const RECOVERY_TEMPLATES: ReadonlySet<RegistrationEmailTemplate> = new Set<Regis
   'email-change-notice',
   // Decision Log #476: goes to an address that belongs to SOMEONE ELSE, so it is quiet too.
   'email-change-unavailable',
+  // W2-A: the sign-up confirmation carries a single-use link and both sign-up emails go to an address somebody else may
+  // have typed; neither the recipient nor the link reaches a log.
+  'signup-confirm',
+  'signup-existing-account',
   // backend/b291-suspension-on-report (B-291): a safety action on a named person's account; the recipient and the
   // reason line are not written to a log, live or not.
   'account-suspended',
@@ -168,6 +174,41 @@ export class RegistrationEmailService {
     }
   }
 
+  // W2-A. To the address someone asked to sign up with, when that address has no account yet. The link opens apps/web's
+  // /verify-email page with the token after `#` (never sent to a server). No name and nothing else the person typed
+  // is in this email: the address may belong to somebody else.
+  async sendSignupConfirmationEmail(to: string, token: string): Promise<void> {
+    const link = this.linkFor('signup-confirm', '/verify-email', token, true);
+    if (!link) return;
+    await this.dispatch({
+      to,
+      subject: 'Confirm your email to finish creating your Soccernity account',
+      template: 'signup-confirm',
+      data: { link },
+    });
+  }
+
+  // W2-A. To the address someone asked to sign up with, when that address already has an account. No link that creates or
+  // changes anything: only where to sign in and where to reset a password. Nothing the requester typed is in it.
+  async sendSignupExistingAccountEmail(to: string): Promise<void> {
+    const base = this.config.get<string>('WEB_APP_BASE_URL');
+    const signInLink = buildWebAppLink(base, '/login', {});
+    const resetLink = buildWebAppLink(base, '/forgot-password', {});
+    if (!signInLink || !resetLink) {
+      this.logger.error(
+        `[email] WEB_APP_BASE_URL is missing, a placeholder, or not https -- NOT sending "signup-existing-account" ` +
+          `because it would contain no usable link. Set WEB_APP_BASE_URL (docs/deployment.md).`,
+      );
+      return;
+    }
+    await this.dispatch({
+      to,
+      subject: 'Someone asked to create a Soccernity account with your email',
+      template: 'signup-existing-account',
+      data: { signInLink, resetLink },
+    });
+  }
+
   // B-016: carries a LINK to apps/web's /verify-email page (which reads
   // ?token=), not a bare code -- no screen accepts a typed code.
   async sendVerificationEmail(to: string, token: string): Promise<void> {
@@ -215,7 +256,8 @@ export class RegistrationEmailService {
     if (!withdrawalPageLink) return;
     await this.dispatch({
       to,
-      subject: `Consent requested for ${minorDisplayName}'s Soccernity account`,
+      // W2-A: the child's name is typed by the child and is not in the subject line, only in the body.
+      subject: 'Consent requested for a Soccernity account',
       template: 'guardian-consent',
       data: { link, minorDisplayName, withdrawalPageLink },
     });
@@ -1278,6 +1320,14 @@ ${data.link}
 ` +
         `It cannot be used for that change because it already belongs to a Soccernity account. Nothing has changed on your account and you do not need to do anything.`
       );
+    case 'signup-confirm':
+      return `Confirm your email address to finish creating your Soccernity account:\n\n${data.link}\n\nThe link works for 24 hours. If you did not ask for this, you can safely ignore this email and no account will be created.`;
+    case 'signup-existing-account':
+      return (
+        `Someone asked to create a Soccernity account with this email address, but it already has one. Nothing has been created or changed.\n\n` +
+        `To sign in: ${data.signInLink}\n\nIf you forgot your password: ${data.resetLink}\n\n` +
+        `If this was not you, you can ignore this email.`
+      );
     case 'verify-email':
       return `Verify your Soccernity email address by opening this link:\n\n${data.link}\n\nIf you did not request this, you can safely ignore this email.`;
     case 'guardian-consent':
@@ -1744,6 +1794,20 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
       return (
         `<p>Someone asked to use this email address to change the email on a Soccernity account.</p>` +
         `<p>It cannot be used for that change because it already belongs to a Soccernity account. Nothing has changed on your account and you do not need to do anything.</p>`
+      );
+    case 'signup-confirm':
+      return (
+        `<p>Confirm your email address to finish creating your Soccernity account:</p>` +
+        renderEmailButton('Confirm my email', data.link) +
+        renderEmailFallback('If the button does not work, copy this link into your browser:', data.link) +
+        `<p>The link works for 24 hours. If you did not ask for this, you can safely ignore this email and no account will be created.</p>`
+      );
+    case 'signup-existing-account':
+      return (
+        `<p>Someone asked to create a Soccernity account with this email address, but it already has one. Nothing has been created or changed.</p>` +
+        renderEmailButton('Sign in', data.signInLink) +
+        renderEmailFallback('If you forgot your password, you can reset it here:', data.resetLink) +
+        `<p>If this was not you, you can ignore this email.</p>`
       );
     case 'verify-email':
       return (

@@ -16,7 +16,7 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
   return {
     'verify-email': { subject: 'Verify your Soccernity email', data: { link: link('/verify-email?token=sample') } },
     'guardian-consent': {
-      subject: "Consent requested for Sam Obi's Soccernity account",
+      subject: 'Consent requested for a Soccernity account',
       data: {
         ...minor,
         link: link('/guardian-consent/confirm?token=sample'),
@@ -155,6 +155,14 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
     },
     'email-change-notice': { subject: 'A request to change the email on your Soccernity account', data: {} },
     'email-change-unavailable': { subject: 'A request to use your email address on Soccernity', data: {} },
+    'signup-confirm': {
+      subject: 'Confirm your email to finish creating your Soccernity account',
+      data: { link: link('/verify-email#token=sample') },
+    },
+    'signup-existing-account': {
+      subject: 'Someone asked to create a Soccernity account with your email',
+      data: { signInLink: link('/login'), resetLink: link('/forgot-password') },
+    },
     'password-changed': { subject: 'Your Soccernity password was changed', data: { firstName: 'Ada' } },
     'password-reset-completed': {
       subject: 'Your Soccernity password was reset',

@@ -6,6 +6,7 @@ import { RegistrationEmailService } from '../src/modules/auth/registration/email
 import { ResetTokenStore } from '../src/modules/auth/password-reset/reset-token.store';
 import { RedisService } from '../src/redis/redis.service';
 import { applyRealAuthLimits, authLimitKeys, clearAuthLimitCounters } from './auth-limits';
+import { waitFor } from './support/wait-for';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 
 // B-256: auth limits that work on shared school and club networks, against the REAL app, real Postgres and
@@ -74,6 +75,19 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
       .set('X-Forwarded-For', ip)
       .send({ countryCode: 'GB', email: addr, password: PASSWORD, displayName: 'Class Member', dateOfBirth: '2000-01-01' });
 
+  // A signed-up, email-confirmed account: the sign-up request (from `ip`, so it counts against that address as
+  // before) asks for the link, the recorded email carries it, and using it makes the account.
+  const account = async (ip: string, addr: string) => {
+    await register(ip, addr).expect(202);
+    // The email is sent in the background, after the 202.
+    const call = await waitFor(
+      () => [...sent].reverse().find((c) => c.method === 'sendSignupConfirmationEmail' && c.args[0] === addr),
+      (value) => value !== undefined,
+    );
+    if (!call) throw new Error(`no confirmation email recorded for ${addr}`);
+    await request(app.getHttpServer()).post('/auth/verify-email').send({ token: call.args[1] }).expect(200);
+  };
+
   const login = (ip: string, addr: string, password: string) =>
     request(app.getHttpServer()).post('/auth/login').set('X-Forwarded-For', ip).send({ email: addr, password });
 
@@ -82,18 +96,18 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
 
   it('30 distinct sign-ups from one IP inside 10 minutes all pass; the 31st is limited; another IP is not', async () => {
     for (let i = 0; i < 30; i++) {
-      await register('198.51.100.10', email(`signup${i}`)).expect(201);
+      await register('198.51.100.10', email(`signup${i}`)).expect(202);
     }
     const res = await register('198.51.100.10', email('signup30')).expect(429);
     expect(res.body).toEqual({ statusCode: 429, message: 'ThrottlerException: Too Many Requests' });
     expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
     expect(Number(res.headers['retry-after'])).toBeLessThanOrEqual(600);
-    await register('198.51.100.11', email('signup-other')).expect(201);
+    await register('198.51.100.11', email('signup-other')).expect(202);
   }, 120_000);
 
   it('five wrong passwords from IP A lock only IP A out of the account; the owner on IP B still signs in', async () => {
     const addr = email('victim');
-    await register('198.51.100.20', addr).expect(201);
+    await account('198.51.100.20', addr);
     for (let i = 0; i < 5; i++) {
       await login('198.51.100.30', addr, WRONG).expect(401);
     }
@@ -104,7 +118,7 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
 
   it('the 21st failure for one account across many IPs is limited, for every IP, even with the right password', async () => {
     const addr = email('ceiling');
-    await register('198.51.100.21', addr).expect(201);
+    await account('198.51.100.21', addr);
     for (let i = 1; i <= 20; i++) await login(`198.51.102.${i}`, addr, WRONG).expect(401);
     const res = await login('198.51.102.21', addr, WRONG).expect(429);
     expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
@@ -115,7 +129,7 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
 
   it('a completed password reset clears the account ceiling, so the owner can sign in again', async () => {
     const addr = email('reset');
-    await register('198.51.100.22', addr).expect(201);
+    await account('198.51.100.22', addr);
     for (let i = 1; i <= 20; i++) await login(`198.51.103.${i}`, addr, WRONG).expect(401);
     await login('198.51.103.250', addr, PASSWORD).expect(429);
 
@@ -133,7 +147,7 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
   it('records one lockout-link claim per kind of lock for a real account and never for an unknown address', async () => {
     const real = email('notice-real');
     const ghost = email('notice-ghost');
-    await register('198.51.100.23', real).expect(201);
+    await account('198.51.100.23', real);
     for (let i = 0; i < 5; i++) await login('198.51.104.1', real, WRONG).expect(401);
     for (let i = 0; i < 5; i++) await login('198.51.104.2', ghost, WRONG).expect(401);
     // The notifier runs in the background; give it a moment.
@@ -154,7 +168,7 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
 
   it('the emailed lockout link sets a new password and clears the lock for every address', async () => {
     const addr = email('recover');
-    await register('198.51.100.24', addr).expect(201);
+    await account('198.51.100.24', addr);
     for (let i = 0; i < 5; i++) await login('198.51.105.1', addr, WRONG).expect(401);
     await login('198.51.105.1', addr, PASSWORD).expect(429);
     await new Promise((r) => setTimeout(r, 500));
@@ -181,7 +195,7 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
   it('answers an email with no account exactly as it answers a real one (same statuses, same bodies)', async () => {
     const real = email('real');
     const ghost = email('ghost');
-    await register('198.51.100.40', real).expect(201);
+    await account('198.51.100.40', real);
     const run = async (addr: string) => {
       const out: Array<{ status: number; body: unknown }> = [];
       for (let i = 0; i < 7; i++) {
@@ -204,7 +218,7 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
 
   it('a successful login does not consume the failed-attempt budget', async () => {
     const addr = email('mixed');
-    await register('198.51.100.60', addr).expect(201);
+    await account('198.51.100.60', addr);
     for (let i = 0; i < 4; i++) await login('198.51.100.61', addr, WRONG).expect(401);
     for (let i = 0; i < 12; i++) await login('198.51.100.62', addr, PASSWORD).expect(200);
     // The pair (this email from .61) has had 4 failures: its 5th is allowed, the 6th is limited.
@@ -223,7 +237,7 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
   it('forgot-password: 3 per hour per email, the same for a real and an unknown address, then 429 for both', async () => {
     const real = email('forgot-real');
     const ghost = email('forgot-ghost');
-    await register('198.51.100.80', real).expect(201);
+    await account('198.51.100.80', real);
     const run = async (addr: string, ip: string) => {
       const out: Array<{ status: number; body: unknown }> = [];
       for (let i = 0; i < 4; i++) {
@@ -239,7 +253,7 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
   });
 
   it('counters expire: the keys carry a TTL inside the configured window', async () => {
-    await register('198.51.100.90', email('ttl')).expect(201);
+    await register('198.51.100.90', email('ttl')).expect(202);
     await login('198.51.100.90', email('ttl-login'), WRONG).expect(401);
     const client = app.get(RedisService);
     const keys = await authLimitKeys(app);
@@ -254,7 +268,7 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
 
   it('never stores a raw email or a raw IP in Redis', async () => {
     const addr = email('raw-check');
-    await register('203.0.113.55', addr).expect(201);
+    await register('203.0.113.55', addr).expect(202);
     await login('203.0.113.55', addr, WRONG).expect(401);
     await forgot('203.0.113.55', addr).expect(200);
     const keys = await authLimitKeys(app);
@@ -269,7 +283,7 @@ describe('Auth limits for shared networks (B-256) -- real Postgres + real Redis'
   it('reactivate-account is on the same per-account failed-attempt budget as sign-in, with the same answers for known and unknown accounts', async () => {
     const real = email('react-real');
     const ghost = email('react-ghost');
-    await register('198.51.100.94', real).expect(201);
+    await account('198.51.100.94', real);
     const run = async (addr: string) => {
       const out: number[] = [];
       for (let i = 0; i < 7; i++) {

@@ -1895,3 +1895,35 @@ BEFORE this deploy (old format) stops working; links live an hour at most, so th
 and login spend one budget), `auth-limits.store.spec.ts`, `password-reset.service.spec.ts`, `registration-email.service.spec.ts`.
 `test/*.e2e-spec.ts` (real Postgres and Redis) were updated for the new password on `enrol/start`, the lockout-link claim and the
 shared budget, but not run in this change.
+
+## Sign-up confirms the email address first (`registration/pending-signup/`)
+
+`POST /auth/register` no longer creates an account or a session. It checks the form as before (date of birth, age floor, guardian
+details, the guardian's address against the child's own, club), hashes the password, and answers `202 {message}` with the same status
+and body whether or not the address already has an account. The rest runs after the response (`runInBackground`):
+
+- **No account for the address:** a row is stored in `PendingSignup` and the address is emailed a confirmation link
+  (`/verify-email#token=...`; the token is in the fragment, so it is not sent to a server or logged by one).
+- **An account exists:** nothing is stored. The owner gets a notice that links only to Sign in and Forgot password.
+- Emails per address: at most one every 10 minutes and 3 in 24 hours, counting both kinds. Over the limit nothing is sent and the
+  answer is the same. The counters are in Redis (`signup-email.limiter.ts`, a Lua check-and-increment that refuses when Redis is down).
+- A new request for the same address replaces the stored row (and its link).
+
+`PendingSignup` holds, for up to 24 hours: the lowercased email (unique), the SHA-256 hash of the link token (unique), the expiry and
+the creation time, and a JSON payload with the names, the argon2id password hash, the date of birth encrypted with the same key as
+`User.dobCiphertext`, the country code, the club id and, for an under-18, the guardian's name, email and relationship. No plain
+password and no plain token is stored. `pending-signup-sweep.service.ts` deletes expired rows every hour. A row is also deleted when
+the link is used.
+
+`POST /auth/verify-email` first tries the pending sign-up. In one transaction it deletes the row (delete-and-return, so two clicks
+cannot both succeed), creates the user (already verified) and, for an under-18, the `Guardian` row with the consent token hash and
+expiry. After the commit it joins the club, sends the guardian consent email, and runs the welcome and invitation hooks. The answer
+is `{verified:true, nextStep:'sign_in'}` with no tokens; the person then signs in. A used, expired, unknown or already-registered
+link gets the same 400. If the token is not a pending sign-up, the earlier path for accounts created before this change runs.
+`POST /auth/resend-verification-email` also re-issues a link for a pending sign-up, under the same limits.
+
+Also in this change: `email-address/safe-email.ts` (`@IsSafeEmail()`, used by every DTO that takes an email from a user),
+`email-address/canonical-email.util.ts` (`isSameMailbox`: lowercase, drop `+tag`, Gmail dots and googlemail.com, used for the
+guardian-versus-child check at sign-up and in change-guardian-email), `rate-limit/client-ip-key.util.ts` (IPv6 clients share one
+limit key per /64 in the sign-up interceptor and `AuthThrottlerGuard`), and `test/support/register-verified.ts`.
+The guardian consent email subject no longer contains the child's name.

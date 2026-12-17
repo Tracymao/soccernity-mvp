@@ -488,3 +488,11 @@ password logs in), removing an admin (deactivation) refusing that admin's earlie
 untouched, and the marker's real key and TTL in Redis. Because `iat` and the marker are whole seconds and a token issued
 in the same second just before a revocation is not refused (the documented one-second edge), every test that revokes and
 then expects a 401 waits for the next whole second after issuing the token (`nextSecond()`).
+
+## `registerVerified` (sign-up now confirms the email first)
+
+`POST /auth/register` answers 202 and creates nothing until the emailed link is opened. `test/support/register-verified.ts`
+records the link token by wrapping `RegistrationEmailService` once, then `registerVerified(app, dto)` registers, confirms through
+`POST /auth/verify-email`, signs in, and returns the user, guardian row, tokens and the guardian consent token (for an under-18).
+`requestSignup(app, dto)` returns the raw response and the captured token for tests of the request itself. Specs that called
+`/auth/register` directly and read tokens from its response need to use these.
