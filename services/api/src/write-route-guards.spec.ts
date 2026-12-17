@@ -163,6 +163,9 @@ const EXPECTED: Record<string, Flags> = {
   'PATCH /users/:id/represented-club': 'CE',
   'POST /users/:id/follow': 'CE',
   'DELETE /users/:id/follow': 'C',
+  // W2-B: the account under 18 answers a follow request (approving creates a follow).
+  'POST /users/me/follow-requests/:id/approve': 'C',
+  'POST /users/me/follow-requests/:id/decline': 'C',
   // B-035 (avatar): a profile write. Deliberately NOT P: the avatar is chosen at Create Profile, before the username exists.
   'POST /users/:id/avatar': 'CE',
   'DELETE /users/:id/avatar': 'C',

@@ -97,6 +97,7 @@ function profileServiceFor(row: Author, relation: Relation) {
     },
     follow: { findUnique: jest.fn().mockResolvedValue(relation === 'follower' ? { id: 'f1' } : null) },
     mute: { findUnique: jest.fn().mockResolvedValue(null) },
+    followRequest: { findUnique: jest.fn().mockResolvedValue(null) },
   } as unknown as PrismaService;
   return new UsersService(prisma, buildTestDobEncryption(), policyStub());
 }

@@ -33,7 +33,7 @@ import {
   isRemovedComment,
   type FeedPost,
 } from "../../api/feed";
-import { followUser, unfollowUser, UsersApiError } from "../../api/users";
+import { followButtonLabel, useFollowToggle } from "../../lib/useFollowToggle";
 import PostMedia from "./PostMedia";
 import { useViewHeartbeat } from "../../lib/useViewHeartbeat";
 import OwnPostMenu from "./OwnPostMenu";
@@ -115,8 +115,7 @@ export default function PostCard({
   const [actionError, setActionError] = useState<string | null>(null);
 
   const isOwnPost = post.authorId === currentUserId;
-  const [following, setFollowing] = useState(post.author.isFollowing);
-  const [followPending, setFollowPending] = useState(false);
+  const follow = useFollowToggle(accessToken, post.authorId, post.author.isFollowing ? "following" : "none");
 
   const [commentsOpen, setCommentsOpen] = useState(false);
   // The section is closing: still mounted for COMMENTS_EXIT_MS so it can fade out, then it unmounts.
@@ -185,22 +184,6 @@ export default function PostCard({
       setActionError(err instanceof FeedApiError ? err.message : "Something went wrong.");
     } finally {
       setSavePending(false);
-    }
-  }
-
-  async function toggleFollow() {
-    if (followPending) return;
-    setFollowPending(true);
-    setActionError(null);
-    try {
-      const result = following
-        ? await unfollowUser(accessToken, post.authorId)
-        : await followUser(accessToken, post.authorId);
-      setFollowing(result.following);
-    } catch (err) {
-      setActionError(err instanceof UsersApiError ? err.message : "Something went wrong.");
-    } finally {
-      setFollowPending(false);
     }
   }
 
@@ -361,11 +344,11 @@ export default function PostCard({
         {!isOwnPost && (
           <button
             type="button"
-            className={following ? "post__follow post__follow--following" : "post__follow"}
-            onClick={toggleFollow}
-            disabled={followPending}
+            className={follow.state === "following" ? "post__follow post__follow--following" : "post__follow"}
+            onClick={() => void follow.toggle()}
+            disabled={follow.pending}
           >
-            {following ? "Following" : "Follow"}
+            {followButtonLabel(follow.state)}
           </button>
         )}
         {isOwnPost && (
@@ -471,9 +454,9 @@ export default function PostCard({
         </div>
       )}
 
-      {actionError && (
+      {(actionError ?? follow.error) && (
         <p className="post__error" role="alert">
-          {actionError}
+          {actionError ?? follow.error}
         </p>
       )}
 

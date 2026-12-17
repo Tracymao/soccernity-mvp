@@ -35,7 +35,7 @@ describe('notificationBlockHiddenFilter (B-197)', () => {
     expect(filter).toEqual({
       NOT: {
         OR: [
-          { type: 'follow', payloadRefId: { in: ['x'] } },
+          { type: { in: ['follow', 'follow_request', 'follow_request_approved'] }, payloadRefId: { in: ['x'] } },
           { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'tournament_player_added'] }, actorId: { not: null, in: ['x'] } },
         ],
       },
@@ -49,7 +49,7 @@ describe('notificationBlockHiddenFilter (B-197)', () => {
     expect(filter).toEqual({
       NOT: {
         OR: [
-          { type: 'follow', payloadRefId: { in: ['x'] } },
+          { type: { in: ['follow', 'follow_request', 'follow_request_approved'] }, payloadRefId: { in: ['x'] } },
           { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'tournament_player_added'] }, actorId: { not: null, in: ['x'] } },
           { type: 'message', payloadRefId: { in: ['c1', 'c2'] } },
         ],

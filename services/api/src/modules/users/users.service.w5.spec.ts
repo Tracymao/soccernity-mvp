@@ -24,6 +24,7 @@ function buildPrisma() {
     // B-062: the notification triggers read the recipient's notification preferences (none = all off).
     notificationPreference: { findUnique: jest.fn().mockResolvedValue(null) },
     mute: { findUnique: jest.fn().mockResolvedValue(null) },
+    followRequest: { findUnique: jest.fn().mockResolvedValue(null) },
     guardian: { findUnique: jest.fn() },
     clubPage: { findFirst: jest.fn() },
     notification: { create: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },

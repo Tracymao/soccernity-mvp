@@ -13,6 +13,7 @@ function buildPrisma() {
     follow: { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
     block: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn().mockResolvedValue(null) },
     mute: { findUnique: jest.fn().mockResolvedValue(null) },
+    followRequest: { findUnique: jest.fn().mockResolvedValue(null) },
     guardian: { findUnique: jest.fn() },
   } as unknown as PrismaService;
 }
@@ -55,6 +56,7 @@ describe('UsersService.getPublicProfile - Public profile toggle (B-060)', () => 
       avatarUrl: 'https://cdn/a.jpg',
       coverUrl: null,
       isFollowing: false,
+      followRequested: false,
       viewerFollows: false,
       viewerHasBlocked: false,
       viewerHasMuted: false,

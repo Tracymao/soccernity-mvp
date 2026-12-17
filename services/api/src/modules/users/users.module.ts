@@ -13,6 +13,10 @@ import { UserAvatarService } from './user-avatar.service';
 import { UserCoverController } from './user-cover.controller';
 import { UserCoverService } from './user-cover.service';
 import { UserImageReviewService } from './user-image-review.service';
+import { RedisModule } from '../../redis/redis.module';
+import { FollowPacingInterceptor } from './follow-pacing.interceptor';
+import { FollowPacingService } from './follow-pacing.service';
+import { FollowRequestService } from './follow-request.service';
 import { UsersController } from './users.controller';
 import { UsernamePolicyService } from './username-policy.service';
 import { UsersService } from './users.service';
@@ -32,10 +36,14 @@ import { UsersService } from './users.service';
 @Module({
   // PostMediaModule exports MediaProcessor: avatars and covers are re-encoded without metadata by the
   // same sanitizeImage post images use (B-205).
-  imports: [PrismaModule, AuthFoundationModule, StorageModule, GuardianSecurityNoticeModule, PostMediaModule, MediaUploadsModule],
+  imports: [PrismaModule, AuthFoundationModule, StorageModule, GuardianSecurityNoticeModule, PostMediaModule, MediaUploadsModule, RedisModule],
   controllers: [UsersController, UserAvatarController, UserCoverController],
   providers: [
     UsersService,
+    // W2-B: follow pacing by account age (Redis) and the follow requests an account under 18 approves or declines.
+    FollowPacingService,
+    FollowPacingInterceptor,
+    FollowRequestService,
     UsernamePolicyService,
     UserAvatarService,
     UserCoverService,
