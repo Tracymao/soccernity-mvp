@@ -288,6 +288,17 @@ describe("GuardianTeamPage", () => {
     expect(api.decideGuardianRosterRequest).toHaveBeenCalledWith("abc.def", decision);
   });
 
+  it("reads the token from the link's fragment as well as ?token=", async () => {
+    vi.mocked(api.getGuardianRosterRequest).mockResolvedValue(VIEW);
+    render(
+      <MemoryRouter initialEntries={["/guardian-consent/team#token=abc.fragment"]}>
+        <GuardianTeamPage />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("button", { name: "Approve" });
+    expect(api.getGuardianRosterRequest).toHaveBeenCalledWith("abc.fragment");
+  });
+
   it("says an expired or used link no longer works", async () => {
     vi.mocked(api.getGuardianRosterRequest).mockRejectedValue(new GrassrootsApiError("gone", { status: 404 }));
     renderPage();

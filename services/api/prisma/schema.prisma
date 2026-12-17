@@ -3471,6 +3471,30 @@ model PostFeatureConsent {
   guardianDecidedAt      DateTime?
 }
 
+// SAFEGUARDING. The guardian consent history: one row per consent event (a request, an answer, a withdrawal, a
+// cancellation) for the three places a guardian is asked (tournament players, grassroots rosters, featured clips).
+// APPEND ONLY: the application never updates or deletes a row (guardian-consent-history.append-only.spec.ts), and each
+// row is written in the same transaction as the status change it describes.
+//   kind            tournament_player | roster | talents
+//   subjectId       what was asked about, stable across a re-request: the TournamentPlayer id, the roster pair
+//                   "teamId:userId" (the membership row itself is deleted on a cancel), or the post id.
+//   event           requested | given | declined | withdrawn | cancelled
+//   wordingVersion  the version of the wording the guardian saw (guardian-consent-history.constants.ts).
+//   tokenHash       sha256 of the link token used, never the token; null where no link was used.
+// It holds no name, no email address, no IP address and no user agent, and has no relation to User, so it stays when an
+// account is erased.
+model GuardianConsentEvent {
+  id             String   @id @default(uuid())
+  kind           String
+  subjectId      String
+  event          String
+  wordingVersion String
+  tokenHash      String?
+  createdAt      DateTime @default(now())
+
+  @@index([kind, subjectId, createdAt])
+}
+
 // ---------------------------------------------------------------------------
 // Competition umbrella, part 1 (R115, B-100 / B-052; Decision Log #72, #73,
 // #385, #392 item 1). Separate from the Contest tables: Competition reuses the

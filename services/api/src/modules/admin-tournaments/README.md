@@ -9,7 +9,7 @@ The admin controllers and services for tournaments: the shell (`admin/tournament
 | draft to open | `POST :id/open` | editor, admin, superadmin | `tournament.opened` |
 | open to running | `POST :id/start` | editor, admin, superadmin | `tournament.started` |
 | running to finished | `POST :id/finish` (body `{ acknowledgeOpenMatches?: boolean }`) | **admin, superadmin** | `tournament.finished` |
-| draft, open or running to cancelled | `POST :id/cancel` | editor, admin, superadmin | `tournament.cancelled` |
+| draft, open or running to cancelled | `POST :id/cancel` | **admin, superadmin** (an editor can open, start and close registration but not cancel) | `tournament.cancelled` |
 
 `GET :id/finish-check` (admin, superadmin) tells the button what a finish would do and changes nothing. A tournament never finishes by itself: `finish` is called by the controller route and nothing else, and `tournament-finished-only-one-writer.spec.ts` (in `../tournaments`) fails if any other code writes `status: 'finished'` on a tournament. Finishing releases every player's emergency contact (DEFAULT, TRN-4F1) and refuses every later match write with "This tournament is finished."; the match reopen is the one exception. Details: "Finishing a tournament" in `../tournaments/README.md` and `docs/trn-4f1-report.md`.
 

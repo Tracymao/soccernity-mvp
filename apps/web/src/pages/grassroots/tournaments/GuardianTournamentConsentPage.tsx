@@ -16,7 +16,7 @@
 // Every string a guardian reads carries the pending-legal-review tag and has a row in docs/pending-copy-manifest.md. The
 // statements and the server's refusals are the API's words, drawn with the tag after each.
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useLinkToken } from "../../../lib/useLinkToken";
 import {
   approveGuardianConsent,
   declineGuardianConsent,
@@ -34,8 +34,8 @@ import EmergencyContactForm from "./EmergencyContactForm";
 type State = "loading" | "ask" | "approved" | "declined" | "dead" | "error";
 
 export default function GuardianTournamentConsentPage() {
-  const [params] = useSearchParams();
-  const token = params.get("token") ?? "";
+  // The token is in the link's fragment (new emails) or ?token= (links already sent); it is read once and removed from the address bar.
+  const token = useLinkToken();
   const [state, setState] = useState<State>("loading");
   const [view, setView] = useState<GuardianConsentView | null>(null);
   const [busy, setBusy] = useState(false);

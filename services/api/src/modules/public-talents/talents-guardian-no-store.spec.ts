@@ -34,4 +34,16 @@ describe('GuardianFeatureController: no-store (W1-C)', () => {
     const res = await request(app.getHttpServer()).get('/public/talents/guardian-feature?token=bad');
     expect(res.headers['cache-control']).toContain('no-store');
   });
+
+  it('takes the token from the X-Consent-Token header (the page reads it from the link fragment), and still from ?token=', async () => {
+    consent.guardianView.mockResolvedValue({ name: '@kid' });
+    const res = await request(app.getHttpServer())
+      .get('/public/talents/guardian-feature')
+      .set('X-Consent-Token', 'post.secret')
+      .expect(200);
+    expect(consent.guardianView).toHaveBeenLastCalledWith('post.secret');
+    expect(res.headers['cache-control']).toContain('no-store');
+    await request(app.getHttpServer()).get('/public/talents/guardian-feature?token=post.old').expect(200);
+    expect(consent.guardianView).toHaveBeenLastCalledWith('post.old');
+  });
 });
