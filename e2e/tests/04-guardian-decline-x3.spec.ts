@@ -10,6 +10,7 @@ import {
   userByEmail,
   userLogin,
   waitForEmail,
+  linkToken,
 } from '../support/helpers';
 
 async function guardianPage(browser: Browser): Promise<Page> {
@@ -118,7 +119,7 @@ test.describe.serial('guardian declines three times', () => {
     expect(g.consentStatus).toBe('pending');
     expect(g.declineCount).toBe(1);
     // The OLD link no longer resolves a request.
-    const oldToken = new URL(first).searchParams.get('token')!;
+    const oldToken = linkToken(first);
     const probe = await api('GET', '/auth/guardian-consent/request-summary', { headers: { 'x-consent-token': oldToken } });
     expect(probe.status).toBeGreaterThanOrEqual(400);
   });
@@ -217,7 +218,7 @@ test.describe.serial('guardian declines three times', () => {
 
   test('decline 3: a 4th decline / confirm attempt cannot reopen the account', async ({ browser }) => {
     const consent = await waitForEmail(guardian3.email, 'guardian-consent');
-    const token = new URL(consent.data.link).searchParams.get('token')!;
+    const token = linkToken(consent.data.link);
     const res = await api('POST', '/auth/guardian-consent', { body: { consentToken: token } });
     expect(res.status).toBe(400);
     expect((await userByEmail(email)).guardian.consentStatus).toBe('declined');

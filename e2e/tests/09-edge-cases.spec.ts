@@ -18,6 +18,7 @@ import {
   userByEmail,
   verifyEmailViaApi,
   waitForEmail,
+  linkToken,
 } from '../support/helpers';
 
 async function guardianPage(browser: Browser): Promise<Page> {
@@ -39,7 +40,7 @@ test.describe('email verification edge cases', () => {
   test('an expired verification link is refused', async ({ page }) => {
     const a = await registerViaApi({ age: 30, label: 'vexp' });
     const mail = await waitForEmail(a.email, 'verify-email');
-    await expireEmailVerifyToken(new URL(mail.data.link).searchParams.get('token')!);
+    await expireEmailVerifyToken(linkToken(mail.data.link));
     await page.goto(linkPath(mail.data.link));
     await expect(page.getByRole('heading', { name: /no longer valid/ })).toBeVisible();
     expect((await userByEmail(a.email)).verificationStatus).not.toBe('verified');

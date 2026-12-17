@@ -9,6 +9,7 @@ import {
   verifyEmailViaApi,
   waitForEmail,
   type Account,
+  linkToken,
 } from '../support/helpers';
 
 // W9 (B-077, B-078, B-176, B-079, B-169): the guardian confirm page layout, the guardian's approved screen,
@@ -169,7 +170,7 @@ test.describe.serial('the minor: "New request sent" and the activation page', ()
     // The resend in the previous test replaced the first link; the guardian uses the fresh (second) one.
     const fresh = await waitForEmail(acct.guardianEmail!, 'guardian-consent', 2);
     const consent = await api('POST', '/auth/guardian-consent', {
-      body: { consentToken: new URL(fresh.data.link).searchParams.get('token')! },
+      body: { consentToken: linkToken(fresh.data.link) },
     });
     expect([200, 201]).toContain(consent.status);
     await loginViaUi(page, acct.email);
