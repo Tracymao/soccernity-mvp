@@ -401,7 +401,16 @@ export class ClubsService {
     await this.prisma.$transaction(async (tx) => {
       const affected = await tx.$executeRaw`INSERT INTO "_ClubMembership" ("A", "B") VALUES (${clubId}, ${userId}) ON CONFLICT DO NOTHING`;
       if (affected > 0) {
-        await tx.clubPage.update({ where: { id: clubId }, data: { memberCount: { increment: 1 } } });
+        // CH-Q5: the joinable check above is a plain read, so a disable can commit between it and this write. The count
+        // is therefore only added to a club that is STILL enabled (the row lock makes this wait for a disable in
+        // flight); otherwise the throw rolls the membership row back with it.
+        const counted = await tx.clubPage.updateMany({
+          where: { id: clubId, disabledAt: null },
+          data: { memberCount: { increment: 1 } },
+        });
+        if (counted.count === 0) {
+          throw new NotFoundException('Club not found');
+        }
       }
       // affected === 0 means this user was already a member — idempotent
       // success, memberCount left untouched, matching the codebase's
