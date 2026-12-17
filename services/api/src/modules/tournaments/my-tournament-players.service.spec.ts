@@ -12,7 +12,7 @@ const PNG = GOOD_PNG;
 
 function setup() {
   const w = playerWorld();
-  const players = new TournamentPlayersService(w.prisma, w.email as never, w.storage as never, w.clearance, w.world.dobEncryption() as never, w.world.clock);
+  const players = new TournamentPlayersService(w.prisma, w.email as never, w.storage as never, w.clearance, w.world.dobEncryption() as never, w.world.clock, w.budget);
   const consent = new TournamentConsentService(w.prisma, w.email as never, w.storage as never, w.world.clock);
   const mine = new MyTournamentPlayersService(w.prisma, w.storage as never, w.clearance);
   return { ...w, players, consent, mine };

@@ -62,7 +62,13 @@ export interface GuardianRosterView {
   organiserName: string;
 }
 
-async function call<T>(path: string, accessToken: string | null, method = "GET", body?: unknown): Promise<T> {
+async function call<T>(
+  path: string,
+  accessToken: string | null,
+  method = "GET",
+  body?: unknown,
+  extraHeaders?: Record<string, string>,
+): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
@@ -71,6 +77,7 @@ async function call<T>(path: string, accessToken: string | null, method = "GET",
       headers: {
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(extraHeaders ?? {}),
       },
     });
   } catch {
@@ -115,9 +122,10 @@ export const setMyPosition = (token: string, teamId: string, position: RosterPos
   call<unknown>(`${team(teamId)}/members/me`, token, "PATCH", { position });
 export const getMyTeams = (token: string) => call<MyTeams>("/users/me/teams", token);
 
-// The guardian's link: no account, no Authorization header.
+// The guardian's link: no account, no Authorization header. The token is read from the link's fragment (or ?token= for links
+// already sent) and sent in the X-Consent-Token header, so it is never in a request URL.
 export const getGuardianRosterRequest = (token: string) =>
-  call<GuardianRosterView>(`/public/grassroots/membership-approval?token=${encodeURIComponent(token)}`, null);
+  call<GuardianRosterView>("/public/grassroots/membership-approval", null, "GET", undefined, { "X-Consent-Token": token });
 export const decideGuardianRosterRequest = (token: string, decision: "approve" | "cancel") =>
   call<{ status: "approved" | "declined" }>("/public/grassroots/membership-approval", null, "POST", {
     token,

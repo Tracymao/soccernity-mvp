@@ -1,6 +1,15 @@
 import { ConflictException, ForbiddenException, HttpException, NotFoundException } from '@nestjs/common';
+import { FakeRequestRedis } from '../guardian-consent-history/test-support/fake-request-redis';
 import { GrassrootsService } from './grassroots.service';
 import { RosterInviteLimiter } from './roster-invite.limiter';
+import {
+  GUARDIAN_ASKED_TOO_OFTEN_MESSAGE,
+  GUARDIAN_REQUESTS_PER_ADDRESS_PER_DAY,
+  GUARDIAN_RESENDS_PER_REGISTRATION_PER_DAY,
+  GUARDIAN_SAID_NO_RECENTLY_MESSAGE,
+  NO_ASK_AGAIN_DAYS,
+} from '../guardian-consent-history/guardian-consent-history.constants';
+import { hashLinkToken } from '../guardian-consent-history/guardian-consent-history';
 import { CANNOT_INVITE_MESSAGE, DEAD_GUARDIAN_LINK_MESSAGE } from './roster.constants';
 import { RosterService } from './roster.service';
 
@@ -40,6 +49,7 @@ class World {
   blocks: Row[] = [];
   notifications: Row[] = [];
   prefs: Row[] = [];
+  events: Row[] = [];
   now = new Date('2026-12-02T12:00:00Z');
   private ids = 0;
 
@@ -160,6 +170,7 @@ class World {
       block: plain(() => this.blocks),
       notification: plain(() => this.notifications),
       notificationPreference: plain(() => this.prefs),
+      guardianConsentEvent: plain(() => this.events),
       mute: plain(() => []),
       follow: plain(() => []),
       $executeRaw: jest.fn(),
@@ -179,9 +190,16 @@ function setup() {
   const email = { sendGuardianRosterRequestEmail: jest.fn().mockResolvedValue(undefined) };
   let invites = 0;
   const redis = { incr: jest.fn(async () => ++invites), expire: jest.fn() };
-  const service = new RosterService(prisma, email as any, new RosterInviteLimiter(redis as any), {
-    now: () => world.now,
-  });
+  const requestRedis = new FakeRequestRedis();
+  const service = new RosterService(
+    prisma,
+    email as any,
+    new RosterInviteLimiter(redis as any),
+    {
+      now: () => world.now,
+    },
+    requestRedis.budget(),
+  );
   const rowOf = (userId: string) => world.members.find((m) => m.userId === userId);
   const token = () => email.sendGuardianRosterRequestEmail.mock.calls.at(-1)![1] as string;
   const roster = async (viewer = 'adult') => (await service.listMembers(viewer, 't1')).items.map((i) => i.userId);
@@ -190,7 +208,7 @@ function setup() {
     await service.requestToJoin('child', 't1');
     return service.approveRequest('organiser', 't1', 'child');
   };
-  return { world, prisma, service, email, rowOf, token, roster, askAndApprove };
+  return { world, prisma, service, email, rowOf, token, roster, askAndApprove, requestRedis };
 }
 
 describe('RosterService: adults', () => {
@@ -504,5 +522,101 @@ describe('RosterService: limits, leaving, removal and account state', () => {
     expect(prisma.grassrootsTeamMember.deleteMany.mock.invocationCallOrder.at(-1)).toBeLessThan(
       prisma.grassrootsTeam.deleteMany.mock.invocationCallOrder[0],
     );
+  });
+});
+
+describe('RosterService: the guardian consent history, the 30-day rule and the limits', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const eventsOf = (world: { events: Array<Record<string, any>> }) => world.events.map((e) => e.event);
+
+  it('records requested, then given, with the roster pair as the subject and a hash of the link', async () => {
+    const { world, service, token, askAndApprove } = setup();
+    await askAndApprove();
+    const link = token();
+    await service.guardianDecide(link, 'approve');
+    expect(world.events.map((e) => [e.kind, e.subjectId, e.event, e.wordingVersion, e.tokenHash])).toEqual([
+      ['roster', 't1:child', 'requested', 'roster-v1', hashLinkToken(link)],
+      ['roster', 't1:child', 'given', 'roster-v1', hashLinkToken(link)],
+    ]);
+    expect(JSON.stringify(world.events)).not.toContain(link);
+  });
+
+  it('the guardian’s "cancel" deletes the live row as before, and the history row survives', async () => {
+    const { world, service, rowOf, token, askAndApprove } = setup();
+    await askAndApprove();
+    const link = token();
+    await service.guardianDecide(link, 'cancel');
+    expect(rowOf('child')).toBeUndefined();
+    expect(eventsOf(world)).toEqual(['requested', 'declined']);
+    expect(world.events[1]).toMatchObject({ subjectId: 't1:child', tokenHash: hashLinkToken(link) });
+  });
+
+  it('the organiser declining or removing a request the guardian has not answered is a cancelled', async () => {
+    const a = setup();
+    await a.askAndApprove();
+    await a.service.declineRequest('organiser', 't1', 'child');
+    expect(eventsOf(a.world)).toEqual(['requested', 'cancelled']);
+    expect(a.world.events[1].tokenHash).toBeNull();
+
+    const b = setup();
+    await b.askAndApprove();
+    await b.service.removeMember('child', 't1', 'child');
+    expect(eventsOf(b.world)).toEqual(['requested', 'cancelled']);
+
+    // A request that was only with the organiser (no guardian asked yet) records nothing.
+    const c = setup();
+    await c.service.requestToJoin('child', 't1');
+    await c.service.declineRequest('organiser', 't1', 'child');
+    expect(c.world.events).toEqual([]);
+  });
+
+  it('after the guardian says no, the organiser cannot ask again for 30 days, and sees a plain message', async () => {
+    const { world, service, email, token, askAndApprove } = setup();
+    await askAndApprove();
+    await service.guardianDecide(token(), 'cancel');
+    email.sendGuardianRosterRequestEmail.mockClear();
+    world.now = new Date(world.now.getTime() + (NO_ASK_AGAIN_DAYS - 1) * DAY);
+    await service.requestToJoin('child', 't1');
+    const refused = await service.approveRequest('organiser', 't1', 'child').catch((e) => e);
+    expect(refused).toBeInstanceOf(ConflictException);
+    expect(refused.message).toBe(GUARDIAN_SAID_NO_RECENTLY_MESSAGE);
+    expect(email.sendGuardianRosterRequestEmail).not.toHaveBeenCalled();
+    // The request is still waiting with the organiser, untouched.
+    expect(world.members.find((m) => m.userId === 'child')).toMatchObject({ status: 'requested' });
+
+    world.now = new Date(world.now.getTime() + 2 * DAY);
+    await expect(service.approveRequest('organiser', 't1', 'child')).resolves.toEqual({ status: 'awaiting_confirmation' });
+    expect(email.sendGuardianRosterRequestEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('one guardian address gets at most 5 new requests a day across teams, then the organiser is told to try tomorrow', async () => {
+    const { world, requestRedis, service, email } = setup();
+    for (let i = 0; i < GUARDIAN_REQUESTS_PER_ADDRESS_PER_DAY; i++) await requestRedis.budget().reserveNew('child.guardian@example.test');
+    await service.requestToJoin('child', 't1');
+    const refused = await service.approveRequest('organiser', 't1', 'child').catch((e) => e);
+    expect(refused.getStatus()).toBe(429);
+    expect(refused.message).toBe(GUARDIAN_ASKED_TOO_OFTEN_MESSAGE);
+    expect(email.sendGuardianRosterRequestEmail).not.toHaveBeenCalled();
+    expect(world.events).toEqual([]);
+    expect(world.members.find((m) => m.userId === 'child')).toMatchObject({ status: 'requested' });
+  });
+
+  it('the resend is limited per membership, on top of the IP limit, and a refused resend sends and records nothing', async () => {
+    const { world, service, email, askAndApprove } = setup();
+    await askAndApprove();
+    for (let i = 0; i < GUARDIAN_RESENDS_PER_REGISTRATION_PER_DAY; i++) await service.resendGuardianLink('child', 't1');
+    const refused = await service.resendGuardianLink('child', 't1').catch((e) => e);
+    expect(refused.getStatus()).toBe(429);
+    expect(refused.message).toBe(GUARDIAN_ASKED_TOO_OFTEN_MESSAGE);
+    expect(email.sendGuardianRosterRequestEmail).toHaveBeenCalledTimes(1 + GUARDIAN_RESENDS_PER_REGISTRATION_PER_DAY);
+    expect(eventsOf(world)).toEqual(['requested', 'requested', 'requested', 'requested']);
+  });
+
+  it('the resend also counts against the shared per-address limit', async () => {
+    const { requestRedis, service, askAndApprove } = setup();
+    await askAndApprove();
+    for (let i = 0; i < GUARDIAN_REQUESTS_PER_ADDRESS_PER_DAY - 1; i++) await requestRedis.budget().reserveNew('child.guardian@example.test');
+    const refused = await service.resendGuardianLink('child', 't1').catch((e) => e);
+    expect(refused.getStatus()).toBe(429);
   });
 });

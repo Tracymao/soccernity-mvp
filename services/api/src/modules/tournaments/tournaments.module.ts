@@ -7,6 +7,7 @@ import { StorageModule } from '../../storage/storage.module';
 import { AuthFoundationModule } from '../auth/auth-foundation.module';
 import { AuthRateLimitModule } from '../auth/rate-limit/rate-limit.module';
 import { RegistrationEmailService } from '../auth/registration/email/registration-email.service';
+import { GuardianRequestBudget } from '../guardian-consent-history/guardian-request-budget.service';
 import { MyTournamentPlayersController } from './my-tournament-players.controller';
 import { MyTournamentPlayersService } from './my-tournament-players.service';
 import { PublicTournamentConsentController } from './public-tournament-consent.controller';
@@ -49,6 +50,7 @@ import { TournamentPlayersService } from './tournament-players.service';
   providers: [
     TournamentEntriesService,
     TournamentEntryLimiter,
+    GuardianRequestBudget,
     PublicTournamentsService,
     TournamentPlayerClearanceService,
     TournamentPlayersService,

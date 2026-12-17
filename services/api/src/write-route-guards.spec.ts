@@ -19,6 +19,7 @@ import { FeedController } from './modules/feed/feed.controller';
 import { GrassrootsFixturesController } from './modules/grassroots/grassroots-fixtures.controller';
 import { GrassrootsTeamsController } from './modules/grassroots/grassroots-teams.controller';
 import { GuardianRosterController, MyTeamsController, RosterController } from './modules/grassroots/roster.controller';
+import { FeatureOnHomeController, GuardianFeatureController } from './modules/public-talents/talents-consent.controller';
 import { PublicTournamentMatchesController } from './modules/tournaments/public-tournament-matches.controller';
 import { PublicTournamentStandingsController } from './modules/tournaments/public-tournament-standings.controller';
 import { PublicTournamentsController } from './modules/tournaments/public-tournaments.controller';
@@ -107,6 +108,13 @@ const OPEN_ROUTES: Record<string, string> = {
   'POST /public/grassroots/membership-approval':
     'unauthenticated by design (CH-H35): a guardian has no account; the single-use link token emailed to them is the credential',
   'DELETE /teams/:id': 'admin-only (AdminJwtAuthGuard), a different auth domain',
+  // Talents (Decision Log #649): the author's opt-in to feature one clip on the homepage. Turning it ON is the creating
+  // form (CE, in EXPECTED below); turning it OFF needs only a sign-in, so it can always be withdrawn.
+  'POST /posts/:postId/feature-on-home/withdraw':
+    'withdrawing the author own opt-in is an undo that touches no one else; it must always be possible, so a restricted-pending or unverified account may still do it (JwtAuthGuard stays)',
+  // The guardian of a featured clip has no account; the single-purpose link emailed to them is the credential. Limited per client IP.
+  'POST /public/talents/guardian-feature':
+    'unauthenticated by design: a guardian has no account; the single-use link token emailed to them is the credential',
   // TRN-3A: the guardian of a tournament player has no account; the single-use link emailed to them is the credential
   // (the withdraw link is a separate persistent token). Limited to 20 per minute per client IP.
   'POST /public/tournament-consent/approve':
@@ -250,6 +258,9 @@ const EXPECTED: Record<string, Flags> = {
   // TRN-2A tournament entries (the organiser's routes): the creating form CE, the withdrawal C (the same rule).
   'POST /teams/:teamId/tournament-entries': 'CE',
   'DELETE /teams/:teamId/tournament-entries/:entryId': 'C',
+  // Talents: the author's opt-in is a creating form (a restricted-pending account cannot put its clip forward, and the
+  // account must be verified). NOT P: it publishes nothing new under the user's identity beyond the post that exists.
+  'PUT /posts/:postId/feature-on-home': 'CE',
   // TRN-3A tournament players: adding, asking the guardian again, an adult's own consent and the age-proof upload are
   // creating forms (CE); removing a player and withdrawing consent are undoing forms (C only), the same rule.
   'POST /teams/:teamId/tournament-entries/:entryId/players': 'CE',
@@ -293,6 +304,10 @@ const CONTROLLERS = [
   TournamentPlayersController,
   MyTournamentPlayersController,
   PublicTournamentConsentController,
+  // Talents: the author's opt-in (PUT, withdraw) and the guardian's decision (POST). The same module's public reads and
+  // admin controller are in NOT_INSPECTED_DIRS and the admin rule below.
+  FeatureOnHomeController,
+  GuardianFeatureController,
   // TRN-4A: the manager's team-sheet save and dispute routes carry GuardianConsentGuard like the player routes.
   TournamentMatchesController,
   // Public and GET-only; listed so a write route added to it later fails the inventory.
@@ -330,7 +345,7 @@ const NOT_INSPECTED_DIRS = [
   'blog', // read-only
   'leaderboard', // read-only
   'search', // read-only
-  'public-talents', // read-only, unauthenticated by design (Decision Log #644)
+  'public-talents', // the public reads are read-only, unauthenticated by design (Decision Log #644); its consent controllers are inspected above, its admin controller is skipped by name
   'sports', // sports-standings.controller is read-only (matches controller is inspected)
   'health',
   'feed', // saved-posts.controller is read-only (feed.controller is inspected)

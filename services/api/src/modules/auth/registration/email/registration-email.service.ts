@@ -539,7 +539,7 @@ export class RegistrationEmailService {
     // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
     // used in the subject or either body; the HTML body still escapes it.
     minorDisplayName = sanitizeEmailName(minorDisplayName);
-    const link = this.linkFor('guardian-feature-request', '/guardian-consent/feature', token);
+    const link = this.linkFor('guardian-feature-request', '/guardian-consent/feature', token, true);
     if (!link) return;
     await this.dispatch({
       to,
@@ -556,7 +556,7 @@ export class RegistrationEmailService {
     token: string,
     data: { minorDisplayName: string; teamName: string; teamCity: string; organiserName: string },
   ): Promise<void> {
-    const link = this.linkFor('guardian-roster-request', '/guardian-consent/team', token);
+    const link = this.linkFor('guardian-roster-request', '/guardian-consent/team', token, true);
     if (!link) return;
     // W1-C: the child's name is cleaned (60 characters, no line breaks or control characters) for the subject and bodies.
     const minorDisplayName = sanitizeEmailName(data.minorDisplayName);
@@ -576,7 +576,7 @@ export class RegistrationEmailService {
     token: string,
     data: { childName: string; tournamentName: string; teamName: string },
   ): Promise<void> {
-    const link = this.linkFor('guardian-tournament-consent', '/guardian-consent/tournament', token);
+    const link = this.linkFor('guardian-tournament-consent', '/guardian-consent/tournament', token, true);
     if (!link) return;
     await this.dispatch({
       to,
@@ -593,7 +593,7 @@ export class RegistrationEmailService {
     withdrawToken: string,
     data: { childName: string; tournamentName: string; teamName: string },
   ): Promise<void> {
-    const link = this.linkFor('guardian-tournament-consent-given', '/guardian-consent/tournament/withdraw', withdrawToken);
+    const link = this.linkFor('guardian-tournament-consent-given', '/guardian-consent/tournament/withdraw', withdrawToken, true);
     if (!link) return;
     await this.dispatch({
       to,
@@ -1109,7 +1109,8 @@ export class RegistrationEmailService {
   // W1-B: `inFragment` puts the token after `#` (`/path#token=...`) instead of in the query string. A fragment is never
   // sent to a server, so the token cannot reach a request log (the web host's or the API's) or a Referer header. The
   // two-factor recovery links use it, and (W1-C) so do the three account-level guardian links (consent, withdrawal,
-  // reinstatement). The web pages read the token from the fragment or ?token=, so links already sent keep working.
+  // reinstatement), and so do the four team, tournament and featured-clip guardian links (feature request, roster request,
+  // tournament consent and the tournament withdraw link). The web pages read the token from the fragment or ?token=, so links already sent keep working.
   private linkFor(template: RegistrationEmailTemplate, path: string, token: string, inFragment = false): string | null {
     const link = inFragment
       ? buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), path, {}, { token })

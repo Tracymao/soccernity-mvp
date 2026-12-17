@@ -61,6 +61,21 @@ describe('PublicTournamentConsentController (HTTP layer)', () => {
     expect(consent.guardianView).toHaveBeenCalledWith('');
   });
 
+  // The pages send the token in the X-Consent-Token header (they read it from the link's fragment), so it is never in a URL;
+  // links already sent still carry ?token=. Both reach the service as the same string, and the answer is never cached.
+  it.each([
+    ['the consent read', BASE, 'guardianView'],
+    ['the withdraw read', `${BASE}/withdraw`, 'guardianWithdrawView'],
+  ] as const)('%s takes the token from the X-Consent-Token header, and the header wins over ?token=', async (_name, path, method) => {
+    const viaHeader = await http().get(path).set('X-Consent-Token', 'p.header').expect(200);
+    expect(consent[method]).toHaveBeenLastCalledWith('p.header');
+    expect(viaHeader.headers['cache-control']).toContain('no-store');
+    await http().get(`${path}?token=p.query`).expect(200);
+    expect(consent[method]).toHaveBeenLastCalledWith('p.query');
+    await http().get(`${path}?token=p.query`).set('X-Consent-Token', 'p.header').expect(200);
+    expect(consent[method]).toHaveBeenLastCalledWith('p.header');
+  });
+
   it.each([
     ['no emergency contact at all', { token: 'p.s' }],
     ['no name', { token: 'p.s', emergencyRelationship: 'Parent', emergencyPhone: '+44 7000 000001' }],

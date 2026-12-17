@@ -3,11 +3,12 @@
 // 7843:180900), dead link (7843:180917 / 7843:180934) and withdrawn, result (7843:180951 / 7843:180968).
 // Route: /guardian-consent/tournament/withdraw?token=. No account and no sign-in, no Authorization header.
 //
-// OPENING THE LINK CHANGES NOTHING. On load the page READS the link (GET /public/tournament-consent/withdraw?token=, TRN-3D1)
+// OPENING THE LINK CHANGES NOTHING. On load the page READS the link (GET /public/tournament-consent/withdraw, TRN-3D1)
 // to name the tournament, the team and the child's public username; that route only reads. ONLY THE BUTTON withdraws (POST).
-// The link is read like the guardian consent page reads its own: `useSearchParams`, passed back untouched.
+// The link is read like the guardian consent page reads its own: `useLinkToken` (the fragment, or ?token= for links already sent), passed back untouched.
 //
-// THE TOKEN. It is a credential. The page keeps it in the URL it was opened with and in the two API calls, and nowhere else:
+// THE TOKEN. It is a credential. The page reads it once from the link (the fragment, or ?token=), keeps it in state, removes it from
+// the address bar, and sends it in the two API calls (the X-Consent-Token header on the read, the body on the write), and nowhere else:
 // not in localStorage or sessionStorage, not in analytics, not in the page title, not in the text of the page. (`Cache-Control:
 // no-store` is the API's job; the request is also made with `cache: "no-store"`.)
 //
@@ -22,7 +23,7 @@
 //
 // Guardian strings carry no pending-legal-review tag (the founder removed them on 2026-12-06).
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useLinkToken } from "../../../lib/useLinkToken";
 import { getGuardianWithdraw, withdrawGuardianConsent, type GuardianWithdrawView } from "../../../api/tournamentPlayers";
 import { TournamentsApiError } from "../../../api/tournaments";
 import "../../../styles/authForm.css";
@@ -34,8 +35,8 @@ import "./tournaments.css";
 type State = "loading" | "ready" | "done" | "already" | "dead" | "error";
 
 export default function GuardianTournamentWithdrawPage() {
-  const [params] = useSearchParams();
-  const token = params.get("token") ?? "";
+  // The token is in the link's fragment (new emails) or ?token= (links already sent); it is read once and removed from the address bar.
+  const token = useLinkToken();
   const [state, setState] = useState<State>("loading");
   const [view, setView] = useState<GuardianWithdrawView | null>(null);
   const [busy, setBusy] = useState(false);

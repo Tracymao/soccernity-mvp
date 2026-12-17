@@ -94,7 +94,9 @@ describe("guardian routes (no sign-in)", () => {
     );
     const view = await getGuardianConsent("pid.secret");
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBeUndefined();
-    expect(fetchMock.mock.calls[0][0]).toContain("/public/tournament-consent?token=pid.secret");
+    // The token travels in the X-Consent-Token header, never in the URL.
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/public\/tournament-consent$/);
+    expect(fetchMock.mock.calls[0][1].headers["X-Consent-Token"]).toBe("pid.secret");
     expect(view).toEqual({ tournamentName: "Cup", teamName: "Team", playerName: "@kai_9", statements: ["a", "b"] });
   });
 
@@ -102,7 +104,8 @@ describe("guardian routes (no sign-in)", () => {
     fetchMock.mockResolvedValue(json({ tournamentName: "Cup", teamName: "Team", playerName: "@kai_9", childRealName: "Kai Adeyemi", ...PERSON_FIELDS }));
     const view = await getGuardianWithdraw("pid.w");
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toContain("/public/tournament-consent/withdraw?token=pid.w");
+    expect(url).toMatch(/\/public\/tournament-consent\/withdraw$/);
+    expect(init.headers["X-Consent-Token"]).toBe("pid.w");
     expect(init.method ?? "GET").toBe("GET");
     expect(init.cache).toBe("no-store");
     expect(init.headers.Authorization).toBeUndefined();
