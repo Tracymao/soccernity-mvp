@@ -58,7 +58,11 @@ export interface RegisteredAccount {
 }
 
 // Asks to sign up, uses the emailed link, signs in. Throws (with the response) if any step does not answer as expected.
-export async function registerVerified(app: INestApplication, dto: RegisterVerifiedDto): Promise<RegisteredAccount> {
+export async function registerVerified(
+  app: INestApplication,
+  dto: RegisterVerifiedDto,
+  headers: Record<string, string> = {},
+): Promise<RegisteredAccount> {
   capture(app);
   const email = dto.email.trim().toLowerCase();
   signupTokens.delete(email);
@@ -67,6 +71,7 @@ export async function registerVerified(app: INestApplication, dto: RegisterVerif
   const server = app.getHttpServer();
   const registered = await request(server)
     .post('/auth/register')
+    .set(headers)
     .send({ countryCode: 'GB', ...dto });
   if (registered.status !== 202) throw new Error(`register: expected 202, got ${registered.status} ${JSON.stringify(registered.body)}`);
 
