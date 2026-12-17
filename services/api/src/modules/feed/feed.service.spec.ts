@@ -146,6 +146,7 @@ function buildPrismaMock() {
     mute: { findUnique: jest.fn().mockResolvedValue(null) },
     notification: {
       create: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue(null),
     },
     // sprint-2/contest-data-model-backend (Decision Log #219): createPost
     // and likePost now write a baseline-engagement PointsLedgerEntry
@@ -1286,6 +1287,30 @@ describe('FeedService', () => {
         expect(prisma.like.create).toHaveBeenCalled();
         expect(prisma.notificationPreference.findUnique).toHaveBeenCalledWith({ where: { userId: 'post-author-1' } });
         expect(prisma.notification.create).not.toHaveBeenCalled();
+      });
+
+      it('writes no second Notification when the same person likes the same post again within 24 hours (like, unlike, like)', async () => {
+        const prisma = buildPrismaMock();
+        (prisma.post.findUnique as jest.Mock).mockResolvedValue({ id: 'post-1', authorId: 'post-author-1' });
+        (prisma.like.create as jest.Mock).mockResolvedValue({ id: 'like-1' });
+        (prisma.post.update as jest.Mock).mockResolvedValue({});
+        (prisma.notification.findFirst as jest.Mock).mockResolvedValue({ id: 'earlier' });
+        const service = new FeedService(prisma, FIXED_CLOCK);
+
+        await service.likePost('liker-1', 'post-1');
+
+        expect(prisma.notification.findFirst).toHaveBeenCalledWith({
+          where: {
+            userId: 'post-author-1',
+            type: 'like',
+            payloadRefId: 'post-1',
+            actorId: 'liker-1',
+            createdAt: { gte: new Date(FIXED_CLOCK.now().getTime() - 24 * 60 * 60 * 1000) },
+          },
+          select: { id: true },
+        });
+        expect(prisma.notification.create).not.toHaveBeenCalled();
+        expect(prisma.like.create).toHaveBeenCalledTimes(1); // the like itself still counts
       });
 
       it('creates exactly one Notification row across a like followed by a duplicate (idempotent) like', async () => {

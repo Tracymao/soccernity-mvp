@@ -113,7 +113,7 @@ describe('createEntry', () => {
   it.each([
     ['a missing post', null, 'competition_post_not_found'],
     ['a removed post', { ...ownPost, removedByModerationAt: NOW }, 'competition_post_not_found'],
-    ["someone else's post", { ...ownPost, authorId: 'them' }, 'competition_post_not_yours'],
+    ["someone else's post", { ...ownPost, authorId: 'them' }, 'competition_post_not_found'],
     ['a post already entered', { ...ownPost, competitionEntry: { id: 'x' } }, 'competition_post_already_entered'],
     ['a Contest entry', { ...ownPost, contestEntry: { id: 'x' } }, 'competition_post_not_eligible'],
     ['a rejected file', { ...ownPost, media: [{ status: 'rejected' }] }, 'competition_post_not_eligible'],

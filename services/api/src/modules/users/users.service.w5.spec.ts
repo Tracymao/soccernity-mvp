@@ -26,7 +26,7 @@ function buildPrisma() {
     mute: { findUnique: jest.fn().mockResolvedValue(null) },
     guardian: { findUnique: jest.fn() },
     clubPage: { findFirst: jest.fn() },
-    notification: { create: jest.fn() },
+    notification: { create: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },
     pointsLedgerEntry: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
   } as unknown as PrismaService;
   (prisma as unknown as { $transaction: jest.Mock }).$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(prisma));

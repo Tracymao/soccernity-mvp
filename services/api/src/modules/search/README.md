@@ -168,15 +168,8 @@ exists. A plain `contains` filter on `name`.
 
 ### Posts (`searchPosts`)
 
-`ACTIVE_AUTHOR_SEARCH_FILTER` — a local copy of `feed.service.ts`'s own
-`ACTIVE_AUTHOR_POST_FILTER` (not exported, same duplication convention as
-above):
-
-```ts
-const ACTIVE_AUTHOR_SEARCH_FILTER: Prisma.PostWhereInput = {
-  author: { accountStatus: { in: ['active', 'deleted'] } },
-};
-```
+The post search filters authors with `visiblePostAuthorWhere()` (`users/visible-author.ts`), the same rule `feed.service.ts`
+uses: an active or anonymised author who is not a minor without confirmed guardian consent.
 
 `'active'` **and** `'deleted'` (anonymized) authors' posts are
 searchable — an anonymized author's own content is deliberately *kept*

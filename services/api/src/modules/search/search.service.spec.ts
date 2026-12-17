@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { visibleAuthorWhere, visiblePostAuthorWhere } from '../users/visible-author';
 import { PrismaService } from '../../prisma/prisma.service';
 import { encodeSearchClubCursor, encodeSearchPostCursor } from './cursor.util';
 import { encodeUserNameCursor, USER_NAME_ORDER_BY } from '../users/user-name-keyset.util';
@@ -174,10 +175,7 @@ describe('SearchService', () => {
       const call = (prisma.user.findMany as jest.Mock).mock.calls[0][0];
       expect(call.where.AND).toEqual(
         expect.arrayContaining([
-          {
-            accountStatus: 'active',
-            OR: [{ isMinor: false }, { guardian: { consentStatus: 'confirmed' } }],
-          },
+          visibleAuthorWhere(),
         ]),
       );
     });
@@ -349,7 +347,7 @@ describe('SearchService', () => {
 
       const call = (prisma.post.findMany as jest.Mock).mock.calls[0][0];
       expect(call.where.AND).toEqual(
-        expect.arrayContaining([{ author: { accountStatus: { in: ['active', 'deleted'] } } }]),
+        expect.arrayContaining([visiblePostAuthorWhere()]),
       );
     });
 

@@ -42,6 +42,7 @@ function buildPrismaMock() {
     },
     notification: {
       create: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue(null),
     },
     // sprint-2/contest-data-model-backend (Decision Log #219): followUser
     // now writes a baseline-engagement PointsLedgerEntry for the follower
@@ -505,6 +506,28 @@ describe('UsersService', () => {
 
       expect(prisma.notification.create).not.toHaveBeenCalled();
       expect(result).toEqual({ following: true });
+    });
+
+    it('writes no second Notification when the same person follows the same account again within 24 hours (follow, unfollow, follow)', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: 'followee-1' });
+      (prisma.follow.create as jest.Mock).mockResolvedValue({ id: 'follow-1' });
+      (prisma.notification.findFirst as jest.Mock).mockResolvedValue({ id: 'earlier' });
+      const service = new UsersService(prisma, buildTestDobEncryption(), policyStub());
+
+      await service.followUser('follower-1', 'followee-1');
+
+      expect(prisma.notification.findFirst).toHaveBeenCalledWith({
+        where: {
+          userId: 'followee-1',
+          type: 'follow',
+          payloadRefId: 'follower-1',
+          createdAt: { gte: expect.any(Date) },
+        },
+        select: { id: true },
+      });
+      expect(prisma.notification.create).not.toHaveBeenCalled();
+      expect(prisma.follow.create).toHaveBeenCalledTimes(1);
     });
 
     it('creates exactly one Notification row across a follow followed by a duplicate (idempotent) follow', async () => {

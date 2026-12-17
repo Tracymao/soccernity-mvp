@@ -870,7 +870,8 @@ roster" section.
 ## Status update — inactive-author filter (`sprint-2/account-deactivation-backend`, Decision Log #221)
 
 `getFeed`, `getClubFeed` and `getPostById` now AND an
-`ACTIVE_AUTHOR_POST_FILTER` (`author: { accountStatus: 'active' }`) into
+`VISIBLE_AUTHOR_POST_FILTER` (the shared visible-author rule, `users/visible-author.ts`; it began as an
+`accountStatus: 'active'` filter) into
 their query: a deactivated or `pending_deletion` author's posts must not
 appear to anyone else. `getPostById` switched `findUnique` → `findFirst`
 for this and 404s such a post (the "hide via 404" convention). The
@@ -963,3 +964,21 @@ search and the anonymous view path apply the same fragment. Others get the plain
 
 **Deleting.** `DELETE /posts/:id` reads the post's media keys first, deletes the post (the `PostMedia` rows cascade), then removes
 the stored objects best effort (a storage failure never fails the deletion; the key is logged).
+
+## Visible authors and one answer for an unseen post
+
+`VISIBLE_AUTHOR_POST_FILTER` is `visiblePostAuthorWhere()` from `users/visible-author.ts`: the author's account state
+(`active`, or anonymised) AND NOT a minor whose guardian consent is not confirmed. Comment lists and saved posts use
+the same rule, so a post or comment by someone who is not visible is not listed.
+
+Every post route that takes the caller (like, unlike, comment, save, unsave, delete, comment settings, hide, unhide,
+delete comment) starts with `assertPostExists(postId, callerId)`: ONE read whose filter holds the block either way,
+the release time, the media check, the moderator removal and the author rule. A missing post, a blocked author, a
+hidden or removed post and a restricted author are the same query and the same 404 (`Post not found`). The undo forms
+(unlike, unsave) and the author's own routes go through it too. `feed.service.unseen-post.spec.ts` covers every route
+with the four cases.
+
+`POST /posts` with a `banterRoomId` refuses an inactive room (403) and an under-16 caller (`Under16RoomPostGuard`).
+
+A like or follow notification is written at most once per (actor, target, type) in 24 hours, so like, unlike, like
+again does not write a row each time. The like itself and its counts are unchanged.

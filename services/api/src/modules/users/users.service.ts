@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
-import { shouldCreateNotification } from '../notifications/notification-policy.util';
+import { notifiedWithinChurnWindow, shouldCreateNotification } from '../notifications/notification-policy.util';
 import {
   blockedPairWhere,
   hasBlockBetween,
@@ -937,7 +937,9 @@ export class UsersService {
         // B-062: then the recipient's notification preferences (the Block rule above stays first).
         if (
           !(await hasBlockBetween(tx, followerId, followeeId)) &&
-          (await shouldCreateNotification(tx, followeeId, followerId, 'follow'))
+          (await shouldCreateNotification(tx, followeeId, followerId, 'follow')) &&
+          // Follow, unfollow, follow again: one notification per (follower, person) in 24 hours.
+          !(await notifiedWithinChurnWindow(tx, followeeId, 'follow', followerId, null))
         ) {
           await tx.notification.create({
             data: { userId: followeeId, type: 'follow', payloadRefId: followerId },

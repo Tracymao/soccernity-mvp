@@ -20,7 +20,7 @@ import {
 } from '../users/profile-visibility.util';
 import { COMPETITION_POST_RELEASED } from '../competition/competition-visibility.filters';
 import { POST_NOT_REMOVED } from '../moderation/content-removal.util';
-import { shouldCreateNotification } from '../notifications/notification-policy.util';
+import { notifiedWithinChurnWindow, shouldCreateNotification } from '../notifications/notification-policy.util';
 import {
   assertFinalEntryUnlocked,
   commentCountsForContest,
@@ -927,14 +927,14 @@ export class FeedService {
   // block exists between the viewer and the post's author, in EITHER direction,
   // the post is "not found" -- the same 404 as a post that does not exist, so a
   // blocked user learns nothing. Used by every action that READS or REACTS to
-  // someone else's post (like, comment, view, comments list, save); the undo
-  // forms (unlike, unsave) and the author's own management routes pass no
-  // viewer and stay open.
+  // someone else's post (like, unlike, comment, view, comments list, save, unsave) and by the author's own
+  // management routes (delete, comment settings, hide): every one of them passes the caller. Only the anonymous
+  // reads pass no viewer (`publicOnly`).
   private async assertPostExists(
     postId: string,
     viewerId?: string,
     // An ANONYMOUS read (no viewer to be the author) must not see a hidden final contest entry
-    // either; the author's own management routes pass no viewer and stay open.
+    // either.
     publicOnly = false,
   ): Promise<{ id: string; authorId: string; commentPermission: string }> {
     // findUnique with a relation filter next to the unique id (Prisma 5
@@ -1022,7 +1022,9 @@ export class FeedService {
         if (
           post.authorId !== userId &&
           !(await hasBlockBetween(tx, userId, post.authorId)) &&
-          (await shouldCreateNotification(tx, post.authorId, userId, 'like', now))
+          (await shouldCreateNotification(tx, post.authorId, userId, 'like', now)) &&
+          // Like, unlike, like again: one notification per (actor, post) in 24 hours.
+          !(await notifiedWithinChurnWindow(tx, post.authorId, 'like', postId, userId, now))
         ) {
           await tx.notification.create({
             data: { userId: post.authorId, type: 'like', payloadRefId: postId, actorId: userId },

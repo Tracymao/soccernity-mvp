@@ -2,6 +2,7 @@ import { POST_NOT_REMOVED } from '../moderation/content-removal.util';
 import { Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
+import { VISIBLE_ACTIVE_OR_DELETED, visibleAuthorWhere } from '../users/visible-author';
 import { PrismaService } from '../../prisma/prisma.service';
 import { notBlockedWith } from '../block/block.util';
 import { PostMediaConfig } from './post-media.config';
@@ -64,7 +65,7 @@ export class PostMediaReportService {
     const visiblePost: Prisma.PostWhereInput = {
       AND: [
         { OR: [{ visibleFrom: null }, { visibleFrom: { lte: now } }] },
-        { author: { accountStatus: { in: ['active', 'deleted'] } } },
+        { author: { is: visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED) } },
         postMediaVisibleTo(userId),
         // B-060: a file on a post whose author's profile is private to the reporter cannot be reported by them
         // (they cannot see it), the same 404 as any other unseen file. Banter and Contest posts are exempt.

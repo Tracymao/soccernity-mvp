@@ -254,11 +254,21 @@ export class RosterService {
 
   async requestToJoin(userId: string, teamId: string) {
     return this.locked(teamId, userId, async (tx) => {
-      const team = await this.team(tx, teamId);
-      const organiserId = team.createdById;
-      if (!organiserId || organiserId === userId || (await hasBlockBetween(tx, userId, organiserId))) {
-        throw new ForbiddenException(CANNOT_JOIN_MESSAGE);
+      // A team that is missing, has nobody running it, is run by someone who is blocked with the caller (either way)
+      // or whose account is not open is ONE answer, a 404, and every case does the same reads (the stand-in id
+      // below is only used when there is no organiser).
+      const team = await tx.grassrootsTeam.findUnique({
+        where: { id: teamId },
+        select: { id: true, name: true, city: true, createdById: true },
+      });
+      const organiserId = team?.createdById ?? null;
+      const lookupId = organiserId ?? teamId;
+      const organiser = await this.account(tx, lookupId);
+      const blocked = await hasBlockBetween(tx, userId, lookupId);
+      if (!team || !organiserId || !organiser || organiser.accountStatus !== 'active' || blocked) {
+        throw new NotFoundException('Team not found');
       }
+      if (organiserId === userId) throw new ForbiddenException(CANNOT_JOIN_MESSAGE);
       const me = await this.account(tx, userId);
       if (!me || me.accountStatus !== 'active') throw new ForbiddenException(CANNOT_JOIN_MESSAGE);
       // Fail closed before anything is stored: a minor with no guardian we may email cannot ask at all.
