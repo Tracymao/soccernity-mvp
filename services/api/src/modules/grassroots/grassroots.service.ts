@@ -204,6 +204,12 @@ export class GrassrootsService {
   // itself is an updateMany guarded on `createdById: null`, so even
   // without the lock two claimants of one dormant team cannot both win.
   async createTeam(userId: string, dto: CreateTeamDto): Promise<CreateTeamResult> {
+    // Only someone aged 18 or over runs a team: this covers a new team and taking over a team that has no organiser,
+    // the only two ways a person becomes an organiser. Teams that already exist are not changed here.
+    const creator = await this.prisma.user.findUnique({ where: { id: userId }, select: { isMinor: true } });
+    if (!creator || creator.isMinor) {
+      throw new ForbiddenException('Teams can only be created by someone aged 18 or over');
+    }
     const name = dto.name.trim();
     const city = dto.city.trim();
     // TRN-3D1: the age-proof documents of players released when a takeover withdraws the previous organiser's entries.

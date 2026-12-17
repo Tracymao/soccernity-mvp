@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { visibleAuthorWhere } from '../users/visible-author';
 import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock } from '../../clock/clock';
@@ -196,7 +197,7 @@ export class RosterService {
         teamId,
         status: { in: ['invited', 'requested', 'awaiting_guardian'] },
         NOT: lapsedWhere(this.clock.now()),
-        user: { is: { AND: [{ accountStatus: 'active' }, notBlockedWith(userId)] } },
+        user: { is: { AND: [visibleAuthorWhere(), notBlockedWith(userId)] } },
       },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       take: 100,
@@ -600,7 +601,7 @@ export class RosterService {
 
   private async assertTeamRoom(db: Tx, teamId: string): Promise<void> {
     const active = await db.grassrootsTeamMember.count({
-      where: { teamId, status: 'active', user: { is: { accountStatus: 'active' } } },
+      where: { teamId, status: 'active', user: { is: visibleAuthorWhere() } },
     });
     if (active >= MAX_ACTIVE_MEMBERS_PER_TEAM) throw new ConflictException(TEAM_FULL_MESSAGE);
   }

@@ -38,6 +38,7 @@ import {
 import { ProfileImageViewService } from './profile-image-view.service';
 import { visibleProfilePictureUrl } from './profile-picture-visibility.util';
 import { UsernamePolicyService } from './username-policy.service';
+import { visibleAuthorWhere } from './visible-author';
 import { USERNAME_REQUIRED_CODE } from './username-rules.constants';
 
 // Fields returned for the authenticated user's OWN profile. Notably:
@@ -371,18 +372,15 @@ export interface FollowPage {
   nextCursor: string | null;
 }
 
-// sprint-2/account-deactivation-backend (Decision Log #221). getFollowers/
-// getFollowing filter their LIST ENTRIES to active accounts too, not just
-// the target :id (assertFollowGraphVisible handles the target): a
-// follower/followee who has since deactivated should not surface by
-// displayName in someone else's follower/following list. Same principle
-// as ACTIVE_AUTHOR_POST_FILTER in feed.service.ts and the accountStatus
-// clause added to clubs.service.ts's VISIBLE_CLUB_MEMBER_FILTER.
-// Reactivation (a plain accountStatus flip) makes the entry reappear with
-// no backfill. There is no follower/following COUNT field anywhere in
-// schema.prisma, so unlike a comment/member count there is nothing here
-// that can visibly "drift" from the filtered list.
-const ACTIVE_FOLLOW_ENTRY_FILTER = { accountStatus: 'active' } as const;
+// getFollowers/getFollowing, the follower and following counts and the suggested-people list all use the one rule
+// in visible-author.ts for who may appear: an active account that is not a minor without confirmed guardian consent.
+// A list and its count read the same filter, so they agree. Reactivation or confirmed consent brings an entry back
+// with no backfill.
+const VISIBLE_FOLLOW_ENTRY_FILTER: Prisma.UserWhereInput = visibleAuthorWhere();
+
+function visibleFollowEntry(viewerId?: string): Prisma.UserWhereInput {
+  return viewerId ? { AND: [VISIBLE_FOLLOW_ENTRY_FILTER, notBlockedWith(viewerId)] } : VISIBLE_FOLLOW_ENTRY_FILTER;
+}
 
 export interface SuggestedUsersResult {
   items: FollowUser[];
@@ -454,10 +452,10 @@ export class UsersService {
       this.ownerUrls(user),
       // Two COUNTs with the same filters as the list endpoints, so the number and the list agree.
       this.prisma.follow.count({
-        where: { followeeId: userId, follower: { is: { ...ACTIVE_FOLLOW_ENTRY_FILTER, ...notBlockedWith(userId) } } },
+        where: { followeeId: userId, follower: { is: visibleFollowEntry(userId) } },
       }),
       this.prisma.follow.count({
-        where: { followerId: userId, followee: { is: { ...ACTIVE_FOLLOW_ENTRY_FILTER, ...notBlockedWith(userId) } } },
+        where: { followerId: userId, followee: { is: visibleFollowEntry(userId) } },
       }),
     ]);
     return { ...toOwnProfile(user, this.dobEncryption, urls), followerCount, followingCount };
@@ -1029,7 +1027,7 @@ export class UsersService {
     // are hidden from the viewer (rosters, #402 item 4).
     const where: Prisma.FollowWhereInput = {
       followeeId: userId,
-      follower: { is: viewerId ? { ...ACTIVE_FOLLOW_ENTRY_FILTER, ...notBlockedWith(viewerId) } : ACTIVE_FOLLOW_ENTRY_FILTER },
+      follower: { is: visibleFollowEntry(viewerId) },
       ...(query.cursor ? this.buildFollowCursorFilter(query.cursor) : {}),
     };
 
@@ -1053,7 +1051,7 @@ export class UsersService {
 
     const where: Prisma.FollowWhereInput = {
       followerId: userId,
-      followee: { is: viewerId ? { ...ACTIVE_FOLLOW_ENTRY_FILTER, ...notBlockedWith(viewerId) } : ACTIVE_FOLLOW_ENTRY_FILTER },
+      followee: { is: visibleFollowEntry(viewerId) },
       ...(query.cursor ? this.buildFollowCursorFilter(query.cursor) : {}),
     };
 
@@ -1086,18 +1084,8 @@ export class UsersService {
   // dedicated lastActiveAt column, or deriving it from the most recent
   // Post/Like/Comment row -- both are real future work, not done here).
   //
-  // Exclusion rules mirror search.service.ts's own
-  // VISIBLE_SEARCH_USER_FILTER exactly, re-declared inline below per this
-  // codebase's established "small duplicate over cross-module import"
-  // convention (search/README.md's "Exclusion rules" section documents
-  // the same pattern): accountStatus 'active' only (a deactivated,
-  // pending_deletion, suspended, or anonymized ('deleted') account is
-  // never suggested -- narrower than the post-author filter elsewhere,
-  // same reasoning as search's own), and a restricted-pending minor
-  // (isMinor with no CONFIRMED guardian consent) is excluded, the same
-  // "hide via absence, never a distinct signal" treatment
-  // assertFollowGraphVisible and clubs.service.ts's
-  // VISIBLE_CLUB_MEMBER_FILTER already give this exact case. The caller
+  // Exclusion rules: the shared visible-author rule (visible-author.ts) -- an active account that is not a minor
+  // without confirmed guardian consent -- the same one search, follower lists and member lists use. The caller
   // themselves and every user they already follow are excluded too.
   //
   // User-to-user Block (B-039, backend/w5-profile-block) is excluded in both
@@ -1111,8 +1099,7 @@ export class UsersService {
     const rows = await this.prisma.user.findMany({
       where: {
         id: { not: callerId },
-        accountStatus: 'active',
-        OR: [{ isMinor: false }, { guardian: { consentStatus: 'confirmed' } }],
+        AND: [visibleAuthorWhere()],
         followedBy: { none: { followerId: callerId } },
         // B-039: nobody the caller has blocked, or who has blocked the caller.
         ...notBlockedWith(callerId),

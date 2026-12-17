@@ -32,7 +32,12 @@ function buildPrisma() {
     },
     messageHide: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
     conversationHide: { upsert: jest.fn().mockResolvedValue({}) },
-    user: { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
+    user: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockImplementation(async (args?: { where?: { id?: { in?: string[] } } }) =>
+        (args?.where?.id?.in ?? []).map((id) => ({ id, isMinor: false, isUnder16: false, accountStatus: 'active', guardian: null })),
+      ),
+    },
     block: { findMany: jest.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
   return prisma;

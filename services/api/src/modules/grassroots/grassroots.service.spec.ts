@@ -58,6 +58,8 @@ function buildPrismaMock() {
     // User.isTeamOrganiser inside the same transaction as the team row.
     user: {
       update: jest.fn(),
+      // The creator is an adult unless a test says otherwise (createTeam refuses an under-18).
+      findUnique: jest.fn().mockResolvedValue({ isMinor: false }),
     },
     $executeRaw: jest.fn(),
   } as unknown as PrismaService;
@@ -84,6 +86,25 @@ describe('GrassrootsService', () => {
     const DTO = { name: 'Hackney Wick FC', city: 'London', leagueType: 'informal' } as const;
     const LIVE = { id: 't-9', name: 'Hackney Wick FC', city: 'London', leagueType: 'informal', createdById: 'someone-else', verified: false };
     const DORMANT = { ...LIVE, createdById: null };
+
+    it('refuses an under-18 caller with a 403 and writes nothing, for a new team and for a takeover alike', async () => {
+      for (const existing of [[], [DORMANT]]) {
+        const prisma = buildPrismaMock();
+        (prisma.user.findUnique as jest.Mock).mockResolvedValue({ isMinor: true });
+        (prisma.grassrootsTeam.findMany as jest.Mock).mockResolvedValue(existing);
+        await expect(new GrassrootsService(prisma).createTeam('user-1', DTO)).rejects.toBeInstanceOf(ForbiddenException);
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+        expect(prisma.grassrootsTeam.create).not.toHaveBeenCalled();
+        expect(prisma.grassrootsTeam.updateMany).not.toHaveBeenCalled();
+        expect(prisma.user.update).not.toHaveBeenCalled();
+      }
+    });
+
+    it('refuses a caller whose account cannot be found', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
+      await expect(new GrassrootsService(prisma).createTeam('user-1', DTO)).rejects.toBeInstanceOf(ForbiddenException);
+    });
 
     it('creates a team with createdById = the caller (never the body), and passes name/city/leagueType through', async () => {
       const prisma = buildPrismaMock();

@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { VISIBLE_ACTIVE_OR_DELETED, visibleAuthorWhere } from '../users/visible-author';
 import { Competition, Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -150,7 +151,7 @@ export class CompetitionPlayerService {
             competitionId: { in: ids },
             rank: { not: null, lte: 3 },
             ...COMPETITION_LIVE_ENTRY,
-            user: { is: { accountStatus: 'active' } },
+            user: { is: visibleAuthorWhere() },
           },
           orderBy: [{ competitionId: 'asc' }, { rank: 'asc' }],
           select: { competitionId: true, rank: true, user: { select: PUBLIC_NAME_SELECT } },
@@ -543,7 +544,7 @@ export class CompetitionPlayerService {
         competitionId,
         // The Contest's rules: an inactive account's content is hidden, a block hides in both directions,
         // and media still being checked is visible to its author only. A removed post is not visible.
-        user: { is: { AND: [{ accountStatus: { in: ['active', 'deleted'] } }, notBlockedWith(userId)] } },
+        user: { is: { AND: [visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED), notBlockedWith(userId)] } },
         post: { is: visibleToViewer(userId, now) },
       },
     ];

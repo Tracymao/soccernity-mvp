@@ -1,4 +1,5 @@
 import { Continent, effectiveContinent } from '../../continents/continents';
+import { visibleAuthorWhere } from '../users/visible-author';
 import {
   ConflictException,
   ForbiddenException,
@@ -101,7 +102,7 @@ export class ContestService {
   private async continentsOf(userIds: string[]): Promise<Map<string, Continent | null>> {
     if (userIds.length === 0) return new Map();
     const rows = await this.prisma.user.findMany({
-      where: { id: { in: [...new Set(userIds)] }, accountStatus: 'active' },
+      where: { id: { in: [...new Set(userIds)] }, AND: [visibleAuthorWhere()] },
       select: { id: true, isMinor: true, profileCountry: true, derivedCountry: true },
     });
     return new Map(rows.map((r) => [r.id, effectiveContinent(r)]));
@@ -554,7 +555,7 @@ export class ContestService {
     // account's content is hidden, and a block hides content in both directions.
     const base: Prisma.ContestEntryWhereInput = {
       roundId,
-      user: { is: { AND: [{ accountStatus: 'active' }, notBlockedWith(userId)] } },
+      user: { is: { AND: [visibleAuthorWhere(), notBlockedWith(userId)] } },
       // A final entry is a 404 to everyone but its author until the reveal.
       // ...and so is any entry whose uploaded media is not all approved yet (Decision Log #419 item 5/7).
       post: { is: visibleToViewer(userId, now) },
