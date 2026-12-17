@@ -579,14 +579,15 @@ export class MessagingService {
 
   // The recipient checks a NEW conversation passes (startConversation), run again before a message is sent or
   // edited, so an old thread freezes when the other person can no longer receive: an account that is not active, an
-  // under-16, a minor whose guardian consent is not confirmed (pending, declined or withdrawn), and the adult-to-minor
-  // rule (an adult cannot message a minor, in a thread the minor started too). A refusal is the SAME 404 a blocked
+  // under-16, and a minor whose guardian consent is not confirmed (pending, declined or withdrawn). The adult-to-minor
+  // rule is NOT re-checked here: it applies to STARTING a conversation only (startConversation), so an adult can reply
+  // and edit in a thread that already exists, including one the minor started. A refusal is the SAME 404 a blocked
   // sender gets ('Conversation not found'), nothing is written and no notification is created. Reading is unchanged:
   // the history stays readable and listed, and deleting stays open (neither calls this).
   private async assertRecipientStillMessageable(senderId: string, recipientId: string | null): Promise<void> {
     if (recipientId === null || recipientId === senderId) return;
     const users = await this.prisma.user.findMany({
-      where: { id: { in: [senderId, recipientId] } },
+      where: { id: { in: [recipientId] } },
       select: {
         id: true,
         isMinor: true,
@@ -596,14 +597,9 @@ export class MessagingService {
       },
     });
     const recipient = users.find((u) => u.id === recipientId);
-    const sender = users.find((u) => u.id === senderId);
-    let recipientIsMinor: boolean;
     try {
-      recipientIsMinor = this.assertRecipientMessageable(recipient);
+      this.assertRecipientMessageable(recipient);
     } catch {
-      throw new NotFoundException('Conversation not found');
-    }
-    if (recipientIsMinor && sender && !sender.isMinor) {
       throw new NotFoundException('Conversation not found');
     }
   }
