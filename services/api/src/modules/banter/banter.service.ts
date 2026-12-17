@@ -1,3 +1,4 @@
+import { escapeLike } from '../../db/escape-like';
 import {
   BadRequestException,
   ForbiddenException,
@@ -326,7 +327,7 @@ export class BanterService {
 
     const filters: Prisma.BanterRoomWhereInput[] = [];
     if (query.scopeType) filters.push({ scopeType: query.scopeType });
-    if (query.q) filters.push({ name: { contains: query.q, mode: 'insensitive' } });
+    if (query.q) filters.push({ name: { contains: escapeLike(query.q), mode: 'insensitive' } });
     // sprint-3/banter-room-topics (Decision Log #276) — filter rooms by an
     // attached Topic's id. A plain equality condition against the join
     // table, same treatment as scopeType above; an unknown topicId simply

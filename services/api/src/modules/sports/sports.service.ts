@@ -1,3 +1,4 @@
+import { PROVIDER_MATCH_ID_PATTERN } from './dto/sports-params';
 import { Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { MatchData, Prisma, SportsLeague } from '@prisma/client';
@@ -928,6 +929,10 @@ export class SportsService {
     let row = await this.prisma.matchData.findUnique({ where: { externalRef } });
     const isFresh = row != null && Date.now() - row.updatedAt.getTime() < this.ttlForPhase(row.status as MatchPhase) * 1000;
 
+    // Only the provider's own (numeric) match ids are ever looked up upstream. Anything else that is not already stored is
+    // simply not a match, so no call is spent on it.
+    if (!row && !PROVIDER_MATCH_ID_PATTERN.test(externalRef)) throw new NotFoundException('Match not found');
+
     if (!isFresh) {
       const lockKey = `sports:refresh:match:${externalRef}:summary`;
       const acquired = await this.refreshLock.tryAcquire(lockKey, row ? this.ttlForPhase(row.status as MatchPhase) : this.liveTtl);
@@ -940,7 +945,11 @@ export class SportsService {
             if (!row) throw new NotFoundException('Match not found');
           } else if (!row) {
             // No cached fallback and the upstream call itself failed (network/5xx/budget) — genuinely
-            // nothing to serve. Let this propagate; the controller/global filter turns it into a 5xx.
+            // nothing to serve. A spent daily budget (or the anonymous ceiling) is a plain "try again later";
+            // anything else propagates and the global filter turns it into a 5xx.
+            if (err instanceof SportsDataBudgetExhaustedError) {
+              throw new ServiceUnavailableException('Match details are unavailable right now. Please try again later.');
+            }
             throw err;
           } else {
             this.logger.warn(

@@ -936,6 +936,30 @@ adjusted by the filter.
 user blocked either way, an inactive account and a restricted minor all give the same 404. `POST /users/:id/block`
 and report creation use it; follow and unfollow use it through `assertUserExists`.
 
+## Guardian contact on `GET /users/:id/public-profile`: two brakes (W2-D)
+
+`GET /users/:id/public-profile` (class-level `JwtAuthGuard`: sign-in only) is the only route that returns another person's
+guardian contact (`guardianContactFor`). No route returns it without sign-in. The public tournament, talents, search, blog
+and contest routes were checked: none returns a guardian email or contact (tournament and talents code reads the address
+only to send consent emails or to compare a hash, and never puts it in a response).
+
+Two brakes decide whether a viewer is shown it (`guardian-contact-gate.service.ts`; the numbers are in
+`guardian-contact-ceiling.constants.ts`). They only withhold: the body is otherwise identical, `guardianContact` is `null`,
+and no field is added.
+
+1. **The viewer must be verified and have a complete profile.** The same two tests as `EmailVerifiedGuard`
+   (`isEmailVerified`) and `ProfileCompleteGuard` (`isProfileComplete`), read fresh from Postgres.
+2. **A daily ceiling of different minors' contacts per viewer.** 50 in a rolling 24 hours for an account under 28 days old,
+   200 after. A Redis sorted set per viewer (`guardian-contact:viewed:<viewerId>`, member = the minor's id, score = when it
+   was first shown) is trimmed to the last 24 hours and counted in one Lua script, so the check and the count are atomic.
+   The same minor shown again to the same viewer does not count. The set expires 24 hours after the last new minor.
+   The first time a viewer reaches the ceiling in a UTC day one structured log line is written
+   (`guardian_contact_ceiling_reached`, with the viewer's account id) and one Sentry message is sent with the count only.
+3. **Redis down: nothing is shown** (fail closed) and the failure goes to Sentry.
+
+Not affected: a person's own profile (a minor still sees their own guardian contact), and staff routes (they do not use
+`getPublicProfile`). A contact is still never shown once the minor turns 18 or when the profile is private.
+
 ## Follow requests and follow pacing (`follow-pacing.*`, `follow-request.service.ts`)
 
 **Follow requests.** When an adult account follows a current minor (`User.isMinor`), `followUser` creates a

@@ -80,9 +80,20 @@ describe('Sports Hub e2e (Build Plan Section 4.6)', () => {
       expect(res.body).toEqual({ items: [], nextCursor: null });
     });
 
-    it('GET /sports/matches/:id returns a 5xx (never a silent 200) for a genuinely unknown id with no cache and no upstream available', async () => {
-      const res = await request(server()).get('/sports/matches/genuinely-unknown-id');
+    it('GET /sports/matches/:id returns a 5xx (never a silent 200) for a provider-style (numeric) unknown id with no cache and no upstream available', async () => {
+      const res = await request(server()).get('/sports/matches/987654321');
       expect(res.status).toBeGreaterThanOrEqual(500);
+    });
+
+    it('GET /sports/matches/:id answers 404 for an id that is not stored and is not a provider (numeric) id, without any upstream call', async () => {
+      await request(server()).get('/sports/matches/genuinely-unknown-id').expect(404);
+    });
+
+    it('answers 400 for a date that does not exist, a league that is not a number, and an id with odd characters', async () => {
+      await request(server()).get('/sports/fixtures').query({ date: '2026-02-30' }).expect(400);
+      await request(server()).get('/sports/fixtures').query({ date: '2026-12-17', league: 'abc' }).expect(400);
+      await request(server()).get('/sports/standings').query({ league: '133', season: '1999' }).expect(400);
+      await request(server()).get('/sports/matches/a.b').expect(400);
     });
 
     it('GET /sports/standings?league= returns 200 with an empty groups array when nothing is cached', async () => {

@@ -9,6 +9,7 @@ import {
   waitForEmail,
   emailsFor,
   type Account,
+  linkToken,
 } from '../support/helpers';
 import { adminPage } from '../support/admin-ui';
 import { URLS } from '../support/stack';
@@ -28,7 +29,7 @@ test.describe.serial('guardian reports incorrect details', () => {
     acct = await registerViaApi({ age: 15, label: 'incorrect' });
     const consent = await waitForEmail(acct.guardianEmail!, 'guardian-consent');
     link = consent.data.link;
-    token = new URL(link).searchParams.get('token')!;
+    token = linkToken(link);
   });
 
   test('the guardian page offers "Report incorrect details"; reporting puts approval on hold', async ({ browser }) => {
@@ -134,7 +135,7 @@ test.describe.serial('guardian reports incorrect details', () => {
     // A second report, resolved behind the admin's back through the API after the list loaded.
     const other = await registerViaApi({ age: 15, label: 'incorrect-404' });
     const consent = await waitForEmail(other.guardianEmail!, 'guardian-consent');
-    const otherToken = new URL(consent.data.link).searchParams.get('token')!;
+    const otherToken = linkToken(consent.data.link);
     const reported = await api('POST', '/auth/guardian-consent/report-incorrect-details', {
       body: { consentToken: otherToken },
     });

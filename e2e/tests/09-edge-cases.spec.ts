@@ -18,6 +18,7 @@ import {
   userByEmail,
   verifyEmailViaApi,
   waitForEmail,
+  linkToken,
 } from '../support/helpers';
 
 async function guardianPage(browser: Browser): Promise<Page> {
@@ -39,7 +40,7 @@ test.describe('email verification edge cases', () => {
   test('an expired verification link is refused', async ({ page }) => {
     const a = await registerViaApi({ age: 30, label: 'vexp' });
     const mail = await waitForEmail(a.email, 'verify-email');
-    await expireEmailVerifyToken(new URL(mail.data.link).searchParams.get('token')!);
+    await expireEmailVerifyToken(linkToken(mail.data.link));
     await page.goto(linkPath(mail.data.link));
     await expect(page.getByRole('heading', { name: /no longer valid/ })).toBeVisible();
     expect((await userByEmail(a.email)).verificationStatus).not.toBe('verified');
@@ -81,11 +82,10 @@ test.describe('guardian link edge cases', () => {
     await expect(page.getByRole('button', { name: 'I consent' })).toHaveCount(0);
   });
 
-  test('made-up token: the page loads, consent attempt gives the generic invalid-link message', async ({ page }) => {
+  test("made-up token: the whole page says the link can't be used, with no form", async ({ page }) => {
     await page.goto('/guardian-consent/confirm?token=00000000-0000-4000-8000-000000000000');
-    await page.getByLabel(/I confirm I am this account holder/).check();
-    await page.getByRole('button', { name: 'I consent' }).click();
-    await expect(page.getByRole('alert')).toContainText(/invalid or has expired/i);
+    await expect(page.getByRole('heading', { name: 'This approval link can’t be used' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'I consent' })).toHaveCount(0);
   });
 
   test('an expired consent link is refused on both approve and decline; the minor can then resend', async ({ browser }) => {
@@ -97,12 +97,14 @@ test.describe('guardian link edge cases', () => {
     });
     const page = await guardianPage(browser);
     await page.goto(linkPath(mail.data.link));
-    await page.getByLabel(/I confirm I am this account holder/).check();
-    await page.getByRole('button', { name: 'I consent' }).click();
-    await expect(page.getByRole('alert')).toContainText(/invalid or has expired/i);
-    await page.getByRole('button', { name: 'I do not consent' }).click();
-    await expect(page.getByRole('alert')).toContainText(/invalid or has expired/i);
+    await expect(page.getByRole('heading', { name: 'This approval link can’t be used' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'I consent' })).toHaveCount(0);
     await page.context().close();
+    // The page has no form for a dead link, so the refusal of both answers is checked at the server.
+    for (const path of ['/auth/guardian-consent', '/auth/guardian-consent/decline']) {
+      const refused = await api('POST', path, { body: { consentToken: linkToken(mail.data.link) } });
+      expect(refused.status, path).toBe(400);
+    }
     expect((await userByEmail(a.email)).guardian.consentStatus).toBe('pending');
     expect((await userByEmail(a.email)).guardian.declineCount).toBe(0);
 

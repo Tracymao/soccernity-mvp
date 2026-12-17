@@ -67,7 +67,8 @@ const SIGN = jest.fn(async (key: string) => `https://signed.example/${key}`);
 const imageView = () => new ProfileImageViewService({ createDownloadUrl: SIGN } as unknown as DirectUploadStorageService);
 
 function service(prisma: PrismaService) {
-  return new UsersService(prisma, dobEnc, policyStub(), imageView());
+  // The two brakes on a guardian contact have their own spec (guardian-contact-gate.service.spec.ts); here they allow.
+  return new UsersService(prisma, dobEnc, policyStub(), imageView(), undefined, { mayShow: jest.fn().mockResolvedValue(true) } as never);
 }
 
 describe('UsersService — profile content (B-038, B-081)', () => {

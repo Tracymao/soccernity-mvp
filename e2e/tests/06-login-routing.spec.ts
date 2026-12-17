@@ -349,7 +349,7 @@ test.describe('login form and session', () => {
     await expect(page).toHaveURL(/\/community$/);
     const oldCookie = (await refreshCookie(page))!.value;
     await page.getByRole('button', { name: 'Account menu' }).click();
-    await page.getByRole('menuitem', { name: 'Log out' }).click();
+    await page.getByRole('button', { name: 'Log out' }).click();
     await expect(page).toHaveURL(/\/$/);
     expect(await heldAccessToken(page)).toBeNull();
     await expect.poll(async () => await refreshCookie(page), { message: 'POST /auth/logout cleared sn_rt' }).toBeUndefined();
@@ -360,10 +360,16 @@ test.describe('login form and session', () => {
   test('a deleted-by-decline-3 style account cannot log in (pending_deletion) with a generic message', async () => {
     const a = await registerViaApi({ age: 14, label: 'p-del' });
     for (let n = 1; n <= 3; n += 1) {
-      await guardianDeclineViaApi(a, n);
+      await guardianDeclineViaApi(a);
       if (n < 3) {
-        const r = await api('POST', '/auth/guardian-consent/resend', { body: { email: a.email } });
-        expect(r.status).toBe(200);
+        // A declined request is not reopened anonymously. Naming another guardian reopens it and sends a new link.
+        const guardianEmail = `g${n}.${a.email}`;
+        const r = await api('POST', '/auth/guardian-consent/change-guardian-email', {
+          token: a.accessToken,
+          body: { name: 'Robin Guardian', email: guardianEmail, relationship: 'Parent' },
+        });
+        expect([200, 201]).toContain(r.status);
+        a.guardianEmail = guardianEmail;
       }
     }
     expect((await userByEmail(a.email)).accountStatus).toBe('pending_deletion');

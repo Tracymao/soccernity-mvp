@@ -221,6 +221,9 @@ services:
       # HIGHLIGHTLY_DAILY_REQUEST_BUDGET: code default = free-tier limit
       - key: HIGHLIGHTLY_DAILY_REQUEST_BUDGET
         value: "100"
+      # SEARCH_STATEMENT_TIMEOUT_MS: optional; code default 10000, allowed 1000 to 60000 (db/statement-timeout.ts)
+      - key: SEARCH_STATEMENT_TIMEOUT_MS
+        value: "10000"
       # SPORTS_LIVE_CACHE_TTL_SECONDS: code default (sports.constants.ts)
       - key: SPORTS_LIVE_CACHE_TTL_SECONDS
         value: "60"
@@ -598,6 +601,9 @@ services:
       # HIGHLIGHTLY_DAILY_REQUEST_BUDGET: code default = free-tier limit
       - key: HIGHLIGHTLY_DAILY_REQUEST_BUDGET
         value: "100"
+      # SEARCH_STATEMENT_TIMEOUT_MS: optional; code default 10000, allowed 1000 to 60000 (db/statement-timeout.ts)
+      - key: SEARCH_STATEMENT_TIMEOUT_MS
+        value: "10000"
       # SPORTS_LIVE_CACHE_TTL_SECONDS: code default (sports.constants.ts)
       - key: SPORTS_LIVE_CACHE_TTL_SECONDS
         value: "60"

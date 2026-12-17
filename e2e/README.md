@@ -89,9 +89,11 @@ sets explicit timestamps on everything the contest reads.
 
 ## How emails are read
 
-The API runs with no Postmark key, so every email it would send is written to its log with the full template
-data (including the link). `support/helpers.ts` parses `e2e/.run/api.log` (`waitForEmail`). This is the real
-send path up to the provider call.
+The API runs with no Postmark key, so nothing is sent, and since `80f67974` its own log carries no address, link or
+template data. The harness preloads `support/email-capture.js` into the API process (`node -r`,
+`support/api-process.ts`): it wraps the one send method and writes what would have been sent to `e2e/.run/emails.log`
+(git-ignored, throwaway accounts only). `support/helpers.ts` reads it (`waitForEmail`). Guardian and recovery links
+carry their token after `#`, so take tokens with `linkToken(link)`, never `searchParams` alone.
 
 ## Things the harness changes (and why)
 

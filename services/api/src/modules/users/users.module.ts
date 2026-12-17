@@ -5,6 +5,8 @@ import { PrismaModule } from '../../prisma/prisma.module';
 import { StorageModule } from '../../storage/storage.module';
 import { PostMediaModule } from '../post-media/post-media.module';
 import { MediaUploadsModule } from '../../media-uploads/media-uploads.module';
+import { RedisModule } from '../../redis/redis.module';
+import { GuardianContactGate } from './guardian-contact-gate.service';
 import { ProfileImageCheckService, ProfileImageCheckSweepService } from './profile-image-check.service';
 import { ProfileImagePublishService } from './profile-image-publish.service';
 import { ProfileImageViewService } from './profile-image-view.service';
@@ -13,7 +15,6 @@ import { UserAvatarService } from './user-avatar.service';
 import { UserCoverController } from './user-cover.controller';
 import { UserCoverService } from './user-cover.service';
 import { UserImageReviewService } from './user-image-review.service';
-import { RedisModule } from '../../redis/redis.module';
 import { FollowPacingInterceptor } from './follow-pacing.interceptor';
 import { FollowPacingService } from './follow-pacing.service';
 import { FollowRequestService } from './follow-request.service';
@@ -40,6 +41,7 @@ import { UsersService } from './users.service';
   controllers: [UsersController, UserAvatarController, UserCoverController],
   providers: [
     UsersService,
+    GuardianContactGate,
     // W2-B: follow pacing by account age (Redis) and the follow requests an account under 18 approves or declines.
     FollowPacingService,
     FollowPacingInterceptor,
