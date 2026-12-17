@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, NotFoundException } from '@nestjs/common';
 import { CONSENT_SCREEN_VERSION } from './consent-screen-version.constants';
 import { hashGuardianToken } from './consent-token.constants';
 import { GuardianConsentService } from './guardian-consent.service';
@@ -76,8 +76,9 @@ function buildService(options: {
 
   const prisma = {
     user: {
-      findUnique: jest.fn(async ({ where }: { where: { email: string } }) => {
-        return usersByEmail.get(where.email) ?? null;
+      findUnique: jest.fn(async ({ where }: { where: { email?: string; id?: string } }) => {
+        if (where.id !== undefined) return user && user.id === where.id ? user : null;
+        return usersByEmail.get(where.email as string) ?? null;
       }),
     },
     guardian: {
@@ -114,7 +115,12 @@ function buildService(options: {
           where,
           data,
         }: {
-          where: { id: string; consentStatus?: string; consentTokenExpiresAt?: { lte: Date } };
+          where: {
+            id: string;
+            consentStatus?: string;
+            consentTokenExpiresAt?: { lte: Date };
+            minorUser?: { isMinor: boolean; accountStatus: string };
+          };
           data: { consentTokenHash: string; consentTokenExpiresAt: Date };
         }) => {
           const row = guardian && guardian.id === where.id ? guardian : undefined;
@@ -122,7 +128,9 @@ function buildService(options: {
           if (
             !row ||
             (where.consentStatus !== undefined && row.consentStatus !== where.consentStatus) ||
-            (where.consentTokenExpiresAt && row.consentTokenExpiresAt.getTime() > where.consentTokenExpiresAt.lte.getTime())
+            (where.consentTokenExpiresAt && row.consentTokenExpiresAt.getTime() > where.consentTokenExpiresAt.lte.getTime()) ||
+            (where.minorUser &&
+              (!user || user.isMinor !== where.minorUser.isMinor || user.accountStatus !== where.minorUser.accountStatus))
           ) {
             throw Object.assign(new Error('Record not found'), { code: 'P2025' });
           }
@@ -441,6 +449,120 @@ describe('GuardianConsentService', () => {
       const { service, emailService } = buildService({ guardian: null });
 
       await expect(service.resendConsent('minor@example.com')).resolves.toBeUndefined();
+      expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+    });
+  });
+
+  // CH-H58: the signed-in minor's own resend. Unlike resendConsent above it ALWAYS sends, even while the link is live.
+  describe('resendConsentForMinor (signed-in minor)', () => {
+    const expired = () => buildFakeGuardian({ consentTokenExpiresAt: new Date(Date.now() - ONE_HOUR_MS) });
+
+    it('replaces a LIVE link: the old link stops resolving, a fresh one is emailed to the address on file, the budget is charged once', async () => {
+      const { service, guardiansByHash, emailService, linkBudget, guardian } = buildService();
+      const oldHash = guardian!.consentTokenHash;
+      const oldExpiry = guardian!.consentTokenExpiresAt.getTime();
+      expect(oldExpiry).toBeGreaterThan(Date.now());
+
+      await expect(service.resendConsentForMinor('user-1')).resolves.toBeUndefined();
+
+      expect(guardiansByHash.has(oldHash)).toBe(false);
+      expect(emailService.sendGuardianConsentEmail).toHaveBeenCalledTimes(1);
+      const [to, rawToken, name] = emailService.sendGuardianConsentEmail.mock.calls[0];
+      expect([to, name]).toEqual([guardian!.email, 'Minor Name']);
+      expect(rawToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      expect(guardian!.consentTokenHash).toBe(hashGuardianToken(rawToken));
+      expect(guardiansByHash.get(hashGuardianToken(rawToken))).toBe(guardian);
+      // A fresh window, never the old expiry.
+      expect(guardian!.consentTokenExpiresAt.getTime()).toBeGreaterThan(oldExpiry);
+      expect(linkBudget.reserve).toHaveBeenCalledTimes(1);
+      expect(linkBudget.reserve).toHaveBeenCalledWith('consent', 'user-1', guardian!.email);
+      expect(linkBudget.release).not.toHaveBeenCalled();
+    });
+
+    it('also sends when the link has already expired', async () => {
+      const { service, emailService, linkBudget } = buildService({ guardian: expired() });
+      await service.resendConsentForMinor('user-1');
+      expect(emailService.sendGuardianConsentEmail).toHaveBeenCalledTimes(1);
+      expect(linkBudget.reserve).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not spend the automatic-chase budget (consentAutoResentAt is never set)', async () => {
+      const { service, prisma } = buildService();
+      await service.resendConsentForMinor('user-1');
+      const data = (prisma.guardian.update as jest.Mock).mock.calls[0][0].data;
+      expect(data).not.toHaveProperty('consentAutoResentAt');
+    });
+
+    it('404 when the account has no guardian flow (no Guardian row)', async () => {
+      const { service, emailService, linkBudget } = buildService({ guardian: null });
+      await expect(service.resendConsentForMinor('user-1')).rejects.toBeInstanceOf(NotFoundException);
+      expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+      expect(linkBudget.reserve).not.toHaveBeenCalled();
+    });
+
+    it('404 when the account is not a minor, whatever an old Guardian row says', async () => {
+      const { service, emailService, linkBudget } = buildService({ user: buildFakeUser({ isMinor: false }) });
+      await expect(service.resendConsentForMinor('user-1')).rejects.toBeInstanceOf(NotFoundException);
+      expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+      expect(linkBudget.reserve).not.toHaveBeenCalled();
+    });
+
+    it.each(['confirmed', 'declined'])('409 when the request is %s (not pending): nothing sent, no budget spent', async (consentStatus) => {
+      const { service, prisma, emailService, linkBudget } = buildService({ guardian: buildFakeGuardian({ consentStatus }) });
+      await expect(service.resendConsentForMinor('user-1')).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.guardian.update).not.toHaveBeenCalled();
+      expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+      expect(linkBudget.reserve).not.toHaveBeenCalled();
+    });
+
+    it('409 when the minor account is not active', async () => {
+      const { service, emailService } = buildService({ user: buildFakeUser({ accountStatus: 'pending_deletion' }) });
+      await expect(service.resendConsentForMinor('user-1')).rejects.toBeInstanceOf(ConflictException);
+      expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+    });
+
+    it('429 with the guardian-email text when over the per-address budget: link untouched, nothing sent', async () => {
+      const { service, prisma, emailService, linkBudget, guardian } = buildService();
+      linkBudget.reserve.mockResolvedValue(false);
+      const hashBefore = guardian!.consentTokenHash;
+
+      const attempt = service.resendConsentForMinor('user-1');
+      await expect(attempt).rejects.toBeInstanceOf(HttpException);
+      await expect(attempt).rejects.toMatchObject({
+        status: 429,
+        message: 'Too many emails have been sent to your guardian. Please try again later.',
+      });
+      expect(guardian!.consentTokenHash).toBe(hashBefore);
+      expect(prisma.guardian.update).not.toHaveBeenCalled();
+      expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+    });
+
+    it('fails closed with 429 when no budget is wired', async () => {
+      const { prisma, emailService } = buildService();
+      const bare = new GuardianConsentService(prisma as never, { get: () => undefined } as never, emailService as never, {} as never);
+      await expect(bare.resendConsentForMinor('user-1')).rejects.toMatchObject({ status: 429 });
+      expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+    });
+
+    it('gives the budget back and answers 409 when the write loses a race (nothing sent)', async () => {
+      const { service, prisma, emailService, linkBudget } = buildService();
+      (prisma.guardian.update as jest.Mock).mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'P2025' }));
+      await expect(service.resendConsentForMinor('user-1')).rejects.toBeInstanceOf(ConflictException);
+      expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+      expect(linkBudget.release).toHaveBeenCalledWith('consent', 'user-1', 'guardian@example.com');
+    });
+
+    it('gives the budget back when the email itself cannot be sent, and lets the error surface', async () => {
+      const { service, emailService, linkBudget } = buildService();
+      emailService.sendGuardianConsentEmail.mockRejectedValueOnce(new Error('mail down'));
+      await expect(service.resendConsentForMinor('user-1')).rejects.toThrow('mail down');
+      expect(linkBudget.release).toHaveBeenCalledWith('consent', 'user-1', 'guardian@example.com');
+    });
+
+    it('leaves the anonymous resend exactly as it was: still silent and a no-op while the link is live', async () => {
+      const { service, prisma, emailService } = buildService();
+      await service.resendConsent('minor@example.com');
+      expect(prisma.guardian.update).not.toHaveBeenCalled();
       expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
     });
   });

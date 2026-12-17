@@ -243,6 +243,22 @@ describe('BanterService', () => {
       expect(prisma.banterRoom.create).not.toHaveBeenCalled();
     });
 
+    it('CH-H58: rejects a club that staff have disabled (404 "Club not found") even for a member, never storing the room', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({
+        id: 'club-1',
+        name: 'Arsenal',
+        disabledAt: new Date('2026-12-01T00:00:00Z'),
+      });
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      const service = new BanterService(prisma, buildFeedMock());
+      const attempt = service.createRoom('user-1', { name: 'Gooners', scopeType: 'club', scopeRef: 'club-1' });
+      await expect(attempt).rejects.toBeInstanceOf(NotFoundException);
+      await expect(attempt).rejects.toThrow('Club not found');
+      expect(prisma.banterRoom.create).not.toHaveBeenCalled();
+      expect(prisma.banterRoomMember.create).not.toHaveBeenCalled();
+    });
+
     it('rejects a club the caller is NOT affiliated with (403), never storing the room', async () => {
       const prisma = buildPrismaMock();
       clubMock(prisma, { club: true, affiliated: false });

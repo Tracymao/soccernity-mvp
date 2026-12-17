@@ -2,6 +2,7 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 import {
   GUARDIAN,
   clearBrowserSession,
+  confirmSignupViaApi,
   api,
   db,
   dobForAge,
@@ -151,13 +152,17 @@ test.describe('guardian link edge cases', () => {
 });
 
 test.describe('registration via the UI', () => {
-  test('registering with an email that already exists shows an error and keeps the form', async ({ page }) => {
+  // CH-H58: since #1327 the sign-up answers the same for every address, so the form cannot be used to find out who has an
+  // account: an address that already has one gets the same "Check your email" screen, and no confirmation email. (The owner
+  // is sent a short notice instead, but the API only sends it when the web base URL is https, which the local harness is not.)
+  test('registering with an email that already exists shows the same "Check your email" screen and creates nothing', async ({ page }) => {
     const first = await registerViaApi({ age: 30, label: 'dupui' });
-    await signUpViaUi(page, { email: first.email, age: 30 });
-    await expect(page.getByRole('alert')).toBeVisible();
-    await expect(page).toHaveURL(/\/signup$/);
-    // The message must not read like a server crash.
-    await expect(page.getByRole('alert')).not.toContainText(/Couldn.t reach|went wrong|500/);
+    await signUpViaUi(page, { email: first.email, age: 30, expectUrl: /\/verify-email\/prompt$/ });
+    await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    // No second account, and no second confirmation email to that address.
+    expect(await db().user.count({ where: { email: first.email.toLowerCase() } })).toBe(1);
+    expect(emailsFor(first.email, 'signup-confirm')).toHaveLength(1);
   });
 
   test('Terms and Privacy links on Register open the legal pages (new tab) with the draft banner', async ({ page, context }) => {
@@ -279,7 +284,8 @@ test.describe.serial('under 13 end to end (card requirement lifted by SQL workar
     page,
     browser,
   }) => {
-    await signUpViaUi(page, { email, age: 9, guardian, expectUrl: /\/guardian-consent$/ });
+    await signUpViaUi(page, { email, age: 9, guardian, expectUrl: /\/verify-email\/prompt$/ });
+    await confirmSignupViaApi(email);
     const consent = await waitForEmail(guardian.email, 'guardian-consent');
     link = consent.data.link;
     const gp = await guardianPage(browser);

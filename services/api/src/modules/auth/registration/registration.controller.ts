@@ -76,8 +76,11 @@ export class RegistrationController {
   @Post('verify-email')
   @HttpCode(HttpStatus.OK)
   async verifyEmail(@Body() dto: VerifyEmailDto) {
-    if (await this.registrationService.confirmSignup(dto.token)) {
-      return { verified: true, nextStep: 'sign_in' as const };
+    const confirmed = await this.registrationService.confirmSignup(dto.token);
+    if (confirmed) {
+      // CH-H58: `clubUnavailable` is true when the club picked at sign-up was disabled before the link was opened (the
+      // account was made without it); the page then says so. A boolean only.
+      return { verified: true, nextStep: 'sign_in' as const, clubUnavailable: confirmed.clubUnavailable };
     }
     const { userId, guardianConsentStatus } = await this.registrationService.verifyEmail(dto.token);
     return { verified: true, userId, guardianConsentStatus };

@@ -135,6 +135,8 @@ export default function VerifyEmailPage() {
 
   const [status, setStatus] = useState<Status>(token ? "verifying" : "missing");
   const [errorMessage, setErrorMessage] = useState(GENERIC_ERROR_MESSAGE);
+  // CH-H58: the club picked at sign-up was disabled before this link was opened, so the account was made without it.
+  const [clubUnavailable, setClubUnavailable] = useState(false);
   // QA D-16: the verification token is single-use. React StrictMode (dev
   // servers) runs this effect twice; the old version cancelled the first
   // (successful) response and let the second find the token already used, so
@@ -160,6 +162,7 @@ export default function VerifyEmailPage() {
         // ordinary "you're all set" Verified state.
         // W2-A: a sign-up confirmation creates the account and starts no session: the person signs in next.
         if (result.nextStep === "sign_in") {
+          setClubUnavailable(result.clubUnavailable === true);
           setStatus("signup-confirmed");
           return;
         }
@@ -192,6 +195,12 @@ export default function VerifyEmailPage() {
             <div className="verify-header">
               <h1 className="verify-heading">Your email is confirmed</h1>
               <p className="verify-subheading">Sign in to continue.</p>
+              {clubUnavailable && (
+                <p className="verify-subheading" role="status" data-testid="signup-club-unavailable">
+                  The club you picked isn&rsquo;t available any more, so your account was made without one. You can
+                  choose a club in Settings.
+                </p>
+              )}
             </div>
             <div className="verify-actions">
               <Link to="/login" className="verify-button verify-button--primary">

@@ -155,6 +155,11 @@ export default function ClubRepresentationPage() {
           <p className="club-rep__lead">
             You haven't joined any club pages yet. Join one to choose it as the club you represent.
           </p>
+        ) : clubs.length === 1 ? (
+          <p className="club-rep__lead">
+            You’ve joined one club page. Pick it to make it the club you represent. Its leaderboard is the one you
+            appear on and earn points for. You can change this any time from Settings.
+          </p>
         ) : (
           <p className="club-rep__lead">
             You’ve joined more than one club page. Pick the one club you represent. Its leaderboard is the one you

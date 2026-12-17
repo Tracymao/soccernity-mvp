@@ -5,10 +5,12 @@ import { api, db, getAdminToken } from '../support/helpers';
 import { adminPage } from '../support/admin-ui';
 import { ADMIN_CREDENTIALS, URLS } from '../support/stack';
 
-// B-058: Remove account on the Roles list (Decision Log #472: a SOFT remove -- the account and its history are kept and it
-// can no longer sign in), in real Chrome with the real API, Postgres and Redis. Scoped to this screen.
+// B-058: Deactivate account on the Roles list (Decision Log #472: a SOFT remove -- the account and its history are kept and it
+// can no longer sign in), in real Chrome with the real API, Postgres and Redis. Scoped to this screen. CH-H58: the button, dialog
+// and banner were renamed from "Remove account" to "Deactivate account" by Decision Log #876 (so they are not confused with the
+// permanent Delete link, Decision Log #864); this spec now follows the screen as it is.
 //
-// Remove account is the existing deactivate action: PATCH /admin/staff/:id/status. The QA admin is a superadmin. Targets are
+// Deactivate account is the existing deactivate action: PATCH /admin/staff/:id/status. The QA admin is a superadmin. Targets are
 // made through the real POST /admin/staff with a password this spec chooses, so a removed target can be proved unable to sign
 // in. Admin logins are limited to 5 per 15 minutes per IP (Decision Log #190); this spec spends 2 (the cached QA admin token
 // and the removed account's refused sign-in).
@@ -30,7 +32,7 @@ async function makeAdmin(label: string, role: 'editor' | 'moderator' | 'superadm
   return { id: res.body.id as string, email, name };
 }
 
-test.describe.serial('admin Remove account', () => {
+test.describe.serial('admin Deactivate account', () => {
   let target: { id: string; email: string; name: string };
   let second: { id: string; email: string; name: string };
   let third: { id: string; email: string; name: string };
@@ -41,13 +43,21 @@ test.describe.serial('admin Remove account', () => {
     third = await makeAdmin('third', 'moderator');
   });
 
-  test('confirm dialog: Cancel changes nothing, then Remove ends in the Done state and the account really cannot sign in', async ({ browser }) => {
+  test('confirm dialog: Cancel changes nothing, then Deactivate ends in the Done state and the account really cannot sign in', async ({ browser }) => {
     const page = await adminPage(browser);
     await page.goto(`${URLS.admin}/settings`);
     await expect(page.getByText(target.name)).toBeVisible();
 
-    await page.getByRole('button', { name: `Remove account: ${target.name}` }).click();
-    const dialog = page.getByRole('dialog', { name: 'Remove this account?' });
+    // What the row really offers today: Edit and Delete (the permanent removal, its own page), Deactivate account (this
+    // spec) and Send password reset link.
+    const targetRow = page.locator('.rl-table__row', { hasText: target.name });
+    await expect(targetRow.getByRole('link', { name: 'Edit' })).toBeVisible();
+    await expect(targetRow.getByRole('link', { name: 'Delete' })).toBeVisible();
+    await expect(targetRow.getByRole('button', { name: `Send password reset link: ${target.name}` })).toBeVisible();
+    await expect(page.getByRole('button', { name: `Remove account: ${target.name}` })).toHaveCount(0);
+
+    await page.getByRole('button', { name: `Deactivate account: ${target.name}` }).click();
+    const dialog = page.getByRole('dialog', { name: 'Deactivate this account?' });
     await expect(dialog).toContainText(`${target.name}’s account and history are kept, but they can no longer sign in.`);
     await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
     await shot(page, '01-confirm');
@@ -61,20 +71,20 @@ test.describe.serial('admin Remove account', () => {
       await new Promise((r) => setTimeout(r, 1200));
       await route.continue();
     });
-    await page.getByRole('button', { name: `Remove account: ${target.name}` }).click();
-    await page.getByRole('button', { name: 'Remove account', exact: true }).click();
-    const busy = page.getByRole('button', { name: 'Removing…' });
+    await page.getByRole('button', { name: `Deactivate account: ${target.name}` }).click();
+    await page.getByRole('button', { name: 'Deactivate account', exact: true }).click();
+    const busy = page.getByRole('button', { name: 'Deactivating…' });
     await expect(busy).toBeDisabled();
     await expect(page.getByRole('button', { name: 'Cancel' })).toBeDisabled();
     await shot(page, '02-removing');
 
     await expect(dialog).toHaveCount(0);
     const banner = page.getByRole('status');
-    await expect(banner).toContainText('Account removed');
+    await expect(banner).toContainText('Account deactivated');
     await expect(banner).toContainText(`${target.name} can no longer sign in. Their account and history are kept.`);
     const row = page.locator('.rl-table__row', { hasText: target.name });
-    await expect(row.getByText('Removed')).toBeVisible();
-    await expect(row.getByRole('button', { name: /Remove account/ })).toHaveCount(0);
+    await expect(row.getByText('Deactivated', { exact: true })).toBeVisible();
+    await expect(row.getByRole('button', { name: /Deactivate account/ })).toHaveCount(0);
     await shot(page, '03-done');
 
     // The server agrees: soft remove (the row and its history stay), audited, and the person cannot sign in.
@@ -86,24 +96,24 @@ test.describe.serial('admin Remove account', () => {
     const signIn = await api('POST', '/admin/auth/login', { body: { email: target.email, password: PASSWORD } });
     expect(signIn.status).toBe(401);
 
-    // A reload shows the same: Removed and nothing to remove again.
+    // A reload shows the same: Deactivated and nothing to deactivate again.
     await page.reload();
     const again = page.locator('.rl-table__row', { hasText: target.name });
-    await expect(again.getByText('Removed')).toBeVisible();
-    await expect(again.getByRole('button', { name: /Remove account/ })).toHaveCount(0);
+    await expect(again.getByText('Deactivated', { exact: true })).toBeVisible();
+    await expect(again.getByRole('button', { name: /Deactivate account/ })).toHaveCount(0);
     await page.context().close();
   });
 
-  test('a failed request shows the could-not-remove state, changes nothing, and Try again then succeeds', async ({ browser }) => {
+  test('a failed request shows the could-not-deactivate state, changes nothing, and Try again then succeeds', async ({ browser }) => {
     const page = await adminPage(browser);
     await page.goto(`${URLS.admin}/settings`);
     await page.route(`${URLS.api}/admin/staff/${second.id}/status`, (route) =>
       route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ message: 'Service unavailable' }) }),
     );
 
-    await page.getByRole('button', { name: `Remove account: ${second.name}` }).click();
-    await page.getByRole('button', { name: 'Remove account', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Couldn’t remove the account' });
+    await page.getByRole('button', { name: `Deactivate account: ${second.name}` }).click();
+    await page.getByRole('button', { name: 'Deactivate account', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Couldn’t deactivate the account' });
     await expect(dialog).toContainText(`${second.name}’s account hasn’t changed. Check the connection and try again.`);
     await expect(dialog).not.toContainText('Service unavailable');
     expect((await db().adminUser.findUnique({ where: { id: second.id } })).accountStatus).toBe('active');
@@ -112,7 +122,7 @@ test.describe.serial('admin Remove account', () => {
     await page.unroute(`${URLS.api}/admin/staff/${second.id}/status`);
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByRole('status')).toContainText('Account removed');
+    await expect(page.getByRole('status')).toContainText('Account deactivated');
     expect((await db().adminUser.findUnique({ where: { id: second.id } })).accountStatus).toBe('deactivated');
     await page.context().close();
   });
@@ -124,13 +134,13 @@ test.describe.serial('admin Remove account', () => {
       if (req.method() === 'PATCH' && req.url().includes('/admin/staff/')) calls.push(req.url());
     });
     await page.goto(`${URLS.admin}/settings`);
-    await page.getByRole('button', { name: `Remove account: ${ADMIN_CREDENTIALS.fullName}` }).click();
-    const dialog = page.getByRole('dialog', { name: 'You can’t remove your own account' });
-    await expect(dialog).toContainText('Ask another super admin to remove it.');
-    await expect(page.getByRole('button', { name: 'Remove account', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: `Deactivate account: ${ADMIN_CREDENTIALS.fullName}` }).click();
+    const dialog = page.getByRole('dialog', { name: 'You can’t deactivate your own account' });
+    await expect(dialog).toContainText('Ask another super admin to deactivate it.');
+    await expect(page.getByRole('button', { name: 'Deactivate account', exact: true })).toHaveCount(0);
     await shot(page, '05-own-account');
     // Scoped to the dialog and exact: a bare 'OK' is a substring match and also hits a staff row's
-    // "Remove account: Mira Okon ..." button once earlier specs have left such admins in the database.
+    // "Deactivate account: Mira Okon ..." button once earlier specs have left such admins in the database.
     await dialog.getByRole('button', { name: 'OK', exact: true }).click();
     await expect(dialog).toHaveCount(0);
     expect(calls).toEqual([]);
@@ -159,11 +169,11 @@ test.describe.serial('admin Remove account', () => {
     await page.route(`${URLS.api}/admin/staff/${third.id}/status`, (route) =>
       route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ message: 'Cannot deactivate the last active superadmin' }) }),
     );
-    await page.getByRole('button', { name: `Remove account: ${third.name}` }).click();
-    await page.getByRole('button', { name: 'Remove account', exact: true }).click();
+    await page.getByRole('button', { name: `Deactivate account: ${third.name}` }).click();
+    await page.getByRole('button', { name: 'Deactivate account', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'This is the last active super admin' });
     await expect(dialog).toContainText(
-      'At least one active super admin is needed to manage staff. Give another account the Super Admin role first, then remove this one.',
+      'At least one active super admin is needed to manage staff. Give another account the Super Admin role first, then deactivate this one.',
     );
     await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
     await shot(page, '06-last-super-admin');

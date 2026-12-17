@@ -224,9 +224,11 @@ export class BanterService {
       }
       const club = await this.prisma.clubPage.findUnique({
         where: { id: scopeRef },
-        select: { id: true, name: true },
+        select: { id: true, name: true, disabledAt: true },
       });
-      if (!club) {
+      // CH-H58 (founder decision 2026-12-17): a NEW room for a disabled club is refused for everyone, with the same
+      // 404 as an unknown club. Existing rooms of a disabled club are untouched (they never come through here).
+      if (!club || club.disabledAt) {
         throw new NotFoundException('Club not found');
       }
       const affiliated = await this.prisma.clubPage.findFirst({
