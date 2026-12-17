@@ -13,6 +13,7 @@ import { PostMediaDecisionService } from '../post-media/post-media-decision.serv
 import { currentObjectKey } from '../post-media/post-media.service';
 import { AUTO_REJECTION_REASON } from '../post-media/media-moderation-decision.util';
 import { UserImageReviewService } from '../users/user-image-review.service';
+import { ageProofItemIdOf } from '../tournaments/tournament-age-proof-file.util';
 import { createTournamentNotice } from '../tournaments/tournament-notice';
 import { OTHER_BODY_KEY, suggestedBodiesFor, SuggestedBody } from './receiving-bodies.constants';
 import {
@@ -315,14 +316,14 @@ export class SuspectedIllegalMediaService {
    *
    * ONE transaction: the proof moves from `submitted` to `rejected` with the reason code `other` (the player reads the
    * generic sentence and learns nothing about why), the record is written with kind `tournament_age_proof`, mediaId the
-   * registration id, postId null, uploaderId the player's user id, objectKey the private key, and the audit row
+   * document's own id (registration id and file id, see ageProofItemIdOf), postId null, uploaderId the player's user id, objectKey the private key, and the audit row
    * `media.suspected_illegal_set_aside` (targetType tournament_player, targetId the registration id, notes
    * `record=<id>; kind=tournament_age_proof`, never the reason). The row's own key is nulled (the record now holds it)
    * and the file is NOT deleted. The player gets the in-app notice a normal rejection gives, and nothing else: no extra
    * notice, no account hold, no mention of imagery, nothing to the manager and nothing to the guardian.
    *
    * 404 when there is no such registration; 409 when its proof is not waiting (a decided proof has no file left to set
-   * aside) or the registration already has a record.
+   * aside) or that very file already has a record.
    */
   async setAsideTournamentAgeProof(
     playerId: string,
@@ -347,7 +348,11 @@ export class SuspectedIllegalMediaService {
         });
         if (!player || player.removedAt !== null) throw this.ageProofNotFound();
         if (player.ageProofStatus !== 'submitted' || !player.ageProofKey) throw this.ageProofNotWaiting();
-        if (await tx.suspectedIllegalMedia.findUnique({ where: { mediaId: playerId }, select: { id: true } })) {
+        // One record per DOCUMENT, not per registration: the id names this file (registration id and file id), so a second,
+        // different document of the same registration is not blocked by an earlier record. Setting aside the same file
+        // twice is still the one 409.
+        const mediaId = ageProofItemIdOf(player.ageProofKey) ?? playerId;
+        if (await tx.suspectedIllegalMedia.findUnique({ where: { mediaId }, select: { id: true } })) {
           throw this.alreadyRecorded();
         }
         // Guarded on the very file that was read: a player who replaced it a moment ago is not set aside blind.
@@ -364,7 +369,7 @@ export class SuspectedIllegalMediaService {
         if (moved.count === 0) throw this.ageProofNotWaiting();
         const created = await tx.suspectedIllegalMedia.create({
           data: {
-            mediaId: playerId,
+            mediaId,
             uploaderId: player.userId,
             postId: null,
             reportId: null,

@@ -23,7 +23,7 @@ import { CreateTeamDto } from './dto/create-team.dto';
 import { ListFixturesQueryDto } from './dto/list-fixtures-query.dto';
 import { ListTeamsQueryDto } from './dto/list-teams-query.dto';
 import { LogResultDto } from './dto/log-result.dto';
-import { deleteAgeProofObjects } from '../tournaments/tournament-age-proof-file.util';
+import { deleteAgeProofObjects, removeAgeProofFiles } from '../tournaments/tournament-age-proof-file.util';
 import { assertTeamNotInPlay, deleteTeamEntries, withdrawEntriesOnReclaim } from '../tournaments/tournament-team-lifecycle';
 import { UpdateFixtureStatusDto } from './dto/update-fixture-status.dto';
 import {
@@ -290,8 +290,8 @@ export class GrassrootsService {
           }
         : { ...team, reclaimed: false };
     });
-    // Best effort, AFTER the commit; a file a set-aside record protects is kept (deleteAgeProofObjects asks the rule).
-    await deleteAgeProofObjects(this.storage, this.logger, releasedAgeProofKeys, { db: this.prisma, now: new Date() });
+    // Best effort, AFTER the commit; a file a set-aside record protects is kept (removeAgeProofFiles asks the rule).
+    await removeAgeProofFiles(this.storage, this.logger, releasedAgeProofKeys, { db: this.prisma, now: new Date() });
     return result;
   }
 

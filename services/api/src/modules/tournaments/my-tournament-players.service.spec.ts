@@ -190,6 +190,40 @@ describe('MyTournamentPlayersService.submitAgeProof', () => {
     expect(s.storage.delete).toHaveBeenCalledWith(key);
   });
 
+  it('two uploads at the same moment on one registration: one wins, the other gets the 409 and its own new file is deleted', async () => {
+    const s = setup();
+    const added = await s.players.add('org', 'team-1', s.e30, { userId: 'ad' });
+    await s.mine.submitAgeProof('ad', added.id, { buffer: PDF });
+    const old = s.world.players[0].ageProofKey;
+    s.storage.delete.mockClear();
+    s.storage.upload.mockClear();
+    const results = await Promise.allSettled([s.mine.submitAgeProof('ad', added.id, { buffer: PNG }), s.mine.submitAgeProof('ad', added.id, { buffer: PDF })]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const lost = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
+    expect(lost.reason.getStatus()).toBe(409);
+    const uploaded = s.storage.upload.mock.calls.map((c) => c[1]);
+    const winner = s.world.players[0].ageProofKey;
+    expect(uploaded).toContain(winner);
+    const loserKey = uploaded.find((k) => k !== winner);
+    // The loser's file is removed; the winner's file and the pointer stay.
+    expect(s.storage.delete).toHaveBeenCalledWith(loserKey);
+    expect(s.storage.delete).not.toHaveBeenCalledWith(winner);
+    expect(old).not.toBe(winner);
+  });
+
+  it('an upload that read the proof as submitted while it was approved a moment later changes nothing and is refused', async () => {
+    const s = setup();
+    const added = await s.players.add('org', 'team-1', s.e30, { userId: 'ad' });
+    await s.mine.submitAgeProof('ad', added.id, { buffer: PDF });
+    const key = s.world.players[0].ageProofKey;
+    // The decision lands between this upload's read and its write.
+    s.storage.upload.mockImplementationOnce(async () => {
+      s.world.players[0].ageProofStatus = 'approved';
+    });
+    expect((await refusal(s.mine.submitAgeProof('ad', added.id, { buffer: PNG }))).status).toBe(409);
+    expect(s.world.players[0]).toMatchObject({ ageProofStatus: 'approved', ageProofKey: key });
+  });
+
   it('a guardian can use the same route on the child’s own signed-in device: nothing in the service distinguishes the caller', async () => {
     const s = setup();
     const added = await s.players.add('org', 'team-1', s.e17, { userId: 'kid' });

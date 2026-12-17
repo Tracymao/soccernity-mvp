@@ -24,6 +24,7 @@ import { TournamentStandingsService } from './tournament-standings.service';
 import { TournamentMatchesController } from './tournament-matches.controller';
 import { TournamentMatchesService } from './tournament-matches.service';
 import { TournamentTeamSheetService } from './tournament-team-sheet.service';
+import { TournamentAgeProofSweepService } from './tournament-age-proof-sweep.service';
 import { TournamentConsentService } from './tournament-consent.service';
 import { TournamentPlayerClearanceService } from './tournament-player-clearance.service';
 import { TournamentPlayersController } from './tournament-players.controller';
@@ -62,6 +63,8 @@ import { TournamentPlayersService } from './tournament-players.service';
     TournamentTeamSheetService,
     TournamentStandingsService,
     PublicTournamentStandingsService,
+    // The daily clean-up of the private age-proof documents (files nothing points at, deletes that failed once).
+    TournamentAgeProofSweepService,
   ],
   exports: [TournamentPlayerClearanceService, TournamentTeamSheetService, TournamentStandingsService],
 })

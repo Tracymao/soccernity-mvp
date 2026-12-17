@@ -47,6 +47,12 @@ export abstract class DirectUploadStorageService extends StorageService {
   /** Streams the object at `key` into the local file `destPath` (never into memory). */
   abstract downloadToFile(key: string, destPath: string): Promise<void>;
 
+  /**
+   * Reads the object at `key` into memory and never to disk. For small private files only (an identity document), where
+   * a copy on the shared temp directory is not acceptable. Throws if the object is larger than `maxBytes`.
+   */
+  abstract downloadToBuffer(key: string, maxBytes: number): Promise<Buffer>;
+
   /** Streams the local file at `filePath` to `key` and returns its public URL (like upload()). */
   abstract uploadFile(filePath: string, key: string, contentType: string): Promise<string>;
 

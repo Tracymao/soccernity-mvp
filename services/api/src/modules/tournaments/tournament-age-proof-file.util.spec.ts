@@ -1,4 +1,4 @@
-import { ageProofKey, ageProofPlayerIdOf, checkAgeProofFile, deleteAgeProofObjects, isDecodableAgeProofImage, isLegacyPdfKey, servedTypeOf, sniffAgeProofType } from './tournament-age-proof-file.util';
+import { ageProofFileIdOf, ageProofItemIdOf, ageProofKey, ageProofPlayerIdOf, ageProofProtectionIdsOf, checkAgeProofFile, deleteAgeProofObjects, removeAgeProofFiles, isDecodableAgeProofImage, isLegacyPdfKey, servedTypeOf, sniffAgeProofType } from './tournament-age-proof-file.util';
 import { A_PDF, DAMAGED_JPEG, DAMAGED_PNG, GOOD_JPEG, GOOD_PNG, GOOD_WEBP } from './tournament-age-proof.fixtures';
 import { AGE_PROOF_MAX_BYTES } from './tournament-player.constants';
 import { isPublicPrefix } from '../../storage/storage-prefixes';
@@ -107,12 +107,12 @@ describe('deleteAgeProofObjects and the set-aside hold (TRN-3D1)', () => {
     });
   });
 
-  it('asks the existing rule by registration id, with the clock it was given', async () => {
+  it('asks the existing rule by the document id and the registration id, with the clock it was given', async () => {
     const findMany = protectedBy([]);
     const t = build(findMany);
     await deleteAgeProofObjects(t.storage, t.logger, [HELD], t.evidence);
     expect(findMany).toHaveBeenCalledWith({
-      where: { mediaId: { in: ['held-player'] }, OR: [{ status: 'set_aside' }, { preserveUntil: { gt: NOW } }] },
+      where: { mediaId: { in: ['held-player:a', 'held-player'] }, OR: [{ status: 'set_aside' }, { preserveUntil: { gt: NOW } }] },
       select: { mediaId: true },
     });
     expect(t.createMany).not.toHaveBeenCalled();
@@ -134,11 +134,129 @@ describe('deleteAgeProofObjects and the set-aside hold (TRN-3D1)', () => {
     expect(findMany).not.toHaveBeenCalled();
   });
 
+  it('a record kept under the document id holds that document only, and its deferral names that id', async () => {
+    const SECOND = 'tournament-age-proof/held-player/z.jpg';
+    const t = build(protectedBy(['held-player:a']));
+    const out = await deleteAgeProofObjects(t.storage, t.logger, [HELD, SECOND], t.evidence);
+    expect(out).toEqual({ removed: [SECOND], deferred: [HELD], failed: [] });
+    expect(t.createMany).toHaveBeenCalledWith({
+      data: [{ objectKey: HELD, mediaId: 'held-player:a', uploaderId: 'u-held', postId: null }],
+      skipDuplicates: true,
+    });
+  });
+
+  it('a record kept under the registration id (the older form) holds every file of that registration', async () => {
+    const SECOND = 'tournament-age-proof/held-player/z.jpg';
+    const t = build(protectedBy(['held-player']));
+    const out = await deleteAgeProofObjects(t.storage, t.logger, [HELD, SECOND, FREE], t.evidence);
+    expect(out).toEqual({ removed: [FREE], deferred: [HELD, SECOND], failed: [] });
+    expect(t.storage.delete.mock.calls.map((c) => c[0])).toEqual([FREE]);
+  });
+
+  it('reports each key as removed, deferred or failed; a failed delete is the only one a caller must keep a pointer for', async () => {
+    const t = build(protectedBy(['held-player']));
+    t.storage.delete.mockRejectedValueOnce(new Error('down'));
+    const out = await deleteAgeProofObjects(t.storage, t.logger, [HELD, FREE], t.evidence);
+    expect(out).toEqual({ removed: [], deferred: [HELD], failed: [FREE] });
+  });
+
+  it('with no store, or an unreadable rule, every key is reported failed', async () => {
+    const t = build(protectedBy([]));
+    expect(await deleteAgeProofObjects(undefined, t.logger, [HELD], t.evidence)).toEqual({ removed: [], deferred: [], failed: [HELD] });
+    const broken = build(jest.fn().mockRejectedValue(new Error('x')));
+    expect(await deleteAgeProofObjects(broken.storage, broken.logger, [HELD, FREE], broken.evidence)).toEqual({
+      removed: [],
+      deferred: [],
+      failed: [HELD, FREE],
+    });
+  });
+
   it('reads the registration id from a key of the shape this code writes, and from nothing else', () => {
     expect(ageProofPlayerIdOf(ageProofKey('player-1', 'image/png'))).toBe('player-1');
     for (const k of ['private-media/u/m.jpg', 'tournament-age-proof/only-two', 'tournament-age-proof/a/b/c.pdf', 'tournament-age-proof//x.pdf', '']) {
       expect(ageProofPlayerIdOf(k)).toBeNull();
     }
+  });
+});
+
+describe('age-proof document ids', () => {
+  it('the document id is the file name without its extension, and the item id adds the registration id', () => {
+    expect(ageProofFileIdOf('tournament-age-proof/p1/abc-123.jpg')).toBe('abc-123');
+    expect(ageProofItemIdOf('tournament-age-proof/p1/abc-123.jpg')).toBe('p1:abc-123');
+    expect(ageProofProtectionIdsOf('tournament-age-proof/p1/abc-123.jpg')).toEqual(['p1:abc-123', 'p1']);
+  });
+  it('two documents of one registration get different ids, so a second one is never blocked by the first', () => {
+    expect(ageProofItemIdOf('tournament-age-proof/p1/a.jpg')).not.toBe(ageProofItemIdOf('tournament-age-proof/p1/b.jpg'));
+  });
+  it('a key of any other shape has no id', () => {
+    for (const k of ['private-media/u/m.jpg', 'tournament-age-proof/only-two', 'tournament-age-proof/a/b/c.pdf', '']) {
+      expect(ageProofFileIdOf(k)).toBeNull();
+      expect(ageProofItemIdOf(k)).toBeNull();
+      expect(ageProofProtectionIdsOf(k)).toEqual([]);
+    }
+  });
+});
+
+describe('removeAgeProofFiles: the file first, the pointer after', () => {
+  const GONE = 'tournament-age-proof/p1/gone.jpg';
+  const STUCK = 'tournament-age-proof/p2/stuck.jpg';
+  const HOLD = 'tournament-age-proof/p3/hold.jpg';
+  function build(updateMany = jest.fn().mockResolvedValue({ count: 1 })) {
+    const storage = {
+      delete: jest.fn(async (k: string) => {
+        if (k === STUCK) throw new Error('down');
+      }),
+    };
+    const logger = { warn: jest.fn() };
+    const findMany = jest.fn(async ({ where }: any) => (where.mediaId?.in ?? []).filter((id: string) => id === 'p3:hold').map((id: string) => ({ mediaId: id, uploaderId: 'u' })));
+    const db = {
+      suspectedIllegalMedia: { findMany },
+      postMediaDeferredDeletion: { createMany: jest.fn() },
+      tournamentPlayer: { updateMany },
+    } as never;
+    return { storage, logger, updateMany, evidence: { db, now: new Date('2026-12-06T00:00:00Z') } };
+  }
+
+  it('clears the pointer only for files that are gone or handed to the deferred job, never for one that failed', async () => {
+    const t = build();
+    const out = await removeAgeProofFiles(t.storage, t.logger, [GONE, STUCK, HOLD], t.evidence);
+    expect(out).toEqual({ removed: [GONE], deferred: [HOLD], failed: [STUCK] });
+    expect(t.updateMany).toHaveBeenCalledTimes(1);
+    expect(t.updateMany).toHaveBeenCalledWith({ where: { ageProofKey: { in: [GONE, HOLD] } }, data: { ageProofKey: null } });
+  });
+
+  it('writes nothing when every delete failed', async () => {
+    const t = build();
+    await removeAgeProofFiles(t.storage, t.logger, [STUCK], t.evidence);
+    expect(t.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('deletes before it clears, in that order', async () => {
+    const t = build();
+    const order: string[] = [];
+    t.storage.delete.mockImplementation(async () => {
+      order.push('delete');
+    });
+    t.updateMany.mockImplementation(async () => {
+      order.push('clear');
+      return { count: 1 };
+    });
+    await removeAgeProofFiles(t.storage, t.logger, [GONE], t.evidence);
+    expect(order).toEqual(['delete', 'clear']);
+  });
+
+  it('a pointer that cannot be cleared is logged without the key and does not fail the caller', async () => {
+    const t = build(jest.fn().mockRejectedValue(new Error('db down tournament-age-proof/p1')));
+    await expect(removeAgeProofFiles(t.storage, t.logger, [GONE], t.evidence)).resolves.toMatchObject({ removed: [GONE] });
+    expect(t.logger.warn).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(t.logger.warn.mock.calls)).not.toMatch(/tournament-age-proof|p1/);
+  });
+
+  it('with no store nothing is deleted and no pointer is cleared', async () => {
+    const t = build();
+    const out = await removeAgeProofFiles(undefined, t.logger, [GONE], t.evidence);
+    expect(out.failed).toEqual([GONE]);
+    expect(t.updateMany).not.toHaveBeenCalled();
   });
 });
 

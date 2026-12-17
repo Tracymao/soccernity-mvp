@@ -86,6 +86,14 @@ export class InMemoryStorage extends DirectUploadStorageService {
     await writeFile(destPath, o.buffer);
   }
 
+  async downloadToBuffer(key: string, maxBytes: number): Promise<Buffer> {
+    this.ensure();
+    const o = this.objects.get(key);
+    if (!o) throw new Error(`no such object ${key}`);
+    if (o.buffer.length > maxBytes) throw new Error('Object is larger than the allowed size');
+    return Buffer.from(o.buffer);
+  }
+
   async uploadFile(filePath: string, key: string, contentType: string): Promise<string> {
     this.ensure();
     this.objects.set(key, { buffer: await readFile(filePath), contentType });

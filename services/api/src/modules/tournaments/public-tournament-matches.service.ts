@@ -7,6 +7,7 @@ import { PublicMatchesQueryDto } from './dto/public-tournaments-query.dto';
 import { MATCH_NOT_FOUND_MESSAGE, PUBLIC_MATCHES_MAX, RESULT_STATUSES } from './tournament-match.constants';
 import { MATCH_ORDER, matchKeyset, nextMatchCursor, publicStatus } from './tournament-match.query';
 import { SIDE_ENTRY_SELECT, shapeResult, shapeSide } from './tournament-match.shape';
+import { MATCH_ORGANISERS_ACTIVE } from './public-tournament-cache';
 import { PUBLIC_TOURNAMENT_STATUSES } from './tournament.constants';
 import { decodeMatchCursor, encodeMatchCursor } from './tournament.cursor';
 import { CLEARANCE_SELECT, TournamentPlayerClearanceService } from './tournament-player-clearance.service';
@@ -19,8 +20,10 @@ import { CLEARANCE_SELECT, TournamentPlayerClearanceService } from './tournament
 //   - The status is a public word (scheduled, postponed, cancelled, finished). `disputed` is NEVER a public word: a
 //     disputed match reads as the finished match it was, and the dispute and its notes are not returned at all.
 //   - The result is the score (and penalties), or "walkover" with its winner.
-//   - The match page adds the two team sheets and the scorers ONLY when the tournament shows player names AND only for
-//     a match that has a result. A name is a username (never the account name); a person with no username, or who is not
+//   - A match is shown only while every team it names is run by an active account (the rule the team list applies): a
+//     match with a side whose organiser is not active is not in the list and is a 404 on its own page.
+//   - The match page adds the two team sheets and the scorers ONLY when the tournament shows player names, the caller is
+//     signed in, AND only for a match that has a result. A name is a username (never the account name); a person with no username, or who is not
 //     `cleared` now, is left out (the goal still counts in the score). When names are off, neither is returned at all.
 //   - Never returned: any admin id or name, a dispute or resolution note, the manager's name, an entry id, a user id.
 
@@ -71,7 +74,7 @@ export class PublicTournamentMatchesService {
     const opened = openCursor(query.cursor, 'tournaments:matches', false);
     if (opened.exhausted) return { timezone: tournament.timezone, items: [], nextCursor: null };
     const cursor = opened.inner ? decodeMatchCursor(opened.inner) : null;
-    const filters: Prisma.TournamentMatchWhereInput[] = [{ tournamentId, publishedAt: { not: null } }];
+    const filters: Prisma.TournamentMatchWhereInput[] = [{ tournamentId, publishedAt: { not: null } }, MATCH_ORGANISERS_ACTIVE];
     if (query.stageId) filters.push({ stageId: query.stageId });
     if (query.areaId) filters.push({ areaId: query.areaId });
     if (query.teamId) {
@@ -93,16 +96,17 @@ export class PublicTournamentMatchesService {
     };
   }
 
-  async detail(tournamentId: string, matchId: string) {
+  async detail(tournamentId: string, matchId: string, viewerId?: string) {
     const tournament = await this.visible(tournamentId);
     const row = await this.prisma.tournamentMatch.findFirst({
-      where: { id: matchId, tournamentId, publishedAt: { not: null } },
+      where: { id: matchId, tournamentId, publishedAt: { not: null }, ...MATCH_ORGANISERS_ACTIVE },
       select: PUBLIC_MATCH_SELECT,
     });
     if (!row) throw new NotFoundException(MATCH_NOT_FOUND_MESSAGE);
     const base = this.shape(row, tournament.timezone);
-    // Names off, or no result yet: neither the sheets nor the scorers are returned at all (not even as empty lists).
-    if (!tournament.showPlayerNames || !FINISHED.includes(row.status)) return base;
+    // Names off, nobody signed in, or no result yet: neither the sheets nor the scorers are returned at all (not even as
+    // empty lists). Player names are for signed-in visitors only.
+    if (!viewerId || !tournament.showPlayerNames || !FINISHED.includes(row.status)) return base;
     return { ...base, ...(await this.people(row)) };
   }
 

@@ -224,6 +224,22 @@ export class S3StorageService extends DirectUploadStorageService {
     await pipeline(res.Body as Readable, createWriteStream(destPath));
   }
 
+  async downloadToBuffer(key: string, maxBytes: number): Promise<Buffer> {
+    const { client } = this.requireClient('reading an upload');
+    const res = await client.send(new GetObjectCommand({ Bucket: this.bucketFor(key), Key: key }));
+    if (!res.Body) throw new Error(`Object ${key} has no body`);
+    if (typeof res.ContentLength === 'number' && res.ContentLength > maxBytes) throw new Error('Object is larger than the allowed size');
+    const chunks: Buffer[] = [];
+    let total = 0;
+    for await (const chunk of res.Body as Readable) {
+      const part = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array);
+      total += part.length;
+      if (total > maxBytes) throw new Error('Object is larger than the allowed size');
+      chunks.push(part);
+    }
+    return Buffer.concat(chunks, total);
+  }
+
   async uploadFile(filePath: string, key: string, contentType: string): Promise<string> {
     const { client, publicUrlBase } = this.requireClient('uploading');
     const { size } = await stat(filePath);

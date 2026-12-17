@@ -13,7 +13,7 @@ async function league(stage: Record<string, unknown>, teams: number, status = 'r
   const standings = new TournamentStandingsService(prisma);
   const admin = new AdminTournamentFixturesService(prisma, standings);
   const pub = new PublicTournamentStandingsService(prisma, standings);
-  const l = buildLeague(world, { areas: [['North', teams]], stage, status: 'running' });
+  const l = buildLeague(world, { areas: [['North', teams]], stage, status: 'running', organisers: true });
   await admin.generate('admin-1', l.tournamentId, l.stageId, { areaId: l.areaIds[0] });
   if (status !== 'running') world.tournaments[0].status = status;
   return { world, pub, l, rows: () => matchesOf(world, l.stageId, l.areaIds[0]) as any[] };
@@ -126,5 +126,55 @@ describe('the public bracket', () => {
     publish(legs[1]);
     const both: any = await pub.bracket(l.tournamentId, l.stageId, { areaId: l.areaIds[0] });
     expect(both.rounds[0].ties[0].winner).toBe('home');
+  });
+});
+
+// A team is shown only while the account that runs it is active (the same rule the public tournament list uses for teams).
+describe('the organiser rule on the public table and bracket', () => {
+  /** Suspends the account that runs the team behind the n-th entry. */
+  function suspendOrganiserOf(world: TournamentWorld, entryIndex: number) {
+    const team = world.teams.find((t) => t.id === world.entries[entryIndex].teamId)!;
+    world.users.find((u) => u.id === team.createdById)!.accountStatus = 'suspended';
+    return team;
+  }
+
+  it('a team whose organiser account is not active leaves the table, and comes back with the account', async () => {
+    const { world, pub, l, rows } = await league({}, 3);
+    rows().forEach((m) => { confirm(world, m.id, 1, 0); publish(m); });
+    const before: any = await pub.standingsFor(l.tournamentId, l.stageId, { areaId: l.areaIds[0] });
+    expect(before.tables[0].rows).toHaveLength(3);
+    const team = suspendOrganiserOf(world, 0);
+    const hidden: any = await pub.standingsFor(l.tournamentId, l.stageId, { areaId: l.areaIds[0] });
+    expect(hidden.tables[0].rows).toHaveLength(2);
+    expect(hidden.tables[0].rows.map((r: any) => r.teamName)).not.toContain(team.name);
+    world.users.find((u) => u.id === team.createdById)!.accountStatus = 'active';
+    const back: any = await pub.standingsFor(l.tournamentId, l.stageId, { areaId: l.areaIds[0] });
+    expect(back.tables[0].rows).toHaveLength(3);
+  });
+
+  it('a team with no organiser account at all is not shown either', async () => {
+    const { world, pub, l, rows } = await league({}, 3);
+    rows().forEach((m) => { confirm(world, m.id, 1, 0); publish(m); });
+    world.teams.find((t) => t.id === world.entries[1].teamId)!.createdById = null;
+    const out: any = await pub.standingsFor(l.tournamentId, l.stageId, { areaId: l.areaIds[0] });
+    expect(out.tables[0].rows).toHaveLength(2);
+  });
+
+  it('a bracket tie that names a hidden team is left out whole, and the other ties stay', async () => {
+    const { world, pub, l, rows } = await league({ format: 'knockout', seedingMode: 'by_entry_order' }, 4);
+    rows().filter((m) => m.round === 1).forEach((m) => { confirm(world, m.id, 2, 0); publish(m); });
+    const before: any = await pub.bracket(l.tournamentId, l.stageId, { areaId: l.areaIds[0] });
+    const semis = before.rounds.find((r: any) => r.round === 1).ties.length;
+    expect(semis).toBe(2);
+    const team = suspendOrganiserOf(world, 0);
+    const after: any = await pub.bracket(l.tournamentId, l.stageId, { areaId: l.areaIds[0] });
+    const ties = after.rounds.find((r: any) => r.round === 1).ties;
+    expect(ties).toHaveLength(1);
+    expect(JSON.stringify(after)).not.toContain(team.name);
+  });
+
+  it('the organiser rule never adds a team that was not there: a draft tournament is still a 404', async () => {
+    const { pub, l } = await league({}, 3, 'draft');
+    expect(await notFound(pub.standingsFor(l.tournamentId, l.stageId, { areaId: l.areaIds[0] }))).toBe(404);
   });
 });

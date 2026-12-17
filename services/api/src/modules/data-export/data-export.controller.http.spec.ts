@@ -1,5 +1,5 @@
 import { GUARDS_METADATA } from '@nestjs/common/constants';
-import { ExecutionContext, GoneException, INestApplication, NotFoundException, ValidationPipe } from '@nestjs/common';
+import { ExecutionContext, ForbiddenException, GoneException, INestApplication, NotFoundException, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Readable } from 'node:stream';
 import * as request from 'supertest';
@@ -7,6 +7,8 @@ import { EmailVerifiedGuard } from '../auth/guards/email-verified.guard';
 import { GuardianConsentGuard } from '../auth/guards/guardian-consent.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ProfileCompleteGuard } from '../auth/guards/profile-complete.guard';
+import { AuthLimitExceeded } from '../auth/rate-limit/auth-limits/auth-limits.service';
+import { CodeEntryLockedException } from '../two-factor/two-factor-attempt.limiter';
 import { DataExportController } from './data-export.controller';
 import { DataExportService } from './data-export.service';
 
@@ -58,7 +60,38 @@ describe('DataExportController (HTTP layer)', () => {
     it('is a 202 with the id and status, and takes the account from the token (never from the body)', async () => {
       const res = await request(app.getHttpServer()).post(base).send({ password: 'pw' }).expect(202);
       expect(res.body).toEqual({ id: 'req-1', status: 'preparing' });
-      expect(service.requestExport).toHaveBeenCalledWith('user-1', 'pw');
+      expect(service.requestExport).toHaveBeenCalledWith('user-1', 'pw', { ip: expect.any(String), twoFactorCode: undefined });
+    });
+
+    it('passes the two-factor code through when one is sent, and the caller\'s address for the failed-attempt limit', async () => {
+      await request(app.getHttpServer()).post(base).send({ password: 'pw', twoFactorCode: '123456' }).expect(202);
+      const [, , ctx] = service.requestExport.mock.calls[0];
+      expect(ctx.twoFactorCode).toBe('123456');
+      expect(ctx.ip).toBeTruthy();
+    });
+
+    it('refuses a code that is not text or is far too long', async () => {
+      await request(app.getHttpServer()).post(base).send({ password: 'pw', twoFactorCode: 123456 }).expect(400);
+      await request(app.getHttpServer()).post(base).send({ password: 'pw', twoFactorCode: 'x'.repeat(65) }).expect(400);
+      expect(service.requestExport).not.toHaveBeenCalled();
+    });
+
+    it('a spent failed-attempt budget is a 429 with Retry-After', async () => {
+      service.requestExport.mockRejectedValue(new AuthLimitExceeded(90));
+      const res = await request(app.getHttpServer()).post(base).send({ password: 'pw' }).expect(429);
+      expect(res.headers['retry-after']).toBe('90');
+    });
+
+    it('a locked code entry is a 429 with Retry-After too', async () => {
+      service.requestExport.mockRejectedValue(new CodeEntryLockedException(45));
+      const res = await request(app.getHttpServer()).post(base).send({ password: 'pw', twoFactorCode: '1' }).expect(429);
+      expect(res.headers['retry-after']).toBe('45');
+    });
+
+    it('the coded two-factor refusals reach the client as they are', async () => {
+      service.requestExport.mockRejectedValue(new ForbiddenException({ code: 'two_factor_required' }));
+      const res = await request(app.getHttpServer()).post(base).send({ password: 'pw' }).expect(403);
+      expect(res.body.code).toBe('two_factor_required');
     });
 
     it('needs a password string, and refuses fields it does not know', async () => {
