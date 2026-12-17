@@ -42,7 +42,7 @@ const ROUTES: { verb: Verb; path: string; method: string; read: boolean; status:
   { verb: 'post', path: '/admin/tournaments/t1/start', method: 'start', read: false, status: 200 },
   { verb: 'post', path: '/admin/tournaments/t1/close-registration', method: 'closeRegistration', read: false, status: 200 },
   { verb: 'post', path: '/admin/tournaments/t1/reopen-registration', method: 'reopenRegistration', read: false, status: 200 },
-  { verb: 'post', path: '/admin/tournaments/t1/cancel', method: 'cancel', read: false, status: 200 },
+  // POST /admin/tournaments/t1/cancel is admin and superadmin only: its roles are in admin-tournament-finish.controller.http.spec.ts.
   { verb: 'get', path: '/admin/tournaments/t1/entries', method: 'listEntries', read: true, status: 200 },
   { verb: 'post', path: '/admin/tournaments/t1/entries/e1/approve', method: 'approveEntry', read: false, status: 200 },
   { verb: 'post', path: '/admin/tournaments/t1/entries/e1/reject', method: 'rejectEntry', read: false, status: 200, body: { decisionNote: 'Not this time' } },

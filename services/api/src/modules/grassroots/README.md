@@ -498,6 +498,10 @@ Players on a team. Code: `roster.service.ts`, `roster.controller.ts`, `roster.co
 | `DELETE /teams/:id/members/:userId` | Jwt, GuardianConsent | Organiser removes; a person leaves or withdraws. |
 | `GET` / `POST /public/grassroots/membership-approval` | none (single-use token), 20 per min | Guardian views, then approves or cancels. |
 
+**Guardian link (roster).** New emails carry the token after `#` (`/guardian-consent/team#token=...`); the page reads it once, removes it from the address bar and sends it in the `X-Consent-Token` header on the GET (`?token=` is still accepted for links already sent; the header wins) and in the body on the POST. The GET stays `no-store`.
+
+**Consent history and limits (roster).** Each guardian request (organiser approval of a minor's request, and the resend), the guardian's approval or "cancel" (recorded as `declined`), and the organiser declining or removing a request the guardian had not answered (`cancelled`) is written to `GuardianConsentEvent` in the same transaction as the change (kind `roster`, subject `teamId:userId`, because the membership row is deleted on a cancel and a new one gets a new id). The live row is deleted exactly as before; the history row stays. For 30 days after a guardian's "cancel" the organiser cannot approve that person's request again (409, "This guardian said no recently ..."), and a new request counts against the per-guardian-address daily cap shared with tournaments (5 per 24 hours, default; 429 with fixed words). The resend keeps its limit per client IP and adds 3 per membership per 24 hours (default) and the shared per-address cap. See `../guardian-consent-history/README.md`.
+
 `ProfileCompleteGuard` is not used, the same as the other "join" writes.
 
 ### Permission matrix

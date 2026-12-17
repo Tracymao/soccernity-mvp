@@ -543,6 +543,13 @@ describe("Guardian pages (public, no sign-in)", () => {
     expect(withdrawGuardianConsent).not.toHaveBeenCalled();
   });
 
+  it("reads the token from the link's fragment (new emails) as well as ?token= (links already sent)", async () => {
+    vi.mocked(getGuardianConsent).mockResolvedValue(view);
+    open("/guardian-consent/tournament#token=pid.fragment");
+    expect(await screen.findByText(/Can @kai_9 play in Riverside Community Cup\?/)).not.toBeNull();
+    expect(getGuardianConsent).toHaveBeenCalledWith("pid.fragment");
+  });
+
   it("approves only on the button press, with the emergency contact the guardian typed", async () => {
     vi.mocked(getGuardianConsent).mockResolvedValue(view);
     vi.mocked(approveGuardianConsent).mockResolvedValue(undefined);
@@ -609,6 +616,13 @@ describe("Guardian withdraw page (TRN-3D3)", () => {
     expect(screen.getByText("Millside United")).not.toBeNull();
     expect(screen.getAllByText(/@kai_9/).length).toBeGreaterThan(0);
     expect(withdrawGuardianConsent).not.toHaveBeenCalled();
+  });
+
+  it("reads the withdraw token from the link's fragment as well as ?token=", async () => {
+    vi.mocked(getGuardianWithdraw).mockResolvedValue(WITHDRAW);
+    at("/guardian-consent/tournament/withdraw#token=pid.fragment", "/guardian-consent/tournament/withdraw", <GuardianTournamentWithdrawPage />);
+    expect(await screen.findByText("Withdraw your approval?")).not.toBeNull();
+    expect(getGuardianWithdraw).toHaveBeenCalledWith("pid.fragment");
   });
 
   it("shows a loading state while the read is in flight", () => {
