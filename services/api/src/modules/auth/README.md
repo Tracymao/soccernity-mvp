@@ -1822,6 +1822,18 @@ only the minor's email, and:
 body). The service returns 404 (no guardian flow), 409 (not reopenable: only an explicit decline under the cap on an
 active minor) or 429 (over the email limits). The web app's resend button calls it when the status is `declined`.
 
+**Resending a pending request** (CH-H58, founder decision 2026-12-17) also needs the signed-in minor:
+`POST /auth/guardian-consent/resend-request` (JwtAuthGuard only, no body; `GuardianConsentService.resendConsentForMinor`).
+Unlike the anonymous resend it ALWAYS sends: for a still-`pending` request on an active minor account it replaces the link
+EVEN WHILE the current one is live (the old hash is overwritten, so the old link stops resolving; a fresh expiry window
+starts; `consentAutoResentAt` is not touched) and emails the guardian address on file. It reserves one email from the same
+`GuardianLinkBudget` `consent` kind and gives it back if nothing was sent. 404 when no guardian flow applies (no `Guardian`
+row, or the account is not a minor), 409 when the request is not `pending` (or the account is not active), 429 with "Too many
+emails have been sent to your guardian. Please try again later." over the budget. To do this `reissueConsentToken` gained an
+opt-in `replaceLiveLink` flag, set only by this method; every other caller (the anonymous resend, the expiry sweep) still
+replaces an EXPIRED link only. The anonymous route is unchanged and stays silent by design so it cannot probe accounts. The web
+page uses this route for a pending request and the reopen route for a declined one.
+
 **Links keep tokens out of URLs that servers log.** The three emails sent from this flow carry the token in the URL
 fragment (`/guardian-consent/confirm#token=...`, `/withdraw#token=...`, `/reinstate#token=...`); a fragment is never sent to a
 server. The web pages read the token from the fragment (or `?token=` for links already sent) once, then remove it with
@@ -1920,6 +1932,9 @@ cannot both succeed), creates the user (already verified) and, for an under-18, 
 expiry. After the commit it joins the club, sends the guardian consent email, and runs the welcome and invitation hooks. The answer
 is `{verified:true, nextStep:'sign_in'}` with no tokens; the person then signs in. A used, expired, unknown or already-registered
 link gets the same 400. If the token is not a pending sign-up, the earlier path for accounts created before this change runs.
+CH-H58: the answer also carries `clubUnavailable` (a boolean, no other data): true when a club was picked at sign-up and the
+join after the commit answered 404 because staff disabled the club before the link was opened (the account is made without it
+either way). The confirmed screen then adds one line pointing at Settings.
 `POST /auth/resend-verification-email` also re-issues a link for a pending sign-up, under the same limits.
 
 Also in this change: `email-address/safe-email.ts` (`@IsSafeEmail()`, used by every DTO that takes an email from a user),

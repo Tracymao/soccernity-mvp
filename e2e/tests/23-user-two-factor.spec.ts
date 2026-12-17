@@ -52,7 +52,7 @@ const PAGE = '/settings/security/two-factor';
 /** Sign out through the real header: avatar -> "Log out". */
 async function logOutViaHeader(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Account menu' }).click();
-  await page.getByRole('menuitem', { name: 'Log out' }).click();
+  await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page).toHaveURL(/\/$/);
 }
 

@@ -40,9 +40,10 @@
 // "Your guardian" / no date.
 //
 // FC3a (docs/fc3a-onboarding-fixes-report.md): light theme (B-127); the resend
-// button sends the MINOR's own registered email, because POST
-// /auth/guardian-consent/resend looks the account up by the minor's email, not
-// the guardian's (QA D-03); the "What you can still do" lists no longer promise
+// button used to send the MINOR's own registered email to the anonymous
+// /auth/guardian-consent/resend (QA D-03). CH-H58: it now uses the signed-in
+// POST /auth/guardian-consent/resend-request, which always sends a fresh link
+// (the anonymous route stays silent while the current link is live); the "What you can still do" lists no longer promise
 // following or a profile the server refuses a restricted-pending minor (QA
 // D-13, #370).
 import { useCallback, useEffect, useState } from "react";
@@ -51,7 +52,7 @@ import {
   AuthApiError,
   getGuardianConsentStatus,
   reopenGuardianConsentRequest,
-  resendGuardianConsentRequest,
+  resendOwnGuardianConsentRequest,
   type GuardianConsentStatus,
 } from "../api/auth";
 import { getUser } from "../api/users";
@@ -188,11 +189,11 @@ export default function GuardianConsentPage() {
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [status, setStatus] = useState<GuardianConsentStatus | null>(null);
   const [resendState, setResendState] = useState<"idle" | "sending" | "sent" | "error">("idle");
-  // The signed-in minor's own profile: its email is what the resend route
-  // looks the account up by (QA D-03), and its name personalises the approved
+  // CH-H58: the server's own sentence when the guardian email limit is hit (429); null for any other failure.
+  const [resendLimitMessage, setResendLimitMessage] = useState<string | null>(null);
+  // The signed-in minor's own profile: its name personalises the approved
   // heading. Non-fatal when it fails to load.
   const [minorName, setMinorName] = useState<string | null>(null);
-  const [minorEmail, setMinorEmail] = useState<string | null>(null);
 
   const token = getStoredAccessToken();
 
@@ -226,11 +227,10 @@ export default function GuardianConsentPage() {
     getUser(token, userId)
       .then((user) => {
         if (cancelled) return;
-        setMinorEmail(user.email);
         setMinorName(user.displayName);
       })
       .catch(() => {
-        // Not fatal: the page still works; a resend then fetches it again.
+        // Not fatal: the page still works without the name.
       });
     return () => {
       cancelled = true;
@@ -240,6 +240,7 @@ export default function GuardianConsentPage() {
   async function handleResend() {
     if (!status || !token) return;
     setResendState("sending");
+    setResendLimitMessage(null);
     try {
       // W1-C: a request the guardian DECLINED is reopened with the signed-in session, not with the email address alone.
       if (status.consentStatus === "declined") {
@@ -248,23 +249,14 @@ export default function GuardianConsentPage() {
         await loadStatus();
         return;
       }
-      // POST /auth/guardian-consent/resend takes the MINOR's registered email
-      // (guardian-consent.service.ts resendConsent), not the guardian's
-      // address from the status response -- sending that silently did nothing
-      // (QA D-03).
-      let email = minorEmail;
-      if (!email) {
-        const userId = decodeAccessToken(token)?.sub;
-        if (!userId) throw new Error("no user id in the session");
-        email = (await getUser(token, userId)).email;
-        setMinorEmail(email);
-      }
-      await resendGuardianConsentRequest(email);
+      // CH-H58: a request still pending is resent with the signed-in session too. The anonymous resend route stays
+      // silent while the current link is live, so it cannot back this button; this route always sends a fresh link.
+      await resendOwnGuardianConsentRequest(token);
       setResendState("sent");
-      // A resend after decline 1 or 2 reopens the request as pending on the
-      // server; re-read the status so the page moves out of the decline view.
-      if (status.consentStatus === "declined") await loadStatus();
-    } catch {
+    } catch (error) {
+      // Only the pending-request route carries the server's limit sentence; the reopen route keeps the generic text.
+      const overLimit = error instanceof AuthApiError && error.status === 429 && status.consentStatus !== "declined";
+      setResendLimitMessage(overLimit ? error.message : null);
       setResendState("error");
     }
   }
@@ -495,7 +487,7 @@ export default function GuardianConsentPage() {
 
           {resendState === "error" && (
             <p className="consent-status-message consent-status-message--error" role="alert">
-              Couldn&rsquo;t send that just now. Please try again shortly.
+              {resendLimitMessage ?? <>Couldn&rsquo;t send that just now. Please try again shortly.</>}
             </p>
           )}
         </div>
@@ -671,7 +663,7 @@ export default function GuardianConsentPage() {
 
         {resendState === "error" && (
           <p className="consent-status-message consent-status-message--error" role="alert">
-            Couldn&rsquo;t send that just now. Please try again shortly.
+            {resendLimitMessage ?? <>Couldn&rsquo;t send that just now. Please try again shortly.</>}
           </p>
         )}
       </div>

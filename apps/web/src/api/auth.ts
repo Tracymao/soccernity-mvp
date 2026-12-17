@@ -510,8 +510,44 @@ export async function reopenGuardianConsentRequest(accessToken: string): Promise
   return (await response.json()) as { message: string };
 }
 
+// POST /auth/guardian-consent/resend-request (CH-H58) -- the SIGNED-IN minor presses "Resend approval request" on a request
+// that is still pending. Sends the session, no body (the server takes the account from the access token) and ALWAYS
+// emails a fresh link to the guardian on file; the old link stops working. A 429 carries the server's own sentence about
+// the guardian email limit, which the page shows; every other refusal gets the generic message.
+export async function resendOwnGuardianConsentRequest(accessToken: string): Promise<{ message: string }> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/auth/guardian-consent/resend-request`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  } catch (networkError) {
+    throw new AuthApiError("Couldn't reach the Soccernity server. Please try again shortly.", {
+      cause: networkError,
+    });
+  }
+
+  if (!response.ok) {
+    let serverMessage: string | null = null;
+    if (response.status === 429) {
+      try {
+        const body = (await response.json()) as { message?: unknown };
+        if (typeof body.message === "string") serverMessage = body.message;
+      } catch {
+        // Unparseable body -- fall through to the generic message.
+      }
+    }
+    throw new AuthApiError(serverMessage ?? `Couldn't send that request (${response.status}).`, {
+      status: response.status,
+    });
+  }
+
+  return (await response.json()) as { message: string };
+}
+
 // POST /auth/guardian-consent/resend -- anonymous, by the minor's email. Since W1-C it only ever acts on a request that is
-// still pending, and it answers the same whatever the email belongs to.
+// still pending, and it answers the same whatever the email belongs to. The signed-in minor's page no longer uses it
+// (CH-H58: it stays silent while the current link is live); it stays for the anonymous flows.
 export async function resendGuardianConsentRequest(email: string): Promise<{ message: string }> {
   let response: Response;
   try {
@@ -602,7 +638,9 @@ async function postWithdrawalJson<T = { message: string }>(path: string, body: R
 // W2-A: a link from a sign-up confirmation email creates the account and answers `nextStep: "sign_in"` (no session, no
 // user id). A link for an account that already existed (older sign-ups) answers with the user id and consent status.
 export type VerifyEmailResponse =
-  | { verified: true; nextStep: "sign_in" }
+  // CH-H58: `clubUnavailable` is true when the club picked at sign-up was disabled before the link was opened, so the
+  // account was made without it. A boolean only; older servers leave it out.
+  | { verified: true; nextStep: "sign_in"; clubUnavailable?: boolean }
   | { verified: true; nextStep?: undefined; userId: string; guardianConsentStatus: string };
 
 export async function verifyEmail(token: string): Promise<VerifyEmailResponse> {

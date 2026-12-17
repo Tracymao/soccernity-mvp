@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { AuthApiError, confirmGuardianConsent, declineGuardianConsent, reopenGuardianConsentRequest } from "./auth";
+import {
+  AuthApiError,
+  confirmGuardianConsent,
+  declineGuardianConsent,
+  reopenGuardianConsentRequest,
+  resendOwnGuardianConsentRequest,
+} from "./auth";
 
 function mockFetch(status: number, body: unknown) {
   const fn = vi.fn().mockResolvedValue({
@@ -60,5 +66,29 @@ describe("reopenGuardianConsentRequest (W1-C)", () => {
     await expect(reopenGuardianConsentRequest("t")).rejects.toMatchObject({ status: 409 });
     mockFetch(429, {});
     await expect(reopenGuardianConsentRequest("t")).rejects.toBeInstanceOf(AuthApiError);
+  });
+});
+
+describe("resendOwnGuardianConsentRequest (CH-H58)", () => {
+  it("POSTs to /auth/guardian-consent/resend-request with the session and no body", async () => {
+    const fetchMock = mockFetch(200, { message: "sent" });
+    await expect(resendOwnGuardianConsentRequest("access-token")).resolves.toEqual({ message: "sent" });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toMatch(/\/auth\/guardian-consent\/resend-request$/);
+    expect(init.method).toBe("POST");
+    expect(init.headers.Authorization).toBe("Bearer access-token");
+    expect(init.body).toBeUndefined();
+  });
+
+  it("carries the server's sentence on a 429 and the status on 404 / 409", async () => {
+    mockFetch(429, { message: "Too many emails have been sent to your guardian. Please try again later." });
+    await expect(resendOwnGuardianConsentRequest("t")).rejects.toMatchObject({
+      status: 429,
+      message: "Too many emails have been sent to your guardian. Please try again later.",
+    });
+    mockFetch(409, { message: "internal wording" });
+    await expect(resendOwnGuardianConsentRequest("t")).rejects.toMatchObject({ status: 409, message: "Couldn't send that request (409)." });
+    mockFetch(404, {});
+    await expect(resendOwnGuardianConsentRequest("t")).rejects.toBeInstanceOf(AuthApiError);
   });
 });

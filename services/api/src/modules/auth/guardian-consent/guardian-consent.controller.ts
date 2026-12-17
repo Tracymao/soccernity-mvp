@@ -112,6 +112,20 @@ export class GuardianConsentController {
     return { message: 'If that account has a guardian consent request pending, a new email has been sent.' };
   }
 
+  // CH-H58: the signed-in minor's "Resend approval request". Always sends a fresh link to the guardian email on file
+  // for a request that is still pending (the old link stops working); the anonymous resend above stays silent by
+  // design and is untouched. JwtAuthGuard ONLY (a restricted-pending minor is exactly who this is for), caller = the
+  // JWT's `sub`, no body. 404 no guardian flow, 409 not pending, 429 over the per-address email budget.
+  @SkipGlobalWriteLimit()
+  @AuthRateLimit()
+  @UseGuards(JwtAuthGuard)
+  @Post('guardian-consent/resend-request')
+  @HttpCode(HttpStatus.OK)
+  async resendRequest(@CurrentUser() user: AccessTokenPayload): Promise<{ message: string }> {
+    await this.guardianConsentService.resendConsentForMinor(user.sub);
+    return { message: 'A fresh approval request has been emailed to your guardian.' };
+  }
+
   // W1-C: reopening a request the guardian DECLINED (decline 1 or 2) needs the signed-in minor. The anonymous resend
   // above no longer does it, because the minor's email alone is not proof of being the minor. JwtAuthGuard ONLY, like
   // change-guardian-email: a restricted-pending minor is exactly who this is for. The caller is the JWT's `sub`; there
