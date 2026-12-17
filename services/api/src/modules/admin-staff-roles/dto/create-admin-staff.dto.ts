@@ -1,4 +1,5 @@
-import { IsEmail, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsSafeEmail } from '../../../email-address/safe-email';
 import { ADMIN_PASSWORD_MIN_LENGTH } from '../../admin/admin-password.constants';
 import { ADMIN_USER_ROLES, AdminUserRole } from '../admin-staff-roles.constants';
 
@@ -11,7 +12,7 @@ import { ADMIN_USER_ROLES, AdminUserRole } from '../admin-staff-roles.constants'
 // same minimum change-password and reset-password apply to staff. (A
 // generated one is 16 characters.)
 export class CreateAdminStaffDto {
-  @IsEmail()
+  @IsSafeEmail()
   @MaxLength(254)
   email!: string;
 

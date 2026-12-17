@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, IsIn, IsString, MinLength } from 'class-validator';
+import { IsIn, IsString, MinLength } from 'class-validator';
+import { IsSafeEmail } from '../../../../email-address/safe-email';
 import { GUARDIAN_RELATIONSHIPS, GuardianRelationship } from '../constants/guardian-relationship.constants';
 import { IsRelationshipOther, normaliseRelationshipOtherInput } from './relationship-other.validator';
 
@@ -11,7 +12,7 @@ export class GuardianDetailsDto {
   @MinLength(1)
   name!: string;
 
-  @IsEmail()
+  @IsSafeEmail()
   email!: string;
 
   @IsIn(GUARDIAN_RELATIONSHIPS)

@@ -13,8 +13,13 @@
 // the per-IP throttle shows the "too many requests" line.
 // The frame's pending-review tags on this page were cleared by the
 // founder (R101, Decision Log #539): it is plain-fact wording, implemented as drawn.
+//
+// W2-A: sign-up now ends here WITHOUT a session (no account exists until the emailed link is used). The sign-up form
+// hands over the address it was given as router state (`{ email }`); with it the page shows that address and offers the
+// resend, and "I've verified" becomes a sign-in link. A signed-in, not yet verified account (an older sign-up, or a
+// sign-in that routes here) still gets the original behaviour.
 import { useEffect, useState } from "react";
-import { Link, Navigate } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 import { AuthApiError, resendVerificationEmail } from "../api/auth";
 import { getUser } from "../api/users";
 import { ONBOARDING_ROUTES } from "../lib/onboarding";
@@ -33,14 +38,16 @@ const STEPS = [
 ];
 
 export default function VerifyEmailPromptPage() {
+  const location = useLocation();
+  const signupEmail = typeof (location.state as { email?: unknown } | null)?.email === "string" ? ((location.state as { email: string }).email) : null;
   const token = getStoredAccessToken();
   const userId = token ? decodeAccessToken(token)?.sub : undefined;
-  const [email, setEmail] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(signupEmail);
   const [alreadyVerified, setAlreadyVerified] = useState(false);
   const [resendState, setResendState] = useState<"idle" | "sending" | "sent" | "limited" | "error">("idle");
 
   useEffect(() => {
-    if (!token || !userId) return;
+    if (!token || !userId || signupEmail) return;
     let cancelled = false;
     getUser(token, userId)
       .then((user) => {
@@ -54,7 +61,7 @@ export default function VerifyEmailPromptPage() {
     return () => {
       cancelled = true;
     };
-  }, [token, userId]);
+  }, [token, userId, signupEmail]);
 
   async function handleResend() {
     if (!email) return;
@@ -67,7 +74,9 @@ export default function VerifyEmailPromptPage() {
     }
   }
 
-  if (!token || !userId) return <Navigate to="/login" replace />;
+  // The sign-up hand-over wins over a session left behind from earlier: it is the address that was just typed.
+  const signedIn = Boolean(token && userId) && !signupEmail;
+  if (!signedIn && !signupEmail) return <Navigate to="/login" replace />;
   if (alreadyVerified) return <Navigate to={ONBOARDING_ROUTES.resolve} replace />;
 
   return (
@@ -75,10 +84,12 @@ export default function VerifyEmailPromptPage() {
       <div className="verify-page__column">
         <img src={mailIcon} alt="" aria-hidden="true" className="verify-prompt-icon" width={88} height={88} />
         <div className="verify-header">
-          <h1 className="verify-heading">Verify your email to continue</h1>
+          <h1 className="verify-heading">{signedIn ? "Verify your email to continue" : "Check your email"}</h1>
           <p className="verify-subheading">
-            {email ? `We sent a verification link to ${email}. ` : "We sent you a verification link. "}
-            Once you have opened it you can finish setting up your profile.
+            {email ? `We sent a link to ${email}. ` : "We sent you a verification link. "}
+            {signedIn
+              ? "Once you have opened it you can finish setting up your profile."
+              : "Your account is created once you have opened it. Then sign in to continue."}
           </p>
         </div>
         <div className="verify-card">
@@ -98,9 +109,15 @@ export default function VerifyEmailPromptPage() {
           </div>
         </div>
         <div className="verify-actions">
-          <Link to={ONBOARDING_ROUTES.resolve} className="verify-button verify-button--primary">
-            I&rsquo;ve verified, continue
-          </Link>
+          {signedIn ? (
+            <Link to={ONBOARDING_ROUTES.resolve} className="verify-button verify-button--primary">
+              I&rsquo;ve verified, continue
+            </Link>
+          ) : (
+            <Link to="/login" className="verify-button verify-button--primary">
+              I&rsquo;ve confirmed, sign in
+            </Link>
+          )}
           <a href={SUPPORT_MAILTO_HREF} className="verify-button verify-button--secondary">
             Contact support
           </a>

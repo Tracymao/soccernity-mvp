@@ -3993,3 +3993,20 @@ model PlatformSetting {
   updatedAt        DateTime @updatedAt
   updatedByAdminId String?
 }
+
+// A sign-up that has been asked for but whose email address has not yet been confirmed. No User row exists until the
+// confirmation link is used. The row is deleted when the link is used, when a newer request for the same address
+// replaces it, and by an hourly sweep once `expiresAt` has passed (24 hours after the last email). `payload` holds
+// what the account needs when it is created: the password hash, the date of birth encrypted with the same key as
+// User.dateOfBirth, the display name, phone, country codes, club id and the guardian block for an under-18. The
+// confirmation token itself is never stored; only its SHA-256 hash is.
+model PendingSignup {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  tokenHash String   @unique
+  payload   Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+}

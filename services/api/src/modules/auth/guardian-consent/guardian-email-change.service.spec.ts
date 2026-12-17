@@ -201,6 +201,16 @@ describe('GuardianConsentService.changeGuardianEmail', () => {
     expect(prisma.guardian.updateMany).not.toHaveBeenCalled();
   });
 
+  // W2-A: the same canonical mailbox rule as sign-up (lower case, +tag dropped, Gmail dots ignored, googlemail = gmail).
+  it.each(['minor+guardian@example.com', 'MINOR+x@Example.com'])(
+    "rejects a +tag version of the minor's own address (%s)",
+    async (address) => {
+      const { service, prisma } = build();
+      await expect(service.changeGuardianEmail('minor-1', det(address))).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.guardian.updateMany).not.toHaveBeenCalled();
+    },
+  );
+
   it('refuses while a completed card charge is still awaiting refund (would orphan the charge)', async () => {
     const g = guardianRow({
       cardVerificationRequired: true,

@@ -1,9 +1,9 @@
-import { BadRequestException, ConflictException, INestApplication, ValidationPipe } from '@nestjs/common';
+import { BadRequestException, INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { AuthThrottlerGuard } from '../rate-limit/auth-throttler.guard';
 import { AuthLimitsInterceptor } from '../rate-limit/auth-limits/auth-limits.interceptor';
-import { RegistrationController } from './registration.controller';
+import { REGISTER_ACCEPTED_MESSAGE, RegistrationController } from './registration.controller';
 import { RESEND_VERIFICATION_GENERIC_MESSAGE, ResendVerificationService } from './email-verification/resend-verification.service';
 import { RegistrationService } from './registration.service';
 
@@ -17,6 +17,7 @@ describe('RegistrationController (HTTP layer)', () => {
   const registrationService = {
     register: jest.fn(),
     verifyEmail: jest.fn(),
+    confirmSignup: jest.fn().mockResolvedValue(false),
   };
   const resendVerificationService = { resend: jest.fn() };
 
@@ -56,30 +57,13 @@ describe('RegistrationController (HTTP layer)', () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+    registrationService.confirmSignup.mockResolvedValue(false);
   });
 
   describe('POST /auth/register', () => {
-    it('returns 201 with the shaped response on success', async () => {
-      registrationService.register.mockResolvedValueOnce({
-        dateOfBirth: new Date('1990-01-01'),
-        user: {
-          id: 'user-1',
-          email: 'adult@example.com',
-          phone: null,
-          displayName: 'Adult User',
-          dateOfBirth: new Date('1990-01-01'),
-          isMinor: false,
-          role: 'fan',
-          verificationStatus: 'unverified',
-          createdAt: new Date('2026-08-16T00:00:00.000Z'),
-          passwordHash: 'should-not-leak',
-        },
-        guardian: null,
-        tokens: {
-          accessToken: { token: 'access-token', expiresIn: 900 },
-          refreshToken: { token: 'refresh-id.secret', expiresAt: new Date() },
-        },
-      });
+    // W2-A: asking to sign up answers 202 with one message and nothing else: no user, no tokens, no guardian.
+    it('returns 202 with one plain message and no account data', async () => {
+      registrationService.register.mockResolvedValueOnce(undefined);
 
       const response = await request(app.getHttpServer())
         .post('/auth/register')
@@ -90,74 +74,20 @@ describe('RegistrationController (HTTP layer)', () => {
           displayName: 'Adult User',
           dateOfBirth: '1990-01-01',
         })
-        .expect(201);
+        .expect(202);
 
-      expect(response.body.user.email).toBe('adult@example.com');
-      expect(response.body.user.passwordHash).toBeUndefined();
-      expect(response.body.guardian).toBeNull();
-      // Flat shape, matching /auth/login's toTokenPairResponse output --
-      // see auth-response.mapper.ts and auth/README.md's response-shape
-      // reconciliation note.
-      expect(response.body.accessToken).toBe('access-token');
-      expect(response.body.accessTokenExpiresIn).toBe(900);
-      expect(response.body.refreshToken).toBe('refresh-id.secret');
+      expect(response.body).toEqual({ message: REGISTER_ACCEPTED_MESSAGE });
+      expect(response.headers['set-cookie']).toBeUndefined();
     });
 
-    // B-030 / B-027: the response carries the onboarding state so a brand-new
-    // account is routed correctly from the very first response.
-    it('includes the onboarding state: an adult is told to verify their email first', async () => {
-      registrationService.register.mockResolvedValueOnce({
-        dateOfBirth: new Date('1990-01-01'),
-        user: {
-          id: 'user-1', email: 'adult@example.com', phone: null, displayName: 'Adult User', username: null,
-          dateOfBirth: new Date('1990-01-01'), isMinor: false, role: 'fan', verificationStatus: 'unverified',
-          createdAt: new Date('2026-08-16T00:00:00.000Z'),
-        },
-        guardian: null,
-        tokens: {
-          accessToken: { token: 'access-token', expiresIn: 900 },
-          refreshToken: { token: 'refresh-id.secret', expiresAt: new Date() },
-        },
-      });
-
-      const response = await request(app.getHttpServer())
-        .post('/auth/register')
-        .send({ countryCode: 'GB', email: 'adult@example.com', password: 'password123', displayName: 'Adult User', dateOfBirth: '1990-01-01' })
-        .expect(201);
-
-      expect(response.body.user).toMatchObject({
-        profileComplete: false,
-        guardianConsentStatus: 'not_applicable',
-        nextStep: 'verify_email',
-        publicName: 'Soccernity member',
-      });
-    });
-
-    it('a freshly registered MINOR is restricted_pending from the first response', async () => {
-      registrationService.register.mockResolvedValueOnce({
-        dateOfBirth: new Date('2012-01-01'),
-        user: {
-          id: 'user-2', email: 'minor@example.com', phone: null, displayName: 'Minor User', username: null,
-          dateOfBirth: new Date('2012-01-01'), isMinor: true, role: 'fan', verificationStatus: 'unverified',
-          createdAt: new Date('2026-08-16T00:00:00.000Z'),
-        },
-        guardian: { id: 'g1', name: 'Parent', email: 'parent@example.com', relationship: 'Parent', consentStatus: 'pending' },
-        tokens: {
-          accessToken: { token: 'access-token', expiresIn: 900 },
-          refreshToken: { token: 'refresh-id.secret', expiresAt: new Date() },
-        },
-      });
-
-      const response = await request(app.getHttpServer())
-        .post('/auth/register')
-        .send({
-          countryCode: 'GB',
-          email: 'minor@example.com', password: 'password123', displayName: 'Minor User', dateOfBirth: '2012-01-01',
-          guardian: { name: 'Parent', email: 'parent@example.com', relationship: 'Parent' },
-        })
-        .expect(201);
-
-      expect(response.body.user).toMatchObject({ guardianConsentStatus: 'pending', nextStep: 'restricted_pending' });
+    it('returns the byte-identical answer however the service ran (new address, existing address, minor)', async () => {
+      registrationService.register.mockResolvedValue(undefined);
+      const body = { countryCode: 'GB', password: 'password123', displayName: 'Someone', dateOfBirth: '1990-01-01' };
+      const a = await request(app.getHttpServer()).post('/auth/register').send({ ...body, email: 'new@example.com' });
+      const b = await request(app.getHttpServer()).post('/auth/register').send({ ...body, email: 'taken@example.com' });
+      expect(a.status).toBe(202);
+      expect(b.status).toBe(a.status);
+      expect(b.body).toEqual(a.body);
     });
 
     it('rejects a body missing required fields with 400', async () => {
@@ -188,16 +118,11 @@ describe('RegistrationController (HTTP layer)', () => {
     });
 
     it.each(['gb', 'US', 'ZZ'])('accepts the 2-letter countryCode %s (any case)', async (countryCode) => {
-      registrationService.register.mockResolvedValueOnce({
-        dateOfBirth: new Date('1990-01-01'),
-        user: { id: 'u', email: 'a@example.com', phone: null, displayName: 'A', dateOfBirth: new Date('1990-01-01'), isMinor: false, role: 'fan', verificationStatus: 'unverified', createdAt: new Date() },
-        guardian: null,
-        tokens: { accessToken: { token: 't', expiresIn: 900 }, refreshToken: { token: 'r', expiresAt: new Date() } },
-      });
+      registrationService.register.mockResolvedValueOnce(undefined);
       await request(app.getHttpServer())
         .post('/auth/register')
         .send({ countryCode, email: 'a@example.com', password: 'password123', displayName: 'A', dateOfBirth: '1990-01-01' })
-        .expect(201);
+        .expect(202);
     });
 
     it('rejects an invalid guardian relationship with 400', async () => {
@@ -230,21 +155,26 @@ describe('RegistrationController (HTTP layer)', () => {
         .expect(400);
     });
 
-    it('maps a duplicate-email ConflictException to 409', async () => {
-      registrationService.register.mockRejectedValueOnce(
-        new ConflictException('An account with this email already exists'),
-      );
-
+    it.each([
+      ['a quoted local part', '"a b"@example.com'],
+      ['an address with a space', 'a b@example.com'],
+      ['two @ signs', 'a@b@example.com'],
+      ['comment syntax', 'a(comment)@example.com'],
+      ['an address over 254 characters', `${'a'.repeat(60)}@${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(63)}.${'e'.repeat(60)}.com`],
+    ])('rejects %s as the sign-up email with 400, before the service is reached', async (_label, email) => {
       await request(app.getHttpServer())
         .post('/auth/register')
-        .send({
-          countryCode: 'GB',
-          email: 'taken@example.com',
-          password: 'password123',
-          displayName: 'Someone',
-          dateOfBirth: '1990-01-01',
-        })
-        .expect(409);
+        .send({ countryCode: 'GB', email, password: 'password123', displayName: 'A', dateOfBirth: '1990-01-01' })
+        .expect(400);
+      expect(registrationService.register).not.toHaveBeenCalled();
+    });
+
+    it('a business error from the service (such as a guardian using the child\'s own mailbox) is a 400', async () => {
+      registrationService.register.mockRejectedValueOnce(new BadRequestException("The guardian email can't be your own email address."));
+      await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({ countryCode: 'GB', email: 'kid@example.com', password: 'password123', displayName: 'Kid', dateOfBirth: '2015-01-01', guardian: { name: 'P', email: 'kid+p@example.com', relationship: 'Parent' } })
+        .expect(400);
     });
   });
 
@@ -310,6 +240,27 @@ describe('RegistrationController (HTTP layer)', () => {
       );
 
       await request(app.getHttpServer()).post('/auth/verify-email').send({ token: 'bad' }).expect(400);
+    });
+
+    // W2-A: a link from a sign-up confirmation email creates the account; the person is NOT signed in.
+    it('a sign-up confirmation link answers { verified, nextStep: "sign_in" } with no tokens and no user id', async () => {
+      registrationService.confirmSignup.mockResolvedValueOnce(true);
+
+      const response = await request(app.getHttpServer())
+        .post('/auth/verify-email')
+        .send({ token: 'signup-link-token' })
+        .expect(200);
+
+      expect(response.body).toEqual({ verified: true, nextStep: 'sign_in' });
+      expect(registrationService.verifyEmail).not.toHaveBeenCalled();
+      expect(response.headers['set-cookie']).toBeUndefined();
+    });
+
+    it('a used, expired or unknown sign-up link falls through to the same 400 as any invalid token', async () => {
+      registrationService.confirmSignup.mockResolvedValueOnce(false);
+      registrationService.verifyEmail.mockRejectedValueOnce(new BadRequestException('Invalid or expired verification token'));
+      const res = await request(app.getHttpServer()).post('/auth/verify-email').send({ token: 'used' }).expect(400);
+      expect(res.body.message).toBe('Invalid or expired verification token');
     });
 
     it('rejects a missing token with 400', async () => {

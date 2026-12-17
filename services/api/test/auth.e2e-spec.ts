@@ -3,6 +3,9 @@ import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
+import { registerVerified, requestSignup } from './support/register-verified';
+import { settle, waitFor } from './support/wait-for';
+import { RegistrationEmailService } from '../src/modules/auth/registration/email/registration-email.service';
 
 // ---------------------------------------------------------------------
 // GAP FOUND WHILE BUILDING THIS SPEC (flagged, not silently worked
@@ -23,7 +26,7 @@ import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from '
 // either point this spec at it or add a sibling test alongside this one.
 // ---------------------------------------------------------------------
 
-describe('Auth e2e: register -> login -> GET /users/:id (real Postgres, no mocked PrismaService)', () => {
+describe('Auth e2e: sign up (confirm the address first) -> login -> GET /users/:id (real Postgres, no mocked PrismaService)', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
@@ -54,127 +57,129 @@ describe('Auth e2e: register -> login -> GET /users/:id (real Postgres, no mocke
     return `e2e-auth-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
   }
 
-  it('registers an adult (no guardian branch), logs in, and fetches their own profile via GET /users/:id', async () => {
+  const adult = (email: string, over: Record<string, unknown> = {}) => ({
+    email,
+    password: 'a-real-password-123',
+    displayName: 'E2E Test Player',
+    // 25+ years old: avoids the guardian-consent branch so this spec stays on the plain sign-up round trip.
+    dateOfBirth: '2000-01-01',
+    ...over,
+  });
+
+  it('asking to sign up creates no account and no session; the link creates it, already verified; then the person signs in', async () => {
     const email = uniqueEmail();
-    const password = 'a-real-password-123';
-
-    const registerResponse = await request(app.getHttpServer())
-      .post('/auth/register')
-      .send({
-        countryCode: 'GB',
-        email,
-        password,
-        displayName: 'E2E Test Player',
-        // 25 years old — comfortably an adult, avoids the guardian-consent
-        // branch entirely (registration.service.ts's isMinor/dto.guardian
-        // check) so this spec stays focused on the plain register/login/
-        // fetch round trip.
-        dateOfBirth: '2000-01-01',
-      })
-      .expect(201);
-
-    expect(registerResponse.body.user.email).toBe(email.toLowerCase());
-    expect(registerResponse.body.user).not.toHaveProperty('passwordHash');
-    // RESOLVED (was flagged here as a Decision Log candidate; now closed
-    // by the sprint-2/auth-response-shape-reconciliation PR): POST
-    // /auth/register's response now returns the token pair in the same
-    // flat shape POST /auth/login always has (auth-response.mapper.ts's
-    // toTokenPairResponse), not the old nested `accessToken: { token,
-    // expiresIn }`. See auth/README.md for the final, shared shape.
-    expect(registerResponse.body.accessToken).toEqual(expect.any(String));
-    expect(registerResponse.body.accessTokenExpiresIn).toEqual(expect.any(Number));
-    expect(registerResponse.body.refreshToken).toEqual(expect.any(String));
-    // Register's response also carries the same `user` summary shape
-    // login's response does (id, email, phone, displayName, dateOfBirth,
-    // isMinor, role, verificationStatus, createdAt) via the shared
-    // toAuthUserSummary() — spot-check a couple of fields beyond email
-    // above.
-    expect(registerResponse.body.user.isMinor).toBe(false);
-    expect(registerResponse.body.user.verificationStatus).toEqual(expect.any(String));
-    const userId = registerResponse.body.user.id;
-
-    // Prove real argon2id hashing genuinely happened against a real
-    // Postgres row — not asserted indirectly via a mock ever having been
-    // called with the right arguments, but by reading the actual stored
-    // value back out of the database.
     const prisma = getTestPrismaClient();
-    const storedUser = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
-    expect(storedUser.passwordHash).not.toBe(password);
-    expect(storedUser.passwordHash.startsWith('$argon2id$')).toBe(true);
 
-    // A real unique-email constraint violation must surface as a 4xx
-    // (ConflictException -> 409), not a raw, unhandled Postgres error
-    // turning into a 500 — this can only be proven against a real
-    // database; a mocked PrismaService can't violate a real constraint.
-    await request(app.getHttpServer())
-      .post('/auth/register')
-      .send({
-        countryCode: 'GB',
-        email,
-        password: 'a-different-password-456',
-        displayName: 'Duplicate Attempt',
-        dateOfBirth: '1999-06-15',
-      })
-      .expect(409);
+    const asked = await requestSignup(app, adult(email));
+    // W2-A: 202, one message, no user, no tokens.
+    expect(asked.status).toBe(202);
+    expect(asked.body).toEqual({ message: expect.any(String) });
+    expect(asked.token).toEqual(expect.any(String));
+    expect(await prisma.user.findUnique({ where: { email: email.toLowerCase() } })).toBeNull();
+    const pending = await prisma.pendingSignup.findUnique({ where: { email: email.toLowerCase() } });
+    expect(pending).not.toBeNull();
+    // Only the hash of the link token is stored, and the password only as an argon2id hash.
+    expect(pending!.tokenHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify(pending)).not.toContain(asked.token as string);
+    expect(JSON.stringify(pending)).not.toContain('a-real-password-123');
+    expect((pending!.payload as { passwordHash: string }).passwordHash.startsWith('$argon2id$')).toBe(true);
 
-    // Login with the exact credentials just registered.
+    // No account yet, so no sign-in.
+    await request(app.getHttpServer()).post('/auth/login').send({ email, password: 'a-real-password-123' }).expect(401);
+
+    // The link creates the account, verified, and answers with no tokens.
+    const verified = await request(app.getHttpServer()).post('/auth/verify-email').send({ token: asked.token }).expect(200);
+    expect(verified.body).toEqual({ verified: true, nextStep: 'sign_in' });
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: email.toLowerCase() } });
+    expect(user.verificationStatus).toBe('verified');
+    expect(user.passwordHash.startsWith('$argon2id$')).toBe(true);
+    expect(await prisma.pendingSignup.findUnique({ where: { email: email.toLowerCase() } })).toBeNull();
+
+    // The same link a second time is the same 400 as any invalid token.
+    await request(app.getHttpServer()).post('/auth/verify-email').send({ token: asked.token }).expect(400);
+
     const loginResponse = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ email, password })
+      .send({ email, password: 'a-real-password-123' })
       .expect(200);
-
-    expect(loginResponse.body.accessToken).toEqual(expect.any(String));
+    expect(loginResponse.body.user.id).toBe(user.id);
+    expect(loginResponse.body.user.isMinor).toBe(false);
+    expect(loginResponse.body.user).not.toHaveProperty('passwordHash');
     const accessToken = loginResponse.body.accessToken as string;
 
-    // POST /auth/login's response now also carries a `user` object (this
-    // PR's second change) -- prove it's a real, correctly-populated
-    // snapshot of the just-authenticated user, not just that the response
-    // compiles against the new type.
-    expect(loginResponse.body.user.id).toBe(userId);
-    expect(loginResponse.body.user.email).toBe(email.toLowerCase());
-    expect(loginResponse.body.user.isMinor).toBe(false);
-    expect(loginResponse.body.user.verificationStatus).toEqual(expect.any(String));
-    expect(loginResponse.body.user).not.toHaveProperty('passwordHash');
-
-    // Fetch the authenticated user's own profile through the real
-    // JwtAuthGuard -> TokenService.verifyAccessToken chain (see the GAP
-    // FOUND note at the top of this file for why this is GET /users/:id,
-    // not GET /auth/me).
     const profileResponse = await request(app.getHttpServer())
-      .get(`/users/${userId}`)
+      .get(`/users/${user.id}`)
       .set('Authorization', `Bearer ${accessToken}`)
       .expect(200);
-
-    expect(profileResponse.body.id).toBe(userId);
+    expect(profileResponse.body.id).toBe(user.id);
     expect(profileResponse.body.email).toBe(email.toLowerCase());
     expect(profileResponse.body).not.toHaveProperty('passwordHash');
 
-    // No bearer token at all -> real JwtAuthGuard rejection, not a mocked
-    // guard bypass (contrast with users.controller.http.spec.ts, which
-    // overrides JwtAuthGuard entirely).
-    await request(app.getHttpServer()).get(`/users/${userId}`).expect(401);
+    await request(app.getHttpServer()).get(`/users/${user.id}`).expect(401);
+  });
+
+  it('asking to sign up with an address that already has an account answers exactly like a new address and creates nothing', async () => {
+    const known = uniqueEmail();
+    await registerVerified(app, adult(known));
+    const prisma = getTestPrismaClient();
+    const usersBefore = await prisma.user.count();
+
+    const again = await request(app.getHttpServer()).post('/auth/register').send({ countryCode: 'GB', ...adult(known) });
+    const fresh = await request(app.getHttpServer()).post('/auth/register').send({ countryCode: 'GB', ...adult(uniqueEmail()) });
+
+    expect(again.status).toBe(202);
+    expect(again.status).toBe(fresh.status);
+    expect(again.body).toEqual(fresh.body);
+    await settle();
+    expect(await prisma.user.count()).toBe(usersBefore);
+    expect(await prisma.pendingSignup.findUnique({ where: { email: known.toLowerCase() } })).toBeNull();
+  });
+
+  it('an under-18 sign-up: no guardian row and no guardian email until the child confirms their own address', async () => {
+    const email = uniqueEmail();
+    const guardianEmail = `guardian-${uniqueEmail()}`;
+    const prisma = getTestPrismaClient();
+    const consentEmails = jest.spyOn(RegistrationEmailService.prototype, 'sendGuardianConsentEmail');
+    try {
+      const asked = await requestSignup(
+        app,
+        adult(email, { dateOfBirth: '2012-06-15', guardian: { name: 'Pat Guardian', email: guardianEmail, relationship: 'Parent' } }),
+      );
+      expect(asked.status).toBe(202);
+      await settle();
+      expect(await prisma.guardian.count()).toBe(0);
+      expect(consentEmails).not.toHaveBeenCalled();
+
+      await request(app.getHttpServer()).post('/auth/verify-email').send({ token: asked.token }).expect(200);
+
+      const user = await prisma.user.findUniqueOrThrow({ where: { email: email.toLowerCase() } });
+      expect(user.isMinor).toBe(true);
+      expect(user.verificationStatus).toBe('verified');
+      const guardian = await prisma.guardian.findUniqueOrThrow({ where: { minorUserId: user.id } });
+      expect(guardian.consentStatus).toBe('pending');
+      expect(guardian.consentTokenHash).toMatch(/^[0-9a-f]{64}$/);
+      await waitFor(() => consentEmails.mock.calls.length, (n) => n === 1);
+      expect(consentEmails.mock.calls[0][0]).toBe(guardianEmail);
+    } finally {
+      consentEmails.mockRestore();
+    }
+  });
+
+  it('an unknown link is a 400 and creates nothing', async () => {
+    await request(app.getHttpServer()).post('/auth/verify-email').send({ token: 'not-a-real-token' }).expect(400);
+    expect(await getTestPrismaClient().user.count()).toBe(0);
   });
 
   it('rejects login with a wrong password against a real stored hash, with a generic 401', async () => {
     const email = uniqueEmail();
-    await request(app.getHttpServer())
-      .post('/auth/register')
-      .send({
-        countryCode: 'GB',
-        email,
-        password: 'the-real-password-123',
-        displayName: 'Wrong Password Test',
-        dateOfBirth: '1995-03-20',
-      })
-      .expect(201);
+    await registerVerified(app, adult(email, { password: 'the-real-password-123', displayName: 'Wrong Password Test' }));
 
     const response = await request(app.getHttpServer())
       .post('/auth/login')
       .send({ email, password: 'totally-the-wrong-password' })
       .expect(401);
 
-    // Generic message, per auth.service.ts's non-negotiable: never reveal
-    // whether the email or the password was the wrong part.
+    // Generic message, per auth.service.ts's non-negotiable: never reveal whether the email or the password was wrong.
     expect(response.body.message).toBe('Invalid credentials');
   });
 });
