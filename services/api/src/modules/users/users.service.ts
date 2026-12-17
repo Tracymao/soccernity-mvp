@@ -39,6 +39,7 @@ import { ProfileImageViewService } from './profile-image-view.service';
 import { visibleProfilePictureUrl } from './profile-picture-visibility.util';
 import { UsernamePolicyService } from './username-policy.service';
 import { visibleAuthorWhere } from './visible-author';
+import { assertUserVisibleOrNotFound, assertVisibleOrNotFound, visibleUserWhere } from './visible-or-not-found';
 import { USERNAME_REQUIRED_CODE } from './username-rules.constants';
 
 // Fields returned for the authenticated user's OWN profile. Notably:
@@ -737,11 +738,14 @@ export class UsersService {
   // reference a real User" is the first move for follow/unfollow/
   // followers/following, and a well-formed but non-existent id must 404,
   // never a raw FK violation surfaced as 400/500.
-  private async assertUserExists(userId: string): Promise<void> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
+  private async assertUserExists(userId: string, viewerId?: string): Promise<void> {
+    // The same single visibility read follow uses: a person the caller cannot see (missing, not active, a minor
+    // without confirmed consent, or someone who has blocked the caller) is the same 404. Unfollowing stays open to
+    // someone the caller blocked (the caller can see them).
+    await assertUserVisibleOrNotFound(this.prisma, userId, 'User not found', {
+      viewerId,
+      block: 'other_blocked_viewer',
+    });
   }
 
   // B-039 (Decision Log #396, #404 item 11): follow = a social action, so a block
@@ -753,19 +757,20 @@ export class UsersService {
   //     can ever receive ("Unblock them to do that").
   private async assertUserExistsAndNotBlocked(callerId: string, otherId: string): Promise<void> {
     const [user, blockRows] = await Promise.all([
-      this.prisma.user.findUnique({ where: { id: otherId }, select: { id: true } }),
+      this.prisma.user.findUnique({
+        where: visibleUserWhere(otherId, { viewerId: callerId, block: 'other_blocked_viewer' }),
+        select: { id: true },
+      }),
       this.prisma.block.findMany({
         where: blockedPairWhere(callerId, otherId),
         select: { blockerId: true, blockedId: true },
       }),
     ]);
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
+    assertVisibleOrNotFound(user, 'User not found');
     const relation = relationFromRows(blockRows, callerId, otherId);
-    if (relation === 'other_blocked_viewer') {
-      throw new NotFoundException('User not found');
-    }
+    // The read above already leaves out someone who blocked the caller; the rows are checked too, so the answer does
+    // not depend on which of the two reads saw the block first.
+    if (relation === 'other_blocked_viewer') throw new NotFoundException('User not found');
     if (relation === 'viewer_blocked_other') {
       throw new ForbiddenException({ message: YOU_BLOCKED_THIS_USER_MESSAGE, code: YOU_BLOCKED_THIS_USER_CODE });
     }
@@ -970,7 +975,7 @@ export class UsersService {
     if (followerId === followeeId) {
       throw new BadRequestException('You cannot unfollow yourself');
     }
-    await this.assertUserExists(followeeId);
+    await this.assertUserExists(followeeId, followerId);
 
     try {
       await this.prisma.follow.delete({ where: { followerId_followeeId: { followerId, followeeId } } });

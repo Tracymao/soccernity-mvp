@@ -210,6 +210,18 @@ export function visibleToViewer(viewerId: string, now: Date): Prisma.PostWhereIn
 
 // R116: a Commentary competition entry is held back the same way, until its results are published or it is
 // cancelled (competition-visibility.filters.ts).
+// What an ANONYMOUS reader may see of a post (no viewer to be the author, no block, no private profile).
+export function visibleToPublic(now: Date): Prisma.PostWhereInput {
+  return {
+    AND: [
+      { OR: [{ visibleFrom: null }, { visibleFrom: { lte: now } }] },
+      POST_MEDIA_ALL_APPROVED,
+      postProfileVisibleTo(undefined),
+      POST_NOT_REMOVED,
+    ],
+  };
+}
+
 function inCommunityFeed(now: Date): Prisma.PostWhereInput {
   return { AND: [{ OR: [{ communityFeedFrom: null }, { communityFeedFrom: { lte: now } }] }, COMPETITION_POST_RELEASED] };
 }
@@ -928,17 +940,22 @@ export class FeedService {
     // findUnique with a relation filter next to the unique id (Prisma 5
     // extended-where-unique): still a primary-key lookup, now also requiring
     // "no block between the viewer and the author".
+    // The author must pass the shared visible-author rule too (an active or anonymised account that is not a
+    // minor without confirmed guardian consent): a post by anyone else is "not found" in the same single query,
+    // so a missing post, a blocked author, a removed or still-hidden post and a restricted author all answer
+    // alike, with the same database work.
     const post = await this.prisma.post.findUnique({
       where: viewerId
         ? {
             id: postId,
-            author: { is: notBlockedWith(viewerId) },
+            author: { is: { AND: [notBlockedWith(viewerId), visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED)] } },
             // A final contest entry is a 404 to everyone but its author until the reveal.
             AND: [visibleToViewer(viewerId, this.clock.now())],
           }
         : publicOnly
           ? {
               id: postId,
+              author: { is: visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED) },
               AND: [
                 { OR: [{ visibleFrom: null }, { visibleFrom: { lte: this.clock.now() } }] },
                 POST_MEDIA_ALL_APPROVED,
@@ -948,7 +965,7 @@ export class FeedService {
                 POST_NOT_REMOVED,
               ],
             }
-          : { id: postId },
+          : { id: postId, author: { is: visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED) } },
       select: { id: true, authorId: true, commentPermission: true },
     });
     if (!post) {
@@ -1054,7 +1071,8 @@ export class FeedService {
   // existence check passed) as the same idempotent success, rather than
   // a 500.
   async unlikePost(userId: string, postId: string): Promise<LikeState> {
-    const post = await this.assertPostExists(postId);
+    // The same visibility check as liking: a post the caller cannot see answers the same 404 (never a like count).
+    const post = await this.assertPostExists(postId, userId);
 
     const existing = await this.prisma.like.findUnique({ where: { userId_postId: { userId, postId } } });
     if (existing) {
@@ -1283,8 +1301,14 @@ export class FeedService {
   // codebase precedent, and costs nothing to include as a second line of
   // defense).
   async deleteComment(postId: string, commentId: string, requestingUserId: string): Promise<void> {
+    // The post must be visible to the caller first (the same 404 as every other post route), then the comment
+    // must be one the caller can see (its author passes the visible-author rule and no block stands between).
+    await this.assertPostExists(postId, requestingUserId);
     const comment = await this.prisma.comment.findUnique({
-      where: { id: commentId },
+      where: {
+        id: commentId,
+        author: { is: { AND: [notBlockedWith(requestingUserId), visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED)] } },
+      },
       select: {
         id: true,
         postId: true,
@@ -1373,7 +1397,7 @@ export class FeedService {
     callerId: string,
     dto: UpdateCommentSettingsDto,
   ): Promise<{ id: string; commentPermission: string }> {
-    const post = await this.assertPostExists(postId);
+    const post = await this.assertPostExists(postId, callerId);
     if (post.authorId !== callerId) {
       throw new ForbiddenException('You may only change comment settings on your own post');
     }
@@ -1397,9 +1421,12 @@ export class FeedService {
     callerId: string,
     hidden: boolean,
   ): Promise<{ id: string; hidden: boolean }> {
-    const post = await this.assertPostExists(postId);
+    const post = await this.assertPostExists(postId, callerId);
     const comment = await this.prisma.comment.findUnique({
-      where: { id: commentId },
+      where: {
+        id: commentId,
+        author: { is: { AND: [notBlockedWith(callerId), visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED)] } },
+      },
       select: { id: true, postId: true, authorId: true, contentText: true, removedByModerationAt: true },
     });
     if (!comment || comment.postId !== postId) {
@@ -1465,7 +1492,7 @@ export class FeedService {
   // are bare strings, deliberately left: the ledger is historical (Decision
   // Log #128) and notifications degrade to data: null once the post is gone.
   async deletePost(postId: string, callerId: string): Promise<void> {
-    const post = await this.assertPostExists(postId);
+    const post = await this.assertPostExists(postId, callerId);
     if (post.authorId !== callerId) {
       throw new ForbiddenException('You may only delete your own posts');
     }
@@ -1517,7 +1544,7 @@ export class FeedService {
   // findUnique-then-delete-then-updateMany dance, which exists only
   // because of likeCount) is sufficient here.
   async unsavePost(userId: string, postId: string): Promise<SaveState> {
-    await this.assertPostExists(postId);
+    await this.assertPostExists(postId, userId);
 
     try {
       await this.prisma.savedPost.delete({ where: { userId_postId: { userId, postId } } });

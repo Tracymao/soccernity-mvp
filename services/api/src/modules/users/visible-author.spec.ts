@@ -5,6 +5,19 @@ import { FeedService } from '../feed/feed.service';
 import { LeaderboardService } from '../leaderboard/leaderboard.service';
 import { SearchService } from '../search/search.service';
 import { publicProfileUnavailable } from './profile-visibility.util';
+import {
+  ADULT,
+  ANONYMISED,
+  ANONYMISED_MINOR,
+  CONFIRMED_MINOR,
+  DEACTIVATED,
+  DECLINED_MINOR,
+  FixtureUser,
+  idsMatching,
+  matchesUserWhere,
+  PENDING_MINOR,
+  WITHDRAWN_MINOR,
+} from './test-support/fake-user-table';
 import { UsersService } from './users.service';
 import {
   VISIBLE_ACTIVE_ONLY,
@@ -19,52 +32,11 @@ import {
 // query is captured from the real service with a recording Prisma stand-in, and its `where` is evaluated against
 // the fixture, so a surface that stops using the shared rule fails here.
 
-type Person = {
-  id: string;
-  accountStatus: string;
-  isMinor: boolean;
-  guardian: { consentStatus: string } | null;
-};
-
-const adult: Person = { id: 'adult', accountStatus: 'active', isMinor: false, guardian: null };
-const confirmedMinor: Person = { id: 'confirmed', accountStatus: 'active', isMinor: true, guardian: { consentStatus: 'confirmed' } };
-const pendingMinor: Person = { id: 'pending', accountStatus: 'active', isMinor: true, guardian: { consentStatus: 'pending' } };
-const declinedMinor: Person = { id: 'declined', accountStatus: 'active', isMinor: true, guardian: { consentStatus: 'declined' } };
-const withdrawnMinor: Person = { id: 'withdrawn', accountStatus: 'active', isMinor: true, guardian: { consentStatus: 'withdrawn' } };
-const deactivatedAdult: Person = { ...adult, id: 'deactivated', accountStatus: 'deactivated' };
-const anonymised: Person = { ...adult, id: 'anonymised', accountStatus: 'deleted' };
-const anonymisedMinor: Person = { id: 'anonymised-minor', accountStatus: 'deleted', isMinor: true, guardian: null };
-
-const FIXTURE = [adult, confirmedMinor, pendingMinor, declinedMinor, withdrawnMinor, deactivatedAdult, anonymised, anonymisedMinor];
-
-// Keys about relations this evaluator does not model (they say nothing about visibility): treated as true.
-const IGNORED_KEYS = new Set([
-  'id', 'clubMemberships', 'communityGroupMemberships', 'followedBy', 'blockedBy', 'blocksMade',
-  'representedClubId', 'displayName', 'username', 'publicName', 'profileCountry', 'derivedCountry',
-]);
-
+const FIXTURE = [ADULT, CONFIRMED_MINOR, PENDING_MINOR, DECLINED_MINOR, WITHDRAWN_MINOR, DEACTIVATED, ANONYMISED, ANONYMISED_MINOR];
+type Person = FixtureUser;
 type Where = Record<string, unknown>;
-
-function matches(person: Person, where: Where | undefined): boolean {
-  if (!where) return true;
-  return Object.entries(where).every(([key, value]) => {
-    if (IGNORED_KEYS.has(key)) return true;
-    switch (key) {
-      case 'AND': return (value as Where[]).every((w) => matches(person, w));
-      case 'OR': return (value as Where[]).some((w) => matches(person, w));
-      case 'NOT': return !matches(person, value as Where);
-      case 'accountStatus': return typeof value === 'string' ? person.accountStatus === value : (value as { in: string[] }).in.includes(person.accountStatus);
-      case 'isMinor': return person.isMinor === value;
-      case 'guardian': {
-        const inner = ((value as Where).is ?? value) as { consentStatus?: string };
-        return person.guardian !== null && (inner.consentStatus === undefined || person.guardian.consentStatus === inner.consentStatus);
-      }
-      default: throw new Error(`visible-author.spec cannot evaluate where key "${key}"`);
-    }
-  });
-}
-
-const visibleIds = (where: Where | undefined) => FIXTURE.filter((p) => matches(p, where)).map((p) => p.id).sort();
+const matches = matchesUserWhere;
+const visibleIds = (where: Where | undefined) => idsMatching(FIXTURE, where);
 
 // Active surfaces: only the active adult and the active minor with confirmed consent.
 const ACTIVE_ONLY_EXPECTED = ['adult', 'confirmed'];

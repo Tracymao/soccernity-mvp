@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { FEED_DEFAULT_PAGE_SIZE, FEED_MAX_PAGE_SIZE, FeedQueryDto } from '../feed/dto/feed-query.dto';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
 import { decodeBlockCursor, encodeBlockCursor } from './block.cursor';
+import { assertUserVisibleOrNotFound } from '../users/visible-or-not-found';
 import { BlockUserDto } from './dto/block-user.dto';
 
 export interface BlockResult {
@@ -54,17 +55,13 @@ export class BlockService {
       throw new BadRequestException('You cannot block yourself');
     }
 
-    const target = await this.prisma.user.findUnique({
-      where: { id: targetId },
-      select: { id: true, isMinor: true, accountStatus: true, guardian: { select: { consentStatus: true } } },
+    // One read for "a person the caller can see": a missing, inactive or restricted-pending person, and one who has
+    // blocked the caller, all answer the same 404. A person the CALLER already blocked is visible, so blocking again
+    // stays an idempotent success.
+    await assertUserVisibleOrNotFound(this.prisma, targetId, 'User not found', {
+      viewerId: blockerId,
+      block: 'other_blocked_viewer',
     });
-    if (
-      !target ||
-      target.accountStatus !== 'active' ||
-      (target.isMinor && target.guardian?.consentStatus !== 'confirmed')
-    ) {
-      throw new NotFoundException('User not found');
-    }
 
     const reason = dto.reason?.trim() ? dto.reason.trim() : null;
 

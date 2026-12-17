@@ -4,12 +4,17 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { encodeFeedSequenceCursor } from '../feed/cursor.util';
 import { UsersService } from './users.service';
+import { visibleAuthorWhere } from './visible-author';
 import { policyStub } from './test-username-policy';
 
 function buildPrismaMock() {
+  // The follow routes look the other person up with ONE findFirst (the visibility rule is in its filter); tests set
+  // the row through user.findUnique, so both names share one mock.
+  const userLookup = jest.fn();
   const prisma = {
     user: {
-      findUnique: jest.fn(),
+      findUnique: userLookup,
+      findFirst: userLookup,
       update: jest.fn(),
       updateMany: jest.fn(),
       findMany: jest.fn().mockResolvedValue([]),
@@ -626,7 +631,7 @@ describe('UsersService', () => {
       await service.getFollowers('user-1', {});
 
       const callArgs = (prisma.follow.findMany as jest.Mock).mock.calls[0][0];
-      expect(callArgs.where).toEqual({ followeeId: 'user-1', follower: { is: { accountStatus: 'active' } } });
+      expect(callArgs.where).toEqual({ followeeId: 'user-1', follower: { is: visibleAuthorWhere() } });
       expect(callArgs.orderBy).toEqual([{ createdAt: 'desc' }, { sequence: 'desc' }]);
     });
 
@@ -688,7 +693,7 @@ describe('UsersService', () => {
       const callArgs = (prisma.follow.findMany as jest.Mock).mock.calls[0][0];
       expect(callArgs.where).toEqual({
         followeeId: 'user-1',
-        follower: { is: { accountStatus: 'active' } },
+        follower: { is: visibleAuthorWhere() },
         OR: [
           { createdAt: { lt: new Date('2026-08-02T00:00:00.000Z') } },
           { createdAt: new Date('2026-08-02T00:00:00.000Z'), sequence: { lt: 2 } },
@@ -714,7 +719,7 @@ describe('UsersService', () => {
       const page = await service.getFollowing('user-1', {});
 
       const callArgs = (prisma.follow.findMany as jest.Mock).mock.calls[0][0];
-      expect(callArgs.where).toEqual({ followerId: 'user-1', followee: { is: { accountStatus: 'active' } } });
+      expect(callArgs.where).toEqual({ followerId: 'user-1', followee: { is: visibleAuthorWhere() } });
       expect(page.items).toEqual([{ id: 'followee-1', publicName: 'Soccernity member' }]);
     });
   });
@@ -867,7 +872,7 @@ describe('UsersService', () => {
       await service.getFollowers('user-1', {});
 
       const callArgs = (prisma.follow.findMany as jest.Mock).mock.calls[0][0];
-      expect(callArgs.where.follower).toEqual({ is: { accountStatus: 'active' } });
+      expect(callArgs.where.follower).toEqual({ is: visibleAuthorWhere() });
     });
   });
 
@@ -886,8 +891,7 @@ describe('UsersService', () => {
       const callArgs = (prisma.user.findMany as jest.Mock).mock.calls[0][0];
       expect(callArgs.where).toEqual({
         id: { not: 'caller-1' },
-        accountStatus: 'active',
-        OR: [{ isMinor: false }, { guardian: { consentStatus: 'confirmed' } }],
+        AND: [visibleAuthorWhere()],
         followedBy: { none: { followerId: 'caller-1' } },
         // B-039: nobody the caller has blocked, or who has blocked the caller.
         blockedBy: { none: { blockerId: 'caller-1' } },
