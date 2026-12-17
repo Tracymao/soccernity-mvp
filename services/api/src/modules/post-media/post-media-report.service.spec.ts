@@ -16,6 +16,10 @@ function build(
     entered?: Date | null;
     alreadyHidden?: boolean;
     filedToday?: number;
+    /** Open reports that qualify to count toward the hold (verified, old enough). Defaults to `count`. */
+    counting?: number;
+    /** This author's other files already hidden by reports in the last 24 hours. */
+    authorHidden?: number;
   } = {},
 ) {
   const prisma = {
@@ -29,10 +33,15 @@ function build(
         reviewEnteredAt: opts.entered ?? null,
         hiddenPendingReview: opts.alreadyHidden ?? false,
       }),
+      count: jest.fn().mockResolvedValue(opts.authorHidden ?? 0),
     },
     postMediaReport: {
       create: jest.fn().mockResolvedValue({ id: 'r1' }),
-      count: jest.fn().mockResolvedValue(opts.filedToday ?? 0),
+      // Two kinds of count: the account's own reports in the last day (the daily limit), and the reports on THIS file
+      // that qualify to count toward the hold.
+      count: jest.fn(async (args: { where: { mediaId?: string } }) =>
+        args.where.mediaId ? (opts.counting ?? opts.count ?? 1) : (opts.filedToday ?? 0),
+      ),
     },
     $transaction: jest.fn(),
   };
@@ -142,6 +151,7 @@ describe('PostMediaReportService.report', () => {
       expect(prisma.postMediaReport.count).toHaveBeenCalledWith({
         where: { reporterId: 'me', createdAt: { gt: new Date(NOW.getTime() - 24 * 3600 * 1000) } },
       });
+      // The existing per-account cap is untouched by the counting rules below.
     });
 
     it('allows the 20th report in a rolling day (19 already filed)', async () => {
@@ -181,6 +191,87 @@ describe('PostMediaReportService.report', () => {
 
     it('the hold threshold is unchanged (3), whatever the daily limit is', () => {
       expect(new PostMediaConfig(new ConfigService({ POST_MEDIA_REPORT_DAILY_LIMIT: '5' })).reportHideThreshold).toBe(3);
+    });
+  });
+
+  // ---- which reports count toward the hold ---------------------------------------------------------------
+
+  describe('which reports count toward the hold', () => {
+    it('counts only open reports from a verified email on an account at least 3 days old, never the author\'s own', async () => {
+      const { service, prisma } = build({ count: 3, entered: NOW });
+      await service.report('me', 'm1');
+      const call = prisma.postMediaReport.count.mock.calls.find((c) => c[0].where.mediaId);
+      expect(call?.[0]).toEqual({
+        where: {
+          mediaId: 'm1',
+          resolvedAt: null,
+          reporterId: { not: 'owner' },
+          reporter: { is: { verificationStatus: 'verified', createdAt: { lte: new Date(NOW.getTime() - 3 * 24 * 3600 * 1000) } } },
+        },
+      });
+    });
+
+    it('three reports that do not qualify are stored and queued but do not hide the item', async () => {
+      // reportCount is 3 (all stored), but only 2 qualify
+      const { service, prisma, objects } = build({ count: 3, counting: 2, entered: NOW });
+      await service.report('me', 'm1');
+      expect(prisma.postMediaReport.create).toHaveBeenCalled();
+      expect(prisma.postMedia.update.mock.calls[0][0].data).toEqual({ reportCount: { increment: 1 } });
+      expect(prisma.postMedia.update).toHaveBeenCalledTimes(1); // no hide write
+      expect(objects.withdraw).not.toHaveBeenCalled();
+    });
+
+    it('a report that does not qualify still puts the item in the moderator queue the first time', async () => {
+      const { service, prisma } = build({ count: 1, counting: 0, entered: null });
+      await service.report('me', 'm1');
+      expect(prisma.postMedia.update.mock.calls[1][0].data).toEqual({ reviewEnteredAt: NOW, reviewEntrySource: 'user_report' });
+    });
+
+    it('the age is configurable (MEDIA_REPORT_MIN_ACCOUNT_AGE_DAYS)', async () => {
+      const { service, prisma } = build({ count: 3, entered: NOW, env: { MEDIA_REPORT_MIN_ACCOUNT_AGE_DAYS: '7' } });
+      await service.report('me', 'm1');
+      const call = prisma.postMediaReport.count.mock.calls.find((c) => c[0].where.mediaId);
+      expect((call?.[0].where as unknown as { reporter: { is: { createdAt: unknown } } }).reporter.is.createdAt).toEqual({ lte: new Date(NOW.getTime() - 7 * 24 * 3600 * 1000) });
+    });
+  });
+
+  describe('the per-author limit on automatic hides (default 5 in 24 hours)', () => {
+    it('counts the author\'s other held files that have an open report from the last 24 hours', async () => {
+      const { service, prisma } = build({ count: 3, entered: NOW });
+      await service.report('me', 'm1');
+      expect(prisma.postMedia.count).toHaveBeenCalledWith({
+        where: {
+          uploaderId: 'owner',
+          hiddenPendingReview: true,
+          reports: { some: { resolvedAt: null, createdAt: { gt: new Date(NOW.getTime() - 24 * 3600 * 1000) } } },
+        },
+      });
+    });
+
+    it('hides the 5th file of an author in a day (4 already hidden)', async () => {
+      const { service, prisma, objects } = build({ count: 3, entered: NOW, authorHidden: 4 });
+      await service.report('me', 'm1');
+      expect(prisma.postMedia.update.mock.calls[1][0].data).toEqual({ hiddenPendingReview: true });
+      expect(objects.withdraw).toHaveBeenCalledWith('m1');
+    });
+
+    it('does NOT hide a further file once 5 are hidden: it stays visible and waits in the queue for a moderator', async () => {
+      const { service, prisma, objects } = build({ count: 3, entered: null, authorHidden: 5 });
+      await expect(service.report('me', 'm1')).resolves.toEqual({ reported: true, alreadyReported: false });
+      expect(prisma.postMedia.update.mock.calls[1][0].data).toEqual({ reviewEnteredAt: NOW, reviewEntrySource: 'user_report' });
+      expect(objects.withdraw).not.toHaveBeenCalled();
+    });
+
+    it('is configurable (MEDIA_REPORT_AUTHOR_HIDE_CAP_PER_DAY)', async () => {
+      const { service, objects } = build({ count: 3, entered: NOW, authorHidden: 5, env: { MEDIA_REPORT_AUTHOR_HIDE_CAP_PER_DAY: '6' } });
+      await service.report('me', 'm1');
+      expect(objects.withdraw).toHaveBeenCalledWith('m1');
+    });
+
+    it('is not consulted while the item is below the threshold', async () => {
+      const { service, prisma } = build({ count: 1, counting: 1, entered: NOW });
+      await service.report('me', 'm1');
+      expect(prisma.postMedia.count).not.toHaveBeenCalled();
     });
   });
 

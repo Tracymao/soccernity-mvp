@@ -6,9 +6,10 @@ import { tmpdir } from 'os';
 import * as path from 'path';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
-import { DirectUploadStorageService } from '../../storage/direct-upload-storage.service';
+import { DirectUploadStorageService, StorageObjectChangedError } from '../../storage/direct-upload-storage.service';
 import { CreateUploadDto } from './dto/create-upload.dto';
-import { MediaProcessor, UnprocessableMediaError } from './media-processor';
+import { MediaProcessor, ProcessingTimeoutError, UnprocessableMediaError } from './media-processor';
+import { AttemptTicket, MediaUploadLimiter } from './media-upload-limiter.service';
 import {
   POST_MEDIA_EXT_BY_TYPE,
   POST_MEDIA_KIND_BY_TYPE,
@@ -154,6 +155,9 @@ export class PostMediaService {
     private readonly processor: MediaProcessor,
     private readonly config: PostMediaConfig,
     @Optional() @Inject(APP_CLOCK) private readonly clock: Clock = systemClock,
+    // The per-account upload, confirm and video limits (Redis). Optional only so a spec that builds this service
+    // without it keeps its shape; PostMediaModule always provides it.
+    @Optional() private readonly limiter?: MediaUploadLimiter,
   ) {}
 
   // ---- POST /media/uploads ----------------------------------------------------------------------
@@ -179,7 +183,9 @@ export class PostMediaService {
     if (kind === 'video') await this.processor.assertVideoToolsAvailable();
 
     const now = this.clock.now();
-    await this.enforceUploadRateLimit(userId, now);
+    // The attempt is counted here, once, and stays counted whatever becomes of the upload afterwards (a discarded,
+    // removed or never-used upload does not give the slot back). Only a failure to issue a link at all does.
+    const ticket = await this.reserveUploadAttempt(userId, now);
 
     const id = randomUUID();
     const quarantineKey = `${QUARANTINE_PREFIX}/${userId}/${id}`;
@@ -188,6 +194,7 @@ export class PostMediaService {
     try {
       link = await this.storage.createUploadUrl(quarantineKey, dto.contentType, dto.size, ttl);
     } catch (err) {
+      await this.releaseUploadAttempt(userId, ticket);
       if (err instanceof ServiceUnavailableException) {
         this.logger.warn(`Upload link refused (storage unavailable): ${err.message}`);
         throw postMediaError(503, 'uploads_unavailable', UPLOADS_UNAVAILABLE_MESSAGE);
@@ -195,19 +202,24 @@ export class PostMediaService {
       throw err;
     }
 
-    await this.prisma.postMedia.create({
-      data: {
-        id,
-        uploaderId: userId,
-        kind,
-        declaredContentType: dto.contentType,
-        declaredSize: dto.size,
-        quarantineKey,
-        // From the app clock (not the database's now()) so the throttle window and the 24 h purge are
-        // measured on the same clock the e2e suite can drive.
-        createdAt: now,
-      },
-    });
+    try {
+      await this.prisma.postMedia.create({
+        data: {
+          id,
+          uploaderId: userId,
+          kind,
+          declaredContentType: dto.contentType,
+          declaredSize: dto.size,
+          quarantineKey,
+          // From the app clock (not the database's now()) so the 24 h purge is measured on the same clock the
+          // e2e suite can drive.
+          createdAt: now,
+        },
+      });
+    } catch (err) {
+      await this.releaseUploadAttempt(userId, ticket);
+      throw err;
+    }
     return {
       id,
       uploadUrl: link.url,
@@ -237,15 +249,22 @@ export class PostMediaService {
     return toView(row, viewUrl, viewUrlExpiresAt);
   }
 
-  /** Per-user throttle: at most N upload links in the window (configuration). */
-  private async enforceUploadRateLimit(userId: string, now: Date): Promise<void> {
+  /**
+   * Per-user throttle: at most N upload ATTEMPTS in the window (configuration). The count is kept apart from the
+   * upload rows (media-upload-limiter.service.ts), so discarding, removing or purging an upload never undoes it.
+   */
+  private async reserveUploadAttempt(userId: string, now: Date): Promise<AttemptTicket | null> {
+    if (!this.limiter) return null;
     const { max, windowSeconds } = this.config.uploadRateLimit;
-    const since = new Date(now.getTime() - windowSeconds * 1000);
-    // A file the person removed (held or kept as a hash record) no longer counts against their limit (#916).
-    const used = await this.prisma.postMedia.count({ where: { uploaderId: userId, createdAt: { gte: since }, removedByUserAt: null } });
-    if (used >= max) {
+    const ticket = await this.limiter.reserveAttempt(userId, now, max, windowSeconds);
+    if (!ticket) {
       throw postMediaError(429, POST_MEDIA_CODES.uploadRateLimited, 'You have started a lot of uploads recently. Please try again later.');
     }
+    return ticket;
+  }
+
+  private async releaseUploadAttempt(userId: string, ticket: AttemptTicket | null): Promise<void> {
+    if (this.limiter && ticket) await this.limiter.releaseAttempt(userId, ticket);
   }
 
   // ---- POST /media/uploads/:id/confirm -----------------------------------------------------------
@@ -270,9 +289,19 @@ export class PostMediaService {
       throw postMediaError(409, POST_MEDIA_CODES.uploadInProgress, 'That upload is already being processed.');
     }
 
-    const dir = await mkdtemp(path.join(tmpdir(), 'post-media-'));
+    let slot: AttemptTicket | null = null;
+    let dir: string | null = null;
     let finished = false;
     try {
+      // At most N confirms running per account at the same time (default 1). The slot is leased for as long as the
+      // claim is, so a process that dies cannot hold it any longer than it holds the claim.
+      if (this.limiter) {
+        slot = await this.limiter.reserveConfirm(userId, now, this.config.confirmConcurrency, PROCESSING_LEASE_MS);
+        if (!slot) {
+          throw postMediaError(429, POST_MEDIA_CODES.confirmBusy, 'Your previous upload is still being processed. Please wait a moment and try again.');
+        }
+      }
+      dir = await mkdtemp(path.join(tmpdir(), 'post-media-'));
       const view = await this.processClaimed(row, dir);
       finished = true;
       return view;
@@ -280,7 +309,10 @@ export class PostMediaService {
       // A failure that is not a permanent rejection of the file (storage hiccup, missing video tools,
       // object not uploaded yet) hands the claim back so the client can simply confirm again.
       if (!finished) await this.releaseClaim(id);
-      await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+      if (this.limiter && slot) await this.limiter.releaseConfirm(userId, slot);
+      // The temp directory holds the download and any partly written output, so a run that was stopped part-way
+      // leaves nothing behind.
+      if (dir) await rm(dir, { recursive: true, force: true }).catch(() => undefined);
     }
   }
 
@@ -309,7 +341,18 @@ export class PostMediaService {
     }
 
     const source = path.join(dir, 'source');
-    await this.storage.downloadToFile(quarantineKey, source);
+    try {
+      // The read is tied to the exact object version that was measured above: if the object is written again between
+      // the size check and the read, the store refuses and the upload is discarded, so the file that is verified,
+      // checked and stored is the one that was measured.
+      if (head.etag) await this.storage.downloadToFile(quarantineKey, source, { ifMatch: head.etag });
+      else await this.storage.downloadToFile(quarantineKey, source);
+    } catch (err) {
+      if (err instanceof StorageObjectChangedError) {
+        throw await this.discard(row.id, quarantineKey, postMediaError(400, POST_MEDIA_CODES.unsupportedFile, 'That file changed while it was being checked. Please choose it again.'));
+      }
+      throw err;
+    }
     const head64 = await readHead(source);
     const detected = detectPostMedia(head64);
     if (!detected && looksLikeHeic(head64)) {
@@ -341,6 +384,11 @@ export class PostMediaService {
       } else {
         // Fail closed (503, nothing stored) when ffmpeg/ffprobe are missing.
         await this.processor.assertVideoToolsAvailable();
+        // At most N videos per account per hour reach ffmpeg (default 3). Counted when the run is about to start.
+        // Not a discard: the file stays where it is and the same confirm works once the hour has room.
+        if (this.limiter && !(await this.limiter.reserveVideo(row.uploaderId, this.clock.now(), this.config.videoConfirmsPerHour))) {
+          throw postMediaError(429, POST_MEDIA_CODES.videoConfirmLimit, "You've uploaded several videos recently. Please try again a little later.");
+        }
         const probe = await this.processor.probeVideo(source);
         if (!probe.hasVideoStream || probe.durationSeconds <= 0) {
           throw new UnprocessableMediaError('No video stream');
@@ -361,6 +409,15 @@ export class PostMediaService {
         await this.storage.uploadFile(stripped, privateKey, contentType);
       }
     } catch (err) {
+      if (err instanceof ProcessingTimeoutError) {
+        // The run was stopped at the time limit: its partial output sits in the temp directory, which the caller removes.
+        this.logger.warn(`Video processing of ${row.id} stopped at the time limit.`);
+        throw await this.discard(
+          row.id,
+          quarantineKey,
+          postMediaError(400, POST_MEDIA_CODES.videoProcessingTimeout, 'That video took too long to process. Please try a shorter or smaller one.'),
+        );
+      }
       if (err instanceof UnprocessableMediaError) {
         throw await this.discard(row.id, quarantineKey, postMediaError(400, POST_MEDIA_CODES.unsupportedFile, "That file couldn't be read as a picture or video."));
       }

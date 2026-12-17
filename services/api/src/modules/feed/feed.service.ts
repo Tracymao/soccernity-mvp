@@ -1592,9 +1592,16 @@ export class FeedService {
   async recordView(userId: string | undefined, postId: string): Promise<ViewState> {
     await this.assertPostExists(postId, userId, !userId);
 
+    // A signed-out view writes NO PostView row (there is no viewer to remember and, as above, nothing to de-duplicate
+    // on), so signed-out traffic cannot grow the table without limit. The post's counter still counts the view.
+    if (!userId) {
+      await this.prisma.post.update({ where: { id: postId }, data: { viewCount: { increment: 1 } } });
+      return { postId, viewCount: await this.currentViewCount(postId) };
+    }
+
     try {
       await this.prisma.$transaction(async (tx) => {
-        await tx.postView.create({ data: { viewerId: userId ?? null, postId } });
+        await tx.postView.create({ data: { viewerId: userId, postId } });
         await tx.post.update({ where: { id: postId }, data: { viewCount: { increment: 1 } } });
       });
     } catch (err) {

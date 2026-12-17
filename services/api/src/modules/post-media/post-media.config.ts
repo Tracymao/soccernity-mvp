@@ -54,6 +54,16 @@ export const POST_MEDIA_DEFAULTS = {
   // its filing is decided. The figure is the founder's placeholder for what counsel will confirm; the file is also
   // protected for as long as its record is still 'set_aside' (undecided), whatever this value is.
   suspectedMediaPreserveDays: 365,
+  // Confirm limits. ADOPTED DEFAULTS, founder-veto-able. How many confirms one account may have running at the same
+  // time, how many VIDEO confirms it may start in an hour, and the hard time limit on one ffmpeg run.
+  confirmConcurrency: 1,
+  videoConfirmsPerHour: 3,
+  ffmpegTimeoutSeconds: 180,
+  // Report counting. ADOPTED DEFAULTS, founder-veto-able. A report counts toward the hide threshold only when the
+  // reporter's account is at least this many days old (and its email verified); and when more than this many of one
+  // author's files were hidden by reports in 24 hours, further hides wait for a moderator.
+  reportMinAccountAgeDays: 3,
+  reportAuthorHideCapPerDay: 5,
 } as const;
 
 export interface PostMediaLimits {
@@ -205,6 +215,31 @@ export class PostMediaConfig {
   /** B-206: days a set-aside file is preserved after the set-aside (SUSPECTED_MEDIA_PRESERVE_DAYS, default 365). */
   get suspectedMediaPreserveDays(): number {
     return this.num('SUSPECTED_MEDIA_PRESERVE_DAYS', POST_MEDIA_DEFAULTS.suspectedMediaPreserveDays, 1, 3650);
+  }
+
+  /** How many confirms one account may have running at once (POST_MEDIA_CONFIRM_CONCURRENCY, default 1). */
+  get confirmConcurrency(): number {
+    return this.num('POST_MEDIA_CONFIRM_CONCURRENCY', POST_MEDIA_DEFAULTS.confirmConcurrency, 1, 20);
+  }
+
+  /** How many video confirms one account may start in a rolling hour (POST_MEDIA_VIDEO_CONFIRMS_PER_HOUR, default 3). */
+  get videoConfirmsPerHour(): number {
+    return this.num('POST_MEDIA_VIDEO_CONFIRMS_PER_HOUR', POST_MEDIA_DEFAULTS.videoConfirmsPerHour, 1, 1000);
+  }
+
+  /** The hard time limit, in milliseconds, on one ffmpeg run (POST_MEDIA_FFMPEG_TIMEOUT_SECONDS, default 180). */
+  get ffmpegTimeoutMs(): number {
+    return this.num('POST_MEDIA_FFMPEG_TIMEOUT_SECONDS', POST_MEDIA_DEFAULTS.ffmpegTimeoutSeconds, 10, 1800) * 1000;
+  }
+
+  /** Days an account must exist before its media report counts toward the hide threshold (default 3). */
+  get reportMinAccountAgeDays(): number {
+    return this.num('MEDIA_REPORT_MIN_ACCOUNT_AGE_DAYS', POST_MEDIA_DEFAULTS.reportMinAccountAgeDays, 0, 365);
+  }
+
+  /** More than this many of one author's files hidden by reports in 24 hours: further hides wait for a moderator (default 5). */
+  get reportAuthorHideCapPerDay(): number {
+    return this.num('MEDIA_REPORT_AUTHOR_HIDE_CAP_PER_DAY', POST_MEDIA_DEFAULTS.reportAuthorHideCapPerDay, 1, 1000);
   }
 
   get checkBatchSize(): number {

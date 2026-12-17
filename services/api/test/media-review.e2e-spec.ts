@@ -89,17 +89,20 @@ describe('Media review queue e2e (B-037)', () => {
     auth: { Authorization: string };
   }
 
-  async function seedUser(label: string): Promise<U> {
+  // A seeded account is verified and well over 3 days old on the fake clock unless a test says otherwise, so its
+  // media report counts toward the hold (only a verified, 3-day-old account's report does).
+  async function seedUser(label: string, opts: { verified?: boolean; createdAt?: Date } = {}): Promise<U> {
     const suffix = `${Date.now()}-${rand()}`;
     const user = await prisma().user.create({
       data: {
+        createdAt: opts.createdAt ?? new Date('2026-10-01T00:00:00Z'),
         email: `e2e-review-${label}-${suffix}@example.com`,
         passwordHash: 'unused-in-this-spec',
         displayName: `Real Name ${label}`,
         username: `r_${label}_${rand()}`.slice(0, 22).toLowerCase(),
         dateOfBirth: seedDob('1994-05-05'),
         isMinor: false,
-        verificationStatus: 'verified',
+        verificationStatus: opts.verified === false ? 'unverified' : 'verified',
       },
     });
     const { accessToken } = await app.get(TokenService).issueTokenPair(user.id, user.role);
@@ -457,6 +460,52 @@ describe('Media review queue e2e (B-037)', () => {
       // A user who reported before cannot report the same item again, even after it was resolved.
       const again = await request(http()).post(`/media/${media}/report`).set(reporters[0].auth).expect(200);
       expect(again.body.alreadyReported).toBe(true);
+    });
+
+    it('three reports from accounts that do not qualify (unverified, or under 3 days old) are stored and queued but do not hide the item', async () => {
+      const { media, post } = await visibleApprovedItem();
+      const viewer = await seedUser('viewer');
+      const mod = await adminAuth();
+      const fresh = new Date('2026-11-04T10:00:00Z'); // 1 day before the fake clock
+      const reporters = [
+        await seedUser('unverified', { verified: false }),
+        await seedUser('young1', { createdAt: fresh }),
+        await seedUser('young2', { createdAt: fresh }),
+      ];
+      for (const r of reporters) await request(http()).post(`/media/${media}/report`).set(r.auth).expect(200);
+      expect(await row(media)).toMatchObject({ reportCount: 3, hiddenPendingReview: false, reviewEntrySource: 'user_report' });
+      expect(await prisma().postMediaReport.count({ where: { mediaId: media } })).toBe(3); // all stored
+      await getPost(viewer, post).expect(200); // still visible
+      const listed = await request(http()).get('/admin/media-review?source=user_report').set(mod.auth).expect(200);
+      expect(listed.body.items.map((i: { id: string }) => i.id)).toEqual([media]); // shown to moderators
+      expect(listed.body.items[0].reportCount).toBe(3);
+      // two qualifying reports plus the three that do not count still do not reach the threshold of 3 ...
+      await request(http()).post(`/media/${media}/report`).set((await seedUser('q1')).auth).expect(200);
+      await request(http()).post(`/media/${media}/report`).set((await seedUser('q2')).auth).expect(200);
+      expect(await row(media)).toMatchObject({ hiddenPendingReview: false });
+      // ... the third qualifying one does
+      await request(http()).post(`/media/${media}/report`).set((await seedUser('q3')).auth).expect(200);
+      expect(await row(media)).toMatchObject({ hiddenPendingReview: true });
+    });
+
+    it('once 5 of one author\'s files are hidden by reports within a day, a further one is not hidden: it waits in the queue for a moderator', async () => {
+      const author = await seedUser('author');
+      const mod = await adminAuth();
+      const reporters = [await seedUser('c1'), await seedUser('c2'), await seedUser('c3')];
+      const items: string[] = [];
+      for (let i = 0; i < 6; i += 1) {
+        const media = await uploadChecked(author, []);
+        await postWith(author, [media]);
+        items.push(media);
+      }
+      for (const media of items) {
+        for (const r of reporters) await request(http()).post(`/media/${media}/report`).set(r.auth).expect(200);
+      }
+      const rows = await Promise.all(items.map((id) => row(id)));
+      expect(rows.slice(0, 5).map((r) => r.hiddenPendingReview)).toEqual([true, true, true, true, true]);
+      expect(rows[5]).toMatchObject({ hiddenPendingReview: false, reportCount: 3, reviewEntrySource: 'user_report' });
+      const listed = await request(http()).get('/admin/media-review?source=user_report&limit=10').set(mod.auth).expect(200);
+      expect(listed.body.items.map((i: { id: string }) => i.id)).toContain(items[5]);
     });
 
     it('rejecting a reported approved item rejects it for good: the post stays author-only and the uploader is told', async () => {

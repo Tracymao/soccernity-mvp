@@ -76,6 +76,8 @@ describe('S3StorageService', () => {
         Key: 'media/admin-1/photo.jpg',
         Body: expect.any(Buffer),
         ContentType: 'image/jpeg',
+        // A published key is unique to its file, so it may be cached for good.
+        CacheControl: 'public, max-age=31536000, immutable',
       });
       expect(mockSend).toHaveBeenCalledWith(expect.any(MockedPutObjectCommand));
       // forcePathStyle must be false/unset for real AWS S3 — virtual-hosted
