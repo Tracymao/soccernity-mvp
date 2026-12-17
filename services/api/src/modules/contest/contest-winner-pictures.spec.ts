@@ -45,9 +45,9 @@ describe('ContestService winners: the picture (Decision Log #934)', () => {
     };
     const prisma = {
       user: {
-        findMany: jest.fn(async ({ where }: { where: { id: { in: string[] }; accountStatus?: string } }) =>
+        findMany: jest.fn(async ({ where }: { where: { id: { in: string[] }; AND?: unknown } }) =>
           // continentsOf asks for active accounts and a continent; the picture read asks for the picture rows
-          where.accountStatus ? people.map((id) => ({ id, isMinor: false, profileCountry: 'FR', derivedCountry: 'FR' })) : table.filter((u) => where.id.in.includes(u.id)),
+          where.AND ? people.map((id) => ({ id, isMinor: false, profileCountry: 'FR', derivedCountry: 'FR' })) : table.filter((u) => where.id.in.includes(u.id)),
         ),
       },
       contestCycle: { findUnique: jest.fn(async () => ({ id: 'cycle-1', rounds: [] })), findMany: jest.fn(async () => [{ id: 'cycle-1', monthKey: '2026-08', title: 'T', rounds: [], standings: [], finalists: [] }]) },
@@ -66,7 +66,7 @@ describe('ContestService winners: the picture (Decision Log #934)', () => {
     const res = await service.getCurrentContest('viewer-1', NOW);
     expect(urls(res.weeklyWinners)).toEqual([PUB, PRIV, null]);
     expect(urls(res.monthlyStandings)).toEqual([PUB, PRIV, null]);
-    const pictureReads = prisma.user.findMany.mock.calls.filter(([a]) => !(a as { where: { accountStatus?: string } }).where.accountStatus);
+    const pictureReads = prisma.user.findMany.mock.calls.filter(([a]) => !(a as { where: { AND?: unknown } }).where.AND);
     expect(pictureReads).toHaveLength(1);
     expect(Object.keys(res.weeklyWinners[0].picture ?? {})).toEqual(['url']);
   });

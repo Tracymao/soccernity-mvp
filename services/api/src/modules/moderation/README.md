@@ -1080,3 +1080,14 @@ link from a Contact Us enquiry to the appeal it led to.
 active `SuspectedIllegalMedia` record, or that is on a post whose media has an active record (`set_aside`, or inside
 `preserveUntil`). The report is purged on a later run once the record is decided and its preservation date has passed.
 See `modules/suspected-illegal-media/README.md`.
+
+## What the report routes return and who can see what
+
+`POST /reports` and `POST /reports/public` return `{ id, status: 'received' }` only. `POST /reports/:id/appeal` returns
+`{ id, status, appealStatus, appealReason, appealedAt }`. No other member-facing route returns a report row; the admin
+routes are unchanged.
+
+A target the caller cannot see (missing, blocked either way, hidden or removed, a restricted author) gives the same
+404 on report creation, for signed-in and anonymous callers alike; a person the reporter blocked can still be reported.
+`POST /reports/:id/appeal` gives the same 404 for a missing report and a report that is not about the caller; the status,
+already-appealed and window checks run only for the reported person.

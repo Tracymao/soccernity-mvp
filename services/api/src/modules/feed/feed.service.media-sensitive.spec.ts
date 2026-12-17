@@ -52,7 +52,7 @@ function build() {
     postHashtag: { create: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
     contestEntry: { findUnique: jest.fn().mockResolvedValue(null) },
     block: { findFirst: jest.fn().mockResolvedValue(null) },
-    notification: { create: jest.fn() },
+    notification: { create: jest.fn(), findFirst: jest.fn().mockResolvedValue(null) },
   } as unknown as PrismaService;
   (prisma as unknown as { $transaction: jest.Mock }).$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(prisma));
   return { prisma, service: new FeedService(prisma, CLOCK) };

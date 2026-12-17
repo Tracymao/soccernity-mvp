@@ -310,8 +310,8 @@ Built for the remove cross on the Bants topic chips (Figma frame `6999:56133`,
 - No schema change. `:id` and `:topicId` are not format-validated anywhere in this controller, so a
   garbage id is simply "not found".
 - **DEFAULT, founder-veto-able:** a `topicId` that matches no `Topic` row is a `404 Topic not found`.
-- **DEFAULT, founder-veto-able:** an inactive room can still have topics removed (tidying a room's own
-  tags is not posting).
+- An inactive room takes no topic changes from its members (403); see "Inactive rooms" below. Staff manage rooms
+  through the admin routes, which are unchanged.
 - Under-16 accounts are blocked by the existing whole-controller guard, unchanged.
 
 ### `GET /banter-rooms/topics` — beyond Section 4.4's literal list, built anyway
@@ -596,3 +596,20 @@ including reads, joining and posting (`Under16RestrictionGuard` +
 `POST /banter-rooms/:id/posts` takes `mediaIds` (uploaded files by id) instead of `mediaUrls`; it still delegates to
 `FeedService.createPost`, so the ownership checks, the one-video rule and the "visible to the author only until approved" gate
 are the same as for `POST /posts`. See `../post-media/README.md`.
+
+## Inactive rooms
+
+A room whose `status` is not `active` takes no joining, no new posts and no topic changes from members. Each
+refuses with a 403 and one plain message (`BANTER_ROOM_INACTIVE_MESSAGE`). A missing room is still a 404. The
+check is `assertBanterRoomActive` (`banter-room-active.util.ts`); `POST /posts` with a `banterRoomId` runs it too, so
+both ways of posting into a room agree. Reading a room, its members and its posts is unchanged, and staff
+management is unchanged. Comments, likes and saves on posts already in the room are not affected. The creator's own
+status toggle is unchanged.
+
+## Under-16 accounts
+
+Every room route refuses an under-16 caller (`Under16RestrictionGuard`, whole controller). The routes that act on a
+post in a room through the posts controller (`POST /posts` with `banterRoomId`, and like, unlike, comment, delete,
+comment settings, hide, unhide, delete comment, save and unsave on a room post) carry `Under16RoomPostGuard`
+(`feed/under-16-room-post.guard.ts`), which reads the caller's flag fresh from the database and returns the same
+403. `write-route-guards.spec.ts` pins both guards on these routes.

@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { VISIBLE_ACTIVE_OR_DELETED, visibleAuthorWhere } from '../users/visible-author';
 import { Competition, Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -150,7 +151,7 @@ export class CompetitionPlayerService {
             competitionId: { in: ids },
             rank: { not: null, lte: 3 },
             ...COMPETITION_LIVE_ENTRY,
-            user: { is: { accountStatus: 'active' } },
+            user: { is: visibleAuthorWhere() },
           },
           orderBy: [{ competitionId: 'asc' }, { rank: 'asc' }],
           select: { competitionId: true, rank: true, user: { select: PUBLIC_NAME_SELECT } },
@@ -427,8 +428,11 @@ export class CompetitionPlayerService {
         media: { select: { status: true } },
       },
     });
-    if (!post || post.removedByModerationAt) throw notFound('competition_post_not_found', 'Post not found');
-    if (post.authorId !== userId) throw forbidden('competition_post_not_yours', 'You can only enter your own post');
+    // A post that is missing, removed, or someone else's is one answer: the caller learns nothing about a post that
+    // is not theirs.
+    if (!post || post.removedByModerationAt || post.authorId !== userId) {
+      throw notFound('competition_post_not_found', 'Post not found');
+    }
     if (post.competitionEntry) throw conflict('competition_post_already_entered', 'This post has already been entered.');
     if (post.contestEntry) throw conflict('competition_post_not_eligible', 'A Contest entry cannot be entered here.');
     if (post.media.some((m) => m.status === 'rejected')) {
@@ -543,7 +547,7 @@ export class CompetitionPlayerService {
         competitionId,
         // The Contest's rules: an inactive account's content is hidden, a block hides in both directions,
         // and media still being checked is visible to its author only. A removed post is not visible.
-        user: { is: { AND: [{ accountStatus: { in: ['active', 'deleted'] } }, notBlockedWith(userId)] } },
+        user: { is: { AND: [visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED), notBlockedWith(userId)] } },
         post: { is: visibleToViewer(userId, now) },
       },
     ];

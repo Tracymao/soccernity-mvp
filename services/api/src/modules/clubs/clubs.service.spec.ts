@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { visibleAuthorWhere } from '../users/visible-author';
 import { PrismaService } from '../../prisma/prisma.service';
 import { encodeClubCursor } from './cursor.util';
 import { encodeUserNameCursor, USER_NAME_ORDER_BY } from '../users/user-name-keyset.util';
@@ -341,10 +342,7 @@ describe('ClubsService', () => {
       // restricted-pending-minor OR clause.
       expect(callArgs.where.AND).toEqual([
         { clubMemberships: { some: { id: 'club-1' } } },
-        {
-          accountStatus: 'active',
-          OR: [{ isMinor: false }, { guardian: { consentStatus: 'confirmed' } }],
-        },
+        visibleAuthorWhere(),
         // B-039: blocked in either direction with the caller -> hidden from the roster.
         { blockedBy: { none: { blockerId: 'caller-1' } }, blocksMade: { none: { blockedId: 'caller-1' } } },
       ]);

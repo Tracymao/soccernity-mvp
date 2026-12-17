@@ -125,3 +125,33 @@ export async function shouldCreateNotification(
 
   return true;
 }
+
+
+/** Like/unlike and follow/unfollow churn writes at most one notification per (actor, target, type) in this window. */
+export const NOTIFICATION_CHURN_WINDOW_MS = DAY_MS;
+
+/**
+ * Has the same actor already notified this recipient about the same target with the same type within the last 24
+ * hours? `payloadRefId` is the target (a post id for a like, the follower's own id for a follow). Used before creating
+ * a like or follow notification, so repeating the action does not write a new row each time.
+ */
+export async function notifiedWithinChurnWindow(
+  db: { notification: { findFirst: (args: { where: object; select: object }) => Promise<unknown> } },
+  recipientId: string,
+  type: string,
+  payloadRefId: string,
+  actorId: string | null,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const existing = await db.notification.findFirst({
+    where: {
+      userId: recipientId,
+      type,
+      payloadRefId,
+      ...(actorId ? { actorId } : {}),
+      createdAt: { gte: new Date(now.getTime() - NOTIFICATION_CHURN_WINDOW_MS) },
+    },
+    select: { id: true },
+  });
+  return existing !== null && existing !== undefined;
+}

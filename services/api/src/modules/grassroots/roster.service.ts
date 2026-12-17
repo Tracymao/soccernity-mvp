@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { visibleAuthorWhere } from '../users/visible-author';
 import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock } from '../../clock/clock';
@@ -196,7 +197,7 @@ export class RosterService {
         teamId,
         status: { in: ['invited', 'requested', 'awaiting_guardian'] },
         NOT: lapsedWhere(this.clock.now()),
-        user: { is: { AND: [{ accountStatus: 'active' }, notBlockedWith(userId)] } },
+        user: { is: { AND: [visibleAuthorWhere(), notBlockedWith(userId)] } },
       },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       take: 100,
@@ -253,11 +254,21 @@ export class RosterService {
 
   async requestToJoin(userId: string, teamId: string) {
     return this.locked(teamId, userId, async (tx) => {
-      const team = await this.team(tx, teamId);
-      const organiserId = team.createdById;
-      if (!organiserId || organiserId === userId || (await hasBlockBetween(tx, userId, organiserId))) {
-        throw new ForbiddenException(CANNOT_JOIN_MESSAGE);
+      // A team that is missing, has nobody running it, is run by someone who is blocked with the caller (either way)
+      // or whose account is not open is ONE answer, a 404, and every case does the same reads (the stand-in id
+      // below is only used when there is no organiser).
+      const team = await tx.grassrootsTeam.findUnique({
+        where: { id: teamId },
+        select: { id: true, name: true, city: true, createdById: true },
+      });
+      const organiserId = team?.createdById ?? null;
+      const lookupId = organiserId ?? teamId;
+      const organiser = await this.account(tx, lookupId);
+      const blocked = await hasBlockBetween(tx, userId, lookupId);
+      if (!team || !organiserId || !organiser || organiser.accountStatus !== 'active' || blocked) {
+        throw new NotFoundException('Team not found');
       }
+      if (organiserId === userId) throw new ForbiddenException(CANNOT_JOIN_MESSAGE);
       const me = await this.account(tx, userId);
       if (!me || me.accountStatus !== 'active') throw new ForbiddenException(CANNOT_JOIN_MESSAGE);
       // Fail closed before anything is stored: a minor with no guardian we may email cannot ask at all.
@@ -600,7 +611,7 @@ export class RosterService {
 
   private async assertTeamRoom(db: Tx, teamId: string): Promise<void> {
     const active = await db.grassrootsTeamMember.count({
-      where: { teamId, status: 'active', user: { is: { accountStatus: 'active' } } },
+      where: { teamId, status: 'active', user: { is: visibleAuthorWhere() } },
     });
     if (active >= MAX_ACTIVE_MEMBERS_PER_TEAM) throw new ConflictException(TEAM_FULL_MESSAGE);
   }

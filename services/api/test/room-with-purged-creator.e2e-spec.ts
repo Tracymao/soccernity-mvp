@@ -357,13 +357,13 @@ describe('A Bants room continues after its creator is anonymised or gone (e2e)',
       expect(one.body.status).toBe('inactive');
       const list = await request(server()).get('/banter-rooms').set(auth(m2.accessToken)).expect(200);
       expect(list.body.items.find((r: { id: string }) => r.id === roomId).status).toBe('inactive');
-      // Nothing else reads the status today (Decision Log #357): members can still read and post. Pinned as built.
+      // Members can still read an inactive room, but it takes no new posts from them.
       await request(server()).get(`/banter-rooms/${roomId}/posts`).set(auth(m2.accessToken)).expect(200);
       await request(server())
         .post(`/banter-rooms/${roomId}/posts`)
         .set(auth(m2.accessToken))
         .send({ contentText: 'posting in an inactive room' })
-        .expect(201);
+        .expect(403);
 
       expectNoPersonalData(one.body, creator);
     });
@@ -397,7 +397,7 @@ describe('A Bants room continues after its creator is anonymised or gone (e2e)',
         .post(`/reports/${reportId}/appeal`)
         .set(auth(m1.accessToken))
         .send({ reason: 'I disagree with this' })
-        .expect(403);
+        .expect(404);
       expect((await prisma.banterRoom.findUniqueOrThrow({ where: { id: roomId } })).status).toBe('inactive');
 
       // The staff route (POST /admin/banter-rooms/:id/reactivate) is the way back.
@@ -565,7 +565,7 @@ describe('A Bants room continues after its creator is anonymised or gone (e2e)',
         .post(`/reports/${reportId}/appeal`)
         .set(auth(m2.accessToken))
         .send({ reason: 'please' })
-        .expect(403);
+        .expect(404);
       await request(server())
         .patch(`/banter-rooms/${roomId}/status`)
         .set(auth(m1.accessToken))

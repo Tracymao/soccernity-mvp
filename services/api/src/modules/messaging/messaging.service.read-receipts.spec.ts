@@ -52,7 +52,16 @@ describe('MessagingService: read receipts', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         create: jest.fn(),
       },
-      user: { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn() },
+      user: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        // Two kinds of read: the read-receipt settings read (select has readReceipts) answers with the parties a test
+        // sets; the recipient re-check before a send or edit (select has accountStatus) sees two active adults.
+        findMany: jest.fn().mockImplementation(async (args: { where: { id: { in: string[] } }; select: Record<string, boolean> }) =>
+          args.select.accountStatus
+            ? args.where.id.in.map((id) => ({ id, isMinor: false, isUnder16: false, accountStatus: 'active', guardian: null }))
+            : parties,
+        ),
+      },
       block: { findMany: jest.fn().mockResolvedValue([]) },
       notification: { findFirst: jest.fn().mockResolvedValue(null), create: jest.fn(), updateMany: jest.fn() },
       $transaction: jest.fn(),
@@ -60,7 +69,16 @@ describe('MessagingService: read receipts', () => {
     service = new MessagingService(prisma);
   });
 
-  const setParties = (...parties: Party[]) => p().user.findMany.mockResolvedValue(parties);
+  let parties: Party[] = [];
+  beforeEach(() => {
+    parties = [];
+  });
+  const setParties = (...next: Party[]) => {
+    parties = next;
+  };
+  // The reads that look up read-receipt settings (not the recipient re-check).
+  const settingsReads = () =>
+    p().user.findMany.mock.calls.filter((c: [{ select: Record<string, boolean> }]) => c[0].select.readReceipts);
 
   describe('getMessages', () => {
     it('shows the sender the read time of their own read message when both adults have it on by default', async () => {
@@ -84,7 +102,7 @@ describe('MessagingService: read receipts', () => {
     it('does not read the two settings when the page has no read message the caller sent (no extra query)', async () => {
       p().message.findMany.mockResolvedValue([row(OTHER), row(ME, { id: 'm-unread', readAt: null })]);
       await service.getMessages('convo-1', ME, {});
-      expect(p().user.findMany).not.toHaveBeenCalled();
+      expect(settingsReads()).toHaveLength(0);
     });
 
     it.each([
@@ -133,7 +151,7 @@ describe('MessagingService: read receipts', () => {
       p().message.findMany.mockResolvedValue([row(ME, { deletedForEveryoneAt: new Date() })]);
       const page = await service.getMessages('convo-1', ME, {});
       expect(page.items[0]).not.toHaveProperty('readAt');
-      expect(p().user.findMany).not.toHaveBeenCalled();
+      expect(settingsReads()).toHaveLength(0);
     });
   });
 
@@ -149,7 +167,7 @@ describe('MessagingService: read receipts', () => {
       );
       const view = await service.sendMessage('convo-1', ME, { contentText: 'hello' });
       expect(view).toMatchObject({ readAt: null });
-      expect(p().user.findMany).not.toHaveBeenCalled();
+      expect(settingsReads()).toHaveLength(0);
     });
   });
 
@@ -190,7 +208,7 @@ describe('MessagingService: read receipts', () => {
         where: { conversationId: 'convo-1', senderId: { not: ME }, readAt: null },
         data: { readAt: expect.any(Date) },
       });
-      expect(p().user.findMany).not.toHaveBeenCalled();
+      expect(settingsReads()).toHaveLength(0);
     });
   });
 

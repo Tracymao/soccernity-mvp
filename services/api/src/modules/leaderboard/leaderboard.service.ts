@@ -1,4 +1,5 @@
 import { quartersToDisplayPoints } from '../points/quarter-points.util';
+import { visibleAuthorWhere } from '../users/visible-author';
 import { Injectable } from '@nestjs/common';
 import { competitionNotFound } from '../competition/competition-lifecycle.service';
 import { metricFor, readRankedRows } from '../competition/competition-results.query';
@@ -51,9 +52,7 @@ export class LeaderboardService {
         // (no longer written) are never read: they only hold points attributed to a club at the time they were
         // earned, and they rank within the club.
         clubId: GLOBAL_BOARD_CLUB_ID,
-        // Defensive, second-stage active-account exclusion (Decision Log
-        // #221) — mirrors feed.service.ts's ACTIVE_AUTHOR_POST_FILTER /
-        // users.service.ts's ACTIVE_FOLLOW_ENTRY_FILTER exactly. The
+        // Defensive, second-stage visibility check: the shared visible-author rule (users/visible-author.ts). The
         // rollup (LeaderboardRollupService) already excludes non-active
         // users from what it WRITES, so in the common case this filter
         // matches everything the rollup wrote for this period anyway —
@@ -62,7 +61,7 @@ export class LeaderboardService {
         // row until the next tick. This filter hides them immediately,
         // at read time, with no dependency on rollup cadence.
         user: {
-          accountStatus: 'active',
+          AND: [visibleAuthorWhere()],
           ...(query.clubId ? { representedClubId: query.clubId } : {}),
           ...(query.region ? usersInContinent(query.region) : {}),
         },

@@ -1,5 +1,6 @@
 import { postMediaVisibleTo } from '../post-media/post-media-visibility.util';
 import { BadRequestException, Inject, Injectable, Optional } from '@nestjs/common';
+import { visibleAuthorWhere, visiblePostAuthorWhere } from '../users/visible-author';
 import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -61,27 +62,10 @@ export interface SearchUserResult {
   publicName: string;
 }
 
-// sprint-4/search-module (Decision Log #139). Every user-returning
-// search result is scoped to accounts other modules already treat as
-// publicly findable — mirroring users.service.ts's ACTIVE_FOLLOW_ENTRY_FILTER
-// and clubs.service.ts's VISIBLE_CLUB_MEMBER_FILTER exactly (same two
-// conditions, same reasoning, re-declared locally per this codebase's
-// established "small duplicate over cross-module import" convention —
-// neither constant is exported from its own module):
-//
-//  - accountStatus: 'active' — a deactivated, pending_deletion,
-//    suspended, OR anonymized ('deleted') account never surfaces by
-//    name in search. This is deliberately narrower than
-//    ACTIVE_AUTHOR_POST_FILTER below (which allows 'deleted' through for
-//    POSTS, because an anonymized author's own content is kept per
-//    Decision Log #341) — an anonymized User ROW itself has nothing left
-//    worth finding by name (displayName is scrubbed to "[deleted
-//    user]"), so there is no reason to ever match it against a query.
-//  - restricted-pending minors excluded — a minor with no CONFIRMED
-//    guardian consent is invisible here, the same "hide via absence,
-//    never a distinct signal" treatment users.service.ts's own
-//    assertFollowGraphVisible and clubs.service.ts's
-//    VISIBLE_CLUB_MEMBER_FILTER already give this exact case.
+// Every user-returning search result uses the one shared visible-author rule (users/visible-author.ts): an
+// active account that is not a minor without confirmed guardian consent -- the same rule follower lists, member
+// lists and suggestions use. An anonymised ('deleted') account's User row has nothing left worth finding by name,
+// so people results are active-only; its posts stay searchable (see the post filter below).
 //
 // User-to-user Block (B-039, backend/w5-profile-block; Decision Log #396,
 // #402 item 4): when the caller is LOGGED IN (GET /search stays public, but
@@ -97,10 +81,7 @@ export interface SearchUserResult {
 // filter's job) and "am I specifically allowed to message this person"
 // (a separate, later check the messaging module already owns). Search
 // does not duplicate that second check.
-const VISIBLE_SEARCH_USER_FILTER: Prisma.UserWhereInput = {
-  accountStatus: 'active',
-  OR: [{ isMinor: false }, { guardian: { consentStatus: 'confirmed' } }],
-};
+const VISIBLE_SEARCH_USER_FILTER: Prisma.UserWhereInput = visibleAuthorWhere();
 
 function toSearchUserResult(row: SearchUserRow): SearchUserResult {
   return toPublicUser(row);
@@ -160,20 +141,9 @@ function toSearchPostResult(row: SearchPostRow): SearchPostResult {
   };
 }
 
-// sprint-2/account-deactivation-backend (Decision Log #221) /
-// sprint-2/account-anonymization-reconsideration (Decision Log #341) —
-// this module's own copy of feed.service.ts's ACTIVE_AUTHOR_POST_FILTER
-// (not exported, so re-declared locally, same convention as every other
-// duplicate in this file). 'active' AND 'deleted' (anonymized) authors'
-// posts are searchable — an anonymized author's own content is
-// deliberately kept per Decision Log #341, only their attribution is
-// gone (the embedded `author.displayName` a match returns will already
-// read "[deleted user]" for those rows, exactly as it does in the real
-// feed). deactivated / pending_deletion / suspended authors' posts are
-// excluded, same as every other post-reading surface in this codebase.
-const ACTIVE_AUTHOR_SEARCH_FILTER: Prisma.PostWhereInput = {
-  author: { accountStatus: { in: ['active', 'deleted'] } },
-};
+// Post results use the same visible-author rule as the feed (active or anonymised author, never a minor without
+// confirmed guardian consent). An anonymised author's content is kept, with the attribution already removed.
+const ACTIVE_AUTHOR_SEARCH_FILTER: Prisma.PostWhereInput = visiblePostAuthorWhere();
 
 export interface SearchResultPage<T> {
   items: T[];

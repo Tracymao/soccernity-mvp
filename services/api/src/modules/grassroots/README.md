@@ -548,3 +548,10 @@ Lineups, squad numbers, per-player stats, ratings, transfers, free-text players,
 ### Tournaments
 
 Teams can enter a tournament; see `../tournaments/README.md`. A live entry blocks deleting a dormant team, and reclaiming one withdraws its entries.
+
+### Organisers and join requests
+
+`createTeam` refuses an under-18 caller with a 403. It is the only route that makes someone an organiser (a new team
+or the takeover of a dormant one); existing teams are not changed. `POST /teams/:id/join-requests` gives the same 404
+(`Team not found`) for a missing team, a team nobody runs, an organiser whose account is not open, and a block either
+way.

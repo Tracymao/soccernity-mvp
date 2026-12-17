@@ -88,8 +88,9 @@ describe('Report reason category e2e', () => {
         .send({ targetType: 'post', targetId: postId, reasonCategory: 'spam_or_scam', reason: 'link farm' })
         .expect(201);
 
-      expect(res.body).toMatchObject({ reasonCategory: 'spam_or_scam', reason: 'link farm', severity: 'medium', concernsMinor: false });
+      expect(Object.keys(res.body).sort()).toEqual(['id', 'status']);
       const row = await prisma().report.findUniqueOrThrow({ where: { id: res.body.id } });
+      expect(row).toMatchObject({ severity: 'medium', concernsMinor: false });
       expect(row.reasonCategory).toBe('spam_or_scam');
       expect(row.reason).toBe('link farm');
     });

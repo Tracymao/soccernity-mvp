@@ -17,6 +17,7 @@ import { ListCommunityGroupMembersQueryDto } from './dto/list-community-group-me
 import { ListCommunityGroupsQueryDto } from './dto/list-community-groups-query.dto';
 import { PUBLIC_NAME_SELECT, toPublicUser } from '../users/public-name.util';
 import { ProfilePicture, loadProfilePictures } from '../users/profile-picture-visibility.util';
+import { visibleAuthorWhere } from '../users/visible-author';
 import {
   decodeUserNameCursor,
   USER_NAME_ORDER_BY,
@@ -100,29 +101,9 @@ export interface CommunityGroupMemberPage {
   nextCursor: string | null;
 }
 
-// Roster visibility filter — mirrors ClubsService.VISIBLE_CLUB_MEMBER_FILTER
-// exactly (same reasoning, re-declared rather than imported across the
-// module boundary): exclude restricted-pending minors (CLAUDE.md
-// non-negotiable #1; Build Plan Section 8.3) AND non-"active" accounts
-// (Decision Log #221 — a deactivated/pending_deletion account should not
-// surface in a roster readable by any authenticated caller) from the
-// member list. A restricted-pending minor CAN join a Community Group
-// (POST /community-groups/:id/join is GuardianConsentGuard-gated, so in
-// practice a restricted-pending minor can never actually reach this state
-// — see this file's join/leave guard reasoning below — but the filter is
-// kept anyway as defence-in-depth, matching how ClubsService keeps its
-// own filter even though ClubPage join has a different guard history).
-//
-// "Not restricted-pending" = a non-minor, OR a minor whose Guardian row
-// exists AND has consentStatus 'confirmed'. Consequence, flagged here and
-// in community-groups/README.md: the visible roster length can be
-// smaller than CommunityGroup.memberCount (which counts raw
-// CommunityGroupMember rows) — acceptable, memberCount is explicitly "not
-// authoritative in isolation" per its own schema comment.
-const VISIBLE_GROUP_MEMBER_FILTER: Prisma.UserWhereInput = {
-  accountStatus: 'active',
-  OR: [{ isMinor: false }, { guardian: { consentStatus: 'confirmed' } }],
-};
+// Roster visibility filter: the shared visible-author rule (users/visible-author.ts). The visible roster can be
+// shorter than CommunityGroup.memberCount (a stored counter of raw member rows, not authoritative in isolation).
+const VISIBLE_GROUP_MEMBER_FILTER: Prisma.UserWhereInput = visibleAuthorWhere();
 
 @Injectable()
 export class CommunityGroupsService {

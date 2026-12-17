@@ -12,6 +12,7 @@ import {
 import { CLUBS_DEFAULT_PAGE_SIZE, CLUBS_MAX_PAGE_SIZE, ListClubsQueryDto } from './dto/list-clubs-query.dto';
 import { PUBLIC_NAME_SELECT, toPublicUser } from '../users/public-name.util';
 import { ProfilePicture, loadProfilePictures } from '../users/profile-picture-visibility.util';
+import { visibleAuthorWhere } from '../users/visible-author';
 import {
   decodeUserNameCursor,
   USER_NAME_ORDER_BY,
@@ -123,24 +124,9 @@ export interface ClubMemberPage {
 // exists AND has consentStatus 'confirmed'. A minor with a pending
 // guardian, or (the data-invariant case) no Guardian row at all, is
 // excluded. Consequence, flagged in clubs/README.md and Decision Log
-// #217: the visible roster length can be smaller than ClubPage.memberCount
-// (which counts raw _ClubMembership rows) — acceptable, memberCount is
-// explicitly "not authoritative in isolation" per its own schema comment,
-// and restricted-pending minors joining clubs is an edge case.
-//
-// sprint-2/account-deactivation-backend (Decision Log #221): the roster
-// also excludes deactivated / pending_deletion accounts (accountStatus
-// !== 'active'). A deactivated user may have joined a club fan page while
-// active (POST /clubs/:id/join is JwtAuthGuard-only), and their
-// displayName should not surface in a roster readable by any
-// authenticated caller — the same "an inactive account should not
-// appear" principle behind the feed and follow-list filters. The same
-// memberCount-can-be-larger-than-the-visible-roster note above applies;
-// reactivation makes the entry reappear with no backfill.
-const VISIBLE_CLUB_MEMBER_FILTER: Prisma.UserWhereInput = {
-  accountStatus: 'active',
-  OR: [{ isMinor: false }, { guardian: { consentStatus: 'confirmed' } }],
-};
+// #217: the visible roster length can be smaller than ClubPage.memberCount (a stored counter of raw membership
+// rows, not authoritative in isolation). The rule is the shared one in users/visible-author.ts.
+const VISIBLE_CLUB_MEMBER_FILTER: Prisma.UserWhereInput = visibleAuthorWhere();
 
 @Injectable()
 export class ClubsService {

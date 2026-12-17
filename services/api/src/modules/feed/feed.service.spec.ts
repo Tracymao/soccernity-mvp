@@ -1,4 +1,9 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  VISIBLE_ACTIVE_OR_DELETED,
+  visibleAuthorWhere,
+  visiblePostAuthorWhere,
+} from '../users/visible-author';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { encodeFeedSequenceCursor } from './cursor.util';
@@ -64,7 +69,9 @@ function buildPrismaMock() {
     post: {
       create: jest.fn(),
       findMany: jest.fn(),
-      findUnique: jest.fn(),
+      // Default: the post is visible to its caller (deleteComment looks it up first). Tests that need a 404 or
+      // another row set their own.
+      findUnique: jest.fn().mockResolvedValue({ id: 'post-1', authorId: 'post-author-1', commentPermission: 'everyone' }),
       // getPostById uses findFirst (not findUnique) so the active-author
       // relation filter can apply — Decision Log #221.
       findFirst: jest.fn().mockResolvedValue(null),
@@ -139,6 +146,7 @@ function buildPrismaMock() {
     mute: { findUnique: jest.fn().mockResolvedValue(null) },
     notification: {
       create: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue(null),
     },
     // sprint-2/contest-data-model-backend (Decision Log #219): createPost
     // and likePost now write a baseline-engagement PointsLedgerEntry
@@ -535,7 +543,7 @@ describe('FeedService', () => {
         AND: [
           {
             AND: [
-              { author: { accountStatus: { in: ['active', 'deleted'] } } },
+              visiblePostAuthorWhere(),
               {
                 OR: [
                   { authorId: 'user-1' },
@@ -799,7 +807,7 @@ describe('FeedService', () => {
       // Decision Log #221: club feed also excludes deactivated authors.
       expect(callArgs.where).toEqual({
         AND: [
-          { clubPageId: 'club-1', author: { accountStatus: { in: ['active', 'deleted'] } } },
+          { clubPageId: 'club-1', ...visiblePostAuthorWhere() },
           notBlockedAuthor('user-1'),
           visibleTo('user-1'),
         ],
@@ -835,7 +843,7 @@ describe('FeedService', () => {
       expect(callArgs.where.AND[1]).toEqual(notBlockedAuthor('user-1'));
       expect(callArgs.where.AND[0].AND[0]).toEqual({
         clubPageId: 'club-1',
-        author: { accountStatus: { in: ['active', 'deleted'] } },
+        ...visiblePostAuthorWhere(),
       });
       expect(callArgs.where.AND[0].AND[1]).toEqual({
         OR: [
@@ -921,7 +929,7 @@ describe('FeedService', () => {
       expect(callArgs.where).toEqual({
         AND: [
           { id: 'post-1' },
-          { author: { accountStatus: { in: ['active', 'deleted'] } } },
+          visiblePostAuthorWhere(),
           notBlockedAuthor('viewer-1'),
           visibleTo('viewer-1'),
         ],
@@ -1281,6 +1289,30 @@ describe('FeedService', () => {
         expect(prisma.notification.create).not.toHaveBeenCalled();
       });
 
+      it('writes no second Notification when the same person likes the same post again within 24 hours (like, unlike, like)', async () => {
+        const prisma = buildPrismaMock();
+        (prisma.post.findUnique as jest.Mock).mockResolvedValue({ id: 'post-1', authorId: 'post-author-1' });
+        (prisma.like.create as jest.Mock).mockResolvedValue({ id: 'like-1' });
+        (prisma.post.update as jest.Mock).mockResolvedValue({});
+        (prisma.notification.findFirst as jest.Mock).mockResolvedValue({ id: 'earlier' });
+        const service = new FeedService(prisma, FIXED_CLOCK);
+
+        await service.likePost('liker-1', 'post-1');
+
+        expect(prisma.notification.findFirst).toHaveBeenCalledWith({
+          where: {
+            userId: 'post-author-1',
+            type: 'like',
+            payloadRefId: 'post-1',
+            actorId: 'liker-1',
+            createdAt: { gte: new Date(FIXED_CLOCK.now().getTime() - 24 * 60 * 60 * 1000) },
+          },
+          select: { id: true },
+        });
+        expect(prisma.notification.create).not.toHaveBeenCalled();
+        expect(prisma.like.create).toHaveBeenCalledTimes(1); // the like itself still counts
+      });
+
       it('creates exactly one Notification row across a like followed by a duplicate (idempotent) like', async () => {
         const prisma = buildPrismaMock();
         let liked = false;
@@ -1397,7 +1429,7 @@ describe('FeedService', () => {
 
       const callArgs = (prisma.comment.findMany as jest.Mock).mock.calls[0][0];
       expect(callArgs.orderBy).toEqual([{ createdAt: 'asc' }, { sequence: 'asc' }]);
-      expect(callArgs.where).toEqual({ AND: [{ postId: 'post-1' }, { hidden: false }, {}] });
+      expect(callArgs.where).toEqual({ AND: [{ postId: 'post-1' }, { hidden: false }, {}, { author: { is: visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED) } }] });
       expect(callArgs.select).toHaveProperty('sequence', true);
     });
 
@@ -1416,6 +1448,7 @@ describe('FeedService', () => {
           { postId: 'post-1' },
           { hidden: false },
           {},
+          { author: { is: visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED) } },
           {
             OR: [
               { createdAt: { gt: new Date('2026-08-02T00:00:00.000Z') } },
@@ -1993,9 +2026,9 @@ describe('FeedService', () => {
         return (prisma.comment.findMany as jest.Mock).mock.calls[0][0].where;
       };
       // B-039: a third clause hides comments by anyone blocked (either direction) with the viewer.
-      expect(await whereFor('owner')).toEqual({ AND: [{ postId: 'p' }, {}, notBlockedAuthor('owner')] });
+      expect(await whereFor('owner')).toEqual({ AND: [{ postId: 'p' }, {}, notBlockedAuthor('owner'), { author: { is: visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED) } }] });
       expect(await whereFor('viewer')).toEqual({
-        AND: [{ postId: 'p' }, { OR: [{ hidden: false }, { authorId: 'viewer' }] }, notBlockedAuthor('viewer')],
+        AND: [{ postId: 'p' }, { OR: [{ hidden: false }, { authorId: 'viewer' }] }, notBlockedAuthor('viewer'), { author: { is: visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED) } }],
       });
     });
 
@@ -2207,7 +2240,7 @@ describe('FeedService', () => {
       // B-039: a saved post whose author is blocked (either direction) is hidden.
       expect(callArgs.where).toEqual({
         userId: 'user-1',
-        post: { is: { AND: [notBlockedAuthor('user-1'), visibleTo('user-1')] } },
+        post: { is: { AND: [notBlockedAuthor('user-1'), visiblePostAuthorWhere(), visibleTo('user-1')] } },
       });
       // NOT `postId` — that's a foreign key to Post.id (a random UUID)
       // with no relation to WHEN this row was saved. See
@@ -2247,7 +2280,7 @@ describe('FeedService', () => {
       const callArgs = (prisma.savedPost.findMany as jest.Mock).mock.calls[0][0];
       expect(callArgs.where).toEqual({
         userId: 'user-1',
-        post: { is: { AND: [notBlockedAuthor('user-1'), visibleTo('user-1')] } },
+        post: { is: { AND: [notBlockedAuthor('user-1'), visiblePostAuthorWhere(), visibleTo('user-1')] } },
         OR: [
           { savedAt: { lt: new Date('2026-08-02T00:00:00.000Z') } },
           { savedAt: new Date('2026-08-02T00:00:00.000Z'), sequence: { lt: 2 } },
@@ -2323,7 +2356,7 @@ describe('FeedService', () => {
 
       expect((prisma.savedPost.findMany as jest.Mock).mock.calls[0][0].where).toEqual({
         userId: 'user-1',
-        post: { is: { AND: [notBlockedAuthor('user-1'), visibleTo('user-1')] } },
+        post: { is: { AND: [notBlockedAuthor('user-1'), visiblePostAuthorWhere(), visibleTo('user-1')] } },
       });
     });
 
@@ -2393,7 +2426,7 @@ describe('FeedService', () => {
       await expect(call(new FeedService(prisma, FIXED_CLOCK))).rejects.toBeInstanceOf(NotFoundException);
       expect((prisma.post.findUnique as jest.Mock).mock.calls[0][0].where).toEqual({
         id: 'post-1',
-        author: { is: notBlocked },
+        author: { is: { AND: [notBlocked, visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED)] } },
         // backend/w7-contest: and a final contest entry is invisible to everyone but its author.
         AND: [visibleTo('viewer-1')],
       });
@@ -2410,6 +2443,7 @@ describe('FeedService', () => {
       await new FeedService(prisma, FIXED_CLOCK).getComments('post-1', {});
       expect((prisma.post.findUnique as jest.Mock).mock.calls[0][0].where).toEqual({
         id: 'post-1',
+        author: { is: visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED) },
         // backend/w7-contest: an anonymous read cannot be the author, so it only sees revealed posts.
         AND: [
           { OR: [{ visibleFrom: null }, { visibleFrom: { lte: FIXED_NOW } }] },
@@ -2426,6 +2460,7 @@ describe('FeedService', () => {
       await expect(new FeedService(prisma, FIXED_CLOCK).recordView(undefined, 'post-1')).rejects.toBeInstanceOf(NotFoundException);
       expect((prisma.post.findUnique as jest.Mock).mock.calls[0][0].where).toEqual({
         id: 'post-1',
+        author: { is: visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED) },
         AND: [
           { OR: [{ visibleFrom: null }, { visibleFrom: { lte: FIXED_NOW } }] },
           POST_MEDIA_ALL_APPROVED,
@@ -2435,14 +2470,18 @@ describe('FeedService', () => {
       });
     });
 
-    it('the undo form (unsave) stays open: no block clause', async () => {
+    it('the undo form (unsave) uses the same visibility lookup as saving, so an unseen post is the same 404', async () => {
       const prisma = buildPrismaMock();
       (prisma.post.findUnique as jest.Mock).mockResolvedValue({ id: 'post-1' });
       (prisma.savedPost.delete as jest.Mock).mockRejectedValue(
         new Prisma.PrismaClientKnownRequestError('x', { code: 'P2025', clientVersion: 'x' }),
       );
       await new FeedService(prisma, FIXED_CLOCK).unsavePost('viewer-1', 'post-1');
-      expect((prisma.post.findUnique as jest.Mock).mock.calls[0][0].where).toEqual({ id: 'post-1' });
+      expect((prisma.post.findUnique as jest.Mock).mock.calls[0][0].where).toEqual({
+        id: 'post-1',
+        author: { is: { AND: [notBlocked, visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED)] } },
+        AND: [visibleTo('viewer-1')],
+      });
     });
 
     it('every feed (own, club, Banter room) is scoped to authors with no block against the viewer', async () => {

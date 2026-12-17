@@ -382,12 +382,30 @@ describe('RosterService: blocks', () => {
     const { world, service } = setup();
     world.blocks.push({ id: 'b', blockerId, blockedId });
     await expect(service.invite('organiser', 't1', 'adult')).rejects.toThrow(CANNOT_INVITE_MESSAGE);
-    await expect(service.requestToJoin('adult', 't1')).rejects.toThrow(ForbiddenException);
+    await expect(service.requestToJoin('adult', 't1')).rejects.toThrow(NotFoundException);
     const row = world.addMember('t1', 'adult', 'invited');
     await expect(service.acceptInvitation('adult', 't1', row.id)).rejects.toThrow(ForbiddenException);
     expect((await service.myTeams('adult')).invitations).toEqual([]);
     row.status = 'requested';
     await expect(service.approveRequest('organiser', 't1', 'adult')).rejects.toThrow(ConflictException);
+    expect(world.notifications).toEqual([]);
+  });
+});
+
+describe('RosterService: a team the caller cannot ask to join is one 404', () => {
+  it.each([
+    ['team is missing', (_w: World) => 't-missing'],
+    ['nobody runs the team', (w: World) => ((w.teams[0].createdById = null), 't1')],
+    ['organiser account is closed', (w: World) => ((w.users.find((u) => u.id === 'organiser')!.accountStatus = 'suspended'), 't1')],
+    ['organiser blocked the caller', (w: World) => (w.blocks.push({ id: 'b', blockerId: 'organiser', blockedId: 'adult' }), 't1')],
+    ['caller blocked the organiser', (w: World) => (w.blocks.push({ id: 'b', blockerId: 'adult', blockedId: 'organiser' }), 't1')],
+  ])('%s', async (_name, arrange) => {
+    const { world, service, rowOf } = setup();
+    const teamId = arrange(world as World);
+    const error = await service.requestToJoin('adult', teamId).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(NotFoundException);
+    expect((error as NotFoundException).message).toBe('Team not found');
+    expect(rowOf('adult')).toBeUndefined();
     expect(world.notifications).toEqual([]);
   });
 });

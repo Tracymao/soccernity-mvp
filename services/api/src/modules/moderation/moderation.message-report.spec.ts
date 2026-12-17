@@ -224,7 +224,7 @@ describe('message reports (b067-message-report)', () => {
       const existing = { id: 'existing-report', reporterId: RECIPIENT, targetType: 'message', targetId: MESSAGE_ID, status: 'open' };
       prisma.report.findFirst.mockResolvedValue(existing);
       const result = await buildService(prisma).createReport(RECIPIENT, dto());
-      expect(result).toBe(existing);
+      expect(result).toEqual({ id: existing.id, status: 'received' });
       expect(prisma.report.create).not.toHaveBeenCalled();
     });
 

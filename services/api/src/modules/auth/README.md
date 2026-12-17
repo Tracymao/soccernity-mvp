@@ -1011,7 +1011,7 @@ back to `'active'`) with no per-row backfill.
 
 | Surface | Change |
 | --- | --- |
-| `GET /posts/feed`, `GET /clubs/:id/feed` | `ACTIVE_AUTHOR_POST_FILTER` (`feed.service.ts`) AND-ed into the scope `where`. |
+| `GET /posts/feed`, `GET /clubs/:id/feed` | `VISIBLE_AUTHOR_POST_FILTER` (`feed.service.ts`, the shared visible-author rule) AND-ed into the scope `where`. |
 | `GET /posts/:id` | `findUnique` → `findFirst` with the same filter; a deactivated-author post is a 404 ("hide via 404" convention). |
 | `GET /clubs/:id/members` | `VISIBLE_CLUB_MEMBER_FILTER` (`clubs.service.ts`) gains `accountStatus: 'active'` alongside the existing restricted-pending-minor `OR` clause. |
 | `GET /users/:id/followers`, `/following` | Target: `assertFollowGraphVisible` 404s a deactivated `:id` (same as a restricted-pending minor). Entries: `follower`/`followee` filtered to `accountStatus: 'active'`. |

@@ -6,6 +6,8 @@ import { EmailVerifiedGuard } from './modules/auth/guards/email-verified.guard';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { GuardianConsentGuard } from './modules/auth/guards/guardian-consent.guard';
 import { ProfileCompleteGuard } from './modules/auth/guards/profile-complete.guard';
+import { Under16RestrictionGuard } from './modules/auth/guards/under-16-restriction.guard';
+import { Under16RoomPostGuard } from './modules/feed/under-16-room-post.guard';
 import { BanterController } from './modules/banter/banter.controller';
 import { BlockController } from './modules/block/block.controller';
 import { MuteController } from './modules/mute/mute.controller';
@@ -63,13 +65,16 @@ import { ViewQualificationController } from './modules/view-qualification/view-q
 //   P  ProfileCompleteGuard   no username yet -> cannot post (#369). Applied to
 //                             routes that publish content or send a message
 //                             under the user's identity.
+//   U  under-16 restriction   an account under 16 is refused: Under16RestrictionGuard (every Banter Room route, direct
+//                             messaging, creating a Community Group) or Under16RoomPostGuard (the posts routes, when
+//                             the post is in a Banter Room or the new post names one).
 //
 // This spec is a DRIFT TRAP. A new write route with no entry below, or an entry
 // whose guards no longer match, fails the build -- which is the point: "needs a
 // build PR that re-checks every JwtAuthGuard-only write route" (#370) should not
 // have to be repeated by hand next time.
 
-type Flags = '' | 'C' | 'CE' | 'CEP';
+type Flags = '' | 'C' | 'CE' | 'CEP' | 'CU' | 'CEU' | 'CEPU';
 
 // Routes the decisions deliberately leave OPEN, each with the reason.
 const OPEN_ROUTES: Record<string, string> = {
@@ -166,39 +171,39 @@ const EXPECTED: Record<string, Flags> = {
   'POST /users/:id/cover': 'CE',
   'DELETE /users/:id/cover': 'C',
   // posts
-  'POST /posts': 'CEP',
-  'POST /posts/:id/like': 'CE',
-  'DELETE /posts/:id/like': 'C',
-  'POST /posts/:id/comments': 'CEP',
-  'DELETE /posts/:id': 'C',
-  'PATCH /posts/:id/comment-settings': 'C',
-  'PATCH /posts/:id/comments/:commentId/hide': 'C',
-  'PATCH /posts/:id/comments/:commentId/unhide': 'C',
-  'DELETE /posts/:id/comments/:commentId': 'C',
-  'POST /posts/:id/save': 'CE',
-  'DELETE /posts/:id/save': 'C',
+  'POST /posts': 'CEPU',
+  'POST /posts/:id/like': 'CEU',
+  'DELETE /posts/:id/like': 'CU',
+  'POST /posts/:id/comments': 'CEPU',
+  'DELETE /posts/:id': 'CU',
+  'PATCH /posts/:id/comment-settings': 'CU',
+  'PATCH /posts/:id/comments/:commentId/hide': 'CU',
+  'PATCH /posts/:id/comments/:commentId/unhide': 'CU',
+  'DELETE /posts/:id/comments/:commentId': 'CU',
+  'POST /posts/:id/save': 'CEU',
+  'DELETE /posts/:id/save': 'CU',
   // clubs
   'POST /clubs/:id/join': 'CE',
   'DELETE /clubs/:id/join': 'C',
   // banter rooms
-  'POST /banter-rooms': 'CEP',
-  'POST /banter-rooms/:id/join': 'CE',
-  'DELETE /banter-rooms/:id/join': 'C',
-  'POST /banter-rooms/:id/posts': 'CEP',
-  'PATCH /banter-rooms/:id/status': 'C',
-  'POST /banter-rooms/:id/topics': 'CE',
-  'DELETE /banter-rooms/:id/topics/:topicId': 'CE',
+  'POST /banter-rooms': 'CEPU',
+  'POST /banter-rooms/:id/join': 'CEU',
+  'DELETE /banter-rooms/:id/join': 'CU',
+  'POST /banter-rooms/:id/posts': 'CEPU',
+  'PATCH /banter-rooms/:id/status': 'CU',
+  'POST /banter-rooms/:id/topics': 'CEU',
+  'DELETE /banter-rooms/:id/topics/:topicId': 'CEU',
   // community groups
-  'POST /community-groups': 'CEP',
+  'POST /community-groups': 'CEPU',
   'POST /community-groups/:id/join': 'CE',
   'DELETE /community-groups/:id/join': 'C',
   // messaging
-  'POST /conversations': 'CEP',
-  'POST /conversations/:id/messages': 'CEP',
+  'POST /conversations': 'CEPU',
+  'POST /conversations/:id/messages': 'CEPU',
   // B-067: edit publishes text under the user's identity (the full stack); deleting is an undo form (C only).
-  'PATCH /conversations/:id/messages/:messageId': 'CEP',
-  'DELETE /conversations/:id/messages/:messageId': 'C',
-  'DELETE /conversations/:id': 'C',
+  'PATCH /conversations/:id/messages/:messageId': 'CEPU',
+  'DELETE /conversations/:id/messages/:messageId': 'CU',
+  'DELETE /conversations/:id': 'CU',
   // competitions (R116, B-100): the Contest's guards, route type for route type
   'POST /competitions/:id/entries': 'CEP',
   'PUT /competitions/:id/entries/:entryId/predictions/:matchId': 'CEP',
@@ -345,7 +350,8 @@ function flagsFor(ctrl: new (...a: never[]) => unknown, handler: object): string
   return (
     (all.includes(GuardianConsentGuard) ? 'C' : '') +
     (all.includes(EmailVerifiedGuard) ? 'E' : '') +
-    (all.includes(ProfileCompleteGuard) ? 'P' : '')
+    (all.includes(ProfileCompleteGuard) ? 'P' : '') +
+    (all.includes(Under16RestrictionGuard) || all.includes(Under16RoomPostGuard) ? 'U' : '')
   );
 }
 
@@ -406,8 +412,21 @@ describe('write-route guard inventory (B-026 / B-118 / B-027)', () => {
   it('every route the decisions leave open really does NOT carry the consent / email / profile guards', () => {
     for (const key of Object.keys(OPEN_ROUTES)) {
       const route = routes.find((r) => r.key === key);
-      expect(route?.flags).toBe('');
+      // The under-16 flag (class-level on the messaging and Banter controllers) is not one of the three write guards.
+      expect(route?.flags.replace('U', '')).toBe('');
     }
+  });
+
+  it('every Banter Room route and every post route that can touch a room post carries the under-16 restriction', () => {
+    const mustHaveU = routes.filter(
+      (r) =>
+        r.key.startsWith('POST /banter-rooms') ||
+        r.key.startsWith('DELETE /banter-rooms') ||
+        r.key.startsWith('PATCH /banter-rooms') ||
+        /^(POST|DELETE|PATCH) \/posts(\/:id(\/like|\/comments|\/save|\/comment-settings|\/comments\/:commentId(\/hide|\/unhide)?)?)?$/.test(r.key),
+    );
+    expect(mustHaveU.length).toBe(18);
+    expect(mustHaveU.filter((r) => !r.flags.includes('U')).map((r) => r.key)).toEqual([]);
   });
 
   // B-197: exempt from the consent and email guards, but NOT unauthenticated.

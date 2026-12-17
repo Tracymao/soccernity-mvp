@@ -87,9 +87,10 @@ describe('Vetting to act on a child-involved message report e2e (B-297)', () => 
         .send({ targetType: 'message', targetId: message.id, reasonCategory: 'spam_or_scam' })
         .expect(201)
     ).body;
-    expect(report.concernsMinor).toBe(false);
+    const stored = await prisma.report.findUniqueOrThrow({ where: { id: report.id } });
+    expect(stored.concernsMinor).toBe(false);
     if (minorSender) await prisma.user.update({ where: { id: sender.userId }, data: { isMinor: true } });
-    return { prisma, report };
+    return { prisma, report: stored };
   }
 
   const act = (token: string, id: string) =>
