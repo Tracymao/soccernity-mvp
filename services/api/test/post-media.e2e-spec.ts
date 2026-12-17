@@ -313,7 +313,7 @@ describe('Post media pipeline e2e', () => {
       expect(storage.keysWithPrefix('quarantine/')).toEqual([]);
     });
 
-    it('a video: remuxed WITHOUT transcoding by the strip step, duration recorded, original deleted, check queued', async () => {
+    it('a video: re-encoded by the strip step, duration recorded, original deleted, check queued', async () => {
       const u = await seedUser('a');
       processor.probe = { durationSeconds: 42.5, hasVideoStream: true };
       const id = await startAndPut(u, makeMp4('payload-1'), 'video/mp4');
@@ -521,7 +521,13 @@ describe('Post media pipeline e2e', () => {
       moderation.labelsFor = (i) => (i === 3 ? [{ name: 'Hate Symbols', parentName: null, confidence: 93 }] : []);
       expect(await runChecks()).toEqual({ checked: 1, outcomes: { rejected: 1 } });
 
-      expect(processor.frameRequests[0]).toEqual([2.5, 7.5, 12.5, 17.5, 22.5, 27.5]); // 30 s / 5 s
+      // 30 s / 5 s = 6 frames: sorted, the first inside the first second and the last inside the last second
+      const times = processor.frameRequests[0];
+      expect(times).toHaveLength(6);
+      expect([...times].sort((a, b) => a - b)).toEqual(times);
+      expect(times[0]).toBeLessThan(1);
+      expect(times[5]).toBeGreaterThanOrEqual(29);
+      expect(times[5]).toBeLessThanOrEqual(29.8);
       expect(moderation.calls).toHaveLength(6);
       expect((await row(id)).status).toBe('rejected');
     });
@@ -538,7 +544,11 @@ describe('Post media pipeline e2e', () => {
         if (before === undefined) delete process.env.MEDIA_CHECK_VIDEO_MAX_FRAMES;
         else process.env.MEDIA_CHECK_VIDEO_MAX_FRAMES = before;
       }
-      expect(processor.frameRequests[0]).toEqual([15, 45, 75, 105]);
+      const times = processor.frameRequests[0];
+      expect(times).toHaveLength(4);
+      expect(times[0]).toBeLessThan(1);
+      expect(times[3]).toBeGreaterThanOrEqual(119);
+      expect(times[3]).toBeLessThanOrEqual(119.8);
       expect(moderation.calls).toHaveLength(4);
     });
 
@@ -1037,11 +1047,11 @@ describe('Post media pipeline e2e', () => {
       const slow = await seedUser('slow');
       const fan = await seedUser('fan');
       await setupFinal([good, slow]);
-      processor.probe = { durationSeconds: 4, hasVideoStream: true }; // one sampled frame per video
+      processor.probe = { durationSeconds: 4, hasVideoStream: true }; // two sampled frames per video (first and last second)
       const v1 = await uploadVideo(good);
       const v2 = await uploadVideo(slow);
       // the check approves the first and holds the second (between the thresholds)
-      moderation.labelsFor = (i) => (i >= 1 ? [{ name: 'Rude Gestures', parentName: null, confidence: 70 }] : []);
+      moderation.labelsFor = (i) => (i >= 2 ? [{ name: 'Rude Gestures', parentName: null, confidence: 70 }] : []);
       await finalEntry(good, { contentText: 'a', mediaId: v1 }).expect(201);
       const slowPost = (await finalEntry(slow, { contentText: 'b', mediaId: v2 }).expect(201)).body.post.id as string;
       await runChecks();

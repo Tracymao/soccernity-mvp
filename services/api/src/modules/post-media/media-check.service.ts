@@ -142,6 +142,8 @@ export class MediaCheckService {
         publicKey: true,
         publishedAt: true,
         durationSeconds: true,
+        // The seed of the frame schedule (a re-check of the same file takes the same frames).
+        contentHash: true,
         checkAttempts: true,
         uploader: { select: { isMinor: true } },
         // sprint-6/remove-keeps-hash (#916): a file its uploader removed while it was held is never published.
@@ -163,7 +165,9 @@ export class MediaCheckService {
   }
 
   private async evaluate(row: {
+    id: string;
     kind: string;
+    contentHash: string | null;
     privateKey: string | null;
     durationSeconds: number | null;
     uploader: { isMinor: boolean };
@@ -181,7 +185,10 @@ export class MediaCheckService {
       } else {
         await this.processor.assertVideoToolsAvailable();
         const sampling = this.config.videoSampling;
-        const times = sampleFrameTimes(row.durationSeconds ?? 0, sampling.intervalSeconds, sampling.maxFrames);
+        // The frames are chosen from the duration measured by decoding the stored file, not the duration the file
+        // (or the row) states, and from a schedule that varies per file but is stable for the same file.
+        const measured = await this.processor.measureDecodedDuration(source);
+        const times = sampleFrameTimes(measured, sampling.intervalSeconds, sampling.maxFrames, row.contentHash ?? row.id);
         images = await this.processor.extractFrames(source, times);
       }
       return await this.moderateImages(images, row.uploader.isMinor);
