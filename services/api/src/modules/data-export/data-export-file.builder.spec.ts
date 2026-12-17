@@ -103,6 +103,7 @@ interface Fixture {
   posts?: Array<Record<string, unknown>>;
   comments?: Array<Record<string, unknown>>;
   follows?: Array<Record<string, unknown>>;
+  followRequests?: Array<Record<string, unknown>>;
   messages?: Array<Record<string, unknown>>;
   competitionEntries?: Array<Record<string, unknown>>;
 }
@@ -118,6 +119,7 @@ function buildPrisma(f: Fixture = {}) {
     post: { findMany: page(f.posts) },
     comment: { findMany: page(f.comments) },
     follow: { findMany: page(f.follows) },
+    followRequest: { findMany: page(f.followRequests) },
     message: { findMany: page(f.messages) },
     competitionEntry: { findMany: page(f.competitionEntries) },
   };
@@ -127,7 +129,7 @@ function buildPrisma(f: Fixture = {}) {
 const asPrisma = (p: unknown) => p as unknown as PrismaService;
 
 describe('buildDataExportFile', () => {
-  it('has the six sections and nothing else', async () => {
+  it('has the seven sections and nothing else', async () => {
     const out = await buildDataExportFile(asPrisma(buildPrisma()), dob, 'user-1', NOW);
     expect(Object.keys(out).sort()).toEqual(
       [
@@ -137,6 +139,7 @@ describe('buildDataExportFile', () => {
         'format',
         'formatVersion',
         'generatedAt',
+        'pendingFollowRequests',
         'posts',
         'profile',
         'sentMessages',

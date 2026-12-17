@@ -370,6 +370,8 @@ model User {
   postMediaReports   PostMediaReport[]
   followedBy         Follow[]            @relation("followee")
   following          Follow[]            @relation("follower")
+  followRequestsSent     FollowRequest[]     @relation("followRequester")
+  followRequestsReceived FollowRequest[]     @relation("followRequestTarget")
   // backend/w5-profile-block (B-039, Decision Log #396): the two sides of Block.
   // blocksMade = rows where THIS user is the blocker; blockedBy = rows where
   // this user is the one blocked. Mechanical relation fields, no business data.
@@ -1695,6 +1697,25 @@ model Follow {
   createdAt  DateTime @default(now())
 
   @@unique([followerId, followeeId])
+}
+
+// An adult account asking to follow a current minor. The minor approves (a Follow row is created in the same
+// transaction) or declines. A pending or declined row is not a follow: it appears in no count, list or feed.
+// Same foreign-key treatment as Follow: RESTRICT, because the User row is anonymised in place and never hard-deleted
+// (account-deletion/README.md); the anonymiser deletes these rows in both directions, like Follow rows.
+model FollowRequest {
+  id          String    @id @default(uuid())
+  requesterId String
+  requester   User      @relation("followRequester", fields: [requesterId], references: [id])
+  targetId    String
+  target      User      @relation("followRequestTarget", fields: [targetId], references: [id])
+  // pending | approved | declined
+  status      String    @default("pending")
+  createdAt   DateTime  @default(now())
+  decidedAt   DateTime?
+
+  @@unique([requesterId, targetId])
+  @@index([targetId, status, createdAt])
 }
 
 // backend/w5-profile-block (B-039; Decision Log #396, #402 item 4, #403 item 16,

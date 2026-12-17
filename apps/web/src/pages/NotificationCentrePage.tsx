@@ -85,6 +85,7 @@ import { COMPETITION_NOTIFICATION_ROWS } from "./competitions/competitionCopy";
 import "./notifications/NotificationCentrePage.css";
 import LoadingState from "../components/loading/LoadingState";
 import DefaultAvatar from "../components/DefaultAvatar/DefaultAvatar";
+import FollowRequestActions from "./followRequests/FollowRequestActions";
 
 type LoadState = "loading" | "loaded" | "error" | "no-session";
 type Tab = "all" | "unread";
@@ -119,6 +120,9 @@ function linkFor(n: Notification): string | null {
     return `/grassroots/fixtures/${n.data.fixture.id}`;
   }
   if (n.type === "contest_win") return "/contest";
+  // A follow request opens the list of requests; the person who said yes opens their profile.
+  if (n.type === "follow_request") return "/follow-requests";
+  if (n.type === "follow_request_approved" && "actor" in n.data) return `/users/${n.data.actor.id}`;
   // CH-H35: every roster row opens the team page, where the answer / leave controls are.
   if (n.type.startsWith("roster_") && "team" in n.data) return `/grassroots/${encodeURIComponent(n.data.team.id)}`;
   if (isCompetitionEventType(n.type) && "competition" in n.data) {
@@ -164,6 +168,16 @@ function bodyFor(n: Notification): { subject: string; rest: string } {
       return {
         subject: data && "actor" in data ? data.actor.publicName : "Someone",
         rest: " started following you",
+      };
+    case "follow_request":
+      return {
+        subject: data && "actor" in data ? data.actor.publicName : "Someone",
+        rest: " asked to follow you",
+      };
+    case "follow_request_approved":
+      return {
+        subject: data && "actor" in data ? data.actor.publicName : "Someone",
+        rest: " approved your follow request",
       };
     case "like":
       return { subject: "Someone", rest: " liked your post" };
@@ -295,6 +309,8 @@ function bodyFor(n: Notification): { subject: string; rest: string } {
 // Types this page has copy for. Any other type (a newer server) renders the generic row.
 const KNOWN_TYPES = new Set([
   "follow",
+  "follow_request",
+  "follow_request_approved",
   "like",
   "comment",
   "message",
@@ -345,7 +361,7 @@ function RowAvatar({ notification }: { notification: Notification }) {
 
   // follow / like / comment: a person, so the default avatar (Decision Log #932), whether or not the
   // notification names them (like / comment never do).
-  if (type === "follow" || type === "like" || type === "comment") {
+  if (type === "follow" || type === "follow_request" || type === "follow_request_approved" || type === "like" || type === "comment") {
     return (
       <span className={className}>
         <DefaultAvatar />
@@ -407,9 +423,10 @@ function RowAvatar({ notification }: { notification: Notification }) {
 interface RowProps {
   notification: Notification;
   onOpen: (n: Notification) => void;
+  accessToken?: string | null;
 }
 
-function NotificationRow({ notification, onOpen }: RowProps) {
+function NotificationRow({ notification, onOpen, accessToken }: RowProps) {
   const to = linkFor(notification);
   const { subject, rest } = bodyFor(notification);
 
@@ -432,6 +449,21 @@ function NotificationRow({ notification, onOpen }: RowProps) {
   );
 
   const rowClassName = `notif-row ${notification.read ? "notif-row--read" : "notif-row--unread"}`;
+
+  // A waiting follow request carries its own Approve and Decline buttons, so the row is not itself a link (a button
+  // inside a link is not valid): the text opens the list, the buttons answer.
+  const request = notification.data && "request" in notification.data ? notification.data.request : null;
+  if (notification.type === "follow_request" && request && request.status === "pending" && accessToken) {
+    const actor = notification.data && "actor" in notification.data ? notification.data.actor.publicName : "Someone";
+    return (
+      <div className={`${rowClassName} notif-row--with-actions`}>
+        <Link to="/follow-requests" className="notif-row__main" onClick={() => onOpen(notification)}>
+          {content}
+        </Link>
+        <FollowRequestActions accessToken={accessToken} requestId={request.id} requesterName={actor} />
+      </div>
+    );
+  }
 
   if (to) {
     return (
@@ -613,7 +645,7 @@ export default function NotificationCentrePage() {
           {tab === "all" && <p className="notif-group-label">NEW</p>}
           <div className="notif-list">
             {unreadGroup.map((n) => (
-              <NotificationRow key={n.id} notification={n} onOpen={handleOpen} />
+              <NotificationRow key={n.id} notification={n} onOpen={handleOpen} accessToken={token} />
             ))}
           </div>
         </>
@@ -624,7 +656,7 @@ export default function NotificationCentrePage() {
           <p className="notif-group-label">EARLIER</p>
           <div className="notif-list">
             {readGroup.map((n) => (
-              <NotificationRow key={n.id} notification={n} onOpen={handleOpen} />
+              <NotificationRow key={n.id} notification={n} onOpen={handleOpen} accessToken={token} />
             ))}
           </div>
         </>
