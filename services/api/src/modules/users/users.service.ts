@@ -1,3 +1,5 @@
+import { GuardianContactGate } from './guardian-contact-gate.service';
+import { openCursor, sealCursor } from '../../signed-cursor/signed-cursor';
 import { DobEncryptionService } from '../../crypto/dob-encryption.service';
 import {
   BadRequestException,
@@ -422,6 +424,10 @@ export class UsersService {
     // link to the private file). Optional so a spec that builds this service without it keeps its shape; the module
     // always provides it. Without it a picture that is not approved has url null.
     @Optional() private readonly images?: ProfileImageViewService,
+    // W2-D: the two brakes on showing another person's guardian contact (guardian-contact-gate.service.ts). Optional so a
+    // spec that builds this service without it keeps its shape; the module always provides it. Without it no guardian
+    // contact is ever shown to another viewer (fail closed).
+    @Optional() private readonly guardianContactGate?: GuardianContactGate,
   ) {}
 
   // The owner's picture URLs for a profile row. See ProfileImageViewService.
@@ -545,11 +551,13 @@ export class UsersService {
     const avatarUrl = visibleProfilePictureUrl(user, { blockRelation: relation });
     const coverUrl =
       user.coverStatus === 'approved' && user.coverKey && isPublicProfileKey(user.coverKey) ? user.coverUrl : null;
+    const guardianContact = isPrivate
+      ? null
+      : guardianContactFor(user.isMinor, user.guardian, this.dobEncryption.decryptNullable(user.dateOfBirth));
     return {
       ...toPublicUser(user),
-      guardianContact: isPrivate
-        ? null
-        : guardianContactFor(user.isMinor, user.guardian, this.dobEncryption.decryptNullable(user.dateOfBirth)),
+      // Someone else's guardian contact goes through the two brakes; the owner's own profile does not.
+      guardianContact: guardianContact && !isSelf ? await this.guardianContactIfAllowed(viewerId, userId, guardianContact) : guardianContact,
       bio: isPrivate ? null : user.bio,
       country: isPrivate ? null : user.profileCountry,
       avatarUrl,
@@ -560,6 +568,22 @@ export class UsersService {
       isPrivate,
       viewerFollows,
     };
+  }
+
+  // See guardian-contact-gate.service.ts. Reads the viewer fresh from Postgres (verification, username, age of the
+  // account), so a change takes effect on the next request. Anything missing means nothing is shown.
+  private async guardianContactIfAllowed(
+    viewerId: string,
+    minorId: string,
+    contact: GuardianContact,
+  ): Promise<GuardianContact | null> {
+    if (!this.guardianContactGate) return null;
+    const viewer = await this.prisma.user.findUnique({
+      where: { id: viewerId },
+      select: { id: true, verificationStatus: true, username: true, createdAt: true },
+    });
+    if (!viewer) return null;
+    return (await this.guardianContactGate.mayShow(viewer, minorId)) ? contact : null;
   }
 
   // backend/b061-dm-permission-media-sensitive (B-061; Decision Log #472 (d) and (i)).
@@ -1027,6 +1051,8 @@ export class UsersService {
   // :id not referencing a real User -> 404.
   async getFollowers(userId: string, query: FeedQueryDto, viewerId?: string): Promise<FollowPage> {
     await this.assertFollowGraphVisible(userId, viewerId);
+    const opened = openCursor(query.cursor, 'users:followers', !!viewerId);
+    if (opened.exhausted) return { items: [], nextCursor: null };
 
     const limit = Math.min(query.limit ?? FEED_DEFAULT_PAGE_SIZE, FEED_MAX_PAGE_SIZE);
 
@@ -1035,7 +1061,7 @@ export class UsersService {
     const where: Prisma.FollowWhereInput = {
       followeeId: userId,
       follower: { is: visibleFollowEntry(viewerId) },
-      ...(query.cursor ? this.buildFollowCursorFilter(query.cursor) : {}),
+      ...(opened.inner ? this.buildFollowCursorFilter(opened.inner) : {}),
     };
 
     const rows = await this.prisma.follow.findMany({
@@ -1045,7 +1071,7 @@ export class UsersService {
       select: { sequence: true, createdAt: true, follower: { select: FOLLOW_USER_SELECT } },
     });
 
-    return this.toFollowPage(rows, limit, (row) => row.follower);
+    return this.toFollowPage(rows, limit, (row) => row.follower, 'users:followers', opened.pages);
   }
 
   // GET /users/:id/following -- users :id follows (Follow rows where
@@ -1053,13 +1079,15 @@ export class UsersService {
   // reasoning as getFollowers above, mirrored exactly.
   async getFollowing(userId: string, query: FeedQueryDto, viewerId?: string): Promise<FollowPage> {
     await this.assertFollowGraphVisible(userId, viewerId);
+    const opened = openCursor(query.cursor, 'users:following', !!viewerId);
+    if (opened.exhausted) return { items: [], nextCursor: null };
 
     const limit = Math.min(query.limit ?? FEED_DEFAULT_PAGE_SIZE, FEED_MAX_PAGE_SIZE);
 
     const where: Prisma.FollowWhereInput = {
       followerId: userId,
       followee: { is: visibleFollowEntry(viewerId) },
-      ...(query.cursor ? this.buildFollowCursorFilter(query.cursor) : {}),
+      ...(opened.inner ? this.buildFollowCursorFilter(opened.inner) : {}),
     };
 
     const rows = await this.prisma.follow.findMany({
@@ -1069,7 +1097,7 @@ export class UsersService {
       select: { sequence: true, createdAt: true, followee: { select: FOLLOW_USER_SELECT } },
     });
 
-    return this.toFollowPage(rows, limit, (row) => row.followee);
+    return this.toFollowPage(rows, limit, (row) => row.followee, 'users:following', opened.pages);
   }
 
   // GET /users/suggested?limit= -- the Search & Trending "Suggested"
@@ -1131,12 +1159,20 @@ export class UsersService {
     rows: T[],
     limit: number,
     pickUser: (row: T) => { id: string; username: string | null; displayName: string },
+    cursorScope: string,
+    pagesServed: number,
   ): FollowPage {
     const hasMore = rows.length > limit;
     const sliced = hasMore ? rows.slice(0, limit) : rows;
     const last = sliced[sliced.length - 1];
     const nextCursor =
-      hasMore && last ? encodeFeedSequenceCursor({ createdAt: last.createdAt, sequence: last.sequence }) : null;
+      hasMore && last
+        ? sealCursor(
+            encodeFeedSequenceCursor({ createdAt: last.createdAt, sequence: last.sequence }),
+            cursorScope,
+            pagesServed + 1,
+          )
+        : null;
 
     return { items: sliced.map((row) => toPublicUser(pickUser(row))), nextCursor };
   }

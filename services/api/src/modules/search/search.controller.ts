@@ -2,7 +2,9 @@ import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser } from '../auth/guards/current-user.decorator';
 import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
 import { AccessTokenPayload } from '../auth/token/token.types';
+import { AnonymousIpLimit, AnonymousIpLimitGuard } from '../../rate-limit/anonymous-ip-limit';
 import { SearchQueryDto } from './dto/search-query.dto';
+import { SEARCH_ANONYMOUS_IP_LIMIT } from './search.constants';
 import { SearchService } from './search.service';
 
 // Build Plan Section 4.7 — GET /search. Genuinely public, NO guard at
@@ -20,7 +22,8 @@ export class SearchController {
   // tells the service WHO is searching so their blocks (both directions) can be
   // applied; an absent or invalid token searches as an anonymous caller.
   @Get()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(OptionalJwtAuthGuard, AnonymousIpLimitGuard)
+  @AnonymousIpLimit(SEARCH_ANONYMOUS_IP_LIMIT)
   async search(@Query() query: SearchQueryDto, @CurrentUser() user?: AccessTokenPayload) {
     return this.searchService.search(query, user?.sub);
   }

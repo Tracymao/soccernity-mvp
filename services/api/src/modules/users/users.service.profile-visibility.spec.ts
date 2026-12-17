@@ -18,7 +18,9 @@ function buildPrisma() {
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const p = (prisma: PrismaService) => prisma as any;
-const service = (prisma: PrismaService) => new UsersService(prisma, buildTestDobEncryption(), policyStub());
+// The two brakes on a guardian contact have their own spec (guardian-contact-gate.service.spec.ts); here they allow.
+const service = (prisma: PrismaService) =>
+  new UsersService(prisma, buildTestDobEncryption(), policyStub(), undefined, { mayShow: jest.fn().mockResolvedValue(true) } as never);
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: 't1',

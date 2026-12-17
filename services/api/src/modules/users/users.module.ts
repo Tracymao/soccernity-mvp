@@ -5,6 +5,8 @@ import { PrismaModule } from '../../prisma/prisma.module';
 import { StorageModule } from '../../storage/storage.module';
 import { PostMediaModule } from '../post-media/post-media.module';
 import { MediaUploadsModule } from '../../media-uploads/media-uploads.module';
+import { RedisModule } from '../../redis/redis.module';
+import { GuardianContactGate } from './guardian-contact-gate.service';
 import { ProfileImageCheckService, ProfileImageCheckSweepService } from './profile-image-check.service';
 import { ProfileImagePublishService } from './profile-image-publish.service';
 import { ProfileImageViewService } from './profile-image-view.service';
@@ -32,10 +34,11 @@ import { UsersService } from './users.service';
 @Module({
   // PostMediaModule exports MediaProcessor: avatars and covers are re-encoded without metadata by the
   // same sanitizeImage post images use (B-205).
-  imports: [PrismaModule, AuthFoundationModule, StorageModule, GuardianSecurityNoticeModule, PostMediaModule, MediaUploadsModule],
+  imports: [PrismaModule, AuthFoundationModule, StorageModule, GuardianSecurityNoticeModule, PostMediaModule, MediaUploadsModule, RedisModule],
   controllers: [UsersController, UserAvatarController, UserCoverController],
   providers: [
     UsersService,
+    GuardianContactGate,
     UsernamePolicyService,
     UserAvatarService,
     UserCoverService,

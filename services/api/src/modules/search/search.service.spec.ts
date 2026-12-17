@@ -1,9 +1,12 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import { notBlockedWith } from '../block/block.util';
 import { visibleAuthorWhere, visiblePostAuthorWhere } from '../users/visible-author';
 import { PrismaService } from '../../prisma/prisma.service';
 import { encodeSearchClubCursor, encodeSearchPostCursor } from './cursor.util';
 import { encodeUserNameCursor, USER_NAME_ORDER_BY } from '../users/user-name-keyset.util';
 import { SearchService } from './search.service';
+import { openCursor, sealCursor } from '../../signed-cursor/signed-cursor';
+import { SEARCH_QUERY_MAX_LENGTH } from './search.constants';
 import { foldClubName } from '../clubs/club-name-search';
 
 // Mocked-Prisma unit tests, following blog.service.spec.ts /
@@ -30,11 +33,14 @@ function fakeClubQueryRaw() {
 }
 
 function buildPrismaMock() {
-  const prisma = {
+  const prisma: PrismaService = {
     $queryRaw: fakeClubQueryRaw(),
     user: { findMany: jest.fn().mockResolvedValue([]) },
     clubPage: { findMany: jest.fn().mockResolvedValue([]) },
     post: { findMany: jest.fn().mockResolvedValue([]) },
+    // The search runs inside withStatementTimeout's transaction; the mock hands itself back as the transaction client.
+    $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
+    $executeRaw: jest.fn().mockResolvedValue(0),
   } as unknown as PrismaService;
 
   return prisma;
@@ -243,8 +249,9 @@ describe('SearchService', () => {
         userRow({ id: 'user-1', displayName: 'Other Person' }),
       ]);
       const page = await new SearchService(prisma).searchUsers('chelsea', undefined, 1);
-      expect(page.nextCursor).toBe(encodeUserNameCursor({ username: 'chelsea_9', id: 'user-0' }));
-      expect(Buffer.from(page.nextCursor as string, 'base64url').toString('utf8')).not.toContain('Real');
+      const opened = openCursor(page.nextCursor as string, 'search:users', false);
+      expect(opened.inner).toBe(encodeUserNameCursor({ username: 'chelsea_9', id: 'user-0' }));
+      expect(Buffer.from(opened.inner as string, 'base64url').toString('utf8')).not.toContain('Real');
     });
 
     it('rejects a legacy displayName-keyed cursor with a 400', async () => {
@@ -459,5 +466,148 @@ describe('SearchService', () => {
       expect(JSON.stringify((prisma.post.findMany as jest.Mock).mock.calls[0][0])).toContain('blockedBy');
       expect(JSON.stringify((prisma.clubPage.findMany as jest.Mock).mock.calls[0][0])).not.toContain('blockedBy');
     });
+  });
+});
+
+// W2-D: what a caller with no sign-in sees, wildcard text, signed cursors and the time limit.
+describe('SearchService: signed-out callers, wildcards, cursors and the time limit', () => {
+  const adultOnly = { isMinor: false };
+
+  function whereOf(mock: jest.Mock): { AND: unknown[] } {
+    return mock.mock.calls[mock.mock.calls.length - 1][0].where;
+  }
+
+  describe('signed-out callers see adults only', () => {
+    it('adds an adult-only filter to the user search when there is no viewer', async () => {
+      const prisma = buildPrismaMock();
+      await new SearchService(prisma).searchUsers('chelsea', undefined, 20);
+      expect(whereOf(prisma.user.findMany as jest.Mock).AND).toContainEqual(adultOnly);
+    });
+
+    it('adds an adult-only author filter to the post search when there is no viewer', async () => {
+      const prisma = buildPrismaMock();
+      await new SearchService(prisma).searchPosts('chelsea', undefined, 20);
+      expect(whereOf(prisma.post.findMany as jest.Mock).AND).toContainEqual({ author: { is: adultOnly } });
+    });
+
+    it('applies both through the combined search', async () => {
+      const prisma = buildPrismaMock();
+      await new SearchService(prisma).search({ q: 'chelsea' });
+      expect(whereOf(prisma.user.findMany as jest.Mock).AND).toContainEqual(adultOnly);
+      expect(whereOf(prisma.post.findMany as jest.Mock).AND).toContainEqual({ author: { is: adultOnly } });
+    });
+
+    it('leaves a signed-in search as it was: no adult-only filter, the block filter instead', async () => {
+      const prisma = buildPrismaMock();
+      const service = new SearchService(prisma);
+      await service.searchUsers('chelsea', undefined, 20, 'viewer-1');
+      await service.searchPosts('chelsea', undefined, 20, 'viewer-1');
+      expect(whereOf(prisma.user.findMany as jest.Mock).AND).not.toContainEqual(adultOnly);
+      expect(whereOf(prisma.post.findMany as jest.Mock).AND).not.toContainEqual({ author: { is: adultOnly } });
+      expect(whereOf(prisma.post.findMany as jest.Mock).AND).toContainEqual({ author: { is: notBlockedWith('viewer-1') } });
+    });
+  });
+
+  describe('wildcard characters in the query', () => {
+    it('escapes % _ and \\ in the username match', async () => {
+      const prisma = buildPrismaMock();
+      await new SearchService(prisma).searchUsers('a%b_c\\d', undefined, 20);
+      expect(JSON.stringify(whereOf(prisma.user.findMany as jest.Mock))).toContain('a\\\\%b\\\\_c\\\\\\\\d');
+    });
+
+    it('escapes them in the post text match', async () => {
+      const prisma = buildPrismaMock();
+      await new SearchService(prisma).searchPosts('50%_off', undefined, 20);
+      expect(whereOf(prisma.post.findMany as jest.Mock).AND).toContainEqual({
+        contentText: { contains: '50\\%\\_off', mode: 'insensitive' },
+      });
+    });
+  });
+
+  describe('signed cursors and the page limit', () => {
+    function twoUsers() {
+      return [
+        userRow({ id: 'user-0', username: 'chelsea_a' }),
+        userRow({ id: 'user-1', username: 'chelsea_b' }),
+      ];
+    }
+
+    it('hands back a signed cursor that counts the pages served', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.user.findMany as jest.Mock).mockResolvedValue(twoUsers());
+      const page = await new SearchService(prisma).searchUsers('chelsea', undefined, 1);
+      expect((page.nextCursor as string).startsWith('s1.1.')).toBe(true);
+      const next = await new SearchService(prisma).searchUsers('chelsea', page.nextCursor as string, 1);
+      expect((next.nextCursor as string).startsWith('s1.2.')).toBe(true);
+    });
+
+    it('answers 400 for an edited cursor, and for a cursor made for another scope', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.user.findMany as jest.Mock).mockResolvedValue(twoUsers());
+      const page = await new SearchService(prisma).searchUsers('chelsea', undefined, 1);
+      const parts = (page.nextCursor as string).split('.');
+      const edited = [parts[0], '0', parts[2], parts[3]].join('.');
+      await expect(new SearchService(prisma).searchUsers('chelsea', edited, 1)).rejects.toThrow('Invalid pagination cursor');
+      await expect(new SearchService(prisma).searchClubs('chelsea', page.nextCursor as string, 1)).rejects.toThrow(
+        'Invalid pagination cursor',
+      );
+    });
+
+    it('stops a signed-out reader after 20 pages with an empty last page, not an error', async () => {
+      const prisma = buildPrismaMock();
+      const inner = encodeSearchPostCursor({ createdAt: new Date('2026-01-01T00:00:00Z'), id: 'p1' });
+      const after20 = sealCursor(inner, 'search:posts', 20) as string;
+      const page = await new SearchService(prisma).searchPosts('chelsea', after20, 20);
+      expect(page).toEqual({ items: [], nextCursor: null });
+      expect(prisma.post.findMany).not.toHaveBeenCalled();
+    });
+
+    it('lets a signed-in reader past 20 pages, up to 100', async () => {
+      const prisma = buildPrismaMock();
+      const inner = encodeSearchPostCursor({ createdAt: new Date('2026-01-01T00:00:00Z'), id: 'p1' });
+      await new SearchService(prisma).searchPosts('chelsea', sealCursor(inner, 'search:posts', 20) as string, 20, 'viewer-1');
+      expect(prisma.post.findMany).toHaveBeenCalledTimes(1);
+      const stopped = await new SearchService(prisma).searchPosts('chelsea', sealCursor(inner, 'search:posts', 100) as string, 20, 'viewer-1');
+      expect(stopped).toEqual({ items: [], nextCursor: null });
+      expect(prisma.post.findMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('still accepts a cursor made before signing, just after a deploy', async () => {
+      const prisma = buildPrismaMock();
+      const legacy = encodeSearchClubCursor({ name: 'Fulham', id: 'club-ful' });
+      await expect(new SearchService(prisma).searchClubs('ful', legacy, 20)).resolves.toBeDefined();
+    });
+  });
+
+  describe('time limit', () => {
+    it('sets the statement timeout inside the transaction before the query runs', async () => {
+      const prisma = buildPrismaMock();
+      await new SearchService(prisma).search({ q: 'chelsea', scope: 'posts' });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+      const call = (prisma.$executeRaw as jest.Mock).mock.calls[0];
+      expect(call[0].join('?')).toContain("set_config('statement_timeout'");
+      expect(call[1]).toBe('10000');
+    });
+
+    it('answers a plain 503 with no query text when Postgres cancels the statement', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.post.findMany as jest.Mock).mockRejectedValue(
+        Object.assign(new Error('canceling statement due to statement timeout'), { code: 'P2010', meta: { code: '57014' } }),
+      );
+      const err = await new SearchService(prisma).search({ q: 'secret-query-text', scope: 'posts' }).catch((e) => e);
+      expect(err).toBeInstanceOf(ServiceUnavailableException);
+      expect(JSON.stringify(err.getResponse())).not.toContain('secret-query-text');
+    });
+
+    it('passes any other database error on unchanged', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.post.findMany as jest.Mock).mockRejectedValue(new Error('connection refused'));
+      await expect(new SearchService(prisma).search({ q: 'chelsea', scope: 'posts' })).rejects.toThrow('connection refused');
+    });
+  });
+
+  it('keeps the query length limit at 64', () => {
+    expect(SEARCH_QUERY_MAX_LENGTH).toBe(64);
   });
 });

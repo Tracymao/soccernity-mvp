@@ -1,3 +1,4 @@
+import { openCursor, sealCursor } from '../../signed-cursor/signed-cursor';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -85,7 +86,10 @@ export class PublicTournamentsService {
     const isPublic = (s: string) => (PUBLIC_TOURNAMENT_STATUSES as readonly string[]).includes(s);
     if (query.status !== undefined && !isPublic(query.status)) return { items: [], nextCursor: null };
     const limit = pageSize(query.limit, PUBLIC_TOURNAMENTS_MAX);
-    const cursor = query.cursor ? decodePublicTournamentCursor(query.cursor) : null;
+    // Public route, no sign-in: the signed-out page limit applies. Past it the answer is an empty last page.
+    const opened = openCursor(query.cursor, 'tournaments:list', false);
+    if (opened.exhausted) return { items: [], nextCursor: null };
+    const cursor = opened.inner ? decodePublicTournamentCursor(opened.inner) : null;
     const rows = await this.prisma.tournament.findMany({
       where: {
         status: query.status ?? { in: [...PUBLIC_TOURNAMENT_STATUSES] },
@@ -102,7 +106,10 @@ export class PublicTournamentsService {
     const last = page[page.length - 1];
     return {
       items: page.map(shape),
-      nextCursor: rows.length > limit && last ? encodePublicTournamentCursor({ createdAt: last.createdAt, id: last.id }) : null,
+      nextCursor:
+        rows.length > limit && last
+          ? sealCursor(encodePublicTournamentCursor({ createdAt: last.createdAt, id: last.id }), 'tournaments:list', opened.pages + 1)
+          : null,
     };
   }
 
@@ -148,7 +155,9 @@ export class PublicTournamentsService {
     if (!area) throw new NotFoundException('Area not found');
     // Read after the two lookups above, so a hidden tournament answers the same whatever the cursor says.
     const limit = pageSize(query.limit, PUBLIC_AREA_TEAMS_MAX);
-    const cursor = query.cursor ? decodePublicAreaTeamCursor(query.cursor) : null;
+    const opened = openCursor(query.cursor, 'tournaments:area-teams', false);
+    if (opened.exhausted) return { areaName: area.name, teams: [], nextCursor: null };
+    const cursor = opened.inner ? decodePublicAreaTeamCursor(opened.inner) : null;
     const rows = await this.prisma.tournamentEntry.findMany({
       where: {
         tournamentId: id,
@@ -177,7 +186,10 @@ export class PublicTournamentsService {
         city: r.team.city,
         playersShown: tournament.showPlayerNames,
       })),
-      nextCursor: rows.length > limit && last ? encodePublicAreaTeamCursor({ name: last.team.name, id: last.id }) : null,
+      nextCursor:
+        rows.length > limit && last
+          ? sealCursor(encodePublicAreaTeamCursor({ name: last.team.name, id: last.id }), 'tournaments:area-teams', opened.pages + 1)
+          : null,
     };
   }
 

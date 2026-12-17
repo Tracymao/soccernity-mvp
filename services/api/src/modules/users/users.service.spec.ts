@@ -1,3 +1,4 @@
+import { openCursor } from '../../signed-cursor/signed-cursor';
 import { buildTestDobEncryption } from '../../crypto/test-dob-encryption';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -260,7 +261,8 @@ describe('UsersService', () => {
     const run = async (r: unknown) => {
       const prisma = buildPrismaMock();
       (prisma.user.findUnique as jest.Mock).mockResolvedValue(r);
-      return new UsersService(prisma, dobEnc, policyStub()).getPublicProfile('minor-1', 'viewer-1');
+      // The two brakes on a guardian contact have their own spec (guardian-contact-gate.service.spec.ts); here they allow.
+      return new UsersService(prisma, dobEnc, policyStub(), undefined, { mayShow: jest.fn().mockResolvedValue(true) } as never).getPublicProfile('minor-1', 'viewer-1');
     };
 
     it('shows a minor guardianContact to any viewer, and nothing else about them', async () => {
@@ -687,7 +689,7 @@ describe('UsersService', () => {
       const page = await service.getFollowers('user-1', { limit: 2 });
 
       expect(page.items).toHaveLength(2);
-      expect(page.nextCursor).toBe(
+      expect(openCursor(page.nextCursor as string, 'users:followers', true).inner).toBe(
         encodeFeedSequenceCursor({ createdAt: new Date('2026-08-02T00:00:00.000Z'), sequence: 2 }),
       );
     });

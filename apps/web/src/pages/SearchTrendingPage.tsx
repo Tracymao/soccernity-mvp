@@ -264,6 +264,7 @@ export default function SearchTrendingPage() {
               className="search-page__input"
               placeholder="Search players, clubs, posts…"
               aria-label="Search players, clubs, posts"
+              maxLength={64}
               value={queryInput}
               onChange={(e) => setQueryInput(e.target.value)}
             />
