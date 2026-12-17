@@ -1047,11 +1047,11 @@ describe('Post media pipeline e2e', () => {
       const slow = await seedUser('slow');
       const fan = await seedUser('fan');
       await setupFinal([good, slow]);
-      processor.probe = { durationSeconds: 4, hasVideoStream: true }; // one sampled frame per video
+      processor.probe = { durationSeconds: 4, hasVideoStream: true }; // two sampled frames per video (first and last second)
       const v1 = await uploadVideo(good);
       const v2 = await uploadVideo(slow);
       // the check approves the first and holds the second (between the thresholds)
-      moderation.labelsFor = (i) => (i >= 1 ? [{ name: 'Rude Gestures', parentName: null, confidence: 70 }] : []);
+      moderation.labelsFor = (i) => (i >= 2 ? [{ name: 'Rude Gestures', parentName: null, confidence: 70 }] : []);
       await finalEntry(good, { contentText: 'a', mediaId: v1 }).expect(201);
       const slowPost = (await finalEntry(slow, { contentText: 'b', mediaId: v2 }).expect(201)).body.post.id as string;
       await runChecks();
