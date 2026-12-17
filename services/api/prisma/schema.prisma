@@ -487,7 +487,14 @@ model Guardian {
   // three still land as consentStatus 'declined'). ConsentAuditRecord's
   // shape is unchanged and does not snapshot the source.
   consentStatus         String    @default("pending") // pending | confirmed | declined -- CHECK-enforced
-  consentToken          String    @unique
+  // The three guardian link tokens (consent, withdrawal, reinstatement) are stored ONLY as hashes: the SHA-256 hex of
+  // the token, never the token. The raw value (32 random bytes, base64url) exists only in the email being sent and in
+  // the link the guardian clicks, so a database read, a backup or a log cannot be turned into a working link. Every
+  // lookup hashes what it was given first (guardian-consent/consent-token.constants.ts: hashGuardianToken). Links
+  // emailed before this change keep working: the migration hashed each stored value with the same function.
+  // The hash is not secret-keyed on purpose: the input is 32 random bytes (or, for an old link, a v4 UUID), so there
+  // is nothing to brute-force from a hash. @unique gives the lookup its index.
+  consentTokenHash      String    @unique
   consentTokenExpiresAt DateTime
   consentTimestamp      DateTime?
 
@@ -554,10 +561,11 @@ model Guardian {
   //   refusalDeletionAt  the User.pendingDeletionAt that a consent REFUSAL itself set, for an account that was
   //                      'active' at that moment. Reinstatement requires an exact match with the User row, so an
   //                      account put on the deletion path by anything else is never reinstated. NULL otherwise.
-  //   reinstatementToken / ...ExpiresAt  the single-use link emailed to the guardian. One live per guardian.
+  //   reinstatementTokenHash / ...ExpiresAt  the hash of the single-use link emailed to the guardian. One live per
+  //                      guardian; an anonymous request never replaces a live one.
   //   reinstatedAt       audit: when consent was last given again through that link (history, never cleared).
   refusalDeletionAt           DateTime?
-  reinstatementToken          String?   @unique
+  reinstatementTokenHash      String?   @unique
   reinstatementTokenExpiresAt DateTime?
   reinstatedAt                DateTime?
 
@@ -640,17 +648,19 @@ model Guardian {
   incorrectDetailsReportedAt DateTime?
 
   // sprint-1/guardian-consent-decline-withdraw-expiry -- the withdrawal
-  // credential, deliberately SEPARATE from consentToken rather than
-  // reusing it. Withdrawal is only ever available once consentStatus is
-  // "confirmed", and re-using consentToken would both destroy the
-  // original consent record's token and conflate two credentials that
-  // authorise opposite actions. Issued fresh (single-use, rotated on every
-  // request) by POST /auth/guardian-consent/withdraw/request and emailed
-  // to Guardian.email -- so possession of the guardian's inbox is
-  // re-proven at withdrawal time, not inherited from a months-old consent
-  // email. Nullable because the overwhelming majority of Guardian rows
-  // never enter a withdrawal flow at all.
-  withdrawalToken          String?   @unique
+  // credential (stored as a hash, see consentTokenHash), deliberately
+  // SEPARATE from the consent token rather than reusing it. Withdrawal is
+  // only ever available once consentStatus is "confirmed", and re-using the
+  // consent token would both destroy the original consent record's token
+  // and conflate two credentials that authorise opposite actions. Issued
+  // fresh and single-use by POST /auth/guardian-consent/withdraw/request
+  // and emailed to Guardian.email -- so possession of the guardian's inbox
+  // is re-proven at withdrawal time, not inherited from a months-old
+  // consent email. An anonymous request never replaces a live one (W1-C);
+  // a new one is made only once the last has expired or been used.
+  // Nullable because the overwhelming majority of Guardian rows never
+  // enter a withdrawal flow at all.
+  withdrawalTokenHash      String?   @unique
   withdrawalTokenExpiresAt DateTime?
 
   // sprint-1/guardian-consent-decline-withdraw-expiry -- backs

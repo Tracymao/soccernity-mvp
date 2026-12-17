@@ -7,6 +7,7 @@ import { AdminTokenService } from '../src/modules/admin/token/admin-token.servic
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // sprint-5/grassroots-records-service — Build Plan Section 4.5. This hits
 // test/README.md's e2e triggers: transaction/isolation-level reasoning
@@ -885,7 +886,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
               email: `guardian-pending-${Date.now()}@example.com`,
               relationship: 'Parent',
               consentStatus: 'pending',
-              consentToken: `tok-pending-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+              consentTokenHash: hashGuardianToken(`tok-pending-${Date.now()}-${Math.random().toString(36).slice(2)}`),
               consentTokenExpiresAt: new Date(Date.now() + 86_400_000),
             },
           },

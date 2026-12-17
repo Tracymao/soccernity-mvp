@@ -16,6 +16,7 @@ import { TwoFactorService } from '../src/modules/two-factor/two-factor.service';
 import { RedisService } from '../src/redis/redis.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // ---------------------------------------------------------------------------------------------------------------
 // B-086 / B-270 (Decision Log #446): authenticator-app two-factor for users (optional) and admins (mandatory behind
@@ -133,7 +134,7 @@ describe('Two-factor e2e (B-086, B-270)', () => {
           name: 'Guardian Person',
           email: `guardian-${rand()}@example.com`,
           relationship: 'Parent',
-          consentToken: `consent-${rand()}`,
+          consentTokenHash: hashGuardianToken(`consent-${rand()}`),
           consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
           consentStatus: over.guardian,
         },

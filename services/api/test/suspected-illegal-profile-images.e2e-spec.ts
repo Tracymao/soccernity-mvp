@@ -17,6 +17,7 @@ import { StorageService } from '../src/storage/storage.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { FakeModerationClient, InMemoryStorage, TestMediaProcessor } from './support/post-media-doubles';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // backend/suspected-illegal-profile-images (B-206; founder decision 2026-11-15), against the REAL app and REAL Postgres.
 //
@@ -134,7 +135,7 @@ describe('Suspected illegal imagery: profile pictures and covers e2e (B-206)', (
           name: 'Guardian Person',
           email: `guardian-${suffix}@example.com`,
           relationship: 'Parent',
-          consentToken: `consent-${suffix}`,
+          consentTokenHash: hashGuardianToken(`consent-${suffix}`),
           consentTokenExpiresAt: new Date(NOW.getTime() + 48 * 3600 * 1000),
           consentStatus: 'confirmed',
         },

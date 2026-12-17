@@ -503,6 +503,31 @@ export async function changeGuardianEmail(
   return (await response.json()) as { message: string };
 }
 
+// POST /auth/guardian-consent/reopen (W1-C) -- the SIGNED-IN minor reopens a request their guardian declined (decline 1
+// or 2). Sends the session, no body: the server takes the account from the access token. The anonymous resend below no
+// longer reopens a declined request, because the minor's email address alone is not proof of being the minor.
+export async function reopenGuardianConsentRequest(accessToken: string): Promise<{ message: string }> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/auth/guardian-consent/reopen`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  } catch (networkError) {
+    throw new AuthApiError("Couldn't reach the Soccernity server. Please try again shortly.", {
+      cause: networkError,
+    });
+  }
+
+  if (!response.ok) {
+    throw new AuthApiError(`Couldn't send that request (${response.status}).`, { status: response.status });
+  }
+
+  return (await response.json()) as { message: string };
+}
+
+// POST /auth/guardian-consent/resend -- anonymous, by the minor's email. Since W1-C it only ever acts on a request that is
+// still pending, and it answers the same whatever the email belongs to.
 export async function resendGuardianConsentRequest(email: string): Promise<{ message: string }> {
   let response: Response;
   try {

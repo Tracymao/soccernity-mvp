@@ -6,6 +6,7 @@ import { TokenService } from '../src/modules/auth/token/token.service';
 import { AccountDeletionSweepService } from '../src/modules/account-deletion/account-deletion-sweep.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // Read receipts (Decision Log #472; founder decision 2026-11-08), against real Postgres. New work only: the
 // nullable User.readReceipts column, the settings endpoints' effective value, and the disclosure rule on every
@@ -77,7 +78,7 @@ describe('Read receipts e2e', () => {
             email: `guardian-${name}@example.com`,
             relationship: 'Parent',
             consentStatus: 'confirmed',
-            consentToken: `tok-${name}-${Math.random().toString(36).slice(2)}`,
+            consentTokenHash: hashGuardianToken(`tok-${name}-${Math.random().toString(36).slice(2)}`),
             consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000),
             consentTimestamp: new Date(),
           },

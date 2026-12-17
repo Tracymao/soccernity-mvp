@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { hashGuardianToken } from './consent-token.constants';
 import { GuardianConsentService } from './guardian-consent.service';
 
 // sprint-1/guardian-consent-decline-withdraw-expiry — the three refusal
@@ -18,11 +19,11 @@ interface GuardianRow {
   minorUserId: string;
   email: string;
   consentStatus: string;
-  consentToken: string;
+  consentTokenHash: string;
   consentTokenExpiresAt: Date;
   consentTimestamp: Date | null;
   consentAutoResentAt: Date | null;
-  withdrawalToken: string | null;
+  withdrawalTokenHash: string | null;
   withdrawalTokenExpiresAt: Date | null;
   consentDeclineSource: string | null;
   declineCount: number;
@@ -33,6 +34,7 @@ interface UserRow {
   email: string;
   displayName: string;
   accountStatus: string;
+  isMinor: boolean;
 }
 
 const HOUR = 60 * 60 * 1000;
@@ -45,11 +47,11 @@ function buildService(
     minorUserId: 'minor-1',
     email: 'guardian@example.com',
     consentStatus: 'pending',
-    consentToken: 'consent-token-1',
+    consentTokenHash: hashGuardianToken('consent-token-1'),
     consentTokenExpiresAt: new Date(Date.now() + 24 * HOUR),
     consentTimestamp: null,
     consentAutoResentAt: null,
-    withdrawalToken: null,
+    withdrawalTokenHash: null,
     withdrawalTokenExpiresAt: null,
     consentDeclineSource: null,
     // B-102: this file exercises the FINAL refusal path, so the default is two
@@ -65,18 +67,19 @@ function buildService(
     email: 'minor@example.com',
     displayName: 'Minor Person',
     accountStatus: 'active',
+    isMinor: true,
     ...overrides.user,
   };
 
   function matchesGuardian(where: Record<string, unknown>): boolean {
     if (where.id !== undefined) return where.id === guardian.id;
-    if (where.consentToken !== undefined) return where.consentToken === guardian.consentToken;
+    if (where.consentTokenHash !== undefined) return where.consentTokenHash === guardian.consentTokenHash;
     if (where.minorUserId !== undefined) return where.minorUserId === guardian.minorUserId;
-    if (where.withdrawalToken !== undefined) {
+    if (where.withdrawalTokenHash !== undefined) {
       // A null column must never match a lookup — mirroring real Postgres,
-      // where `WHERE "withdrawalToken" = $1` never matches a NULL row. This
+      // where `WHERE "withdrawalTokenHash" = $1` never matches a NULL row. This
       // is what makes a spent withdrawal link genuinely unusable.
-      return guardian.withdrawalToken !== null && where.withdrawalToken === guardian.withdrawalToken;
+      return guardian.withdrawalTokenHash !== null && where.withdrawalTokenHash === guardian.withdrawalTokenHash;
     }
     return false;
   }
@@ -152,14 +155,22 @@ function buildService(
     }),
   };
 
+  // W1-C: the budget allows every email here; its own limits are tested in guardian-link-budget.service.spec.ts.
+  const linkBudget = { reserve: jest.fn().mockResolvedValue(true), release: jest.fn().mockResolvedValue(undefined) };
   const service = new GuardianConsentService(
     prisma as never,
     config,
     emailService as never,
     authService as never,
+    undefined,
+    undefined,
+    linkBudget as never,
   );
 
-  return { service, prisma, emailService, authService, guardian, user };
+  // The raw withdrawal token of the most recent withdrawal email: the row stores only its hash.
+  const issuedWithdrawalToken = (): string => emailService.sendGuardianWithdrawalRequestEmail.mock.calls.at(-1)![1];
+
+  return { service, prisma, emailService, authService, linkBudget, guardian, user, issuedWithdrawalToken };
 }
 
 describe('GuardianConsentService — decline', () => {
@@ -246,18 +257,20 @@ describe('GuardianConsentService — confirm is blocked after a refusal', () => 
 });
 
 describe('GuardianConsentService — withdrawal request', () => {
-  it('issues a withdrawal token and emails it to the GUARDIAN, not the minor', async () => {
-    const { service, guardian, emailService } = buildService({
+  it('issues a withdrawal token, stores only its hash, and emails the raw token to the GUARDIAN, not the minor', async () => {
+    const { service, guardian, emailService, issuedWithdrawalToken } = buildService({
       guardian: { consentStatus: 'confirmed', consentTimestamp: new Date() },
     });
 
     await service.requestWithdrawal('minor@example.com');
 
-    expect(guardian.withdrawalToken).toEqual(expect.any(String));
+    expect(issuedWithdrawalToken()).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(guardian.withdrawalTokenHash).toBe(hashGuardianToken(issuedWithdrawalToken()));
+    expect(JSON.stringify(guardian)).not.toContain(issuedWithdrawalToken());
     expect(guardian.withdrawalTokenExpiresAt).toBeInstanceOf(Date);
     expect(emailService.sendGuardianWithdrawalRequestEmail).toHaveBeenCalledWith(
       'guardian@example.com',
-      guardian.withdrawalToken,
+      issuedWithdrawalToken(),
       'Minor Person',
     );
   });
@@ -269,7 +282,7 @@ describe('GuardianConsentService — withdrawal request', () => {
 
     await service.requestWithdrawal('  MINOR@Example.COM  ');
 
-    expect(guardian.withdrawalToken).toEqual(expect.any(String));
+    expect(guardian.withdrawalTokenHash).toEqual(expect.any(String));
   });
 
   it('is a silent no-op for an unknown email (non-enumeration)', async () => {
@@ -279,7 +292,7 @@ describe('GuardianConsentService — withdrawal request', () => {
 
     await expect(service.requestWithdrawal('stranger@example.com')).resolves.toBeUndefined();
 
-    expect(guardian.withdrawalToken).toBeNull();
+    expect(guardian.withdrawalTokenHash).toBeNull();
     expect(emailService.sendGuardianWithdrawalRequestEmail).not.toHaveBeenCalled();
   });
 
@@ -288,20 +301,70 @@ describe('GuardianConsentService — withdrawal request', () => {
 
     await expect(service.requestWithdrawal('minor@example.com')).resolves.toBeUndefined();
 
-    expect(guardian.withdrawalToken).toBeNull();
+    expect(guardian.withdrawalTokenHash).toBeNull();
     expect(emailService.sendGuardianWithdrawalRequestEmail).not.toHaveBeenCalled();
   });
 
-  it('rotates the token, so a previously-issued withdrawal link stops working', async () => {
-    const { service, guardian } = buildService({ guardian: { consentStatus: 'confirmed' } });
+  it('is a silent no-op for an adult account whose old Guardian row says confirmed', async () => {
+    const { service, guardian, emailService } = buildService({
+      guardian: { consentStatus: 'confirmed' },
+      user: { isMinor: false },
+    });
 
     await service.requestWithdrawal('minor@example.com');
-    const first = guardian.withdrawalToken;
-    await service.requestWithdrawal('minor@example.com');
-    const second = guardian.withdrawalToken;
 
-    expect(first).not.toEqual(second);
-    await expect(service.withdrawConsent(first!)).rejects.toBeInstanceOf(BadRequestException);
+    expect(guardian.withdrawalTokenHash).toBeNull();
+    expect(emailService.sendGuardianWithdrawalRequestEmail).not.toHaveBeenCalled();
+  });
+
+  // W1-C: an anonymous request can no longer kill a link the guardian is holding.
+  it('does NOT rotate or extend a LIVE withdrawal link, sends nothing and spends no budget', async () => {
+    const { service, guardian, emailService, linkBudget, issuedWithdrawalToken } = buildService({
+      guardian: { consentStatus: 'confirmed' },
+    });
+    await service.requestWithdrawal('minor@example.com');
+    const first = issuedWithdrawalToken();
+    const hashBefore = guardian.withdrawalTokenHash;
+    const expiryBefore = guardian.withdrawalTokenExpiresAt;
+    linkBudget.reserve.mockClear();
+
+    await service.requestWithdrawal('minor@example.com');
+
+    expect(emailService.sendGuardianWithdrawalRequestEmail).toHaveBeenCalledTimes(1);
+    expect(linkBudget.reserve).not.toHaveBeenCalled();
+    expect(guardian.withdrawalTokenHash).toBe(hashBefore);
+    expect(guardian.withdrawalTokenExpiresAt).toBe(expiryBefore);
+    // The link the guardian holds still works.
+    await expect(service.withdrawConsent(first)).resolves.toBeUndefined();
+  });
+
+  it('makes a NEW link only once the last one has expired, and the old link stops working', async () => {
+    const { service, guardian, emailService, issuedWithdrawalToken } = buildService({
+      guardian: { consentStatus: 'confirmed' },
+    });
+    await service.requestWithdrawal('minor@example.com');
+    const first = issuedWithdrawalToken();
+    guardian.withdrawalTokenExpiresAt = new Date(Date.now() - HOUR);
+
+    await service.requestWithdrawal('minor@example.com');
+
+    expect(emailService.sendGuardianWithdrawalRequestEmail).toHaveBeenCalledTimes(2);
+    expect(issuedWithdrawalToken()).not.toEqual(first);
+    expect(guardian.withdrawalTokenExpiresAt!.getTime()).toBeGreaterThan(Date.now());
+    await expect(service.withdrawConsent(first)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('sends nothing, and writes nothing, when the email budget says no', async () => {
+    const { service, guardian, emailService, linkBudget } = buildService({
+      guardian: { consentStatus: 'confirmed' },
+    });
+    linkBudget.reserve.mockResolvedValue(false);
+
+    await service.requestWithdrawal('minor@example.com');
+
+    expect(guardian.withdrawalTokenHash).toBeNull();
+    expect(emailService.sendGuardianWithdrawalRequestEmail).not.toHaveBeenCalled();
+    expect(linkBudget.reserve).toHaveBeenCalledWith('withdrawal', 'minor-1', 'guardian@example.com');
   });
 });
 
@@ -316,7 +379,7 @@ describe('GuardianConsentService — withdraw', () => {
 
   it('withdraws consent, schedules deletion, and sends the withdrawal-specific email', async () => {
     const ctx = await withConfirmedAndRequested();
-    const token = ctx.guardian.withdrawalToken!;
+    const token = ctx.issuedWithdrawalToken();
 
     await ctx.service.withdrawConsent(token);
 
@@ -332,7 +395,7 @@ describe('GuardianConsentService — withdraw', () => {
   it('preserves consentTimestamp, so the audit record can tell withdrawal from decline', async () => {
     const ctx = await withConfirmedAndRequested();
 
-    await ctx.service.withdrawConsent(ctx.guardian.withdrawalToken!);
+    await ctx.service.withdrawConsent(ctx.issuedWithdrawalToken());
 
     // ConsentAuditRecord snapshots consentStatus + consentTimestamp. A
     // withdrawal is ('declined', non-null); a plain decline is
@@ -344,18 +407,18 @@ describe('GuardianConsentService — withdraw', () => {
 
   it('is single-use: the same link cannot be replayed', async () => {
     const ctx = await withConfirmedAndRequested();
-    const token = ctx.guardian.withdrawalToken!;
+    const token = ctx.issuedWithdrawalToken();
 
     await ctx.service.withdrawConsent(token);
 
-    expect(ctx.guardian.withdrawalToken).toBeNull();
+    expect(ctx.guardian.withdrawalTokenHash).toBeNull();
     await expect(ctx.service.withdrawConsent(token)).rejects.toBeInstanceOf(BadRequestException);
     expect(ctx.authService.startPendingDeletion).toHaveBeenCalledTimes(1);
   });
 
   it('rejects an expired withdrawal token', async () => {
     const ctx = await withConfirmedAndRequested();
-    const token = ctx.guardian.withdrawalToken!;
+    const token = ctx.issuedWithdrawalToken();
     ctx.guardian.withdrawalTokenExpiresAt = new Date(Date.now() - HOUR);
 
     await expect(ctx.service.withdrawConsent(token)).rejects.toBeInstanceOf(BadRequestException);

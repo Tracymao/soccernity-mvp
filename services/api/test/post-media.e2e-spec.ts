@@ -17,6 +17,7 @@ import { StorageService } from '../src/storage/storage.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { FakeModerationClient, InMemoryStorage, TestMediaProcessor, makeJpeg, makeMp4, makeNoisePng } from './support/post-media-doubles';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // backend/w14-post-media-pipeline (B-041, B-036; Decision Log #419), against the REAL app and REAL
 // Postgres. The three external seams are in-memory: the object store (InMemoryStorage, where put() is the
@@ -119,7 +120,7 @@ describe('Post media pipeline e2e', () => {
           name: 'Guardian Person',
           email: `guardian-${suffix}@example.com`,
           relationship: 'Parent',
-          consentToken: `consent-${suffix}`,
+          consentTokenHash: hashGuardianToken(`consent-${suffix}`),
           consentTokenExpiresAt: new Date(Date.now() + 48 * 3600 * 1000),
           consentStatus: o.minor,
         },

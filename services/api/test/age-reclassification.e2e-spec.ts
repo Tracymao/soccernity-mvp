@@ -7,6 +7,7 @@ import { GuardianConsentExpirySweepService } from '../src/modules/auth/guardian-
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // sprint-1/age-reclassification-sweep (Decision Log #349), against real
 // Postgres. Proves the daily sweep flips isMinor / isUnder16 when a date of
@@ -70,7 +71,7 @@ describe('Age reclassification sweep e2e', () => {
               email: `guardian-age-${n}@example.com`,
               relationship: 'Parent',
               consentStatus: opts.consent,
-              consentToken: `tok-age-${n}-${Date.now()}`,
+              consentTokenHash: hashGuardianToken(`tok-age-${n}-${Date.now()}`),
               consentTokenExpiresAt: new Date(Date.now() + 86_400_000),
               ...(opts.consent === 'confirmed' && { consentTimestamp: new Date() }),
             },

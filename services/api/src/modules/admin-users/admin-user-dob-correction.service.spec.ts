@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, NotFoundException } from '@nest
 import { buildTestDobEncryption } from '../../crypto/test-dob-encryption';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
 import { calculateAge } from '../auth/registration/age.util';
+import { hashGuardianToken } from '../auth/guardian-consent/consent-token.constants';
 import { AdminUserDobCorrectionService } from './admin-user-dob-correction.service';
 
 // B-103 (Decision Log #390, #395 B4, #398, #403 item 15): the audited support
@@ -15,6 +16,9 @@ import { AdminUserDobCorrectionService } from './admin-user-dob-correction.servi
 //     reason, old tier, new tier -- never a DOB value.
 
 const dobEncryption = buildTestDobEncryption();
+
+// W1-C: the row holds only the hash of the emailed token.
+const OLD_HASH = hashGuardianToken('old-token');
 
 // A birth date that makes someone exactly `age` years old today, away from the
 // birthday edge (first day of the previous month).
@@ -43,14 +47,14 @@ interface GuardianRow {
   email: string;
   relationship: string;
   consentStatus: string;
-  consentToken: string;
+  consentTokenHash: string;
   consentTokenExpiresAt: Date;
   consentTimestamp: Date | null;
   consentAutoResentAt: Date | null;
   consentDeclineSource: string | null;
   declineCount: number;
   incorrectDetailsReportedAt: Date | null;
-  withdrawalToken: string | null;
+  withdrawalTokenHash: string | null;
   withdrawalTokenExpiresAt: Date | null;
   cardVerificationRequired: boolean;
   cardVerifiedAt: Date | null;
@@ -89,14 +93,14 @@ function build(opts: {
           email: 'guardian@example.com',
           relationship: 'Parent',
           consentStatus: 'pending',
-          consentToken: 'old-token',
+          consentTokenHash: OLD_HASH,
           consentTokenExpiresAt: new Date(Date.now() + 24 * 3600 * 1000),
           consentTimestamp: null,
           consentAutoResentAt: null,
           consentDeclineSource: null,
           declineCount: 0,
           incorrectDetailsReportedAt: null,
-          withdrawalToken: null,
+          withdrawalTokenHash: null,
           withdrawalTokenExpiresAt: null,
           cardVerificationRequired: false,
           cardVerifiedAt: null,
@@ -264,7 +268,7 @@ describe('same age tier', () => {
     const g = h.getGuardian() as GuardianRow;
     expect(g.incorrectDetailsReportedAt).toBeNull();
     expect(g.declineCount).toBe(2); // not a restart: counter untouched
-    expect(g.consentToken).toBe('old-token');
+    expect(g.consentTokenHash).toBe(OLD_HASH);
     expect(h.emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
   });
 });
@@ -283,16 +287,17 @@ describe('tier change to a minor tier: the in-flight request is cancelled and re
     expect(result.incorrectDetailsFlagCleared).toBe(true);
     const g = h.getGuardian() as GuardianRow;
     expect(g.consentStatus).toBe('pending');
-    expect(g.consentToken).not.toBe('old-token');
+    expect(g.consentTokenHash).not.toBe(OLD_HASH);
     expect(g.declineCount).toBe(0);
     expect(g.incorrectDetailsReportedAt).toBeNull();
     expect(g.consentAutoResentAt).toBeNull();
     expect(g.consentTokenExpiresAt.getTime()).toBeGreaterThan(Date.now());
     expect(h.emailService.sendGuardianConsentEmail).toHaveBeenCalledWith(
       'guardian@example.com',
-      g.consentToken,
+      expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
       'Minor Person',
     );
+    expect(hashGuardianToken(h.emailService.sendGuardianConsentEmail.mock.calls[0][1])).toBe(g.consentTokenHash);
   });
 
   it('restarts a reopenable decline (counter 2): pending again, decline cause cleared, counter reset', async () => {
@@ -341,9 +346,10 @@ describe('tier change to a minor tier: the in-flight request is cancelled and re
     expect(g.email).toBe('new-g@example.com');
     expect(h.emailService.sendGuardianConsentEmail).toHaveBeenCalledWith(
       'new-g@example.com',
-      g.consentToken,
+      expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
       'Minor Person',
     );
+    expect(hashGuardianToken(h.emailService.sendGuardianConsentEmail.mock.calls[0][1])).toBe(g.consentTokenHash);
   });
 
   it('refuses to restart while an unrefunded card charge is settling, and writes nothing', async () => {
@@ -355,7 +361,7 @@ describe('tier change to a minor tier: the in-flight request is cancelled and re
 });
 
 describe('confirmed consent', () => {
-  const confirmed = { consentStatus: 'confirmed', consentTimestamp: new Date(), consentToken: 'old-token' };
+  const confirmed = { consentStatus: 'confirmed', consentTimestamp: new Date(), consentTokenHash: OLD_HASH };
 
   it('is KEPT on a minor-to-minor correction that needs nothing new', async () => {
     const h = build({ age: 17, guardian: confirmed }); // GB
@@ -363,7 +369,7 @@ describe('confirmed consent', () => {
     expect(result.guardianRequest).toBe('kept_confirmed');
     const g = h.getGuardian() as GuardianRow;
     expect(g.consentStatus).toBe('confirmed');
-    expect(g.consentToken).toBe('old-token');
+    expect(g.consentTokenHash).toBe(OLD_HASH);
     expect(h.emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
   });
 
@@ -393,7 +399,7 @@ describe('tier change to adult', () => {
     expect(h.user.isMinor).toBe(false);
     expect(h.user.isUnder16).toBe(false);
     const g = h.getGuardian() as GuardianRow;
-    expect(g.consentToken).not.toBe('old-token');
+    expect(g.consentTokenHash).not.toBe(OLD_HASH);
     expect(g.consentTokenExpiresAt.getTime()).toBeLessThanOrEqual(Date.now());
     expect(g.incorrectDetailsReportedAt).toBeNull();
     expect(g.declineCount).toBe(1); // history kept; only a restart resets it
@@ -401,10 +407,10 @@ describe('tier change to adult', () => {
   });
 
   it('leaves a confirmed record untouched', async () => {
-    const h = build({ age: 15, guardian: { consentStatus: 'confirmed', consentToken: 'old-token' } });
+    const h = build({ age: 15, guardian: { consentStatus: 'confirmed', consentTokenHash: OLD_HASH } });
     const result = await call(h, 20);
     expect(result.guardianRequest).toBe('unchanged');
-    expect((h.getGuardian() as GuardianRow).consentToken).toBe('old-token');
+    expect((h.getGuardian() as GuardianRow).consentTokenHash).toBe(OLD_HASH);
   });
 });
 
@@ -425,7 +431,12 @@ describe('an adult account corrected to a minor (#390)', () => {
     expect(g.email).toBe('pat@example.com');
     expect(g.consentStatus).toBe('pending');
     expect(h.user.isMinor).toBe(true);
-    expect(h.emailService.sendGuardianConsentEmail).toHaveBeenCalledWith('pat@example.com', g.consentToken, 'Minor Person');
+    expect(h.emailService.sendGuardianConsentEmail).toHaveBeenCalledWith(
+      'pat@example.com',
+      expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+      'Minor Person',
+    );
+    expect(hashGuardianToken(h.emailService.sendGuardianConsentEmail.mock.calls[0][1])).toBe(g.consentTokenHash);
   });
 
   // CH-H41: the guardian DTO is shared with registration, so the admin path stores `Other: <text>` too.

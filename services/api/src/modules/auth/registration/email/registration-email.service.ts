@@ -8,6 +8,7 @@ import {
 } from '../../../two-factor/recovery/two-factor-recovery.constants';
 import { DEFAULT_EMAIL_VERIFICATION_TTL_MS } from '../email-verification/email-verification-token.store';
 import { emailLogoUrl, renderEmailButton, renderEmailFallback, renderEmailLayout, renderEmailList } from './email-layout';
+import { sanitizeEmailName } from './email-name.util';
 import { escapeHtml } from './escape-html';
 import { indefiniteArticle } from './indefinite-article.util';
 import { buildWebAppLink } from './web-app-link.util';
@@ -190,9 +191,12 @@ export class RegistrationEmailService {
     consentToken: string,
     minorDisplayName: string,
   ): Promise<void> {
+    // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
+    // used in the subject or either body; the HTML body still escapes it.
+    minorDisplayName = sanitizeEmailName(minorDisplayName);
     // B-016: the link opens apps/web's unauthenticated /guardian-consent/confirm
     // page (reads ?token=). No account, no app install, as step 3 requires.
-    const link = this.linkFor('guardian-consent', '/guardian-consent/confirm', consentToken);
+    const link = this.linkFor('guardian-consent', '/guardian-consent/confirm', consentToken, true);
     if (!link) return;
     // B-112 / B-225 (Decision Log #414 item 1): a second link to the guardian
     // withdrawal REQUEST page, WITHOUT a token. The guardian keeps this email
@@ -233,13 +237,16 @@ export class RegistrationEmailService {
     withdrawalToken: string,
     minorDisplayName: string,
   ): Promise<void> {
+    // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
+    // used in the subject or either body; the HTML body still escapes it.
+    minorDisplayName = sanitizeEmailName(minorDisplayName);
     // B-016 / B-112. The link carries the single-use token as ?token= so the
     // page opens its Confirm step with the code pre-filled (Decision Log #414
     // item 1; the same route without a token is the request step). The code
     // stays in the body too: the designed confirm screen (Figma 6654:57) has a
     // "withdrawal code" input, so a guardian can paste it if the link fails.
     // The web page itself is FC6 (B-080); this path is the contract it adopts.
-    const link = this.linkFor('guardian-consent-withdrawal-request', '/guardian-consent/withdraw', withdrawalToken);
+    const link = this.linkFor('guardian-consent-withdrawal-request', '/guardian-consent/withdraw', withdrawalToken, true);
     if (!link) return;
     await this.dispatch({
       to,
@@ -319,7 +326,10 @@ export class RegistrationEmailService {
 
   // To the GUARDIAN: the single-use reinstatement link.
   async sendGuardianReinstatementLinkEmail(to: string, token: string, minorDisplayName: string): Promise<void> {
-    const link = this.linkFor('guardian-reinstatement-link', '/guardian-consent/reinstate', token);
+    // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
+    // used in the subject or either body; the HTML body still escapes it.
+    minorDisplayName = sanitizeEmailName(minorDisplayName);
+    const link = this.linkFor('guardian-reinstatement-link', '/guardian-consent/reinstate', token, true);
     if (!link) return;
     await this.dispatch({
       to,
@@ -331,6 +341,9 @@ export class RegistrationEmailService {
 
   // To the GUARDIAN, after reinstating. Sent even without a usable base URL (the link line is then left out).
   async sendGuardianReinstatementConfirmedEmail(to: string, minorDisplayName: string): Promise<void> {
+    // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
+    // used in the subject or either body; the HTML body still escapes it.
+    minorDisplayName = sanitizeEmailName(minorDisplayName);
     const link = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/guardian-consent/withdraw', {});
     await this.dispatch({
       to,
@@ -429,11 +442,15 @@ export class RegistrationEmailService {
     minorDisplayName: string,
     guardianName: string,
   ): Promise<void> {
+    // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
+    // used in the subject or either body; the HTML body still escapes it.
+    minorDisplayName = sanitizeEmailName(minorDisplayName);
+    guardianName = sanitizeEmailName(guardianName, '');
     await this.dispatch({
       to,
       subject: `An update on ${minorDisplayName}'s Soccernity account`,
       template: 'guardian-minor-turned-18',
-      data: { minorDisplayName, guardianFirstName: guardianName.trim().split(/\s+/)[0] ?? '' },
+      data: { minorDisplayName, guardianFirstName: guardianName.split(' ')[0] ?? '' },
     });
   }
 
@@ -446,6 +463,9 @@ export class RegistrationEmailService {
   // has no claim on it) and asks nothing of them beyond contacting support if
   // this is unexpected. Plain functional copy, NOT counsel-reviewed.
   async sendGuardianEmailReplacedEmail(to: string, minorDisplayName: string): Promise<void> {
+    // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
+    // used in the subject or either body; the HTML body still escapes it.
+    minorDisplayName = sanitizeEmailName(minorDisplayName);
     await this.dispatch({
       to,
       subject: `The Soccernity approval request for ${minorDisplayName} was withdrawn`,
@@ -474,6 +494,9 @@ export class RegistrationEmailService {
   // clip appear on the public homepage? The link is the only way to answer, so with
   // no usable link nothing is sent.
   async sendGuardianFeatureRequestEmail(to: string, minorDisplayName: string, token: string): Promise<void> {
+    // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
+    // used in the subject or either body; the HTML body still escapes it.
+    minorDisplayName = sanitizeEmailName(minorDisplayName);
     const link = this.linkFor('guardian-feature-request', '/guardian-consent/feature', token);
     if (!link) return;
     await this.dispatch({
@@ -493,11 +516,13 @@ export class RegistrationEmailService {
   ): Promise<void> {
     const link = this.linkFor('guardian-roster-request', '/guardian-consent/team', token);
     if (!link) return;
+    // W1-C: the child's name is cleaned (60 characters, no line breaks or control characters) for the subject and bodies.
+    const minorDisplayName = sanitizeEmailName(data.minorDisplayName);
     await this.dispatch({
       to,
-      subject: `Can ${data.minorDisplayName} join a team on Soccernity?`,
+      subject: `Can ${minorDisplayName} join a team on Soccernity?`,
       template: 'guardian-roster-request',
-      data: { ...data, link },
+      data: { ...data, minorDisplayName, link },
     });
   }
 
@@ -930,6 +955,9 @@ export class RegistrationEmailService {
 
   // To the GUARDIAN of a minor (confirmed consent). 72 hours. Names the minor the way the other guardian emails do.
   async sendTwoFactorRecoveryGuardianLinkEmail(to: string, token: string, minorDisplayName: string): Promise<void> {
+    // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
+    // used in the subject or either body; the HTML body still escapes it.
+    minorDisplayName = sanitizeEmailName(minorDisplayName);
     const link = this.linkFor('two-factor-recovery-guardian-link', RECOVERY_GUARDIAN_PATH, token, true);
     if (!link) return;
     await this.dispatch({
@@ -1038,7 +1066,8 @@ export class RegistrationEmailService {
   //
   // W1-B: `inFragment` puts the token after `#` (`/path#token=...`) instead of in the query string. A fragment is never
   // sent to a server, so the token cannot reach a request log (the web host's or the API's) or a Referer header. The
-  // two-factor recovery links use it; the page reads the token from the fragment and sends it in a POST body.
+  // two-factor recovery links use it, and (W1-C) so do the three account-level guardian links (consent, withdrawal,
+  // reinstatement). The web pages read the token from the fragment or ?token=, so links already sent keep working.
   private linkFor(template: RegistrationEmailTemplate, path: string, token: string, inFragment = false): string | null {
     const link = inFragment
       ? buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), path, {}, { token })

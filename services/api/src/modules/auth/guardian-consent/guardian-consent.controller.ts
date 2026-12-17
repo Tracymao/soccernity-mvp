@@ -18,6 +18,8 @@ import { GuardianConsentService, GuardianConsentStatusResponse } from './guardia
 import { GuardianEmailChangeLimiter } from './guardian-email-change.limiter';
 import { GuardianWithdrawalRateLimit } from './guardian-withdrawal-throttle';
 import { SkipGlobalWriteLimit } from '../../../rate-limit/global-rate-limit.decorators';
+import { NoStore } from '../../../http-cache/no-store.interceptor';
+import { runInBackground } from './run-in-background.util';
 
 // Build Plan Section 4.1 (Auth Service): POST /auth/guardian-consent.
 // No JwtAuthGuard here (unlike /users/* — see users/README.md) — the
@@ -42,6 +44,8 @@ import { SkipGlobalWriteLimit } from '../../../rate-limit/global-rate-limit.deco
 // acknowledgement message", precisely BECAUSE no decline endpoint
 // existed. That page can now be wired to a real action; doing so is the
 // separate frontend ticket.
+// W1-C: every route here carries or changes a child's consent state, so none of it may be cached (@NoStore()).
+@NoStore()
 @Controller('auth')
 export class GuardianConsentController {
   constructor(
@@ -99,9 +103,27 @@ export class GuardianConsentController {
   @AuthRateLimit()
   @Post('guardian-consent/resend')
   @HttpCode(HttpStatus.OK)
+  // W1-C: ANONYMOUS, so it only ever acts on a request that is still pending, never replaces a live link and is
+  // limited in how many emails it can cause (GuardianLinkBudget). It answers BEFORE doing anything (runInBackground),
+  // so the status, the body and the time are the same whoever the email belongs to and whatever state they are in.
   async resend(@Body() dto: ResendGuardianConsentDto): Promise<{ message: string }> {
-    await this.guardianConsentService.resendConsent(dto.email);
+    const email = dto.email;
+    runInBackground('guardian-consent-resend', () => this.guardianConsentService.resendConsent(email));
     return { message: 'If that account has a guardian consent request pending, a new email has been sent.' };
+  }
+
+  // W1-C: reopening a request the guardian DECLINED (decline 1 or 2) needs the signed-in minor. The anonymous resend
+  // above no longer does it, because the minor's email alone is not proof of being the minor. JwtAuthGuard ONLY, like
+  // change-guardian-email: a restricted-pending minor is exactly who this is for. The caller is the JWT's `sub`; there
+  // is no body.
+  @SkipGlobalWriteLimit()
+  @AuthRateLimit()
+  @UseGuards(JwtAuthGuard)
+  @Post('guardian-consent/reopen')
+  @HttpCode(HttpStatus.OK)
+  async reopen(@CurrentUser() user: AccessTokenPayload): Promise<{ message: string }> {
+    await this.guardianConsentService.reopenConsent(user.sub);
+    return { message: 'Your request has been reopened and a new email has been sent to your guardian.' };
   }
 
   // safeguarding/guardian-email-change-endpoint (Decision Log #60/#365) —
@@ -183,7 +205,9 @@ export class GuardianConsentController {
   @Post('guardian-consent/withdraw/request')
   @HttpCode(HttpStatus.OK)
   async requestWithdrawal(@Body() dto: RequestConsentWithdrawalDto): Promise<{ message: string }> {
-    await this.guardianConsentService.requestWithdrawal(dto.email);
+    // W1-C: answered before any lookup or send, so nothing about the account can show in the response or its timing.
+    const email = dto.email;
+    runInBackground('guardian-withdrawal-request', () => this.guardianConsentService.requestWithdrawal(email));
     return {
       message:
         'If that account has confirmed guardian consent, a withdrawal link has been sent to the guardian.',

@@ -11,6 +11,7 @@ import {
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // Real-Postgres coverage for AccountDeletionSweepService — Decision Log
 // #42 (30-day grace + consent-record retention) as RECONSIDERED by
@@ -185,7 +186,7 @@ describe('AccountDeletionSweepService e2e: 30-day anonymize-in-place + investiga
           email: 'real-guardian-email@example.com',
           relationship: 'parent',
           consentStatus: guardianOverrides.consentStatus,
-          consentToken: randomUUID(),
+          consentTokenHash: hashGuardianToken(randomUUID()),
           consentTokenExpiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30),
           consentTimestamp: guardianOverrides.consentTimestamp,
         },

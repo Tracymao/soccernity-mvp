@@ -9,6 +9,7 @@ import { ContestNotificationFacts } from '../src/modules/contest-notifications/c
 import { ContestNotificationSweepService } from '../src/modules/contest-notifications/contest-notification-sweep.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // backend/w3c-contest-notifications (B-122, Decision Log #404 item 16) against REAL Postgres:
 // the eligibility filter, the "has not voted" relation filter, the dedupeKey unique index that
@@ -74,7 +75,7 @@ describe('Contest notifications e2e: scheduled in-app fan-out', () => {
           email: `guardian-${rand()}@example.com`,
           relationship: 'parent',
           consentStatus: over.consent ?? 'pending',
-          consentToken: randomUUID(),
+          consentTokenHash: hashGuardianToken(randomUUID()),
           consentTokenExpiresAt: new Date(Date.now() + 86_400_000),
         },
       });

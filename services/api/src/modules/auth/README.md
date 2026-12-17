@@ -172,12 +172,13 @@ B2/B3/B4 established — no `AuthFoundationModule` import needed since
 this endpoint issues no tokens, just updates the `Guardian` row.
 
 - No `JwtAuthGuard` on this route — the guardian confirming consent is
-  not a Soccernity account holder; `Guardian.consentToken` (a
-  server-issued, unguessable UUID, created by `RegistrationService`) is
+  not a Soccernity account holder; the emailed consent token (since W1-C
+  a 32-byte random value; the database holds only its SHA-256 hash in
+  `Guardian.consentTokenHash`, see "W1-C" at the end of this file) is
   itself the credential, same trust model as `/auth/reset-password`'s
   token.
 - Unlike `email-verification-token.store.ts`'s Redis-backed,
-  delete-on-consume token, `Guardian.consentToken` is a persistent
+  delete-on-consume token, `Guardian.consentTokenHash` is a persistent
   Prisma column (Section 3) — a guardian may legitimately click the
   same email link twice. `GuardianConsentService.confirmConsent()`
   mirrors the *single-use state transition* (pending → confirmed) but
@@ -384,8 +385,10 @@ Implemented as proposed, not re-litigated.
 - `resendConsent(email)`: takes the **minor's** registered email, not
   the guardian's — avoids a second lookup-by-guardian-email surface,
   and the minor is who'd know to ask "did my guardian get the email."
-  Issues a genuinely **new** `consentToken` (not an extension of the
-  old one's expiry) — `consentToken` is `@unique`, so this overwrites
+  **(Superseded by W1-C, see the end of this file: a live link is never
+  replaced, and a declined request is reopened by the signed-in minor.)**
+  Issues a genuinely **new** token (not an extension of the
+  old one's expiry) — `consentTokenHash` is `@unique`, so this overwrites
   the only copy and the old token stops resolving entirely. No-ops
   silently (same generic response either way, at the controller) for:
   unknown email, a non-minor account, a minor with no `Guardian` row,
@@ -1105,7 +1108,8 @@ Soccernity account holder), all `@AuthRateLimit()`:
   says no. Only a **pending** request can be declined.
 - **`POST /auth/guardian-consent/withdraw/request`** `{ email }` — step 1 of
   taking back consent already given. Issues a fresh, single-use
-  `Guardian.withdrawalToken` and emails it **to the guardian**.
+  `Guardian.withdrawalTokenHash` (the raw token is only in the email) and
+  emails it **to the guardian**.
 - **`POST /auth/guardian-consent/withdraw`** `{ withdrawalToken }` — step 2.
 
 Plus **`GuardianConsentExpirySweepService`** (`@Cron(EVERY_HOUR)`), the job
@@ -1511,8 +1515,10 @@ Full detail and the route table: `docs/backend-w3-gates-report.md`. Summary of w
     inside the account). Every consent enforcement site is an allowlist, so a
     `declined` minor stays restricted. The write pins the counter value it read,
     so two concurrent clicks count once; re-clicking the same link is idempotent.
-  - **Reopening.** `POST /auth/guardian-consent/resend` (still keyed on the minor's
-    email, not JWT) and `POST /auth/guardian-consent/change-guardian-email` accept a
+  - **Reopening.** (W1-C: the anonymous `POST /auth/guardian-consent/resend` no longer
+    reopens a declined row; the signed-in minor does it with
+    `POST /auth/guardian-consent/reopen`.) `POST /auth/guardian-consent/reopen` and
+    `POST /auth/guardian-consent/change-guardian-email` accept a
     `declined` row only when it is an EXPLICIT decline with fewer than three on
     record (`isReopenableDecline`) AND the account is an `active` minor's. They
     reopen it as `pending` with a fresh token and expiry and clear
@@ -1778,6 +1784,59 @@ Since B-305 a password change revokes EVERY session of the account, the caller's
 - Cookie mode: the controller calls `assertAllowedCookieOrigin` and `applyCookieSession`, so a fresh `sn_rt` replaces the
   revoked one (same persistent/session lifetime).
 - The guardian notice and the "password changed" email stay non-blocking background work.
+
+## W1-C: guardian consent links — hashed storage, resend rules, equal answers, no caching
+
+Scope: the account-level guardian flow (consent, withdrawal, reinstatement) in `guardian-consent/`. Tournament consent is
+separate.
+
+**Only hashes are stored.** `Guardian.consentToken`, `withdrawalToken` and `reinstatementToken` no longer exist. The
+columns are `consentTokenHash`, `withdrawalTokenHash` and `reinstatementTokenHash`: the lowercase SHA-256 hex of the
+token, `@unique`, with the three `...ExpiresAt` columns unchanged. Every lookup hashes the incoming token first
+(`hashGuardianToken` in `consent-token.constants.ts`). New tokens come from `generateGuardianToken()`: 32 bytes from
+`crypto.randomBytes`, base64url (43 characters); `newGuardianToken()` returns `{ token, tokenHash }`. The raw token
+exists only in the email being sent. Migration `20261216100000_guardian_token_hashes` backfills the hashes of the old
+UUID tokens (`encode(sha256(convert_to(col,'UTF8')),'hex')`), so links already emailed keep working, then drops the
+plaintext columns in the same migration. It is therefore not backward compatible with the previous release's code (see
+its header comment and `docs/deployment.md`). Because a hash cannot be turned back into a token, a live link can never be
+sent again.
+
+**The three anonymous routes** (`POST /auth/guardian-consent/resend`, `.../withdraw/request`, `.../reinstate/request`) take
+only the minor's email, and:
+- do nothing when a live (unexpired, unused) token of that kind exists: no rotation, no replacement, no extension;
+- make a new token and send an email only when the previous token is expired or used (a declined request is never
+  reopened here: it must be `pending` for a resend, `confirmed` for a withdrawal link, refused-and-reinstatable for
+  reinstatement);
+- are limited by `GuardianLinkBudget` (Redis, one atomic Lua step): at least 15 minutes between emails of one kind per
+  minor, at most 5 guardian emails per minor per 24 hours across the three routes, at most 10 per guardian address per
+  24 hours across all minors. The address is only ever in a key as a SHA-256 hash. A refused reservation records
+  nothing. If Redis cannot be reached the budget answers "no" (fails closed) and reports to Sentry;
+- return the same status, body and cache headers for an unknown email, an adult, and a minor with pending, confirmed or
+  declined consent, and over a limit (no 429). The controller answers first and runs the lookups, writes and sends with
+  `runInBackground` (`setImmediate`, failures to the logger and Sentry, never an unhandled rejection).
+  `guardian-link-routes.equal-answers.spec.ts` asserts the five cases for all three routes, and that the answer does not
+  wait for the work. A wall-clock timing assertion is deliberately not used (it cannot be made stable); the "answers
+  before the first database read completes" test is the deterministic stand-in.
+
+**Reopening a declined request** needs the signed-in minor: `POST /auth/guardian-consent/reopen` (JwtAuthGuard only, no
+body). The service returns 404 (no guardian flow), 409 (not reopenable: only an explicit decline under the cap on an
+active minor) or 429 (over the email limits). The web app's resend button calls it when the status is `declined`.
+
+**Links keep tokens out of URLs that servers log.** The three emails sent from this flow carry the token in the URL
+fragment (`/guardian-consent/confirm#token=...`, `/withdraw#token=...`, `/reinstate#token=...`); a fragment is never sent to a
+server. The web pages read the token from the fragment (or `?token=` for links already sent) once, then remove it with
+`history.replaceState` (`apps/web/src/lib/useLinkToken.ts`). `Referrer-Policy: no-referrer` is set on every web route in
+`render.yaml`.
+
+**`Cache-Control: no-store`.** `@NoStore()` (`src/http-cache/no-store.interceptor.ts`) sets `Cache-Control: no-store, no-cache,
+must-revalidate, private` (plus `Pragma` and `Expires`) before the handler runs, so error responses carry it too. It is on
+the whole guardian-consent and reinstatement controllers, the request-summary controller, and the token-keyed GETs of
+the roster membership approval, the public-talents guardian feature and the tournament consent and withdraw routes.
+
+**Names in emails.** `sanitizeEmailName` (`registration/email/email-name.util.ts`) caps the guardian name and the child's
+display name at 60 characters (whole characters), turns line breaks and tabs into a space, removes control and
+direction-control characters, and falls back to a neutral phrase if nothing is left. The HTML parts still pass every name
+through `escapeHtml`.
 
 ## Status update -- sign-in limits on reactivate and delete-inactive, lockout recovery link, one-time tokens taken atomically (`auth-lockout-and-token-stores`, W1-D)
 

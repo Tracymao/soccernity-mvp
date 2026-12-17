@@ -14,6 +14,7 @@ import { DirectUploadStorageService } from '../src/storage/direct-upload-storage
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedContestVideoPost } from './support/contest-entry-post';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // R120 (B-100 / B-052): the list's sections and topThree, own posts, the entry list's media fields, a
 // minor's club, the region filter, a pickless Prediction entry, one post in one of Contest or Competition,
@@ -169,7 +170,7 @@ describe('Competition follow-ups (e2e)', () => {
         relationship: 'parent',
         email: 'g@example.com',
         consentStatus: 'confirmed',
-        consentToken: randomUUID(),
+        consentTokenHash: hashGuardianToken(randomUUID()),
         consentTokenExpiresAt: hours(1000),
       },
     });

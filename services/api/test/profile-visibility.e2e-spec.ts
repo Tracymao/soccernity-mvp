@@ -7,6 +7,7 @@ import { AdminTokenService } from '../src/modules/admin/token/admin-token.servic
 import { AccountDeletionSweepService } from '../src/modules/account-deletion/account-deletion-sweep.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // B-060 (founder decision 2026-11-08): the "Public profile" toggle (User.isProfilePublic), against real
 // Postgres. This is a safeguarding-adjacent READ-side change, so the matrix is wide: for the profile read and
@@ -90,7 +91,7 @@ describe('Public profile toggle (B-060) e2e', () => {
             email: `guardian-${name}@example.com`,
             relationship: 'Parent',
             consentStatus: 'confirmed',
-            consentToken: `tok-${name}-${Math.random().toString(36).slice(2)}`,
+            consentTokenHash: hashGuardianToken(`tok-${name}-${Math.random().toString(36).slice(2)}`),
             consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000),
             consentTimestamp: new Date(),
           },

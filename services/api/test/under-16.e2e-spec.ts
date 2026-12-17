@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // sprint-1/under-16-restrictions -- counsel's under-16 tier, against real
 // Postgres: the real Under16RestrictionGuard reads User.isUnder16 fresh,
@@ -57,7 +58,7 @@ describe('Under-16 restrictions e2e', () => {
               email: `guardian-${n}@example.com`,
               relationship: 'Parent',
               consentStatus: 'confirmed',
-              consentToken: `tok-${n}-${Date.now()}`,
+              consentTokenHash: hashGuardianToken(`tok-${n}-${Date.now()}`),
               consentTokenExpiresAt: new Date(Date.now() + 86_400_000),
             },
           },

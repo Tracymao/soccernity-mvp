@@ -10,6 +10,7 @@ import { TokenService } from '../src/modules/auth/token/token.service';
 import { ContestLifecycleService } from '../src/modules/contest/contest-lifecycle.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // backend/w11-exposure (B-092). The Week-4 finalist exposure engine against REAL Postgres on a FAKE
 // CLOCK: the Final-week carousel, the qualifying-impression event, the per-viewer daily cap, the
@@ -222,7 +223,7 @@ describe('Contest exposure e2e: the Final-week carousel', () => {
           email: `g-${rand()}@example.com`,
           relationship: 'Parent',
           consentStatus: 'confirmed',
-          consentToken: `tok-${rand()}`,
+          consentTokenHash: hashGuardianToken(`tok-${rand()}`),
           consentTokenExpiresAt: new Date('2027-01-01T00:00:00Z'),
         },
       });
@@ -277,7 +278,7 @@ describe('Contest exposure e2e: the Final-week carousel', () => {
           email: `g-${rand()}@example.com`,
           relationship: 'Parent',
           consentStatus: 'pending',
-          consentToken: `tok-${rand()}`,
+          consentTokenHash: hashGuardianToken(`tok-${rand()}`),
           consentTokenExpiresAt: new Date('2027-01-01T00:00:00Z'),
         },
       });
@@ -296,7 +297,7 @@ describe('Contest exposure e2e: the Final-week carousel', () => {
           email: `g-${rand()}@example.com`,
           relationship: 'Parent',
           consentStatus: 'confirmed',
-          consentToken: `tok-${rand()}`,
+          consentTokenHash: hashGuardianToken(`tok-${rand()}`),
           consentTokenExpiresAt: new Date('2027-01-01T00:00:00Z'),
         },
       });

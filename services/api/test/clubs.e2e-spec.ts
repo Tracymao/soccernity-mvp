@@ -5,6 +5,7 @@ import { AppModule } from '../src/app.module';
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { seedDob } from './dob-seed';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // This is the exact gap that motivated this whole PR: ClubsService.joinClub
 // (see src/modules/clubs/clubs.service.ts) issues a raw, parameterized
@@ -539,7 +540,7 @@ describe('Clubs e2e: POST/DELETE /clubs/:id/join against the real "_ClubMembersh
               email: `guardian-${label}-${Date.now()}@example.com`,
               relationship: 'Parent',
               consentStatus: 'pending',
-              consentToken: `tok-${label}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+              consentTokenHash: hashGuardianToken(`tok-${label}-${Date.now()}-${Math.random().toString(36).slice(2)}`),
               consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000),
             },
           },
@@ -694,7 +695,7 @@ describe('Clubs e2e: POST/DELETE /clubs/:id/join against the real "_ClubMembersh
               email: `g-${Date.now()}@example.com`,
               relationship: 'Parent',
               consentStatus: 'confirmed',
-              consentToken: `tok-c-${Date.now()}`,
+              consentTokenHash: hashGuardianToken(`tok-c-${Date.now()}`),
               consentTokenExpiresAt: new Date(Date.now() + 72 * 3600 * 1000),
               consentTimestamp: new Date(),
             },

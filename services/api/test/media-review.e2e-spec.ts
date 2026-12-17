@@ -14,6 +14,7 @@ import { StorageService } from '../src/storage/storage.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
 import { FakeModerationClient, InMemoryStorage, TestMediaProcessor, makeJpeg } from './support/post-media-doubles';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // backend/w15-media-review-queue (B-037; Decision Log #419 item 4), against the REAL app and REAL Postgres.
 // The object store, Rekognition and the video tools are the same in-memory doubles the W14 pipeline spec
@@ -530,7 +531,7 @@ describe('Media review queue e2e (B-037)', () => {
           name: 'G',
           email: `g-${rand()}@example.com`,
           relationship: 'Parent',
-          consentToken: `c-${rand()}`,
+          consentTokenHash: hashGuardianToken(`c-${rand()}`),
           consentTokenExpiresAt: new Date(Date.now() + 3600_000),
           consentStatus: 'pending',
         },

@@ -9,6 +9,7 @@ import { ADMIN_SEARCH_GROUP_CAP, ADMIN_SEARCH_RATE_LIMIT } from '../src/modules/
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { seedDob } from './dob-seed';
 import { disconnectTestPrismaClient, getTestPrismaClient, resetDatabase } from './reset-database';
+import { hashGuardianToken } from '../src/modules/auth/guardian-consent/consent-token.constants';
 
 // B-114 (Decision Log #463): GET /admin/search against the REAL app, real Postgres and the real guards.
 //
@@ -198,7 +199,7 @@ describe('GET /admin/search (real Postgres)', () => {
       const mod = await admin('moderator');
       const minor = await user({ isMinor: true, username: 'young_player' });
       await prisma().guardian.create({
-        data: { minorUserId: minor.id, name: 'Guardian Person', email: 'guardian.private@example.com', relationship: 'Parent', consentToken: `c-${rand()}`, consentTokenExpiresAt: new Date(Date.now() + 86_400_000), consentStatus: 'confirmed' },
+        data: { minorUserId: minor.id, name: 'Guardian Person', email: 'guardian.private@example.com', relationship: 'Parent', consentTokenHash: hashGuardianToken(`c-${rand()}`), consentTokenExpiresAt: new Date(Date.now() + 86_400_000), consentStatus: 'confirmed' },
       });
       await prisma().guardianNoticeWithhold.create({ data: { userId: minor.id, setByAdminId: mod.id, reason: 'Safeguarding reason text that must never appear.' } });
       const res = await search(mod.token, minor.id).expect(200);
@@ -215,7 +216,7 @@ describe('GET /admin/search (real Postgres)', () => {
       const superadmin = await admin('superadmin', { vetted: false });
       const minor = await user({ isMinor: true, username: 'withheld_kid' });
       await prisma().guardian.create({
-        data: { minorUserId: minor.id, name: 'G', email: 'g@example.com', relationship: 'Parent', consentToken: `c-${rand()}`, consentTokenExpiresAt: new Date(Date.now() + 86_400_000), consentStatus: 'confirmed' },
+        data: { minorUserId: minor.id, name: 'G', email: 'g@example.com', relationship: 'Parent', consentTokenHash: hashGuardianToken(`c-${rand()}`), consentTokenExpiresAt: new Date(Date.now() + 86_400_000), consentStatus: 'confirmed' },
       });
       const plain = async (token: string) => JSON.stringify((await search(token, minor.id).expect(200)).body.groups.users);
       const beforeFlag = { unvetted: await plain(unvetted.token), vetted: await plain(vetted.token) };

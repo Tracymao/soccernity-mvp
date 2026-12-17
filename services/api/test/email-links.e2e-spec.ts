@@ -55,10 +55,13 @@ describe('Email links e2e (B-016)', () => {
   }
 
   const linkIn = (text: string, pathPrefix: string): URL => {
-    const m = text.match(new RegExp(`https://app\\.soccernity\\.com${pathPrefix}\\?token=[^\\s"<]+`));
+    const m = text.match(new RegExp(`https://app\\.soccernity\\.com${pathPrefix}(?:\\?|#)token=[^\\s"<]+`));
     expect(m).not.toBeNull();
     return new URL(m![0]);
   };
+
+  // W1-C: the guardian-consent links carry the token after '#', so it never reaches a server log or a Referer.
+  const guardianToken = (link: URL): string | null => new URLSearchParams(link.hash.slice(1)).get('token');
 
   it('an ADULT registration emails a verification link that really verifies the account', async () => {
     const email = `e2e-links-adult-${Date.now()}@example.com`;
@@ -109,12 +112,12 @@ describe('Email links e2e (B-016)', () => {
 
     await request(app.getHttpServer())
       .post('/auth/guardian-consent')
-      .send({ consentToken: link.searchParams.get('token') })
+      .send({ consentToken: guardianToken(link) })
       .expect(200);
     expect((await prisma.guardian.findUniqueOrThrow({ where: { minorUserId: user.id } })).consentStatus).toBe('confirmed');
   });
 
-  it('a manual resend emails a fresh consent link, and the old link stops working', async () => {
+  it('a manual resend, once the old link has expired, emails a fresh consent link, and the old link stops working', async () => {
     const email = `e2e-links-resend-${Date.now()}@example.com`;
     const guardianEmail = `grace-resend-${Date.now()}@example.com`;
     await request(app.getHttpServer())
@@ -131,12 +134,19 @@ describe('Email links e2e (B-016)', () => {
       .expect(201);
     const first = linkIn((await waitForEmails(2)).find((e) => e.To === guardianEmail)!.TextBody, '/guardian-consent/confirm');
 
+    // A LIVE link is never replaced by an anonymous resend (W1-C): nothing is sent, the first link still works.
     mockSendEmail.mockClear();
+    await request(app.getHttpServer()).post('/auth/guardian-consent/resend').set('X-Forwarded-For', '198.18.9.4').send({ email }).expect(200);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(mockSendEmail).not.toHaveBeenCalled();
+
+    // Once it has expired, the resend makes a new one.
+    await getTestPrismaClient().guardian.updateMany({ where: { email: guardianEmail }, data: { consentTokenExpiresAt: new Date(Date.now() - 1000) } });
     await request(app.getHttpServer()).post('/auth/guardian-consent/resend').set('X-Forwarded-For', '198.18.9.3').send({ email }).expect(200);
     const second = linkIn((await waitForEmails(1))[0].TextBody, '/guardian-consent/confirm');
 
-    expect(second.searchParams.get('token')).not.toBe(first.searchParams.get('token'));
-    await request(app.getHttpServer()).post('/auth/guardian-consent').send({ consentToken: first.searchParams.get('token') }).expect(400);
-    await request(app.getHttpServer()).post('/auth/guardian-consent').send({ consentToken: second.searchParams.get('token') }).expect(200);
+    expect(guardianToken(second)).not.toBe(guardianToken(first));
+    await request(app.getHttpServer()).post('/auth/guardian-consent').send({ consentToken: guardianToken(first) }).expect(400);
+    await request(app.getHttpServer()).post('/auth/guardian-consent').send({ consentToken: guardianToken(second) }).expect(200);
   });
 });

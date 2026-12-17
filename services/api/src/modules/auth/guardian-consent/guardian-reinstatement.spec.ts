@@ -1,5 +1,6 @@
 import { ValidationPipe } from '@nestjs/common';
 import { AccountDeletionSweepService } from '../../account-deletion/account-deletion-sweep.service';
+import { hashGuardianToken } from './consent-token.constants';
 import { CONSENT_SCREEN_VERSION } from './consent-screen-version.constants';
 import { RequestReinstatementDto } from './dto/request-reinstatement.dto';
 import { GuardianConsentSummaryService } from './guardian-consent-summary.service';
@@ -37,13 +38,13 @@ function build(overrides: { guardian?: Row; user?: Row; withheld?: boolean } = {
     email: 'guardian@example.com',
     relationship: 'parent',
     consentStatus: 'pending',
-    consentToken: 'consent-token',
+    consentTokenHash: hashGuardianToken('consent-token'),
     consentTokenExpiresAt: new Date(Date.now() + DAY),
     consentTimestamp: null,
     consentDeclineSource: null,
     consentDeclinedAt: null,
     declineCount: 2,
-    withdrawalToken: null,
+    withdrawalTokenHash: null,
     withdrawalTokenExpiresAt: null,
     incorrectDetailsReportedAt: null,
     cardVerificationRequired: false,
@@ -51,7 +52,7 @@ function build(overrides: { guardian?: Row; user?: Row; withheld?: boolean } = {
     cardRefundedAt: null,
     stripePaymentIntentId: null,
     refusalDeletionAt: null,
-    reinstatementToken: null,
+    reinstatementTokenHash: null,
     reinstatementTokenExpiresAt: null,
     reinstatedAt: null,
     ...overrides.guardian,
@@ -121,6 +122,8 @@ function build(overrides: { guardian?: Row; user?: Row; withheld?: boolean } = {
   };
   const config = { get: () => undefined };
   const dob = { decrypt: (v: string) => new Date(v) };
+  // W1-C: the email budget allows everything here; its limits are covered in guardian-link-budget.service.spec.ts.
+  const linkBudget = { reserve: jest.fn(async () => true), release: jest.fn(async () => undefined) };
   const consent = new GuardianConsentService(
     prisma,
     config as any,
@@ -128,17 +131,19 @@ function build(overrides: { guardian?: Row; user?: Row; withheld?: boolean } = {
     auth as any,
     undefined,
     dob as any,
+    linkBudget as any,
   );
-  const reinstatement = new GuardianReinstatementService(prisma, config as any, email as any, dob as any);
+  const reinstatement = new GuardianReinstatementService(prisma, config as any, email as any, dob as any, linkBudget as any);
   const summary = new GuardianConsentSummaryService(prisma, dob as any);
 
   const refuse = (reason: 'declined' | 'withdrawn' | 'expired' = 'declined') =>
     consent.refuseConsentAndScheduleDeletion({ guardianId: 'g-1', minorUserId: 'm-1', reason });
   const request = async () => {
     await reinstatement.requestLink('Minor@Example.com');
-    return guardian.reinstatementToken as string;
+    // Only the hash is stored; the raw token exists in the email alone.
+    return email.sendGuardianReinstatementLinkEmail.mock.calls.at(-1)?.[1] as string;
   };
-  return { guardian, user, prisma, email, auth, consent, reinstatement, summary, refuse, request };
+  return { guardian, user, prisma, email, auth, linkBudget, consent, reinstatement, summary, refuse, request };
 }
 
 describe('guardian reinstatement (CH-H34)', () => {
@@ -167,12 +172,61 @@ describe('guardian reinstatement (CH-H34)', () => {
       consentDeclineSource: null,
       consentDeclinedAt: declinedAt,
       declineCount: count,
-      reinstatementToken: null,
+      reinstatementTokenHash: null,
     });
     expect(t.guardian.consentTimestamp).toBeInstanceOf(Date);
     expect(t.guardian.reinstatedAt).toBeInstanceOf(Date);
     expect(t.email.sendGuardianReinstatementConfirmedEmail).toHaveBeenCalled();
     expect(t.email.sendAccountReinstatedByGuardianMinorEmail).toHaveBeenCalledWith('minor@example.com', 'Sam Example');
+  });
+
+  // W1-C
+  it('stores only the hash of the link; the raw token exists in the email alone', async () => {
+    const t = build();
+    await t.refuse();
+    const token = await t.request();
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(t.guardian.reinstatementTokenHash).toBe(hashGuardianToken(token));
+    expect(JSON.stringify(t.guardian)).not.toContain(token);
+  });
+
+  it('does not replace, extend or re-send a LIVE link when asked again, and spends no email budget', async () => {
+    const t = build();
+    await t.refuse();
+    const token = await t.request();
+    const { reinstatementTokenHash, reinstatementTokenExpiresAt } = t.guardian;
+    t.linkBudget.reserve.mockClear();
+
+    await t.request();
+
+    expect(t.email.sendGuardianReinstatementLinkEmail).toHaveBeenCalledTimes(1);
+    expect(t.linkBudget.reserve).not.toHaveBeenCalled();
+    expect(t.guardian.reinstatementTokenHash).toBe(reinstatementTokenHash);
+    expect(t.guardian.reinstatementTokenExpiresAt).toBe(reinstatementTokenExpiresAt);
+    await expect(t.reinstatement.checkLink(token)).resolves.toEqual({ state: 'ready' });
+  });
+
+  it('makes a new link once the last one has expired, and the old one stops working', async () => {
+    const t = build();
+    await t.refuse();
+    const first = await t.request();
+    t.guardian.reinstatementTokenExpiresAt = new Date(Date.now() - 1000);
+
+    const second = await t.request();
+
+    expect(t.email.sendGuardianReinstatementLinkEmail).toHaveBeenCalledTimes(2);
+    expect(second).not.toBe(first);
+    await expect(t.reinstatement.checkLink(first)).resolves.toEqual({ state: 'expired' });
+    await expect(t.reinstatement.checkLink(second)).resolves.toEqual({ state: 'ready' });
+  });
+
+  it('sends nothing when the email budget says no', async () => {
+    const t = build();
+    await t.refuse();
+    t.linkBudget.reserve.mockResolvedValue(false);
+    await t.request();
+    expect(t.email.sendGuardianReinstatementLinkEmail).not.toHaveBeenCalled();
+    expect(t.guardian.reinstatementTokenHash).toBeNull();
   });
 
   it('tells the minor about reinstatement only when the refusal started the deletion', async () => {
@@ -214,7 +268,7 @@ describe('guardian reinstatement (CH-H34)', () => {
     t.guardian.refusalDeletionAt = old;
     await expect(t.reinstatement.checkLink(token)).resolves.toEqual({ state: 'window_closed' });
     await expect(t.consent.confirmConsent(token)).rejects.toThrow('can no longer be reinstated');
-    t.guardian.reinstatementToken = null;
+    t.guardian.reinstatementTokenHash = null;
     await t.request();
     expect(t.email.sendGuardianReinstatementLinkEmail).toHaveBeenCalledTimes(1);
   });
@@ -268,7 +322,7 @@ describe('guardian reinstatement (CH-H34)', () => {
     await expect(card.getRequirements(token)).resolves.toEqual({ cardRequired: true, cardVerified: false });
     await card.createIntent(token);
     expect(gateway.createVerificationIntent.mock.calls[0][0].idempotencyKey).toBe(
-      `guardian-verification:g-1:reinstate:${token}`,
+      `guardian-verification:g-1:reinstate:${hashGuardianToken(token)}`,
     );
 
     t.guardian.cardVerifiedAt = new Date();
@@ -341,6 +395,8 @@ describe('guardian reinstatement (CH-H34)', () => {
     await t.refuse();
     const sent = await controller.request({ email: 'minor@example.com' });
     expect([unknown, notRefused, sent]).toEqual(Array(3).fill({ message: REINSTATEMENT_REQUEST_MESSAGE }));
+    // W1-C: the work happens after the response is returned.
+    await new Promise((resolve) => setTimeout(resolve, 20));
     expect(t.email.sendGuardianReinstatementLinkEmail).toHaveBeenCalledTimes(1);
     await expect(
       new ValidationPipe({ whitelist: true }).transform(
@@ -354,6 +410,8 @@ describe('guardian reinstatement (CH-H34)', () => {
     const t = build();
     await t.refuse();
     const first = await t.request();
+    // W1-C: an anonymous request never replaces a live link, so the first one must have run out.
+    t.guardian.reinstatementTokenExpiresAt = new Date(Date.now() - 1000);
     const second = await t.request();
     expect(second).not.toBe(first);
     await expect(t.consent.confirmConsent(first)).rejects.toThrow('Invalid or expired consent token');
@@ -391,7 +449,7 @@ describe('guardian reinstatement (CH-H34)', () => {
     const { pendingDeletionAt } = t.user;
     const { declineCount } = t.guardian;
     await t.consent.declineConsent(token);
-    expect(t.guardian).toMatchObject({ reinstatementToken: null, consentStatus: 'declined', declineCount });
+    expect(t.guardian).toMatchObject({ reinstatementTokenHash: null, consentStatus: 'declined', declineCount });
     expect(t.user.pendingDeletionAt).toBe(pendingDeletionAt);
   });
 

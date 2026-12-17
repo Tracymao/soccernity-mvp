@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { hashGuardianToken } from './consent-token.constants';
 import { INCORRECT_DETAILS_OPEN_MESSAGE } from './incorrect-details.constants';
 import { GuardianConsentService } from './guardian-consent.service';
 
@@ -15,7 +16,7 @@ interface GuardianRow {
   name: string;
   email: string;
   relationship: string;
-  consentToken: string;
+  consentTokenHash: string;
   consentStatus: string;
   consentTokenExpiresAt: Date;
   consentTimestamp: Date | null;
@@ -31,7 +32,7 @@ function guardianRow(over: Partial<GuardianRow> = {}): GuardianRow {
     name: 'Guardian',
     email: 'guardian@example.com',
     relationship: 'Parent',
-    consentToken: 'tok',
+    consentTokenHash: hashGuardianToken('tok'),
     consentStatus: 'pending',
     consentTokenExpiresAt: new Date(Date.now() + HOUR),
     consentTimestamp: null,
@@ -53,14 +54,14 @@ function build(
   const row = guardianRow(over);
   const prisma = {
     guardian: {
-      findUnique: jest.fn(async ({ where }: { where: { consentToken?: string } }) =>
-        where.consentToken === row.consentToken ? { ...row } : null,
+      findUnique: jest.fn(async ({ where }: { where: { consentTokenHash?: string } }) =>
+        where.consentTokenHash === row.consentTokenHash ? { ...row } : null,
       ),
       // Real where semantics for the three keys the service uses.
       updateMany: jest.fn(
         async ({ where, data }: { where: Partial<GuardianRow>; data: Partial<GuardianRow> }) => {
           const matches =
-            where.consentToken === row.consentToken &&
+            where.consentTokenHash === row.consentTokenHash &&
             (where.consentStatus === undefined || where.consentStatus === row.consentStatus) &&
             (where.incorrectDetailsReportedAt === undefined ||
               where.incorrectDetailsReportedAt === row.incorrectDetailsReportedAt);
