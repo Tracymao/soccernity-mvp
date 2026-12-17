@@ -202,6 +202,7 @@
 
 .cb-dialog__text {
   margin: 0 0 12px;
+  overflow-wrap: anywhere;
   font-size: 14px;
   line-height: 20px;
   color: var(--sn-text-primary);

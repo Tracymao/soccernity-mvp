@@ -9,6 +9,7 @@ import {
   uniqueUsername,
   verifyEmailViaApi,
   waitForEmail,
+  linkToken,
 } from '../support/helpers';
 import { adminPage } from '../support/admin-ui';
 import { URLS } from '../support/stack';
@@ -63,7 +64,7 @@ test('capture: incorrect-details reports', async ({ browser }) => {
   const mk = async (label: string, decline: boolean) => {
     const a = await registerViaApi({ age: 15, label });
     const consent = await waitForEmail(a.guardianEmail!, 'guardian-consent');
-    const t = new URL(consent.data.link).searchParams.get('token')!;
+    const t = linkToken(consent.data.link);
     await api('POST', '/auth/guardian-consent/report-incorrect-details', { body: { consentToken: t } });
     if (decline) await api('POST', '/auth/guardian-consent/decline', { body: { consentToken: t } });
   };

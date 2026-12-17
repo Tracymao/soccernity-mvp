@@ -145,7 +145,7 @@ test.describe('cross-tab refresh-cookie rotation (B-164, B-246)', () => {
     await expect(tabB.getByRole('button', { name: 'Account menu' })).toBeVisible();
 
     await tabA.getByRole('button', { name: 'Account menu' }).click();
-    await tabA.getByRole('menuitem', { name: 'Log out' }).click();
+    await tabA.getByRole('button', { name: 'Log out' }).click();
 
     // Tab B notices without any navigation: its header falls back to the signed-out chrome.
     await expect(tabB.getByRole('link', { name: 'Login' })).toBeVisible();

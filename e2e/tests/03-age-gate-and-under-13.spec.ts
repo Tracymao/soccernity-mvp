@@ -10,6 +10,7 @@ import {
   userByEmail,
   waitForEmail,
   type Dob,
+  linkToken,
 } from '../support/helpers';
 
 /** A DOB `years` ago today, shifted by `dayShift` days (+1 = one day short of the birthday). */
@@ -235,7 +236,7 @@ test.describe.serial('under 13 (age 10): card verification gates the guardian ap
 
   test('the API itself refuses to confirm without the card step (not just the button)', async () => {
     const consent = await waitForEmail(guardian.email, 'guardian-consent');
-    const token = new URL(consent.data.link).searchParams.get('token')!;
+    const token = linkToken(consent.data.link);
     const res = await api('POST', '/auth/guardian-consent', { body: { consentToken: token } });
     expect(res.status).toBe(400);
     expect((await userByEmail(email)).guardian.consentStatus).toBe('pending');
@@ -243,7 +244,7 @@ test.describe.serial('under 13 (age 10): card verification gates the guardian ap
 
   test('the card step fails closed with no Stripe configured (503), and the account stays pending', async () => {
     const consent = await waitForEmail(guardian.email, 'guardian-consent');
-    const token = new URL(consent.data.link).searchParams.get('token')!;
+    const token = linkToken(consent.data.link);
     const res = await api('POST', '/auth/guardian-consent/card/intent', { body: { consentToken: token } });
     expect(res.status).toBe(503);
     expect((await userByEmail(email)).guardian.consentStatus).toBe('pending');
