@@ -40,6 +40,7 @@ function buildPrismaMock() {
       findMany: jest.fn().mockResolvedValue([]),
       update: jest.fn(),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     result: {
       create: jest.fn(),
@@ -51,6 +52,7 @@ function buildPrismaMock() {
     },
     notification: {
       create: jest.fn(),
+      deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     // Pre-publication sensitive-content screen: a flagged-and-confirmed
     // submission is logged to the Moderation Queue (Report) in-transaction.
@@ -1139,6 +1141,14 @@ describe('GrassrootsService', () => {
       expect(prisma.notification.create).not.toHaveBeenCalled();
     });
 
+    it('409s, and tells nobody, when the other organiser declined it at the same moment (the row is gone)', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.fixture.findUnique as jest.Mock).mockResolvedValueOnce(waiting).mockResolvedValueOnce(null);
+      (prisma.fixture.updateMany as jest.Mock).mockResolvedValue({ count: 0 });
+      await expect(new GrassrootsService(prisma).acceptFixture('owner-b', 'f-1')).rejects.toThrow(ConflictException);
+      expect(prisma.notification.create).not.toHaveBeenCalled();
+    });
+
     it('sends nothing where the two organisers have a Block between them, but still accepts', async () => {
       const prisma = buildPrismaMock();
       (prisma.fixture.findUnique as jest.Mock).mockResolvedValue(waiting);
@@ -1154,6 +1164,117 @@ describe('GrassrootsService', () => {
       (prisma.fixture.findUnique as jest.Mock).mockResolvedValue({ ...waiting, teamA: { createdById: null } });
       (prisma.fixture.findUniqueOrThrow as jest.Mock).mockResolvedValue({ id: 'f-1' });
       await new GrassrootsService(prisma).acceptFixture('owner-b', 'f-1');
+      expect(prisma.notification.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('declineFixture', () => {
+    const waiting = {
+      id: 'f-1', status: 'scheduled', teamAId: 'team-a', teamBId: 'team-b', teamBAcceptedAt: null,
+      teamA: { createdById: 'owner-a' }, teamB: { createdById: 'owner-b' }, result: null,
+    };
+    const service = (prisma: PrismaService) => new GrassrootsService(prisma);
+
+    it('404s for a non-existent fixture, and again for a second decline once it is gone', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.fixture.findUnique as jest.Mock).mockResolvedValue(null);
+      await expect(service(prisma).declineFixture('owner-b', 'f-1')).rejects.toThrow(NotFoundException);
+      await expect(service(prisma).declineFixture('owner-b', 'f-1')).rejects.toThrow(NotFoundException);
+      expect(prisma.fixture.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it("403s for anyone but teamB's organiser (teamA's organiser and a stranger included) and deletes nothing", async () => {
+      const prisma = buildPrismaMock();
+      (prisma.fixture.findUnique as jest.Mock).mockResolvedValue(waiting);
+      await expect(service(prisma).declineFixture('owner-a', 'f-1')).rejects.toThrow(ForbiddenException);
+      await expect(service(prisma).declineFixture('stranger', 'f-1')).rejects.toThrow(ForbiddenException);
+      expect(prisma.fixture.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.notification.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('answers a free-text or TBC opponent like accept: 409 for teamA\'s organiser, 403 for anyone else', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.fixture.findUnique as jest.Mock).mockResolvedValue({ ...waiting, teamBId: null, teamB: null });
+      await expect(service(prisma).declineFixture('owner-a', 'f-1')).rejects.toThrow(ConflictException);
+      await expect(service(prisma).declineFixture('stranger', 'f-1')).rejects.toThrow(ForbiddenException);
+      expect(prisma.fixture.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['already accepted', { teamBAcceptedAt: new Date() }],
+      ['started', { status: 'live' }],
+      ['finished', { status: 'full_time', result: { id: 'r-1' } }],
+      ['given a result', { result: { id: 'r-1' } }],
+    ])('409s for a fixture that is %s, and deletes nothing', async (_label, patch) => {
+      const prisma = buildPrismaMock();
+      (prisma.fixture.findUnique as jest.Mock).mockResolvedValue({ ...waiting, ...patch });
+      await expect(service(prisma).declineFixture('owner-b', 'f-1')).rejects.toThrow(ConflictException);
+      expect(prisma.fixture.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.notification.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.notification.create).not.toHaveBeenCalled();
+    });
+
+    it("deletes the fixture guarded on the state that was read, with its fixture notices, in one transaction", async () => {
+      const prisma = buildPrismaMock();
+      (prisma.fixture.findUnique as jest.Mock).mockResolvedValue(waiting);
+      await expect(service(prisma).declineFixture('owner-b', 'f-1')).resolves.toBeUndefined();
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.fixture.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'f-1', teamBId: 'team-b', teamBAcceptedAt: null, status: 'scheduled', result: { is: null } },
+      });
+      expect(prisma.notification.deleteMany).toHaveBeenCalledWith({
+        where: { payloadRefId: 'f-1', type: { in: ['fixture_scheduled', 'fixture_accepted', 'result_logged'] } },
+      });
+      // Only the fixture and the notices about it are touched.
+      expect(prisma.result.create).not.toHaveBeenCalled();
+      expect(prisma.fixture.updateMany).not.toHaveBeenCalled();
+      expect(prisma.fixture.update).not.toHaveBeenCalled();
+    });
+
+    it('tells the creating organiser once, naming both teams in the row itself and the decliner as its actor', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.fixture.findUnique as jest.Mock).mockResolvedValue(waiting);
+      await service(prisma).declineFixture('owner-b', 'f-1');
+      expect(prisma.notification.create).toHaveBeenCalledTimes(1);
+      expect(prisma.notification.create).toHaveBeenCalledWith({
+        data: { userId: 'owner-a', type: 'fixture_declined', payloadRefId: 'team-a:team-b', actorId: 'owner-b' },
+      });
+    });
+
+    it('sends no notice where the two organisers have a Block between them, but still removes the fixture', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.fixture.findUnique as jest.Mock).mockResolvedValue(waiting);
+      (prisma.block.findFirst as jest.Mock).mockResolvedValue({ id: 'blk' });
+      await service(prisma).declineFixture('owner-b', 'f-1');
+      expect(prisma.fixture.deleteMany).toHaveBeenCalled();
+      expect(prisma.notification.deleteMany).toHaveBeenCalled();
+      expect(prisma.notification.create).not.toHaveBeenCalled();
+    });
+
+    it('sends no notice when the creating team has no organiser any more (dormant team), or it is the same person', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.fixture.findUnique as jest.Mock).mockResolvedValue({ ...waiting, teamA: { createdById: null } });
+      await service(prisma).declineFixture('owner-b', 'f-1');
+      (prisma.fixture.findUnique as jest.Mock).mockResolvedValue({ ...waiting, teamA: { createdById: 'owner-b' } });
+      await service(prisma).declineFixture('owner-b', 'f-1');
+      expect(prisma.fixture.deleteMany).toHaveBeenCalledTimes(2);
+      expect(prisma.notification.create).not.toHaveBeenCalled();
+    });
+
+    it('a decline that loses to an accept at the same moment is a 409 and writes nothing else', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.fixture.findUnique as jest.Mock).mockResolvedValueOnce(waiting).mockResolvedValueOnce({ id: 'f-1' });
+      (prisma.fixture.deleteMany as jest.Mock).mockResolvedValue({ count: 0 });
+      await expect(service(prisma).declineFixture('owner-b', 'f-1')).rejects.toThrow(ConflictException);
+      expect(prisma.notification.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.notification.create).not.toHaveBeenCalled();
+    });
+
+    it('a second decline at the same moment, after the row is already gone, is a 404', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.fixture.findUnique as jest.Mock).mockResolvedValueOnce(waiting).mockResolvedValueOnce(null);
+      (prisma.fixture.deleteMany as jest.Mock).mockResolvedValue({ count: 0 });
+      await expect(service(prisma).declineFixture('owner-b', 'f-1')).rejects.toThrow(NotFoundException);
       expect(prisma.notification.create).not.toHaveBeenCalled();
     });
   });

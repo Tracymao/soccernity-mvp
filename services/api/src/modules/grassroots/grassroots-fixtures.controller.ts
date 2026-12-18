@@ -55,6 +55,16 @@ export class GrassrootsFixturesController {
     return this.grassroots.acceptFixture(user.sub, id);
   }
 
+  // POST /fixtures/:id/decline. The organiser of the fixture's registered opponent (teamB) turns down a fixture that
+  // is still waiting for them; it is removed for both teams. Same guards and the same refusals as accept; 409 once the
+  // fixture is accepted, started or finished. 204 with no body on success.
+  @Post(':id/decline')
+  @HttpCode(204)
+  @UseGuards(JwtAuthGuard, GuardianConsentGuard, EmailVerifiedGuard)
+  async decline(@CurrentUser() user: AccessTokenPayload, @Param('id') id: string): Promise<void> {
+    await this.grassroots.declineFixture(user.sub, id);
+  }
+
   // POST /fixtures/:id/result. JwtAuthGuard + GuardianConsentGuard.
   // Authz: the caller must be the creator of EITHER team -> else 403.
   // Accepted only while the fixture is "scheduled" or "live" (else 409).
