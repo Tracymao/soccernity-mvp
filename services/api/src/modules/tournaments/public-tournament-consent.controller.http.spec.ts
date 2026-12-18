@@ -3,9 +3,11 @@ import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { SKIP_GLOBAL_WRITE_LIMIT_KEY } from '../../rate-limit/global-rate-limit.constants';
+import { GuardianWithdrawalThrottlerGuard } from '../auth/guardian-consent/guardian-withdrawal-throttle';
 import { AuthThrottlerGuard } from '../auth/rate-limit/auth-throttler.guard';
 import { PublicTournamentConsentController } from './public-tournament-consent.controller';
 import { TournamentConsentService } from './tournament-consent.service';
+import { TournamentWithdrawLinkResendService } from './tournament-withdraw-link-resend.service';
 
 // TRN-3A, stage 4: the guardian's pages. No sign-in at all; the token is the credential. 20 per minute per client IP.
 
@@ -25,9 +27,14 @@ describe('PublicTournamentConsentController (HTTP layer)', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [PublicTournamentConsentController],
-      providers: [{ provide: TournamentConsentService, useValue: consent }],
+      providers: [
+        { provide: TournamentConsentService, useValue: consent },
+        { provide: TournamentWithdrawLinkResendService, useValue: { resend: jest.fn().mockResolvedValue(undefined) } },
+      ],
     })
       .overrideGuard(AuthThrottlerGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(GuardianWithdrawalThrottlerGuard)
       .useValue({ canActivate: () => true })
       .compile();
     app = moduleRef.createNestApplication();

@@ -28,6 +28,9 @@ export const NO_ASK_AGAIN_DAYS = 30;
 export const GUARDIAN_REQUESTS_PER_ADDRESS_PER_DAY = 5;
 // Resends of the request for one registration (one tournament player, one roster membership). Default.
 export const GUARDIAN_RESENDS_PER_REGISTRATION_PER_DAY = 3;
+// New withdraw links for one registration (a guardian asking for the link to be sent again; every ask replaces the
+// link before it). Counted separately from the consent resends above. Default; the founder may change it.
+export const GUARDIAN_WITHDRAW_LINK_RESENDS_PER_REGISTRATION_PER_DAY = 3;
 export const GUARDIAN_REQUEST_WINDOW_SECONDS = 24 * 60 * 60;
 
 // Wording the manager reads. Plain; neither says who the guardian is.
