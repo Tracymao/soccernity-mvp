@@ -48,7 +48,8 @@ export type GrassrootsLeagueType = "informal" | "school" | "academy";
 
 // Fixture.status machine (grassroots.constants.ts: FIXTURE_STATUSES). A new
 // fixture is always "scheduled".
-export type FixtureStatus = "scheduled" | "live" | "full_time";
+// "cancelled" is terminal: set only by POST /fixtures/:id/cancel, never by PATCH.
+export type FixtureStatus = "scheduled" | "live" | "full_time" | "cancelled";
 
 // The subset a client may target via PATCH /fixtures/:id/status
 // (PATCHABLE_FIXTURE_STATUSES) -- "scheduled" is never a valid target.
@@ -106,6 +107,24 @@ export interface Fixture {
   teamA: FixtureTeam;
   teamB: FixtureTeam | null;
   result: FixtureResult | null;
+  // When teamB's organiser accepted the fixture; null while it waits for them (only a fixture against a registered
+  // teamB can wait). Optional so older responses and fixtures built without it still type-check.
+  teamBAcceptedAt?: string | null;
+}
+
+// GET /fixtures/waiting -- a fixture waiting for the signed-in person (teamB's organiser) to accept it. Only what they
+// need to decide: who is asking, when and where. No contact details.
+export interface WaitingFixture {
+  id: string;
+  scheduledAt: string;
+  venue: string | null;
+  teamA: { id: string; name: string };
+  teamB: { id: string; name: string };
+}
+
+export interface WaitingFixturePage {
+  items: WaitingFixture[];
+  nextCursor: string | null;
 }
 
 export interface TeamPage {
@@ -287,6 +306,40 @@ export async function getTeamFixtures(
 
 // ---------- Fixtures ----------
 
+// GET /fixtures/waiting -- the fixtures waiting for the caller to accept (the second team is one they organise),
+// newest first, keyset-paginated. An empty page when nothing waits; never a 403 or 404.
+export async function getWaitingFixtures(accessToken: string, cursor?: string): Promise<WaitingFixturePage> {
+  const url = new URL(`${API_BASE_URL}/fixtures/waiting`);
+  if (cursor) url.searchParams.set("cursor", cursor);
+  const response = await authedFetch(url.pathname + url.search, accessToken);
+  if (!response.ok) {
+    throw new GrassrootsApiError(`Couldn't load the fixtures waiting for you (${response.status}).`, {
+      status: response.status,
+    });
+  }
+  return (await response.json()) as WaitingFixturePage;
+}
+
+// POST /fixtures/:id/accept -- the organiser of the fixture's second team accepts it. Accepting again is harmless
+// (200 with the fixture as it is). 403 = not that team's organiser.
+export async function acceptFixture(accessToken: string, fixtureId: string): Promise<Fixture> {
+  const response = await authedFetch(`/fixtures/${fixtureId}/accept`, accessToken, { method: "POST" });
+  if (!response.ok) {
+    throw new GrassrootsApiError(`Couldn't accept that fixture (${response.status}).`, { status: response.status });
+  }
+  return (await response.json()) as Fixture;
+}
+
+// POST /fixtures/:id/decline -- the organiser of the fixture's second team says no to a fixture still waiting for them;
+// the fixture is removed for both teams. 204 with no body. 403 = not that team's organiser, 404 = already gone,
+// 409 = it was accepted (or moved on) in the meantime.
+export async function declineFixture(accessToken: string, fixtureId: string): Promise<void> {
+  const response = await authedFetch(`/fixtures/${fixtureId}/decline`, accessToken, { method: "POST" });
+  if (!response.ok) {
+    throw new GrassrootsApiError(`Couldn't decline that fixture (${response.status}).`, { status: response.status });
+  }
+}
+
 // POST /fixtures -- JwtAuthGuard + GuardianConsentGuard. 403 =
 // restricted-pending minor OR not the organiser of `teamAId` (the server
 // message tells them apart). 400 = both `teamBId` and `opponentName`
@@ -349,6 +402,18 @@ export async function updateFixtureStatus(
   });
   if (!response.ok) {
     throw await screenAwareError(response, `Couldn't update the fixture status (${response.status}).`);
+  }
+  return (await response.json()) as Fixture;
+}
+
+// POST /fixtures/:id/cancel -- either team's organiser opts out of an accepted fixture that has not started. The
+// status becomes "cancelled" and the other organiser is told. Cancelling again is harmless (200). 403 = not an
+// organiser of either team; 409 = still waiting to be accepted, or already live / full time -- the server's message
+// says which and is surfaced as it is.
+export async function cancelFixture(accessToken: string, fixtureId: string): Promise<Fixture> {
+  const response = await authedFetch(`/fixtures/${fixtureId}/cancel`, accessToken, { method: "POST" });
+  if (!response.ok) {
+    throw await screenAwareError(response, `Couldn't cancel that fixture (${response.status}).`);
   }
   return (await response.json()) as Fixture;
 }

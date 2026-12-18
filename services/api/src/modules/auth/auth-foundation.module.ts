@@ -67,6 +67,6 @@ import { TokenService } from './token/token.service';
     }),
   ],
   providers: [PasswordService, TokenService, RefreshTokenStore, AccountStatusGate, JwtAuthGuard, OptionalJwtAuthGuard, GuardianConsentGuard, Under16RestrictionGuard],
-  exports: [AuthLimitsModule, PrismaModule, PasswordService, TokenService, RefreshTokenStore, JwtAuthGuard, OptionalJwtAuthGuard, GuardianConsentGuard, Under16RestrictionGuard],
+  exports: [AuthLimitsModule, PrismaModule, PasswordService, TokenService, RefreshTokenStore, AccountStatusGate, JwtAuthGuard, OptionalJwtAuthGuard, GuardianConsentGuard, Under16RestrictionGuard],
 })
 export class AuthFoundationModule {}

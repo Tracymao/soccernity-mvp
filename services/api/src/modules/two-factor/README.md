@@ -12,6 +12,7 @@ Not built here: any frontend or QR image (the web draws the QR from `otpauthUri`
 |---|---|---|
 | Sign in, password step | `POST /auth/login` / `POST /admin/auth/login` | Two-factor ON: **200 `{ twoFactorRequired, challengeToken, challengeExpiresInSeconds }`**, no tokens, no cookie. |
 | Sign in, code step | `POST /auth/login/two-factor` / `POST /admin/auth/login/two-factor` `{ challengeToken, code }` | `code` is a 6-digit authenticator code **or** a backup code. Issues the session exactly like login (cookie mode, "stay signed in" kept). |
+| Cancel a deletion wait by signing in | `POST /auth/login` (account is `pending_deletion`, inside the 30 days) | Two-factor ON: a **challenge** too, with its own purpose `cancel-deletion`; finished by `POST /auth/login/two-factor`, which cancels the deletion then. A wrong or missing code leaves the account `pending_deletion`. See `auth/README.md`. |
 | Reactivate a deactivated account | `POST /auth/reactivate-account` | Two-factor ON: a **challenge** too (see "Found while building"). Finished by `POST /auth/login/two-factor`, which reactivates then. |
 | Settings: status | `GET /auth/two-factor/status`, `GET /admin/auth/two-factor/status` | User: `{ enabled, backupCodesRemaining }`. Admin: the same **plus `enforced`** (true only when `ADMIN_2FA_ENFORCED` is exactly `"true"`), so the console knows whether Turn off will be refused. |
 | Settings: turn on | `POST /auth/two-factor/enrol/start { password }` then `…/enrol/confirm { code }` | start needs the **current password** (wrong: 401 `two_factor_incorrect_password`; missing: 400) and returns `{ secret, otpauthUri }`; confirm returns **`{ backupCodes }` once**. 409 if already on. A minor's guardian notice is unchanged (sent on confirm, not on start). The admin settings route `POST /admin/auth/two-factor/enrol/start` is not changed. |
@@ -198,3 +199,11 @@ SHA-1 / 6 digits / 30 s / ±1 step · replay of a used step refused · challenge
 ## Tests
 
 `totp.util`, `backup-code.util`, the limiter, the token store, `TwoFactorService` (35 cases), the user and admin settings controllers, the two auth controllers' new branches, `AuthService` / `AdminAuthService` two-factor branches and the staff reset: all unit/HTTP (no database). `test/two-factor.e2e-spec.ts` runs against real Postgres and Redis (ciphertext and hashes in raw SQL, the backup-code race, the real lock TTL, the peer reset and the recovery SQL from `docs/admin-two-factor-recovery.md`).
+
+## Challenge purposes (Decision Log #944)
+
+A sign-in challenge carries a purpose, and `TwoFactorService.completeChallenge` only finishes the purposes the calling endpoint names
+(default `login`, `reactivate`), and only for the statuses that purpose allows: `login` for `active`; `reactivate` for `active` or
+`deactivated`; `delete-inactive` for `deactivated`; `cancel-deletion` for `pending_deletion` only. `POST /auth/login/two-factor` names
+`login`, `reactivate` and `cancel-deletion`; the statuses allowed for `login` and `reactivate` did not change. After the code is
+accepted, `AuthService.completeTwoFactorLogin` re-checks every rule for the purpose on the full row before it changes anything.

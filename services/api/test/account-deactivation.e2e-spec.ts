@@ -127,8 +127,9 @@ describe('Account deactivation e2e: full deactivate -> reactivate -> deactivate 
     expect(pendingAt).toBeGreaterThanOrEqual(before);
     expect(pendingAt).toBeLessThanOrEqual(after);
 
-    // --- (5) it is genuinely on the deletion path now, not the reversible one ---
-    await request(app.getHttpServer()).post('/auth/login').send({ email, password }).expect(401);
+    // --- (5) it is genuinely on the deletion path now: reactivate-account still refuses it, and a wrong password gets
+    // the generic 401 (signing in with the right one inside the 30 days cancels the wait: see auth.e2e-spec.ts) ---
+    await request(app.getHttpServer()).post('/auth/login').send({ email, password: 'not-the-password' }).expect(401);
     const reactivate2 = await request(app.getHttpServer())
       .post('/auth/reactivate-account')
       .send({ email, password })

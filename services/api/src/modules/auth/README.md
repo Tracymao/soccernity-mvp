@@ -821,11 +821,15 @@ resolved unilaterally here, per the brief's own explicit instruction:
 - Whether `"pending_deletion"` should ever have a self-service undo
   window at all — this PR's `reactivateAccount()` explicitly refuses to
   provide one, but that's an implementation choice pending the real
-  policy decision, not the policy decision itself. **Still open** —
-  Decision Log #42 resolved the grace-period *duration* (30 days) and
-  what happens at the end of it, not whether that window is ever
-  self-service-undoable; `sprint-2/account-deletion-sweep` does not
-  change `reactivateAccount()`'s existing refusal.
+  policy decision, not the policy decision itself. **DECIDED (Decision
+  Log #944, 2026-12-18):** signing in with the correct password inside
+  the 30 days cancels the deletion (`login()` only; see "Status update --
+  signing in cancels the deletion wait" at the end of this file), and
+  never for a child whose guardian refused consent or did not answer
+  (that is the guardian's reinstatement link only). Decision Log #42
+  resolved the grace-period *duration* (30 days) and what happens at the
+  end of it; that is unchanged. `reactivateAccount()` still refuses a
+  `pending_deletion` account.
 - Whether `AuthUserSummary`/`AuthResponse` (`auth-response.mapper.ts`)
   should ever expose `accountStatus` to the caller directly, the way
   `isMinor`/`verificationStatus` already are — this PR deliberately did
@@ -1942,3 +1946,46 @@ Also in this change: `email-address/safe-email.ts` (`@IsSafeEmail()`, used by ev
 guardian-versus-child check at sign-up and in change-guardian-email), `rate-limit/client-ip-key.util.ts` (IPv6 clients share one
 limit key per /64 in the sign-up interceptor and `AuthThrottlerGuard`), and `test/support/register-verified.ts`.
 The guardian consent email subject no longer contains the child's name.
+
+## Status update -- signing in cancels the deletion wait (Decision Log #944, 2026-12-18)
+
+The Delete Account and Inactive Account pages say "Sign back in within 30 days to cancel and keep your account". That is now
+true. Only `login()` does it; `reactivateAccount()` and the unauthenticated delete-inactive routes are unchanged
+(`reactivate-account` still answers the generic 401 for a `pending_deletion` account).
+
+**Allowed only when all of these hold** (`AuthService.deletionMayBeCancelled`, checked after the password is proven):
+
+- `accountStatus` is exactly `pending_deletion`.
+- `pendingDeletionAt` is set and now is before `pendingDeletionAt + GRACE_PERIOD_DAYS` (30) days. After that the answer is the
+  generic 401 and nothing is written; the deletion sweep takes the account. The deadline is `reinstatementDeadline()` from
+  `guardian-consent/reinstatement.util.ts`, the same one the guardian's reinstatement uses.
+- For an account with `isMinor`: the guardian's `consentStatus` is `confirmed` (consent currently given) **and** the deletion was
+  not started by a guardian refusal or lapse. That second check is `deletionStartedByGuardianRefusal()` in
+  `reinstatement.util.ts` (the comparison of `pendingDeletionAt` with the guardian's `refusalDeletionAt`; `isReinstatable()` now
+  calls the same function, so the two cannot drift). A child whose guardian refused, withdrew, or did not answer is never
+  cancelled by the child signing in; the answer stays the generic 401. A minor with no `Guardian` row is refused too.
+
+**Every other case** (wrong password, unknown email, a `suspended` account, past day 30, a refused child) gets today's answer:
+the same generic `Invalid credentials` 401, the same fixed-dummy-hash password comparison, and the same sign-in failed-attempt
+budget (`@AuthLimit('login')` on the route). Nothing is written, so a refused attempt never restarts the 30 days. `deactivated`
+keeps its coded 401. The state is only ever acted on for someone who has proved the password.
+
+**The cancel** (`cancelDeletionWait`) is one `updateMany` inside a transaction that re-states every condition in its WHERE (`id`,
+`accountStatus: 'pending_deletion'`, the `pendingDeletionAt` that was read, and `pendingDeletionAt > now - 30 days`), setting
+`accountStatus: 'active'` and `pendingDeletionAt: null`. It is the same pattern as the guardian reinstatement's write. The
+deletion sweep's claim of a due account is a write on the same row, so the sweep and a cancel at the same moment have exactly one
+winner; if the cancel matches nothing the answer is the generic 401. For a child the guardian rules are read again inside the
+transaction after the row is locked; if they no longer hold the transaction is rolled back. After the commit
+`AccountStatusGate.forget(userId)` is called (now exported by `AuthFoundationModule`) and the session is issued the normal way
+(`issueTokenPair`). No email and no notification is sent (default, veto-able). One log line, with no personal data.
+
+**Two-factor.** An account with two-factor on gets the same challenge as a normal sign-in, with its own purpose `cancel-deletion`,
+and is NOT cancelled until `POST /auth/login/two-factor` accepts the code. `completeTwoFactorLogin` names `['login', 'reactivate',
+'cancel-deletion']` as the purposes it finishes, and `TwoFactorService.completeChallenge` accepts a `cancel-deletion` challenge only
+for a `pending_deletion` account (the statuses allowed for `login` and `reactivate` did not widen). On the code step every rule above
+is checked again on the full row before the cancel; a wrong or missing code leaves the account `pending_deletion`.
+
+**Not changed:** the web sign-in page (it already handles a session or a two-factor challenge answer), the Delete Account and
+Inactive Account pages and their wording, `reactivateAccount()`, the sweep and its holds, and the guardian reinstatement route.
+Specs: `auth.service.cancel-deletion.spec.ts`, `guardian-consent/reinstatement.util.spec.ts`, the `cancel-deletion` cases in
+`two-factor/two-factor.service.spec.ts`, and one real-database case in `test/auth.e2e-spec.ts`.

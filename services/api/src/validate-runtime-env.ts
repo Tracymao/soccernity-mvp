@@ -208,8 +208,34 @@ export function invitationOptOutSecretProblem(env: Record<string, string | undef
   return null;
 }
 
+const LOCAL_REDIS_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '0.0.0.0']);
+
 /**
- * The start-up lines the API prints once the checks have passed: the proxy hop count, and yes/no for the safety switches.
+ * REDIS_URL must point at a real Redis in production. Returns the problem as a sentence (the value is never in it), or
+ * null. `rediss://` is NOT required (only `redis:` or `rediss:` is accepted). RedisModule keeps its `redis://localhost:6379`
+ * fallback for development and tests; this check only runs when NODE_ENV=production.
+ */
+export function redisUrlProblem(env: Record<string, string | undefined>): string | null {
+  const v = env.REDIS_URL?.trim() ?? '';
+  if (!v) return 'REDIS_URL is unset or blank (production needs the address of a real Redis).';
+  if (PLACEHOLDER.test(v) || KNOWN_PLACEHOLDER_EXACT.has(v.toLowerCase()) || KNOWN_PLACEHOLDER_PREFIX.test(v)) {
+    return 'REDIS_URL is a placeholder or a test value.';
+  }
+  let url: URL;
+  try {
+    url = new URL(v);
+  } catch {
+    return 'REDIS_URL is not a valid URL.';
+  }
+  if (url.protocol !== 'redis:' && url.protocol !== 'rediss:') return 'REDIS_URL must start with redis:// or rediss://.';
+  const host = url.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase();
+  if (!host) return 'REDIS_URL has no host.';
+  if (LOCAL_REDIS_HOSTS.has(host)) return 'REDIS_URL points at this machine (localhost, 127.0.0.1, ::1 or 0.0.0.0); production needs a hosted Redis.';
+  return null;
+}
+
+/**
+ * The start-up lines the API prints once the checks have passed: the proxy hop count, and yes/no for the safety switches and the Redis address.
  * Nothing secret: a number, and booleans.
  */
 export function startupSummaryLines(env: Record<string, string | undefined>): string[] {
@@ -219,6 +245,7 @@ export function startupSummaryLines(env: Record<string, string | undefined>): st
     `[startup] ADMIN_2FA_ENFORCED=${env.ADMIN_2FA_ENFORCED === 'true' ? 'true' : 'not true'}`,
     `[startup] email provider key configured=${emailProviderKeyProblem(env) === null ? 'yes' : 'no'}`,
     `[startup] INVITATION_OPT_OUT_SECRET configured and separate from the signing secrets=${invitationOptOutSecretProblem(env) === null ? 'yes' : 'no'}`,
+    `[startup] REDIS_URL configured and not local=${redisUrlProblem(env) === null ? 'yes' : 'no'}`,
   ];
 }
 
@@ -285,9 +312,13 @@ export function assertProductionEnv(env: Record<string, string | undefined> = pr
   if (fixtureProblem) {
     throw new Error(`Refusing to start: ${fixtureProblem} Generate a fresh key with \`openssl rand -base64 32\` (see docs/deployment.md).`);
   }
-  const unsafe = [admin2faProblem(env), emailProviderKeyProblem(env), trustProxyHopsProblem(env), invitationOptOutSecretProblem(env)].filter(
-    (p): p is string => p !== null,
-  );
+  const unsafe = [
+    admin2faProblem(env),
+    emailProviderKeyProblem(env),
+    trustProxyHopsProblem(env),
+    invitationOptOutSecretProblem(env),
+    redisUrlProblem(env),
+  ].filter((p): p is string => p !== null);
   if (unsafe.length > 0) {
     throw new Error(`Refusing to start: ${unsafe.join(' ')} Set them in the Render dashboard on this service (see docs/deployment.md, "Start-up checks").`);
   }

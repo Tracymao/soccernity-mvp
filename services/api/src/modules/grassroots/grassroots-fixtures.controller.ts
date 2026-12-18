@@ -1,9 +1,10 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser } from '../auth/guards/current-user.decorator';
 import { GuardianConsentGuard } from '../auth/guards/guardian-consent.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AccessTokenPayload } from '../auth/token/token.types';
 import { CreateFixtureDto } from './dto/create-fixture.dto';
+import { ListFixturesQueryDto } from './dto/list-fixtures-query.dto';
 import { LogResultDto } from './dto/log-result.dto';
 import { UpdateFixtureStatusDto } from './dto/update-fixture-status.dto';
 import { GrassrootsService } from './grassroots.service';
@@ -27,6 +28,15 @@ export class GrassrootsFixturesController {
     return this.grassroots.createFixture(user.sub, dto);
   }
 
+  // GET /fixtures/waiting. The fixtures waiting for the caller to accept (the second team is one they organise).
+  // JwtAuthGuard only, like the other reads. Declared before GET /fixtures/:id so "waiting" is not read as an id.
+  // Never a 403 or 404: a caller with nothing waiting gets an empty page.
+  @Get('waiting')
+  @UseGuards(JwtAuthGuard)
+  async listWaiting(@CurrentUser() user: AccessTokenPayload, @Query() query: ListFixturesQueryDto) {
+    return this.grassroots.listFixturesWaitingForMe(user.sub, query);
+  }
+
   // GET /fixtures/:id. JwtAuthGuard only. 404 for a non-existent id.
   // Includes status, both teams (minimal shape), and result if present.
   @Get(':id')
@@ -43,6 +53,26 @@ export class GrassrootsFixturesController {
   @UseGuards(JwtAuthGuard, GuardianConsentGuard, EmailVerifiedGuard)
   async accept(@CurrentUser() user: AccessTokenPayload, @Param('id') id: string) {
     return this.grassroots.acceptFixture(user.sub, id);
+  }
+
+  // POST /fixtures/:id/cancel. Either team's organiser opts out of an accepted fixture that has not started; the
+  // status becomes `cancelled` and the other organiser is told. Same guards as the other fixture writes. Authz: the
+  // creator of either team -> else 403. Already cancelled is a harmless 200; waiting, live or full_time is a 409.
+  @Post(':id/cancel')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard, GuardianConsentGuard, EmailVerifiedGuard)
+  async cancel(@CurrentUser() user: AccessTokenPayload, @Param('id') id: string) {
+    return this.grassroots.cancelFixture(user.sub, id);
+  }
+
+  // POST /fixtures/:id/decline. The organiser of the fixture's registered opponent (teamB) turns down a fixture that
+  // is still waiting for them; it is removed for both teams. Same guards and the same refusals as accept; 409 once the
+  // fixture is accepted, started or finished. 204 with no body on success.
+  @Post(':id/decline')
+  @HttpCode(204)
+  @UseGuards(JwtAuthGuard, GuardianConsentGuard, EmailVerifiedGuard)
+  async decline(@CurrentUser() user: AccessTokenPayload, @Param('id') id: string): Promise<void> {
+    await this.grassroots.declineFixture(user.sub, id);
   }
 
   // POST /fixtures/:id/result. JwtAuthGuard + GuardianConsentGuard.

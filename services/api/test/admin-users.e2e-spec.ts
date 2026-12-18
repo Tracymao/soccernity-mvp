@@ -165,7 +165,7 @@ describe('Admin Users e2e: role gating, suspend/reactivate/delete against real P
       .expect(401);
   });
 
-  it('PATCH .../:id { status: "active" } from a suspended state clears a stale pendingDeletionAt too', async () => {
+  it('PATCH .../:id { status: "active" } is refused (409) for an account that is waiting to be deleted, and changes nothing', async () => {
     const moderator = await createAdmin('reactivate-moderator', 'moderator');
     const pastDate = new Date('2020-01-01T00:00:00.000Z');
     const target = await createUser('pending-then-reactivated', {
@@ -177,13 +177,34 @@ describe('Admin Users e2e: role gating, suspend/reactivate/delete against real P
       .patch(`/admin/users/${target.userId}`)
       .set(auth(moderator.accessToken))
       .send({ status: 'active' })
+      .expect(409);
+    expect(res.body.code).toBe('account_deletion_pending');
+
+    const prisma = getTestPrismaClient();
+    const unchanged = await prisma.user.findUnique({ where: { id: target.userId } });
+    expect(unchanged!.accountStatus).toBe('pending_deletion');
+    expect(unchanged!.pendingDeletionAt!.toISOString()).toBe(pastDate.toISOString());
+  });
+
+  it('PATCH .../:id { status: "active" } puts a suspended account that was waiting to be deleted back to waiting, with the same date', async () => {
+    const moderator = await createAdmin('suspended-waiting-moderator', 'moderator');
+    const waitingSince = new Date('2026-12-01T00:00:00.000Z');
+    const target = await createUser('suspended-while-waiting', {
+      accountStatus: 'suspended',
+      pendingDeletionAt: waitingSince,
+    });
+
+    const res = await request(server())
+      .patch(`/admin/users/${target.userId}`)
+      .set(auth(moderator.accessToken))
+      .send({ status: 'active' })
       .expect(200);
-    expect(res.body.user.accountStatus).toBe('active');
+    expect(res.body.user.accountStatus).toBe('pending_deletion');
 
     const prisma = getTestPrismaClient();
     const updated = await prisma.user.findUnique({ where: { id: target.userId } });
-    expect(updated!.accountStatus).toBe('active');
-    expect(updated!.pendingDeletionAt).toBeNull();
+    expect(updated!.accountStatus).toBe('pending_deletion');
+    expect(updated!.pendingDeletionAt!.toISOString()).toBe(waitingSince.toISOString());
   });
 
   it('PATCH .../:id { status: "deleted" } anonymizes the User row in place immediately (no 30-day limbo, no row DELETE), and revokes sessions', async () => {

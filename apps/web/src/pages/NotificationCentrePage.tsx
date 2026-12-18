@@ -28,6 +28,11 @@
 //     always exactly 2 people).
 //   - fixture_scheduled / result_logged: the real initiating team's name
 //     (+ the real score, once logged).
+//   - fixture_accepted: the second team's name (the creating organiser is told it accepted).
+//   - fixture_cancelled: the other organiser is told a fixture they had accepted or created was cancelled.
+//   - fixture_declined: "[team] declined your fixture", the second team's name. The fixture is gone, so the row opens
+//     the creating team's page. A fixture_scheduled row opens the second team's page while the fixture still waits
+//     for the reader (that is where Accept and Decline are), and the fixture page otherwise.
 //   - competition_opens / _results / _placed (R117, R119a): the competition's name, linking to its page.
 //   - contest_win: only the cycle's title is resolvable server-side (no
 //     round/position — the backend's own documented limitation), so this
@@ -116,8 +121,17 @@ function linkFor(n: Notification): string | null {
   if (!n.data) return null;
   if (isTournamentRow(n.type) && "tournamentPlayer" in n.data) return "/grassroots/my-tournaments";
   if (n.type === "message" && "conversationId" in n.data) return `/messages/${n.data.conversationId}`;
-  if ((n.type === "fixture_scheduled" || n.type === "result_logged") && "fixture" in n.data) {
+  // A scheduled fixture still waiting for the reader opens the second team's page, where Accept and Decline are. Once
+  // it is accepted (or nothing waits) it opens the fixture, as before.
+  if (n.type === "fixture_scheduled" && "fixture" in n.data && n.data.fixture.waitingTeamId) {
+    return `/grassroots/${encodeURIComponent(n.data.fixture.waitingTeamId)}`;
+  }
+  if ((n.type === "fixture_scheduled" || n.type === "fixture_accepted" || n.type === "fixture_cancelled" || n.type === "result_logged") && "fixture" in n.data) {
     return `/grassroots/fixtures/${n.data.fixture.id}`;
+  }
+  // The fixture is gone, so a declined fixture opens the creating team's page.
+  if (n.type === "fixture_declined" && "fixtureDeclined" in n.data) {
+    return `/grassroots/${encodeURIComponent(n.data.fixtureDeclined.creatingTeam.id)}`;
   }
   if (n.type === "contest_win") return "/contest";
   // A follow request opens the list of requests; the person who said yes opens their profile.
@@ -190,6 +204,20 @@ function bodyFor(n: Notification): { subject: string; rest: string } {
     case "fixture_scheduled": {
       const fixture = data && "fixture" in data ? data.fixture : null;
       return { subject: fixture?.teamAName ?? "A team", rest: " scheduled a fixture against your team" };
+    }
+    case "fixture_accepted": {
+      const fixture = data && "fixture" in data ? data.fixture : null;
+      return { subject: fixture?.teamBName ?? "A team", rest: " accepted your fixture" };
+    }
+    case "fixture_cancelled": {
+      const fixture = data && "fixture" in data ? data.fixture : null;
+      // Either side's organiser can cancel and either side's organiser can be told, so name both teams.
+      if (!fixture) return { subject: "A fixture", rest: " was cancelled" };
+      return { subject: `${fixture.teamAName} v ${fixture.teamBName ?? "Opponent TBC"}`, rest: ": the fixture was cancelled" };
+    }
+    case "fixture_declined": {
+      const declined = data && "fixtureDeclined" in data ? data.fixtureDeclined : null;
+      return { subject: declined?.decliningTeam.name ?? "A team", rest: " declined your fixture" };
     }
     case "result_logged": {
       const fixture = data && "fixture" in data ? data.fixture : null;
@@ -315,6 +343,9 @@ const KNOWN_TYPES = new Set([
   "comment",
   "message",
   "fixture_scheduled",
+  "fixture_accepted",
+  "fixture_cancelled",
+  "fixture_declined",
   "result_logged",
   "contest_win",
   "match_kickoff",
@@ -345,6 +376,9 @@ function RowAvatar({ notification }: { notification: Notification }) {
   const usesIconDisc =
     type === "message" ||
     type === "fixture_scheduled" ||
+    type === "fixture_accepted" ||
+    type === "fixture_cancelled" ||
+    type === "fixture_declined" ||
     type === "result_logged" ||
     type === "contest_win" ||
     type.startsWith("roster_") ||
@@ -375,7 +409,7 @@ function RowAvatar({ notification }: { notification: Notification }) {
       </span>
     );
   }
-  if (type === "fixture_scheduled" || type.startsWith("roster_") || isTournamentRow(type)) {
+  if (type === "fixture_scheduled" || type === "fixture_accepted" || type === "fixture_declined" || type === "fixture_cancelled" || type.startsWith("roster_") || isTournamentRow(type)) {
     return (
       <span className={className}>
         <img src={navGrassroots} alt="" width={20} height={20} />

@@ -47,13 +47,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
+  acceptFixture,
+  declineFixture,
   getTeamById,
   getTeamFixtures,
+  getWaitingFixtures,
   leagueTypeLabel,
   opponentLabel,
   GrassrootsApiError,
   type Fixture,
   type GrassrootsTeam,
+  type WaitingFixture,
 } from "../api/grassroots";
 import { getStoredAccessToken, decodeAccessToken } from "../lib/session";
 import { fetchIsTeamOrganiser } from "./grassroots/organiser";
@@ -125,6 +129,12 @@ function OpponentCrest({ fixture, teamId }: { fixture: Fixture; teamId: string }
   );
 }
 
+// A fixture this team created against another registered team that has not accepted it yet (the API always sends
+// teamBAcceptedAt; a missing field is treated as accepted so an older response never shows a false "waiting").
+function isWaitingForOpponent(fixture: Fixture, teamId: string): boolean {
+  return fixture.teamAId === teamId && fixture.teamB != null && fixture.teamBAcceptedAt === null;
+}
+
 function StatusPill({ status }: { status: Fixture["status"] }) {
   if (status === "live") {
     return (
@@ -135,6 +145,9 @@ function StatusPill({ status }: { status: Fixture["status"] }) {
   }
   if (status === "full_time") {
     return <span className="grassroots-pill grassroots-pill--full-time">FULL TIME</span>;
+  }
+  if (status === "cancelled") {
+    return <span className="grassroots-pill grassroots-pill--full-time">CANCELLED</span>;
   }
   return <span className="grassroots-pill">SCHEDULED</span>;
 }
@@ -156,6 +169,15 @@ export default function GrassrootsTeamPage() {
   const [fixtures, setFixtures] = useState<Fixture[]>([]);
   const [fixturesCursor, setFixturesCursor] = useState<string | null>(null);
   const [fixturesLoadingMore, setFixturesLoadingMore] = useState(false);
+
+  // Fixtures another organiser created against this team, waiting for this team's organiser to accept. Only fetched
+  // for the team's own organiser (the server returns just the caller's own, so this is display convenience only).
+  const [waiting, setWaiting] = useState<WaitingFixture[]>([]);
+  const [acceptingId, setAcceptingId] = useState<string | null>(null);
+  // The fixture whose "Decline this fixture?" question is open, and the one being declined right now.
+  const [confirmingDeclineId, setConfirmingDeclineId] = useState<string | null>(null);
+  const [decliningId, setDecliningId] = useState<string | null>(null);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!token) {
@@ -198,6 +220,59 @@ export default function GrassrootsTeamPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const teamOwnerId = team?.createdById ?? null;
+  const loadedTeamId = team?.id ?? null;
+  useEffect(() => {
+    // Non-blocking, like the profile fetch: a failure just means no waiting list, never a broken page.
+    if (!token || !myId || !loadedTeamId || teamOwnerId !== myId) {
+      setWaiting([]);
+      return;
+    }
+    let cancelled = false;
+    void getWaitingFixtures(token)
+      .then((page) => {
+        if (!cancelled) setWaiting(page.items.filter((f) => f.teamB.id === loadedTeamId));
+      })
+      .catch(() => {
+        if (!cancelled) setWaiting([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, myId, loadedTeamId, teamOwnerId]);
+
+  async function accept(fixtureId: string) {
+    if (!token || acceptingId) return;
+    setAcceptingId(fixtureId);
+    setAcceptError(null);
+    try {
+      const accepted = await acceptFixture(token, fixtureId);
+      // It now counts: leave the waiting list and show up with the team's other fixtures.
+      setWaiting((prev) => prev.filter((f) => f.id !== fixtureId));
+      setFixtures((prev) => (prev.some((f) => f.id === accepted.id) ? prev : [...prev, accepted]));
+    } catch {
+      setAcceptError("Couldn't accept that fixture. Please try again.");
+    } finally {
+      setAcceptingId(null);
+    }
+  }
+
+  async function decline(fixtureId: string) {
+    if (!token || acceptingId || decliningId) return;
+    setDecliningId(fixtureId);
+    setAcceptError(null);
+    try {
+      await declineFixture(token, fixtureId);
+      // It is removed for both teams: leave the waiting list.
+      setWaiting((prev) => prev.filter((f) => f.id !== fixtureId));
+      setConfirmingDeclineId(null);
+    } catch {
+      setAcceptError("Couldn't decline that fixture. Please try again.");
+    } finally {
+      setDecliningId(null);
+    }
+  }
 
   async function loadMoreFixtures() {
     if (!token || !teamId || !fixturesCursor || fixturesLoadingMore) return;
@@ -323,6 +398,88 @@ export default function GrassrootsTeamPage() {
 
       <hr className="grassroots-team__divider" />
 
+      {canManage && waiting.length > 0 && (
+        <section className="grassroots-section" aria-labelledby="grassroots-waiting">
+          <div className="grassroots-section__head">
+            <h2 id="grassroots-waiting" className="grassroots-section__title">
+              Fixtures waiting for you
+            </h2>
+            <span className="grassroots-section__count">
+              {waiting.length} {waiting.length === 1 ? "fixture" : "fixtures"}
+            </span>
+          </div>
+          {acceptError && (
+            <p className="grassroots-status grassroots-status--error" role="alert">
+              {acceptError}
+            </p>
+          )}
+          <ul className="grassroots-fixtures">
+            {waiting.map((fixture) => (
+              <li key={fixture.id} className="grassroots-fixture">
+                <span className="grassroots-fixture__date">
+                  <span className="grassroots-fixture__day">{formatDay(fixture.scheduledAt)}</span>
+                  <span className="grassroots-fixture__time">{formatTime(fixture.scheduledAt)}</span>
+                </span>
+                <span className="grassroots-fixture__opponent">
+                  <span className="grassroots-fixture__crest" aria-hidden="true">
+                    {monogramFor(fixture.teamA.name)}
+                  </span>
+                  <span className="grassroots-fixture__text">
+                    <span className="grassroots-fixture__name">{`v  ${fixture.teamA.name}`}</span>
+                    {fixture.venue && <span className="grassroots-fixture__venue">{fixture.venue}</span>}
+                  </span>
+                </span>
+                {confirmingDeclineId === fixture.id ? (
+                  <>
+                    <span className="grassroots-fixture__name">
+                      Decline this fixture? It will be removed for both teams.
+                    </span>
+                    <button
+                      type="button"
+                      className="grassroots-btn grassroots-btn--primary grassroots-btn--inline"
+                      onClick={() => decline(fixture.id)}
+                      disabled={decliningId !== null}
+                    >
+                      {decliningId === fixture.id ? "Declining…" : "Decline"}
+                    </button>
+                    <button
+                      type="button"
+                      className="grassroots-btn grassroots-btn--secondary grassroots-btn--inline"
+                      onClick={() => setConfirmingDeclineId(null)}
+                      disabled={decliningId !== null}
+                    >
+                      Keep
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="grassroots-btn grassroots-btn--primary grassroots-btn--inline"
+                      onClick={() => accept(fixture.id)}
+                      disabled={acceptingId !== null || decliningId !== null}
+                    >
+                      {acceptingId === fixture.id ? "Accepting…" : "Accept"}
+                    </button>
+                    <button
+                      type="button"
+                      className="grassroots-btn grassroots-btn--secondary grassroots-btn--inline"
+                      onClick={() => {
+                        setAcceptError(null);
+                        setConfirmingDeclineId(fixture.id);
+                      }}
+                      disabled={acceptingId !== null || decliningId !== null}
+                    >
+                      Decline
+                    </button>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {fixturesState === "loading" && (
         <LoadingState variant="section" className="grassroots-status" label="Loading fixtures…" />
       )}
@@ -374,6 +531,9 @@ export default function GrassrootsTeamPage() {
                   <span className="grassroots-fixture__text">
                     <span className="grassroots-fixture__name">{opponentRowLabel(fixture, team.id)}</span>
                     {fixture.venue && <span className="grassroots-fixture__venue">{fixture.venue}</span>}
+                    {canManage && isWaitingForOpponent(fixture, team.id) && (
+                      <span className="grassroots-fixture__venue">Waiting for {fixture.teamB?.name} to accept</span>
+                    )}
                   </span>
                 </span>
                 <StatusPill status={fixture.status} />

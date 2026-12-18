@@ -329,15 +329,20 @@ describe('Guardian safety notices (B-279) -- real Postgres + real Redis', () => 
       expect(safetyNotices().every((c) => noticeArgs(c)[0] === minor.guardianEmail)).toBe(true);
     });
 
-    it('undoing a self-requested deletion is not a safety action: no notice', async () => {
+    it('setting an account that is waiting to be deleted to active is refused: nothing changes and no notice', async () => {
       const minor = await seedUser();
-      await prisma().user.update({ where: { id: minor.id }, data: { accountStatus: 'pending_deletion', pendingDeletionAt: new Date() } });
+      const startedAt = new Date();
+      await prisma().user.update({ where: { id: minor.id }, data: { accountStatus: 'pending_deletion', pendingDeletionAt: startedAt } });
       const admin = await seedAdmin();
 
-      await http().patch(`/admin/users/${minor.id}`).set(admin.auth).send({ status: 'active' }).expect(200);
+      const res = await http().patch(`/admin/users/${minor.id}`).set(admin.auth).send({ status: 'active' }).expect(409);
+      expect(res.body.code).toBe('account_deletion_pending');
       await settle();
 
       expect(safetyNotices()).toHaveLength(0);
+      const after = await prisma().user.findUniqueOrThrow({ where: { id: minor.id } });
+      expect(after.accountStatus).toBe('pending_deletion');
+      expect(after.pendingDeletionAt?.getTime()).toBe(startedAt.getTime());
     });
 
     it('removing an account still reaches the guardian although the same request deletes the Guardian row', async () => {

@@ -170,6 +170,40 @@ describe('Auth e2e: sign up (confirm the address first) -> login -> GET /users/:
     expect(await getTestPrismaClient().user.count()).toBe(0);
   });
 
+  it('an adult who asked to be deleted cancels the wait by signing in with the right password (a wrong one is still the generic 401)', async () => {
+    const email = uniqueEmail();
+    const password = 'the-real-password-123';
+    const registered = await registerVerified(app, adult(email, { password, displayName: 'Cancel By Sign In' }));
+    const prisma = getTestPrismaClient();
+
+    await request(app.getHttpServer())
+      .post('/auth/delete-account')
+      .set('Authorization', `Bearer ${registered.accessToken}`)
+      .send({ password })
+      .expect(204);
+    const waiting = await prisma.user.findUniqueOrThrow({ where: { email: email.toLowerCase() } });
+    expect(waiting.accountStatus).toBe('pending_deletion');
+    expect(waiting.pendingDeletionAt).toBeInstanceOf(Date);
+
+    // The wrong password gets the same generic 401 as ever and changes nothing.
+    const wrong = await request(app.getHttpServer()).post('/auth/login').send({ email, password: 'totally-the-wrong-password' }).expect(401);
+    expect(wrong.body.message).toBe('Invalid credentials');
+    const stillWaiting = await prisma.user.findUniqueOrThrow({ where: { id: waiting.id } });
+    expect(stillWaiting.accountStatus).toBe('pending_deletion');
+    expect(stillWaiting.pendingDeletionAt!.getTime()).toBe(waiting.pendingDeletionAt!.getTime());
+
+    // The right password cancels the wait and signs the person in.
+    const signedIn = await request(app.getHttpServer()).post('/auth/login').send({ email, password }).expect(200);
+    expect(signedIn.body.user.id).toBe(waiting.id);
+    const cancelled = await prisma.user.findUniqueOrThrow({ where: { id: waiting.id } });
+    expect(cancelled.accountStatus).toBe('active');
+    expect(cancelled.pendingDeletionAt).toBeNull();
+
+    // The new session works straight away, and the old one stays revoked.
+    await request(app.getHttpServer()).get(`/users/${waiting.id}`).set('Authorization', `Bearer ${signedIn.body.accessToken as string}`).expect(200);
+    await request(app.getHttpServer()).post('/auth/refresh').send({ refreshToken: registered.refreshToken }).expect(401);
+  });
+
   it('rejects login with a wrong password against a real stored hash, with a generic 401', async () => {
     const email = uniqueEmail();
     await registerVerified(app, adult(email, { password: 'the-real-password-123', displayName: 'Wrong Password Test' }));

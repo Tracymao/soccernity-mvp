@@ -725,12 +725,13 @@ describe('AuthService', () => {
       expect(stillExists).not.toBeNull();
       expect(stillExists!.accountStatus).toBe('pending_deletion');
 
-      // Login is rejected (generic message, not a distinct one -- see
-      // login()'s own comment on why pending_deletion doesn't get the
-      // distinct "deactivated" message).
-      await expect(authService.login('a@example.com', 'the-real-password')).rejects.toThrow(
+      // Signing in with the right password inside the 30 days cancels the wait; that is covered, with the refused
+      // cases, in auth.service.cancel-deletion.spec.ts. A WRONG password gets the same generic 401 as ever.
+      await expect(authService.login('a@example.com', 'not-the-password')).rejects.toThrow(
         'Invalid credentials',
       );
+      const stillWaiting = await prisma.user.findUnique({ where: { email: 'a@example.com' } });
+      expect(stillWaiting!.accountStatus).toBe('pending_deletion');
     });
 
     // sprint-2/account-deletion-sweep -- Decision Log #42's 30-day grace

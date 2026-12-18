@@ -255,7 +255,8 @@ describe('Account lifecycle e2e: delete-account (pending_deletion) is not undone
     const stillPendingDeletion = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
     expect(stillPendingDeletion.accountStatus).toBe('pending_deletion');
 
-    // A normal login is also still rejected.
-    await request(app.getHttpServer()).post('/auth/login').send({ email, password }).expect(401);
+    // A sign-in with a WRONG password is still the generic 401 (signing in with the right one inside the 30 days
+    // cancels the wait: see auth.e2e-spec.ts).
+    await request(app.getHttpServer()).post('/auth/login').send({ email, password: 'not-the-password' }).expect(401);
   });
 });
