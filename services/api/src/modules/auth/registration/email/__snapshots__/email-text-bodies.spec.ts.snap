@@ -315,6 +315,16 @@ Their name has come down from the tournament pages, and the emergency contact yo
 If you did not mean to do this, contact support@soccernity.com."
 `;
 
+exports[`plain-text email bodies guardian-tournament-withdraw-link is unchanged 1`] = `
+"Hi,
+
+You asked for a new link to withdraw your approval of @sample_player playing for Sample Rovers in Sample Cup.
+
+Withdraw with this link: https://app.soccernity.com/guardian-consent/tournament/withdraw#token=sample
+
+An earlier link will no longer work. This link does not expire. Keep this email if you may need it."
+`;
+
 exports[`plain-text email bodies login-lockout-notice is unchanged 1`] = `
 "Hi,
 
