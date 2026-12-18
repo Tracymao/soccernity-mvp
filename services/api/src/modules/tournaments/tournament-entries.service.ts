@@ -13,7 +13,7 @@ import {
   NOT_AN_AREA_OF_TOURNAMENT_MESSAGE,
 } from './tournament.constants';
 import { TournamentEntryLimiter } from './tournament-entry.limiter';
-import { deleteAgeProofObjects } from './tournament-age-proof-file.util';
+import { removeAgeProofFiles } from './tournament-age-proof-file.util';
 import { lockTournament } from './tournament-lock';
 import { releaseTournamentPlayers } from './tournament-player-release';
 
@@ -133,7 +133,7 @@ export class TournamentEntriesService {
       return (await releaseTournamentPlayers(tx, { entryId })).ageProofKeys;
     });
     // Best effort, AFTER the commit; a file a set-aside record protects is kept.
-    await deleteAgeProofObjects(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
+    await removeAgeProofFiles(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
   }
 
   // The entries of the teams the caller runs now. Team and tournament names, the area and its label, the status and

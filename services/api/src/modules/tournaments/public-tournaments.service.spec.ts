@@ -148,8 +148,8 @@ describe('PublicTournamentsService.detail and areaTeams', () => {
     world.addEntry('t1', team(world, 'a'), a, 'approved');
     await service.areaTeams('t1', a);
     const args = (service as any).prisma.tournamentEntry.findMany.mock.calls[0][0];
-    // The entry id is read only to build the next cursor; the team is its id, name and city only.
-    expect(args.select).toEqual({ id: true, team: { select: { id: true, name: true, city: true } } });
+    // No entry id is read at all (a cursor is built from the team's own id); the team is its id, name and city only.
+    expect(args.select).toEqual({ team: { select: { id: true, name: true, city: true } } });
   });
 
   it.each(['draft', 'cancelled', 'missing'])('answers a %s tournament exactly like one that does not exist', async (status) => {
@@ -365,10 +365,10 @@ describe('PublicTournamentsService.areaTeams paging', () => {
     expect(last.nextCursor).toBeNull();
   });
 
-  it('pages a long list: the middle page is exactly its slice and the walk covers each shown team once, ties by entry id', async () => {
+  it('pages a long list: the middle page is exactly its slice and the walk covers each shown team once, ties by team id', async () => {
     const { world, service } = setup();
     const [a, b] = world.seed('t1', 'running', SMALL, 1);
-    // Few distinct names for many rows, so many teams share a name and the entry id has to break the tie.
+    // Few distinct names for many rows, so many teams share a name and the team id has to break the tie.
     const names = Array.from({ length: MANY }, (_, i) => `Club ${String.fromCharCode(65 + (i % 9))}`);
     manyTeams(world, a, names);
     manyTeams(world, b, ['Elsewhere']);
@@ -379,7 +379,7 @@ describe('PublicTournamentsService.areaTeams paging', () => {
       .sort((x, y) => {
         const nx = world.teams.find((t) => t.id === x.teamId)!.name;
         const ny = world.teams.find((t) => t.id === y.teamId)!.name;
-        return nx < ny ? -1 : nx > ny ? 1 : x.id < y.id ? -1 : 1;
+        return nx < ny ? -1 : nx > ny ? 1 : x.teamId < y.teamId ? -1 : 1;
       })
       .map((e) => world.teams.find((t) => t.id === e.teamId)!.city);
 
@@ -417,6 +417,29 @@ describe('PublicTournamentsService.areaTeams paging', () => {
     expect(calls[1][0].take).toBe(PUBLIC_AREA_TEAMS_MAX + 1);
   });
 
+  it('the cursor a page hands out holds the team name and the team id and no entry id', async () => {
+    const { world, service } = setup();
+    const [a] = world.seed('t1', 'open', SMALL, 1);
+    manyTeams(world, a, ['Ajax', 'Bulls', 'Cobras']);
+    const first = await service.areaTeams('t1', a, { limit: 1 });
+    const entryIds = world.entries.map((e) => e.id);
+    const decode = (c: string) => {
+      const found: string[] = [];
+      // The cursor is signed text around readable parts: look for any entry id in what a visitor can read of it.
+      for (const part of [c, ...c.split('.')]) {
+        try {
+          found.push(Buffer.from(part, 'base64url').toString('utf8'));
+        } catch {
+          // not base64
+        }
+      }
+      return found.join('\n') + c;
+    };
+    const readable = decode(first.nextCursor!);
+    for (const id of entryIds) expect(readable).not.toContain(id);
+    expect(readable).toContain('Ajax');
+  });
+
   it('a cursor from another area only moves the start point and never shows a team that is not in this area', async () => {
     const { world, service } = setup();
     const [a, b] = world.seed('t1', 'open', SMALL, 1);
@@ -430,6 +453,8 @@ describe('PublicTournamentsService.areaTeams paging', () => {
   it.each([
     ['not base64 json', '%%%'],
     ['a missing name', Buffer.from(JSON.stringify({ id: 'x' })).toString('base64url')],
+    ['a cursor of the older shape that carried an entry id', Buffer.from(JSON.stringify({ name: 'Ajax', id: 'entry-1' })).toString('base64url')],
+    ['a cursor whose team id is not text', Buffer.from(JSON.stringify({ name: 'Ajax', teamId: 7 })).toString('base64url')],
     ['a cursor of the tournament list', Buffer.from(JSON.stringify({ createdAt: '2026-12-01T00:00:00Z', id: 'x' })).toString('base64url')],
   ])('refuses %s with 400 and the plain cursor message', async (_label, cursor) => {
     const { world, service } = setup();

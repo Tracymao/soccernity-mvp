@@ -14,12 +14,15 @@ import { tieOutcome, toTieLeg } from './tournament-tie';
 import { resolveStageSettings } from './tournament-stage-settings';
 import { PUBLIC_TOURNAMENT_STATUSES } from './tournament.constants';
 import { decodeOffsetCursor, encodeOffsetCursor } from './tournament.cursor';
+import { ORGANISER_ACTIVE } from './public-tournament-cache';
 
 // TRN-4B (Decision Log #805). What a signed-out visitor may read about a stage's table and its bracket. The same allow-rule as
 // the other public tournament reads:
 //   - a tournament that is not open, running or finished answers exactly like one that does not exist;
 //   - a table counts PUBLISHED matches only, so an unpublished result is never readable through a total;
 //   - a row is team name, area and numbers: no entry id, no username, no admin data, no tie notes;
+//   - a team run by an account that is not active is not shown (the rule the team list applies): its row is left out of a table
+//     (the other rows keep the position they were computed with) and a tie that names it is left out of the bracket;
 //   - the bracket shows PUBLISHED matches only, a side that is not decided yet as its slot text, and a tie's winner only once every
 //     leg of it is published and confirmed.
 
@@ -64,7 +67,10 @@ export class PublicTournamentStandingsService {
     if (stage.format === 'knockout') throw conflict('stage_has_no_table', FIXTURE_MESSAGES.noTable);
     const areaId = await resolveArea(this.prisma, tournamentId, stage, query.areaId);
     const full = await this.standings.forStageArea(this.prisma, stage, areaId, { publishedOnly: true });
-    const all = [...full.tables, ...(full.runnersUp ? [full.runnersUp] : [])].filter((t) => query.group === undefined || t.groupLabel === query.group);
+    const shown = await this.shownEntryIds(tournamentId, [...full.tables, ...(full.runnersUp ? [full.runnersUp] : [])].flatMap((t) => t.rows.map((r) => r.entryId)));
+    const all = [...full.tables, ...(full.runnersUp ? [full.runnersUp] : [])]
+      .filter((t) => query.group === undefined || t.groupLabel === query.group)
+      .map((t) => ({ ...t, rows: t.rows.filter((r) => shown.has(r.entryId)) }));
     // Public route, no sign-in: the signed-out page limit applies. Past it the offset is the end, so the page is empty.
     const opened = openCursor(query.cursor, 'tournaments:standings', false);
     const offset = opened.exhausted ? all.length : opened.inner ? decodeOffsetCursor(opened.inner) : 0;
@@ -90,8 +96,16 @@ export class PublicTournamentStandingsService {
       orderBy: [{ round: 'asc' }, { tieNumber: 'asc' }, { leg: 'asc' }],
       select: BRACKET_SELECT,
     });
+    const shown = await this.shownEntryIds(
+      tournamentId,
+      rows.flatMap((r) => [r.homeEntryId, r.awayEntryId]).filter((id): id is string => id !== null),
+    );
     const byTie = new Map<number, BracketRow[]>();
     for (const r of rows) byTie.set(r.tieNumber as number, [...(byTie.get(r.tieNumber as number) ?? []), r]);
+    // A tie that names a team whose organiser is not active is left out whole (a half-shown tie would give a wrong winner).
+    for (const [tieNumber, legs] of byTie) {
+      if (legs.some((l) => [l.homeEntryId, l.awayEntryId].some((id) => id !== null && !shown.has(id)))) byTie.delete(tieNumber);
+    }
 
     const rounds = new Map<number, { round: number; roundLabel: string | null; ties: unknown[] }>();
     for (const [tieNumber, legs] of byTie) {
@@ -128,6 +142,17 @@ export class PublicTournamentStandingsService {
       twoLegs: settings.legs === 2,
       rounds: [...rounds.values()].sort((a, b) => a.round - b.round),
     };
+  }
+
+  /** Of these entries, the ones whose team is run by an active account. An entry nobody can vouch for is not in the set. */
+  private async shownEntryIds(tournamentId: string, entryIds: string[]): Promise<Set<string>> {
+    const ids = [...new Set(entryIds)];
+    if (ids.length === 0) return new Set();
+    const rows = await this.prisma.tournamentEntry.findMany({
+      where: { tournamentId, id: { in: ids }, ...ORGANISER_ACTIVE },
+      select: { id: true },
+    });
+    return new Set(rows.map((r) => r.id));
   }
 
   private async visible(id: string) {

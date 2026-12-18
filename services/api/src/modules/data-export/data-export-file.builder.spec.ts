@@ -7,6 +7,7 @@ import {
   MESSAGE_SELECT,
   POST_SELECT,
   PROFILE_SELECT,
+  TOURNAMENT_REGISTRATION_SELECT,
   buildDataExportFile,
 } from './data-export-file.builder';
 
@@ -106,6 +107,7 @@ interface Fixture {
   followRequests?: Array<Record<string, unknown>>;
   messages?: Array<Record<string, unknown>>;
   competitionEntries?: Array<Record<string, unknown>>;
+  tournamentPlayers?: Array<Record<string, unknown>>;
 }
 
 function buildPrisma(f: Fixture = {}) {
@@ -122,6 +124,7 @@ function buildPrisma(f: Fixture = {}) {
     followRequest: { findMany: page(f.followRequests) },
     message: { findMany: page(f.messages) },
     competitionEntry: { findMany: page(f.competitionEntries) },
+    tournamentPlayer: { findMany: page(f.tournamentPlayers) },
   };
   return prisma;
 }
@@ -129,7 +132,7 @@ function buildPrisma(f: Fixture = {}) {
 const asPrisma = (p: unknown) => p as unknown as PrismaService;
 
 describe('buildDataExportFile', () => {
-  it('has the seven sections and nothing else', async () => {
+  it('has the eight sections and nothing else', async () => {
     const out = await buildDataExportFile(asPrisma(buildPrisma()), dob, 'user-1', NOW);
     expect(Object.keys(out).sort()).toEqual(
       [
@@ -143,6 +146,7 @@ describe('buildDataExportFile', () => {
         'posts',
         'profile',
         'sentMessages',
+        'tournaments',
       ].sort(),
     );
     expect(out.format).toBe('soccernity-data-export');
@@ -275,7 +279,7 @@ describe('buildDataExportFile', () => {
     });
 
     it('never selects a column outside the allowlist (the selects themselves are the first layer)', () => {
-      const allSelects = { PROFILE_SELECT, POST_SELECT, COMMENT_SELECT, FOLLOWING_SELECT, MESSAGE_SELECT };
+      const allSelects = { PROFILE_SELECT, POST_SELECT, COMMENT_SELECT, FOLLOWING_SELECT, MESSAGE_SELECT, TOURNAMENT_REGISTRATION_SELECT };
       for (const select of Object.values(allSelects)) {
         const keys = collectKeys(select);
         for (const forbidden of FORBIDDEN_KEYS) expect(keys.has(forbidden)).toBe(false);
@@ -292,6 +296,88 @@ describe('buildDataExportFile', () => {
       expect(prisma.follow.findMany.mock.calls[0][0].where).toEqual({ followerId: 'user-1' });
       expect(prisma.message.findMany.mock.calls[0][0].where).toEqual({ senderId: 'user-1', deletedForEveryoneAt: null });
       expect(prisma.message.findMany.mock.calls[0][0].select).toEqual(MESSAGE_SELECT);
+      expect(prisma.tournamentPlayer.findMany.mock.calls[0][0].where).toEqual({ userId: 'user-1' });
+      expect(prisma.tournamentPlayer.findMany.mock.calls[0][0].select).toEqual(TOURNAMENT_REGISTRATION_SELECT);
+    });
+  });
+
+  describe('the tournament section', () => {
+    const registration = (over: Record<string, unknown> = {}) => ({
+      id: 'reg-1',
+      createdAt: new Date('2026-12-01T10:00:00.000Z'),
+      removedAt: null,
+      consentBy: 'guardian',
+      consentStatus: 'given',
+      consentGivenAt: new Date('2026-12-02T10:00:00.000Z'),
+      consentWithdrawnAt: null,
+      ageProofStatus: 'approved',
+      ageProofSubmittedAt: new Date('2026-12-01T11:00:00.000Z'),
+      ageProofDecidedAt: new Date('2026-12-03T11:00:00.000Z'),
+      tournament: { id: 't1', name: 'Open Cup' },
+      entry: { status: 'approved', team: { id: 'team-1', name: 'Invented FC' } },
+      // ---- things a mistaken select could drag in; none may reach the file ----
+      ageProofKey: 'tournament-age-proof/reg-1/secret-file.jpg',
+      emergencyContactName: 'Contact Person',
+      emergencyContactPhone: '+2349000000000',
+      guardianPhone: '+2349111111111',
+      guardianConsentKey: 'guardian-key-secret',
+      consentTokenHash: 'tokenhash-secret',
+      withdrawalTokenHash: 'withdrawhash-secret',
+      ageProofDecidedByAdminId: 'admin-secret',
+      ageProofRejectReason: 'reason-secret',
+      userId: 'user-1',
+      ...over,
+    });
+
+    it('lists the own registrations with consent and the STATUS of the age proof, dates as text', async () => {
+      const out = await buildDataExportFile(asPrisma(buildPrisma({ tournamentPlayers: [registration()] })), dob, 'user-1', NOW);
+      expect(out.tournaments).toEqual([
+        {
+          id: 'reg-1',
+          tournamentId: 't1',
+          tournamentName: 'Open Cup',
+          teamId: 'team-1',
+          teamName: 'Invented FC',
+          teamEntryStatus: 'approved',
+          registeredAt: '2026-12-01T10:00:00.000Z',
+          removedAt: null,
+          consent: { givenBy: 'guardian', status: 'given', givenAt: '2026-12-02T10:00:00.000Z', withdrawnAt: null },
+          ageProof: { status: 'approved', submittedAt: '2026-12-01T11:00:00.000Z', decidedAt: '2026-12-03T11:00:00.000Z' },
+        },
+      ]);
+    });
+
+    it('never carries the proof file or its key, the emergency contact, the guardian, any link hash or the deciding admin', async () => {
+      const out = await buildDataExportFile(asPrisma(buildPrisma({ tournamentPlayers: [registration()] })), dob, 'user-1', NOW);
+      const json = JSON.stringify(out.tournaments);
+      for (const secret of ['tournament-age-proof', 'secret-file', 'Contact Person', '+2349000000000', '+2349111111111', 'guardian-key-secret', 'tokenhash-secret', 'withdrawhash-secret', 'admin-secret', 'reason-secret']) {
+        expect(json).not.toContain(secret);
+      }
+      const keys = collectKeys(out.tournaments);
+      for (const extra of ['ageProofKey', 'emergencyContactName', 'emergencyContactPhone', 'guardianPhone', 'guardianConsentKey', 'consentTokenHash', 'withdrawalTokenHash', 'ageProofDecidedByAdminId', 'ageProofRejectReason', 'userId']) {
+        expect(keys.has(extra)).toBe(false);
+      }
+    });
+
+    it('reads only this account\'s registrations, so another person\'s are never asked for', async () => {
+      const prisma = buildPrisma({ tournamentPlayers: [registration()] });
+      await buildDataExportFile(asPrisma(prisma), dob, 'user-9', NOW);
+      expect(prisma.tournamentPlayer.findMany.mock.calls.every((c) => JSON.stringify(c[0].where) === JSON.stringify({ userId: 'user-9' }))).toBe(true);
+    });
+
+    it('a removed or withdrawn registration is still listed, with when it ended', async () => {
+      const out = await buildDataExportFile(
+        asPrisma(buildPrisma({ tournamentPlayers: [registration({ removedAt: new Date('2026-12-05T00:00:00.000Z'), consentStatus: 'withdrawn', consentWithdrawnAt: new Date('2026-12-04T00:00:00.000Z') })] })),
+        dob,
+        'user-1',
+        NOW,
+      );
+      expect(out.tournaments[0]).toMatchObject({ removedAt: '2026-12-05T00:00:00.000Z', consent: { status: 'withdrawn', withdrawnAt: '2026-12-04T00:00:00.000Z' } });
+    });
+
+    it('an account that never registered has an empty list', async () => {
+      const out = await buildDataExportFile(asPrisma(buildPrisma()), dob, 'user-1', NOW);
+      expect(out.tournaments).toEqual([]);
     });
   });
 

@@ -42,6 +42,10 @@ export const AGE_PROOF_REASON_SENTENCES: Record<AgeProofRejectReason, string> = 
 };
 
 export const AGE_PROOF_MAX_BYTES = 5 * 1024 * 1024;
+// The multipart limits of the age-proof upload: exactly one file part and nothing else (no other file, no text field), at
+// most AGE_PROOF_MAX_BYTES. The allowed types are not a multer filter (multer-no-filefilter.guard.spec.ts forbids one):
+// the service decides the type from the file's own first bytes before anything is stored.
+export const AGE_PROOF_UPLOAD_LIMITS = { fileSize: AGE_PROOF_MAX_BYTES, files: 1, fields: 0, parts: 1 } as const;
 // Checked by the file's own first bytes, never by its name or the type the client declared (age-proof-file.util.ts).
 export const AGE_PROOF_ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export type AgeProofContentType = (typeof AGE_PROOF_ALLOWED_TYPES)[number];

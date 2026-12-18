@@ -37,7 +37,7 @@ import {
   RESEND_NOT_AVAILABLE_MESSAGE,
 } from './tournament-player.constants';
 import { consentLinkHash, guardianWeMayAsk, handle, newLinkSecret } from './tournament-consent.util';
-import { deleteAgeProofObjects } from './tournament-age-proof-file.util';
+import { deleteAgeProofObjects, removeAgeProofFiles } from './tournament-age-proof-file.util';
 import { isEligibleByAge, readDateOfBirth } from './tournament-eligibility.util';
 import { lockTournament } from './tournament-lock';
 import { createTournamentNotice } from './tournament-notice';
@@ -278,7 +278,8 @@ export class TournamentPlayersService {
       }
       return player.ageProofKey;
     });
-    await deleteAgeProofObjects(this.storage, this.logger, [key], { db: this.prisma, now: this.clock.now() });
+    // The file first; the registration's pointer is cleared only once it is gone, so a failed delete is retried.
+    await removeAgeProofFiles(this.storage, this.logger, [key], { db: this.prisma, now: this.clock.now() });
   }
 
   // ---------- Resend ----------

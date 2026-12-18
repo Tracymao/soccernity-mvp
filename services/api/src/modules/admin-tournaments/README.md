@@ -16,3 +16,8 @@ The admin controllers and services for tournaments: the shell (`admin/tournament
 ## Specs
 
 `admin-tournament-finish.service.spec.ts` (every status, each blocker, the acknowledgement, stages, audit note, release, the check), `admin-tournament-finish.controller.http.spec.ts` (each role), `admin-tournament-finished-writes.spec.ts` (every write refused after a finish, the reopen exception, reads, the contact reveal), and the role matrix in `../admin-staff-roles/admin-role-matrix.spec.ts`.
+
+## Age-proof files and the age limit
+
+- Approve, reject, finish, cancel and reject-entry delete the stored file first and clear the registration's pointer only once that worked (`removeAgeProofFiles`); a failed delete leaves the key for the next try and for the daily sweep (`TournamentAgeProofSweepService`, in `../tournaments`). The reviewer's file route holds the document in memory; nothing is written to the shared temp directory.
+- `PATCH :id` with a lower `maxAgeYears` is refused once any live registration would be left out (409 `tournament_age_limit_locked`; the answer names nobody and gives no count). A limit that is the same or higher, a tournament with no registered players, and a lowered limit that still fits everyone registered are all allowed. A date of birth that cannot be read counts as left out. The check runs inside the tournament lock and uses the start date the same request sets.

@@ -9,6 +9,9 @@ import { playerWorld } from './test-support/player-world';
 import { clearedPlayerWhere, evaluateClearance, guardianAddressKey } from './tournament-player-clearance.service';
 import { TournamentStandingsService } from './tournament-standings.service';
 
+// Player names are for signed-in visitors only: every read below is made by one.
+const VIEWER = 'a-signed-in-visitor';
+
 // TRN-4F1 (Decision Log #808). A finished tournament stays public: the list, the page, the squad, the matches, the table and the
 // bracket all still answer once the tournament is finished. And because finishing releases every player's emergency contact (the
 // DEFAULT, "kept for this tournament only"), the clearance rule does not ask for a contact on a finished tournament: without that,
@@ -57,13 +60,13 @@ describe('the public tournament pages after a finish', () => {
     s.clear('kid');
     s.clear('edge');
     s.world.addPlayer('t17', s.e17, 'over'); // registered but never cleared
-    const before = await s.pub.teamPlayers('t17', 'team-1');
+    const before = await s.pub.teamPlayers('t17', 'team-1', VIEWER);
     expect(before.players.map((p) => p.publicName)).toEqual(['edge_one', 'kid_one']);
     await s.admin.finish('admin-1', 't17', {});
     // The contact really is gone from the rows ...
     expect(s.world.players.filter((p) => p.tournamentId === 't17').every((p) => p.emergencyName === null && p.emergencyPhone === null && p.guardianPhone === null)).toBe(true);
     // ... and the squad is the same.
-    expect(await s.pub.teamPlayers('t17', 'team-1')).toEqual(before);
+    expect(await s.pub.teamPlayers('t17', 'team-1', VIEWER)).toEqual(before);
     expect(JSON.stringify(before)).not.toMatch(/Pat|emergency|guardian|example|"id"/i);
   });
 
@@ -77,7 +80,7 @@ describe('the public tournament pages after a finish', () => {
     s.world.addMember('ad', 'team-1');
     await s.admin.finish('admin-1', 't17', {});
     expect(withdrawn && noProof).toBeTruthy();
-    expect(await s.pub.teamPlayers('t17', 'team-1')).toEqual({ players: [] });
+    expect(await s.pub.teamPlayers('t17', 'team-1', VIEWER)).toEqual({ players: [] });
   });
 
   it('a finished tournament still hides the squad while the superadmin’s names switch is off', async () => {
@@ -85,7 +88,7 @@ describe('the public tournament pages after a finish', () => {
     s.clear('kid');
     s.world.tournaments.find((t) => t.id === 't17')!.showPlayerNames = false;
     await s.admin.finish('admin-1', 't17', {});
-    expect(await s.pub.teamPlayers('t17', 'team-1')).toEqual({ players: [] });
+    expect(await s.pub.teamPlayers('t17', 'team-1', VIEWER)).toEqual({ players: [] });
   });
 });
 
@@ -165,7 +168,7 @@ describe('the public matches, table and bracket after a finish', () => {
     const prisma = world.prisma();
     const standings = new TournamentStandingsService(prisma);
     const fixtures = new AdminTournamentFixturesService(prisma, standings);
-    const l = buildLeague(world, { areas: [['North', 4]], stage, status: 'running' });
+    const l = buildLeague(world, { areas: [['North', 4]], stage, status: 'running', organisers: true });
     await fixtures.generate('admin-1', l.tournamentId, l.stageId, { areaId: l.areaIds[0] });
     const rows = () => matchesOf(world, l.stageId, l.areaIds[0]) as any[];
     const [a, b, c] = rows();
