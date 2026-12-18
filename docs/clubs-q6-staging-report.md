@@ -1,67 +1,77 @@
 # CH-Q6: staging check of disabled clubs and the clubs QA leftovers
 
-Run 18 December 2026 by a Claude Code agent acting as QA lead, in Chrome, on `staging.soccernity.com`, `admin.staging.soccernity.com` and `api.staging.soccernity.com`. No application code, test, schema or staging configuration was changed. Production was never opened. Every page and address visited was confirmed to be a staging host.
+Run 18 December 2026 by a Claude Code agent acting as QA lead, in Chrome, on `staging.soccernity.com`, `admin.staging.soccernity.com` and `api.staging.soccernity.com`. No application code, test, schema or staging configuration was changed. Production was never opened. Every page visited was on a staging host.
 
-## Verdict: not run. Blocked at sign-in
+Sign-in: the browser had no session, so the founder signed in by hand (the agent saw no password or code). Admin: **the founder's own Super admin account**, used only for the Q6 club. Web: **`bobosky`, not a TRN4I account**; the founder agreed it could be the test fan, used only to join and leave the Q6 club and to look. Its profile page was opened once to identify it.
 
-**Nothing that needs a signed-in person could be checked.** The Chrome profile has no session on the staging web site or the staging admin (the web `/clubs` page says "Log in to browse clubs." and the admin opens on its sign-in form). This session was not offered the sign-in card tool (`chrome_form_request`), and a password or two-factor code is never typed by the agent. Per the brief, those parts were stopped and listed under "Needs the founder".
+## Verdict: disabling works; one real fault found; checks 6 and 7 not run
 
-What could be shown without signing in:
-
-- **CH-H57 and the web side of CH-H58 are deployed** (the deployed check below).
-- **The API has the CH-H57 routes.** The API side of CH-H58 (guardian resend, the sign-up note) could not be confirmed.
-- Nothing about behaviour (checks 1 to 8) was proved or disproved. **No failure was found, and no pass is claimed.**
+Disabling and enabling clubs behave as CH-H57 describes in the admin, in every fan list, on the club page and for a member. **One fault, not caused by disabling**: Settings, Club representation cannot see a joined club that sorts after the 400th club by name (finding 1). Checks 6 and 7 (email) and the role check were not run (below).
 
 ## What is deployed
 
-Read from the public files each site serves, and from the API's answers to requests with no token. Nothing was changed by any of them.
-
-| Thing | How checked | Result |
-|---|---|---|
-| Admin Clubs screen (CH-H57) | The admin's single script file (`index-CGTqCGv0.js`) contains "Disable this club?", "Club disabled.", "Club enabled.", "No clubs match those filters." and the Activity filter value `club.disabled` | Present |
-| Fan club page (CH-H57) | The web script contains "This club isn't available right now." | Present |
-| Sign-up note (CH-H58) | The web script contains "The club you picked isn't available any more, so your account was made without one." | Present |
-| Guardian resend page (CH-H58) | The web script contains "Resend approval request" and "We've emailed a fresh approval request to" | Present |
-| Settings line (CH-H58) | The web script contains "You've joined one club page." | Present |
-| Admin API routes (CH-H57) | `PATCH /admin/clubs/<nil id>/disable` and `/enable` with no token answer 401 "Missing bearer token". A made-up route in the same place answers 404 | Both routes exist and are guarded |
-| API health | `GET /health` answers `{"status":"ok","database":"connected"}` | Up |
-| Guardian resend route (CH-H58) | Not probed: the route sends email when it succeeds, and the brief caps emails | Not confirmed |
-| "Too many emails have been sent to your guardian..." | That sentence lives in the API (`guardian-consent.service.ts`), not the web script | Not confirmed |
-
-The API reports no version, so "the API runs the CH-H58 code" is **unconfirmed**; only the web files and the CH-H57 routes are.
+The admin shows the Status select and Disable buttons; a disabled club's page shows "This club isn't available right now." The web script files carry the CH-H58 strings (sign-up note, "Resend approval request", the one-club Settings line). The API has the CH-H57 routes (401 with no token on the disable and enable `PATCH`). The API side of CH-H58 (resend, sign-up note) has no version marker and was not exercised, because checks 6 and 7 were not run. CH-H57 is deployed; CH-H58 is present on the web, unproved on the API.
 
 ## Results
 
-No screenshots were saved: every signed-in screen was out of reach, and the two screens that were reachable (the admin sign-in form and the signed-out `/clubs` page) show nothing about the checks.
+Screenshots are outside the repo, in `D:\Projects\soccernity-ch-q6-screenshots` (names are the number after `screenshot-`; the number in brackets below is the last digit group of the file name, `...-N.jpg`).
 
-| # | Check | Result | Why |
+| # | Check | Result | Screenshot and note |
 |---|---|---|---|
-| 0 | Deployed | **Pass** for web and admin; API partly | See above |
-| 1 | Admin: add club, Disable confirm, Cancel, Disable, Status select, Enable, Activity log; moderator or coordinator sees no buttons | **Not run** | No admin session; the admin needs a password and a two-factor code |
-| 2 | Fan, not a member: `/clubs`, search, Leaderboard filter and profile picker only while enabled; unavailable line and no Join while disabled | **Not run** | No fan session. The club also does not exist: step 1 creates it |
-| 3 | Same fan as a member after disabling: profile, Leave, Settings, member count, Bants room list, leave while disabled | **Not run** | As above |
-| 4 | Settings line with one club, then none | **Not run** | As above |
-| 5 | Sign-up club picker never lists the disabled club | **Not run** | Cannot be looked at without an account: the sign-up "Join a club" step is loaded with an access token (`useClubCatalogue.ts`, `GET /clubs?q=`, which answers 401 with no token), and `ClubPickerRoute.tsx` sends a visitor with no session to the sign-in page. The step comes after Create Profile, for a signed-in new account |
-| 6 | Sign-up note (one email) | **Not run** | Needs the admin (to disable the club mid-flow) and a readable test mailbox; neither was available |
-| 7 | Guardian resend, old link dead, budget message | **Not run** | Needs a TRN4I minor's sign-in and the guardian mailbox; no signed-in mail page was available either |
-| 8 | Layout at desktop and phone width | **Not run** | Needs the club page and the admin list to exist and be reachable |
+| 1a | Add "Q6 Test Athletic" (QA League, England); row has no tag | **Pass** | [0], [1]. "Club added."; the row has Edit and Disable. "QA League" then appeared in the league filter |
+| 1b | Disable opens the confirm: title "Disable this club?", body names the club, buttons Cancel and "Disable club" | **Pass** | [7]. Body: "Fans will no longer see Q6 Test Athletic in the club lists, search or pickers, and nobody can join it. People who already belong keep it. You can enable it again at any time." |
+| 1c | Cancel changes nothing | **Pass** | Row stayed untagged with Disable offered |
+| 1d | Disable: "Disabled" tag and "Club disabled." | **Pass** | [8]. Members column went from 0 to 1 once the fan was in |
+| 1e | Status select All, Active, Disabled; empty result reads "No clubs match those filters." | **Pass** | [9] (Active, empty) and Disabled (shows the club) |
+| 1f | Enable shows "Club enabled." with no confirm | **Pass** | [15]. The row stayed on screen under the Disabled filter, untagged |
+| 1g | Activity log: `club.disabled` and `club.enabled` with the club name | **Pass** | [22]. Rows read "Club disabled / Club enabled", target "Club #2d835d7a", notes `name "Q6 Test Athletic"`; at the time of reading: disable, enable, disable (the club was disabled three times and enabled twice in all) |
+| 1h | Moderator or coordinator sees no Edit, Disable, Enable | **Not run** | Staff accounts "QA Moderator" and "QA Coordinator" exist but were not signed in |
+| 2a | Enabled: listed on `/clubs`, search, Leaderboard filter, profile picker; Join offered | **Pass** | [2], [3], [4], [5], [6] |
+| 2b | Disabled: absent from `/clubs`, search, Leaderboard filter, profile picker | **Pass** | [11] "No clubs match that filter.", [12] "No results", [13] "No clubs match that search.", [14] "No clubs match that search." |
+| 2c | Disabled, non-member, direct link: "This club isn't available right now.", no Join | **Pass** | [10]. Only the "← Clubs" link in the page |
+| 3a | Member after disabling: club page shows Leave, no unavailable line, count unchanged | **Pass** | [18]. "1 member", Leave, the member listed |
+| 3b | Profile still shows the club | **Not shown** | bobosky had no preferred or represented club, so there is nothing to show; setting one was out of scope and, for "represent", blocked by finding 1 |
+| 3c | Settings, Club representation still lists it | **Fail, see finding 1** | Showed "You haven't joined any club pages yet." for a member (enabled or disabled) |
+| 3d | Bants "Create a room" does not offer the disabled club | **Pass** | [20]. Scope "Club" says "Club rooms are only for clubs you're a member of. Join a club to create one." Nothing posted |
+| 3e | Leave while disabled works | **Pass** | [21]. "0 members"; after a reload the roster was empty (the roster still showed the name until reload: stale page state, cosmetic) |
+| 4 | Settings line with exactly one club, then none | **Not shown** | The one-club text never appeared: finding 1 hides this club. The no-club text did appear. The line itself is in the deployed script |
+| 5 | Sign-up club picker never lists the disabled club | **Not run** | Needs a new account (the step follows Create Profile, with a session). The profile picker, which shares the same list hook (`useClubCatalogue`), passed (2b) |
+| 6 | Sign-up note (one email) | **Not run** | No readable test mailbox offered |
+| 7 | Guardian resend, old link dead, budget message | **Not run** | No TRN4I minor session and no mailbox |
+| 8 | Layout, desktop and phone | **Pass** | See below |
+
+### Check 8 detail
+
+Chrome will not go narrower than 571 px, so 390 px was measured in a same-site popup (driven and measured through its page; the popup cannot be screenshotted, as in TRN-4I).
+
+- Fan club page, disabled, non-member: no sideways scroll, no clipped element, at 1260, 555 ([23]) and 390.
+- Admin Clubs list with a disabled row: at 1260 ([24], [25]) and 390, page width 390, nothing clipped, Edit and Enable 44 px high.
+- Disable confirm at 390: dialog 16 to 374 px in a 390 window, nothing clipped, both buttons 44 px high.
+
+## Findings
+
+### 1. High: Settings, Club representation misses a joined club past the 400th by name
+
+- The page walks at most 20 pages of 20 clubs (`MAX_CLUB_PAGES = 20` in `ClubRepresentationPage.tsx`, default page size 20 in `clubs.service.ts`), so it sees only the first 400 clubs by name.
+- Staging has **666** clubs (counted by pressing "Load more" on `/clubs` until it ended); "Q6 Test Athletic" is the 479th. A member of it was told "You haven't joined any club pages yet." and could not pick it as the club they represent, on an enabled club and on a disabled one.
+- Hits any player who joined a club that sorts after about the 400th name (roughly the back 40% of staging's list). The Bants list uses a walker with no limit (`listJoinedClubs`) and is not affected.
+- Also means CH-Q5's fix for "a member who represents a disabled club" could not be shown on staging for this club.
+- Not changed (QA only). Fix is to drop the cap or ask for the joined clubs directly.
+
+### Smaller
+
+- The club page roster kept showing the member's name after Leave until reload, with the count already at 0.
+- The admin tab's reported viewport was stuck at 1260 after a window resize (a browser-tool quirk, not the site).
 
 ## Needs the founder
 
-1. **Admin sign-in** (a staff account that may manage clubs, with its two-factor code), as an agent has no way to receive a password here. Either sign in to the admin in the Chrome profile before the run, or run the session with the sign-in card tool enabled.
-2. **A fan sign-in** for one of the TRN4I adult accounts (for example `trn4i_p_aa`), who is not a member of any club. The same route gives the TRN4I minor for check 7 (a minor whose request is still pending: from the TRN4I report, Minors A, C and D were already approved by their guardians, so a pending one may have to be made, which is itself an email).
-3. **A mail page already signed in** in the same Chrome profile for the `guardian1@soccernity.com` mailbox, for checks 6 and 7.
-4. **Email budget:** the plan is at most four emails (one sign-up link; one to three for the resend check, stopping at the first sign of the limit). None were sent in this run.
-5. A phone-width window: the browser extension resizes the window for the layout check, but the TRN4I report notes the narrow views there could not always be screenshotted; if a window resize still fails, the check can be read from element widths as it was in TRN-4I.
-
-Once 1 to 3 are in place the whole brief can be run in one pass without changes.
+1. **Checks 6 and 7:** a mail page already signed in for `guardian1@soccernity.com`, and a TRN4I minor whose request is still pending (Minors A, C and D were already approved in TRN-4I) or the founder's say-so to make one. None run.
+2. **Check 1h:** a sign-in as QA Moderator or QA Coordinator.
+3. **Check 5:** whether to look at the sign-up club step with a new account (it would be the check 6 account).
+4. A decision on finding 1.
 
 ## What was made or sent
 
-- Accounts made: none. Clubs made: none ("Q6 Test Athletic" does not exist). Emails sent: **0**.
-- Staging was changed in no way. The only requests sent were reads of public files and three unauthenticated requests to the API that the API refused with 401 or 404 (the two `PATCH` probes and the made-up route above), plus `GET /clubs?q=Q6` (401).
-- **End state:** nothing to clean up. The end state the brief asks for ("Q6 Test Athletic" disabled, no members) was therefore **not reached**; it will be when the run is repeated.
-
-## Found, not changed
-
-- None from behaviour. One note from reading code: check 5 as written ("look only, no sign-up, no email") cannot be done, because the club step comes after Create Profile, with a session (`ClubPickerRoute.tsx`). The brief may want to read it as "the club step of the account made in check 6, or of a signed-in new account".
+- Club made: **Q6 Test Athletic** (QA League, England), id `2d835d7a-1800-4901-a433-e9ab5af7293b`. **End state reached: disabled, 0 members.** Disabled three times and enabled twice in all.
+- Accounts made: none. **Emails sent: 0.** No other club was touched; bobosky joined and left the Q6 club and is otherwise unchanged (the profile and club pickers were opened and closed without saving; the room form was closed without posting).
+- Earlier in the day a first, blocked run of this brief (no session) was posted as the same PR; this report replaces it.
