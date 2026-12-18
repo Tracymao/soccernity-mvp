@@ -700,8 +700,8 @@ export class AdminTournamentMatchesService {
         },
       }),
       db.adminActionLog.findMany({
-        // W3-G: the emergency-contact reveal rows are never shown here. Their notes carry the free-text reason, which can
-        // hold health details, and match staff must not read it. The rows stay in the admin action log.
+        // W3-G: the contact reveal rows are never shown here. Their notes carry the free-text reason, which can hold health
+        // details, and match staff must not read it. The rows stay in the admin action log.
         where: {
           targetType: ADMIN_ACTION_LOG_TARGET_TYPES.TOURNAMENT_MATCH,
           targetId: m.id,
