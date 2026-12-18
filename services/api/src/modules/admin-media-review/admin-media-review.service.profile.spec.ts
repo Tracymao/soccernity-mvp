@@ -15,6 +15,7 @@ import { ProfileImageReviewService, ProfileQueueRow } from './profile-image-revi
 const NOW = new Date('2026-11-05T10:00:00Z');
 const t = (minute: number) => new Date(Date.UTC(2026, 10, 5, 9, minute));
 const USER = '9c776b8d-c69f-4862-b8cc-ae7c660cf951';
+const PROFILE_TX = { marker: 'profile-tx' };
 
 const postRow = (id: string, sequence: number, at: Date) => ({
   id,
@@ -38,7 +39,7 @@ const postRow = (id: string, sequence: number, at: Date) => ({
   reviewEntrySource: 'auto_check',
   reportCount: 0,
   hiddenPendingReview: false,
-  uploader: { id: 'u', username: 'ada_l', displayName: 'Ada' },
+  uploader: { id: 'u', username: 'ada_l', displayName: 'Ada', isMinor: false },
   _count: { reports: 0 },
   reports: [],
 });
@@ -55,6 +56,7 @@ function build(opts: { posts?: unknown[]; profiles?: ProfileQueueRow[]; vetted?:
     postMedia: { findMany: jest.fn().mockResolvedValue(opts.posts ?? []), findFirst: jest.fn() },
     adminUser: { findUnique: jest.fn().mockResolvedValue({ childSafetyVetted: opts.vetted ?? true }) },
     suspectedIllegalMedia: { findUnique: jest.fn().mockResolvedValue(opts.record ?? null), findMany: jest.fn().mockResolvedValue([]) },
+    user: { findMany: jest.fn().mockResolvedValue([]) },
   };
   const profileImages = {
     listCandidates: jest.fn().mockResolvedValue(opts.profiles ?? []),
@@ -62,13 +64,18 @@ function build(opts: { posts?: unknown[]; profiles?: ProfileQueueRow[]; vetted?:
       rows.map((r) => ({ id: `${r.kind}:${r.userId}:f-${r.kind}.jpg`, type: r.kind === 'avatar' ? 'profile_avatar' : 'profile_cover' })),
     ),
     get: jest.fn().mockResolvedValue({ id: 'profile-item' }),
-    approve: jest.fn().mockResolvedValue({ id: 'x', outcome: 'approved', status: 'approved' }),
-    reject: jest
-      .fn()
-      .mockResolvedValue({ id: 'x', outcome: 'rejected', status: 'rejected', userId: USER, kind: 'avatar' }),
+    // The profile queue runs the audit step it is given inside its own transaction, after its writes.
+    approve: jest.fn(async (_id: string, _vetted: boolean, audit?: (tx: unknown) => Promise<unknown>) => {
+      if (audit) await audit(PROFILE_TX);
+      return { id: 'x', outcome: 'approved', status: 'approved' };
+    }),
+    reject: jest.fn(async (_id: string, _vetted: boolean, _reason: string, audit?: (tx: unknown) => Promise<unknown>) => {
+      if (audit) await audit(PROFILE_TX);
+      return { id: 'x', outcome: 'rejected', status: 'rejected' };
+    }),
   };
   const decisions = { approve: jest.fn(), reject: jest.fn() };
-  const actionLog = { record: jest.fn().mockResolvedValue({}) };
+  const actionLog = { record: jest.fn().mockResolvedValue({}), recordReads: jest.fn().mockResolvedValue(undefined) };
   const service = new AdminMediaReviewService(
     prisma as unknown as PrismaService,
     { createDownloadUrl: jest.fn(async () => 'https://view.test/x') } as unknown as DirectUploadStorageService,
@@ -180,19 +187,19 @@ describe('AdminMediaReviewService by id with profile pictures', () => {
   it('approve writes ONE audit row: media.approved, target type profile_image, target the PERSON, the kind in the note', async () => {
     const { service, profileImages, actionLog, decisions } = build({ vetted: true });
     await service.approve(ID, 'a1');
-    expect(profileImages.approve).toHaveBeenCalledWith(ID, true);
+    expect(profileImages.approve).toHaveBeenCalledWith(ID, true, expect.any(Function));
     expect(actionLog.record).toHaveBeenCalledTimes(1);
-    expect(actionLog.record).toHaveBeenCalledWith('a1', 'media.approved', 'profile_image', USER, 'avatar');
+    expect(actionLog.record).toHaveBeenCalledWith('a1', 'media.approved', 'profile_image', USER, 'avatar', PROFILE_TX);
     expect(decisions.approve).not.toHaveBeenCalled();
   });
 
   it('reject writes ONE audit row with the reason, and returns the plain decision result', async () => {
     const { service, profileImages, actionLog } = build();
     const result = await service.reject(ID, 'a1', 'Too dark to see');
-    expect(profileImages.reject).toHaveBeenCalledWith(ID, true, 'Too dark to see');
+    expect(profileImages.reject).toHaveBeenCalledWith(ID, true, 'Too dark to see', expect.any(Function));
     expect(result).toEqual({ id: 'x', outcome: 'rejected', status: 'rejected' });
     expect(actionLog.record).toHaveBeenCalledTimes(1);
-    expect(actionLog.record).toHaveBeenCalledWith('a1', 'media.rejected', 'profile_image', USER, 'avatar: Too dark to see');
+    expect(actionLog.record).toHaveBeenCalledWith('a1', 'media.rejected', 'profile_image', USER, 'avatar: Too dark to see', PROFILE_TX);
   });
 
   it('writes NO audit row when the decision failed', async () => {
@@ -205,11 +212,10 @@ describe('AdminMediaReviewService by id with profile pictures', () => {
   });
 
   it('post media decisions are untouched: a UUID still goes through the post-media decision service', async () => {
-    const { service, decisions, actionLog, prisma } = build();
+    const { service, decisions, prisma } = build();
     prisma.postMedia.findFirst.mockResolvedValue(null);
     decisions.approve.mockResolvedValue({ id: POST, outcome: 'approved', status: 'approved' });
     await service.approve(POST, 'a1');
-    expect(decisions.approve).toHaveBeenCalledWith(POST, 'a1');
-    expect(actionLog.record).toHaveBeenCalledWith('a1', 'media.approved', 'post_media', POST, undefined);
+    expect(decisions.approve).toHaveBeenCalledWith(POST, 'a1', expect.any(Function));
   });
 });

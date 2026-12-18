@@ -227,6 +227,50 @@ describe('ClubsService', () => {
     });
   });
 
+  describe('listJoinedClubs (CH-H59)', () => {
+    it('asks only for clubs the caller is a member of, ordered by name then id, and marks each joined', async () => {
+      const prisma = buildPrismaMock();
+      const mine = buildClubRow({ id: 'club-z', name: 'Zed Town FC' });
+      (prisma.clubPage.findMany as jest.Mock).mockResolvedValue([{ ...mine, disabledAt: null }]);
+
+      const result = await new ClubsService(prisma).listJoinedClubs('user-1');
+
+      expect(result).toEqual({ items: [{ ...mine, joined: true, disabled: false }] });
+      const args = (prisma.clubPage.findMany as jest.Mock).mock.calls[0][0];
+      // Only the caller's own membership row decides what comes back: not someone else's, not a club they left.
+      expect(args.where).toEqual({ members: { some: { id: 'user-1' } } });
+      expect(args.orderBy).toEqual([{ name: 'asc' }, { id: 'asc' }]);
+      expect(prisma.clubPage.findMany as jest.Mock).toHaveBeenCalledTimes(1);
+    });
+
+    it('includes a club staff have disabled, flagged disabled: true, and never sends the date', async () => {
+      const prisma = buildPrismaMock();
+      const off = buildClubRow({ id: 'club-d', name: 'Dormant FC' });
+      (prisma.clubPage.findMany as jest.Mock).mockResolvedValue([
+        { ...off, disabledAt: new Date('2026-12-01T00:00:00Z') },
+      ]);
+
+      const result = await new ClubsService(prisma).listJoinedClubs('user-1');
+
+      expect(result.items).toEqual([{ ...off, joined: true, disabled: true }]);
+      expect(result.items[0]).not.toHaveProperty('disabledAt');
+      expect(JSON.stringify(result)).not.toContain('2026-12-01');
+      // No disabledAt filter: members keep a disabled club (CH-H57).
+      expect((prisma.clubPage.findMany as jest.Mock).mock.calls[0][0].where).not.toHaveProperty('disabledAt');
+    });
+
+    it('returns an empty list when the caller has joined nothing', async () => {
+      const prisma = buildPrismaMock();
+      await expect(new ClubsService(prisma).listJoinedClubs('user-1')).resolves.toEqual({ items: [] });
+    });
+
+    it('caps the result at 200 clubs', async () => {
+      const prisma = buildPrismaMock();
+      await new ClubsService(prisma).listJoinedClubs('user-1');
+      expect((prisma.clubPage.findMany as jest.Mock).mock.calls[0][0].take).toBe(200);
+    });
+  });
+
   describe('getClubById', () => {
     it('returns the club (lean select shape) with joined: false when the caller is not a member', async () => {
       const prisma = buildPrismaMock();

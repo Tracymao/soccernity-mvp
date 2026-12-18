@@ -42,26 +42,27 @@ export class AdminPlatformSettingsService {
     await this.pointsConfig.refresh();
     const before = this.pointsConfig.capsInPoints;
 
-    await this.prisma.$transaction([
-      this.prisma.platformSetting.upsert({
+    // The two settings and the audit row are one transaction.
+    await this.prisma.$transaction(async (tx) => {
+      await tx.platformSetting.upsert({
         where: { key: POINTS_CAP_GIVEN_KEY },
         create: { key: POINTS_CAP_GIVEN_KEY, intValue: dto.given, updatedByAdminId: adminId },
         update: { intValue: dto.given, updatedByAdminId: adminId },
-      }),
-      this.prisma.platformSetting.upsert({
+      });
+      await tx.platformSetting.upsert({
         where: { key: POINTS_CAP_RECEIVED_KEY },
         create: { key: POINTS_CAP_RECEIVED_KEY, intValue: dto.received, updatedByAdminId: adminId },
         update: { intValue: dto.received, updatedByAdminId: adminId },
-      }),
-    ]);
-
-    await this.actionLog.record(
-      adminId,
-      ADMIN_ACTION_LOG_ACTIONS.PLATFORM_POINTS_CAPS_UPDATED,
-      ADMIN_ACTION_LOG_TARGET_TYPES.PLATFORM_SETTING,
-      'points_daily_caps',
-      `given ${before.given} -> ${dto.given}; received ${before.received} -> ${dto.received} (points per day)`,
-    );
+      });
+      await this.actionLog.record(
+        adminId,
+        ADMIN_ACTION_LOG_ACTIONS.PLATFORM_POINTS_CAPS_UPDATED,
+        ADMIN_ACTION_LOG_TARGET_TYPES.PLATFORM_SETTING,
+        'points_daily_caps',
+        `given ${before.given} -> ${dto.given}; received ${before.received} -> ${dto.received} (points per day)`,
+        tx,
+      );
+    });
 
     // This instance picks the change up at once; other instances within the cache lifetime (a minute).
     await this.pointsConfig.refresh();

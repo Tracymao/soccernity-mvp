@@ -2,6 +2,8 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Inject,
   Injectable,
   Logger,
@@ -32,6 +34,7 @@ import { GuardianSecurityNoticeService } from '../guardian-security-notice/guard
 import { resolveConcernsMinor } from './report-concerns-minor.util';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
 import { resolveReportedUserId } from './report-target.util';
+import { resolveReportDailyLimit } from './report-limits.config';
 import {
   CONTENT_REMOVAL_NOT_APPLICABLE_CODE,
   ContentRemovalOutcome,
@@ -61,6 +64,7 @@ import {
   MESSAGE_REPORT_TARGET_TYPE,
   REASON_REQUIRED_CATEGORY,
   REPORT_CONTEXT_NOT_ALLOWED_CODE,
+  REPORT_DAILY_LIMIT_CODE,
   REPORT_REASON_REQUIRED_CODE,
   REPORT_SOURCE_CONTACT_ENQUIRY,
   ROOM_DEACTIVATED_ACTION,
@@ -252,24 +256,58 @@ export class ModerationService {
     }
     await this.assertReportTargetExists(dto.targetType, dto.targetId, reporterId);
 
-    const created = await this.prisma.report.create({
-      data: {
-        reporterId,
-        targetType: dto.targetType,
-        targetId: dto.targetId,
-        reason,
-        reasonCategory: dto.reasonCategory,
-        // Decision Log #466: POST /reports has no concernsMinor field, so the flag can only come from the
-        // 'child_safety_concern' category here.
-        concernsMinor: resolveConcernsMinor(dto.reasonCategory, false),
-        // Defaults to 'medium' when omitted — matched explicitly here
-        // rather than left to Report.severity's own DB-level default, so
-        // the API's documented behaviour doesn't depend on a Prisma
-        // undefined-vs-omitted nuance.
-        severity: dto.severity ?? DEFAULT_REPORT_SEVERITY,
-      },
+    // One open report per person per target: a repeat while the earlier one is still open returns that report's
+    // acknowledgement (no new row, nothing new for the hold rules to read, and it is not counted against the daily
+    // limit). Serialised per (reporter, target) by an advisory lock so two simultaneous submissions cannot both create
+    // a row; the daily limit is then checked under a per-reporter lock.
+    const created = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`report:${reporterId}:${dto.targetType}:${dto.targetId}`}))`;
+      const existing = await tx.report.findFirst({
+        where: { reporterId, targetType: dto.targetType, targetId: dto.targetId, status: 'open' },
+        orderBy: { createdAt: 'asc' },
+      });
+      if (existing) return existing;
+      await this.assertUnderDailyReportLimit(tx, reporterId);
+      return tx.report.create({
+        data: {
+          reporterId,
+          targetType: dto.targetType,
+          targetId: dto.targetId,
+          reason,
+          reasonCategory: dto.reasonCategory,
+          // Decision Log #466: POST /reports has no concernsMinor field, so the flag can only come from the
+          // 'child_safety_concern' category here.
+          concernsMinor: resolveConcernsMinor(dto.reasonCategory, false),
+          // Defaults to 'medium' when omitted — matched explicitly here
+          // rather than left to Report.severity's own DB-level default, so
+          // the API's documented behaviour doesn't depend on a Prisma
+          // undefined-vs-omitted nuance.
+          severity: dto.severity ?? DEFAULT_REPORT_SEVERITY,
+        },
+      });
     });
     return toReportReceipt(created);
+  }
+
+  // The per-reporter limit on new reports in any rolling 24 hours, every target type (REPORT_DAILY_LIMIT, default 20).
+  // Counted from the report rows themselves, under a per-reporter advisory lock so two simultaneous submissions at the
+  // edge cannot both pass. Over the limit: 429 with the stable code report_daily_limit.
+  private async assertUnderDailyReportLimit(tx: Prisma.TransactionClient, reporterId: string): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`report-daily:${reporterId}`}))`;
+    const filed = await tx.report.count({
+      where: { reporterId, createdAt: { gt: new Date(this.clock.now().getTime() - 24 * 60 * 60 * 1000) } },
+    });
+    if (filed >= resolveReportDailyLimit()) {
+      throw new HttpException(
+        {
+          statusCode: 429,
+          error: 'Too Many Requests',
+          code: REPORT_DAILY_LIMIT_CODE,
+          message: 'Each person can send a limited number of reports in 24 hours. You can report again later.',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
   }
 
   // -------------------------------------------------------------------
@@ -481,6 +519,7 @@ export class ModerationService {
         await this.attachContextMessages(tx, existing.id, contextIds);
         return existing;
       }
+      await this.assertUnderDailyReportLimit(tx, reporterId);
       const created = await tx.report.create({
         data: {
           reporterId,
@@ -838,27 +877,30 @@ export class ModerationService {
 
     // One update. appealStatus null is repeated in the WHERE so two admins recording at once cannot both win; the
     // loser gets the same 409 as an already-appealed report.
-    const written = await this.prisma.report.updateMany({
-      where: { id: reportId, status: 'actioned', appealStatus: null },
-      data: {
-        appealStatus: 'pending',
-        appealReason: dto.reason,
-        appealedAt: new Date(),
-        appealRecordedByAdminId: adminId,
-      },
+    // The audit row is written in the same transaction, as REPORT_APPEAL_DECIDED records its detail: the status only,
+    // never the reason text.
+    await this.prisma.$transaction(async (tx) => {
+      const written = await tx.report.updateMany({
+        where: { id: reportId, status: 'actioned', appealStatus: null },
+        data: {
+          appealStatus: 'pending',
+          appealReason: dto.reason,
+          appealedAt: new Date(),
+          appealRecordedByAdminId: adminId,
+        },
+      });
+      if (written.count === 0) {
+        throw new ConflictException('This report has already been appealed');
+      }
+      await this.adminActionLogService.record(
+        adminId,
+        ADMIN_ACTION_LOG_ACTIONS.REPORT_APPEAL_RECORDED,
+        ADMIN_ACTION_LOG_TARGET_TYPES.REPORT,
+        reportId,
+        'pending',
+        tx,
+      );
     });
-    if (written.count === 0) {
-      throw new ConflictException('This report has already been appealed');
-    }
-
-    // Recorded as REPORT_APPEAL_DECIDED records its detail: the status only, never the reason text.
-    await this.adminActionLogService.record(
-      adminId,
-      ADMIN_ACTION_LOG_ACTIONS.REPORT_APPEAL_RECORDED,
-      ADMIN_ACTION_LOG_TARGET_TYPES.REPORT,
-      reportId,
-      'pending',
-    );
 
     const updated = await this.assertReportExists(reportId);
     return withSourceHint(updated);
@@ -934,6 +976,8 @@ export class ModerationService {
   // -------------------------------------------------------------------
   async getReportById(reportId: string, adminId: string): Promise<ReportDetail> {
     const detail = await this.buildReportDetail(reportId, adminId);
+    // An admin has opened it (the vetting gate above already passed): mark it looked at, once. Never moves an existing value.
+    await this.prisma.report.updateMany({ where: { id: reportId, triagedAt: null }, data: { triagedAt: new Date() } });
     // B-292: who recorded the appeal on the person's behalf, as the detail's other admin ids are shown, plus a name.
     const appealRecordedBy = detail.appealRecordedByAdminId
       ? await this.prisma.adminUser.findUnique({
@@ -1132,6 +1176,8 @@ export class ModerationService {
           actionTaken: dto.action,
           reviewedByAdminId: adminId,
           reviewedAt: new Date(),
+          // First time an admin acted on it. Kept if it was set before (a reopened report stays triaged).
+          triagedAt: report.triagedAt ?? new Date(),
           appealStatus: null,
           appealReason: null,
           appealedAt: null,
@@ -1153,18 +1199,18 @@ export class ModerationService {
         });
       }
 
+      // The audit row commits or rolls back with the action itself.
+      await this.adminActionLogService.record(
+        adminId,
+        ADMIN_ACTION_LOG_ACTIONS.REPORT_ACTIONED,
+        ADMIN_ACTION_LOG_TARGET_TYPES.REPORT,
+        reportId,
+        dto.action,
+        tx,
+      );
+
       return updatedReport;
     });
-
-    // See AdminActionLogService's own comment on why this runs after (not
-    // inside) the transaction above.
-    await this.adminActionLogService.record(
-      adminId,
-      ADMIN_ACTION_LOG_ACTIONS.REPORT_ACTIONED,
-      ADMIN_ACTION_LOG_TARGET_TYPES.REPORT,
-      reportId,
-      dto.action,
-    );
 
     // B-290: the post is already hidden by the read gate; now take its media out of the public prefix. The private
     // copy stays as evidence until this report closes (RejectedMediaSweepService.confirmModerationRemovals).
@@ -1275,18 +1321,18 @@ export class ModerationService {
         });
       }
 
+      // The audit row commits or rolls back with the decision itself.
+      await this.adminActionLogService.record(
+        adminId,
+        ADMIN_ACTION_LOG_ACTIONS.REPORT_APPEAL_DECIDED,
+        ADMIN_ACTION_LOG_TARGET_TYPES.REPORT,
+        reportId,
+        dto.decision,
+        tx,
+      );
+
       return updatedReport;
     });
-
-    // See AdminActionLogService's own comment on why this runs after (not
-    // inside) the transaction above.
-    await this.adminActionLogService.record(
-      adminId,
-      ADMIN_ACTION_LOG_ACTIONS.REPORT_APPEAL_DECIDED,
-      ADMIN_ACTION_LOG_TARGET_TYPES.REPORT,
-      reportId,
-      dto.decision,
-    );
 
     // B-290: the post is back, so its media goes back to the public prefix (from the private copy kept at removal).
     if (restoredPostId) void this.postMediaObjects?.republishForPost(restoredPostId);
@@ -1332,27 +1378,33 @@ export class ModerationService {
   // this may be called on a report in any status.
   // -------------------------------------------------------------------
   async escalateReport(reportId: string, adminId: string, dto: EscalateReportDto): Promise<Report> {
-    await this.assertReportExists(reportId);
+    const existing = await this.assertReportExists(reportId);
     await this.assertChildSafetyVetted(adminId);
 
-    const updated = await this.prisma.report.update({
-      where: { id: reportId },
-      data: {
-        escalatedAt: new Date(),
-        escalatedByAdminId: adminId,
-        escalationNotes: dto.escalationNotes,
-        escalatedToAuthority: dto.escalatedToAuthority,
-      },
+    const now = new Date();
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.report.update({
+        where: { id: reportId },
+        data: {
+          escalatedAt: now,
+          escalatedByAdminId: adminId,
+          escalationNotes: dto.escalationNotes,
+          escalatedToAuthority: dto.escalatedToAuthority,
+          // First time an admin touched it: mark it looked at (kept if already set).
+          triagedAt: existing.triagedAt ?? now,
+        },
+      });
+
+      await this.adminActionLogService.record(
+        adminId,
+        ADMIN_ACTION_LOG_ACTIONS.REPORT_ESCALATED,
+        ADMIN_ACTION_LOG_TARGET_TYPES.REPORT,
+        reportId,
+        `escalatedToAuthority=${dto.escalatedToAuthority}: ${dto.escalationNotes}`,
+        tx,
+      );
+
+      return updated;
     });
-
-    await this.adminActionLogService.record(
-      adminId,
-      ADMIN_ACTION_LOG_ACTIONS.REPORT_ESCALATED,
-      ADMIN_ACTION_LOG_TARGET_TYPES.REPORT,
-      reportId,
-      `escalatedToAuthority=${dto.escalatedToAuthority}: ${dto.escalationNotes}`,
-    );
-
-    return updated;
   }
 }

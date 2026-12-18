@@ -36,6 +36,7 @@ describe('AdminModerationController: staff-recorded appeal (HTTP layer)', () => 
     report: { findUnique: jest.fn(), updateMany: jest.fn() },
     adminUser: { findUnique: jest.fn().mockResolvedValue({ childSafetyVetted: false }) },
     user: { findUnique: jest.fn() },
+    $transaction: jest.fn(),
   };
   const record = jest.fn();
 
@@ -75,6 +76,7 @@ describe('AdminModerationController: staff-recorded appeal (HTTP layer)', () => 
   beforeEach(() => {
     role = 'moderator';
     record.mockReset();
+    prisma.$transaction.mockReset().mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
     prisma.report.updateMany.mockReset().mockResolvedValue({ count: 1 });
     prisma.report.findUnique
       .mockReset()

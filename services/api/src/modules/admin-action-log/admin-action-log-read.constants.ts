@@ -34,6 +34,11 @@ export const ADMIN_ACTION_LOG_CHILD_SAFETY_ACTIONS: readonly string[] = [
   ADMIN_ACTION_LOG_ACTIONS.MEDIA_SUSPECTED_ILLEGAL_SET_ASIDE,
   ADMIN_ACTION_LOG_ACTIONS.MEDIA_SUSPECTED_ILLEGAL_FILED,
   ADMIN_ACTION_LOG_ACTIONS.MEDIA_SUSPECTED_ILLEGAL_NOT_FILED,
+  // The read rows: opening suspected-illegal evidence, a link to a minor's media, and opening a guardian's details.
+  // Whatever their target.
+  ADMIN_ACTION_LOG_ACTIONS.MEDIA_SUSPECTED_ILLEGAL_EVIDENCE_VIEWED,
+  ADMIN_ACTION_LOG_ACTIONS.MEDIA_MINOR_VIEWED,
+  ADMIN_ACTION_LOG_ACTIONS.GUARDIAN_DETAILS_VIEWED,
   // TRN-3D1: age-proof review is child-safety work (a person's date of birth and identity document, very often a
   // minor's). Every audit action AdminTournamentAgeProofsService writes is listed; a spec fails if one is added to
   // that service and not here. USER_DOB_VIEWED, which opening a review also writes, is already in the list above.

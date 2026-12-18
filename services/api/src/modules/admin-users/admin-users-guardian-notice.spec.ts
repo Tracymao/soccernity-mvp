@@ -21,6 +21,9 @@ function buildUsers(current: { isMinor: boolean; accountStatus: string }) {
     accountHold: { findFirst: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
     // A suspension revokes the account's baseline points (backend/w12-points).
     pointsLedgerEntry: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+    // The immediate delete checks for a set-aside item and an open report about a child first (none here).
+    suspectedIllegalMedia: { findFirst: jest.fn().mockResolvedValue(null) },
+    $queryRaw: jest.fn().mockResolvedValue([]),
   };
   const tokenService = { revokeAllSessionsForUser: jest.fn().mockResolvedValue(undefined) };
   const sweep = {

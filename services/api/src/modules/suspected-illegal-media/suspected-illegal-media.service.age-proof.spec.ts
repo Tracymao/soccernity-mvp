@@ -48,6 +48,7 @@ function build(opts: { vetted?: boolean } = {}) {
   };
   const prisma = {
     adminUser: { findUnique: jest.fn().mockResolvedValue({ childSafetyVetted: opts.vetted ?? true }) },
+    adminActionLog: { create: jest.fn().mockResolvedValue({}) },
     suspectedIllegalMedia: {
       findUnique: jest.fn().mockResolvedValue(record()),
       findMany: jest.fn().mockResolvedValue([record()]),
@@ -94,6 +95,11 @@ describe('the existing suspected-illegal routes on a tournament age-proof record
     expect(h.mediaReview.viewLinkForObject).toHaveBeenCalledWith(KEY);
     expect(h.prisma.postMedia.findUnique).not.toHaveBeenCalled();
     expect(detail).toMatchObject({ id: 'rec1', kind: 'tournament_age_proof', viewUrl: 'https://signed.example/age-proof' });
+    // One evidence row for the link issued: the registered player as the target, no notes.
+    expect(h.prisma.adminActionLog.create).toHaveBeenCalledTimes(1);
+    expect(h.prisma.adminActionLog.create).toHaveBeenCalledWith({
+      data: { adminId: 'a1', action: 'media.suspected_illegal_evidence_viewed', targetType: 'tournament_player', targetId: PLAYER, notes: null },
+    });
   });
 
   it('the file is still there after the registration row is gone: the record alone names it', async () => {

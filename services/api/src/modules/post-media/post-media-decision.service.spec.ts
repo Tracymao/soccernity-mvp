@@ -292,6 +292,38 @@ describe('PostMediaDecisionService.reject', () => {
   });
 });
 
+// The audit step runs inside the decision's own transaction, after its writes, with the decision's result.
+describe('PostMediaDecisionService: the audit step', () => {
+  it('approve, keep and reject each run it once, with the transaction client and the result, after the writes', async () => {
+    const approved = build(row());
+    const audit = jest.fn().mockResolvedValue(undefined);
+    await approved.service.approve('m1', 'admin-1', audit);
+    expect(audit).toHaveBeenCalledTimes(1);
+    expect(audit).toHaveBeenCalledWith(approved.prisma, { id: 'm1', outcome: 'approved', status: 'approved' });
+    expect(approved.prisma.postMedia.updateMany.mock.invocationCallOrder[0]).toBeLessThan(audit.mock.invocationCallOrder[0]);
+
+    const kept = build(row({ status: 'approved', reportCount: 3 }));
+    const keptAudit = jest.fn().mockResolvedValue(undefined);
+    await kept.service.approve('m1', 'admin-1', keptAudit);
+    expect(keptAudit).toHaveBeenCalledWith(kept.prisma, { id: 'm1', outcome: 'kept', status: 'approved' });
+
+    const rejected = build(row());
+    const rejectAudit = jest.fn().mockResolvedValue(undefined);
+    await rejected.service.reject('m1', 'admin-1', 'Shows a private address', rejectAudit);
+    expect(rejectAudit).toHaveBeenCalledWith(rejected.prisma, { id: 'm1', outcome: 'rejected', status: 'rejected' });
+  });
+
+  it('a refused decision runs no audit step, and a failing step fails the decision', async () => {
+    const refused = build(row({ status: 'rejected' }));
+    const audit = jest.fn();
+    await expect(refused.service.reject('m1', 'admin-1', 'x', audit)).rejects.toMatchObject({ status: 409 });
+    expect(audit).not.toHaveBeenCalled();
+
+    const failing = build(row());
+    await expect(failing.service.reject('m1', 'admin-1', 'x', jest.fn().mockRejectedValue(new Error('audit down')))).rejects.toThrow('audit down');
+  });
+});
+
 // B-279 (Decision Log #456 A): a moderator REJECTING a file is a platform action on the uploader's content, so the
 // uploader's guardian (if a minor with a confirmed guardian) is told the kind of action. An approval, and a
 // "kept" decision on a reported file, are not safety actions and send nothing.

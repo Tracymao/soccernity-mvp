@@ -76,7 +76,7 @@ const ROW_SELECT = {
   reviewEntrySource: true,
   reportCount: true,
   hiddenPendingReview: true,
-  uploader: { select: { id: true, ...PUBLIC_NAME_SELECT } },
+  uploader: { select: { id: true, isMinor: true, ...PUBLIC_NAME_SELECT } },
   _count: { select: { reports: true } },
   // Reporters' optional reasons, newest first. Reason text only: never the reporter.
   reports: {
@@ -101,6 +101,16 @@ export interface MediaReviewStats {
   reported: number;
   /** Moderator decisions (approve, keep and reject) recorded in the admin action log. */
   decidedByModerator: number;
+}
+
+/** A signed link just issued to a staff member, with what decides which audit row it earns. */
+interface IssuedLink {
+  targetType: string;
+  targetId: string;
+  /** The file belongs to a minor. */
+  minor: boolean;
+  /** The file is suspected-illegal evidence (a set-aside record exists for it). */
+  evidence: boolean;
 }
 
 /** The person and kind a (well-formed) profile item id names, for the audit row. */
@@ -199,6 +209,22 @@ export class AdminMediaReviewService {
       taken.map((t) => ('post' in t ? this.toItem(t.post) : Promise.resolve(profileItems[nextProfileItem++]))),
     );
 
+    // One audit row per link issued for a child's picture or video or for suspected-illegal evidence (no content, no
+    // reason), written before the page is returned: a link that cannot be recorded is not handed out.
+    const profileMinors = takenProfile.length > 0 ? await this.minorUserIds(takenProfile.map((r) => r.userId)) : new Set<string>();
+    const postIdsWithLink = taken.flatMap((t, idx) => ('post' in t && items[idx].viewUrl ? [t.post.id] : []));
+    const evidenceIds = vetted ? await this.setAsideAmong(postIdsWithLink) : new Set<string>();
+    await this.recordLinks(
+      adminId,
+      taken.flatMap((t, idx): IssuedLink[] => {
+        if (!items[idx].viewUrl) return [];
+        if ('post' in t) {
+          return [{ targetType: ADMIN_ACTION_LOG_TARGET_TYPES.POST_MEDIA, targetId: t.post.id, minor: t.post.uploader.isMinor, evidence: evidenceIds.has(t.post.id) }];
+        }
+        return [{ targetType: ADMIN_ACTION_LOG_TARGET_TYPES.PROFILE_IMAGE, targetId: t.profile.userId, minor: profileMinors.has(t.profile.userId), evidence: false }];
+      }),
+    );
+
     // Where each stream stopped: the last item taken from it, else wherever it already was.
     let nextCursor: string | null = null;
     if (hasMore) {
@@ -236,6 +262,13 @@ export class AdminMediaReviewService {
         where: { mediaId: id },
         select: { id: true, status: true },
       });
+      const profileOwner = profileTarget(id).userId;
+      if (profileItem.viewUrl) {
+        const ownerIsMinor = (await this.minorUserIds([profileOwner])).has(profileOwner);
+        await this.recordLinks(adminId, [
+          { targetType: ADMIN_ACTION_LOG_TARGET_TYPES.PROFILE_IMAGE, targetId: profileOwner, minor: ownerIsMinor, evidence: profileRecord !== null },
+        ]);
+      }
       return { ...profileItem, suspectedIllegalRecord: profileRecord ?? null };
     }
     // Only items that have been through the queue: this is not a general browser of everyone's uploads.
@@ -258,7 +291,40 @@ export class AdminMediaReviewService {
     // A set-aside file is for a vetted admin only, whoever uploaded it: the coded 403, before any view link is made.
     if (record && !vetted) throw childSafetyVettingRequired();
     const item = await this.toItem(row);
+    if (item.viewUrl) {
+      await this.recordLinks(adminId, [
+        { targetType: ADMIN_ACTION_LOG_TARGET_TYPES.POST_MEDIA, targetId: row.id, minor: row.uploader.isMinor, evidence: record !== null },
+      ]);
+    }
     return { ...item, suspectedIllegalRecord: record ?? null };
+  }
+
+  // The audit rows for signed links just issued: one row per link. A link to suspected-illegal evidence is the evidence
+  // action (whoever uploaded it); otherwise a link to a minor's picture or video is the minor-media action; any other
+  // link writes nothing. Rows carry no notes.
+  private async recordLinks(adminId: string, issued: readonly IssuedLink[]): Promise<void> {
+    const evidence = issued.filter((i) => i.evidence);
+    const minor = issued.filter((i) => !i.evidence && i.minor);
+    if (evidence.length > 0) {
+      await this.actionLog.recordReads(adminId, ADMIN_ACTION_LOG_ACTIONS.MEDIA_SUSPECTED_ILLEGAL_EVIDENCE_VIEWED, evidence);
+    }
+    if (minor.length > 0) {
+      await this.actionLog.recordReads(adminId, ADMIN_ACTION_LOG_ACTIONS.MEDIA_MINOR_VIEWED, minor);
+    }
+  }
+
+  private async minorUserIds(userIds: string[]): Promise<Set<string>> {
+    const rows = await this.prisma.user.findMany({
+      where: { id: { in: [...new Set(userIds)] }, isMinor: true },
+      select: { id: true },
+    });
+    return new Set(rows.map((r) => r.id));
+  }
+
+  private async setAsideAmong(mediaIds: string[]): Promise<Set<string>> {
+    if (mediaIds.length === 0) return new Set();
+    const rows = await this.prisma.suspectedIllegalMedia.findMany({ where: { mediaId: { in: mediaIds } }, select: { mediaId: true } });
+    return new Set(rows.map((r) => r.mediaId));
   }
 
   /**
@@ -278,50 +344,59 @@ export class AdminMediaReviewService {
 
   async approve(id: string, adminId: string): Promise<ModeratorDecisionResult> {
     if (isProfileItemId(id) && this.profileImages) {
-      const profile = await this.profileImages.approve(id, await isAdminChildSafetyVetted(this.prisma, adminId));
-      // targetId is the person (so the audit log can apply the child-safety rule to it); the kind goes in the note.
+      // targetId is the person (so the audit log can apply the child-safety rule to it); the kind goes in the note. The
+      // row is written in the same transaction as the decision.
       const target = profileTarget(id);
-      await this.actionLog.record(
-        adminId,
-        ADMIN_ACTION_LOG_ACTIONS.MEDIA_APPROVED,
-        ADMIN_ACTION_LOG_TARGET_TYPES.PROFILE_IMAGE,
-        target.userId,
-        target.kind,
+      return this.profileImages.approve(id, await isAdminChildSafetyVetted(this.prisma, adminId), (tx) =>
+        this.actionLog.record(
+          adminId,
+          ADMIN_ACTION_LOG_ACTIONS.MEDIA_APPROVED,
+          ADMIN_ACTION_LOG_TARGET_TYPES.PROFILE_IMAGE,
+          target.userId,
+          target.kind,
+          tx,
+        ),
       );
-      return profile;
     }
     await this.assertMayActOn(id, adminId);
-    const result = await this.decisions.approve(id, adminId);
-    await this.actionLog.record(
-      adminId,
-      ADMIN_ACTION_LOG_ACTIONS.MEDIA_APPROVED,
-      ADMIN_ACTION_LOG_TARGET_TYPES.POST_MEDIA,
-      id,
-      result.outcome === 'kept' ? 'kept after user reports' : undefined,
+    // The audit row is written in the same transaction as the decision.
+    return this.decisions.approve(id, adminId, (tx, result) =>
+      this.actionLog.record(
+        adminId,
+        ADMIN_ACTION_LOG_ACTIONS.MEDIA_APPROVED,
+        ADMIN_ACTION_LOG_TARGET_TYPES.POST_MEDIA,
+        id,
+        result.outcome === 'kept' ? 'kept after user reports' : undefined,
+        tx,
+      ),
     );
-    return result;
   }
 
   async reject(id: string, adminId: string, reason: string): Promise<ModeratorDecisionResult> {
     if (isProfileItemId(id) && this.profileImages) {
-      const { userId, kind, ...profile } = await this.profileImages.reject(
+      // The row is written in the same transaction as the rejection.
+      const target = profileTarget(id);
+      const rejected = await this.profileImages.reject(
         id,
         await isAdminChildSafetyVetted(this.prisma, adminId),
         reason,
+        (tx) =>
+          this.actionLog.record(
+            adminId,
+            ADMIN_ACTION_LOG_ACTIONS.MEDIA_REJECTED,
+            ADMIN_ACTION_LOG_TARGET_TYPES.PROFILE_IMAGE,
+            target.userId,
+            `${target.kind}: ${reason}`,
+            tx,
+          ),
       );
-      await this.actionLog.record(
-        adminId,
-        ADMIN_ACTION_LOG_ACTIONS.MEDIA_REJECTED,
-        ADMIN_ACTION_LOG_TARGET_TYPES.PROFILE_IMAGE,
-        userId,
-        `${kind}: ${reason}`,
-      );
-      return profile;
+      // The person and kind the result also carries stay inside the service (they are not part of the response).
+      return { id: rejected.id, outcome: rejected.outcome, status: rejected.status };
     }
     await this.assertMayActOn(id, adminId);
-    const result = await this.decisions.reject(id, adminId, reason);
-    await this.actionLog.record(adminId, ADMIN_ACTION_LOG_ACTIONS.MEDIA_REJECTED, ADMIN_ACTION_LOG_TARGET_TYPES.POST_MEDIA, id, reason);
-    return result;
+    return this.decisions.reject(id, adminId, reason, (tx) =>
+      this.actionLog.record(adminId, ADMIN_ACTION_LOG_ACTIONS.MEDIA_REJECTED, ADMIN_ACTION_LOG_TARGET_TYPES.POST_MEDIA, id, reason, tx),
+    );
   }
 
   // ---- GET /admin/media-review/stats -------------------------------------------------------------

@@ -11,14 +11,16 @@ function setup(env: Record<string, string> = {}) {
     else rows.push({ key: args.where.key, intValue: args.create.intValue });
     return Promise.resolve();
   });
-  const prisma = {
+  const prisma: { platformSetting: unknown; $transaction: jest.Mock } = {
     platformSetting: { findMany: jest.fn(async () => rows.map((r) => ({ ...r }))), upsert },
-    $transaction: jest.fn(async (ops: Array<Promise<unknown>>) => Promise.all(ops)),
+    $transaction: jest.fn(),
   };
+  // The change and its audit row run in one interactive transaction; the stand-in hands its own client to the callback.
+  prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn(prisma));
   const config = new PointsConfig(new ConfigService(env as never), prisma as never);
   const actionLog = { record: jest.fn(async () => ({})) };
   const service = new AdminPlatformSettingsService(prisma as never, config, actionLog as never);
-  return { service, config, actionLog, upsert, rows };
+  return { service, config, actionLog, upsert, rows, prisma };
 }
 
 describe('AdminPlatformSettingsService: daily point caps', () => {
@@ -40,7 +42,7 @@ describe('AdminPlatformSettingsService: daily point caps', () => {
   });
 
   it('saves both caps, writes one audit row with who, the old and the new values, and the engine sees the change at once', async () => {
-    const { service, config, actionLog, upsert, rows } = setup();
+    const { service, config, actionLog, upsert, rows, prisma } = setup();
     const view = await service.updatePointsCaps('admin-1', { given: 60, received: 25 });
 
     expect(upsert).toHaveBeenCalledTimes(2);
@@ -58,6 +60,7 @@ describe('AdminPlatformSettingsService: daily point caps', () => {
       ADMIN_ACTION_LOG_TARGET_TYPES.PLATFORM_SETTING,
       'points_daily_caps',
       'given 40 -> 60; received 20 -> 25 (points per day)',
+      prisma,
     );
   });
 
@@ -71,6 +74,14 @@ describe('AdminPlatformSettingsService: daily point caps', () => {
       expect.any(String),
       'points_daily_caps',
       'given 60 -> 50; received 25 -> 25 (points per day)',
+      expect.anything(),
     );
+  });
+
+  it('a failed audit write fails the save (rolled back with it, never committed without its row)', async () => {
+    const { service, actionLog, prisma } = setup();
+    actionLog.record.mockRejectedValueOnce(new Error('audit down'));
+    await expect(service.updatePointsCaps('admin-1', { given: 60, received: 25 })).rejects.toThrow('audit down');
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
   });
 });

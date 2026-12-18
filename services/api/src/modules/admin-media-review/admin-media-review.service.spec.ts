@@ -33,7 +33,7 @@ const dbRow = (over: Record<string, unknown> = {}) => ({
   reviewEntrySource: 'auto_check',
   reportCount: 0,
   hiddenPendingReview: false,
-  uploader: { id: 'u1', username: 'ada_l', displayName: 'Ada Lovelace', email: 'must-not-leak@example.com' },
+  uploader: { id: 'u1', username: 'ada_l', displayName: 'Ada Lovelace', email: 'must-not-leak@example.com', isMinor: false },
   _count: { reports: 0 },
   reports: [] as { reason: string | null }[],
   ...over,
@@ -46,10 +46,11 @@ function build(opts: { vetted?: boolean } = {}) {
     postMediaReport: { groupBy: jest.fn().mockResolvedValue([]) },
     adminActionLog: { count: jest.fn().mockResolvedValue(0) },
     suspectedIllegalMedia: { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
+    user: { findMany: jest.fn().mockResolvedValue([]) },
   };
   const storage = { createDownloadUrl: jest.fn(async (key: string, ttl: number) => `https://view.test/${key}?ttl=${ttl}`) };
   const decisions = { approve: jest.fn(), reject: jest.fn() };
-  const actionLog = { record: jest.fn().mockResolvedValue({}) };
+  const actionLog = { record: jest.fn().mockResolvedValue({}), recordReads: jest.fn().mockResolvedValue(undefined) };
   const service = new AdminMediaReviewService(
     prisma as unknown as PrismaService,
     storage as unknown as DirectUploadStorageService,
@@ -294,7 +295,7 @@ describe('AdminMediaReviewService vetting (a minor\'s items need a child-safety-
     prisma.postMedia.findFirst.mockResolvedValue(null); // not a minor's item
     decisions.approve.mockResolvedValue({ id: 'm1', outcome: 'approved', status: 'approved' });
     await expect(service.approve('m1', 'a1')).resolves.toMatchObject({ outcome: 'approved' });
-    expect(decisions.approve).toHaveBeenCalledWith('m1', 'a1');
+    expect(decisions.approve).toHaveBeenCalledWith('m1', 'a1', expect.any(Function));
   });
 
   it('a vetted admin pays no extra minor lookup before deciding', async () => {
@@ -334,20 +335,28 @@ describe('AdminMediaReviewService report reasons', () => {
 });
 
 describe('AdminMediaReviewService decisions', () => {
-  it('approve and reject delegate to the decision service and write the admin action log AFTER the decision', async () => {
+  // The decision service runs the audit step inside its own transaction, after its writes, with that transaction's client.
+  const deciding = (tx: unknown, result: Record<string, unknown>) => async (...args: unknown[]) => {
+    const audit = args[args.length - 1] as (t: unknown, r: unknown) => Promise<unknown>;
+    await audit(tx, result);
+    return result;
+  };
+
+  it('approve and reject delegate to the decision service and write the admin action log in the same transaction', async () => {
     const { service, decisions, actionLog } = build();
-    decisions.approve.mockResolvedValue({ id: 'm1', outcome: 'approved', status: 'approved' });
+    const tx = { marker: 'tx' };
+    decisions.approve.mockImplementation(deciding(tx, { id: 'm1', outcome: 'approved', status: 'approved' }));
     await service.approve('m1', 'admin-1');
-    expect(actionLog.record).toHaveBeenCalledWith('admin-1', 'media.approved', 'post_media', 'm1', undefined);
+    expect(actionLog.record).toHaveBeenCalledWith('admin-1', 'media.approved', 'post_media', 'm1', undefined, tx);
 
-    decisions.approve.mockResolvedValue({ id: 'm1', outcome: 'kept', status: 'approved' });
+    decisions.approve.mockImplementation(deciding(tx, { id: 'm1', outcome: 'kept', status: 'approved' }));
     await service.approve('m1', 'admin-1');
-    expect(actionLog.record).toHaveBeenLastCalledWith('admin-1', 'media.approved', 'post_media', 'm1', 'kept after user reports');
+    expect(actionLog.record).toHaveBeenLastCalledWith('admin-1', 'media.approved', 'post_media', 'm1', 'kept after user reports', tx);
 
-    decisions.reject.mockResolvedValue({ id: 'm1', outcome: 'rejected', status: 'rejected' });
+    decisions.reject.mockImplementation(deciding(tx, { id: 'm1', outcome: 'rejected', status: 'rejected' }));
     await service.reject('m1', 'admin-1', 'Shows a private address');
-    expect(decisions.reject).toHaveBeenCalledWith('m1', 'admin-1', 'Shows a private address');
-    expect(actionLog.record).toHaveBeenLastCalledWith('admin-1', 'media.rejected', 'post_media', 'm1', 'Shows a private address');
+    expect(decisions.reject).toHaveBeenCalledWith('m1', 'admin-1', 'Shows a private address', expect.any(Function));
+    expect(actionLog.record).toHaveBeenLastCalledWith('admin-1', 'media.rejected', 'post_media', 'm1', 'Shows a private address', tx);
   });
 
   it('a refused decision (409) writes no audit row', async () => {

@@ -47,6 +47,7 @@ export type RegistrationEmailTemplate =
   | 'guardian-roster-request'
   | 'guardian-tournament-consent'
   | 'guardian-tournament-consent-given'
+  | 'guardian-tournament-withdraw-link'
   | 'guardian-tournament-consent-withdrawn'
   | 'two-factor-recovery-link'
   | 'two-factor-recovery-guardian-link'
@@ -136,6 +137,7 @@ const RECOVERY_TEMPLATES: ReadonlySet<RegistrationEmailTemplate> = new Set<Regis
   // TRN-3A: a single-use consent link, a withdraw link and a notice about a child. Nothing identifying is logged.
   'guardian-tournament-consent',
   'guardian-tournament-consent-given',
+  'guardian-tournament-withdraw-link',
   'guardian-tournament-consent-withdrawn',
 ]);
 
@@ -599,6 +601,23 @@ export class RegistrationEmailService {
       to,
       subject: `You approved ${data.childName} playing in ${data.tournamentName}`,
       template: 'guardian-tournament-consent-given',
+      data: { ...data, link },
+    });
+  }
+
+  // Sent when a guardian whose approval stands asks for the withdraw link again. It carries a NEW link: the one before no
+  // longer works. Resolves true only when the provider accepted the message.
+  async sendTournamentWithdrawLinkEmail(
+    to: string,
+    withdrawToken: string,
+    data: { childName: string; tournamentName: string; teamName: string },
+  ): Promise<boolean> {
+    const link = this.linkFor('guardian-tournament-withdraw-link', '/guardian-consent/tournament/withdraw', withdrawToken, true);
+    if (!link) return false;
+    return this.dispatch({
+      to,
+      subject: `Your new withdraw link for ${data.childName} in ${data.tournamentName}`,
+      template: 'guardian-tournament-withdraw-link',
       data: { ...data, link },
     });
   }
@@ -1531,6 +1550,13 @@ ${data.link}
         `\n\nIf you change your mind, you can withdraw at any time with this link: ${data.link}\n\n` +
         `The link does not expire. Keep this email if you may need it.`
       );
+    case 'guardian-tournament-withdraw-link':
+      return (
+        `Hi,\n\n` +
+        `You asked for a new link to withdraw your approval of ${data.childName} playing for ${data.teamName} in ${data.tournamentName}.\n\n` +
+        `Withdraw with this link: ${data.link}\n\n` +
+        `An earlier link will no longer work. This link does not expire. Keep this email if you may need it.`
+      );
     case 'guardian-tournament-consent-withdrawn':
       return (
         `Hi,\n\n` +
@@ -1978,6 +2004,14 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         renderEmailButton('Withdraw approval', data.link) +
         renderEmailFallback('If the button does not work, copy this into your browser:', data.link) +
         `<p>The link does not expire. Keep this email if you may need it.</p>`
+      );
+    case 'guardian-tournament-withdraw-link':
+      return (
+        `<p>Hi,</p>` +
+        `<p>You asked for a new link to withdraw your approval of ${escapeHtml(data.childName)} playing for <strong>${escapeHtml(data.teamName)}</strong> in ${escapeHtml(data.tournamentName)}.</p>` +
+        renderEmailButton('Withdraw approval', data.link) +
+        renderEmailFallback('If the button does not work, copy this into your browser:', data.link) +
+        `<p>An earlier link will no longer work. This link does not expire. Keep this email if you may need it.</p>`
       );
     case 'guardian-tournament-consent-withdrawn':
       return (

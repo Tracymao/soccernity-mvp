@@ -101,6 +101,15 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
         link: link('/guardian-consent/tournament/withdraw?token=sample'),
       },
     },
+    'guardian-tournament-withdraw-link': {
+      subject: 'Your new withdraw link for @sample_player in Sample Cup',
+      data: {
+        childName: '@sample_player',
+        tournamentName: 'Sample Cup',
+        teamName: 'Sample Rovers',
+        link: link('/guardian-consent/tournament/withdraw#token=sample'),
+      },
+    },
     'guardian-tournament-consent-withdrawn': {
       subject: 'You withdrew @sample_player from Sample Cup',
       data: { childName: '@sample_player', tournamentName: 'Sample Cup', teamName: 'Sample Rovers' },

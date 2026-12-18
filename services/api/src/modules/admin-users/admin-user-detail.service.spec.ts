@@ -56,6 +56,7 @@ function build(found: unknown, vetted = true) {
       order.push('audit');
       return {} as never;
     }),
+    recordReads: jest.fn(async () => undefined),
   };
   const service = new AdminUserDetailService(prisma as never, dobEncryption, audit as never);
   return { service, prisma, audit, order };
@@ -329,5 +330,45 @@ describe('a minor\'s private details for an admin who is not child-safety vetted
     expect(summary.guardian).toEqual(expect.objectContaining({ name: 'Pat' }));
     const detail = await service.getUserDetail('user-1', 'admin-1');
     expect(detail.dateOfBirth).toBe('2014-05-02');
+  });
+});
+
+// Opening a guardian's details is one read row per response that carries them: no content, no notes.
+describe('guardian details are audited when they are shown', () => {
+  it('the summary writes one guardian_details_viewed row, for the user, with no notes', async () => {
+    const { service, audit } = build(row(), true);
+    await service.getUserSummary('user-1', 'admin-1');
+    expect(audit.recordReads).toHaveBeenCalledTimes(1);
+    expect(audit.recordReads).toHaveBeenCalledWith('admin-1', ADMIN_ACTION_LOG_ACTIONS.GUARDIAN_DETAILS_VIEWED, [
+      { targetType: ADMIN_ACTION_LOG_TARGET_TYPES.USER, targetId: 'user-1' },
+    ]);
+    expect(JSON.stringify(audit.recordReads.mock.calls)).not.toContain('pat@example.com');
+  });
+
+  it('the full read writes the guardian row as well as the date-of-birth row', async () => {
+    const { service, audit } = build(row(), true);
+    await service.getUserDetail('user-1', 'admin-1');
+    expect(audit.recordReads).toHaveBeenCalledTimes(1);
+    expect(audit.record).toHaveBeenCalledTimes(1);
+  });
+
+  it('no guardian row is written when the person has no guardian', async () => {
+    const { service, audit } = build(row({ guardian: null }), true);
+    await service.getUserSummary('user-1', 'admin-1');
+    await service.getUserDetail('user-1', 'admin-1');
+    expect(audit.recordReads).not.toHaveBeenCalled();
+  });
+
+  it('no guardian row is written when the details are withheld from an unvetted admin', async () => {
+    const { service, audit } = build(row(), false);
+    await service.getUserSummary('user-1', 'admin-1');
+    await service.getUserDetail('user-1', 'admin-1');
+    expect(audit.recordReads).not.toHaveBeenCalled();
+  });
+
+  it('fails closed: if the row cannot be written, the guardian details are not returned', async () => {
+    const { service, audit } = build(row(), true);
+    audit.recordReads.mockRejectedValueOnce(new Error('db down'));
+    await expect(service.getUserSummary('user-1', 'admin-1')).rejects.toThrow('db down');
   });
 });

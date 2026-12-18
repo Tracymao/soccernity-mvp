@@ -2,6 +2,8 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, UseGuards 
 import { AdminJwtAuthGuard } from '../admin/guards/admin-jwt-auth.guard';
 import { AdminRoles } from '../admin/guards/admin-roles.decorator';
 import { AdminRolesGuard } from '../admin/guards/admin-roles.guard';
+import { CurrentAdmin } from '../admin/guards/current-admin.decorator';
+import { AdminAccessTokenPayload } from '../admin/token/admin-token.types';
 import { CurrentUser } from '../auth/guards/current-user.decorator';
 import { GuardianConsentGuard } from '../auth/guards/guardian-consent.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -45,8 +47,8 @@ export class GrassrootsTeamsController {
   @HttpCode(204)
   @UseGuards(AdminJwtAuthGuard, AdminRolesGuard)
   @AdminRoles('moderator', 'superadmin')
-  async remove(@Param('id') id: string): Promise<void> {
-    await this.grassroots.deleteDormantTeam(id);
+  async remove(@Param('id') id: string, @CurrentAdmin() admin: AdminAccessTokenPayload): Promise<void> {
+    await this.grassroots.deleteDormantTeam(id, admin.sub);
   }
 
   // GET /teams?city=. JwtAuthGuard only — reading a browsable catalog is

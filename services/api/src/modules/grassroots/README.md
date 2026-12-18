@@ -413,7 +413,9 @@ leaves their team **dormant** (`createdById: null`), read-only via the existing
   (name, city) key serialises racing registrations, and the reassignment is an
   `updateMany` guarded on `createdById: null`; the loser of a race gets `409`,
   never a duplicate row. Proven against real Postgres.
-- **`DELETE /teams/:id` (new, `204`).** The smallest deletion capability: only
+- **`DELETE /teams/:id` (new, `204`).** The deletion is recorded: one `grassroots_team.deleted` audit row (target `grassroots_team`, the
+  team id, notes `name "<team name>"`) written in the same transaction as the delete, so a deleted team always has its row.
+  The smallest deletion capability: only
   a **dormant** team **with no fixtures** (as teamA or teamB) may be deleted;
   anything else is `409` (a live team is never end-user-deletable, under any
   framing), missing → `404`. **Admin-only (Decision Log #343, resolved):**

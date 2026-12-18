@@ -33,8 +33,10 @@ function build(over: { users?: string[]; pending?: string[]; optOuts?: string[];
       findUnique: jest.fn().mockResolvedValue(null),
       upsert: jest.fn().mockReturnValue('upsert'),
     },
-    $transaction: jest.fn().mockResolvedValue([]),
+    // The batch form (an opt-out) resolves to nothing; the callback form hands its own client to the callback.
+    $transaction: jest.fn(),
   };
+  prisma.$transaction.mockImplementation(async (arg: unknown) => (typeof arg === 'function' ? (arg as (t: unknown) => unknown)(prisma) : []));
   const email = {
     sendInvitationBatch: jest.fn(async (items: { to: string; link?: string }[]): Promise<{ to: string; ok: boolean; errorCode: string | null }[]> =>
       items.map((i) => ({ to: i.to, ok: true, errorCode: null })),
@@ -188,9 +190,21 @@ describe('resend and cancel', () => {
     prisma.userInvitation.findUnique.mockResolvedValue(row());
     prisma.userInvitation.updateMany.mockResolvedValue({ count: 1 });
     await expect(service.cancel('inv-1', 'admin-1', NOW)).resolves.toMatchObject({ status: 'cancelled' });
-    expect(log.record).toHaveBeenCalledWith('admin-1', 'user_invitation.cancelled', 'user_invitation', 'inv-1');
+    expect(log.record).toHaveBeenCalledWith('admin-1', 'user_invitation.cancelled', 'user_invitation', 'inv-1', undefined, prisma);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     prisma.userInvitation.findUnique.mockResolvedValue(row({ status: 'accepted' }));
     await expect(service.cancel('inv-1', 'admin-1', NOW)).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('a cancel that lost a race writes no audit row, and a failed audit write fails the cancel', async () => {
+    const { service, prisma, log } = build();
+    prisma.userInvitation.findUnique.mockResolvedValue(row());
+    prisma.userInvitation.updateMany.mockResolvedValue({ count: 0 });
+    await expect(service.cancel('inv-1', 'admin-1', NOW)).rejects.toBeInstanceOf(ConflictException);
+    expect(log.record).not.toHaveBeenCalled();
+    prisma.userInvitation.updateMany.mockResolvedValue({ count: 1 });
+    log.record.mockRejectedValueOnce(new Error('audit down'));
+    await expect(service.cancel('inv-1', 'admin-1', NOW)).rejects.toThrow('audit down');
   });
 
   it('the list reads a pending row past its time as expired', async () => {

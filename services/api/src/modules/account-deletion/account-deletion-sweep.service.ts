@@ -479,7 +479,15 @@ export class AccountDeletionSweepService {
   // already-anonymized row rewrites the same values.
   // `dueBefore` is passed by the scheduled sweep only: the account must STILL be due when the transaction runs.
   // Returns false (nothing touched) if it is not.
-  async anonymizeUser(userId: string, isMinor: boolean, now: Date = new Date(), dueBefore?: Date): Promise<boolean> {
+  // `inTransaction`, when given, runs as the last step of the same transaction (an admin's audit row goes here, so the
+  // anonymisation and its record commit or roll back together).
+  async anonymizeUser(
+    userId: string,
+    isMinor: boolean,
+    now: Date = new Date(),
+    dueBefore?: Date,
+    inTransaction?: (tx: Prisma.TransactionClient) => Promise<void>,
+  ): Promise<boolean> {
     const stored: { avatarKey: string | null; coverKey: string | null } = { avatarKey: null, coverKey: null };
     let postMediaKeys: string[] = [];
     let dataExportKeys: string[] = [];
@@ -645,6 +653,7 @@ export class AccountDeletionSweepService {
           anonymizedAt: before?.anonymizedAt ?? now,
         },
       });
+      if (inTransaction) await inTransaction(tx);
     });
 
     // Best effort, AFTER the commit: the row is already anonymized, so a storage

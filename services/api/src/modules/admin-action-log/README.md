@@ -22,10 +22,22 @@ method, rather than each writing its own inline `prisma.adminActionLog.create(..
 
 The optional last argument is the **transaction client** of the change the row audits (`AdminActionLogDb`, the callback
 argument of `prisma.$transaction`). Passed, the row is written on that client, so the change and its row commit or roll back
-together and no state has a change without its row. Omitted, the row is written on its own connection after the caller's own
-work (the moderation actions). The staff-management actions pass it: create staff, role change, status change, two-factor
-reset, password-reset request, removal and child-safety vetting. A failed audit write is not swallowed; with a transaction
-client it undoes the whole change.
+together and no state has a change without its row. **Every admin change now passes it** (moderation actions, user status and
+the incorrect-details resolution, staff management, clubs, competitions, talents, contest cycles, platform settings, invitation
+cancel, media review decisions, the staff password-reset completion and the removal of a grassroots team). A failed audit write is
+not swallowed; it undoes the whole change. Where a lower-level service owns the transaction, it is handed the audit step as a
+function and runs it inside (competition lifecycle and results, post-media decisions, profile-picture review and publishing, and
+the account anonymisation for an immediate delete). The one admin write that cannot share a transaction is the invitation
+batch send (its row is written after the emails go out through an outside service); the server-side password-reset command
+and the read rows below are written on their own connection.
+
+**Read rows.** `recordReads(adminId, action, targets[], tx?)` writes one row per target with no notes (no reason text, no
+content), for the cases where staff are shown something sensitive: `media.suspected_illegal_evidence_viewed` (one per signed
+evidence link issued), `media.minor_media_viewed` (one per signed link to a child's picture or video), and
+`guardian.details_viewed` (one per response, or per guardian listed, that shows a guardian's details). The three are in the
+child-safety list (below), so an admin who is not child-safety vetted never sees them. A row is written before the response
+leaves the server; if it cannot be written the response fails. The existing date-of-birth, age-proof file and emergency-contact
+reveal rows are unchanged.
 
 This is deliberately a **separate concept** from `Report`'s own
 `reviewedByAdminId`/`actionTaken`/`appealStatus`/`appealReviewedByAdminId`/
@@ -53,6 +65,7 @@ changes, ...), not just Report review.
 | `AdminStaffRolesService` | `resetTwoFactor` | `admin_user.two_factor_reset` | `admin_user` / the **target** admin's id | `sessions_ended`; in the reset's own transaction |
 | `AdminStaffRolesService` | `removeStaff` | `admin_user.staff_removed` | `admin_user` / the **target** admin's id | `staff_removed`; in the same transaction as the removal |
 | `AdminStaffRolesService` | `updateAdminRole` | `admin_user.role_changed` | `admin_user` / the **target** admin's id | `role=<role>`, plus `;vetting_cleared` when the account was vetted. In the same transaction as the write |
+| `GrassrootsService` | `deleteDormantTeam` (`DELETE /teams/:id`) | `grassroots_team.deleted` | `grassroots_team` / the team id | `name "<team name>"`; in the delete's own transaction |
 | `AdminStaffRolesService` | `updateAdminStatus` | `admin_user.status_updated` | `admin_user` / the **target** admin's id | `status=<active\|deactivated>`, plus `;vetting_cleared` on a deactivation of a vetted account. In the same transaction as the write |
 
 In every case `adminId` passed to `record()` is the **acting** admin (the

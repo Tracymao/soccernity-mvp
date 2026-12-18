@@ -27,12 +27,13 @@ export const REPORT_TARGET_TYPES = [
 ] as const;
 export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number];
 
-// The target types POST /reports/public accepts: every user-reportable type EXCEPT 'message'. A message is a private
-// DM; the only person who may report one is its recipient, and a public (signed-out) reporter is by definition not
-// a participant, so the type is not even offered there (a code-less 400 from the DTO, which reveals nothing about
-// whether any message exists).
-export const PUBLIC_REPORT_TARGET_TYPES = REPORT_TARGET_TYPES.filter((t) => t !== 'message') as ReadonlyArray<
-  Exclude<(typeof REPORT_TARGET_TYPES)[number], 'message'>
+// The target types POST /reports/public accepts: every user-reportable type EXCEPT 'message' and 'user'. A message is a
+// private DM; the only person who may report one is its recipient, and a public (signed-out) reporter is by definition
+// not a participant, so the type is not even offered there (a code-less 400 from the DTO, which reveals nothing about
+// whether any message exists). A person is reported by a signed-in account only (POST /reports); a signed-out reporter
+// reports the content (a post, a comment, a room, a team, a fixture) instead.
+export const PUBLIC_REPORT_TARGET_TYPES = REPORT_TARGET_TYPES.filter((t) => t !== 'message' && t !== 'user') as ReadonlyArray<
+  Exclude<(typeof REPORT_TARGET_TYPES)[number], 'message' | 'user'>
 >;
 export type PublicReportTargetType = (typeof PUBLIC_REPORT_TARGET_TYPES)[number];
 
@@ -50,6 +51,10 @@ export const MESSAGE_REPORT_TARGET_TYPE = 'message';
 // MESSAGE_REPORT_CONTEXT_WINDOW messages immediately before or after the reported one (in (sentAt, id) order).
 export const MESSAGE_REPORT_CONTEXT_MAX = 20;
 export const MESSAGE_REPORT_CONTEXT_WINDOW = 10;
+// A signed-in person may file at most REPORT_DAILY_LIMIT reports (any target type) in any rolling 24 hours (default 20,
+// report-limits.config.ts); over it, a 429 with this stable code, the same style as the picture-and-video report limit
+// (media_report_daily_limit). A repeat of a report that is still open is not counted: it returns the earlier one.
+export const REPORT_DAILY_LIMIT_CODE = 'report_daily_limit';
 // 400 code when contextMessageIds is sent with any targetType other than 'message'.
 export const REPORT_CONTEXT_NOT_ALLOWED_CODE = 'report_context_not_allowed';
 // The `source` hint the admin queue and report detail carry for such a report (the key is ABSENT otherwise).

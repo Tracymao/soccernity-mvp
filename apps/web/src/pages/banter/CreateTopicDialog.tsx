@@ -64,7 +64,9 @@ export default function CreateTopicDialog({ accessToken, displayName, nameLoadin
   async function loadClubs() {
     setClubsState("loading");
     try {
-      const joined = await listJoinedClubs(accessToken);
+      // CH-H59: GET /clubs/joined also lists a disabled club the person belongs to; a new club room for it is refused
+      // by the API (CH-H58), so it is not offered here. Settings still shows it.
+      const joined = (await listJoinedClubs(accessToken)).filter((c) => !c.disabled);
       setClubs(joined);
       setClubId((prev) => (joined.some((c) => c.id === prev) ? prev : (joined[0]?.id ?? "")));
       setClubsState("loaded");
