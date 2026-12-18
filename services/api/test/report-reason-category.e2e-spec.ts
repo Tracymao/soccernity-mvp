@@ -402,9 +402,11 @@ describe('Report reason category e2e', () => {
         .set(auth(reporter.accessToken))
         .send({ targetType: 'post', targetId: postId, reasonCategory: 'harassment_or_bullying', reason: 'UNIQUE-DESCRIPTION-TEXT' })
         .expect(201);
+      // One open report per person per target: the second report comes from a second person.
+      const secondReporter = await createUser('reporter-search-2');
       await request(server())
         .post('/reports')
-        .set(auth(reporter.accessToken))
+        .set(auth(secondReporter.accessToken))
         .send({ targetType: 'post', targetId: postId, reasonCategory: 'spam_or_scam' })
         .expect(201);
 
