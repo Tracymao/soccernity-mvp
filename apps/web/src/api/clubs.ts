@@ -30,8 +30,8 @@ export interface ClubSummary {
   // /clubs/:id/join's JoinClubResult carries its own `joined` separately
   // (that's the action result, unrelated to this list-response field).
   joined: boolean;
-  // CH-H58: GET /clubs/:id only. True when staff have disabled the club (never the date). The Clubs list never contains
-  // a disabled club, so list entries leave it out.
+  // CH-H58: GET /clubs/:id and GET /clubs/joined (CH-H59). True when staff have disabled the club (never the date).
+  // GET /clubs never contains a disabled club, so its entries leave it out.
   disabled?: boolean;
 }
 
@@ -113,19 +113,26 @@ export async function listClubs(
   return (await response.json()) as ClubPageResult;
 }
 
-// Every club the caller is a member of. GET /clubs has no membership filter
-// and pages alphabetically, so this walks the cursor to the end rather than
-// trusting the first page. Membership is the same ClubPage.members row the
-// club-scoped Banter Room affiliation check reads (banter.service.ts).
-export async function listJoinedClubs(accessToken: string): Promise<ClubSummary[]> {
-  const joined: ClubSummary[] = [];
-  let cursor: string | undefined;
-  do {
-    const page = await listClubs(accessToken, cursor);
-    joined.push(...page.items.filter((c) => c.joined));
-    cursor = page.nextCursor ?? undefined;
-  } while (cursor);
-  return joined;
+// Every club the caller is a member of, in ONE request (GET /clubs/joined, CH-H59). Nothing walks the catalogue:
+// the old walk of GET /clubs missed any club past the 400th name. The list includes a club staff have disabled
+// (`disabled: true`), because members keep it (CH-H57), and is ordered by name. Membership is the same
+// ClubPage.members row the club-scoped Banter Room affiliation check reads (banter.service.ts).
+export async function listJoinedClubs(accessToken: string, options: { signal?: AbortSignal } = {}): Promise<ClubSummary[]> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/clubs/joined`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: options.signal,
+    });
+  } catch {
+    throw new ClubsApiError("Couldn't reach the Soccernity server.");
+  }
+
+  if (!response.ok) {
+    throw new ClubsApiError(`Couldn't load your clubs (${response.status}).`, { status: response.status });
+  }
+
+  return ((await response.json()) as { items: ClubSummary[] }).items;
 }
 
 // GET /clubs/:id -- a single club, same ClubSummary shape as the list

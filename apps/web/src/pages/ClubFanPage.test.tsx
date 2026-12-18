@@ -262,6 +262,95 @@ describe("ClubFanPage", () => {
     expect(leaveClub).not.toHaveBeenCalled();
   });
 
+  describe("roster refresh on Join and Leave (CH-H59)", () => {
+    const ME = { id: "m-me", publicName: "Test Fan", isFollowing: false };
+    const OTHER = { id: "m-other", publicName: "Marcus Obi", isFollowing: false };
+
+    it("Leave: the person's entry is gone from the roster without a reload, the count as the endpoint returned it", async () => {
+      seedSession("test-token");
+      vi.mocked(getClubById).mockResolvedValueOnce({ ...SURULERE, joined: true });
+      vi.mocked(getClubMembers)
+        .mockReset()
+        .mockResolvedValueOnce({ items: [OTHER, ME], nextCursor: null })
+        .mockResolvedValueOnce({ items: [OTHER], nextCursor: null });
+      vi.mocked(leaveClub).mockResolvedValueOnce({ clubId: SURULERE.id, joined: false, memberCount: 2105 });
+
+      renderPage();
+      expect(await screen.findByText("Test Fan")).not.toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+
+      await waitFor(() => expect(screen.queryByText("Test Fan")).toBeNull());
+      expect(screen.getByText("Marcus Obi")).not.toBeNull();
+      // Re-read from the first page (no cursor).
+      expect(getClubMembers).toHaveBeenCalledTimes(2);
+      expect(vi.mocked(getClubMembers).mock.calls[1]).toEqual(["test-token", "club-s"]);
+      expect(screen.getAllByText("2,105 members").length).toBeGreaterThan(0);
+    });
+
+    it("Join: the person's entry appears in the roster without a reload", async () => {
+      seedSession("test-token");
+      vi.mocked(getClubById).mockResolvedValueOnce(SURULERE);
+      vi.mocked(getClubMembers)
+        .mockReset()
+        .mockResolvedValueOnce({ items: [OTHER], nextCursor: null })
+        .mockResolvedValueOnce({ items: [OTHER, ME], nextCursor: null });
+      vi.mocked(joinClub).mockResolvedValueOnce({ clubId: SURULERE.id, joined: true, memberCount: 2107 });
+
+      renderPage();
+      await screen.findByText("Marcus Obi");
+      expect(screen.queryByText("Test Fan")).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "Join" }));
+
+      expect(await screen.findByText("Test Fan")).not.toBeNull();
+      expect(getClubMembers).toHaveBeenCalledTimes(2);
+    });
+
+    it("starts the roster over: a second page loaded before Leave is dropped, and Load more continues from the new cursor", async () => {
+      seedSession("test-token");
+      vi.mocked(getClubById).mockResolvedValueOnce({ ...SURULERE, joined: true });
+      vi.mocked(getClubMembers)
+        .mockReset()
+        .mockResolvedValueOnce({ items: [ME], nextCursor: "cursor-old" })
+        .mockResolvedValueOnce({ items: [OTHER], nextCursor: "cursor-new" })
+        .mockResolvedValueOnce({ items: [{ id: "m3", publicName: "Tunde Adeyemi", isFollowing: false }], nextCursor: null });
+      vi.mocked(leaveClub).mockResolvedValueOnce({ clubId: SURULERE.id, joined: false, memberCount: 2105 });
+
+      renderPage();
+      await screen.findByText("Test Fan");
+      fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+      await waitFor(() => expect(screen.queryByText("Test Fan")).toBeNull());
+
+      fireEvent.click(screen.getByRole("button", { name: /load more members/i }));
+      await waitFor(() => expect(getClubMembers).toHaveBeenLastCalledWith("test-token", "club-s", "cursor-new"));
+      expect(await screen.findByText("Tunde Adeyemi")).not.toBeNull();
+    });
+
+    it("a failed refresh keeps the roster as it was, and a failed Leave does not refresh at all", async () => {
+      seedSession("test-token");
+      vi.mocked(getClubById).mockResolvedValueOnce({ ...SURULERE, joined: true });
+      vi.mocked(getClubMembers)
+        .mockReset()
+        .mockResolvedValueOnce({ items: [ME], nextCursor: null })
+        .mockRejectedValueOnce(new ClubsApiError("boom", { status: 500 }));
+      vi.mocked(leaveClub)
+        .mockRejectedValueOnce(new ClubsApiError("Couldn't leave that club.", { status: 500 }))
+        .mockResolvedValueOnce({ clubId: SURULERE.id, joined: false, memberCount: 2105 });
+
+      renderPage();
+      await screen.findByText("Test Fan");
+
+      fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+      await screen.findByRole("alert");
+      expect(getClubMembers).toHaveBeenCalledTimes(1);
+
+      fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+      await waitFor(() => expect(getClubMembers).toHaveBeenCalledTimes(2));
+      expect(screen.getByText("Test Fan")).not.toBeNull();
+    });
+  });
+
   it("renders an honest 'Club not found' state on a 404, with a link back to /clubs", async () => {
     seedSession("test-token");
     vi.mocked(getClubById).mockRejectedValueOnce(new ClubsApiError("Couldn't load that club (404).", { status: 404 }));
