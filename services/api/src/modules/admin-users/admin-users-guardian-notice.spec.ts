@@ -61,7 +61,7 @@ describe('AdminUsersService: guardian notices (B-279)', () => {
     expect(notices.notifyInBackground).toHaveBeenCalledWith('u-1', 'account_reinstated');
   });
 
-  it.each(['deactivated', 'pending_deletion', 'active'])(
+  it.each(['deactivated', 'active'])(
     'moving a %s user to active is not a safety action: no notice',
     async (from) => {
       const { service, notices } = buildUsers({ isMinor: true, accountStatus: from });
@@ -69,6 +69,12 @@ describe('AdminUsersService: guardian notices (B-279)', () => {
       expect(notices.notifyInBackground).not.toHaveBeenCalled();
     },
   );
+
+  it('a pending_deletion user is refused (409) when set to active: no notice', async () => {
+    const { service, notices } = buildUsers({ isMinor: true, accountStatus: 'pending_deletion' });
+    await expect(service.updateUserStatus('u-1', 'admin-1', { status: 'active' })).rejects.toThrow(/waiting to be deleted/);
+    expect(notices.notifyInBackground).not.toHaveBeenCalled();
+  });
 
   it('removing an account reads the recipient BEFORE the anonymisation deletes the Guardian row, and sends with it', async () => {
     const { service, notices, order } = buildUsers({ isMinor: true, accountStatus: 'active' });

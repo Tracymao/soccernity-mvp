@@ -283,6 +283,9 @@ export class TwoFactorService implements OnModuleInit {
   // account deactivated or suspended or reset in between) is the SAME generic 401. A wrong code is the other 401;
   // a locked account is a 429. The challenge is consumed only on success.
   //
+  // A 'cancel-deletion' challenge is for an account waiting to be deleted (the caller cancels the wait after this returns,
+  // once it has re-checked every rule on the full row); it is accepted only by an endpoint that names it in `purposes`.
+  //
   // W1-D: `purposes` says which kinds of challenge THIS endpoint may finish (default: a sign-in or a reactivation). A
   // challenge made for something else is refused the same generic way, BEFORE any code is checked and without being
   // consumed, so a deletion challenge cannot be finished at the sign-in endpoint nor a sign-in challenge at the deletion one.
@@ -301,7 +304,13 @@ export class TwoFactorService implements OnModuleInit {
     // returns); an ordinary sign-in is only for an active one. Anything else is the generic 401, re-checked HERE
     // because the account may have changed since the password step.
     const allowed =
-      peeked.purpose === 'reactivate' ? ['active', 'deactivated'] : peeked.purpose === 'delete-inactive' ? ['deactivated'] : ['active'];
+      peeked.purpose === 'reactivate'
+        ? ['active', 'deactivated']
+        : peeked.purpose === 'delete-inactive'
+          ? ['deactivated']
+          : peeked.purpose === 'cancel-deletion'
+            ? ['pending_deletion']
+            : ['active'];
     if (!subject || !subject.totpEnabledAt || !allowed.includes(subject.accountStatus)) {
       throw this.invalidChallenge();
     }

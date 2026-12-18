@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit, Optional, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit, Optional, UnauthorizedException } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { Prisma, User } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -7,7 +7,10 @@ import { AccountEmailService } from '../account-emails/account-email.service';
 import { TwoFactorRecoveryService } from '../two-factor/recovery/two-factor-recovery.service';
 import { TwoFactorChallenge, TwoFactorService } from '../two-factor/two-factor.service';
 import { AuthResponse, toAuthUserSummary, toTokenPairResponse, TokenPairResponse } from './auth-response.mapper';
+import { GRACE_PERIOD_DAYS } from '../account-deletion/account-deletion-sweep.service';
+import { deletionStartedByGuardianRefusal, reinstatementDeadline } from './guardian-consent/reinstatement.util';
 import { PasswordService } from './password/password.service';
+import { AccountStatusGate } from './token/account-status.gate';
 import { InvalidRefreshTokenError, RefreshTokenReuseDetectedError } from './token/token.errors';
 import { TokenService } from './token/token.service';
 
@@ -32,6 +35,8 @@ export const ACCOUNT_DEACTIVATED_CODE = 'account_deactivated';
 // candidate, not a silent deviation — see the PR report.
 @Injectable()
 export class AuthService implements OnModuleInit {
+  private readonly logger = new Logger(AuthService.name);
+
   // Fixed-cost dummy hash so an unknown-email login takes roughly the same
   // argon2id work as a real one, denying a timing side-channel on top of
   // the already-generic error message. Generated once at startup from
@@ -51,6 +56,9 @@ export class AuthService implements OnModuleInit {
     // backend/b069-transactional-emails (B-069): the plain "password changed" and "deletion requested" emails.
     // @Optional(): a module or test that does not provide it sends nothing. Fire-and-log, never awaited.
     @Optional() private readonly accountEmails?: AccountEmailService,
+    // Signing in to cancel a deletion wait changes the account's status, so the cached status read is dropped (the same
+    // call the session code makes). @Optional(): a test that does not provide it skips the extra call.
+    @Optional() private readonly accountStatusGate?: AccountStatusGate,
   ) {}
 
   // B-030: the minor's current Guardian.consentStatus, read fresh, for the
@@ -96,7 +104,93 @@ export class AuthService implements OnModuleInit {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    // Only here, after the password is proven: an account that is waiting to be deleted may be signed back in, which
+    // cancels the wait (see signInToCancelDeletion). Every other status goes through signInVerifiedUser unchanged.
+    if (user.accountStatus === 'pending_deletion') return this.signInToCancelDeletion(user, persistent);
+
     return this.signInVerifiedUser(user, persistent);
+  }
+
+  // Signing in with the correct password while the account is waiting to be deleted CANCELS the deletion and signs the
+  // person in, as the Delete Account and Inactive Account pages say. Reached only from login(); reactivateAccount() and
+  // the unauthenticated delete-inactive routes are deliberately not changed. The answer for every case that is not
+  // allowed is the same generic 401 as a wrong password (and nothing is written), so the state is only ever acted on
+  // for someone who has proved the password.
+  //
+  // Allowed only when (deletionMayBeCancelled): the status is exactly 'pending_deletion'; pendingDeletionAt is set and
+  // now is before pendingDeletionAt + GRACE_PERIOD_DAYS (after that the deletion sweep takes it); and, for a child, the
+  // guardian's consent is currently given AND the deletion was not started by the guardian's refusal or a lapse of the
+  // consent request (that is the guardian's reinstatement link only).
+  //
+  // With two-factor ON the person gets the same challenge as a normal sign-in (purpose 'cancel-deletion') and nothing is
+  // cancelled until POST /auth/login/two-factor accepts the code (completeTwoFactorLogin re-checks every rule).
+  private async signInToCancelDeletion(user: User, persistent: boolean): Promise<AuthResponse | TwoFactorChallenge> {
+    if (!(await this.deletionMayBeCancelled(user, new Date()))) throw new UnauthorizedException('Invalid credentials');
+    if (user.totpEnabledAt) return this.challengeWithRecoveryState(user.id, persistent, 'cancel-deletion');
+    const cancelled = await this.cancelDeletionWait(user);
+    if (!cancelled) throw new UnauthorizedException('Invalid credentials');
+    return this.buildAuthResponse(cancelled, persistent);
+  }
+
+  // The rules above in one place, read from the row passed in (login() and the two-factor code step both call it).
+  private async deletionMayBeCancelled(
+    user: Pick<User, 'id' | 'accountStatus' | 'pendingDeletionAt' | 'isMinor'>,
+    now: Date,
+    db: Pick<PrismaService, 'guardian'> = this.prisma,
+  ): Promise<boolean> {
+    if (user.accountStatus !== 'pending_deletion' || !user.pendingDeletionAt) return false;
+    if (reinstatementDeadline(user.pendingDeletionAt).getTime() <= now.getTime()) return false;
+    if (!user.isMinor) return true;
+    return this.guardianAllowsCancellation(user, db);
+  }
+
+  // A child cancels only while the guardian's consent is currently given and the deletion clock was not started by the
+  // guardian's refusal (the same comparison the guardian's reinstatement uses). A child with no Guardian row: no.
+  private async guardianAllowsCancellation(
+    user: Pick<User, 'id' | 'pendingDeletionAt'>,
+    db: Pick<PrismaService, 'guardian'>,
+  ): Promise<boolean> {
+    const guardian = await db.guardian.findUnique({
+      where: { minorUserId: user.id },
+      select: { consentStatus: true, refusalDeletionAt: true },
+    });
+    return guardian !== null && guardian.consentStatus === 'confirmed' && !deletionStartedByGuardianRefusal(guardian, user);
+  }
+
+  // The cancel itself: ONE guarded write that re-states every condition (the row, the status, the date that was read,
+  // still inside the grace period), in a transaction, the same pattern the guardian's reinstatement uses. The deletion
+  // sweep claims a due account with a write on the same row, so a cancel and the sweep at the same moment have exactly one
+  // winner: if the sweep got there first (or anything else changed the row) nothing matches and this returns null. For a
+  // child the guardian's rules are checked again inside the transaction, after the row is locked. Returns the updated
+  // row, or null when nothing was cancelled. Nothing is written when it returns null.
+  private async cancelDeletionWait(user: User): Promise<User | null> {
+    const now = new Date();
+    const cutoff = new Date(now.getTime() - GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000);
+    let cancelled: User | null = null;
+    try {
+      cancelled = await this.prisma.$transaction(async (tx) => {
+        const written = await tx.user.updateMany({
+          where: {
+            id: user.id,
+            accountStatus: 'pending_deletion',
+            AND: [{ pendingDeletionAt: user.pendingDeletionAt }, { pendingDeletionAt: { gt: cutoff } }],
+          },
+          data: { accountStatus: 'active', pendingDeletionAt: null },
+        });
+        if (written.count !== 1) return null;
+        if (user.isMinor && !(await this.guardianAllowsCancellation(user, tx))) throw new DeletionNotCancellable();
+        return tx.user.findUnique({ where: { id: user.id } });
+      });
+    } catch (err) {
+      if (err instanceof DeletionNotCancellable) return null; // the transaction rolled back: nothing was written
+      throw err;
+    }
+    if (!cancelled) return null;
+    // The status changed: drop any cached read of it so the new session is never refused on the old one.
+    await this.accountStatusGate?.forget(user.id);
+    // No personal data in the line.
+    this.logger.log('A deletion wait was cancelled by signing in.');
+    return cancelled;
   }
 
   // Everything login() does once the person's identity is PROVEN (the password check above): the status checks, the
@@ -151,7 +245,7 @@ export class AuthService implements OnModuleInit {
   private async challengeWithRecoveryState(
     userId: string,
     persistent: boolean,
-    purpose: 'login' | 'reactivate' | 'delete-inactive',
+    purpose: 'login' | 'reactivate' | 'delete-inactive' | 'cancel-deletion',
   ): Promise<TwoFactorChallenge> {
     const challenge =
       purpose === 'login'
@@ -169,7 +263,7 @@ export class AuthService implements OnModuleInit {
     challengeToken: string,
     code: string,
   ): Promise<{ response: AuthResponse; persistent: boolean }> {
-    const done = await this.twoFactor.completeChallenge('user', challengeToken, code);
+    const done = await this.twoFactor.completeChallenge('user', challengeToken, code, ['login', 'reactivate', 'cancel-deletion']);
     // B-276: a correct device code or backup code proves the person still has a factor, so a recovery request that is
     // waiting out its 24 hours is cancelled. Never throws.
     await this.recovery.cancelWaitingOnSignIn(done.subjectId);
@@ -180,6 +274,14 @@ export class AuthService implements OnModuleInit {
     if (done.purpose === 'reactivate' && user.accountStatus === 'deactivated') {
       // The reactivation the password step deferred until the second factor was proven.
       user = await this.prisma.user.update({ where: { id: user.id }, data: { accountStatus: 'active' } });
+    }
+    if (done.purpose === 'cancel-deletion') {
+      // The deletion cancel the password step deferred until the second factor was proven. Every rule is checked again on
+      // the full row; anything that no longer holds is the generic 401 and the account stays as it is.
+      if (!(await this.deletionMayBeCancelled(user, new Date()))) throw new UnauthorizedException('Invalid credentials');
+      const cancelled = await this.cancelDeletionWait(user);
+      if (!cancelled) throw new UnauthorizedException('Invalid credentials');
+      user = cancelled;
     }
     if (user.accountStatus !== 'active') throw new UnauthorizedException('Invalid credentials');
     return { response: await this.buildAuthResponse(user, done.persistent), persistent: done.persistent };
@@ -550,3 +652,7 @@ export class AuthService implements OnModuleInit {
     await this.tokenService.revokeAllSessionsForUser(userId);
   }
 }
+
+// Thrown inside cancelDeletionWait's transaction to roll it back when a child's guardian rules no longer hold once the row
+// is locked. Never leaves the service.
+class DeletionNotCancellable extends Error {}

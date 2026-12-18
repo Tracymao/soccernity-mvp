@@ -330,26 +330,19 @@ describe('AdminUsersService', () => {
       expect(prisma.pointsLedgerEntry.updateMany).not.toHaveBeenCalled();
     });
 
-    // A deliberate, disclosed judgment call (see admin-users.service.ts's
-    // own comment): an admin may move a user OUT of pending_deletion back
-    // to active, undoing an accidental self-deletion request within the
-    // grace window. pendingDeletionAt must be cleared in the same write
-    // so AccountDeletionSweepService's own query can never pick the row
-    // up again.
-    it('clears a stale pendingDeletionAt when reactivating a pending_deletion user', async () => {
+    // An account that is waiting to be deleted is not set to active from here: the person cancels by signing in, and a
+    // child whose guardian refused consent goes back through the guardian's reinstatement link.
+    it('refuses to set a pending_deletion user to active: 409, nothing written, no audit row', async () => {
       const { prisma, tokenService, accountDeletionSweepService, adminActionLogService } = buildDeps();
-      (prisma.user.findUnique as jest.Mock).mockResolvedValue(
-        user({ accountStatus: 'pending_deletion' }),
-      );
-      (prisma.user.findUniqueOrThrow as jest.Mock).mockResolvedValue(user({ accountStatus: 'active' }));
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(user({ accountStatus: 'pending_deletion', pendingDeletionAt: new Date('2026-12-01T00:00:00Z') }));
       const service = new AdminUsersService(prisma, tokenService, accountDeletionSweepService, adminActionLogService, guardianNotices, makeSuspension(prisma, tokenService));
 
-      await service.updateUserStatus('user-1', 'admin-1', { status: 'active' });
+      const err = await service.updateUserStatus('user-1', 'admin-1', { status: 'active' }).catch((e) => e);
 
-      expect(prisma.user.updateMany).toHaveBeenCalledWith({
-        where: { id: 'user-1', accountStatus: 'pending_deletion' },
-        data: { accountStatus: 'active', pendingDeletionAt: null },
-      });
+      expect(err).toBeInstanceOf(ConflictException);
+      expect((err as ConflictException).getResponse()).toMatchObject({ statusCode: 409, code: 'account_deletion_pending' });
+      expect(prisma.user.updateMany).not.toHaveBeenCalled();
+      expect(adminActionLogService.record).not.toHaveBeenCalled();
     });
 
     it('throws NotFoundException for a non-existent user', async () => {

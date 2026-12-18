@@ -580,3 +580,20 @@ already chosen "delete" in the Users console).
 `anonymizeUser` also deletes every `PostMedia` row the user uploaded, removes those files' URLs from the `Post.mediaUrls` of posts
 that survive anonymisation (#341 keeps the post), and, after the transaction commits, removes the stored objects (public and
 quarantine) best effort. A storage failure never fails the anonymisation; the key is logged for manual cleanup.
+
+---
+
+## Status update -- cancelling the wait (Decision Log #944, 2026-12-18)
+
+The sweep is unchanged: it still anonymises a `pending_deletion` account `GRACE_PERIOD_DAYS` (30) days after `pendingDeletionAt`,
+with its existing holds. What changed is who can end the wait before then:
+
+- **The person, by signing in** with the correct password inside the 30 days (`AuthService.login`; see `auth/README.md`). Never for a
+  child whose guardian refused consent or did not answer; that stays the guardian's reinstatement link. The cancel is one guarded
+  write on the User row (`pending_deletion` and the date that was read and still inside the grace period); `claimDueAccount` in
+  the sweep is a write on the same row, so the two cannot both win.
+- **An admin cannot set `active`** on a `pending_deletion` account any more (409 `account_deletion_pending`). An admin can still
+  suspend it (the date is kept) and delete it at once.
+- **A suspended account that was waiting goes back to waiting** with the same `pendingDeletionAt` when its suspension is lifted by an
+  admin or by an overturned appeal. If that date is already more than 30 days old, the next sweep run anonymises it (the sweep is
+  not changed).

@@ -423,3 +423,34 @@ Suspend and reinstate now run through the shared `AccountSuspensionService` (als
 `user_suspended` on a report), so session revocation, points revocation, the guardian notice and the two emails are
 one code path. Every suspension emails the person; a reinstatement from suspended emails them too. The user page
 never sets `suspendedByReportId`; a manual reinstatement clears it. The `deleted` route is unchanged.
+
+---
+
+## Status update -- accounts that are waiting to be deleted (Decision Log #944, 2026-12-18)
+
+`PATCH /admin/users/:id` with `status: "active"`:
+
+- **A `pending_deletion` account is refused.** 409, code `account_deletion_pending`, message "This account is waiting to be deleted. The
+  person can cancel by signing in. For a child whose guardian refused consent, the guardian's reinstatement link is the way back."
+  Nothing is written and no audit row is made. It applies to `moderator` and `superadmin` alike, for an adult and for a child. The
+  check is in `AccountSuspensionService.applyReinstatementInTx` (the manual branch, no option), so every caller of that branch gets
+  it: `AdminUsersService.updateUserStatus` (this route) and `AccountSuspensionService.reinstate()` (no other caller today).
+  Setting a `deactivated` or `suspended` account to `active` is unchanged, and so are suspending an account that is waiting for
+  deletion (it keeps `pendingDeletionAt`), the immediate delete (`status: "deleted"`) and its checks, and the guardian's
+  reinstatement route.
+- **A suspended account that was also waiting for deletion goes back to waiting.** A `suspended` account that still carries
+  `pendingDeletionAt` becomes `pending_deletion` (not `active`), with the original date left exactly as it is (the 30 days are not
+  restarted), and `suspendedByReportId` is cleared. The same rule applies when an appeal on a `user_suspended` report is overturned
+  (`onlyIfSuspendedByReportId`). The outcome is `reinstated_pending_deletion`: no "reinstated" email and no `account_reinstated`
+  guardian notice is sent, because the account is not live (default, veto-able). The admin response still returns the user, now with
+  `accountStatus: "pending_deletion"`. The audit note records the status the account ended in: `status=active; resultingStatus=pending_deletion`,
+  written in the same transaction. A suspended account with no `pendingDeletionAt` still goes to `active` with the email and the
+  guardian notice, as before.
+- The old statement in this file's earlier sections that an admin can undo an accidental self-deletion by setting `active` no longer
+  holds; the person cancels by signing in (`auth/README.md`).
+- Admin web: the user list's "Unblock" is the only control that sends `active`, and it is offered only for a `suspended` account, so
+  no control for a `pending_deletion` account exists to hide. A refusal that does arrive (for example after a race) is shown by the
+  row's existing error line with the sentence above.
+
+Specs: `admin-users.account-deletion-wait.http.spec.ts` (both roles, through the real guards), `admin-users.service.spec.ts`,
+`account-suspension/account-suspension.service.spec.ts`; real database: `test/admin-users.e2e-spec.ts`.
