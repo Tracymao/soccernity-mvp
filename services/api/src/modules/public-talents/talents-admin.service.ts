@@ -202,12 +202,15 @@ export class TalentsAdminService {
     if (row && this.activeItems(row).length > 0) {
       throw new ConflictException('Remove the clips before changing the source.');
     }
-    await this.prisma.talentWeek.upsert({
-      where: { weekStart },
-      create: { weekStart, source },
-      update: { source },
+    // Every write below and its audit row are one transaction.
+    await this.prisma.$transaction(async (tx) => {
+      await tx.talentWeek.upsert({
+        where: { weekStart },
+        create: { weekStart, source },
+        update: { source },
+      });
+      await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_WEEK_SOURCE_SET, weekStart, source, tx);
     });
-    await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_WEEK_SOURCE_SET, weekStart, source);
     return this.getWeek(weekStart);
   }
 
@@ -243,10 +246,12 @@ export class TalentsAdminService {
 
     const position = active.length + 1;
     const slot = this.slotFields(input.headline, input.slotType ?? 'organic', input.sponsorName, position);
-    await this.prisma.talentSlateItem.create({
-      data: { weekId: row.id, postId: input.postId, position, addedById: adminId, ...slot },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.talentSlateItem.create({
+        data: { weekId: row.id, postId: input.postId, position, addedById: adminId, ...slot },
+      });
+      await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_CLIP_ADDED, weekStart, `post ${input.postId} at ${position} (${slot.slotType})`, tx);
     });
-    await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_CLIP_ADDED, weekStart, `post ${input.postId} at ${position} (${slot.slotType})`);
     this.publicTalents.purge();
     return this.getWeek(weekStart);
   }
@@ -264,8 +269,10 @@ export class TalentsAdminService {
       input.sponsorName ?? item.sponsorName ?? undefined,
       item.position,
     );
-    await this.prisma.talentSlateItem.update({ where: { id: itemId }, data: slot });
-    await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_CLIP_EDITED, weekStart, `post ${item.postId} (${slot.slotType})`);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.talentSlateItem.update({ where: { id: itemId }, data: slot });
+      await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_CLIP_EDITED, weekStart, `post ${item.postId} (${slot.slotType})`, tx);
+    });
     this.publicTalents.purge();
     return this.getWeek(weekStart);
   }
@@ -280,8 +287,10 @@ export class TalentsAdminService {
     if (order.some((i, index) => i.slotType === 'sponsored' && index + 1 < SPONSORED_FIRST_POSITION)) {
       throw new ConflictException('Sponsored clips can only sit in positions 4 to 10.');
     }
-    await this.writeOrder(order);
-    await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_CLIP_MOVED, weekStart, `post ${item.postId} ${direction}`);
+    await this.prisma.$transaction(async (tx) => {
+      await this.writeOrder(tx, order);
+      await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_CLIP_MOVED, weekStart, `post ${item.postId} ${direction}`, tx);
+    });
     this.publicTalents.purge();
     return this.getWeek(weekStart);
   }
@@ -290,9 +299,11 @@ export class TalentsAdminService {
   async removeItem(adminId: string, weekStart: string, itemId: string) {
     const { row, item } = await this.editableItem(weekStart, itemId);
     if (row.publishedAt) return this.pullItem(adminId, weekStart, itemId);
-    await this.prisma.talentSlateItem.delete({ where: { id: itemId } });
-    await this.writeOrder(this.activeItems(row).filter((i) => i.id !== itemId));
-    await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_CLIP_REMOVED, weekStart, `post ${item.postId}`);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.talentSlateItem.delete({ where: { id: itemId } });
+      await this.writeOrder(tx, this.activeItems(row).filter((i) => i.id !== itemId));
+      await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_CLIP_REMOVED, weekStart, `post ${item.postId}`, tx);
+    });
     return this.getWeek(weekStart);
   }
 
@@ -301,13 +312,14 @@ export class TalentsAdminService {
     const row = await this.findWeek(weekStart);
     const item = row?.items.find((i) => i.id === itemId && !i.pulledAt);
     if (!row || !item) throw new NotFoundException('Clip not found in this week.');
-    await this.prisma.talentSlateItem.update({
-      where: { id: itemId },
-      data: { pulledAt: this.clock.now(), pulledById: adminId },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.talentSlateItem.update({
+        where: { id: itemId },
+        data: { pulledAt: this.clock.now(), pulledById: adminId },
+      });
+      await this.writeOrder(tx, this.activeItems(row).filter((i) => i.id !== itemId));
+      await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_CLIP_PULLED, weekStart, `post ${item.postId}`, tx);
     });
-    this.publicTalents.purge();
-    await this.writeOrder(this.activeItems(row).filter((i) => i.id !== itemId));
-    await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_CLIP_PULLED, weekStart, `post ${item.postId}`);
     this.publicTalents.purge();
     return this.getWeek(weekStart);
   }
@@ -339,11 +351,13 @@ export class TalentsAdminService {
       if (problem) throw new ConflictException(`Slot ${item.position}: ${problem}`);
       chosen.push(ref);
     }
-    await this.prisma.talentWeek.update({
-      where: { id: row.id },
-      data: { publishedAt: now, publishedById: adminId },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.talentWeek.update({
+        where: { id: row.id },
+        data: { publishedAt: now, publishedById: adminId },
+      });
+      await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_WEEK_PUBLISHED, weekStart, `${order.length} clips`, tx);
     });
-    await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_WEEK_PUBLISHED, weekStart, `${order.length} clips`);
     this.publicTalents.purge();
     return this.getWeek(weekStart);
   }
@@ -351,8 +365,10 @@ export class TalentsAdminService {
   async endWeek(adminId: string, weekStart: string) {
     const row = await this.findWeek(weekStart);
     if (!row?.publishedAt || row.endedAt) throw new ConflictException('Only a published week can be ended.');
-    await this.prisma.talentWeek.update({ where: { id: row.id }, data: { endedAt: this.clock.now() } });
-    await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_WEEK_ENDED, weekStart);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.talentWeek.update({ where: { id: row.id }, data: { endedAt: this.clock.now() } });
+      await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_WEEK_ENDED, weekStart, undefined, tx);
+    });
     this.publicTalents.purge();
     return this.getWeek(weekStart);
   }
@@ -361,8 +377,10 @@ export class TalentsAdminService {
     const row = await this.findWeek(weekStart);
     if (!row) throw new NotFoundException('There is no draft for this week.');
     if (row.publishedAt) throw new ConflictException('A published week cannot be discarded.');
-    await this.prisma.talentWeek.delete({ where: { id: row.id } });
-    await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_WEEK_DISCARDED, weekStart);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.talentWeek.delete({ where: { id: row.id } });
+      await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_WEEK_DISCARDED, weekStart, undefined, tx);
+    });
     return { discarded: true };
   }
 
@@ -395,10 +413,11 @@ export class TalentsAdminService {
         payloadRefId: e.postId,
         dedupeKey: `${FEATURE_ASK_TYPE}:${e.id}`,
       }));
-    const { count } = data.length
-      ? await this.prisma.notification.createMany({ data, skipDuplicates: true })
-      : { count: 0 };
-    await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_PERMISSION_ASKED, weekStart, `${count} notifications`);
+    const count = await this.prisma.$transaction(async (tx) => {
+      const created = data.length ? await tx.notification.createMany({ data, skipDuplicates: true }) : { count: 0 };
+      await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.TALENTS_PERMISSION_ASKED, weekStart, `${created.count} notifications`, tx);
+      return created.count;
+    });
     return { asked: count };
   }
 
@@ -598,13 +617,11 @@ export class TalentsAdminService {
     return { headline: line, slotType, sponsorName: sponsor };
   }
 
-  private async writeOrder(order: { id: string }[]): Promise<void> {
-    if (order.length === 0) return;
-    await this.prisma.$transaction(
-      order.map((item, index) =>
-        this.prisma.talentSlateItem.update({ where: { id: item.id }, data: { position: index + 1 } }),
-      ),
-    );
+  // Runs in the caller's transaction (the audit row of the change that reorders is in it too).
+  private async writeOrder(tx: Prisma.TransactionClient, order: { id: string }[]): Promise<void> {
+    for (const [index, item] of order.entries()) {
+      await tx.talentSlateItem.update({ where: { id: item.id }, data: { position: index + 1 } });
+    }
   }
 
   private activeItems(row: WeekRow | null) {
@@ -651,7 +668,7 @@ export class TalentsAdminService {
     };
   }
 
-  private async log(adminId: string, action: string, weekStart: string, notes?: string): Promise<void> {
-    await this.actionLog.record(adminId, action, ADMIN_ACTION_LOG_TARGET_TYPES.TALENT_WEEK, weekStart, notes);
+  private async log(adminId: string, action: string, weekStart: string, notes: string | undefined, tx: Prisma.TransactionClient): Promise<void> {
+    await this.actionLog.record(adminId, action, ADMIN_ACTION_LOG_TARGET_TYPES.TALENT_WEEK, weekStart, notes, tx);
   }
 }

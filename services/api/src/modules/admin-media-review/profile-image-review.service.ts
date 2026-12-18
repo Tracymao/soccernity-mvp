@@ -221,15 +221,13 @@ export class ProfileImageReviewService {
     return item;
   }
 
-  async approve(id: string, vetted: boolean): Promise<ModeratorDecisionResult> {
+  // `audit`, when given, is written in the same transaction as the decision (the admin media review passes it).
+  async approve(id: string, vetted: boolean, audit?: (tx: Prisma.TransactionClient) => Promise<unknown>): Promise<ModeratorDecisionResult> {
     const target = await this.resolveForDecision(id, vetted);
     let written: boolean;
     try {
-      written = await this.publisher.publish({
-        userId: target.userId,
-        kind: target.kind,
-        key: target.key,
-      });
+      const image = { userId: target.userId, kind: target.kind, key: target.key };
+      written = audit ? await this.publisher.publish(image, audit) : await this.publisher.publish(image);
     } catch (err) {
       // FAIL CLOSED: nothing was approved and nothing is public. The moderator can simply try again.
       this.logger.error(`Approval of ${id} not applied: publishing failed (${err instanceof Error ? err.message : String(err)}).`);
@@ -245,11 +243,22 @@ export class ProfileImageReviewService {
     return { id, outcome: 'approved', status: 'approved' };
   }
 
-  async reject(id: string, vetted: boolean, reason: string): Promise<ProfileRejectResult> {
+  async reject(
+    id: string,
+    vetted: boolean,
+    reason: string,
+    audit?: (tx: Prisma.TransactionClient) => Promise<unknown>,
+  ): Promise<ProfileRejectResult> {
     const target = await this.resolveForDecision(id, vetted);
     try {
       // The key of the picture the moderator was shown: a re-upload since can never be rejected by this decision.
-      await this.review.rejectProfileImage(target.userId, target.kind, reason, target.key);
+      if (audit) {
+        await this.review.rejectProfileImage(target.userId, target.kind, reason, target.key, {
+          inTransaction: async (tx) => void (await audit(tx)),
+        });
+      } else {
+        await this.review.rejectProfileImage(target.userId, target.kind, reason, target.key);
+      }
     } catch (err) {
       if (err instanceof ConflictException) throw this.alreadyDecided();
       if (err instanceof NotFoundException) throw this.notFound();

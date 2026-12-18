@@ -1963,6 +1963,11 @@ model Report {
   escalatedByAdmin     AdminUser? @relation("reportEscalatedBy", fields: [escalatedByAdminId], references: [id])
   escalationNotes      String?
   escalatedToAuthority Boolean    @default(false)
+  // The moment any admin first opened, escalated or actioned this report. NULL = nobody has looked at it yet. Set once,
+  // never cleared (an overturned appeal keeps it). A report holds a MINOR's account only after this is set, or when it is a
+  // trusted child-safety concern (account-hold.rules.ts). A genuine addition beyond Section 3's Report list (Decision
+  // Log candidate).
+  triagedAt            DateTime?
 
   // sprint-5/admin-moderation-queue-backend additions below -- a genuine
   // schema addition beyond Section 3's original six-field Report list,

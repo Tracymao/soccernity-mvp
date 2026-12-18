@@ -455,6 +455,23 @@ export class SuspectedIllegalMediaService {
       key = media ? currentObjectKey(media) : null;
     }
     const link = await this.mediaReview.viewLinkForObject(key);
+    // One audit row per evidence link issued, written before it is returned (no reason text, no content). Same targets as
+    // this record's other rows, so the audit reader's child-safety rule treats them alike.
+    if (link.url) {
+      await this.prisma.adminActionLog.create({
+        data: {
+          adminId,
+          action: ADMIN_ACTION_LOG_ACTIONS.MEDIA_SUSPECTED_ILLEGAL_EVIDENCE_VIEWED,
+          targetType: isProfileKind(row.kind)
+            ? ADMIN_ACTION_LOG_TARGET_TYPES.PROFILE_IMAGE
+            : row.kind === TOURNAMENT_AGE_PROOF_KIND
+              ? ADMIN_ACTION_LOG_TARGET_TYPES.TOURNAMENT_PLAYER
+              : ADMIN_ACTION_LOG_TARGET_TYPES.POST_MEDIA,
+          targetId: isProfileKind(row.kind) ? row.uploaderId : row.mediaId,
+          notes: null,
+        },
+      });
+    }
     return { ...this.withSuggestions(row), viewUrl: link.url, viewUrlExpiresAt: link.expiresAt };
   }
 

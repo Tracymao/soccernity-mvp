@@ -178,7 +178,6 @@ describe('Contest vote vs entry removal race e2e (qa/contest-removal-vote-race)'
     // ---- setup (frozen clock): a cycle, four base entries qualified at the end of Phase 1, three fixed votes ------
     const mod = await createAdmin('mod');
     const mod2 = await createAdmin('mod2'); // overturns the appeal: the original reviewer may not (Decision Log #138)
-    const reporter = await createUser('reporter');
     const entrant = await createUser('entrant'); // authors every iteration's entry E (one at a time)
     const V = await createUser('voter'); // the voter that races the removal, every iteration
     const W = await Promise.all(['w1', 'w2', 'w3'].map((l) => createUser(l)));
@@ -247,6 +246,8 @@ describe('Contest vote vs entry removal race e2e (qa/contest-removal-vote-race)'
       const entry = await prisma().contestEntry.create({
         data: { cycleId, roundId, postId: post.id, userId: entrant.userId, qualified: true, phase1Rank: 5, phase1Tally: 0 },
       });
+      // a fresh reporter each time: one person may only file so many reports a day
+      const reporter = await createUser(`reporter${i}`);
       const report = (
         await request(server())
           .post('/reports')

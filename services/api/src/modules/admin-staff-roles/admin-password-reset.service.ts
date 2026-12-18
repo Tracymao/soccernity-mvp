@@ -94,14 +94,20 @@ export class AdminPasswordResetService {
     if (!admin || admin.accountStatus !== 'active') throw this.unusable();
 
     const passwordHash = await this.passwordService.hash(newPassword);
-    await this.prisma.adminUser.update({ where: { id: ownerId }, data: { passwordHash } });
+    // The new password and its audit row are one transaction. Ending the sessions is in the token store (not the
+    // database), so it follows the commit.
+    await this.prisma.$transaction(async (tx) => {
+      await tx.adminUser.update({ where: { id: ownerId }, data: { passwordHash } });
+      await this.actionLog.record(
+        ownerId,
+        ADMIN_ACTION_LOG_ACTIONS.ADMIN_STAFF_PASSWORD_RESET_COMPLETED,
+        ADMIN_ACTION_LOG_TARGET_TYPES.ADMIN_USER,
+        ownerId,
+        undefined,
+        tx,
+      );
+    });
     await this.adminTokenService.revokeAllSessionsForAdmin(ownerId);
-    await this.actionLog.record(
-      ownerId,
-      ADMIN_ACTION_LOG_ACTIONS.ADMIN_STAFF_PASSWORD_RESET_COMPLETED,
-      ADMIN_ACTION_LOG_TARGET_TYPES.ADMIN_USER,
-      ownerId,
-    );
   }
 
   private unusable(): UnauthorizedException {

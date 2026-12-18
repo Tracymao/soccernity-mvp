@@ -65,6 +65,7 @@ function build(opts: {
     adminUser: { findUnique: jest.Mock };
     user: { findUnique: jest.Mock };
   };
+  (prisma as unknown as { $transaction: jest.Mock }).$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
   const service = new ModerationService(
     prisma,
     { sendAppealDecisionEmail, sendReportActionedEmail: jest.fn() } as never,
@@ -111,6 +112,7 @@ describe('ModerationService.recordAppealOnBehalf (B-292)', () => {
       ADMIN_ACTION_LOG_TARGET_TYPES.REPORT,
       'report-1',
       'pending',
+      expect.anything(),
     );
     expect(JSON.stringify(record.mock.calls)).not.toContain(dto.reason);
     expect(result).toMatchObject({ appealRecordedByStaff: true });

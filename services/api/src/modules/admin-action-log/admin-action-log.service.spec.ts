@@ -89,3 +89,39 @@ describe('AdminActionLogService', () => {
     });
   });
 });
+
+describe('AdminActionLogService.recordReads', () => {
+  it('writes one row per target with the same action, and no notes', async () => {
+    const createMany = jest.fn().mockResolvedValue({ count: 2 });
+    const service = new AdminActionLogService({ adminActionLog: { createMany } } as unknown as PrismaService);
+    await service.recordReads('admin-1', ADMIN_ACTION_LOG_ACTIONS.GUARDIAN_DETAILS_VIEWED, [
+      { targetType: 'user', targetId: 'u1' },
+      { targetType: 'user', targetId: 'u2' },
+    ]);
+    expect(createMany).toHaveBeenCalledWith({
+      data: [
+        { adminId: 'admin-1', action: 'guardian.details_viewed', targetType: 'user', targetId: 'u1', notes: null },
+        { adminId: 'admin-1', action: 'guardian.details_viewed', targetType: 'user', targetId: 'u2', notes: null },
+      ],
+    });
+  });
+
+  it('writes nothing for no targets', async () => {
+    const createMany = jest.fn();
+    const service = new AdminActionLogService({ adminActionLog: { createMany } } as unknown as PrismaService);
+    await service.recordReads('admin-1', ADMIN_ACTION_LOG_ACTIONS.MEDIA_MINOR_VIEWED, []);
+    expect(createMany).not.toHaveBeenCalled();
+  });
+
+  it('uses the transaction client when it is given one, and propagates a failed write', async () => {
+    const own = jest.fn();
+    const inTx = jest.fn().mockRejectedValue(new Error('db down'));
+    const service = new AdminActionLogService({ adminActionLog: { createMany: own } } as unknown as PrismaService);
+    await expect(
+      service.recordReads('admin-1', ADMIN_ACTION_LOG_ACTIONS.MEDIA_MINOR_VIEWED, [{ targetType: 'post_media', targetId: 'm1' }], {
+        adminActionLog: { createMany: inTx },
+      } as never),
+    ).rejects.toThrow('db down');
+    expect(own).not.toHaveBeenCalled();
+  });
+});

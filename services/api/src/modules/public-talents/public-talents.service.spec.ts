@@ -268,6 +268,8 @@ describe('admin talents', () => {
       suspectedIllegalMedia: { findMany: jest.fn().mockResolvedValue([]) },
       $transaction: jest.fn(),
     };
+    // Every change and its audit row run in one interactive transaction; the stand-in hands its own client to the callback.
+    prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn(prisma));
     const publicTalents = { purge: jest.fn() };
     const log = { record: jest.fn() };
     const service = new TalentsAdminService(
@@ -289,6 +291,21 @@ describe('admin talents', () => {
     await service.endWeek('admin', '2026-12-01');
     expect(publicTalents.purge).toHaveBeenCalled();
     expect(log.record.mock.calls[1][1]).toBe('talents.week_ended');
+  });
+
+  it('writes each audit row with the transaction client, so it commits or rolls back with the change', async () => {
+    const { service, prisma, log } = setup(week({ publishedAt: NOW }));
+    await service.pullItem('admin', '2026-12-01', 'i1');
+    await service.endWeek('admin', '2026-12-01');
+    expect(log.record).toHaveBeenCalledTimes(2);
+    for (const call of log.record.mock.calls) expect(call[5]).toBe(prisma);
+  });
+
+  it('a failed audit write fails the change, and the public cache is not purged for it', async () => {
+    const { service, publicTalents, log } = setup(week({ publishedAt: NOW }));
+    log.record.mockRejectedValueOnce(new Error('audit down'));
+    await expect(service.pullItem('admin', '2026-12-01', 'i1')).rejects.toThrow('audit down');
+    expect(publicTalents.purge).not.toHaveBeenCalled();
   });
 
   it('refuses to publish a player featured inside the cooldown', async () => {

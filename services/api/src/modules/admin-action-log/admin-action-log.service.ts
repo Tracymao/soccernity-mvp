@@ -15,12 +15,10 @@ export type AdminActionLogDb = Pick<PrismaService, 'adminActionLog'>;
 // ADMIN_ACTION_LOG_ACTIONS / ADMIN_ACTION_LOG_TARGET_TYPES equivalent,
 // admin-action-log.constants.ts).
 //
-// record() takes an OPTIONAL transaction client. Staff-management actions (create, role change, status change, two-factor
-// reset, password-reset request, removal, child-safety vetting) pass the client of the transaction that makes the change,
-// so the change and its audit row commit or roll back TOGETHER: there is no state with a change and no row. Other call
-// sites (the moderation actions) omit it and write after their own transaction has committed: for those, a crash in the
-// narrow window between the two could in theory leave a real state change with no matching log row, but never the
-// reverse (a log row for an action that never actually happened). Failures here are NOT swallowed the way
+// record() takes an OPTIONAL transaction client. Every admin change passes the client of the transaction that makes the
+// change, so the change and its audit row commit or roll back TOGETHER: there is no state with a change and no row. The
+// few call sites that omit it cannot share a transaction with the change (it is made by an outside service: an email, a
+// storage object, a search of data that changes nothing) and say so where they call. Failures here are NOT swallowed the way
 // RegistrationEmailService's own fire-and-forget sends are — an audit-log write failing is itself a
 // safeguarding-relevant signal, so it propagates and fails the calling request loudly (and, given a transaction client,
 // rolls the whole change back) rather than being logged-and-ignored.
@@ -39,6 +37,20 @@ export class AdminActionLogService {
   ): Promise<AdminActionLog> {
     return (tx ?? this.prisma).adminActionLog.create({
       data: { adminId, action, targetType, targetId, notes: notes ?? null },
+    });
+  }
+
+  // READ rows: one row per item a staff member was shown or issued a link to, written BEFORE the response goes out so a
+  // read that cannot be recorded is not shown. No notes, ever: the row says THAT it was read, never what was read or why.
+  async recordReads(
+    adminId: string,
+    action: string,
+    targets: ReadonlyArray<{ targetType: string; targetId: string }>,
+    tx?: Pick<PrismaService, 'adminActionLog'>,
+  ): Promise<void> {
+    if (targets.length === 0) return;
+    await (tx ?? this.prisma).adminActionLog.createMany({
+      data: targets.map((t) => ({ adminId, action, targetType: t.targetType, targetId: t.targetId, notes: null })),
     });
   }
 }

@@ -162,6 +162,8 @@ class World {
       tournamentMatch: { findFirst: jest.fn(async () => null) },
       tournamentMatchPlayer: { deleteMany: jest.fn(async () => ({ count: 0 })) },
       tournamentMatchGoal: { updateMany: jest.fn(async () => ({ count: 0 })) },
+      // The admin team delete records the removal in the same transaction.
+      adminActionLog: { create: jest.fn(async () => ({})) },
       grassrootsTeamMember: table(
         () => this.members,
         (r) => this.member(r),
@@ -516,7 +518,7 @@ describe('RosterService: limits, leaving, removal and account state', () => {
     world.addMember('t1', 'adult');
     world.teams[0].createdById = null;
     expect(await roster()).toEqual([]);
-    await new GrassrootsService(prisma).deleteDormantTeam('t1');
+    await new GrassrootsService(prisma).deleteDormantTeam('t1', 'admin-1');
     expect(world.members).toEqual([]);
     expect(world.teams).toEqual([]);
     expect(prisma.grassrootsTeamMember.deleteMany.mock.invocationCallOrder.at(-1)).toBeLessThan(

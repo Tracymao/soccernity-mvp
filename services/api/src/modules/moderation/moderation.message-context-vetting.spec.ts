@@ -42,7 +42,7 @@ function build(opts: { vetted?: boolean; users?: Users; participants?: string[];
   const participants = opts.participants ?? ['u-reporter', 'u-sender'];
   const users = opts.users ?? participants.map((id) => ({ id, isMinor: false }));
   const prisma = {
-    report: { findUnique: jest.fn().mockResolvedValue(REPORT) },
+    report: { findUnique: jest.fn().mockResolvedValue(REPORT), updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
     adminUser: { findUnique: jest.fn().mockResolvedValue({ childSafetyVetted: opts.vetted ?? false }) },
     message: {
       findUnique: jest.fn().mockImplementation((args: { select: Record<string, unknown> }) =>
@@ -54,7 +54,7 @@ function build(opts: { vetted?: boolean; users?: Users; participants?: string[];
     reportContextMessage: { findMany: jest.fn().mockResolvedValue([contextRow, { message: { ...contextRow.message, id: 'c3' } }]) },
     user: { findMany: jest.fn().mockResolvedValue(users) },
   } as unknown as PrismaService & {
-    report: { findUnique: jest.Mock };
+    report: { findUnique: jest.Mock; updateMany: jest.Mock };
     adminUser: { findUnique: jest.Mock };
     message: { findUnique: jest.Mock };
     reportContextMessage: { findMany: jest.Mock };
