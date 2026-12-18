@@ -36,7 +36,7 @@
 // link back to /clubs. GET /clubs/:id is JwtAuthGuard-only; a no-session
 // visit shows a "log in" prompt and never calls the API.
 import { safeImageUrl } from "../lib/safeImageUrl";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
   getClubById,
@@ -88,6 +88,7 @@ export default function ClubFanPage() {
   const [members, setMembers] = useState<ClubMember[]>([]);
   const [membersCursor, setMembersCursor] = useState<string | null>(null);
   const [membersLoadingMore, setMembersLoadingMore] = useState(false);
+  const membersRefreshRun = useRef(0);
 
   const load = useCallback(async () => {
     if (!token) {
@@ -152,6 +153,23 @@ export default function ClubFanPage() {
       /* keep what we have; the button stays and can be retried */
     } finally {
       setFeedLoadingMore(false);
+    }
+  }
+
+  // CH-H59: after a successful Join or Leave the roster is read again from its first page, so the person's own entry
+  // appears or goes without a reload. It replaces the list in place (no "Loading members…" flash) and starts the
+  // cursor over; if the read fails the roster stays as it was. A newer refresh wins over an older one still in flight.
+  async function refreshMembers() {
+    if (!token || !id) return;
+    const run = ++membersRefreshRun.current;
+    try {
+      const page = await getClubMembers(token, id);
+      if (run !== membersRefreshRun.current) return;
+      setMembers(page.items);
+      setMembersCursor(page.nextCursor);
+      setMembersState("loaded");
+    } catch {
+      /* keep the roster as it was */
     }
   }
 
@@ -243,9 +261,10 @@ export default function ClubFanPage() {
           accessToken={token}
           clubId={club.id}
           joined={club.joined}
-          onToggled={(next) =>
-            setClub((prev) => (prev ? { ...prev, joined: next.joined, memberCount: next.memberCount } : prev))
-          }
+          onToggled={(next) => {
+            setClub((prev) => (prev ? { ...prev, joined: next.joined, memberCount: next.memberCount } : prev));
+            void refreshMembers();
+          }}
           className="clubs-join--block"
         />
       )}

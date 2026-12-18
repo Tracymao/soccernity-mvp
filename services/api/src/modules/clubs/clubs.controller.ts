@@ -25,6 +25,14 @@ export class ClubsController {
     private readonly feedService: FeedService,
   ) {}
 
+  // GET /clubs/joined (CH-H59): the caller's own clubs, in one request, so no client has to walk GET /clubs.
+  // Declared BEFORE GET /clubs/:id so "joined" is never read as a club id. Same guard as GET /clubs.
+  @Get('joined')
+  @UseGuards(JwtAuthGuard)
+  async listJoined(@CurrentUser() user: AccessTokenPayload) {
+    return this.clubsService.listJoinedClubs(user.sub);
+  }
+
   // JwtAuthGuard only — argued fresh for this resource, not inherited
   // from GET /posts/feed or GET /users/:id/followers's own guard
   // choices. Browsing the club catalog isn't a safety-sensitive action

@@ -492,6 +492,18 @@ only, no `GuardianConsentGuard`, same as `POST :id/join`.
   `{ items: ClubSummary[], nextCursor: string | null }` response.
   Ordered `name asc, id asc`. Each item:
   `{ id, name, league, country, logoUrl, memberCount }` — no `members`.
+- **`GET /clubs/joined`** (CH-H59) — `@UseGuards(JwtAuthGuard)` only, same as
+  `GET /clubs`. Exactly the clubs the caller is a member of, in one request:
+  `{ items: [{ id, name, league, country, logoUrl, memberCount, joined: true, disabled }] }`,
+  ordered `name asc, id asc`. No paging and no query parameters. It INCLUDES a club staff
+  have disabled (members keep it, CH-H57), with `disabled: true` and never the date; it
+  never returns a club the caller has not joined or has left. If one caller ever belongs to
+  more than 200 clubs, only the first 200 by name come back (`JOINED_CLUBS_MAX` in
+  `clubs.service.ts`). Declared BEFORE `GET /clubs/:id` in the controller so `joined` is never
+  read as a club id. Why it exists: no client has to walk `GET /clubs` to find the caller's
+  clubs (the old 20-page walk in Settings, Club representation missed any club past the 400th
+  name). The web `listJoinedClubs` (Settings, Club representation; Bants "Create a room")
+  calls it.
 - **`GET /clubs/:id`** — `@UseGuards(JwtAuthGuard)` only. Same field
   shape as a list entry. 404 (`NotFoundException`) for a non-existent
   `:id`, never a silent null 200.
