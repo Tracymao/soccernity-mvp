@@ -70,17 +70,19 @@ in between); the withdrawn copy is then at the same private key, which the publi
 `POST /admin/tournaments/age-proofs/:playerId/suspected-illegal` (see `tournaments/README.md`), through
 `SuspectedIllegalMediaService.setAsideTournamentAgeProof`.
 
-- `mediaId` is the **registration id** (`TournamentPlayer.id`), `postId` is null, `uploaderId` is the player's user id and
+- `mediaId` names the **document**: the registration id and the file's own id, joined by a colon (`ageProofItemIdOf`).
+  Records written before that held the registration id alone; such a record still protects every file of that registration.
+  `postId` is null, `uploaderId` is the player's user id and
   `objectKey` is the private `tournament-age-proof/...` key. There is no `PostMedia` row: the detail route builds the
-  signed link from `objectKey`. `mediaId` is unique, so a registration can have one such record; a second file on the
-  same registration gets 409 `suspected_illegal_already_recorded`.
+  signed link from `objectKey`. `mediaId` is unique, so one file has one such record (setting the same file aside twice gets
+  409 `suspected_illegal_already_recorded`), while a second, different file of the same registration can still be set aside.
 - The list, detail, filed and not-filed routes work unchanged. Their audit rows use target type `tournament_player` and the
   registration id. The country snapshot rules are the same; **no country is added**, and the per-country receiving-body
   table stays configuration.
 - **The file is protected by the one evidence rule** (`suspectedMediaUnderProtection`), never a copy of it. Every delete path
   for the prefix asks it first and defers into `PostMediaDeferredDeletion`: the player's replacement, the reviewer's
   decision, the entry release (withdrawn, rejected, cancelled, team deleted), the account anonymise and minimise paths. The
-  stray-object sweep never reads this prefix. The evidence rule is keyed by the registration id taken from the key.
+  stray-object sweep never reads this prefix. The evidence rule is asked with the document id and the registration id, both taken from the key.
 - The player and guardian see only the generic rejection. No extra notice, no hold, nothing to the manager.
 - **Founder decision (2026-12-06): age-proof files are never scanned automatically** (no IWF, no Hive, no vendor), at launch
   or after. There is no scan hook, vendor call or queue, and the `tournament-age-proof/` prefix must not be added to any

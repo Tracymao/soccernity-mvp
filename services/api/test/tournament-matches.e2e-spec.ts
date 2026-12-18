@@ -311,8 +311,13 @@ describe('tournament matches (real Postgres)', () => {
         .send({ players: [] })
         .expect(409);
 
-      // Public view: "finished", names are usernames only, never the real name.
-      const detail = (await http().get(`${pub}/${m.id}`).set('X-Forwarded-For', ip()).expect(200)).body;
+      // Public view: "finished". Player names are for signed-in visitors only: a signed-out visitor gets none, a signed-in one
+      // gets usernames only, never the real name.
+      const signedOut = (await http().get(`${pub}/${m.id}`).set('X-Forwarded-For', ip()).expect(200)).body;
+      expect(signedOut.status).toBe('finished');
+      expect(JSON.stringify(signedOut)).not.toContain(w.home.players[0].username);
+      expect(keysOf(signedOut).has('scorers')).toBe(false);
+      const detail = (await http().get(`${pub}/${m.id}`).set('X-Forwarded-For', ip()).set(bearer(w.away.token)).expect(200)).body;
       expect(detail.status).toBe('finished');
       const text = JSON.stringify(detail);
       expect(text).toContain(w.home.players[0].username);
