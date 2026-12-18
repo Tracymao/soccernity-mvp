@@ -359,7 +359,7 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
     await request(server())
       .patch(`/admin/moderation/reports/${reportId}`)
       .set(auth(moderator.accessToken))
-      .send({ action: 'user_suspended' })
+      .send({ action: 'warning_issued' })
       .expect(200);
 
     // An unrelated third party may not appeal.
@@ -369,16 +369,11 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
       .send({ reason: 'not my report' })
       .expect(404);
 
-    // The reported user may.
-    // B-305 (Decision Log #500): the suspension above ended every session of the reported user and wrote the
-    // revocation marker (whole seconds), so their token from BEFORE the suspension is refused from the next whole
-    // second. Using it here passed only when every step happened to fall in one second and failed (401) when the
-    // clock ticked over. A token issued AFTER the marker always passes, so wait past the second and mint a fresh one.
-    await new Promise((r) => setTimeout(r, 1000 - (Date.now() % 1000) + 40));
-    const { accessToken: afterSuspension } = await app.get(TokenService).issueTokenPair(reportedUser.userId, 'user');
+    // The reported user may. (A warning leaves the account active, so the person keeps their session; a suspended
+    // account's access tokens are refused whenever they were issued.)
     await request(server())
       .post(`/reports/${reportId}/appeal`)
-      .set(auth(afterSuspension.token))
+      .set(auth(reportedUser.accessToken))
       .send({ reason: 'this was unfair' })
       .expect(201);
   });

@@ -649,6 +649,8 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
         .set('Authorization', `Bearer ${oldOrg.accessToken}`)
         .send({ teamAId: teamId, teamBId: rivalTeamId, scheduledAt: '2026-10-01T14:00:00.000Z' })
         .expect(201);
+      // the other team's organiser accepts it (a fixture against another organiser's team counts once accepted)
+      await request(server()).post(`/fixtures/${first.body.id}/accept`).set('Authorization', `Bearer ${rival.accessToken}`).expect(200);
 
       await anonymiseOrganiser(oldOrg.userId);
       expect((await prisma.grassrootsTeam.findUnique({ where: { id: teamId } }))!.createdById).toBeNull();
@@ -668,6 +670,7 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
         .set('Authorization', `Bearer ${newOrg.accessToken}`)
         .send({ teamAId: teamId, teamBId: rivalTeamId, scheduledAt: '2026-10-08T14:00:00.000Z' })
         .expect(201);
+      await request(server()).post(`/fixtures/${second.body.id}/accept`).set('Authorization', `Bearer ${rival.accessToken}`).expect(200);
       await request(server())
         .patch(`/fixtures/${second.body.id}/status`)
         .set('Authorization', `Bearer ${newOrg.accessToken}`)
