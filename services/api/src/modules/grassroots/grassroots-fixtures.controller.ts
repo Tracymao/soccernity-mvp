@@ -1,9 +1,10 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser } from '../auth/guards/current-user.decorator';
 import { GuardianConsentGuard } from '../auth/guards/guardian-consent.guard';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AccessTokenPayload } from '../auth/token/token.types';
 import { CreateFixtureDto } from './dto/create-fixture.dto';
+import { ListFixturesQueryDto } from './dto/list-fixtures-query.dto';
 import { LogResultDto } from './dto/log-result.dto';
 import { UpdateFixtureStatusDto } from './dto/update-fixture-status.dto';
 import { GrassrootsService } from './grassroots.service';
@@ -25,6 +26,15 @@ export class GrassrootsFixturesController {
   @UseGuards(JwtAuthGuard, GuardianConsentGuard, EmailVerifiedGuard)
   async create(@CurrentUser() user: AccessTokenPayload, @Body() dto: CreateFixtureDto) {
     return this.grassroots.createFixture(user.sub, dto);
+  }
+
+  // GET /fixtures/waiting. The fixtures waiting for the caller to accept (the second team is one they organise).
+  // JwtAuthGuard only, like the other reads. Declared before GET /fixtures/:id so "waiting" is not read as an id.
+  // Never a 403 or 404: a caller with nothing waiting gets an empty page.
+  @Get('waiting')
+  @UseGuards(JwtAuthGuard)
+  async listWaiting(@CurrentUser() user: AccessTokenPayload, @Query() query: ListFixturesQueryDto) {
+    return this.grassroots.listFixturesWaitingForMe(user.sub, query);
   }
 
   // GET /fixtures/:id. JwtAuthGuard only. 404 for a non-existent id.

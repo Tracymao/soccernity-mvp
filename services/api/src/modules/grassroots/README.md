@@ -139,6 +139,7 @@ Decision Log #254):
 | `GET /fixtures/:id` | `JwtAuthGuard` | One fixture with `status`, both teams (minimal shape), `result` if present. 404 if missing. |
 | `POST /fixtures/:id/result` | `JwtAuthGuard` + `GuardianConsentGuard` | Log the final score. **Authz: caller must be `createdById` of `teamA` OR (`teamBId` set) `teamB`.** "First write is final" — see below. Moves the fixture to `full_time`. `HttpCode(200)`. |
 | `PATCH /fixtures/:id/status` | `JwtAuthGuard` + `GuardianConsentGuard` | Change the fixture status (`scheduled -> live`, `live -> full_time`). **Authz: same as result.** Decision Log #254. |
+| `GET /fixtures/waiting` | `JwtAuthGuard` | The fixtures waiting for the caller to accept: second team is one they organise, `teamBAcceptedAt` null. Newest `(scheduledAt, id)` first, same `{ cursor, limit }` page as the team list (default 20, max 50). Each item is only `{ id, scheduledAt, venue, teamA: { id, name }, teamB: { id, name } }` (no contact details, no status, no result). A fixture created by someone with a Block between them and the caller is left out. 200 with an empty page when nothing waits (never 403/404). Declared before `GET /fixtures/:id`. An addition beyond Build Plan Section 4.5. |
 | `POST /fixtures/:id/accept` | `JwtAuthGuard` + `GuardianConsentGuard` + `EmailVerifiedGuard` | The organiser of the fixture's registered opponent (`teamB`) accepts it. 403 for anyone else, 409 when the fixture has no registered `teamB`, 200 and no change when already accepted. An addition beyond Build Plan Section 4.5. |
 
 The GET reads are `JwtAuthGuard`-only (not public) — even though the Figma
@@ -173,7 +174,21 @@ registered `teamB` waits for that team's organiser: until `POST /fixtures/:id/ac
 still listed on `teamA`'s, and `GET /fixtures/:id` returns it with `teamBAcceptedAt: null`). It is accepted at creation
 when one person organises both teams. A fixture with a free-text or "Opponent TBC" opponent has nothing to accept
 (`teamBAcceptedAt` stays null and it is never held back). Fixtures that existed before the column was added were marked
-accepted by the migration. There is no decline: a fixture teamB never accepts stays unlisted on teamB's page.
+accepted by the migration.
+
+**Using it (W3-H).** The second team's organiser finds waiting fixtures with `GET /fixtures/waiting` and accepts with
+`POST /fixtures/:id/accept` (web: "Fixtures waiting for you" with Accept on the team page, and "Waiting for [team] to
+accept" on the creating organiser's own list). Creating a fixture already sends the second organiser a
+`fixture_scheduled` notification; the request that really sets `teamBAcceptedAt` (not a second tap, not a repeat accept)
+sends the creating organiser a `fixture_accepted` notification in the same transaction, unless there is a Block between
+the two organisers or the creating team has no organiser. Accept keeps its answers: 403 for anyone but the second
+team's organiser, 404 for a missing fixture, 409 with no registered `teamB`.
+
+**There is still no decline.** There is no cancel path for a grassroots fixture (no `cancelled` status on `Fixture`, no
+delete or cancel route, no cancel button for the creating organiser), so a decline "that cancels it for both sides the
+same way the creating organiser's own cancel does" has nothing to copy. W3-H stopped there and did not invent one: it
+needs a founder decision (a status value or a delete, who can use it, what the creating organiser is told). Until then a
+fixture teamB never accepts stays unlisted on teamB's page and waiting on the list.
 
 ### Judgment calls (all founder-approved)
 

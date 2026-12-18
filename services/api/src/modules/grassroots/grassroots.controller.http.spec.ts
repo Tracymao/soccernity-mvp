@@ -40,6 +40,7 @@ describe('Grassroots controllers (HTTP layer)', () => {
     logResult: jest.fn(),
     updateFixtureStatus: jest.fn(),
     acceptFixture: jest.fn(),
+    listFixturesWaitingForMe: jest.fn(),
   };
 
   beforeAll(async () => {
@@ -348,6 +349,19 @@ describe('Grassroots controllers (HTTP layer)', () => {
       grassroots.acceptFixture.mockResolvedValue({ id: 'f-1' });
       await request(app.getHttpServer()).post('/fixtures/f-1/accept').expect(200, { id: 'f-1' });
       expect(grassroots.acceptFixture).toHaveBeenCalledWith('user-1', 'f-1');
+    });
+  });
+
+  describe('GET /fixtures/waiting', () => {
+    it('is routed to the waiting list, not read as a fixture id, with the caller and the page query', async () => {
+      grassroots.listFixturesWaitingForMe.mockResolvedValue({ items: [], nextCursor: null });
+      await request(app.getHttpServer()).get('/fixtures/waiting?limit=5').expect(200, { items: [], nextCursor: null });
+      expect(grassroots.listFixturesWaitingForMe).toHaveBeenCalledWith('user-1', { limit: 5 });
+      expect(grassroots.getFixtureById).not.toHaveBeenCalled();
+    });
+
+    it('rejects a limit above the page maximum with 400', async () => {
+      await request(app.getHttpServer()).get('/fixtures/waiting?limit=500').expect(400);
     });
   });
 });

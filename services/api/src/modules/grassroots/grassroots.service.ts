@@ -11,7 +11,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../../storage/storage.service';
-import { hasBlockBetween } from '../block/block.util';
+import { hasBlockBetween, notBlockedWith } from '../block/block.util';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
 import {
   decodeFixtureCursor,
@@ -135,6 +135,23 @@ export interface TeamPage {
 
 export interface FixturePage {
   items: FixtureView[];
+  nextCursor: string | null;
+}
+
+// A fixture waiting for the signed-in person (teamB's organiser) to accept it. Only what they need to decide: who is
+// asking, when and where. No contact details, no result, no status (a waiting fixture is always "scheduled").
+const WAITING_FIXTURE_SELECT = {
+  id: true,
+  scheduledAt: true,
+  venue: true,
+  teamA: { select: { id: true, name: true } },
+  teamB: { select: { id: true, name: true } },
+} as const;
+
+export type WaitingFixtureView = Prisma.FixtureGetPayload<{ select: typeof WAITING_FIXTURE_SELECT }>;
+
+export interface WaitingFixturePage {
+  items: WaitingFixtureView[];
   nextCursor: string | null;
 }
 
@@ -734,6 +751,47 @@ export class GrassrootsService {
     return this.prisma.fixture.findUniqueOrThrow({ where: { id: fixtureId }, select: FIXTURE_SELECT });
   }
 
+  // GET /fixtures/waiting. The fixtures waiting for the signed-in person to accept: the second team is one they
+  // organise and teamBAcceptedAt is still null. Newest first (the same (scheduledAt, id) keyset as the team list, so
+  // the same cursor and page size). A fixture created by someone with a Block between them and the caller is left out,
+  // the same rule as the notification. Nobody else's fixtures can appear: the filter is the caller's own teams.
+  async listFixturesWaitingForMe(userId: string, query: ListFixturesQueryDto): Promise<WaitingFixturePage> {
+    const limit = Math.min(query.limit ?? GRASSROOTS_DEFAULT_PAGE_SIZE, GRASSROOTS_MAX_PAGE_SIZE);
+
+    const filters: Prisma.FixtureWhereInput[] = [
+      {
+        teamBId: { not: null },
+        teamBAcceptedAt: null,
+        teamB: { is: { createdById: userId } },
+        teamA: { is: { OR: [{ createdById: null }, { createdBy: { is: notBlockedWith(userId) } }] } },
+      },
+    ];
+    if (query.cursor) {
+      const cursor = decodeFixtureCursor(query.cursor);
+      filters.push({
+        OR: [
+          { scheduledAt: { lt: cursor.scheduledAt } },
+          { scheduledAt: cursor.scheduledAt, id: { lt: cursor.id } },
+        ],
+      });
+    }
+
+    const rows = await this.prisma.fixture.findMany({
+      where: { AND: filters },
+      orderBy: [{ scheduledAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      select: WAITING_FIXTURE_SELECT,
+    });
+
+    const hasMore = rows.length > limit;
+    const trimmed = hasMore ? rows.slice(0, limit) : rows;
+    const last = trimmed[trimmed.length - 1];
+    const nextCursor =
+      hasMore && last ? encodeFixtureCursor({ scheduledAt: last.scheduledAt, id: last.id }) : null;
+
+    return { items: trimmed, nextCursor };
+  }
+
   // POST /fixtures/:id/accept. Only the organiser of the fixture's teamB (the registered opponent) may accept; anyone
   // else is a 403, a missing fixture a 404, and a fixture with no registered teamB a 409 (nobody has anything to
   // accept). Accepting again is a no-op that returns the fixture as it is.
@@ -749,10 +807,20 @@ export class GrassrootsService {
       throw new ForbiddenException('Only the organiser of the opposing team can accept this fixture');
     }
     if (fixture.teamBAcceptedAt === null) {
-      // updateMany with the null guard: two taps at once accept it once.
-      await this.prisma.fixture.updateMany({
-        where: { id: fixtureId, teamBAcceptedAt: null },
-        data: { teamBAcceptedAt: new Date() },
+      // updateMany with the null guard: two taps at once accept it once. Only the request that really changed the
+      // row tells the creating organiser, so a second tap or a retry never sends a second notification.
+      await this.prisma.$transaction(async (tx) => {
+        const { count } = await tx.fixture.updateMany({
+          where: { id: fixtureId, teamBAcceptedAt: null },
+          data: { teamBAcceptedAt: new Date() },
+        });
+        const creatorId = fixture.teamA.createdById;
+        // B-197: and not where the two organisers have a Block between them. creatorId is null for a dormant team.
+        if (count === 1 && creatorId !== null && creatorId !== userId && !(await hasBlockBetween(tx, userId, creatorId))) {
+          await tx.notification.create({
+            data: { userId: creatorId, type: 'fixture_accepted', payloadRefId: fixtureId },
+          });
+        }
       });
     }
     return this.prisma.fixture.findUniqueOrThrow({ where: { id: fixtureId }, select: FIXTURE_SELECT });

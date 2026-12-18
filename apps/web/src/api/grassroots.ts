@@ -106,6 +106,24 @@ export interface Fixture {
   teamA: FixtureTeam;
   teamB: FixtureTeam | null;
   result: FixtureResult | null;
+  // When teamB's organiser accepted the fixture; null while it waits for them (only a fixture against a registered
+  // teamB can wait). Optional so older responses and fixtures built without it still type-check.
+  teamBAcceptedAt?: string | null;
+}
+
+// GET /fixtures/waiting -- a fixture waiting for the signed-in person (teamB's organiser) to accept it. Only what they
+// need to decide: who is asking, when and where. No contact details.
+export interface WaitingFixture {
+  id: string;
+  scheduledAt: string;
+  venue: string | null;
+  teamA: { id: string; name: string };
+  teamB: { id: string; name: string };
+}
+
+export interface WaitingFixturePage {
+  items: WaitingFixture[];
+  nextCursor: string | null;
 }
 
 export interface TeamPage {
@@ -286,6 +304,30 @@ export async function getTeamFixtures(
 }
 
 // ---------- Fixtures ----------
+
+// GET /fixtures/waiting -- the fixtures waiting for the caller to accept (the second team is one they organise),
+// newest first, keyset-paginated. An empty page when nothing waits; never a 403 or 404.
+export async function getWaitingFixtures(accessToken: string, cursor?: string): Promise<WaitingFixturePage> {
+  const url = new URL(`${API_BASE_URL}/fixtures/waiting`);
+  if (cursor) url.searchParams.set("cursor", cursor);
+  const response = await authedFetch(url.pathname + url.search, accessToken);
+  if (!response.ok) {
+    throw new GrassrootsApiError(`Couldn't load the fixtures waiting for you (${response.status}).`, {
+      status: response.status,
+    });
+  }
+  return (await response.json()) as WaitingFixturePage;
+}
+
+// POST /fixtures/:id/accept -- the organiser of the fixture's second team accepts it. Accepting again is harmless
+// (200 with the fixture as it is). 403 = not that team's organiser.
+export async function acceptFixture(accessToken: string, fixtureId: string): Promise<Fixture> {
+  const response = await authedFetch(`/fixtures/${fixtureId}/accept`, accessToken, { method: "POST" });
+  if (!response.ok) {
+    throw new GrassrootsApiError(`Couldn't accept that fixture (${response.status}).`, { status: response.status });
+  }
+  return (await response.json()) as Fixture;
+}
 
 // POST /fixtures -- JwtAuthGuard + GuardianConsentGuard. 403 =
 // restricted-pending minor OR not the organiser of `teamAId` (the server
