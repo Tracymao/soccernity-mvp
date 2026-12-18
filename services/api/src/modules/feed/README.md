@@ -920,8 +920,9 @@ minor viewing a post produces no new visible content.
 - **Anonymous caller**: genuinely NOT deduplicated. Postgres treats every
   `NULL` in a unique index as distinct from every other `NULL`, so the
   same unique constraint provides zero protection when `viewerId` is
-  `null` — every anonymous call inserts a new `PostView` row and
-  increments `Post.viewCount`. Building real anonymous-session
+  `null`. **A signed-out call therefore writes no `PostView` row at
+  all** (so signed-out traffic cannot grow the table without limit); it
+  only increments `Post.viewCount`, as before. Building real anonymous-session
   de-duplication (a cookie- or fingerprint-keyed store, tracking repeat
   visits from the same browser without an account) is explicitly out of
   scope here — flagged, not silently accepted.

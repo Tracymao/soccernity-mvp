@@ -88,14 +88,10 @@ describe('PostMediaService.createUpload', () => {
     expect(processor.assertVideoToolsAvailable).not.toHaveBeenCalled();
   });
 
-  it('throttles per user from configuration: the window start comes from the clock, and it counts only that user', async () => {
-    const { service, prisma } = build({ POST_MEDIA_UPLOAD_RATE_LIMIT_MAX: '3', POST_MEDIA_UPLOAD_RATE_LIMIT_WINDOW_SECONDS: '600' }, { count: 3 });
-    await expect(service.createUpload('u1', { contentType: 'image/png', size: 10 })).rejects.toMatchObject({
-      status: 429,
-      response: { code: 'upload_rate_limited' },
-    });
-    expect(prisma.postMedia.count).toHaveBeenCalledWith({ where: { uploaderId: 'u1', createdAt: { gte: new Date('2026-11-05T09:50:00Z') }, removedByUserAt: null } });
-    expect(prisma.postMedia.create).not.toHaveBeenCalled();
+  it('no longer throttles by counting upload rows (the attempt count is kept apart from the rows: see post-media-limits.spec.ts)', async () => {
+    const { service, prisma } = build({}, { count: 99 });
+    await expect(service.createUpload('u1', { contentType: 'image/png', size: 10 })).resolves.toMatchObject({ uploadMethod: 'PUT' });
+    expect(prisma.postMedia.count).not.toHaveBeenCalled();
   });
 
   it('turns the storage layer\'s 503 (which names the S3 variables) into a friendly one and writes no row', async () => {

@@ -26,6 +26,11 @@ Backend only: no frontend, no Figma, no Decision Log docx edit.
 > post removed by moderation (B-290)". The reconciler invariant is now: a public object exists iff the file is approved,
 > not held by reports **and its post is not removed by moderation**.
 
+> **Updated by `claude/w3-d-media-and-video`.** The video steps described below as a "remux, no transcoding" are now a **full
+> re-encode**; the frame schedule of the automatic check is no longer fixed; upload attempts and confirms have per-account limits;
+> stored objects carry `Cache-Control`; a media report counts toward the hold only from a qualifying account; the staff media
+> library goes through the same pipeline. See "Limits, caching and counting (media hardening)" at the end of this README.
+
 A user's photo or video reaches a post (or a contest final entry) only through this pipeline. A free URL
 is no longer accepted from a user on any route.
 
@@ -53,8 +58,8 @@ DELETE /media/uploads/:id          remove an upload and its files
    `ftyp` brand on confirm; the file is discarded). **There is no conversion** (OPEN: needs a real-device QA run).
 4. **Image**: re-encoded by `sharp` with all metadata removed (EXIF orientation is applied to the pixels first),
    decoded under a 100-megapixel guard. **Video**: `ffprobe` (duration, has a video stream; over the limit ->
-   400 `video_too_long`), then `ffmpeg` **remux, no transcoding**: first video and first audio stream only,
-   global/stream/chapter metadata dropped. **If ffmpeg/ffprobe are missing a video FAILS CLOSED: 503, nothing
+   400 `video_too_long`), then `ffmpeg` **full re-encode** (decode, then encode again; see "Video re-encode" below): first video
+   and first audio stream only, no metadata, no SEI or other embedded user data. **If ffmpeg/ffprobe are missing a video FAILS CLOSED: 503, nothing
    stored** (checked when the link is requested and again here).
 5. Write to the **private prefix** `private-media/<uploaderId>/<uploadId>.<ext>` (`privateKey`), mark the row `ready`
    (`status: pending`, `checkState: queued`), then delete the quarantined original (on failure the key stays on the
@@ -112,7 +117,9 @@ Render sets `NODE_ENV=production` on staging as well, so staging is covered by t
 
 The check reads the file from the **private** prefix. Images go to Rekognition `DetectModerationLabels` (an image over the API's 5 MB byte limit is downscaled **for the
 check only**; the stored file is untouched). A video is sampled into frames (`MEDIA_CHECK_VIDEO_FRAME_INTERVAL_SECONDS`,
-capped by `MEDIA_CHECK_VIDEO_MAX_FRAMES`, the interval widening to spread them) and **every frame is checked**.
+capped by `MEDIA_CHECK_VIDEO_MAX_FRAMES`, the interval widening to spread them) and **every frame is checked**. The frame times
+cover the duration **measured by decoding the stored file**, always include the first and the last second, and vary per file (see
+"Frame schedule" below).
 Three outcomes, from configuration thresholds (`media-moderation-decision.util.ts`, a pure function):
 
 | Outcome | Rule | Result |
@@ -160,7 +167,7 @@ review; the existing purge period is adopted. New nullable `PostMedia.removedByU
 | Approved, not on a post | Deleted as before. |
 | In a contest or competition entry | Refused as before (409). |
 
-A removed row is never shown to its owner (read, confirm, attach, signed links, upload-rate count) and a hash record is never a
+A removed row is never shown to its owner (read, confirm, attach, signed links; the upload-attempt count is kept apart from the rows and a Remove does not undo it) and a hash record is never a
 moderator item. The repeat check matches both kept kinds with the usual messages (same uploader only). The hash record is
 deleted by `purgeUnattached` 7 days (the config above) after the Remove; a removed file is not purged while it is held.
 `PostMediaObjectsService.finalizeRemoved` applies a decision to a removed file (called after every moderator and automatic
@@ -282,7 +289,7 @@ withdraws it first).
 
 The processed **file itself** is also stored (object store: the private prefix until approved, the public prefix only while approved and not held) and, until it is deleted, the original in the quarantine prefix.
 A reporter's optional **reason** (`PostMediaReport.reason`, at most 500 characters) is stored with the report and shown to moderators only.
-Image metadata (EXIF/GPS/XMP/IPTC) and video metadata (global, stream, chapter, data tracks) are removed before storage; the
+Image metadata (EXIF/GPS/XMP/IPTC) and video metadata (global, stream, chapter, data tracks, embedded SEI user data) are removed before storage; the
 original, which may carry them, is deleted straight after and in any case within 24 hours.
 
 ### Sent to Amazon Rekognition (`DetectModerationLabels`)
@@ -358,7 +365,7 @@ statistics card counts stay accurate and are counts only.
 the reporter can see right now, and not already held; your own file is `400 cannot_report_own_media`; anything else the reporter
 cannot see (pending, rejected, unattached, hidden, a blocked pair either way, unknown id) is the same 404. One report per user per
 item, ever (a repeat is `200 { alreadyReported: true }`). The item enters the queue on the first report and stays **visible**; when
-the open report count reaches `MEDIA_REPORT_HIDE_THRESHOLD` (default 3 distinct reporters, 0 = never) `hiddenPendingReview` is
+the open report count **of qualifying reporters** reaches `MEDIA_REPORT_HIDE_THRESHOLD` (default 3 distinct reporters, 0 = never; see "Which reports count" below) `hiddenPendingReview` is
 set and the item and its post are hidden from everyone but the author (`POST_MEDIA_ALL_APPROVED` in
 `post-media-visibility.util.ts`) until a moderator decides; **a newly held file is also moved back to the private prefix**.
 **Per-account daily limit (B-258):** at most `POST_MEDIA_REPORT_DAILY_LIMIT` reports (default **20**, a founder-veto-able default) in any
@@ -405,7 +412,7 @@ Render by hand at the launch gate. It is the off switch for uploads; the launch 
 The frontend switch to `viewUrl` (apps/web still reads `url`; B-260); CSAM and statutory reporting for rejected files, and evidence retention beyond an active hold (B-206, OPEN under counsel);
 HEIC conversion; direct-message media (`Message.mediaUrl` is **removed from the API** by B-259 — the send-message DTO, controller and
 service no longer accept or return it, so a message is text only until DM upload exists; the database column is deliberately left);
-admin article/cover media (`MediaAsset`, the admin-only path, is unchanged); avatars and covers (they have their own pipeline).
+admin article/cover media (`MediaAsset`, the admin-only path: it keeps its own tables and routes but now uses this pipeline's checks and re-encode, see the end of this README); avatars and covers (they have their own pipeline).
 The AWS account, IAM user and AWS AI-services opt-out are founder-owned launch steps and are NOT done here.
 
 ## Suspected illegal imagery: protection (B-206, `backend/suspected-illegal-imagery-path`)
@@ -427,3 +434,91 @@ delete, anonymise, minimise, the publish step's private-original delete, the rej
 `users/profile-image-evidence.util.ts`, which asks `suspectedMediaUnderProtection`; `processDeferred` finishes the
 deferrals. See `suspected-illegal-media/README.md` for the path table. There is no stray-object sweep under
 `private-profile/`. Protection is file-level only: it does not stop the person deleting their picture or account.
+
+## Limits, caching and counting (media hardening)
+
+`claude/w3-d-media-and-video`. Every default below is an adopted, founder-veto-able default; each has an environment variable
+(`.env.example`, both services in `render.yaml`).
+
+### Frame schedule (`sampleFrameTimes`, `MediaCheckService.evaluate`)
+
+The check no longer samples the middle of each fixed slice, and no longer trusts the stated duration. It (1) measures the real
+duration by decoding the stored file (`MediaProcessor.measureDecodedDuration`, `ffmpeg ... -f null` and the progress report),
+(2) takes one sample per `MEDIA_CHECK_VIDEO_FRAME_INTERVAL_SECONDS`, capped at `MEDIA_CHECK_VIDEO_MAX_FRAMES` and never fewer than
+two for a clip longer than a second, (3) always puts one sample in the first second and one in the last second, and (4) puts one
+sample at a varying position inside each slice of the rest. The positions come from a generator seeded with the file's content
+hash (`PostMedia.contentHash`, or the row id if there is none), so a re-check of the same file takes the same frames and another
+file takes different ones. If the duration cannot be measured the check is recorded as a failure (retried, then a moderator): it
+is never approved on a guess. A time near the very end that yields no frame is retried once a second earlier.
+
+### Video re-encode (`FfmpegMediaProcessor.stripVideo`)
+
+The published file is always a full re-encode, never a stream copy: MP4 and MOV as H.264 (`libx264`, CRF 21, `veryfast`) and AAC
+160k, WebM as VP9 (CRF 30) and Opus 128k. Same container and frame rate as the source, picture size unchanged except that an odd
+dimension is rounded down to an even one (the encoder needs even sizes). Global, stream and chapter metadata, data, subtitle and
+extra tracks are dropped, SEI NAL units are removed from the H.264 stream (`filter_units=remove_types=6`, which also removes the
+encoder's own settings message) and closed-caption data is not lifted. The encoder's own `encoder` stream tag (`Lavc libx264`) is
+still written by this ffmpeg build; it names the tool, not anything from the source. The quality settings are a choice made here (a
+copy has no quality of its own); they are the first thing to tune if sizes or speed need to change.
+
+### Limits on uploads (`media-upload-limiter.service.ts`, Redis)
+
+| Limit | Default | Behaviour |
+|---|---|---|
+| Upload attempts | `POST_MEDIA_UPLOAD_RATE_LIMIT_MAX` 30 per `POST_MEDIA_UPLOAD_RATE_LIMIT_WINDOW_SECONDS` 3600 | Counted when a link is asked for and **kept when the upload is discarded, removed or purged**; only a link that could not be issued at all gives its slot back. Before, the throttle counted upload rows, so discarding one undid it. Over the limit: 429 `upload_rate_limited` (unchanged). |
+| Confirms at once | `POST_MEDIA_CONFIRM_CONCURRENCY` 1 per account | A second confirm while one runs: 429 `media_confirm_busy`; the upload stays confirmable. The slot is leased for the length of the processing claim (10 minutes), so a dead process cannot hold it. |
+| Videos per hour | `POST_MEDIA_VIDEO_CONFIRMS_PER_HOUR` 3 per account | Counted when ffmpeg is about to start. Over it: 429 `video_confirm_limit`; the file is kept and the same confirm works once the hour has room. |
+| ffmpeg run time | `POST_MEDIA_FFMPEG_TIMEOUT_SECONDS` 180 | The re-encode and the duration measurement are killed (SIGKILL) at the limit. The upload is discarded with 400 `video_processing_timeout`; the partial output is removed (the processor deletes it, and the confirm removes its whole temp directory in a `finally`). |
+
+Redis unreachable: a generic 503 and a Sentry report, nothing is started (the same convention as `follow-pacing.service.ts`).
+
+**One upload link, one file.** The link is signed for the exact key, content type and length. Beyond that, the confirm reads the
+quarantined object **tied to the version that was measured** (`HEAD` returns its `ETag`; the read sends `If-Match`): an object
+written again between the size check and the read is refused by the store, the upload is discarded, and the file that is checked
+and stored is the file that was measured. A PUT after the confirm has finished touches only the quarantine object, which nothing
+reads again (the row is `ready`) and the purge removes. A link that is made strictly single-use needs a conditional write
+(`If-None-Match: *`) signed into the link and allowed by the bucket's CORS rule; that is not done here.
+
+### Caching (`storage/storage-prefixes.ts`, `S3StorageService`)
+
+Every object is written with `Cache-Control`: published keys (`post-media/`, `profile-media/`, `media/`; each key contains a
+unique id and is never reused for different bytes) get `public, max-age=31536000, immutable`; everything else (the private
+prefixes, quarantine, exports, identity documents) gets `no-store`. A copy replaces the metadata, so publish and withdraw set it
+on the destination too. Withdrawing or removing a published object deletes it from the bucket as before, but **an edge cache that
+already holds it keeps serving it** until it is purged: see "Founder steps for the bucket and the edge" below.
+
+### Which reports count (`post-media-report.service.ts`)
+
+Every report is stored (`PostMediaReport`), raises `reportCount`, enters the moderator queue and shows its reason to moderators,
+whoever sent it. Only a report from an account whose email is verified (`User.verificationStatus = 'verified'`) and that is at
+least `MEDIA_REPORT_MIN_ACCOUNT_AGE_DAYS` (3) days old counts toward `MEDIA_REPORT_HIDE_THRESHOLD` (3, unchanged). One report per
+reporter per item (unique in the database), and never against the reporter's own file (400 as before; also excluded when
+counting). The existing per-account daily limit (`POST_MEDIA_REPORT_DAILY_LIMIT`, 20) is unchanged. **Per-author cap:** when an
+author already has `MEDIA_REPORT_AUTHOR_HIDE_CAP_PER_DAY` (5) files that are held by reports and have an open report filed in the
+last 24 hours, a further file is not held automatically: it stays visible and waits in the queue for a moderator. (The held time is
+read from the open reports, since `PostMedia` records no "hidden at" time; a file a moderator has decided stops counting.)
+
+### The staff media library (`modules/media`)
+
+`POST /admin/media/upload` now goes through the same steps as a member upload: the type is read from the file's first bytes (the
+declared type is only a hint and must agree in kind), images are re-encoded with no metadata under the pixel guard (GIF is still
+accepted and re-encoded frame by frame), videos get the same probe, duration limit (`POST_MEDIA_VIDEO_MAX_SECONDS`, 120) and full
+re-encode, the content type and extension come from the checked file, and the processed file is written to a private key
+(`private-admin-media/<admin id>/...`), copied to the public key (`media/<admin id>/...`), verified by size, and the private copy is
+deleted before the row is recorded. File types and the 50 MB size limit are unchanged. Staff uploads are not sent to the automatic
+moderation check.
+
+### Founder steps for the bucket and the edge (dashboard only, no code)
+
+1. **Edge cache rule** (Cloudflare, the zone that serves `media.soccernity.com`): a Cache Rule for hostname `media.soccernity.com`,
+   "Eligible for cache", Edge TTL "Use cache-control header if present", Browser TTL "Respect origin". Optionally cap the edge at
+   7 days with an Edge TTL override so a missed purge heals itself.
+2. **Purge when media is withdrawn or removed.** Deleting the object from the bucket does not remove copies the edge already holds
+   (they are cacheable for a year). When a moderator rejects a published file, a report removes a post's media, or an account is
+   removed, purge `https://media.soccernity.com/<key>` for that file (Caching, Configuration, Custom Purge, by URL; purge by prefix
+   is an Enterprise feature, "Purge Everything" works on every plan but empties the whole cache). Nothing automatic exists yet:
+   automating it would need an API token with the Zone "Cache Purge" permission and a small change in the withdraw path.
+3. **Lifecycle rules on the PRIVATE bucket** (`S3_PRIVATE_BUCKET`, Settings, Object lifecycle rules, "Delete uploaded objects"
+   after **2 days**): prefix `quarantine/` (abandoned uploads; the hourly purge removes them after 24 hours, this is the backstop)
+   and prefix `private-admin-media/` (a staff upload's private copy, deleted right after it is published; this catches one left by
+   a crash, which the stray sweep does not list). Do **not** put a rule on `private-media/`: files under review live there.

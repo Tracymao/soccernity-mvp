@@ -65,6 +65,19 @@ describe('FfmpegMediaProcessor (real sharp; the ffmpeg tools are absent or bogus
       expect((await sharp(out.buffer).metadata()).format).toBe(format);
     });
 
+    it('re-encodes a GIF (staff media library only), keeping it a GIF and dropping its comment block', async () => {
+      const gif = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#2a2' } }).gif().toBuffer();
+      // a comment extension block placed just before the trailer byte
+      const withComment = Buffer.concat([gif.subarray(0, gif.length - 1), Buffer.from([0x21, 0xfe, 0x0a]), Buffer.from('SECRET_GIF'), Buffer.from([0x00]), gif.subarray(gif.length - 1)]);
+      expect(withComment.toString('latin1')).toContain('SECRET_GIF');
+      const file = path.join(dir, 'a.gif');
+      await writeFile(file, withComment);
+      const out = await make().sanitizeImage(file, 'image/gif');
+      expect(out.contentType).toBe('image/gif');
+      expect(out.buffer.subarray(0, 6).toString('ascii')).toMatch(/^GIF8[79]a$/);
+      expect(out.buffer.toString('latin1')).not.toContain('SECRET_GIF');
+    });
+
     it('refuses bytes that are not a decodable image (400-class UnprocessableMediaError)', async () => {
       const file = path.join(dir, 'broken.jpg');
       await writeFile(file, Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('not really a jpeg')]));
