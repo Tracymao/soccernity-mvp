@@ -28,6 +28,7 @@
 //     always exactly 2 people).
 //   - fixture_scheduled / result_logged: the real initiating team's name
 //     (+ the real score, once logged).
+//   - fixture_accepted: the second team's name (the creating organiser is told it accepted).
 //   - competition_opens / _results / _placed (R117, R119a): the competition's name, linking to its page.
 //   - contest_win: only the cycle's title is resolvable server-side (no
 //     round/position — the backend's own documented limitation), so this
@@ -116,7 +117,7 @@ function linkFor(n: Notification): string | null {
   if (!n.data) return null;
   if (isTournamentRow(n.type) && "tournamentPlayer" in n.data) return "/grassroots/my-tournaments";
   if (n.type === "message" && "conversationId" in n.data) return `/messages/${n.data.conversationId}`;
-  if ((n.type === "fixture_scheduled" || n.type === "result_logged") && "fixture" in n.data) {
+  if ((n.type === "fixture_scheduled" || n.type === "fixture_accepted" || n.type === "result_logged") && "fixture" in n.data) {
     return `/grassroots/fixtures/${n.data.fixture.id}`;
   }
   if (n.type === "contest_win") return "/contest";
@@ -190,6 +191,10 @@ function bodyFor(n: Notification): { subject: string; rest: string } {
     case "fixture_scheduled": {
       const fixture = data && "fixture" in data ? data.fixture : null;
       return { subject: fixture?.teamAName ?? "A team", rest: " scheduled a fixture against your team" };
+    }
+    case "fixture_accepted": {
+      const fixture = data && "fixture" in data ? data.fixture : null;
+      return { subject: fixture?.teamBName ?? "A team", rest: " accepted your fixture" };
     }
     case "result_logged": {
       const fixture = data && "fixture" in data ? data.fixture : null;
@@ -315,6 +320,7 @@ const KNOWN_TYPES = new Set([
   "comment",
   "message",
   "fixture_scheduled",
+  "fixture_accepted",
   "result_logged",
   "contest_win",
   "match_kickoff",
@@ -345,6 +351,7 @@ function RowAvatar({ notification }: { notification: Notification }) {
   const usesIconDisc =
     type === "message" ||
     type === "fixture_scheduled" ||
+    type === "fixture_accepted" ||
     type === "result_logged" ||
     type === "contest_win" ||
     type.startsWith("roster_") ||
@@ -375,7 +382,7 @@ function RowAvatar({ notification }: { notification: Notification }) {
       </span>
     );
   }
-  if (type === "fixture_scheduled" || type.startsWith("roster_") || isTournamentRow(type)) {
+  if (type === "fixture_scheduled" || type === "fixture_accepted" || type.startsWith("roster_") || isTournamentRow(type)) {
     return (
       <span className={className}>
         <img src={navGrassroots} alt="" width={20} height={20} />

@@ -4,7 +4,7 @@
 // GET /teams/:id/fixtures are real merged endpoints — exercising them
 // live is services/api's e2e layer's job (test/grassroots.e2e-spec.ts).
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import GrassrootsTeamPage from "./GrassrootsTeamPage";
 import { GrassrootsApiError, type Fixture, type GrassrootsTeam } from "../api/grassroots";
@@ -12,7 +12,7 @@ import type { UserProfile } from "../api/users";
 
 vi.mock("../api/grassroots", async () => {
   const actual = await vi.importActual<typeof import("../api/grassroots")>("../api/grassroots");
-  return { ...actual, getTeamById: vi.fn(), getTeamFixtures: vi.fn() };
+  return { ...actual, getTeamById: vi.fn(), getTeamFixtures: vi.fn(), getWaitingFixtures: vi.fn(), acceptFixture: vi.fn() };
 });
 
 // backend/team-organiser-flag — canManage additionally requires the
@@ -23,7 +23,7 @@ vi.mock("../api/grassroots", async () => {
 vi.mock("../api/users", () => ({ getUser: vi.fn() }));
 vi.mock("./grassroots/TeamRoster", () => ({ default: () => null }));
 
-import { getTeamById, getTeamFixtures } from "../api/grassroots";
+import { acceptFixture, getTeamById, getTeamFixtures, getWaitingFixtures } from "../api/grassroots";
 import { getUser } from "../api/users";
 import { seedSession, clearSession } from "../test/session";
 
@@ -103,6 +103,8 @@ beforeEach(() => {
   vi.mocked(getTeamById).mockReset();
   vi.mocked(getTeamFixtures).mockReset().mockResolvedValue(EMPTY_PAGE);
   vi.mocked(getUser).mockReset().mockResolvedValue(organiserProfile());
+  vi.mocked(getWaitingFixtures).mockReset().mockResolvedValue(EMPTY_PAGE);
+  vi.mocked(acceptFixture).mockReset();
 });
 
 function renderPage(id = "team-s") {
@@ -306,5 +308,99 @@ describe("GrassrootsTeamPage", () => {
     expect(await screen.findByRole("heading", { name: "Surulere United" })).not.toBeNull();
     expect(screen.queryByRole("link", { name: "Schedule a fixture" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Manage" })).toBeNull();
+  });
+
+  describe("fixtures waiting for acceptance", () => {
+    const WAITING = {
+      id: "w1",
+      scheduledAt: "2026-10-03T14:00:00.000Z",
+      venue: "Hackney Marshes",
+      teamA: { id: "team-ik", name: "Ikorodu Rangers" },
+      teamB: { id: "team-s", name: "Surulere United" },
+    };
+
+    it("lists the waiting fixtures to the team's organiser, who can Accept; accepted, it moves to the fixtures", async () => {
+      seedSession(tokenFor("org-1"));
+      vi.mocked(getTeamById).mockResolvedValueOnce(SURULERE);
+      vi.mocked(getWaitingFixtures).mockResolvedValue({ items: [WAITING], nextCursor: null });
+      const accepted = fixture({ id: "w1", teamAId: "team-ik", teamBId: "team-s", teamA: fixtureTeam("team-ik", "Ikorodu Rangers"), teamB: fixtureTeam("team-s", "Surulere United"), teamBAcceptedAt: "2026-10-01T10:00:00.000Z" });
+      vi.mocked(acceptFixture).mockResolvedValue(accepted);
+
+      renderPage();
+
+      expect(await screen.findByRole("heading", { name: "Fixtures waiting for you" })).not.toBeNull();
+      expect(screen.getByText(/v Ikorodu Rangers/)).not.toBeNull();
+      expect(screen.getByText("Hackney Marshes")).not.toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+
+      await waitFor(() => expect(screen.queryByRole("heading", { name: "Fixtures waiting for you" })).toBeNull());
+      expect(acceptFixture).toHaveBeenCalledWith(tokenFor("org-1"), "w1");
+      expect(await screen.findByRole("heading", { name: "Upcoming fixtures" })).not.toBeNull();
+    });
+
+    it("keeps the fixture waiting and says so when accepting fails", async () => {
+      seedSession(tokenFor("org-1"));
+      vi.mocked(getTeamById).mockResolvedValueOnce(SURULERE);
+      vi.mocked(getWaitingFixtures).mockResolvedValue({ items: [WAITING], nextCursor: null });
+      vi.mocked(acceptFixture).mockRejectedValue(new GrassrootsApiError("no", { status: 500 }));
+
+      renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+
+      expect(await screen.findByText("Couldn't accept that fixture. Please try again.")).not.toBeNull();
+      expect(screen.getByRole("button", { name: "Accept" })).not.toBeNull();
+    });
+
+    it("only shows the waiting fixtures that are against THIS team", async () => {
+      seedSession(tokenFor("org-1"));
+      vi.mocked(getTeamById).mockResolvedValueOnce(SURULERE);
+      vi.mocked(getWaitingFixtures).mockResolvedValue({
+        items: [{ ...WAITING, teamB: { id: "other-team", name: "Other FC" } }],
+        nextCursor: null,
+      });
+      renderPage();
+      await screen.findByRole("heading", { name: "Surulere United" });
+      await waitFor(() => expect(getWaitingFixtures).toHaveBeenCalled());
+      expect(screen.queryByRole("heading", { name: "Fixtures waiting for you" })).toBeNull();
+    });
+
+    it("never asks for the waiting list, or shows it, to someone who is not the team's organiser", async () => {
+      seedSession(tokenFor("someone-else"));
+      vi.mocked(getTeamById).mockResolvedValueOnce(SURULERE);
+      renderPage();
+      await screen.findByRole("heading", { name: "Surulere United" });
+      expect(getWaitingFixtures).not.toHaveBeenCalled();
+      expect(screen.queryByRole("heading", { name: "Fixtures waiting for you" })).toBeNull();
+    });
+
+    it("shows the creating organiser 'Waiting for [team] to accept' on their own list, and nothing once accepted", async () => {
+      seedSession(tokenFor("org-1"));
+      vi.mocked(getTeamById).mockResolvedValueOnce(SURULERE);
+      vi.mocked(getTeamFixtures).mockReset().mockResolvedValueOnce({
+        items: [
+          fixture({ id: "wait", teamBAcceptedAt: null }),
+          fixture({ id: "done", teamBAcceptedAt: "2026-10-01T10:00:00.000Z", teamB: fixtureTeam("team-x", "Accepted FC") }),
+          fixture({ id: "free", teamBId: null, teamB: null, opponentName: "Riverside FC", teamBAcceptedAt: null }),
+        ],
+        nextCursor: null,
+      });
+      renderPage();
+      expect(await screen.findByText("Waiting for Ikorodu Rangers to accept")).not.toBeNull();
+      expect(screen.queryByText("Waiting for Accepted FC to accept")).toBeNull();
+      expect(screen.getAllByText(/to accept$/)).toHaveLength(1);
+    });
+
+    it("does not show the 'Waiting for' label to a visitor who is not the organiser", async () => {
+      seedSession(tokenFor("someone-else"));
+      vi.mocked(getTeamById).mockResolvedValueOnce(SURULERE);
+      vi.mocked(getTeamFixtures).mockReset().mockResolvedValueOnce({
+        items: [fixture({ id: "wait", teamBAcceptedAt: null })],
+        nextCursor: null,
+      });
+      renderPage();
+      await screen.findByRole("heading", { name: "Upcoming fixtures" });
+      expect(screen.queryByText(/to accept$/)).toBeNull();
+    });
   });
 });

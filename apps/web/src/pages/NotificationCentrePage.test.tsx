@@ -307,6 +307,39 @@ describe("NotificationCentrePage", () => {
     expect(row.closest("a")!.getAttribute("href")).toBe("/sports-hub/matches/ext-123");
   });
 
+  it("renders a fixture_accepted notification naming the team that accepted, linking to the fixture", async () => {
+    seedSession("test-token");
+    vi.mocked(listNotifications).mockResolvedValueOnce({
+      items: [
+        {
+          id: "n-acc",
+          type: "fixture_accepted",
+          read: false,
+          createdAt: "2026-10-03T14:00:00.000Z",
+          payloadRefId: "fx-9",
+          data: {
+            fixture: {
+              id: "fx-9",
+              teamAName: "Surulere United",
+              teamBName: "Ikorodu Rangers",
+              scheduledAt: "2026-10-10T14:00:00.000Z",
+              status: "scheduled",
+              result: null,
+            },
+          },
+        },
+      ],
+      nextCursor: null,
+      unreadCount: 1,
+    });
+
+    renderPage();
+
+    const row = await screen.findByText(/accepted your fixture/i);
+    expect(row.textContent).toContain("Ikorodu Rangers");
+    expect(row.closest("a")!.getAttribute("href")).toBe("/grassroots/fixtures/fx-9");
+  });
+
   it("falls back to the known side's name when a match_kickoff team is still TBD", async () => {
     seedSession("test-token");
     vi.mocked(listNotifications).mockResolvedValueOnce({

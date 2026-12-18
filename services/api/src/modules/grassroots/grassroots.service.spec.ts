@@ -1116,6 +1116,100 @@ describe('GrassrootsService', () => {
       (prisma.fixture.findUniqueOrThrow as jest.Mock).mockResolvedValue({ id: 'f-1' });
       await expect(new GrassrootsService(prisma).acceptFixture('owner-b', 'f-1')).resolves.toEqual({ id: 'f-1' });
       expect(prisma.fixture.updateMany).not.toHaveBeenCalled();
+      expect(prisma.notification.create).not.toHaveBeenCalled();
+    });
+
+    it('tells the creating organiser once, with a fixture_accepted notification about this fixture', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.fixture.findUnique as jest.Mock).mockResolvedValue(waiting);
+      (prisma.fixture.findUniqueOrThrow as jest.Mock).mockResolvedValue({ id: 'f-1' });
+      await new GrassrootsService(prisma).acceptFixture('owner-b', 'f-1');
+      expect(prisma.notification.create).toHaveBeenCalledTimes(1);
+      expect(prisma.notification.create).toHaveBeenCalledWith({
+        data: { userId: 'owner-a', type: 'fixture_accepted', payloadRefId: 'f-1' },
+      });
+    });
+
+    it('two taps at once: the one that did not change the row sends nothing', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.fixture.findUnique as jest.Mock).mockResolvedValue(waiting);
+      (prisma.fixture.updateMany as jest.Mock).mockResolvedValue({ count: 0 });
+      (prisma.fixture.findUniqueOrThrow as jest.Mock).mockResolvedValue({ id: 'f-1' });
+      await new GrassrootsService(prisma).acceptFixture('owner-b', 'f-1');
+      expect(prisma.notification.create).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing where the two organisers have a Block between them, but still accepts', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.fixture.findUnique as jest.Mock).mockResolvedValue(waiting);
+      (prisma.block.findFirst as jest.Mock).mockResolvedValue({ id: 'blk' });
+      (prisma.fixture.findUniqueOrThrow as jest.Mock).mockResolvedValue({ id: 'f-1' });
+      await new GrassrootsService(prisma).acceptFixture('owner-b', 'f-1');
+      expect(prisma.fixture.updateMany).toHaveBeenCalled();
+      expect(prisma.notification.create).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing when the creating team has no organiser any more (dormant team)', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.fixture.findUnique as jest.Mock).mockResolvedValue({ ...waiting, teamA: { createdById: null } });
+      (prisma.fixture.findUniqueOrThrow as jest.Mock).mockResolvedValue({ id: 'f-1' });
+      await new GrassrootsService(prisma).acceptFixture('owner-b', 'f-1');
+      expect(prisma.notification.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('listFixturesWaitingForMe', () => {
+    const ROW = {
+      id: 'f-1',
+      scheduledAt: new Date('2026-12-30T15:00:00Z'),
+      venue: 'Hackney Marshes',
+      teamA: { id: 'a', name: 'Marshes FC' },
+      teamB: { id: 'b', name: 'My Team' },
+    };
+
+    it("asks only for fixtures whose second team the caller organises and that are not yet accepted, newest first, with no Block between the organisers", async () => {
+      const prisma = buildPrismaMock();
+      (prisma.fixture.findMany as jest.Mock).mockResolvedValue([ROW]);
+      await expect(new GrassrootsService(prisma).listFixturesWaitingForMe('owner-b', {})).resolves.toEqual({
+        items: [ROW],
+        nextCursor: null,
+      });
+      const args = (prisma.fixture.findMany as jest.Mock).mock.calls[0][0];
+      expect(args.where.AND[0]).toMatchObject({
+        teamBId: { not: null },
+        teamBAcceptedAt: null,
+        teamB: { is: { createdById: 'owner-b' } },
+      });
+      // the creator must not be someone with a Block between them and the caller (both directions)
+      expect(JSON.stringify(args.where.AND[0].teamA)).toContain('"blockedBy":{"none":{"blockerId":"owner-b"}}');
+      expect(JSON.stringify(args.where.AND[0].teamA)).toContain('"blocksMade":{"none":{"blockedId":"owner-b"}}');
+      expect(args.orderBy).toEqual([{ scheduledAt: 'desc' }, { id: 'desc' }]);
+    });
+
+    it('selects only the creating team, the second team, the date and the venue: no contact details', async () => {
+      const prisma = buildPrismaMock();
+      await new GrassrootsService(prisma).listFixturesWaitingForMe('owner-b', {});
+      const { select } = (prisma.fixture.findMany as jest.Mock).mock.calls[0][0];
+      expect(select).toEqual({
+        id: true,
+        scheduledAt: true,
+        venue: true,
+        teamA: { select: { id: true, name: true } },
+        teamB: { select: { id: true, name: true } },
+      });
+    });
+
+    it('pages with the fixture cursor: one extra row means a next cursor, and a cursor narrows to older fixtures', async () => {
+      const prisma = buildPrismaMock();
+      const rows = [ROW, { ...ROW, id: 'f-0', scheduledAt: new Date('2026-12-29T15:00:00Z') }];
+      (prisma.fixture.findMany as jest.Mock).mockResolvedValue(rows);
+      const page = await new GrassrootsService(prisma).listFixturesWaitingForMe('owner-b', { limit: 1 });
+      expect(page.items).toEqual([ROW]);
+      expect(page.nextCursor).toBe(encodeFixtureCursor({ scheduledAt: ROW.scheduledAt, id: 'f-1' }));
+
+      await new GrassrootsService(prisma).listFixturesWaitingForMe('owner-b', { cursor: page.nextCursor as string });
+      const where = (prisma.fixture.findMany as jest.Mock).mock.calls[1][0].where;
+      expect(where.AND).toHaveLength(2);
     });
   });
 

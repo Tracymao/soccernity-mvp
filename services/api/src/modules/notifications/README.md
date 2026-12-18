@@ -31,6 +31,7 @@ your post" from a `Notification` row alone — it needs to know what
 | `comment` | the `Post` that was commented on | **No** — nothing stores who commented, or which comment |
 | `message` | the `Conversation` (collapsed: one unread row per thread, not per message) | Yes, indirectly — a `Conversation` is always exactly 2 participants, so "the other one" is the sender |
 | `fixture_scheduled` | the `Fixture` | Yes, via the fixture's other team |
+| `fixture_accepted` | the `Fixture` | Yes, via the fixture's other team. Goes to the **creating** organiser when the second team's organiser accepts it (W3-H); once per fixture, none when a Block stands between the two organisers. Hidden at read time between a blocked pair like `fixture_scheduled`. |
 | `result_logged` | the `Fixture` | Yes, via the fixture's other team |
 | `contest_win` | the `ContestCycle` (deliberately not `roundId`/`entryId` — `contest.service.ts`'s own comment says this is "the one single-resource read endpoint that exists today") | N/A — the recipient is already the actor |
 | `match_kickoff` | the `MatchData` row, keyed by `externalRef` (sprint-4/match-kickoff-alerts, Decision Log #336 item 2) | N/A — the recipient subscribed to the match themselves |

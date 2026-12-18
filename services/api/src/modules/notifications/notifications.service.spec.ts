@@ -271,6 +271,35 @@ describe('NotificationsService', () => {
       );
     });
 
+    it('resolves fixture_accepted to the fixture (the creating organiser is told the other team accepted)', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.notification.findMany as jest.Mock).mockResolvedValue([
+        row({ id: 'n-1', type: 'fixture_accepted', payloadRefId: 'fix-1' }),
+      ]);
+      (prisma.fixture.findMany as jest.Mock).mockResolvedValue([
+        {
+          id: 'fix-1',
+          scheduledAt: new Date('2026-10-01T14:00:00Z'),
+          status: 'scheduled',
+          teamA: { name: 'Riverside FC' },
+          teamB: { name: 'Ikorodu Rangers' },
+          opponentName: null,
+          result: null,
+        },
+      ]);
+      const page = await new NotificationsService(prisma).listNotifications(CALLER, {});
+      expect(page.items[0].data).toEqual({
+        fixture: {
+          id: 'fix-1',
+          teamAName: 'Riverside FC',
+          teamBName: 'Ikorodu Rangers',
+          scheduledAt: new Date('2026-10-01T14:00:00Z'),
+          status: 'scheduled',
+          result: null,
+        },
+      });
+    });
+
     it('resolves fixture_scheduled/result_logged to the fixture, with a free-text opponent name falling back correctly', async () => {
       const prisma = buildPrismaMock();
       (prisma.notification.findMany as jest.Mock).mockResolvedValue([
@@ -708,7 +737,7 @@ describe('NotificationsService', () => {
             { type: { in: ['follow', 'follow_request', 'follow_request_approved'] }, payloadRefId: { in: ['b-1', 'b-2'] } },
             { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'tournament_player_added'] }, actorId: { not: null, in: ['b-1', 'b-2'] } },
             { type: 'message', payloadRefId: { in: ['conv-9'] } },
-            { type: { in: ['fixture_scheduled', 'result_logged'] }, payloadRefId: { in: ['fix-7'] } },
+            { type: { in: ['fixture_scheduled', 'fixture_accepted', 'result_logged'] }, payloadRefId: { in: ['fix-7'] } },
           ],
         },
       });

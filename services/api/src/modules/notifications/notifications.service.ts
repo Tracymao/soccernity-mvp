@@ -79,7 +79,7 @@ export interface NotificationOtherParticipant {
   publicName: string | null;
 }
 
-// fixture_scheduled / result_logged — payloadRefId is the fixtureId.
+// fixture_scheduled / fixture_accepted / result_logged — payloadRefId is the fixtureId.
 // `teamBName` is null when the away side is a free-text opponent
 // (Decision Log #256) rather than a registered team — the API returns
 // the raw value, same "Opponent TBC" fallback stays a frontend concern
@@ -370,7 +370,7 @@ export class NotificationsService {
     const followRequestByPair = new Map(followRequests.map((r) => [`${r.targetId}:${r.requesterId}`, r]));
     const postRefIds = refIdsFor(['like', 'comment']);
     const conversationRefIds = refIdsFor(['message']);
-    const fixtureRefIds = refIdsFor(['fixture_scheduled', 'result_logged']);
+    const fixtureRefIds = refIdsFor(['fixture_scheduled', 'fixture_accepted', 'result_logged']);
     // contest_win's payloadRefId is the bare cycleId; the scheduled Contest events add an optional
     // ":<week>" suffix, so the cycle id is everything before the colon.
     const contestEventRefIds = refIdsFor([...CONTEST_EVENT_NOTIFICATION_TYPES]);
@@ -663,6 +663,7 @@ export class NotificationsService {
         return { conversationId: row.payloadRefId, otherParticipant: other };
       }
       case 'fixture_scheduled':
+      case 'fixture_accepted':
       case 'result_logged': {
         const fixture = lookups.fixtureById.get(row.payloadRefId);
         if (!fixture) return null;
