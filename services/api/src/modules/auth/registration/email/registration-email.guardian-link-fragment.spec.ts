@@ -23,6 +23,7 @@ describe('guardian links in emails put the token in the fragment', () => {
   const links: Array<[string, string, () => Promise<void>]> = [
     ['the tournament consent request', 'https://app.soccernity.com/guardian-consent/tournament#token=player.secret', () => service().sendTournamentGuardianConsentEmail('p@example.test', 'player.secret', tournament)],
     ['the tournament withdraw link', 'https://app.soccernity.com/guardian-consent/tournament/withdraw#token=player.secret', () => service().sendTournamentConsentGivenEmail('p@example.test', 'player.secret', tournament)],
+    ['the tournament withdraw link, sent again', 'https://app.soccernity.com/guardian-consent/tournament/withdraw#token=player.secret', () => service().sendTournamentWithdrawLinkEmail('p@example.test', 'player.secret', tournament).then(() => undefined)],
     ['the roster request', 'https://app.soccernity.com/guardian-consent/team#token=row.secret', () => service().sendGuardianRosterRequestEmail('p@example.test', 'row.secret', { minorDisplayName: '@kid_one', teamName: 'Invented FC', teamCity: 'Sample City', organiserName: '@org' })],
     ['the featured clip request', 'https://app.soccernity.com/guardian-consent/feature#token=post.secret', () => service().sendGuardianFeatureRequestEmail('p@example.test', '@kid_one', 'post.secret')],
   ];

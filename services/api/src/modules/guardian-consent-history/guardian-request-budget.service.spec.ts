@@ -4,6 +4,7 @@ import {
   GUARDIAN_REQUEST_WINDOW_SECONDS,
   GUARDIAN_REQUESTS_PER_ADDRESS_PER_DAY,
   GUARDIAN_RESENDS_PER_REGISTRATION_PER_DAY,
+  GUARDIAN_WITHDRAW_LINK_RESENDS_PER_REGISTRATION_PER_DAY,
 } from './guardian-consent-history.constants';
 import { GuardianRequestBudget } from './guardian-request-budget.service';
 import { FakeRequestRedis } from './test-support/fake-request-redis';
@@ -44,11 +45,32 @@ describe('GuardianRequestBudget: the numbers and the failure mode', () => {
     expect([window, maxRegistration, maxAddress]).toEqual([86400, 3, 5]);
   });
 
+  it('a new withdraw link is counted on its own key, 3 per registration per 24 hours, and can be given back', async () => {
+    expect(GUARDIAN_WITHDRAW_LINK_RESENDS_PER_REGISTRATION_PER_DAY).toBe(3);
+    const ev = jest.fn().mockResolvedValue(1);
+    const budget = build(ev);
+    await expect(budget.reserveWithdrawLink('reg-1')).resolves.toBe(true);
+    expect(ev.mock.calls[0].slice(1)).toEqual([1, 'guardian-request:withdraw-link:reg-1', 86400, 3]);
+    await budget.releaseWithdrawLink('reg-1');
+    expect(ev.mock.calls[1].slice(1)).toEqual([1, 'guardian-request:withdraw-link:reg-1']);
+  });
+
+  it('the withdraw-link counter does not touch the consent resend counters', async () => {
+    const redis = new FakeRequestRedis();
+    const budget = redis.budget();
+    for (let i = 0; i < 3; i++) await expect(budget.reserveWithdrawLink('reg-1')).resolves.toBe(true);
+    await expect(budget.reserveWithdrawLink('reg-1')).resolves.toBe(false);
+    await expect(budget.reserveResend('reg-1', 'g@example.com')).resolves.not.toBeNull();
+    await budget.releaseWithdrawLink('reg-1');
+    await expect(budget.reserveWithdrawLink('reg-1')).resolves.toBe(true);
+  });
+
   it('fails CLOSED when Redis is down: nothing reserved, reported to Sentry, never thrown', async () => {
     const down = new Error('ECONNREFUSED');
     const budget = build(jest.fn().mockRejectedValue(down));
     await expect(budget.reserveNew('g@example.com')).resolves.toBeNull();
     expect(Sentry.captureException).toHaveBeenCalledWith(down, { tags: { guardian_request_budget: 'reserve' } });
+    await expect(budget.reserveWithdrawLink('reg-1')).resolves.toBe(false);
     await expect(budget.release({ registrationId: null, guardianEmail: 'g@example.com' })).resolves.toBeUndefined();
   });
 

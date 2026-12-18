@@ -123,6 +123,10 @@ const OPEN_ROUTES: Record<string, string> = {
     'unauthenticated by design: a guardian has no account; the single-use link token emailed to them is the credential',
   'POST /public/tournament-consent/withdraw':
     'unauthenticated by design: a guardian has no account; the separate persistent withdraw token emailed to them is the credential',
+  // Asks for the withdraw link to be sent again: no credential (the guardian may have lost the email), so the answer is the
+  // same for every registration and the limits are per client IP (5 per 15 minutes) and per registration (3 per 24 hours).
+  'POST /public/tournament-consent/withdraw-link':
+    'unauthenticated by design: a guardian has no account and may have lost the email; the answer is identical for every registration, the link goes only to the address on file, and the route is limited per client IP and per registration',
   // backend/b276-two-factor-recovery (B-276; Decision Log #455): USER two-factor recovery for someone who lost the
   // device AND the backup codes. Nobody here is signed in (the person cannot sign in; a guardian has no account), so
   // there is no JwtAuthGuard and no consent / verified-email / profile guard to apply: each route's credential is

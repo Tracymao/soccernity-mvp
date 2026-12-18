@@ -6,12 +6,15 @@ import {
   GUARDIAN_REQUEST_WINDOW_SECONDS,
   GUARDIAN_REQUESTS_PER_ADDRESS_PER_DAY,
   GUARDIAN_RESENDS_PER_REGISTRATION_PER_DAY,
+  GUARDIAN_WITHDRAW_LINK_RESENDS_PER_REGISTRATION_PER_DAY,
 } from './guardian-consent-history.constants';
 
 // How often the platform may email one guardian a NEW consent request, whoever in a team or tournament asks:
 //   - ADDRESS: at most GUARDIAN_REQUESTS_PER_ADDRESS_PER_DAY per guardian address per 24 hours, across every
 //     tournament and roster (the address is kept only as a SHA-256 hash in the key);
-//   - REGISTRATION (resends only): at most GUARDIAN_RESENDS_PER_REGISTRATION_PER_DAY per registration per 24 hours.
+//   - REGISTRATION (resends only): at most GUARDIAN_RESENDS_PER_REGISTRATION_PER_DAY per registration per 24 hours;
+//   - WITHDRAW LINK: at most GUARDIAN_WITHDRAW_LINK_RESENDS_PER_REGISTRATION_PER_DAY new withdraw links per registration
+//     per 24 hours, its own counter (it is not a consent request and does not touch the other two).
 // The counters are checked and recorded in one step Redis cannot interleave, the same shape as GuardianLinkBudget
 // (auth/guardian-consent/guardian-link-budget.service.ts). A refusal records nothing. Fixed windows starting at the
 // first counted request.
@@ -80,6 +83,20 @@ export class GuardianRequestBudget {
       [GUARDIAN_RESENDS_PER_REGISTRATION_PER_DAY, GUARDIAN_REQUESTS_PER_ADDRESS_PER_DAY],
     );
     return ok ? { registrationId, guardianEmail } : null;
+  }
+
+  private withdrawLinkKey(registrationId: string): string {
+    return `guardian-request:withdraw-link:${registrationId}`;
+  }
+
+  /** A new withdraw link for one registration: only the per-registration limit. true: go ahead, and the counter includes it. */
+  async reserveWithdrawLink(registrationId: string): Promise<boolean> {
+    return this.run('reserve', RESERVE, [this.withdrawLinkKey(registrationId)], [GUARDIAN_WITHDRAW_LINK_RESENDS_PER_REGISTRATION_PER_DAY]);
+  }
+
+  /** Gives back a withdraw-link reservation whose write did not commit. Never throws. */
+  async releaseWithdrawLink(registrationId: string): Promise<void> {
+    await this.run('release', RELEASE, [this.withdrawLinkKey(registrationId)], []);
   }
 
   // For a reserved request that was not sent after all (the write it depended on did not commit). Never throws.

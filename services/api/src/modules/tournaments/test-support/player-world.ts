@@ -35,6 +35,7 @@ export function playerWorld() {
   const email = {
     sendTournamentGuardianConsentEmail: jest.fn().mockResolvedValue(undefined),
     sendTournamentConsentGivenEmail: jest.fn().mockResolvedValue(undefined),
+    sendTournamentWithdrawLinkEmail: jest.fn().mockResolvedValue(true),
     sendTournamentConsentWithdrawnEmail: jest.fn().mockResolvedValue(undefined),
   };
   const storage = {

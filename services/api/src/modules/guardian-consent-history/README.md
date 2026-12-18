@@ -45,6 +45,7 @@ Modelled on `GuardianLinkBudget` (`../auth/guardian-consent/guardian-link-budget
 |---|---|---|
 | New consent requests per guardian address | 5 per 24 hours | a tournament add, a tournament or roster resend, a roster approval of a minor's request, across every tournament and roster. Not applied to featured clips |
 | Resends per registration | 3 per 24 hours | the tournament resend and the roster resend, on top of the per-address cap |
+| New withdraw links per registration | 3 per 24 hours | a guardian asking for a tournament withdraw link again (`reserveWithdrawLink`); its own counter, not shared with the rows above, no per-address cap. It writes no history row |
 
 The route-level limit per client IP on the two resend routes is unchanged (5 per 15 minutes, `GuardianWithdrawalRateLimit`). A reservation is made inside the transaction and given back if the transaction does not commit.
 

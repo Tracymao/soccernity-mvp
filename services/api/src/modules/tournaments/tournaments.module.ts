@@ -26,6 +26,7 @@ import { TournamentMatchesService } from './tournament-matches.service';
 import { TournamentTeamSheetService } from './tournament-team-sheet.service';
 import { TournamentAgeProofSweepService } from './tournament-age-proof-sweep.service';
 import { TournamentConsentService } from './tournament-consent.service';
+import { TournamentWithdrawLinkResendService } from './tournament-withdraw-link-resend.service';
 import { TournamentPlayerClearanceService } from './tournament-player-clearance.service';
 import { TournamentPlayersController } from './tournament-players.controller';
 import { TournamentPlayersService } from './tournament-players.service';
@@ -56,6 +57,7 @@ import { TournamentPlayersService } from './tournament-players.service';
     TournamentPlayerClearanceService,
     TournamentPlayersService,
     TournamentConsentService,
+    TournamentWithdrawLinkResendService,
     MyTournamentPlayersService,
     RegistrationEmailService,
     TournamentMatchesService,
