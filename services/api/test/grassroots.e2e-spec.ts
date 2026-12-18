@@ -677,6 +677,8 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
 
       await request(server()).delete(`/teams/${teamId}`).set('Authorization', `Bearer ${admin}`).expect(204);
       expect(await prisma.grassrootsTeam.findUnique({ where: { id: teamId } })).toBeNull();
+      // The removal is recorded, with the team as the target.
+      expect(await prisma.adminActionLog.count({ where: { action: 'grassroots_team.deleted', targetType: 'grassroots_team', targetId: teamId } })).toBe(1);
 
       const fresh = await post(newOrg.accessToken).expect(201);
       expect(fresh.body.id).not.toBe(teamId);

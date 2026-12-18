@@ -32,6 +32,8 @@ function setup(clubs: Club[]) {
       }),
     },
   };
+  // Changes run in a transaction; the stand-in hands the same fake client to the callback.
+  (prisma as unknown as { $transaction: jest.Mock }).$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(prisma));
   const auditLog = { record: jest.fn(async () => ({})) };
   const service = new AdminClubsService(prisma as never, auditLog as never);
   return { service, prisma, auditLog };
@@ -47,7 +49,7 @@ describe('AdminClubsService', () => {
       const club = await service.createClub('admin-1', { name: 'Chelsea', league: 'Premier League', country: 'England' });
       expect(prisma.clubPage.create).toHaveBeenCalledWith(expect.objectContaining({ data: { name: 'Chelsea', league: 'Premier League', country: 'England' } }));
       expect(club.memberCount).toBe(0);
-      expect(auditLog.record).toHaveBeenCalledWith('admin-1', 'club.created', 'club', 'new-1', 'name "Chelsea"; league "Premier League"; country "England"');
+      expect(auditLog.record).toHaveBeenCalledWith('admin-1', 'club.created', 'club', 'new-1', 'name "Chelsea"; league "Premier League"; country "England"', expect.anything());
     });
 
     it('rejects the same normalised name, country and league with 409 and the plain message, and logs nothing', async () => {
@@ -103,13 +105,13 @@ describe('AdminClubsService', () => {
       const club = await service.updateClub('admin-1', 'c1', { name: 'Arsenal Football Club' });
       expect(prisma.clubPage.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'c1' }, data: { name: 'Arsenal Football Club' } }));
       expect(club.memberCount).toBe(7);
-      expect(auditLog.record).toHaveBeenCalledWith('admin-1', 'club.updated', 'club', 'c1', 'name "Arsenal" -> "Arsenal Football Club"');
+      expect(auditLog.record).toHaveBeenCalledWith('admin-1', 'club.updated', 'club', 'c1', 'name "Arsenal" -> "Arsenal Football Club"', expect.anything());
     });
 
     it('logs every changed field old to new', async () => {
       const { service, auditLog } = setup([ARSENAL]);
       await service.updateClub('admin-1', 'c1', { league: 'Championship', country: 'Wales' });
-      expect(auditLog.record).toHaveBeenCalledWith('admin-1', 'club.updated', 'club', 'c1', 'league "Premier League" -> "Championship"; country "England" -> "Wales"');
+      expect(auditLog.record).toHaveBeenCalledWith('admin-1', 'club.updated', 'club', 'c1', 'league "Premier League" -> "Championship"; country "England" -> "Wales"', expect.anything());
     });
 
     it('404 for an unknown id', async () => {
@@ -173,7 +175,7 @@ describe('AdminClubsService', () => {
       expect(result.disabledAt).toBeInstanceOf(Date);
       expect(result.memberCount).toBe(7);
       expect(auditLog.record).toHaveBeenCalledTimes(1);
-      expect(auditLog.record).toHaveBeenCalledWith('admin-1', 'club.disabled', 'club', 'c1', 'name "Arsenal"');
+      expect(auditLog.record).toHaveBeenCalledWith('admin-1', 'club.disabled', 'club', 'c1', 'name "Arsenal"', expect.anything());
     });
 
     it('enables a disabled club (disabledAt back to null) and writes one club.enabled entry', async () => {
@@ -182,7 +184,7 @@ describe('AdminClubsService', () => {
       const result = await service.setClubDisabled('admin-1', 'c1', false);
       expect(prisma.clubPage.updateMany).toHaveBeenCalledWith({ where: { id: 'c1', disabledAt: { not: null } }, data: { disabledAt: null } });
       expect(result.disabledAt).toBeNull();
-      expect(auditLog.record).toHaveBeenCalledWith('admin-1', 'club.enabled', 'club', 'c1', 'name "Arsenal"');
+      expect(auditLog.record).toHaveBeenCalledWith('admin-1', 'club.enabled', 'club', 'c1', 'name "Arsenal"', expect.anything());
     });
 
     it('is idempotent: disabling a disabled club (or enabling an enabled one) returns it unchanged, with no write and no Activity entry', async () => {
@@ -285,5 +287,25 @@ describe('AdminClubsService', () => {
       ]);
       expect(prisma.$queryRaw).toHaveBeenCalled();
     });
+  });
+});
+
+describe('AdminClubsService: the audit row shares the change\'s transaction', () => {
+  it('create, edit and disable each write the row with the transaction client and nothing outside it', async () => {
+    const { service, prisma, auditLog } = setup([{ ...ARSENAL }]);
+    const tx = { ...(prisma as object), marker: 'tx' };
+    (prisma as unknown as { $transaction: jest.Mock }).$transaction.mockImplementation((fn: (t: unknown) => unknown) => fn(tx));
+    await service.createClub('admin-1', { name: 'Chelsea', league: 'Premier League', country: 'England' });
+    await service.updateClub('admin-1', 'c1', { name: 'Arsenal FC' });
+    await service.setClubDisabled('admin-1', 'c1', true);
+    expect(auditLog.record).toHaveBeenCalledTimes(3);
+    for (const call of auditLog.record.mock.calls as unknown as unknown[][]) expect(call[5]).toBe(tx);
+    expect((prisma as unknown as { $transaction: jest.Mock }).$transaction).toHaveBeenCalledTimes(3);
+  });
+
+  it('a failed audit write fails the change (so it is rolled back, not committed without its row)', async () => {
+    const { service, auditLog } = setup([{ ...ARSENAL }]);
+    auditLog.record.mockRejectedValueOnce(new Error('audit down'));
+    await expect(service.updateClub('admin-1', 'c1', { name: 'Arsenal FC' })).rejects.toThrow('audit down');
   });
 });

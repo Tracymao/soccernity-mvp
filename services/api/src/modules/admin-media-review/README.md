@@ -42,6 +42,11 @@ media or a profile picture whose record exists) answers the coded 403 `child_saf
 or is rejected; the public prefix once approved. There is no public URL for a pending or rejected file. `reportReasons` lists what
 reporters wrote (newest first, at most 20, text only, never who); the uploader and other users never receive it.
 
+Every signed link issued is recorded, one row per link (no notes), before the list or item is returned: a link to suspected-illegal
+evidence writes `media.suspected_illegal_evidence_viewed`; a link to a minor's picture or video writes `media.minor_media_viewed`;
+a link to an adult's ordinary item writes nothing. The target is the media (post media) or the person (profile picture). Approve and
+reject write their audit row in the same transaction as the decision.
+
 ## Approve fails closed
 
 Approving publishes the file first (private -> public copy, verified); if that fails nothing changes and the moderator gets a

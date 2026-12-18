@@ -50,6 +50,8 @@ function buildPrisma() {
     report: {
       create: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) => Promise.resolve({ id: 'new-report', ...data })),
       findFirst: jest.fn().mockResolvedValue(null),
+      count: jest.fn().mockResolvedValue(0),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       findUnique: jest.fn(),
     },
     adminUser: { findUnique: jest.fn().mockResolvedValue({ childSafetyVetted: true }) },
@@ -58,7 +60,7 @@ function buildPrisma() {
     message: { findUnique: jest.Mock; findMany: jest.Mock };
     reportContextMessage: { findMany: jest.Mock; createMany: jest.Mock };
     conversationHide: { findUnique: jest.Mock };
-    report: { create: jest.Mock; findFirst: jest.Mock; findUnique: jest.Mock };
+    report: { create: jest.Mock; findFirst: jest.Mock; count: jest.Mock; updateMany: jest.Mock; findUnique: jest.Mock };
     adminUser: { findUnique: jest.Mock };
     $executeRaw: jest.Mock;
   };
@@ -95,7 +97,8 @@ describe('message reports (b067-message-report)', () => {
 
     it('the public route never offers message: it is not in the list and the DTO rejects it', async () => {
       expect(PUBLIC_REPORT_TARGET_TYPES).not.toContain('message');
-      expect(PUBLIC_REPORT_TARGET_TYPES).toEqual(expect.arrayContaining(['post', 'user', 'comment']));
+      expect(PUBLIC_REPORT_TARGET_TYPES).not.toContain('user');
+      expect(PUBLIC_REPORT_TARGET_TYPES).toEqual(expect.arrayContaining(['post', 'comment']));
       const errors = await validate(
         plainToInstance(CreatePublicReportDto, {
           reporterContactEmail: 'a@example.com',
@@ -237,9 +240,11 @@ describe('message reports (b067-message-report)', () => {
         targetId: MESSAGE_ID,
         status: 'open',
       });
-      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+      // The per-(reporter, message) lock first, then the per-reporter daily-limit lock.
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
       const lockKey = prisma.$executeRaw.mock.calls[0].slice(1)[0];
       expect(lockKey).toBe(`message-report:${RECIPIENT}:${MESSAGE_ID}`);
+      expect(prisma.$executeRaw.mock.calls[1].slice(1)[0]).toBe(`report-daily:${RECIPIENT}`);
     });
 
     it('a refused report (sender, stranger) never reaches the duplicate check', async () => {

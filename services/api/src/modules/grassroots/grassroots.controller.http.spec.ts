@@ -59,8 +59,9 @@ describe('Grassroots controllers (HTTP layer)', () => {
       })
       .overrideGuard(AdminJwtAuthGuard)
       .useValue({
-        canActivate: () => {
+        canActivate: (context: ExecutionContext) => {
           adminGuardCalls += 1;
+          context.switchToHttp().getRequest().admin = { sub: 'admin-1', role: 'admin', aud: 'admin-console' };
           return true;
         },
       })
@@ -141,7 +142,7 @@ describe('Grassroots controllers (HTTP layer)', () => {
 
       await request(app.getHttpServer()).delete('/teams/t-1').expect(204);
 
-      expect(grassroots.deleteDormantTeam).toHaveBeenCalledWith('t-1');
+      expect(grassroots.deleteDormantTeam).toHaveBeenCalledWith('t-1', 'admin-1');
       expect(adminGuardCalls).toBe(1);
       expect(consentGuardCalls).toBe(consentBefore);
     });

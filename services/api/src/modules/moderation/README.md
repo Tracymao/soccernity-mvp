@@ -44,7 +44,7 @@ on submission" and "The child-safety-vetting gate" sections below.
 | Method & path | Guards | Purpose |
 |---|---|---|
 | `POST /reports` | `JwtAuthGuard` | Report a post, comment, or user. Requires a `reasonCategory` (the description is optional except for `other`); accepts an optional `severity`. **Genuine spec-gap addition** — see below. |
-| `POST /reports/public` | none (`@AuthRateLimit()` only) | A non-authenticated party reports content that depicts them or their child. Requires a `reasonCategory`; accepts an optional `severity`. **Genuine spec-gap addition, feat/public-report-submission** — see below. |
+| `POST /reports/public` | none (`@AuthRateLimit()` only) | A non-authenticated party reports content that depicts them or their child (not a person's account: `targetType: user` is refused with a 400 here). Requires a `reasonCategory`; accepts an optional `severity`. **Genuine spec-gap addition, feat/public-report-submission** — see below. |
 | `POST /reports/:id/appeal` | `JwtAuthGuard` | The reported user appeals an actioned report. **Genuine spec-gap addition** — see below. |
 | `GET /admin/moderation/reports` | `AdminJwtAuthGuard` + `AdminRolesGuard('moderator', 'superadmin')` + the child-safety-vetting gate | The moderation queue, keyset-paginated, optional `?status=` filter. Section 4.8's literal line. |
 | `PATCH /admin/moderation/reports/:id` | `AdminJwtAuthGuard` + `AdminRolesGuard('moderator', 'superadmin')` + the child-safety-vetting gate | Action a report: content removal, warning, suspension, or dismissed. Section 4.8's literal line. |
@@ -676,14 +676,11 @@ from `schema/report-severity-escalation-admin-vetting`. `npx tsc --noEmit`,
 
 ## AdminActionLog wiring (feat/admin-action-log)
 
-`actionReport`, `decideAppeal`, and `escalateReport` each now call
-`AdminActionLogService.record(...)` once their own state change has
-committed successfully — a separate, general-purpose audit trail from
-this module's own `Report.reviewedByAdminId`/`actionTaken`/appeal fields.
-See `modules/admin-action-log/README.md` for the full reasoning (why it's
-a separate model, why `record()` runs after rather than inside each
-method's own `$transaction`, and the full call-site table across every
-module that writes to it).
+`actionReport`, `decideAppeal`, `recordAppealOnBehalf` and `escalateReport` each call
+`AdminActionLogService.record(...)` INSIDE the same transaction as their own state change (the transaction client is
+passed as the last argument), so the change and its audit row commit or roll back together. This is a separate,
+general-purpose audit trail from this module's own `Report.reviewedByAdminId`/`actionTaken`/appeal fields.
+See `modules/admin-action-log/README.md` for the call-site table across every module that writes to it.
 
 ---
 
@@ -1100,3 +1097,23 @@ A target the caller cannot see (missing, blocked either way, hidden or removed, 
 404 on report creation, for signed-in and anonymous callers alike; a person the reporter blocked can still be reported.
 `POST /reports/:id/appeal` gives the same 404 for a missing report and a report that is not about the caller; the status,
 already-appealed and window checks run only for the reported person.
+
+---
+
+## One open report per person per target, a daily cap, and `triagedAt`
+
+* **One open report per signed-in reporter per target (every target type).** `POST /reports` takes an advisory lock on
+  `report:<reporter>:<type>:<target>` and looks for an existing `open` report by the same person about the same target. If
+  there is one, it is returned in the same shape as a new one (`{ id, status }`): no new row, nothing new for the hold
+  rules. A reporter whose earlier report has been decided can report again. (Message reports keep their own existing
+  duplicate rule and add any new context to the existing report.)
+* **Daily cap.** At most `REPORT_DAILY_LIMIT` (default 20) reports per signed-in reporter per rolling 24 hours, counted over
+  every target type, enforced inside the same transaction (a second advisory lock, `report-daily:<reporter>`, so two
+  requests at the limit cannot both pass). Over the cap: `429`, body `code: "report_daily_limit"`. A repeat that returns an
+  existing report does not count. The picture-and-video report keeps its own cap (`POST_MEDIA_REPORT_DAILY_LIMIT`). Signed-out reports
+  keep the per-IP limit only. The number lives in `report-limits.config.ts`.
+* **`POST /reports/public` does not accept `targetType: user`** (a 400); every other type it took is unchanged.
+* **`Report.triagedAt`** (new, nullable): set the first time any admin opens the report (`GET /admin/moderation/reports/:id`
+  after the vetting gate passes), escalates it or actions it; never moved once set. Appeal decisions do not set it. The
+  hold rules use it for a child's account only: see `modules/account-hold/README.md`. The migration back-fills it for
+  reports that already have a decision, escalation or appeal time.

@@ -121,6 +121,9 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "media.suspected_illegal_set_aside", label: "File set aside as suspected illegal" },
   { value: "media.suspected_illegal_filed", label: "Suspected illegal file: filing recorded" },
   { value: "media.suspected_illegal_not_filed", label: "Suspected illegal file: not filed" },
+  { value: "media.suspected_illegal_evidence_viewed", label: "Suspected illegal evidence opened" },
+  { value: "media.minor_media_viewed", label: "Child's picture or video opened" },
+  { value: "guardian.details_viewed", label: "Guardian details opened" },
   { value: "admin.search_performed", label: "Search performed" },
   { value: "banter_room.reactivated", label: "Bants room reactivated" },
   { value: "talents.week_source_set", label: "Talents week source changed" },
@@ -174,6 +177,7 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "club.updated", label: "Club updated" },
   { value: "club.disabled", label: "Club disabled" },
   { value: "club.enabled", label: "Club enabled" },
+  { value: "grassroots_team.deleted", label: "Team deleted" },
 ];
 
 // The actions the server never returns to an admin who is not child-safety vetted (guardian notices, date of
@@ -199,6 +203,10 @@ export const CHILD_SAFETY_ACTION_KINDS: readonly string[] = [
   "tournament.age_proof_approved",
   "tournament.age_proof_rejected",
   "tournament.player_names_set",
+  // The read rows: opening suspected-illegal evidence, a child's media, a guardian's details.
+  "media.suspected_illegal_evidence_viewed",
+  "media.minor_media_viewed",
+  "guardian.details_viewed",
 ];
 
 export function actionLabel(action: string): string {
@@ -227,6 +235,7 @@ export const TARGET_TYPE_LABELS: Record<string, string> = {
   // TRN-4D: the match actions' target (TRN-4A). Without it a row said the raw key.
   tournament_match: "Tournament match",
   club: "Club",
+  grassroots_team: "Team",
 };
 
 export function targetTypeLabel(targetType: string): string {

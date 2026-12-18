@@ -222,7 +222,8 @@ describe('Account holds e2e: report-based hold + minimisation, legal hold, bad-f
         data: { participantIds: [subject.id, other.id], participantKey: [subject.id, other.id].sort().join(':') },
       });
       const message = await p.message.create({ data: { conversationId: conversation.id, senderId: subject.id, contentText: 'hello' } });
-      await report({ reporterId: reporter.id, targetType: 'post', targetId: post.id });
+      // A moderator has opened it (triagedAt): an untriaged report from a new account does not hold a child's account.
+      await report({ reporterId: reporter.id, targetType: 'post', targetId: post.id, triagedAt: new Date() });
 
       // behavioural rows that must go
       const othersPost = await p.post.create({ data: { authorId: other.id, contentText: 'o', likeCount: 1 } });

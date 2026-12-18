@@ -11,7 +11,7 @@ the system only keeps the file and records what the human says they did.
 |---|---|---|
 | `POST /admin/media-review/:id/suspected-illegal` `{ reason, reportId? }` | moderator, superadmin | one transaction: reject through the existing decision path (generic reason), create the record, audit row `media.suspected_illegal_set_aside` (no reason text in notes). `:id` is a post-media id OR a profile item id (`avatar:<user>:<file>` / `cover:<user>:<file>`). 404 unknown media, stale profile id or report, 409 already set aside. A published profile picture is first withdrawn to the private prefix by the existing rejection path; if that step fails (503) **nothing is rejected and nothing is set aside**. |
 | `GET /admin/suspected-illegal-media` | moderator, superadmin | keyset list, `?status=`, `?limit=` (max 50) |
-| `GET /admin/suspected-illegal-media/:id` | moderator, superadmin | adds `suggestedBodies` and, while the object exists, a signed view link |
+| `GET /admin/suspected-illegal-media/:id` | moderator, superadmin | adds `suggestedBodies` and, while the object exists, a signed view link; each link issued writes one `media.suspected_illegal_evidence_viewed` row (no notes), before the response |
 | `POST /admin/suspected-illegal-media/:id/filed` `{ bodyKey, bodyOther?, reference, filedAt?, note? }` | moderator, superadmin | 409 if already decided |
 | `POST /admin/suspected-illegal-media/:id/not-filed` `{ reason }` | moderator, superadmin | 409 if already decided |
 

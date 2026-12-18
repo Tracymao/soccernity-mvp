@@ -61,6 +61,8 @@ function buildPrisma(opts: { window?: string[]; candidates?: CandidateRow[]; exi
     report: {
       create: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) => Promise.resolve({ id: 'new-report', ...data })),
       findFirst: jest.fn().mockResolvedValue(null),
+      count: jest.fn().mockResolvedValue(0),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
       findUnique: jest.fn(),
     },
     reportContextMessage: {
@@ -72,7 +74,7 @@ function buildPrisma(opts: { window?: string[]; candidates?: CandidateRow[]; exi
   } as unknown as PrismaService & {
     message: { findUnique: jest.Mock; findMany: jest.Mock };
     conversationHide: { findUnique: jest.Mock };
-    report: { create: jest.Mock; findFirst: jest.Mock; findUnique: jest.Mock };
+    report: { create: jest.Mock; findFirst: jest.Mock; count: jest.Mock; updateMany: jest.Mock; findUnique: jest.Mock };
     reportContextMessage: { findMany: jest.Mock; createMany: jest.Mock };
     adminUser: { findUnique: jest.Mock };
     $executeRaw: jest.Mock;

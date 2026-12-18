@@ -115,6 +115,23 @@ describe('PublicTournamentsService.detail and areaTeams', () => {
     expect(JSON.stringify(await service.detail('r'))).not.toContain('Pacific/Auckland');
   });
 
+  it('an emergency-contact reveal row for a match of the tournament never reaches a public read', async () => {
+    const { world, service } = setup();
+    world.seed('r', 'running', SMALL, 1, { timezone: 'Europe/London' });
+    world.logs.push({
+      id: 'log-reveal',
+      adminId: 'a',
+      action: 'tournament.match_contact_revealed',
+      targetType: 'tournament_match',
+      targetId: 'r',
+      notes: 'player=p1 reason=injury',
+      createdAt: new Date('2026-12-08T10:00:00Z'),
+    });
+    const detail = await service.detail('r');
+    expect(detail.startedOn).toBeNull(); // only the "started" row is ever read
+    expect(JSON.stringify(detail)).not.toMatch(/reveal|injury|player=p1/);
+  });
+
   it('lists an area’s approved teams by name and city only', async () => {
     const { world, service } = setup();
     const [a, b] = world.seed('t1', 'running', SMALL, 1);

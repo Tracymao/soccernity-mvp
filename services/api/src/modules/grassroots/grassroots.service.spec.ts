@@ -31,6 +31,8 @@ function buildPrismaMock() {
     // TRN-3D1: deleteAgeProofObjects asks the evidence rule (no record here, so nothing is held).
     suspectedIllegalMedia: { findMany: jest.fn().mockResolvedValue([]) },
     postMediaDeferredDeletion: { createMany: jest.fn() },
+    // The team delete records who removed it, in the same transaction.
+    adminActionLog: { create: jest.fn().mockResolvedValue({}) },
     fixture: {
       create: jest.fn(),
       findUnique: jest.fn(),
@@ -279,9 +281,35 @@ describe('GrassrootsService', () => {
       (prisma.grassrootsTeam.findUnique as jest.Mock).mockResolvedValue(row());
       (prisma.grassrootsTeam.deleteMany as jest.Mock).mockResolvedValue({ count: 1 });
 
-      await new GrassrootsService(prisma).deleteDormantTeam('t-1');
+      await new GrassrootsService(prisma).deleteDormantTeam('t-1', 'admin-1');
 
       expect(prisma.grassrootsTeam.deleteMany).toHaveBeenCalledWith({ where: { id: 't-1', createdById: null } });
+    });
+
+    it('records who deleted it, in the same transaction, after the team row is gone', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.grassrootsTeam.findUnique as jest.Mock).mockResolvedValue(row({ name: 'Park Rangers' }));
+      (prisma.grassrootsTeam.deleteMany as jest.Mock).mockResolvedValue({ count: 1 });
+
+      await new GrassrootsService(prisma).deleteDormantTeam('t-1', 'admin-1');
+
+      expect(prisma.adminActionLog.create).toHaveBeenCalledTimes(1);
+      expect(prisma.adminActionLog.create).toHaveBeenCalledWith({
+        data: { adminId: 'admin-1', action: 'grassroots_team.deleted', targetType: 'grassroots_team', targetId: 't-1', notes: 'name "Park Rangers"' },
+      });
+      expect((prisma.grassrootsTeam.deleteMany as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
+        (prisma.adminActionLog.create as jest.Mock).mock.invocationCallOrder[0],
+      );
+    });
+
+    it('records nothing when the delete is refused (live team, fixtures, or a lost race)', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.grassrootsTeam.findUnique as jest.Mock).mockResolvedValue(row({ createdById: 'someone' }));
+      await expect(new GrassrootsService(prisma).deleteDormantTeam('t-1', 'admin-1')).rejects.toBeInstanceOf(ConflictException);
+      (prisma.grassrootsTeam.findUnique as jest.Mock).mockResolvedValue(row());
+      (prisma.grassrootsTeam.deleteMany as jest.Mock).mockResolvedValue({ count: 0 });
+      await expect(new GrassrootsService(prisma).deleteDormantTeam('t-1', 'admin-1')).rejects.toBeInstanceOf(ConflictException);
+      expect(prisma.adminActionLog.create).not.toHaveBeenCalled();
     });
 
     it('TRN-2A: deletes the team’s tournament entries with it, before the team row (RESTRICT foreign key)', async () => {
@@ -289,7 +317,7 @@ describe('GrassrootsService', () => {
       (prisma.grassrootsTeam.findUnique as jest.Mock).mockResolvedValue(row());
       (prisma.grassrootsTeam.deleteMany as jest.Mock).mockResolvedValue({ count: 1 });
 
-      await new GrassrootsService(prisma).deleteDormantTeam('t-1');
+      await new GrassrootsService(prisma).deleteDormantTeam('t-1', 'admin-1');
 
       expect(prisma.tournamentEntry.deleteMany).toHaveBeenCalledWith({ where: { teamId: 't-1' } });
       // TRN-3A: the players registered on those entries go first (RESTRICT foreign key).
@@ -307,7 +335,7 @@ describe('GrassrootsService', () => {
       (prisma.grassrootsTeam.findUnique as jest.Mock).mockResolvedValue(row());
       (prisma.tournamentEntry.findFirst as jest.Mock).mockResolvedValue({ id: 'e-1' });
 
-      await expect(new GrassrootsService(prisma).deleteDormantTeam('t-1')).rejects.toMatchObject({
+      await expect(new GrassrootsService(prisma).deleteDormantTeam('t-1', 'admin-1')).rejects.toMatchObject({
         status: 409,
         message: expect.stringContaining('open or running'),
       });
@@ -326,7 +354,7 @@ describe('GrassrootsService', () => {
       (prisma.grassrootsTeam.findUnique as jest.Mock).mockResolvedValue(row());
       (prisma.tournamentMatch.findFirst as jest.Mock).mockResolvedValue({ id: 'm-1' });
 
-      await expect(new GrassrootsService(prisma).deleteDormantTeam('t-1')).rejects.toMatchObject({ status: 409 });
+      await expect(new GrassrootsService(prisma).deleteDormantTeam('t-1', 'admin-1')).rejects.toMatchObject({ status: 409 });
       expect((prisma.tournamentMatch.findFirst as jest.Mock).mock.calls[0][0].where).toEqual({
         OR: [{ homeEntry: { is: { teamId: 't-1' } } }, { awayEntry: { is: { teamId: 't-1' } } }],
       });
@@ -338,14 +366,14 @@ describe('GrassrootsService', () => {
       const prisma = buildPrismaMock();
       (prisma.grassrootsTeam.findUnique as jest.Mock).mockResolvedValue(null);
 
-      await expect(new GrassrootsService(prisma).deleteDormantTeam('nope')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(new GrassrootsService(prisma).deleteDormantTeam('nope', 'admin-1')).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('409s for a LIVE team and never deletes it', async () => {
       const prisma = buildPrismaMock();
       (prisma.grassrootsTeam.findUnique as jest.Mock).mockResolvedValue(row({ createdById: 'organiser-1' }));
 
-      await expect(new GrassrootsService(prisma).deleteDormantTeam('t-1')).rejects.toBeInstanceOf(ConflictException);
+      await expect(new GrassrootsService(prisma).deleteDormantTeam('t-1', 'admin-1')).rejects.toBeInstanceOf(ConflictException);
       expect(prisma.grassrootsTeam.deleteMany).not.toHaveBeenCalled();
     });
 
@@ -354,10 +382,10 @@ describe('GrassrootsService', () => {
       const service = new GrassrootsService(prisma);
 
       (prisma.grassrootsTeam.findUnique as jest.Mock).mockResolvedValue(row({ _count: { fixturesHome: 1, fixturesAway: 0 } }));
-      await expect(service.deleteDormantTeam('t-1')).rejects.toBeInstanceOf(ConflictException);
+      await expect(service.deleteDormantTeam('t-1', 'admin-1')).rejects.toBeInstanceOf(ConflictException);
 
       (prisma.grassrootsTeam.findUnique as jest.Mock).mockResolvedValue(row({ _count: { fixturesHome: 0, fixturesAway: 2 } }));
-      await expect(service.deleteDormantTeam('t-1')).rejects.toBeInstanceOf(ConflictException);
+      await expect(service.deleteDormantTeam('t-1', 'admin-1')).rejects.toBeInstanceOf(ConflictException);
       expect(prisma.grassrootsTeam.deleteMany).not.toHaveBeenCalled();
     });
 
@@ -366,7 +394,7 @@ describe('GrassrootsService', () => {
       (prisma.grassrootsTeam.findUnique as jest.Mock).mockResolvedValue(row());
       (prisma.grassrootsTeam.deleteMany as jest.Mock).mockResolvedValue({ count: 0 });
 
-      await expect(new GrassrootsService(prisma).deleteDormantTeam('t-1')).rejects.toBeInstanceOf(ConflictException);
+      await expect(new GrassrootsService(prisma).deleteDormantTeam('t-1', 'admin-1')).rejects.toBeInstanceOf(ConflictException);
     });
   });
 

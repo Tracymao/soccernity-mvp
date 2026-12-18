@@ -50,6 +50,9 @@ export interface ModeratorDecisionResult {
   status: 'approved' | 'rejected';
 }
 
+/** Runs inside a moderator decision's transaction, after the writes, with the decision's result (the audit row goes here). */
+export type DecisionAudit = (tx: Prisma.TransactionClient, result: ModeratorDecisionResult) => Promise<unknown>;
+
 /** The uploader's Notification for a decision (auto or moderator). Call inside the deciding transaction. */
 export async function writeDecisionNotification(
   tx: Pick<Prisma.TransactionClient, 'notification'>,
@@ -87,7 +90,9 @@ export class PostMediaDecisionService {
     @Optional() private readonly guardianNotices?: GuardianSecurityNoticeService,
   ) {}
 
-  async approve(mediaId: string, adminId: string): Promise<ModeratorDecisionResult> {
+  // `audit`, when given, runs inside the decision's own transaction with its result, so a moderator's audit row commits
+  // or rolls back with the decision (the admin media review passes it).
+  async approve(mediaId: string, adminId: string, audit?: DecisionAudit): Promise<ModeratorDecisionResult> {
     // Publish FIRST, outside any transaction (a storage copy must not hold a database transaction open).
     const before = await this.prisma.postMedia.findFirst({
       where: { id: mediaId, uploadState: 'ready' },
@@ -125,7 +130,7 @@ export class PostMediaDecisionService {
 
     let outcome: { result: ModeratorDecisionResult; published: boolean };
     try {
-      outcome = await this.approveInTransaction(mediaId, adminId, copied);
+      outcome = await this.approveInTransaction(mediaId, adminId, copied, audit);
       // A decided file its uploader removed is deleted (#916). Also covers a removal that landed after the read above.
       // Never throws; reconcile() retries.
       await this.objects.finalizeRemoved(mediaId);
@@ -151,6 +156,7 @@ export class PostMediaDecisionService {
     mediaId: string,
     adminId: string,
     copied: boolean,
+    audit?: DecisionAudit,
   ): Promise<{ result: ModeratorDecisionResult; published: boolean }> {
     return this.prisma.$transaction(async (tx) => {
       const row = await this.load(tx, mediaId);
@@ -182,7 +188,9 @@ export class PostMediaDecisionService {
         await this.resolveReports(tx, mediaId, now);
         // No "approved" notice for a file the person removed (it is deleted straight after).
         if (!row.removedByUserAt) await writeDecisionNotification(tx, row.uploaderId, mediaId, 'approved');
-        return { result: { id: mediaId, outcome: 'approved', status: 'approved' } as const, published };
+        const approved = { id: mediaId, outcome: 'approved', status: 'approved' } as const;
+        if (audit) await audit(tx, approved);
+        return { result: approved, published };
       }
 
       if (row.status === 'approved' && row.reportCount > 0) {
@@ -202,15 +210,17 @@ export class PostMediaDecisionService {
         if (count === 0) count = (await tx.postMedia.updateMany({ where: guard, data: base })).count;
         if (count === 0) throw alreadyDecided();
         await this.resolveReports(tx, mediaId, now);
-        return { result: { id: mediaId, outcome: 'kept', status: 'approved' } as const, published };
+        const kept = { id: mediaId, outcome: 'kept', status: 'approved' } as const;
+        if (audit) await audit(tx, kept);
+        return { result: kept, published };
       }
 
       throw alreadyDecided();
     });
   }
 
-  async reject(mediaId: string, adminId: string, reason: string): Promise<ModeratorDecisionResult> {
-    const { result, uploaderId } = await this.rejectInTransaction(mediaId, adminId, reason);
+  async reject(mediaId: string, adminId: string, reason: string, audit?: DecisionAudit): Promise<ModeratorDecisionResult> {
+    const { result, uploaderId } = await this.rejectInTransaction(mediaId, adminId, reason, audit);
     this.guardianNotices?.notifyInBackground(uploaderId, 'media_not_approved');
     // The status is written, so the database gate already hides the file. If it was published, move it back
     // to the private prefix. Never throws: a failure is retried by the reconciler. Reject does not delete the
@@ -228,6 +238,7 @@ export class PostMediaDecisionService {
     mediaId: string,
     adminId: string,
     reason: string,
+    audit?: DecisionAudit,
   ): Promise<{ result: ModeratorDecisionResult; uploaderId: string }> {
     return this.prisma.$transaction(async (tx) => {
       const row = await this.load(tx, mediaId);
@@ -252,7 +263,9 @@ export class PostMediaDecisionService {
 
       await this.resolveReports(tx, mediaId, now);
       await writeDecisionNotification(tx, row.uploaderId, mediaId, 'rejected');
-      return { result: { id: mediaId, outcome: 'rejected', status: 'rejected' } as const, uploaderId: row.uploaderId };
+      const rejected = { id: mediaId, outcome: 'rejected', status: 'rejected' } as const;
+      if (audit) await audit(tx, rejected);
+      return { result: rejected, uploaderId: row.uploaderId };
     });
   }
 

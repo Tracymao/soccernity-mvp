@@ -35,6 +35,24 @@ release instant is free.
 The REPORTER is held only while the report is open or its appeal is pending, never after closure (unless a
 `bad_faith` hold was placed).
 
+### Which reports hold a CHILD's account (the subject side only)
+
+For an account that belongs to a minor, a report counts toward holding the reported person (or the author of the
+reported content) only if it passes one of these, decided by `reportCountsForSubject` in `account-hold.rules.ts`:
+
+1. a moderator has looked at it: `Report.triagedAt` is set (the first time any admin opens it, escalates it or actions
+   it), or the report has already left `open` (a decision or an appeal can only follow a moderator's action);
+2. it is a child-safety concern (category `child_safety_concern`, or flagged as concerning a minor) from a signed-in,
+   email-verified account that was at least `REPORT_HOLD_CHILD_SAFETY_MIN_ACCOUNT_AGE_DAYS` old when it made the
+   report. This counts with no end date;
+3. a child-safety concern from a signed-out reporter, or from an account that was newer than that or unverified, counts only until
+   `REPORT_HOLD_UNTRIAGED_MAX_DAYS` after it was made, unless a moderator has looked at it by then.
+
+Any other report nobody has looked at does not hold a child's account. The reporter's age is taken at the moment of the
+report. **Unchanged:** the reporter side (a reporter is held while their report is
+open or its appeal is pending), adult accounts (every report counts as before), legal holds, bad-faith holds, appeal
+windows and the post-closure hold for a report a moderator accepted.
+
 ## Two kinds of hold, two behaviours
 
 * **Admin hold** (`legal_hold`, `bad_faith`): the account is held **in full**. The sweep skips it and clears
@@ -69,8 +87,10 @@ hold ends while it is still `active` is simply no longer held — there is nothi
 | `REPORT_APPEAL_WINDOW_DAYS` | 30 | **PLACEHOLDER, veto-able.** Matches the 30-day deletion grace period; no other basis. |
 | `ACCOUNT_HOLD_POST_CLOSURE_MONTHS` | 6 | **PLACEHOLDER** from #376 ("6 months after closure"). |
 | `BAD_FAITH_HOLD_MONTHS` | 6 | **PLACEHOLDER** from #376 ("held IN FULL for 6 months"). |
+| `REPORT_HOLD_CHILD_SAFETY_MIN_ACCOUNT_AGE_DAYS` | 7 | How old (at the time of the report) a signed-in, verified account must be for its untriaged child-safety concern to count with no end date. A founder-adjustable default. |
+| `REPORT_HOLD_UNTRIAGED_MAX_DAYS` | 30 | How long an untriaged child-safety concern from a signed-out or new account still counts. A founder-adjustable default. |
 
-Positive whole numbers; anything else falls back to the default (`account-hold.config.ts`). Months are calendar months
+All the numbers above live in `account-hold.config.ts` (the one place to change them). Positive whole numbers; anything else falls back to the default. Months are calendar months
 via `setUTCMonth`, like the consent-record purge. **None of these numbers appears in user-facing text** (the appeal
 refusal says only "The time allowed for appealing this report has passed.", code `appeal_window_closed`).
 

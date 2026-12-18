@@ -7,11 +7,20 @@
 //                                    grace period; there is no other basis for it.
 //   ACCOUNT_HOLD_POST_CLOSURE_MONTHS PLACEHOLDER from Decision Log #376 ("6 months after closure").
 //   BAD_FAITH_HOLD_MONTHS            PLACEHOLDER from Decision Log #376 ("held IN FULL for 6 months").
+//   REPORT_HOLD_CHILD_SAFETY_MIN_ACCOUNT_AGE_DAYS
+//                                    PLACEHOLDER (founder decision, adjustable). A not-yet-looked-at child-safety concern
+//                                    report holds a MINOR's account for good only when its reporter is a signed-in account
+//                                    with a verified email at least this many days old (default 7).
+//   REPORT_HOLD_UNTRIAGED_MAX_DAYS   PLACEHOLDER (founder decision, adjustable). A child-safety concern report from a
+//                                    signed-out reporter or a new / unverified account, that no moderator has opened or acted
+//                                    on, stops holding a minor's account this many days after it was made (default 30).
 // None of these numbers may appear in user-facing text (a stated duration is a legal promise).
 
 export const DEFAULT_REPORT_APPEAL_WINDOW_DAYS = 30;
 export const DEFAULT_ACCOUNT_HOLD_POST_CLOSURE_MONTHS = 6;
 export const DEFAULT_BAD_FAITH_HOLD_MONTHS = 6;
+export const DEFAULT_REPORT_HOLD_CHILD_SAFETY_MIN_ACCOUNT_AGE_DAYS = 7;
+export const DEFAULT_REPORT_HOLD_UNTRIAGED_MAX_DAYS = 30;
 
 function positiveInt(raw: string | undefined, fallback: number): number {
   const v = raw?.trim();
@@ -34,15 +43,33 @@ export function resolveBadFaithHoldMonths(raw: string | undefined = process.env.
   return positiveInt(raw, DEFAULT_BAD_FAITH_HOLD_MONTHS);
 }
 
+export function resolveReportHoldChildSafetyMinAccountAgeDays(
+  raw: string | undefined = process.env.REPORT_HOLD_CHILD_SAFETY_MIN_ACCOUNT_AGE_DAYS,
+): number {
+  return positiveInt(raw, DEFAULT_REPORT_HOLD_CHILD_SAFETY_MIN_ACCOUNT_AGE_DAYS);
+}
+
+export function resolveReportHoldUntriagedMaxDays(
+  raw: string | undefined = process.env.REPORT_HOLD_UNTRIAGED_MAX_DAYS,
+): number {
+  return positiveInt(raw, DEFAULT_REPORT_HOLD_UNTRIAGED_MAX_DAYS);
+}
+
 export interface HoldRuleConfig {
   appealWindowDays: number;
   postClosureMonths: number;
+  /** Minimum age of a reporter's account (with a verified email) for an un-triaged child-safety report to hold a minor for good. */
+  childSafetyMinAccountAgeDays: number;
+  /** Days after which an un-triaged report from a signed-out reporter or a new account stops holding a minor. */
+  untriagedMaxDays: number;
 }
 
 export function resolveHoldRuleConfig(): HoldRuleConfig {
   return {
     appealWindowDays: resolveReportAppealWindowDays(),
     postClosureMonths: resolveAccountHoldPostClosureMonths(),
+    childSafetyMinAccountAgeDays: resolveReportHoldChildSafetyMinAccountAgeDays(),
+    untriagedMaxDays: resolveReportHoldUntriagedMaxDays(),
   };
 }
 

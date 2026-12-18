@@ -48,6 +48,11 @@ export const ADMIN_USERS_MAX_PAGE_SIZE = 50;
 // an active legal_hold or bad_faith AccountHold. The response also carries `holdType`.
 export const ACCOUNT_HOLD_ACTIVE_CODE = 'account_hold_active';
 
+// PATCH /admin/users/:id { status: 'deleted' } also answers 409 with this code while the person has a suspected-illegal
+// item set aside, or an open or escalated report about a child that involves them. The admin resolves those first; the
+// route is simply refused until they are closed. The response carries `reasons`.
+export const ACCOUNT_SAFETY_BUSINESS_OPEN_CODE = 'account_safety_business_open';
+
 // B-291 (Decision Log #485, founder decision of 2026-11-11): PATCH /admin/users/:id with status 'suspended' now
 // requires `reasonCategory`, one of REPORT_REASON_CATEGORIES. It chooses the fixed plain-words line in the
 // suspension email and is recorded in the admin action log. The API refuses a suspension without it (400, first
