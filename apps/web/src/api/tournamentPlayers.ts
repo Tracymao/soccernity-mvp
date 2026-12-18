@@ -341,6 +341,15 @@ export async function withdrawGuardianConsent(token: string): Promise<void> {
   await ok(response, `Couldn't save your answer (${response.status}).`, () => undefined);
 }
 
+/**
+ * POST /public/tournament-consent/withdraw-link (W3-A2). No account and no token: the registration id (the part of a guardian
+ * link before the dot) is the whole request. The API answers the same words whatever it does, so nothing is read from the reply.
+ */
+export async function requestWithdrawLink(registrationId: string): Promise<void> {
+  const response = await call("/public/tournament-consent/withdraw-link", null, { method: "POST", body: { registrationId }, cache: "no-store" });
+  await ok(response, `Couldn't send the request (${response.status}).`, () => undefined);
+}
+
 // ---------- public ----------
 
 /** GET /public/tournaments/:id/teams/:teamId/players: usernames of cleared players, only when the tournament shows them. */
