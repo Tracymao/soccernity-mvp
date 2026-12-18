@@ -1168,6 +1168,118 @@ describe('GrassrootsService', () => {
     });
   });
 
+  describe('cancelFixture', () => {
+    const accepted = {
+      id: 'f-1', status: 'scheduled', teamBId: 'b', teamBAcceptedAt: new Date(),
+      teamA: { createdById: 'owner-a' }, teamB: { createdById: 'owner-b' }, result: null,
+    };
+    function arm(fixture: object, view: object = { id: 'f-1', status: 'cancelled' }) {
+      const prisma = buildPrismaMock();
+      (prisma.fixture.findUnique as jest.Mock).mockResolvedValue(fixture);
+      (prisma.fixture.findUniqueOrThrow as jest.Mock).mockResolvedValue(view);
+      return prisma;
+    }
+
+    it('404s for a non-existent fixture', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.fixture.findUnique as jest.Mock).mockResolvedValue(null);
+      await expect(new GrassrootsService(prisma).cancelFixture('owner-a', 'x')).rejects.toThrow(NotFoundException);
+    });
+
+    it('403s for anyone who organises neither team, and changes nothing', async () => {
+      const prisma = arm(accepted);
+      await expect(new GrassrootsService(prisma).cancelFixture('stranger', 'f-1')).rejects.toThrow(ForbiddenException);
+      expect(prisma.fixture.updateMany).not.toHaveBeenCalled();
+    });
+
+    it("lets EITHER team's organiser cancel: status goes to cancelled, guarded on it still being scheduled", async () => {
+      for (const who of ['owner-a', 'owner-b']) {
+        const prisma = arm(accepted);
+        await expect(new GrassrootsService(prisma).cancelFixture(who, 'f-1')).resolves.toEqual({ id: 'f-1', status: 'cancelled' });
+        expect(prisma.fixture.updateMany).toHaveBeenCalledWith({
+          where: { id: 'f-1', status: 'scheduled' },
+          data: { status: 'cancelled' },
+        });
+      }
+    });
+
+    it('tells the OTHER organiser once, whichever side cancelled', async () => {
+      const a = arm(accepted);
+      await new GrassrootsService(a).cancelFixture('owner-a', 'f-1');
+      expect(a.notification.create).toHaveBeenCalledTimes(1);
+      expect(a.notification.create).toHaveBeenCalledWith({
+        data: { userId: 'owner-b', type: 'fixture_cancelled', payloadRefId: 'f-1' },
+      });
+      const b = arm(accepted);
+      await new GrassrootsService(b).cancelFixture('owner-b', 'f-1');
+      expect(b.notification.create).toHaveBeenCalledWith({
+        data: { userId: 'owner-a', type: 'fixture_cancelled', payloadRefId: 'f-1' },
+      });
+    });
+
+    it('sends nothing for a free-text opponent, one organiser of both teams, a Block, or a lost race', async () => {
+      const free = arm({ ...accepted, teamBId: null, teamB: null, teamBAcceptedAt: null });
+      await new GrassrootsService(free).cancelFixture('owner-a', 'f-1');
+      expect(free.fixture.updateMany).toHaveBeenCalled();
+      expect(free.notification.create).not.toHaveBeenCalled();
+
+      const self = arm({ ...accepted, teamB: { createdById: 'owner-a' } });
+      await new GrassrootsService(self).cancelFixture('owner-a', 'f-1');
+      expect(self.notification.create).not.toHaveBeenCalled();
+
+      const blocked = arm(accepted);
+      (blocked.block.findFirst as jest.Mock).mockResolvedValue({ id: 'blk' });
+      await new GrassrootsService(blocked).cancelFixture('owner-a', 'f-1');
+      expect(blocked.fixture.updateMany).toHaveBeenCalled();
+      expect(blocked.notification.create).not.toHaveBeenCalled();
+
+      const raced = arm(accepted);
+      (raced.fixture.updateMany as jest.Mock).mockResolvedValue({ count: 0 });
+      (raced.fixture.findUniqueOrThrow as jest.Mock)
+        .mockResolvedValueOnce({ status: 'cancelled' })
+        .mockResolvedValueOnce({ id: 'f-1', status: 'cancelled' });
+      await expect(new GrassrootsService(raced).cancelFixture('owner-a', 'f-1')).resolves.toEqual({ id: 'f-1', status: 'cancelled' });
+      expect(raced.notification.create).not.toHaveBeenCalled();
+    });
+
+    it('cancelling again is a harmless no-op that returns the fixture', async () => {
+      const prisma = arm({ ...accepted, status: 'cancelled' });
+      await expect(new GrassrootsService(prisma).cancelFixture('owner-a', 'f-1')).resolves.toEqual({ id: 'f-1', status: 'cancelled' });
+      expect(prisma.fixture.updateMany).not.toHaveBeenCalled();
+      expect(prisma.notification.create).not.toHaveBeenCalled();
+    });
+
+    it('409s on a fixture still waiting to be accepted (that is a decline, not a cancel)', async () => {
+      const prisma = arm({ ...accepted, teamBAcceptedAt: null });
+      await expect(new GrassrootsService(prisma).cancelFixture('owner-a', 'f-1')).rejects.toThrow(/waiting to be accepted/);
+      await expect(new GrassrootsService(prisma).cancelFixture('owner-b', 'f-1')).rejects.toThrow(ConflictException);
+      expect(prisma.fixture.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('409s once the match has started or ended, naming the status', async () => {
+      for (const status of ['live', 'full_time']) {
+        const prisma = arm({ ...accepted, status });
+        await expect(new GrassrootsService(prisma).cancelFixture('owner-a', 'f-1')).rejects.toThrow(new RegExp(`"${status}"`));
+        expect(prisma.fixture.updateMany).not.toHaveBeenCalled();
+      }
+    });
+
+    it('409s when a start or result got in between the check and the write', async () => {
+      const prisma = arm(accepted);
+      (prisma.fixture.updateMany as jest.Mock).mockResolvedValue({ count: 0 });
+      (prisma.fixture.findUniqueOrThrow as jest.Mock).mockResolvedValueOnce({ status: 'live' });
+      await expect(new GrassrootsService(prisma).cancelFixture('owner-a', 'f-1')).rejects.toThrow(/"live"/);
+      expect(prisma.notification.create).not.toHaveBeenCalled();
+    });
+
+    it('a cancelled fixture cannot be started, ended or given a result', async () => {
+      const prisma = arm({ ...accepted, status: 'cancelled' });
+      const service = new GrassrootsService(prisma);
+      await expect(service.updateFixtureStatus('owner-a', 'f-1', { status: 'live' })).rejects.toThrow(ConflictException);
+      await expect(service.logResult('owner-a', 'f-1', { scoreA: 1, scoreB: 0 })).rejects.toThrow(ConflictException);
+    });
+  });
+
   describe('declineFixture', () => {
     const waiting = {
       id: 'f-1', status: 'scheduled', teamAId: 'team-a', teamBId: 'team-b', teamBAcceptedAt: null,

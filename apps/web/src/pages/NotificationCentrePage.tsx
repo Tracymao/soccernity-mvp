@@ -29,6 +29,7 @@
 //   - fixture_scheduled / result_logged: the real initiating team's name
 //     (+ the real score, once logged).
 //   - fixture_accepted: the second team's name (the creating organiser is told it accepted).
+//   - fixture_cancelled: the other organiser is told a fixture they had accepted or created was cancelled.
 //   - fixture_declined: "[team] declined your fixture", the second team's name. The fixture is gone, so the row opens
 //     the creating team's page. A fixture_scheduled row opens the second team's page while the fixture still waits
 //     for the reader (that is where Accept and Decline are), and the fixture page otherwise.
@@ -125,7 +126,7 @@ function linkFor(n: Notification): string | null {
   if (n.type === "fixture_scheduled" && "fixture" in n.data && n.data.fixture.waitingTeamId) {
     return `/grassroots/${encodeURIComponent(n.data.fixture.waitingTeamId)}`;
   }
-  if ((n.type === "fixture_scheduled" || n.type === "fixture_accepted" || n.type === "result_logged") && "fixture" in n.data) {
+  if ((n.type === "fixture_scheduled" || n.type === "fixture_accepted" || n.type === "fixture_cancelled" || n.type === "result_logged") && "fixture" in n.data) {
     return `/grassroots/fixtures/${n.data.fixture.id}`;
   }
   // The fixture is gone, so a declined fixture opens the creating team's page.
@@ -207,6 +208,12 @@ function bodyFor(n: Notification): { subject: string; rest: string } {
     case "fixture_accepted": {
       const fixture = data && "fixture" in data ? data.fixture : null;
       return { subject: fixture?.teamBName ?? "A team", rest: " accepted your fixture" };
+    }
+    case "fixture_cancelled": {
+      const fixture = data && "fixture" in data ? data.fixture : null;
+      // Either side's organiser can cancel and either side's organiser can be told, so name both teams.
+      if (!fixture) return { subject: "A fixture", rest: " was cancelled" };
+      return { subject: `${fixture.teamAName} v ${fixture.teamBName ?? "Opponent TBC"}`, rest: ": the fixture was cancelled" };
     }
     case "fixture_declined": {
       const declined = data && "fixtureDeclined" in data ? data.fixtureDeclined : null;
@@ -337,6 +344,7 @@ const KNOWN_TYPES = new Set([
   "message",
   "fixture_scheduled",
   "fixture_accepted",
+  "fixture_cancelled",
   "fixture_declined",
   "result_logged",
   "contest_win",
@@ -369,6 +377,7 @@ function RowAvatar({ notification }: { notification: Notification }) {
     type === "message" ||
     type === "fixture_scheduled" ||
     type === "fixture_accepted" ||
+    type === "fixture_cancelled" ||
     type === "fixture_declined" ||
     type === "result_logged" ||
     type === "contest_win" ||
@@ -400,7 +409,7 @@ function RowAvatar({ notification }: { notification: Notification }) {
       </span>
     );
   }
-  if (type === "fixture_scheduled" || type === "fixture_accepted" || type === "fixture_declined" || type.startsWith("roster_") || isTournamentRow(type)) {
+  if (type === "fixture_scheduled" || type === "fixture_accepted" || type === "fixture_declined" || type === "fixture_cancelled" || type.startsWith("roster_") || isTournamentRow(type)) {
     return (
       <span className={className}>
         <img src={navGrassroots} alt="" width={20} height={20} />

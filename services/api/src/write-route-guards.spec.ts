@@ -248,6 +248,7 @@ const EXPECTED: Record<string, Flags> = {
   'POST /teams': 'CE',
   'POST /fixtures': 'CE',
   'POST /fixtures/:id/accept': 'CE',
+  'POST /fixtures/:id/cancel': 'CE',
   'POST /fixtures/:id/decline': 'CE',
   'POST /fixtures/:id/result': 'CE',
   'PATCH /fixtures/:id/status': 'CE',

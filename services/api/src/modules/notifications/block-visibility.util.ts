@@ -11,7 +11,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 // what payloadRefId points at:
 //   follow            payloadRefId IS the follower's userId
 //   message           the Conversation between the viewer and a blocked user
-//   fixture_scheduled / fixture_accepted / result_logged
+//   fixture_scheduled / fixture_accepted / fixture_cancelled / result_logged
 //                     a Fixture whose two teams are managed by the viewer and a
 //                     blocked user (the other team's organiser is the actor)
 //   fixture_declined  Notification.actorId (the organiser who declined; the fixture no longer exists)
@@ -83,7 +83,7 @@ export async function notificationBlockHiddenFilter(
   }
   if (fixtures.length > 0) {
     hidden.push({
-      type: { in: ['fixture_scheduled', 'fixture_accepted', 'result_logged'] },
+      type: { in: ['fixture_scheduled', 'fixture_accepted', 'fixture_cancelled', 'result_logged'] },
       payloadRefId: { in: fixtures.map((f) => f.id) },
     });
   }

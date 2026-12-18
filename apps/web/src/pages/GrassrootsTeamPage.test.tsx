@@ -461,4 +461,16 @@ describe("GrassrootsTeamPage", () => {
       expect(screen.queryByText(/to accept$/)).toBeNull();
     });
   });
+
+  it("marks a cancelled fixture CANCELLED on the team page", async () => {
+    seedSession(tokenFor("someone-else"));
+    vi.mocked(getTeamById).mockResolvedValueOnce(SURULERE);
+    vi.mocked(getTeamFixtures).mockReset().mockResolvedValueOnce({
+      items: [fixture({ id: "c1", status: "cancelled", teamBAcceptedAt: "2026-10-01T10:00:00.000Z" })],
+      nextCursor: null,
+    });
+    renderPage();
+    expect(await screen.findByText("CANCELLED")).not.toBeNull();
+    expect(screen.queryByText("SCHEDULED")).toBeNull();
+  });
 });

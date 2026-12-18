@@ -55,6 +55,16 @@ export class GrassrootsFixturesController {
     return this.grassroots.acceptFixture(user.sub, id);
   }
 
+  // POST /fixtures/:id/cancel. Either team's organiser opts out of an accepted fixture that has not started; the
+  // status becomes `cancelled` and the other organiser is told. Same guards as the other fixture writes. Authz: the
+  // creator of either team -> else 403. Already cancelled is a harmless 200; waiting, live or full_time is a 409.
+  @Post(':id/cancel')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard, GuardianConsentGuard, EmailVerifiedGuard)
+  async cancel(@CurrentUser() user: AccessTokenPayload, @Param('id') id: string) {
+    return this.grassroots.cancelFixture(user.sub, id);
+  }
+
   // POST /fixtures/:id/decline. The organiser of the fixture's registered opponent (teamB) turns down a fixture that
   // is still waiting for them; it is removed for both teams. Same guards and the same refusals as accept; 409 once the
   // fixture is accepted, started or finished. 204 with no body on success.

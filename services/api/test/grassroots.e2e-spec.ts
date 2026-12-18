@@ -1321,4 +1321,125 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       }
     });
   });
+
+  // ---------- Opting out of an accepted fixture ----------
+
+  describe('POST /fixtures/:id/cancel', () => {
+    async function acceptedFixture(label: string) {
+      const orgA = await createUser(`${label}-a`);
+      const orgB = await createUser(`${label}-b`);
+      const teamA = await createTeam(orgA.accessToken, { name: `A FC ${label}` });
+      const teamB = await createTeam(orgB.accessToken, { name: `B FC ${label}` });
+      const res = await request(server())
+        .post('/fixtures')
+        .set('Authorization', `Bearer ${orgA.accessToken}`)
+        .send({ teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .expect(201);
+      const id = res.body.id as string;
+      await request(server()).post(`/fixtures/${id}/accept`).set('Authorization', `Bearer ${orgB.accessToken}`).expect(200);
+      return { id, orgA, orgB, teamA, teamB };
+    }
+    const cancel = (id: string, token: string) =>
+      request(server()).post(`/fixtures/${id}/cancel`).set('Authorization', `Bearer ${token}`);
+
+    it('either organiser can cancel an accepted fixture; the other is told once; cancelling again is harmless', async () => {
+      for (const side of ['a', 'b'] as const) {
+        await resetDatabase();
+        const { id, orgA, orgB } = await acceptedFixture(`c-${side}`);
+        const [actor, other] = side === 'a' ? [orgA, orgB] : [orgB, orgA];
+        const prisma = getTestPrismaClient();
+
+        const res = await cancel(id, actor.accessToken).expect(200);
+        expect(res.body.status).toBe('cancelled');
+        expect((await prisma.fixture.findUniqueOrThrow({ where: { id } })).status).toBe('cancelled');
+
+        await cancel(id, actor.accessToken).expect(200);
+        await cancel(id, other.accessToken).expect(200); // the other side opting out too changes nothing
+
+        const told = await prisma.notification.findMany({ where: { type: 'fixture_cancelled' }, select: { userId: true, payloadRefId: true } });
+        expect(told).toEqual([{ userId: other.userId, payloadRefId: id }]);
+
+        // and the other organiser reads it through GET /notifications
+        const feed = await request(server()).get('/notifications').set('Authorization', `Bearer ${other.accessToken}`).expect(200);
+        expect(feed.body.items.find((n: { type: string }) => n.type === 'fixture_cancelled')).toMatchObject({
+          data: { fixture: { id, status: 'cancelled' } },
+        });
+      }
+    });
+
+    it('a stranger gets 403 and a missing fixture 404; nothing changes', async () => {
+      const { id } = await acceptedFixture('c-auth');
+      const stranger = await createUser('c-stranger');
+      await cancel(id, stranger.accessToken).expect(403);
+      await cancel('missing', stranger.accessToken).expect(404);
+      await request(server()).post(`/fixtures/${id}/cancel`).expect(401);
+      expect((await getTestPrismaClient().fixture.findUniqueOrThrow({ where: { id } })).status).toBe('scheduled');
+    });
+
+    it('a cancelled fixture cannot be started, ended or given a result, stays on both team pages marked cancelled, and is not waiting', async () => {
+      const { id, orgA, orgB, teamA, teamB } = await acceptedFixture('c-after');
+      await cancel(id, orgA.accessToken).expect(200);
+      const auth = { Authorization: `Bearer ${orgB.accessToken}` };
+      await request(server()).patch(`/fixtures/${id}/status`).set(auth).send({ status: 'live' }).expect(409);
+      await request(server()).post(`/fixtures/${id}/result`).set(auth).send({ scoreA: 1, scoreB: 0 }).expect(409);
+      for (const [team, org] of [[teamA, orgA], [teamB, orgB]] as const) {
+        const list = await request(server()).get(`/teams/${team}/fixtures`).set('Authorization', `Bearer ${org.accessToken}`).expect(200);
+        expect(list.body.items.map((f: { id: string; status: string }) => [f.id, f.status])).toEqual([[id, 'cancelled']]);
+      }
+      const waiting = await request(server()).get('/fixtures/waiting').set(auth).expect(200);
+      expect(waiting.body.items).toEqual([]);
+    });
+
+    it('409s once the match has started or has a result, naming the status', async () => {
+      const live = await acceptedFixture('c-live');
+      await request(server()).patch(`/fixtures/${live.id}/status`).set('Authorization', `Bearer ${live.orgA.accessToken}`).send({ status: 'live' }).expect(200);
+      const r1 = await cancel(live.id, live.orgA.accessToken).expect(409);
+      expect(r1.body.message).toMatch(/"live"/);
+
+      const done = await acceptedFixture('c-done');
+      await request(server()).post(`/fixtures/${done.id}/result`).set('Authorization', `Bearer ${done.orgA.accessToken}`).send({ scoreA: 2, scoreB: 1 }).expect(200);
+      const r2 = await cancel(done.id, done.orgB.accessToken).expect(409);
+      expect(r2.body.message).toMatch(/"full_time"/);
+      expect(await getTestPrismaClient().notification.count({ where: { type: 'fixture_cancelled' } })).toBe(0);
+    });
+
+    it('409s on a fixture still waiting for acceptance (decline is separate), and works for a free-text opponent and for one organiser of both teams', async () => {
+      const orgA = await createUser('c-w-a');
+      const orgB = await createUser('c-w-b');
+      const teamA = await createTeam(orgA.accessToken, { name: 'A FC' });
+      const teamB = await createTeam(orgB.accessToken, { name: 'B FC' });
+      const waiting = await request(server())
+        .post('/fixtures')
+        .set('Authorization', `Bearer ${orgA.accessToken}`)
+        .send({ teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .expect(201);
+      await cancel(waiting.body.id, orgA.accessToken).expect(409);
+      await cancel(waiting.body.id, orgB.accessToken).expect(409);
+
+      const free = await request(server())
+        .post('/fixtures')
+        .set('Authorization', `Bearer ${orgA.accessToken}`)
+        .send({ teamAId: teamA, opponentName: 'Riverside FC', scheduledAt: '2026-10-02T14:00:00.000Z' })
+        .expect(201);
+      expect((await cancel(free.body.id, orgA.accessToken).expect(200)).body.status).toBe('cancelled');
+
+      const t2 = await createTeam(orgA.accessToken, { name: 'A Reserves' });
+      const own = await request(server())
+        .post('/fixtures')
+        .set('Authorization', `Bearer ${orgA.accessToken}`)
+        .send({ teamAId: teamA, teamBId: t2, scheduledAt: '2026-10-03T14:00:00.000Z' })
+        .expect(201);
+      await cancel(own.body.id, orgA.accessToken).expect(200);
+      expect(await getTestPrismaClient().notification.count({ where: { type: 'fixture_cancelled' } })).toBe(0);
+    });
+
+    it('sends no notification where a Block stands between the two organisers, but still cancels', async () => {
+      const { id, orgA, orgB } = await acceptedFixture('c-block');
+      const prisma = getTestPrismaClient();
+      await prisma.block.create({ data: { blockerId: orgB.userId, blockedId: orgA.userId } });
+      await cancel(id, orgA.accessToken).expect(200);
+      expect((await prisma.fixture.findUniqueOrThrow({ where: { id } })).status).toBe('cancelled');
+      expect(await prisma.notification.count({ where: { type: 'fixture_cancelled' } })).toBe(0);
+    });
+  });
 });

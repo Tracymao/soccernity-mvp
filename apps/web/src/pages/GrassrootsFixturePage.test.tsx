@@ -18,6 +18,7 @@ vi.mock("../api/grassroots", async () => {
     getFixtureById: vi.fn(),
     updateFixtureStatus: vi.fn(),
     logResult: vi.fn(),
+    cancelFixture: vi.fn(),
   };
 });
 
@@ -29,7 +30,7 @@ vi.mock("../api/grassroots", async () => {
 // dedicated tests.
 vi.mock("../api/users", () => ({ getUser: vi.fn() }));
 
-import { getFixtureById, updateFixtureStatus, logResult } from "../api/grassroots";
+import { cancelFixture, getFixtureById, updateFixtureStatus, logResult } from "../api/grassroots";
 import { getUser } from "../api/users";
 import { seedSession, clearSession } from "../test/session";
 
@@ -97,6 +98,7 @@ beforeEach(() => {
   vi.mocked(getFixtureById).mockReset();
   vi.mocked(updateFixtureStatus).mockReset();
   vi.mocked(logResult).mockReset();
+  vi.mocked(cancelFixture).mockReset();
   vi.mocked(getUser).mockReset().mockResolvedValue(organiserProfile());
 });
 
@@ -280,5 +282,86 @@ describe("GrassrootsFixturePage", () => {
     expect(
       await screen.findByText(/only a team organiser can start this match or log its result/i),
     ).not.toBeNull();
+  });
+
+  describe("opting out of an accepted fixture", () => {
+    it("asks first, then cancels via POST /cancel and shows the cancelled state", async () => {
+      seedSession(TOKEN);
+      vi.mocked(getFixtureById).mockResolvedValueOnce(fixture({ status: "scheduled", teamBAcceptedAt: "2026-09-01T10:00:00.000Z" }));
+      vi.mocked(cancelFixture).mockResolvedValueOnce(fixture({ status: "cancelled", teamBAcceptedAt: "2026-09-01T10:00:00.000Z" }));
+
+      renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: "Cancel this fixture" }));
+      // nothing is sent until the confirmation
+      expect(cancelFixture).not.toHaveBeenCalled();
+      expect(screen.getByText(/it can.t be undone/)).not.toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "Yes, cancel the fixture" }));
+
+      await waitFor(() => expect(cancelFixture).toHaveBeenCalledWith(TOKEN, "fx-1"));
+      expect(await screen.findByRole("heading", { name: "Fixture cancelled" })).not.toBeNull();
+      expect(screen.getByText("CANCELLED")).not.toBeNull();
+      expect(screen.queryByRole("button", { name: "Start match" })).toBeNull();
+    });
+
+    it("'Keep the fixture' closes the question without sending anything", async () => {
+      seedSession(TOKEN);
+      vi.mocked(getFixtureById).mockResolvedValueOnce(fixture({ status: "scheduled", teamBAcceptedAt: "2026-09-01T10:00:00.000Z" }));
+      renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: "Cancel this fixture" }));
+      fireEvent.click(screen.getByRole("button", { name: "Keep the fixture" }));
+      expect(screen.getByRole("button", { name: "Cancel this fixture" })).not.toBeNull();
+      expect(cancelFixture).not.toHaveBeenCalled();
+    });
+
+    it("is offered for a fixture with a free-text opponent, but not while waiting for acceptance, live, or to a non-organiser", async () => {
+      seedSession(TOKEN);
+      vi.mocked(getFixtureById).mockResolvedValueOnce(fixture({ status: "scheduled", teamBId: null, teamB: null, opponentName: "Riverside FC" }));
+      renderPage();
+      expect(await screen.findByRole("button", { name: "Cancel this fixture" })).not.toBeNull();
+      cleanup();
+
+      vi.mocked(getFixtureById).mockResolvedValueOnce(fixture({ status: "scheduled", teamBAcceptedAt: null }));
+      renderPage();
+      await screen.findByRole("heading", { name: "Match day" });
+      expect(screen.queryByRole("button", { name: "Cancel this fixture" })).toBeNull();
+      cleanup();
+
+      vi.mocked(getFixtureById).mockResolvedValueOnce(fixture({ status: "live", teamBAcceptedAt: "2026-09-01T10:00:00.000Z" }));
+      renderPage();
+      await screen.findByRole("heading", { name: "Match in play" });
+      expect(screen.queryByRole("button", { name: "Cancel this fixture" })).toBeNull();
+      cleanup();
+
+      vi.mocked(getUser).mockResolvedValueOnce(organiserProfile({ isTeamOrganiser: false }));
+      vi.mocked(getFixtureById).mockResolvedValueOnce(fixture({ status: "scheduled", teamBAcceptedAt: "2026-09-01T10:00:00.000Z" }));
+      renderPage();
+      await screen.findByRole("heading", { name: "Match day" });
+      await waitFor(() => expect(getUser).toHaveBeenCalled());
+      expect(screen.queryByRole("button", { name: "Cancel this fixture" })).toBeNull();
+    });
+
+    it("shows the server's 409 (it started meanwhile) and refreshes the fixture", async () => {
+      seedSession(TOKEN);
+      vi.mocked(getFixtureById)
+        .mockResolvedValueOnce(fixture({ status: "scheduled", teamBAcceptedAt: "2026-09-01T10:00:00.000Z" }))
+        .mockResolvedValueOnce(fixture({ status: "live", teamBAcceptedAt: "2026-09-01T10:00:00.000Z" }));
+      vi.mocked(cancelFixture).mockRejectedValueOnce(
+        new GrassrootsApiError('A fixture can only be cancelled before it starts (this fixture is "live")', { status: 409 }),
+      );
+      renderPage();
+      fireEvent.click(await screen.findByRole("button", { name: "Cancel this fixture" }));
+      fireEvent.click(screen.getByRole("button", { name: "Yes, cancel the fixture" }));
+      expect((await screen.findByRole("alert")).textContent).toContain('"live"');
+      expect(await screen.findByRole("heading", { name: "Match in play" })).not.toBeNull();
+    });
+
+    it("a cancelled fixture opened later is read-only: no start, no result, no cancel", async () => {
+      seedSession(TOKEN);
+      vi.mocked(getFixtureById).mockResolvedValueOnce(fixture({ status: "cancelled", teamBAcceptedAt: "2026-09-01T10:00:00.000Z" }));
+      renderPage();
+      expect(await screen.findByRole("heading", { name: "Fixture cancelled" })).not.toBeNull();
+      expect(screen.queryByRole("button")).toBeNull();
+    });
   });
 });

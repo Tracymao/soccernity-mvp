@@ -390,6 +390,39 @@ describe("NotificationCentrePage", () => {
     expect(row.closest("a")!.getAttribute("href")).toBe("/grassroots/team-ik");
   });
 
+  it("renders a fixture_cancelled notification naming both teams, linking to the fixture", async () => {
+    seedSession("test-token");
+    vi.mocked(listNotifications).mockResolvedValueOnce({
+      items: [
+        {
+          id: "n-can",
+          type: "fixture_cancelled",
+          read: false,
+          createdAt: "2026-10-03T14:00:00.000Z",
+          payloadRefId: "fx-9",
+          data: {
+            fixture: {
+              id: "fx-9",
+              teamAName: "Surulere United",
+              teamBName: "Ikorodu Rangers",
+              scheduledAt: "2026-10-10T14:00:00.000Z",
+              status: "cancelled",
+              result: null,
+            },
+          },
+        },
+      ],
+      nextCursor: null,
+      unreadCount: 1,
+    });
+
+    renderPage();
+
+    const row = await screen.findByText(/the fixture was cancelled/i);
+    expect(row.textContent).toContain("Surulere United v Ikorodu Rangers");
+    expect(row.closest("a")!.getAttribute("href")).toBe("/grassroots/fixtures/fx-9");
+  });
+
   it("renders a fixture_accepted notification naming the team that accepted, linking to the fixture", async () => {
     seedSession("test-token");
     vi.mocked(listNotifications).mockResolvedValueOnce({

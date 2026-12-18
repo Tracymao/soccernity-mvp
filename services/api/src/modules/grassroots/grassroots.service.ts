@@ -177,6 +177,8 @@ const LEGAL_STATUS_TRANSITIONS: Record<string, FixtureStatus[]> = {
   scheduled: ['live'],
   live: ['full_time'],
   full_time: [],
+  // Terminal: only POST /fixtures/:id/cancel sets it, and nothing moves a cancelled fixture on.
+  cancelled: [],
 };
 
 // Said when a fixture can no longer be accepted or declined because it moved on (accepted, started, finished) or was
@@ -833,6 +835,60 @@ export class GrassrootsService {
           });
         }
       });
+    }
+    return this.prisma.fixture.findUniqueOrThrow({ where: { id: fixtureId }, select: FIXTURE_SELECT });
+  }
+
+  // POST /fixtures/:id/cancel. Either team's organiser may opt out of a fixture that is accepted (or has no registered
+  // opponent to accept it) and has not started. The status becomes the terminal `cancelled`; nothing else about the
+  // fixture changes and nothing moves it on (no start, no result). Order: 404 missing, 403 not an organiser of either
+  // team, then state: already cancelled is a no-op 200 (a second tap, or the other organiser got there first), a fixture
+  // still waiting to be accepted is a 409 (that is a decline, not a cancel), and live or full_time is a 409 naming the
+  // status. The other side's organiser is told once, by the request that really changed the row, unless a Block stands
+  // between the two or both teams have the same organiser.
+  async cancelFixture(userId: string, fixtureId: string): Promise<FixtureView> {
+    const fixture = await this.loadFixtureForAuthz(fixtureId);
+    this.assertFixtureManager(fixture, userId);
+
+    if (fixture.status !== 'cancelled') {
+      if (fixture.teamBId !== null && fixture.teamBAcceptedAt === null) {
+        throw new ConflictException('This fixture is still waiting to be accepted, so there is nothing to cancel yet');
+      }
+      if (fixture.status !== 'scheduled') {
+        throw new ConflictException(
+          `A fixture can only be cancelled before it starts (this fixture is "${fixture.status}")`,
+        );
+      }
+
+      const otherId =
+        fixture.teamA.createdById === userId ? (fixture.teamB?.createdById ?? null) : fixture.teamA.createdById;
+      const changed = await this.prisma.$transaction(async (tx) => {
+        // Guarded on the status still being "scheduled": a start or a result that got in first wins, and two taps cancel once.
+        const { count } = await tx.fixture.updateMany({
+          where: { id: fixtureId, status: 'scheduled' },
+          data: { status: 'cancelled' },
+        });
+        // B-197: and not where the two organisers have a Block between them. otherId is null for a free-text
+        // opponent or a dormant team.
+        if (count === 1 && otherId !== null && otherId !== userId && !(await hasBlockBetween(tx, userId, otherId))) {
+          await tx.notification.create({
+            data: { userId: otherId, type: 'fixture_cancelled', payloadRefId: fixtureId },
+          });
+        }
+        return count === 1;
+      });
+
+      if (!changed) {
+        const fresh = await this.prisma.fixture.findUniqueOrThrow({
+          where: { id: fixtureId },
+          select: { status: true },
+        });
+        if (fresh.status !== 'cancelled') {
+          throw new ConflictException(
+            `A fixture can only be cancelled before it starts (this fixture is "${fresh.status}")`,
+          );
+        }
+      }
     }
     return this.prisma.fixture.findUniqueOrThrow({ where: { id: fixtureId }, select: FIXTURE_SELECT });
   }

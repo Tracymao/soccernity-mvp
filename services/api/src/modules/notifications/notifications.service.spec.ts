@@ -274,10 +274,10 @@ describe('NotificationsService', () => {
       );
     });
 
-    it('resolves fixture_accepted to the fixture (the creating organiser is told the other team accepted)', async () => {
+    it.each(['fixture_accepted', 'fixture_cancelled'])('resolves %s to the fixture (the other organiser is told)', async (type) => {
       const prisma = buildPrismaMock();
       (prisma.notification.findMany as jest.Mock).mockResolvedValue([
-        row({ id: 'n-1', type: 'fixture_accepted', payloadRefId: 'fix-1' }),
+        row({ id: 'n-1', type, payloadRefId: 'fix-1' }),
       ]);
       (prisma.fixture.findMany as jest.Mock).mockResolvedValue([
         {
@@ -815,7 +815,7 @@ describe('NotificationsService', () => {
             { type: { in: ['follow', 'follow_request', 'follow_request_approved'] }, payloadRefId: { in: ['b-1', 'b-2'] } },
             { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'fixture_declined', 'tournament_player_added'] }, actorId: { not: null, in: ['b-1', 'b-2'] } },
             { type: 'message', payloadRefId: { in: ['conv-9'] } },
-            { type: { in: ['fixture_scheduled', 'fixture_accepted', 'result_logged'] }, payloadRefId: { in: ['fix-7'] } },
+            { type: { in: ['fixture_scheduled', 'fixture_accepted', 'fixture_cancelled', 'result_logged'] }, payloadRefId: { in: ['fix-7'] } },
           ],
         },
       });
