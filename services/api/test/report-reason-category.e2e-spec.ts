@@ -188,10 +188,12 @@ describe('Report reason category e2e', () => {
         'privacy_or_image_misuse',
         'other',
       ];
-      for (const reasonCategory of others) {
+      for (const [index, reasonCategory] of others.entries()) {
+        // One open report per person per target: each category comes from its own reporter.
+        const each = index === 0 ? reporter : await createUser(`reporter-others-${index}`);
         const res = await request(server())
           .post('/reports')
-          .set(auth(reporter.accessToken))
+          .set(auth(each.accessToken))
           .send({ targetType: 'post', targetId: postId, reasonCategory, reason: 'details' })
           .expect(201);
         const row = await prisma().report.findUniqueOrThrow({ where: { id: res.body.id } });

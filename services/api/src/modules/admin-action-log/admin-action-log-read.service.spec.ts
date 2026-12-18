@@ -143,6 +143,18 @@ describe('AdminActionLogReadService', () => {
       },
     );
 
+    // The read rows (opening evidence, a child's media, a guardian's details): hidden from an unvetted reader by action,
+    // whatever their target, the same as the other child-safety rows.
+    it.each(['media.suspected_illegal_evidence_viewed', 'media.minor_media_viewed', 'guardian.details_viewed'])(
+      'an unvetted reader’s query excludes the read row %s',
+      async (action) => {
+        const { service, queryRaw } = build({ vetted: false });
+        await service.list({}, EDITOR);
+        const excluded = sqlOf(queryRaw).values.find((v) => Array.isArray(v) && v.includes('user.dob_viewed')) as string[];
+        expect(excluded).toContain(action);
+      },
+    );
+
     it('the same query for a vetted reader has no exclusion, so the rows are returned to them', async () => {
       const { service, queryRaw } = build({ vetted: true });
       await service.list({}, SUPER);

@@ -9,6 +9,7 @@ import {
   competitionConflict,
   competitionNotFound,
   lockCompetition,
+  TransitionAudit,
   TransitionResult,
 } from '../competition/competition-lifecycle.service';
 import { CompetitionResultsService, CustomScore } from '../competition/competition-results.service';
@@ -55,16 +56,20 @@ export class AdminCompetitionsService {
       maxEntriesPerUser: dto.maxEntriesPerUser ?? 1,
     };
     assertValidDefinition(definition);
-    const created = await this.prisma.competition.create({
-      data: {
-        ...definition,
-        name: dto.name,
-        entryBrief: dto.entryBrief,
-        leaderboardVisible: dto.leaderboardVisible ?? true,
-        createdByAdminId: adminId,
-      },
+    // Every audit row below is written in the same transaction as the change it records.
+    const created = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.competition.create({
+        data: {
+          ...definition,
+          name: dto.name,
+          entryBrief: dto.entryBrief,
+          leaderboardVisible: dto.leaderboardVisible ?? true,
+          createdByAdminId: adminId,
+        },
+      });
+      await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_CREATED, row.id, `type=${dto.type} mechanism=${mechanism}`, tx);
+      return row;
     });
-    await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_CREATED, created.id, `type=${dto.type} mechanism=${mechanism}`);
     return this.detail(created.id);
   }
 
@@ -79,8 +84,10 @@ export class AdminCompetitionsService {
     if (!current) throw competitionNotFound();
 
     if (current.status === 'draft') {
-      await this.prisma.$transaction((tx) => this.updateDraft(tx, id, dto));
-      await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_UPDATED, id, `fields=${fields.join(',')}`);
+      await this.prisma.$transaction(async (tx) => {
+        await this.updateDraft(tx, id, dto);
+        await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_UPDATED, id, `fields=${fields.join(',')}`, tx);
+      });
       return this.detail(id);
     }
 
@@ -90,19 +97,23 @@ export class AdminCompetitionsService {
         fields: locked,
       });
     }
-    const result = await this.lifecycle.extendClosingDate(id, {
-      closesAt: dto.closesAt ? new Date(dto.closesAt) : undefined,
-      votingClosesAt: dto.votingClosesAt ? new Date(dto.votingClosesAt) : undefined,
-    });
-    if (result.changed) {
-      const { closesAt, votingClosesAt } = result.competition;
-      await this.log(
-        adminId,
-        ADMIN_ACTION_LOG_ACTIONS.COMPETITION_CLOSING_EXTENDED,
-        id,
-        `closesAt=${closesAt.toISOString()} votingClosesAt=${votingClosesAt?.toISOString() ?? 'none'}`,
-      );
-    }
+    await this.lifecycle.extendClosingDate(
+      id,
+      {
+        closesAt: dto.closesAt ? new Date(dto.closesAt) : undefined,
+        votingClosesAt: dto.votingClosesAt ? new Date(dto.votingClosesAt) : undefined,
+      },
+      undefined,
+      // Runs in the same transaction, only when a date really moved.
+      (tx, { closesAt, votingClosesAt }) =>
+        this.log(
+          adminId,
+          ADMIN_ACTION_LOG_ACTIONS.COMPETITION_CLOSING_EXTENDED,
+          id,
+          `closesAt=${closesAt.toISOString()} votingClosesAt=${votingClosesAt?.toISOString() ?? 'none'}`,
+          tx,
+        ),
+    );
     return this.detail(id);
   }
 
@@ -133,8 +144,8 @@ export class AdminCompetitionsService {
         throw badRequest('competition_fixture_kickoff_too_early', 'Every match must kick off after the competition opens');
       }
       await tx.competitionFixture.createMany({ data: matchIds.map((m) => ({ competitionId: id, matchExternalRef: m })) });
+      await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_FIXTURES_ATTACHED, id, `matches=${matchIds.join(',')}`, tx);
     });
-    await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_FIXTURES_ATTACHED, id, `matches=${matchIds.join(',')}`);
     return this.detail(id);
   }
 
@@ -150,21 +161,21 @@ export class AdminCompetitionsService {
           message: 'That match is not attached to this competition',
         });
       }
+      await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_FIXTURE_DETACHED, id, `match=${matchId}`, tx);
     });
-    await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_FIXTURE_DETACHED, id, `match=${matchId}`);
     return this.detail(id);
   }
 
   open(adminId: string, id: string) {
-    return this.afterTransition(adminId, id, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_OPENED, this.lifecycle.open(id));
+    return this.afterTransition(id, this.lifecycle.open(id, undefined, this.audit(adminId, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_OPENED, id)));
   }
 
   close(adminId: string, id: string) {
-    return this.afterTransition(adminId, id, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_CLOSED, this.lifecycle.close(id));
+    return this.afterTransition(id, this.lifecycle.close(id, undefined, this.audit(adminId, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_CLOSED, id)));
   }
 
   cancel(adminId: string, id: string) {
-    return this.afterTransition(adminId, id, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_CANCELLED, this.lifecycle.cancel(id));
+    return this.afterTransition(id, this.lifecycle.cancel(id, undefined, this.audit(adminId, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_CANCELLED, id)));
   }
 
   results(id: string, query: CompetitionResultsQueryDto) {
@@ -172,20 +183,21 @@ export class AdminCompetitionsService {
   }
 
   async setScores(adminId: string, id: string, scores: CustomScore[]) {
-    const { changed } = await this.resultsService.setCustomScores(id, scores);
-    // Counts only: no score and no entrant goes in the audit notes.
-    if (changed > 0) await this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_SCORES_SET, id, `entries=${changed}`);
+    // Counts only: no score and no entrant goes in the audit notes. Written in the same transaction, only when a score changed.
+    const { changed } = await this.resultsService.setCustomScores(id, scores, (tx, count) =>
+      this.log(adminId, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_SCORES_SET, id, `entries=${count}`, tx),
+    );
     return { competitionId: id, changed };
   }
 
   markReady(adminId: string, id: string) {
-    const transition = this.resultsService.markReady(id);
-    return this.afterTransition(adminId, id, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_MARKED_READY, transition);
+    const transition = this.resultsService.markReady(id, undefined, this.audit(adminId, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_MARKED_READY, id));
+    return this.afterTransition(id, transition);
   }
 
   publish(adminId: string, id: string) {
-    const transition = this.resultsService.publish(id);
-    return this.afterTransition(adminId, id, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_PUBLISHED, transition);
+    const transition = this.resultsService.publish(id, undefined, this.audit(adminId, ADMIN_ACTION_LOG_ACTIONS.COMPETITION_PUBLISHED, id));
+    return this.afterTransition(id, transition);
   }
 
   async list(query: ListCompetitionsQueryDto) {
@@ -301,14 +313,18 @@ export class AdminCompetitionsService {
     return competition;
   }
 
-  private async afterTransition(adminId: string, id: string, action: string, transition: Promise<TransitionResult>) {
-    const { changed } = await transition;
-    // A repeat that changed nothing writes no audit row.
-    if (changed) await this.log(adminId, action, id);
+  // The audit row of a lifecycle transition: handed to the lifecycle, which runs it in the transition's own transaction and
+  // only when something changed (a repeat that changed nothing writes no audit row).
+  private audit(adminId: string, action: string, id: string): TransitionAudit {
+    return (tx) => this.log(adminId, action, id, undefined, tx);
+  }
+
+  private async afterTransition(id: string, transition: Promise<TransitionResult>) {
+    await transition;
     return this.detail(id);
   }
 
-  private log(adminId: string, action: string, competitionId: string, notes?: string) {
-    return this.actionLog.record(adminId, action, ADMIN_ACTION_LOG_TARGET_TYPES.COMPETITION, competitionId, notes);
+  private log(adminId: string, action: string, competitionId: string, notes: string | undefined, tx: Prisma.TransactionClient) {
+    return this.actionLog.record(adminId, action, ADMIN_ACTION_LOG_TARGET_TYPES.COMPETITION, competitionId, notes, tx);
   }
 }

@@ -416,6 +416,13 @@ services:
         value: "6"
       - key: BAD_FAITH_HOLD_MONTHS
         value: "6"
+      # Reports: how many one person may file in 24 hours, and which reports hold a child's account (modules/moderation/report-limits.config.ts, account-hold.config.ts).
+      - key: REPORT_DAILY_LIMIT
+        value: "20"
+      - key: REPORT_HOLD_CHILD_SAFETY_MIN_ACCOUNT_AGE_DAYS
+        value: "7"
+      - key: REPORT_HOLD_UNTRIAGED_MAX_DAYS
+        value: "30"
       # B-046 / B-018 Contact Us (modules/contact/contact.config.ts). Every value equals the code default
       # (Decision Log #440, #445); they are listed so they can be tuned on Render. SUPPORT_INBOX_EMAIL is a
       # public mailbox address, not a secret.
@@ -810,6 +817,13 @@ services:
         value: "6"
       - key: BAD_FAITH_HOLD_MONTHS
         value: "6"
+      # Reports: how many one person may file in 24 hours, and which reports hold a child's account (modules/moderation/report-limits.config.ts, account-hold.config.ts).
+      - key: REPORT_DAILY_LIMIT
+        value: "20"
+      - key: REPORT_HOLD_CHILD_SAFETY_MIN_ACCOUNT_AGE_DAYS
+        value: "7"
+      - key: REPORT_HOLD_UNTRIAGED_MAX_DAYS
+        value: "30"
       # B-046 / B-018 Contact Us (modules/contact/contact.config.ts). Every value equals the code default
       # (Decision Log #440, #445); they are listed so they can be tuned on Render. SUPPORT_INBOX_EMAIL is a
       # public mailbox address, not a secret.

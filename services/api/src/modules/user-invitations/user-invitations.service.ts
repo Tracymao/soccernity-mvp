@@ -186,7 +186,8 @@ export class UserInvitationsService {
     ) as Record<InviteResult, number>;
     for (const r of results) counts[r.result] += 1;
 
-    // One audit entry per batch: counts and the batch id, never an address.
+    // One audit entry per batch: counts and the batch id, never an address. NOT in a transaction with the batch: the
+    // batch is made of emails sent through an outside service, which a database transaction cannot hold.
     await this.adminActionLog.record(
       adminId,
       ADMIN_ACTION_LOG_ACTIONS.USER_INVITATIONS_SENT,
@@ -301,14 +302,19 @@ export class UserInvitationsService {
     const row = await this.prisma.userInvitation.findUnique({ where: { id } });
     if (!row) throw new NotFoundException('Invitation not found');
     if (row.status !== 'pending') throw new ConflictException('Only a pending invitation can be cancelled.');
-    const result = await this.prisma.userInvitation.updateMany({ where: { id, status: 'pending' }, data: { status: 'cancelled' } });
-    if (result.count === 0) throw new ConflictException('This invitation changed just now. Reload and try again.');
-    await this.adminActionLog.record(
-      adminId,
-      ADMIN_ACTION_LOG_ACTIONS.USER_INVITATION_CANCELLED,
-      ADMIN_ACTION_LOG_TARGET_TYPES.USER_INVITATION,
-      id,
-    );
+    // The audit row is written in the same transaction as the change.
+    await this.prisma.$transaction(async (tx) => {
+      const result = await tx.userInvitation.updateMany({ where: { id, status: 'pending' }, data: { status: 'cancelled' } });
+      if (result.count === 0) throw new ConflictException('This invitation changed just now. Reload and try again.');
+      await this.adminActionLog.record(
+        adminId,
+        ADMIN_ACTION_LOG_ACTIONS.USER_INVITATION_CANCELLED,
+        ADMIN_ACTION_LOG_TARGET_TYPES.USER_INVITATION,
+        id,
+        undefined,
+        tx,
+      );
+    });
     return this.toItem({ ...row, status: 'cancelled' }, now);
   }
 

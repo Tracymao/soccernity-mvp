@@ -66,6 +66,8 @@ function build(opts: Opts = {}) {
       findUnique: jest.fn().mockResolvedValue({ publishedAt: null, publicKey: null, privateKey: 'private-media/u1/m.jpg' }),
     },
     report: { findUnique: jest.fn().mockResolvedValue({ id: 'rep' }) },
+    // A link to the evidence is recorded when it is issued (outside any change, so on the plain client).
+    adminActionLog: { create: jest.fn().mockResolvedValue({}) },
     suspectedIllegalMedia: {
       findMany: jest.fn().mockResolvedValue([recordRow()]),
       findUnique: jest.fn().mockResolvedValue(recordRow()),
@@ -241,6 +243,22 @@ describe('SuspectedIllegalMediaService filing records', () => {
     const d = await h.service.get('rec1', 'a1');
     expect(d.viewUrl).toBe('https://signed');
     expect(h.mediaReview.viewLinkForObject).toHaveBeenCalledWith('private-media/u1/m.jpg');
+    // One evidence row per link issued (the list issues none), the media as the target, no notes.
+    expect(h.prisma.adminActionLog.create).toHaveBeenCalledTimes(1);
+    expect(h.prisma.adminActionLog.create).toHaveBeenCalledWith({
+      data: { adminId: 'a1', action: 'media.suspected_illegal_evidence_viewed', targetType: 'post_media', targetId: MEDIA, notes: null },
+    });
+    await h.service.get('rec1', 'a1');
+    expect(h.prisma.adminActionLog.create).toHaveBeenCalledTimes(2); // each issued link is its own row
+  });
+
+  it('no link, no evidence row; and a row that cannot be written withholds the link', async () => {
+    const h = build();
+    h.mediaReview.viewLinkForObject.mockResolvedValueOnce({ url: null, expiresAt: null });
+    await h.service.get('rec1', 'a1');
+    expect(h.prisma.adminActionLog.create).not.toHaveBeenCalled();
+    h.prisma.adminActionLog.create.mockRejectedValueOnce(new Error('db down'));
+    await expect(h.service.get('rec1', 'a1')).rejects.toThrow('db down');
   });
 
   it('filed: guarded update on status=set_aside, audit row without the reference or note', async () => {

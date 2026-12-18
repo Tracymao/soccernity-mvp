@@ -142,6 +142,13 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   MEDIA_SUSPECTED_ILLEGAL_SET_ASIDE: 'media.suspected_illegal_set_aside',
   MEDIA_SUSPECTED_ILLEGAL_FILED: 'media.suspected_illegal_filed',
   MEDIA_SUSPECTED_ILLEGAL_NOT_FILED: 'media.suspected_illegal_not_filed',
+  // READ rows (no reason text, no content, no notes): a staff member opened suspected-illegal evidence or was issued a signed
+  // link to it (one row per link issued, whichever screen asked), or was issued a signed link to a MINOR's picture or video, or
+  // opened a guardian's details. targetType 'post_media' (targetId the media id), 'profile_image' (targetId the person's user id)
+  // or, for the guardian, 'user' (the minor). All three are child-safety rows: only a vetted admin reads them in the audit reader.
+  MEDIA_SUSPECTED_ILLEGAL_EVIDENCE_VIEWED: 'media.suspected_illegal_evidence_viewed',
+  MEDIA_MINOR_VIEWED: 'media.minor_media_viewed',
+  GUARDIAN_DETAILS_VIEWED: 'guardian.details_viewed',
   // GET /admin/search (backend/b114-admin-search, B-114, Decision Log #463) -- written ONLY for a search whose text
   // contains an '@' (a possible email address). targetType 'search', targetId the KIND of search ('email'); notes
   // are 'kind=email results=<n>'. The text typed is personal data and is NEVER recorded.
@@ -227,6 +234,9 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   // CH-H57 (founder decision 2026-12-16). Disabled clubs are hidden from lists and pickers, never deleted. Notes: the club name.
   CLUB_DISABLED: 'club.disabled',
   CLUB_ENABLED: 'club.enabled',
+  // DELETE /teams/:id (Grassroots) -- an admin removed a team. Written in the SAME transaction as the removal. targetType
+  // 'grassroots_team', targetId the team id; notes carry the team's name.
+  GRASSROOTS_TEAM_DELETED: 'grassroots_team.deleted',
 } as const;
 
 export type AdminActionLogAction = (typeof ADMIN_ACTION_LOG_ACTIONS)[keyof typeof ADMIN_ACTION_LOG_ACTIONS];
@@ -260,6 +270,8 @@ export const ADMIN_ACTION_LOG_TARGET_TYPES = {
   TOURNAMENT_MATCH: 'tournament_match',
   // R131: targetId is the ClubPage id.
   CLUB: 'club',
+  // A Grassroots team (GrassrootsTeam). targetId is the team id.
+  GRASSROOTS_TEAM: 'grassroots_team',
 } as const;
 
 export type AdminActionLogTargetType =

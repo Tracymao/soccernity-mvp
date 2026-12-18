@@ -27,7 +27,10 @@ function build(opts: { sendResult?: boolean | Error; accountStatus?: string | nu
       findUnique: jest.fn().mockResolvedValue(opts.accountStatus === null ? null : { id: TARGET.id, accountStatus: opts.accountStatus ?? 'active' }),
       update: jest.fn().mockResolvedValue({}),
     },
+    $transaction: jest.fn(),
   };
+  // The new password and its audit row run in one interactive transaction; the stand-in hands its own client to the callback.
+  prisma.$transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn(prisma));
   const passwords = { hash: jest.fn(async (p: string) => `hashed:${p.length}`) };
   const tokens = { revokeAllSessionsForAdmin: jest.fn().mockResolvedValue(undefined) };
   const limits = { enforceStaffPasswordResetRequest: jest.fn().mockResolvedValue(undefined) };
@@ -150,10 +153,17 @@ describe('AdminPasswordResetService.completeReset', () => {
     expect(passwords.hash).toHaveBeenCalledWith('a-new-password');
     expect(prisma.adminUser.update).toHaveBeenCalledWith({ where: { id: 'staff-1' }, data: { passwordHash: 'hashed:14' } });
     expect(tokens.revokeAllSessionsForAdmin).toHaveBeenCalledWith('staff-1');
-    expect(actionLog.record).toHaveBeenLastCalledWith('staff-1', 'admin.staff_password_reset_completed', 'admin_user', 'staff-1');
+    expect(actionLog.record).toHaveBeenLastCalledWith('staff-1', 'admin.staff_password_reset_completed', 'admin_user', 'staff-1', undefined, prisma);
     const logged = JSON.stringify(actionLog.record.mock.calls);
     expect(logged).not.toContain(token);
     expect(logged).not.toContain('a-new-password');
+  });
+
+  it('a failed audit write fails the reset: no new password is kept and no session is ended', async () => {
+    const { service, actionLog, tokens, token } = await issued();
+    actionLog.record.mockRejectedValueOnce(new Error('audit down'));
+    await expect(service.completeReset(token, 'a-new-password')).rejects.toThrow('audit down');
+    expect(tokens.revokeAllSessionsForAdmin).not.toHaveBeenCalled();
   });
 
   it('writes the password hash and nothing else: two-factor columns are not in the update', async () => {

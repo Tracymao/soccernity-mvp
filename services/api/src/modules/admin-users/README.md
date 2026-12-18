@@ -28,7 +28,7 @@ comment update on an already-`String` column, **no migration**. See
 |---|---|---|
 | `GET /admin/users` | `AdminJwtAuthGuard` + `AdminRolesGuard('moderator', 'superadmin')` | The platform-user list, keyset-paginated, optional `?status=` filter (any of the four real `accountStatus` values). |
 | `GET /admin/users/held-investigations` | same | Accounts held past their grace period for more than `?olderThanDays=` (default 90). Each item: `userId`, `displayName`, `email`, `heldSince`, `daysHeld`, `holdType` (strongest reason), `isAdminHold`, and (backend/b045-held-list-hold-ids) **`holdId` + `reportId`** -- the ids of the admin hold `holdType` comes from (legal before bad faith if there are several), which `PATCH /admin/moderation/holds/:holdId/lift` needs. Both are `null` when the strongest hold is derived from a report (`isAdminHold: false`; nothing to lift); `reportId` can also be `null` for an admin hold not placed against a report. Additive: no other field, order or behaviour changed. |
-| `PATCH /admin/users/:id` | same | Exactly one action per call: `active`, `suspended`, or `deleted`. **`deleted` is refused with `409 account_hold_active` (body carries `holdType`) while the user has an active `legal_hold` or `bad_faith` hold (B-044, Decision Log #376; veto-able default). A report-based hold does not block it.** |
+| `PATCH /admin/users/:id` | same | Exactly one action per call: `active`, `suspended`, or `deleted`. **`deleted` is refused with `409 account_hold_active` (body carries `holdType`) while the user has an active `legal_hold` or `bad_faith` hold (B-044, Decision Log #376; veto-able default). A report-based hold does not block it. It is also refused with `409 account_safety_business_open` (body carries `reasons`: `suspected_illegal_item` and/or `minor_report`) while the person has a set-aside suspected-illegal item, or an open or escalated report that concerns a child (flagged so, or about a child's own account) and is not yet closed; the message tells the admin to resolve those first. Every other delete rule is unchanged.** |
 
 Both routes are **not** literal Section 4.8 lines — the section names
 `GET`/`PATCH /admin/users` only in passing, with no defined query/body
@@ -279,6 +279,10 @@ Both sit on the existing `AdminUsersController`, so both inherit its class-level
 | `POST /admin/users/:id/dob-correction` | `AdminUserDobCorrectionService` | body `dateOfBirth`, `reason` (10-500 chars), optional `guardian` |
 
 `GET :id` is declared after the literal-path GETs so it cannot shadow them.
+
+**Guardian details.** Every response that shows a guardian's details (the summary and the full read for a person who has a guardian and
+a vetted viewer, and each guardian listed in the incorrect-details queue) writes one `guardian.details_viewed` row per person shown
+(no notes), before the response. Nothing is written when the details are withheld from an unvetted admin.
 
 **B-109 audit rule.** Every response that contains a date of birth writes one
 `user.dob_viewed` row (admin, target, no notes), repeat reads included. The DOB is

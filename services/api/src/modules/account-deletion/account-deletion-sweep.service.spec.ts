@@ -129,6 +129,26 @@ describe('AccountDeletionSweepService', () => {
     });
   });
 
+  describe('anonymizeUser caller step in the same transaction', () => {
+    it('runs the given step once, with the transaction client, after the anonymising writes', async () => {
+      const prisma = buildPrismaMock();
+      const step = jest.fn().mockResolvedValue(undefined);
+      await new AccountDeletionSweepService(prisma).anonymizeUser('user-1', false, undefined, undefined, step);
+      expect(step).toHaveBeenCalledTimes(1);
+      expect((prisma as unknown as { $transaction: jest.Mock }).$transaction).toHaveBeenCalledTimes(1);
+      expect((prisma.contactEnquiry.deleteMany as unknown as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(step.mock.invocationCallOrder[0]);
+    });
+
+    it('a failing step fails the whole anonymisation (nothing is half-recorded)', async () => {
+      const prisma = buildPrismaMock();
+      await expect(
+        new AccountDeletionSweepService(prisma).anonymizeUser('user-1', false, undefined, undefined, async () => {
+          throw new Error('audit write failed');
+        }),
+      ).rejects.toThrow('audit write failed');
+    });
+  });
+
   // B-280 (Decision Log #458): the "withhold guardian notices" flag goes with the anonymised account.
   describe('anonymizeUser withhold-guardian-notices flag (B-280)', () => {
     it('deletes the flag row inside the anonymising transaction (the admin immediate delete uses the same method)', async () => {

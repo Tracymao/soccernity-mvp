@@ -76,6 +76,7 @@ function build(opts: Opts = {}) {
   const prisma = {
     adminUser: { findUnique: jest.fn().mockResolvedValue({ childSafetyVetted: opts.vetted ?? true }) },
     report: { findUnique: jest.fn().mockResolvedValue({ id: 'rep' }) },
+    adminActionLog: { create: jest.fn().mockResolvedValue({}) },
     suspectedIllegalMedia: {
       findUnique: jest.fn().mockResolvedValue(opts.existing ? { id: 'rec0' } : null),
       findMany: jest.fn().mockResolvedValue([recordRow()]),
@@ -284,6 +285,10 @@ describe('SuspectedIllegalMediaService.get: profile records', () => {
     expect(h.mediaReview.viewLinkForObject).toHaveBeenCalledWith(PRIVATE);
     expect(h.prisma.postMedia.findUnique).not.toHaveBeenCalled();
     expect(detail).toMatchObject({ kind: 'profile_avatar', mediaId: ID, postId: null, viewUrl: 'https://signed' });
+    // The evidence row names the person (the profile target), with no notes.
+    expect(h.prisma.adminActionLog.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: 'media.suspected_illegal_evidence_viewed', targetType: 'profile_image', notes: null }),
+    });
   });
 
   it('no stored key means no link, not a failure', async () => {

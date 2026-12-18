@@ -12,6 +12,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../../storage/storage.service';
 import { hasBlockBetween } from '../block/block.util';
+import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
 import {
   decodeFixtureCursor,
   decodeTeamCursor,
@@ -333,12 +334,13 @@ export class GrassrootsService {
   //   - 404 (existence) settles before 409 (state), the module convention.
   // Who may call it (currently any consent-confirmed user) is a Decision
   // Log candidate, see grassroots/README.md.
-  async deleteDormantTeam(teamId: string): Promise<void> {
+  // The removal is recorded (grassroots_team.deleted, the admin who did it and the team's name), in the same transaction.
+  async deleteDormantTeam(teamId: string, adminId: string): Promise<void> {
     let ageProofKeys: string[] = [];
     await this.prisma.$transaction(async (tx) => {
       const team = await tx.grassrootsTeam.findUnique({
         where: { id: teamId },
-        select: { id: true, createdById: true, _count: { select: { fixturesHome: true, fixturesAway: true } } },
+        select: { id: true, name: true, createdById: true, _count: { select: { fixturesHome: true, fixturesAway: true } } },
       });
       if (!team) {
         throw new NotFoundException('Team not found');
@@ -363,6 +365,15 @@ export class GrassrootsService {
       if (deleted.count === 0) {
         throw new ConflictException('Only a team with no organiser can be deleted');
       }
+      await tx.adminActionLog.create({
+        data: {
+          adminId,
+          action: ADMIN_ACTION_LOG_ACTIONS.GRASSROOTS_TEAM_DELETED,
+          targetType: ADMIN_ACTION_LOG_TARGET_TYPES.GRASSROOTS_TEAM,
+          targetId: teamId,
+          notes: `name "${team.name}"`,
+        },
+      });
     });
     // TRN-3A: best effort, AFTER the commit; no row points at these documents any more.
     await deleteAgeProofObjects(this.storage, this.logger, ageProofKeys, { db: this.prisma, now: new Date() });

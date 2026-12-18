@@ -18,7 +18,8 @@ import { isAdminChildSafetyVetted } from '../moderation/child-safety-vetting.uti
 // B-129 (Decision Log #406 item 4) split it in two:
 //   - GET /admin/users/:id/summary  -> getUserSummary(): User Detail WITHOUT the
 //     date of birth. It never selects the DOB column, so there is nothing to
-//     decrypt and nothing to audit (no user.dob_viewed row).
+//     decrypt and no user.dob_viewed row. (A response that carries a guardian's
+//     details writes one guardian.details_viewed row, here and on the full read.)
 //   - GET /admin/users/:id          -> getUserDetail(): the same plus the DOB,
 //     kept for the correction form, with the audit row.
 //
@@ -164,6 +165,8 @@ export class AdminUserDetailService {
     }
     // The vetting read is made only when there is a child's detail to protect.
     const restricted = row.isMinor && !(await isAdminChildSafetyVetted(this.prisma, adminId));
+    // A response that carries a guardian's name and email is one row (no content), written before it is returned.
+    if (!restricted && row.guardian) await this.recordGuardianRead(adminId, userId);
     return this.toSummary(row, await this.loadRevocations(userId), restricted);
   }
 
@@ -189,6 +192,7 @@ export class AdminUserDetailService {
     if (concernsChild && !(await isAdminChildSafetyVetted(this.prisma, adminId))) {
       return { ...this.toSummary(row, usernameRevocations, true), dateOfBirth: null, ageTier: null };
     }
+    if (row.guardian) await this.recordGuardianRead(adminId, userId);
     if (dob) {
       await this.adminActionLogService.record(
         adminId,
@@ -203,6 +207,12 @@ export class AdminUserDetailService {
       dateOfBirth: dob ? dob.toISOString().slice(0, 10) : null,
       ageTier: dob ? ageTierFor(dob) : null,
     };
+  }
+
+  private recordGuardianRead(adminId: string, userId: string): Promise<void> {
+    return this.adminActionLogService.recordReads(adminId, ADMIN_ACTION_LOG_ACTIONS.GUARDIAN_DETAILS_VIEWED, [
+      { targetType: ADMIN_ACTION_LOG_TARGET_TYPES.USER, targetId: userId },
+    ]);
   }
 
   private async loadRevocations(userId: string) {

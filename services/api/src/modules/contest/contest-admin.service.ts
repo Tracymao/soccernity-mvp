@@ -128,60 +128,65 @@ export class ContestAdminService {
     const monthly = dto.placementPoints?.monthly ?? DEFAULT_MONTHLY_POINTS;
 
     try {
-      const cycle = await this.prisma.contestCycle.create({
-        data: {
-          title: dto.title.trim(),
-          description: dto.description?.trim() || null,
-          monthKey: schedule.monthKey,
-          status: 'active',
-          // The opening of the first week that RUNS (week 1 for an ordinary contest).
-          startsAt: schedule.weeks[firstWeek - 1].opensAt,
-          endsAt: schedule.final.monthEndAt,
-          minimumTally: dto.minimumTally,
-          weeklyPoints1: weekly[0],
-          weeklyPoints2: weekly[1],
-          weeklyPoints3: weekly[2],
-          monthlyPoints1: monthly[0],
-          monthlyPoints2: monthly[1],
-          monthlyPoints3: monthly[2],
-          followersExcludedWeek4: dto.followersExcludedWeek4 ?? false,
-          exposureTolerancePercent: dto.exposureTolerancePercent ?? 10,
-          exposureViewerDailyCap: dto.exposureViewerDailyCap ?? 3,
-          rounds: {
-            create: [
-              ...schedule.weeks.map((w) => {
-                // A week that did not run keeps its row (the calendar is fixed) but is marked `not_run`, with no
-                // task and no watch limit. Nothing ever opens, ranks, locks, awards or notifies for it.
-                const input = inputOf.get(w.weekNumber);
-                return {
-                  weekNumber: w.weekNumber,
-                  status: input ? 'open' : ROUND_STATUS_NOT_RUN,
-                  opensAt: w.opensAt,
-                  closesAt: w.votesLockAt,
-                  task: input ? input.task.trim() : null,
-                  viewWatchLimitSeconds: input ? input.viewWatchLimitSeconds : null,
-                };
-              }),
-              {
-                weekNumber: 4,
-                status: 'open',
-                opensAt: schedule.final.opensAt,
-                closesAt: schedule.final.revealAt,
-                task: dto.finalTask?.trim() || null,
-                viewWatchLimitSeconds: null,
-              },
-            ],
+      // The cycle and its audit row are one transaction.
+      const cycle = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.contestCycle.create({
+          data: {
+            title: dto.title.trim(),
+            description: dto.description?.trim() || null,
+            monthKey: schedule.monthKey,
+            status: 'active',
+            // The opening of the first week that RUNS (week 1 for an ordinary contest).
+            startsAt: schedule.weeks[firstWeek - 1].opensAt,
+            endsAt: schedule.final.monthEndAt,
+            minimumTally: dto.minimumTally,
+            weeklyPoints1: weekly[0],
+            weeklyPoints2: weekly[1],
+            weeklyPoints3: weekly[2],
+            monthlyPoints1: monthly[0],
+            monthlyPoints2: monthly[1],
+            monthlyPoints3: monthly[2],
+            followersExcludedWeek4: dto.followersExcludedWeek4 ?? false,
+            exposureTolerancePercent: dto.exposureTolerancePercent ?? 10,
+            exposureViewerDailyCap: dto.exposureViewerDailyCap ?? 3,
+            rounds: {
+              create: [
+                ...schedule.weeks.map((w) => {
+                  // A week that did not run keeps its row (the calendar is fixed) but is marked `not_run`, with no
+                  // task and no watch limit. Nothing ever opens, ranks, locks, awards or notifies for it.
+                  const input = inputOf.get(w.weekNumber);
+                  return {
+                    weekNumber: w.weekNumber,
+                    status: input ? 'open' : ROUND_STATUS_NOT_RUN,
+                    opensAt: w.opensAt,
+                    closesAt: w.votesLockAt,
+                    task: input ? input.task.trim() : null,
+                    viewWatchLimitSeconds: input ? input.viewWatchLimitSeconds : null,
+                  };
+                }),
+                {
+                  weekNumber: 4,
+                  status: 'open',
+                  opensAt: schedule.final.opensAt,
+                  closesAt: schedule.final.revealAt,
+                  task: dto.finalTask?.trim() || null,
+                  viewWatchLimitSeconds: null,
+                },
+              ],
+            },
           },
-        },
-        select: { id: true },
+          select: { id: true },
+        });
+        await this.auditLog.record(
+          adminId,
+          ADMIN_ACTION_LOG_ACTIONS.CONTEST_CYCLE_CREATED,
+          ADMIN_ACTION_LOG_TARGET_TYPES.CONTEST_CYCLE,
+          created.id,
+          `month ${schedule.monthKey}; title "${dto.title.trim()}"${notRun.length ? `; late start, first week ${firstWeek}` : ''}`,
+          tx,
+        );
+        return created;
       });
-      await this.auditLog.record(
-        adminId,
-        ADMIN_ACTION_LOG_ACTIONS.CONTEST_CYCLE_CREATED,
-        ADMIN_ACTION_LOG_TARGET_TYPES.CONTEST_CYCLE,
-        cycle.id,
-        `month ${schedule.monthKey}; title "${dto.title.trim()}"${notRun.length ? `; late start, first week ${firstWeek}` : ''}`,
-      );
       return this.getCycleByIdForAdmin(cycle.id, now);
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
@@ -347,14 +352,16 @@ export class ContestAdminService {
       await this.prisma.$transaction(async (tx) => {
         if (Object.keys(data).length) await tx.contestCycle.update({ where: { id: cycleId }, data });
         for (const u of roundUpdates) await tx.contestRound.update({ where: { id: u.id }, data: u.data });
+        // The audit row commits or rolls back with the edit.
+        await this.auditLog.record(
+          adminId,
+          ADMIN_ACTION_LOG_ACTIONS.CONTEST_CYCLE_UPDATED,
+          ADMIN_ACTION_LOG_TARGET_TYPES.CONTEST_CYCLE,
+          cycleId,
+          `changed: ${changed.join(', ')}`,
+          tx,
+        );
       });
-      await this.auditLog.record(
-        adminId,
-        ADMIN_ACTION_LOG_ACTIONS.CONTEST_CYCLE_UPDATED,
-        ADMIN_ACTION_LOG_TARGET_TYPES.CONTEST_CYCLE,
-        cycleId,
-        `changed: ${changed.join(', ')}`,
-      );
     }
     return this.getCycleByIdForAdmin(cycleId, now);
   }

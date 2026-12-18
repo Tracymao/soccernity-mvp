@@ -32,7 +32,7 @@ function build(opts: {
     ...opts.report,
   };
   const prisma = {
-    report: { findUnique: jest.fn().mockResolvedValue(report) },
+    report: { findUnique: jest.fn().mockResolvedValue(report), updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
     adminUser: { findUnique: jest.fn().mockResolvedValue({ childSafetyVetted: opts.vetted ?? false }) },
     message: {
       findUnique: jest

@@ -30,6 +30,8 @@ function build() {
   const prisma = {
     report: {
       findUnique: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue(null),
+      count: jest.fn().mockResolvedValue(0),
       update: jest.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => report(data)),
       create: jest.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => report(data)),
     },
@@ -46,6 +48,7 @@ function build() {
     fixture: { findUnique: jest.fn() },
     adminUser: { findUnique: jest.fn().mockResolvedValue({ childSafetyVetted: true }) },
     notification: { create: jest.fn().mockResolvedValue({}) },
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));

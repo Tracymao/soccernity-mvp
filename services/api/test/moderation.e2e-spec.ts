@@ -304,6 +304,9 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
 
   it('appealing an open (never-actioned) or dismissed report is rejected with 403', async () => {
     const reporter = await createUser('reporter3');
+    // A second report by the same person about the same post while the first is open returns the first, so the
+    // second report here comes from someone else.
+    const reporterB = await createUser('reporter3b');
     const reported = await createUser('reported3');
     const postId = await seedPost(reported.userId);
     const moderator = await createAdmin('d', 'moderator');
@@ -324,7 +327,7 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
     // Dismissed -- no action was taken against the reported user.
     const dismissedReport = await request(server())
       .post('/reports')
-      .set(auth(reporter.accessToken))
+      .set(auth(reporterB.accessToken))
       .send({ targetType: 'post', targetId: postId, reasonCategory: 'harassment_or_bullying', reason: 'spam again' })
       .expect(201);
     await request(server())
@@ -382,6 +385,7 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
 
   it('GET /admin/moderation/reports?status=open filters correctly and paginates newest-first', async () => {
     const reporter = await createUser('reporter5');
+    const reporterB = await createUser('reporter5b'); // one open report per person per target: the second comes from someone else
     const reported = await createUser('reported5');
     const postId = await seedPost(reported.userId);
     const moderator = await createAdmin('f', 'moderator');
@@ -393,7 +397,7 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
       .expect(201);
     const second = await request(server())
       .post('/reports')
-      .set(auth(reporter.accessToken))
+      .set(auth(reporterB.accessToken))
       .send({ targetType: 'post', targetId: postId, reasonCategory: 'harassment_or_bullying', reason: 'two' })
       .expect(201);
     // Action the first one -- it should drop out of the ?status=open list.
@@ -462,6 +466,7 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
 
   it('POST /reports defaults severity to medium when omitted, and persists an explicit value when given', async () => {
     const reporter = await createUser('reporter-severity');
+    const reporterB = await createUser('reporter-severity-b'); // one open report per person per target
     const reported = await createUser('reported-severity');
     const postId = await seedPost(reported.userId);
     const prisma = getTestPrismaClient();
@@ -477,7 +482,7 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
 
     const explicitRes = await request(server())
       .post('/reports')
-      .set(auth(reporter.accessToken))
+      .set(auth(reporterB.accessToken))
       .send({ targetType: 'post', targetId: postId, reasonCategory: 'harassment_or_bullying', reason: 'urgent', severity: 'critical' })
       .expect(201);
     const explicitRow = await prisma.report.findUniqueOrThrow({ where: { id: explicitRes.body.id } });
