@@ -195,7 +195,7 @@ describe('AuthService.completeTwoFactorLogin', () => {
     const { service, tokens, twoFactor } = build(userRow());
     twoFactor.completeChallenge.mockResolvedValue({ subjectId: 'user-1', persistent: true, purpose: 'login' });
     const { response, persistent } = await service.completeTwoFactorLogin('id.secret', '123456');
-    expect(twoFactor.completeChallenge).toHaveBeenCalledWith('user', 'id.secret', '123456');
+    expect(twoFactor.completeChallenge).toHaveBeenCalledWith('user', 'id.secret', '123456', ['login', 'reactivate', 'cancel-deletion']);
     expect(persistent).toBe(true);
     expect(tokens.issueTokenPair).toHaveBeenCalledWith('user-1', 'fan', true);
     expect(response).toMatchObject({ accessToken: 'access', refreshToken: 'refresh', user: { id: 'user-1', email: 'kid@example.com' } });

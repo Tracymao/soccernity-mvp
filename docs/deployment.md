@@ -151,13 +151,15 @@ variable and the rule it broke and never prints a value. They run before the app
 | `TRUST_PROXY_HOPS` | unset, or not an integer from 1 to 3 (see "Country derivation" for how to find the number) |
 | `DOB_ENCRYPTION_KEY` (and `_PREVIOUS`) | equals the key committed in `.env.test.example` and the CI workflows, is one repeated byte, or decodes to readable "test" text (it is also still required to be 32 bytes of base64) |
 | `INVITATION_OPT_OUT_SECRET` | unset, blank, a placeholder, or equal to `JWT_SECRET` or `ADMIN_JWT_SECRET`. It used to fall back to `JWT_SECRET`; in production it no longer does (locally it still does). |
+| `REDIS_URL` | unset or blank; a placeholder; not a parseable URL; a scheme other than `redis:` or `rediss:`; or a host of `localhost`, `127.0.0.1`, `::1` or `0.0.0.0`. `rediss://` is not required. Development and tests keep the `redis://localhost:6379` fallback; the check runs only when `NODE_ENV=production`. |
 | plus the older checks | app URLs (B-163), the QA test clock and admin login limit, the DOB key's size and rotation settings (B-252), the private bucket (B-265) |
 
 After a deploy, the first lines of the API's log (`[startup] ...`) print the `TRUST_PROXY_HOPS` value and yes/no flags for
-the admin two-factor switch, the email key and the opt-out secret. No secret is printed. Read them once.
+the admin two-factor switch, the email key, the opt-out secret and the Redis address (`REDIS_URL configured and not local`). No secret is printed. Read them once.
 
 **Moving an existing deployment onto these checks.** Set `INVITATION_OPT_OUT_SECRET` (a fresh `openssl rand -base64 48`, not
-the same as any other secret) and check `TRUST_PROXY_HOPS`, `ADMIN_2FA_ENFORCED` and `EMAIL_PROVIDER_API_KEY` exist on
+the same as any other secret) and check `TRUST_PROXY_HOPS`, `ADMIN_2FA_ENFORCED`, `EMAIL_PROVIDER_API_KEY` and `REDIS_URL` (the
+hosted Redis address, not a local one) exist on
 **both** API services BEFORE the deploy that contains this change, or that deploy fails its start-up and the old version
 keeps serving. Opt-out links in invitation emails already sent were signed with `JWT_SECRET`; they stop validating when the
 dedicated secret takes over. If invitations have been sent from a real environment, tell the engineer before deploying.

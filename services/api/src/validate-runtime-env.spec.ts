@@ -10,6 +10,7 @@ import {
   isTestFixtureDobKey,
   privateBucketProblem,
   productionTrustProxyHops,
+  redisUrlProblem,
   signingSecretRuleBroken,
   startupSummaryLines,
 } from './validate-runtime-env';
@@ -30,7 +31,8 @@ const GOOD_URLS = { WEB_APP_BASE_URL: 'https://soccernity.com', ADMIN_APP_BASE_U
 // A deterministic, NON-repetitive key of the given length (the W1-B check refuses a key that is one repeated byte).
 const realKey = (seed: number, bytes = 32) => createHash('sha512').update(`spec-key-${seed}`).digest().subarray(0, bytes).toString('base64');
 const GOOD_DOB_KEY = realKey(7);
-const GOOD = { ...GOOD_SECRETS, ...GOOD_URLS, ...GOOD_SAFETY, DOB_ENCRYPTION_KEY: GOOD_DOB_KEY };
+const GOOD_REDIS = { REDIS_URL: 'redis://default:Xq9mT2vLr5@eu1-example-cache.upstash.io:6379' };
+const GOOD = { ...GOOD_SECRETS, ...GOOD_URLS, ...GOOD_SAFETY, ...GOOD_REDIS, DOB_ENCRYPTION_KEY: GOOD_DOB_KEY };
 
 describe('assertProductionEnv (B-018)', () => {
   it('refuses a search time limit that is set but outside 1000 to 60000 (SEARCH_STATEMENT_TIMEOUT_MS), and accepts it unset or in range', () => {
@@ -502,6 +504,64 @@ describe('assertProductionEnv: W1-B start-up checks', () => {
     });
   });
 
+  describe('REDIS_URL', () => {
+    it.each([undefined, '', '   ', 'replace-me', 'Replace-Me', 'changeme', 'your-redis-url', 'example', 'secret'])('refuses %j (unset, blank or a placeholder)', (value) => {
+      expect(() => assertProductionEnv(prod({ REDIS_URL: value }))).toThrow(/REDIS_URL/);
+    });
+    it.each(['not a url', 'redis', '://nohost', 'redis://exa mple.com:6379'])('refuses %j (not a parseable URL)', (value) => {
+      expect(() => assertProductionEnv(prod({ REDIS_URL: value }))).toThrow(/REDIS_URL is not a valid URL/);
+    });
+    it.each(['http://cache.example.net:6379', 'https://cache.example.net', 'tcp://cache.example.net:6379', 'rediss+x://cache.example.net', 'postgres://cache.example.net'])(
+      'refuses %j (a scheme other than redis: or rediss:)',
+      (value) => {
+        expect(() => assertProductionEnv(prod({ REDIS_URL: value }))).toThrow(/REDIS_URL must start with redis:\/\/ or rediss:\/\//);
+      },
+    );
+    it.each([
+      'redis://localhost:6379',
+      'redis://LOCALHOST:6379',
+      'rediss://localhost',
+      'redis://127.0.0.1:6379',
+      'redis://user:pw@127.0.0.1:6379/2',
+      'redis://[::1]:6379',
+      'redis://0.0.0.0:6379',
+    ])('refuses %j (a host on this machine)', (value) => {
+      expect(() => assertProductionEnv(prod({ REDIS_URL: value }))).toThrow(/REDIS_URL points at this machine/);
+    });
+    it('refuses a URL with no host', () => {
+      expect(redisUrlProblem({ REDIS_URL: 'redis://' })).toMatch(/REDIS_URL/);
+    });
+    it.each([
+      'redis://cache.internal.example.net:6379',
+      'rediss://default:Xq9mT2vLr5@eu1-example-cache.upstash.io:6379',
+      'redis://red-abc123:6379',
+      'redis://10.0.3.7:6379/0',
+      ' redis://cache.example.net:6379 ',
+    ])('accepts %j (rediss:// is not required)', (value) => {
+      expect(redisUrlProblem({ REDIS_URL: value })).toBeNull();
+      expect(() => assertProductionEnv(prod({ REDIS_URL: value }))).not.toThrow();
+    });
+    it('never puts the value in the message', () => {
+      for (const value of ['redis://default:Sup3rSecretPw@localhost:6379', 'http://default:Sup3rSecretPw@cache.example.net', 'not a url Sup3rSecretPw', 'replace-me']) {
+        const m = message(prod({ REDIS_URL: value }));
+        expect(m).toContain('REDIS_URL');
+        expect(m).not.toContain('Sup3rSecretPw');
+        expect(m).not.toContain(value);
+      }
+    });
+    it('is reported in the single message together with the other unsafe settings', () => {
+      const m = message(prod({ ADMIN_2FA_ENFORCED: 'false', REDIS_URL: 'redis://localhost:6379' }));
+      expect(m).toContain('ADMIN_2FA_ENFORCED');
+      expect(m).toContain('REDIS_URL');
+      expect(m.match(/Refusing to start/g)).toHaveLength(1);
+    });
+    it('is not checked outside production (RedisModule keeps its localhost fallback for development and tests)', () => {
+      expect(() => assertProductionEnv({ NODE_ENV: 'development' })).not.toThrow();
+      expect(() => assertProductionEnv({ NODE_ENV: 'test', REDIS_URL: 'redis://localhost:6379' })).not.toThrow();
+      expect(() => assertProductionEnv({ NODE_ENV: 'development', REDIS_URL: '' })).not.toThrow();
+    });
+  });
+
   it('reports every unsafe setting in one message, with no value in it', () => {
     const m = message(
       prod({ ADMIN_2FA_ENFORCED: 'false', EMAIL_PROVIDER_API_KEY: 'replace-me', TRUST_PROXY_HOPS: '9', INVITATION_OPT_OUT_SECRET: STRONG_JWT }),
@@ -518,13 +578,16 @@ describe('assertProductionEnv: W1-B start-up checks', () => {
       const text = lines.join('\n');
       expect(text).toContain('ADMIN_2FA_ENFORCED=true');
       expect(text).toContain('email provider key configured=yes');
-      for (const secret of [STRONG_JWT, STRONG_ADMIN_JWT, STRONG_OPT_OUT, GOOD_SAFETY.EMAIL_PROVIDER_API_KEY, GOOD_DOB_KEY]) expect(text).not.toContain(secret);
+      expect(text).toContain('REDIS_URL configured and not local=yes');
+      for (const secret of [STRONG_JWT, STRONG_ADMIN_JWT, STRONG_OPT_OUT, GOOD_SAFETY.EMAIL_PROVIDER_API_KEY, GOOD_DOB_KEY, GOOD_REDIS.REDIS_URL, 'Xq9mT2vLr5']) expect(text).not.toContain(secret);
     });
     it('says so when a setting is missing', () => {
       const text = startupSummaryLines({ NODE_ENV: 'development' }).join('\n');
       expect(text).toContain('TRUST_PROXY_HOPS=unset');
       expect(text).toContain('ADMIN_2FA_ENFORCED=not true');
       expect(text).toContain('email provider key configured=no');
+      expect(text).toContain('REDIS_URL configured and not local=no');
+      expect(startupSummaryLines({ NODE_ENV: 'production', REDIS_URL: 'redis://localhost:6379' }).join('\n')).toContain('REDIS_URL configured and not local=no');
     });
   });
 });

@@ -225,16 +225,19 @@ export class AdminUsersService {
   // -------------------------------------------------------------------
   // PATCH /admin/users/:id (AdminRolesGuard('moderator', 'superadmin')).
   // Three possible actions — see UpdateUserStatusDto/admin-users.constants.ts.
-  // No per-status-machine restriction beyond the two real write values:
-  // an admin may move ANY user into `active` or `suspended` from
-  // whatever their current accountStatus is (including `deactivated` or
-  // `pending_deletion`) — this is a moderation action, not constrained by
-  // the self-service state machine those two states belong to. A
-  // deliberate, disclosed choice: e.g. an admin can undo an accidental
-  // self-deletion request within the grace window by setting `active`,
-  // which also clears pendingDeletionAt so AccountDeletionSweepService's
-  // own query (accountStatus = 'pending_deletion') can never pick the
-  // row up again.
+  // No per-status-machine restriction beyond the two real write values,
+  // with one exception: an admin may move a user into `active` or
+  // `suspended` from whatever their current accountStatus is, EXCEPT that
+  // `active` is refused (409, account_deletion_pending, nothing written)
+  // for an account whose status is `pending_deletion`. That account is
+  // waiting to be deleted: the person cancels the wait by signing in, and
+  // a child whose guardian refused consent goes back through the
+  // guardian's reinstatement link. Suspending a `pending_deletion` account
+  // is allowed and leaves pendingDeletionAt as it is; setting a suspended
+  // account that still carries pendingDeletionAt to `active` puts it back
+  // to `pending_deletion` with the same date (the 30 days are not
+  // restarted), and sends no reinstatement email or guardian notice
+  // because the account is not live.
   // -------------------------------------------------------------------
   async updateUserStatus(userId: string, adminId: string, dto: UpdateUserStatusDto): Promise<UpdateUserStatusResult> {
     // B-291 (Decision Log #485): a suspension needs a reason category; any other status must not carry one. Checked
@@ -329,35 +332,37 @@ export class AdminUsersService {
     //                once, and the person emailed (a fixed plain-words reason from the category). An account that is
     //                already suspended is not suspended, emailed or reported to its guardian again, but the admin's
     //                action is still logged below.
-    //   active    -> the status write (clearing a stale pendingDeletionAt and the stored report link); a lifted
-    //                SUSPENSION also tells the guardian once and emails the person. Moving a deactivated or
-    //                pending_deletion account to active is not a safety action and sends nothing.
-    // The reasoning for an admin being able to move ANY non-deleted account into either state (including undoing an
-    // accidental self-deletion request within the grace window) is in this method's header comment.
+    //   active    -> the status write (clearing the stored report link); a lifted SUSPENSION also tells the guardian
+    //                once and emails the person. Moving a deactivated account to active is not a safety action and
+    //                sends nothing. A pending_deletion account is refused (409). A suspended account that still
+    //                carries pendingDeletionAt goes back to pending_deletion with the same date and sends nothing.
+    // The rules for which accounts an admin may move into either state are in this method's header comment.
     // The status write and its audit row are one transaction; sessions, points, the guardian notice and the email
     // follow the commit (they cannot be part of a database transaction).
-    const auditNotes =
-      dto.status === 'suspended' ? `status=suspended; reasonCategory=${dto.reasonCategory}` : `status=${dto.status}`;
-    const recordStatusChange = (tx: Prisma.TransactionClient) =>
+    const recordStatusChange = (tx: Prisma.TransactionClient, notes: string) =>
       this.adminActionLogService.record(
         adminId,
         ADMIN_ACTION_LOG_ACTIONS.USER_STATUS_UPDATED,
         ADMIN_ACTION_LOG_TARGET_TYPES.USER,
         userId,
-        auditNotes,
+        notes,
         tx,
       );
     if (dto.status === 'suspended') {
       const applied = await this.prisma.$transaction(async (tx) => {
         const result = await this.accountSuspension.applySuspensionInTx(tx, userId);
-        await recordStatusChange(tx);
+        await recordStatusChange(tx, `status=suspended; reasonCategory=${dto.reasonCategory}`);
         return result;
       });
       await this.accountSuspension.completeSuspension(applied, { reasonCategory: dto.reasonCategory });
     } else {
       const applied = await this.prisma.$transaction(async (tx) => {
         const result = await this.accountSuspension.applyReinstatementInTx(tx, userId);
-        await recordStatusChange(tx);
+        // The note records the status the account actually ended in when that is not 'active'.
+        await recordStatusChange(
+          tx,
+          result.outcome === 'reinstated_pending_deletion' ? 'status=active; resultingStatus=pending_deletion' : 'status=active',
+        );
         return result;
       });
       await this.accountSuspension.completeReinstatement(applied);

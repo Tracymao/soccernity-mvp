@@ -21,8 +21,10 @@ export type TwoFactorTokenKind = 'user-login' | 'admin-login' | 'admin-enrol';
 
 // What the token is for: an ordinary sign-in, a reactivation of a deactivated account (which also needs the
 // second factor, otherwise reactivate-account would be a way round it), or W1-D the deletion of a deactivated
-// account through POST /auth/delete-inactive-account (same reason: a password alone must not be enough).
-export type TwoFactorTokenPurpose = 'login' | 'reactivate' | 'delete-inactive';
+// account through POST /auth/delete-inactive-account (same reason: a password alone must not be enough), or
+// 'cancel-deletion': signing in to an account that is waiting to be deleted, which cancels the wait once the second
+// factor is proven (finished at POST /auth/login/two-factor, for an account whose status is 'pending_deletion').
+export type TwoFactorTokenPurpose = 'login' | 'reactivate' | 'delete-inactive' | 'cancel-deletion';
 
 export interface TwoFactorTokenRedisClient {
   set(key: string, value: string, mode: 'EX', seconds: number): Promise<unknown>;

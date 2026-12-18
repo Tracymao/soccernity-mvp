@@ -25,6 +25,20 @@ export function reinstatementDeadline(pendingDeletionAt: Date): Date {
   return new Date(pendingDeletionAt.getTime() + GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000);
 }
 
+// True when the deletion clock running on this account is the one a guardian's refusal started (decline, withdrawal or
+// expiry): the two dates are equal. THE comparison, shared by isReinstatable below and by signing in to cancel a
+// deletion wait (AuthService), so the two cannot drift. False when either date is missing.
+export function deletionStartedByGuardianRefusal(
+  guardian: Pick<ReinstatementGuardian, 'refusalDeletionAt'>,
+  user: Pick<ReinstatementUser, 'pendingDeletionAt'>,
+): boolean {
+  return Boolean(
+    guardian.refusalDeletionAt &&
+      user.pendingDeletionAt &&
+      user.pendingDeletionAt.getTime() === guardian.refusalDeletionAt.getTime(),
+  );
+}
+
 export function isReinstatable(
   guardian: ReinstatementGuardian,
   user: ReinstatementUser | null,
@@ -39,7 +53,7 @@ export function isReinstatable(
       user.accountStatus === 'pending_deletion' &&
       user.pendingDeletionAt &&
       // The deletion clock running now is the one the refusal started.
-      user.pendingDeletionAt.getTime() === guardian.refusalDeletionAt.getTime() &&
+      deletionStartedByGuardianRefusal(guardian, user) &&
       reinstatementDeadline(user.pendingDeletionAt).getTime() > now.getTime() &&
       user.isMinor,
   );
