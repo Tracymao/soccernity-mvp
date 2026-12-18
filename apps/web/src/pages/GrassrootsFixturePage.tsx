@@ -39,6 +39,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
+  cancelFixture,
   getFixtureById,
   logResult,
   updateFixtureStatus,
@@ -140,6 +141,7 @@ export default function GrassrootsFixturePage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [awaitingConsent, setAwaitingConsent] = useState(false);
   const [justActed, setJustActed] = useState(false);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
 
   const load = useCallback(async () => {
     if (!token) {
@@ -202,6 +204,24 @@ export default function GrassrootsFixturePage() {
       setJustActed(false);
     } catch (err) {
       handleError(err, "Couldn't start the match.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancelThisFixture() {
+    if (!token || !fixtureId || busy || !isTeamOrganiser) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    setAwaitingConsent(false);
+    try {
+      const fx = await cancelFixture(token, fixtureId);
+      setFixture(fx);
+      setConfirmingCancel(false);
+    } catch (err) {
+      setConfirmingCancel(false);
+      handleError(err, "Couldn't cancel the fixture.");
     } finally {
       setBusy(false);
     }
@@ -343,6 +363,57 @@ export default function GrassrootsFixturePage() {
     );
   }
 
+  // --- cancelled: read-only, terminal --------------------------------
+  if (fixture.status === "cancelled") {
+    return (
+      <div className="grassroots-success">
+        <div className="grassroots-form__header">
+          <h1 className="grassroots-form__title">Fixture cancelled</h1>
+          <p className="grassroots-form__lede">
+            This fixture was cancelled. It stays on both team pages, marked Cancelled.
+          </p>
+        </div>
+
+        {consentNotice}
+        {errorNotice}
+
+        <div className="grassroots-fixcard">
+          <div className="grassroots-fixcard__top">
+            <span className="grassroots-fixcard__when">{formatWhen(fixture.scheduledAt)}</span>
+            <span className="grassroots-pill grassroots-pill--full-time">CANCELLED</span>
+          </div>
+          <div className="grassroots-fixcard__teams">
+            <span className="grassroots-fixcard__side">
+              <span className="grassroots-fixcard__sidemono" aria-hidden="true">
+                {monogramFor(home)}
+              </span>
+              <span className="grassroots-fixcard__sidename">{home}</span>
+            </span>
+            <span className="grassroots-fixcard__vs">vs</span>
+            <span className="grassroots-fixcard__side">
+              <span className="grassroots-fixcard__sidemono" aria-hidden="true">
+                {monogramFor(away)}
+              </span>
+              <span className="grassroots-fixcard__sidename">{away}</span>
+            </span>
+          </div>
+          {fixture.venue && (
+            <>
+              <hr className="grassroots-team__divider" />
+              <div className="grassroots-fixcard__meta">
+                <span>Venue · {fixture.venue}</span>
+              </div>
+            </>
+          )}
+        </div>
+
+        <Link to={`/grassroots/${fixture.teamAId}`} className="grassroots-btn grassroots-btn--secondary">
+          Back to team page
+        </Link>
+      </div>
+    );
+  }
+
   // --- full_time: read-only result (frame 8) ---------------------------
   if (fixture.status === "full_time") {
     const r = fixture.result;
@@ -418,6 +489,10 @@ export default function GrassrootsFixturePage() {
 
   // --- scheduled (frame 6) / live (frame 7 entry) --------------------
   const isLive = fixture.status === "live";
+  // Opting out is for an accepted fixture that has not started. One still waiting for the other organiser to
+  // accept has nothing to cancel yet (the server answers 409), so the button is not offered there.
+  const waitingForAcceptance = fixture.teamBId !== null && fixture.teamBAcceptedAt === null;
+  const canCancel = !isLive && !waitingForAcceptance;
   return (
     <div className="grassroots-form">
       {backLink}
@@ -514,6 +589,43 @@ export default function GrassrootsFixturePage() {
             >
               The match has already been played. Log the result
             </button>
+            {canCancel &&
+              (confirmingCancel ? (
+                <div className="grassroots-callout" role="group" aria-label="Cancel this fixture">
+                  <p className="grassroots-callout__body">
+                    Cancel this fixture? It stays on both team pages marked Cancelled, the other team&rsquo;s
+                    organiser is told, and it can&rsquo;t be undone.
+                  </p>
+                  <button
+                    type="button"
+                    className="grassroots-btn grassroots-btn--primary"
+                    onClick={cancelThisFixture}
+                    disabled={busy}
+                  >
+                    {busy ? "Cancelling…" : "Yes, cancel the fixture"}
+                  </button>
+                  <button
+                    type="button"
+                    className="grassroots-btn grassroots-btn--secondary"
+                    onClick={() => setConfirmingCancel(false)}
+                    disabled={busy}
+                  >
+                    Keep the fixture
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="grassroots-btn grassroots-btn--secondary"
+                  onClick={() => {
+                    setConfirmingCancel(true);
+                    setError(null);
+                  }}
+                  disabled={busy}
+                >
+                  Cancel this fixture
+                </button>
+              ))}
           </>
         ))}
     </div>

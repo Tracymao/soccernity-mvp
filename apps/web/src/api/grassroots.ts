@@ -48,7 +48,8 @@ export type GrassrootsLeagueType = "informal" | "school" | "academy";
 
 // Fixture.status machine (grassroots.constants.ts: FIXTURE_STATUSES). A new
 // fixture is always "scheduled".
-export type FixtureStatus = "scheduled" | "live" | "full_time";
+// "cancelled" is terminal: set only by POST /fixtures/:id/cancel, never by PATCH.
+export type FixtureStatus = "scheduled" | "live" | "full_time" | "cancelled";
 
 // The subset a client may target via PATCH /fixtures/:id/status
 // (PATCHABLE_FIXTURE_STATUSES) -- "scheduled" is never a valid target.
@@ -391,6 +392,18 @@ export async function updateFixtureStatus(
   });
   if (!response.ok) {
     throw await screenAwareError(response, `Couldn't update the fixture status (${response.status}).`);
+  }
+  return (await response.json()) as Fixture;
+}
+
+// POST /fixtures/:id/cancel -- either team's organiser opts out of an accepted fixture that has not started. The
+// status becomes "cancelled" and the other organiser is told. Cancelling again is harmless (200). 403 = not an
+// organiser of either team; 409 = still waiting to be accepted, or already live / full time -- the server's message
+// says which and is surfaced as it is.
+export async function cancelFixture(accessToken: string, fixtureId: string): Promise<Fixture> {
+  const response = await authedFetch(`/fixtures/${fixtureId}/cancel`, accessToken, { method: "POST" });
+  if (!response.ok) {
+    throw await screenAwareError(response, `Couldn't cancel that fixture (${response.status}).`);
   }
   return (await response.json()) as Fixture;
 }

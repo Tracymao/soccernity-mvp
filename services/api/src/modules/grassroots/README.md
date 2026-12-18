@@ -140,6 +140,7 @@ Decision Log #254):
 | `POST /fixtures/:id/result` | `JwtAuthGuard` + `GuardianConsentGuard` | Log the final score. **Authz: caller must be `createdById` of `teamA` OR (`teamBId` set) `teamB`.** "First write is final" — see below. Moves the fixture to `full_time`. `HttpCode(200)`. |
 | `PATCH /fixtures/:id/status` | `JwtAuthGuard` + `GuardianConsentGuard` | Change the fixture status (`scheduled -> live`, `live -> full_time`). **Authz: same as result.** Decision Log #254. |
 | `GET /fixtures/waiting` | `JwtAuthGuard` | The fixtures waiting for the caller to accept: second team is one they organise, `teamBAcceptedAt` null. Newest `(scheduledAt, id)` first, same `{ cursor, limit }` page as the team list (default 20, max 50). Each item is only `{ id, scheduledAt, venue, teamA: { id, name }, teamB: { id, name } }` (no contact details, no status, no result). A fixture created by someone with a Block between them and the caller is left out. 200 with an empty page when nothing waits (never 403/404). Declared before `GET /fixtures/:id`. An addition beyond Build Plan Section 4.5. |
+| `POST /fixtures/:id/cancel` | `JwtAuthGuard` + `GuardianConsentGuard` + `EmailVerifiedGuard` | Either team's organiser opts out of a fixture that is **accepted** (or has no registered opponent to accept it) and still `scheduled`. Sets the terminal status `cancelled`; the other side's organiser gets a `fixture_cancelled` notification. 403 for anyone who organises neither team, 404 for a missing fixture, 200 and no change when already cancelled, 409 while the fixture is still waiting to be accepted (that is a decline, not a cancel) or once it is `live` / `full_time`. An addition beyond Build Plan Section 4.5. |
 | `POST /fixtures/:id/accept` | `JwtAuthGuard` + `GuardianConsentGuard` + `EmailVerifiedGuard` | The organiser of the fixture's registered opponent (`teamB`) accepts it. 403 for anyone else, 409 when the fixture has no registered `teamB`, 200 and no change when already accepted. An addition beyond Build Plan Section 4.5. |
 
 The GET reads are `JwtAuthGuard`-only (not public) — even though the Figma
@@ -184,11 +185,22 @@ sends the creating organiser a `fixture_accepted` notification in the same trans
 the two organisers or the creating team has no organiser. Accept keeps its answers: 403 for anyone but the second
 team's organiser, 404 for a missing fixture, 409 with no registered `teamB`.
 
-**There is still no decline.** There is no cancel path for a grassroots fixture (no `cancelled` status on `Fixture`, no
-delete or cancel route, no cancel button for the creating organiser), so a decline "that cancels it for both sides the
-same way the creating organiser's own cancel does" has nothing to copy. W3-H stopped there and did not invent one: it
-needs a founder decision (a status value or a delete, who can use it, what the creating organiser is told). Until then a
-fixture teamB never accepts stays unlisted on teamB's page and waiting on the list.
+**There is still no decline** of a fixture that is waiting to be accepted. W3-H stopped there (there was no cancel path to
+copy) and a separate session owns it. The cancel below is only for an accepted fixture; it does not touch a waiting one
+(409), so the two do not overlap. Until decline lands, a fixture teamB never accepts stays unlisted on teamB's page and
+waiting on the list.
+
+### Opting out of an accepted fixture: `cancelled`
+
+Either team's organiser can cancel an accepted fixture that has not started (`POST /fixtures/:id/cancel`). The status
+becomes `cancelled`: terminal, set only by this route (never by `PATCH`), and nothing leaves it. A cancelled fixture
+cannot be started, ended or given a result (the existing status and result checks answer 409), it stays listed on both
+teams' pages and in `GET /fixtures/:id` with `status: "cancelled"` (the web pill reads CANCELLED), and it is not in the
+waiting list. The update is guarded on `status = 'scheduled'`, so a start or result that got in first wins (409) and two
+taps cancel once; only the request that really changed the row writes the `fixture_cancelled` notification to the other
+organiser (none for a free-text opponent, one person organising both teams, a dormant team, or a Block between the two).
+Not offered once `live`: end the match instead. No migration (`Fixture.status` is free text, no CHECK). Section 3's enum
+had three values, so this is a Decision Log candidate (the founder asked for it in the W3-H follow-up).
 
 ### Judgment calls (all founder-approved)
 
@@ -290,9 +302,9 @@ general `PATCH /fixtures/:id` (avoids scope creep — nothing else about a
 fixture is editable) and not a derived rule (`live` is a real organiser
 action that can't be inferred from any timestamp).
 
-There is **no `postponed` / `cancelled` status** — Section 3's enum has
-only three values and this PR does not add a fourth speculatively. Flagged
-open (see below).
+There is **no `postponed` status**. `cancelled` was added later (W3-H follow-up) as a
+terminal value set only by `POST /fixtures/:id/cancel`, not reachable by PATCH — see
+"Opting out of an accepted fixture" above.
 
 ---
 
@@ -362,8 +374,8 @@ open — founder + `figma-screen-builder`.
 - **No team badge/photo field** on `GrassrootsTeam` — the Figma uses an
   initial monogram (the `ClubFanPage` fallback). A real badge needs a
   schema addition + image storage.
-- **No `postponed` / `cancelled` fixture status** — Section 3's enum has
-  three values; not extended here.
+- **No `postponed` fixture status.** `cancelled` exists (terminal, via
+  `POST /fixtures/:id/cancel`, accepted fixtures only); Section 3's enum still lists three values until the Decision Log row is added.
 - **`verified` is set by no endpoint** — an operations/trust decision, not
   self-service. `GrassrootsTeam.verified` stays at its `@default(false)`;
   the public page renders "Community team · Unverified".

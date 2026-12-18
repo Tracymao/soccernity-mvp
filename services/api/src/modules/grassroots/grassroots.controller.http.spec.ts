@@ -41,6 +41,7 @@ describe('Grassroots controllers (HTTP layer)', () => {
     updateFixtureStatus: jest.fn(),
     acceptFixture: jest.fn(),
     listFixturesWaitingForMe: jest.fn(),
+    cancelFixture: jest.fn(),
   };
 
   beforeAll(async () => {
@@ -362,6 +363,20 @@ describe('Grassroots controllers (HTTP layer)', () => {
 
     it('rejects a limit above the page maximum with 400', async () => {
       await request(app.getHttpServer()).get('/fixtures/waiting?limit=500').expect(400);
+    });
+  });
+
+  describe('POST /fixtures/:id/cancel', () => {
+    it('passes the token subject and the fixture id to the service and answers 200', async () => {
+      grassroots.cancelFixture.mockResolvedValue({ id: 'f-1', status: 'cancelled' });
+      await request(app.getHttpServer()).post('/fixtures/f-1/cancel').expect(200, { id: 'f-1', status: 'cancelled' });
+      expect(grassroots.cancelFixture).toHaveBeenCalledWith('user-1', 'f-1');
+      expect(consentGuardCalls).toBeGreaterThan(0);
+    });
+
+    it('propagates a 409 from the service', async () => {
+      grassroots.cancelFixture.mockRejectedValue(new ConflictException('started'));
+      await request(app.getHttpServer()).post('/fixtures/f-1/cancel').expect(409);
     });
   });
 });

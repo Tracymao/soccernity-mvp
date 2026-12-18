@@ -145,6 +145,9 @@ function StatusPill({ status }: { status: Fixture["status"] }) {
   if (status === "full_time") {
     return <span className="grassroots-pill grassroots-pill--full-time">FULL TIME</span>;
   }
+  if (status === "cancelled") {
+    return <span className="grassroots-pill grassroots-pill--full-time">CANCELLED</span>;
+  }
   return <span className="grassroots-pill">SCHEDULED</span>;
 }
 
