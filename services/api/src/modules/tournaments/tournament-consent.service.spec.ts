@@ -9,7 +9,7 @@ import { DEAD_CONSENT_LINK_MESSAGE, GUARDIAN_APPROVAL_STATEMENTS } from './tourn
 
 function setup() {
   const w = playerWorld();
-  const players = new TournamentPlayersService(w.prisma, w.email as never, w.storage as never, w.clearance, w.world.dobEncryption() as never, w.world.clock);
+  const players = new TournamentPlayersService(w.prisma, w.email as never, w.storage as never, w.clearance, w.world.dobEncryption() as never, w.world.clock, w.budget);
   const consent = new TournamentConsentService(w.prisma, w.email as never, w.storage as never, w.world.clock);
   return { ...w, players, consent };
 }

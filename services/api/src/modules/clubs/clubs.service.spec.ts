@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { visibleAuthorWhere } from '../users/visible-author';
 import { PrismaService } from '../../prisma/prisma.service';
 import { encodeClubCursor } from './cursor.util';
 import { encodeUserNameCursor, USER_NAME_ORDER_BY } from '../users/user-name-keyset.util';
@@ -17,6 +18,7 @@ function buildPrismaMock() {
       findUnique: jest.fn(),
       findFirst: jest.fn().mockResolvedValue(null),
       update: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     // getClubMembers (sprint-2/club-fan-page-backend) reads the roster
     // via user.findMany, filtered to ClubPage.members minus
@@ -235,7 +237,7 @@ describe('ClubsService', () => {
       const service = new ClubsService(prisma);
       const result = await service.getClubById('club-1', 'user-1');
 
-      expect(result).toEqual({ ...row, joined: false });
+      expect(result).toEqual({ ...row, joined: false, disabled: false });
     });
 
     it('returns joined: true when a membership row exists for the caller', async () => {
@@ -260,8 +262,21 @@ describe('ClubsService', () => {
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue(row);
       (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' });
       const result = await new ClubsService(prisma).getClubById('club-1', 'user-1');
-      expect(result).toEqual({ ...row, joined: true });
+      expect(result).toEqual({ ...row, joined: true, disabled: false });
       expect((prisma.clubPage.findUnique as jest.Mock).mock.calls[0][0]).toEqual({ where: { id: 'club-1' }, select: expect.any(Object) });
+    });
+
+    it('CH-H58: a disabled club carries disabled: true and never the date itself (member and non-member alike)', async () => {
+      for (const membership of [null, { id: 'club-1' }]) {
+        const prisma = buildPrismaMock();
+        const row = buildClubRow();
+        (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ ...row, disabledAt: new Date('2026-12-01T00:00:00Z') });
+        (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue(membership);
+        const result = await new ClubsService(prisma).getClubById('club-1', 'user-1');
+        expect(result).toEqual({ ...row, joined: membership !== null, disabled: true });
+        expect(result).not.toHaveProperty('disabledAt');
+        expect(JSON.stringify(result)).not.toContain('2026-12-01');
+      }
     });
 
     it('throws NotFoundException for a non-existent id, before any membership lookup', async () => {
@@ -341,10 +356,7 @@ describe('ClubsService', () => {
       // restricted-pending-minor OR clause.
       expect(callArgs.where.AND).toEqual([
         { clubMemberships: { some: { id: 'club-1' } } },
-        {
-          accountStatus: 'active',
-          OR: [{ isMinor: false }, { guardian: { consentStatus: 'confirmed' } }],
-        },
+        visibleAuthorWhere(),
         // B-039: blocked in either direction with the caller -> hidden from the roster.
         { blockedBy: { none: { blockerId: 'caller-1' } }, blocksMade: { none: { blockedId: 'caller-1' } } },
       ]);
@@ -489,7 +501,15 @@ describe('ClubsService', () => {
       await expect(new ClubsService(prisma).joinClub('user-1', 'club-1')).rejects.toThrow(NotFoundException);
       expect((prisma.clubPage.findFirst as jest.Mock).mock.calls[0][0]).toEqual({ where: { id: 'club-1', disabledAt: null }, select: { id: true } });
       expect(prisma.$executeRaw).not.toHaveBeenCalled();
-      expect(prisma.clubPage.update).not.toHaveBeenCalled();
+      expect(prisma.clubPage.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('CH-Q5: a club disabled between the check and the write is refused inside the transaction (404)', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' }); // enabled when checked
+      (prisma.$executeRaw as jest.Mock).mockResolvedValue(1);
+      (prisma.clubPage.updateMany as jest.Mock).mockResolvedValue({ count: 0 }); // disabled by the time of the write
+      await expect(new ClubsService(prisma).joinClub('user-1', 'club-1')).rejects.toThrow(NotFoundException);
     });
 
     it('CH-H57: assertClubExists (feed, roster, leave, direct link) still sees a disabled club, so existing members keep it', async () => {
@@ -514,13 +534,13 @@ describe('ClubsService', () => {
       (prisma.clubPage.findUnique as jest.Mock)
         .mockResolvedValueOnce({ memberCount: 1 }); // currentMemberCount, post-join
       (prisma.$executeRaw as jest.Mock).mockResolvedValue(1);
-      (prisma.clubPage.update as jest.Mock).mockResolvedValue(buildClubRow({ memberCount: 1 }));
+      (prisma.clubPage.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
 
       const service = new ClubsService(prisma);
       const result = await service.joinClub('user-1', 'club-1');
 
-      expect(prisma.clubPage.update).toHaveBeenCalledWith({
-        where: { id: 'club-1' },
+      expect(prisma.clubPage.updateMany).toHaveBeenCalledWith({
+        where: { id: 'club-1', disabledAt: null },
         data: { memberCount: { increment: 1 } },
       });
       expect(result).toEqual({ clubId: 'club-1', joined: true, memberCount: 1 });
@@ -536,7 +556,7 @@ describe('ClubsService', () => {
       const service = new ClubsService(prisma);
       const result = await service.joinClub('user-1', 'club-1');
 
-      expect(prisma.clubPage.update).not.toHaveBeenCalled();
+      expect(prisma.clubPage.updateMany).not.toHaveBeenCalled();
       expect(result).toEqual({ clubId: 'club-1', joined: true, memberCount: 1 });
     });
 
@@ -548,9 +568,9 @@ describe('ClubsService', () => {
         if (args.select?.memberCount) return { memberCount };
         return { id: 'club-1' };
       });
-      (prisma.clubPage.update as jest.Mock).mockImplementation(async () => {
+      (prisma.clubPage.updateMany as jest.Mock).mockImplementation(async () => {
         memberCount += 1;
-        return buildClubRow({ memberCount });
+        return { count: 1 };
       });
 
       const service = new ClubsService(prisma);
@@ -563,7 +583,7 @@ describe('ClubsService', () => {
       const second = await service.joinClub('user-1', 'club-1');
       expect(second.memberCount).toBe(1);
 
-      expect(prisma.clubPage.update).toHaveBeenCalledTimes(1);
+      expect(prisma.clubPage.updateMany).toHaveBeenCalledTimes(1);
     });
   });
 

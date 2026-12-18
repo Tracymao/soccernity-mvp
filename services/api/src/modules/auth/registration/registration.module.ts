@@ -11,6 +11,9 @@ import { EmailVerificationTokenStore } from './email-verification/email-verifica
 import { ResendVerificationLimiter } from './email-verification/resend-verification.limiter';
 import { ResendVerificationService } from './email-verification/resend-verification.service';
 import { RegistrationEmailService } from './email/registration-email.service';
+import { PendingSignupSweepService } from './pending-signup/pending-signup-sweep.service';
+import { PendingSignupService } from './pending-signup/pending-signup.service';
+import { SignupEmailLimiter } from './pending-signup/signup-email.limiter';
 import { RegistrationController } from './registration.controller';
 import { RegistrationService } from './registration.service';
 
@@ -48,6 +51,10 @@ import { RegistrationService } from './registration.service';
     // B-128: POST /auth/resend-verification-email.
     ResendVerificationService,
     ResendVerificationLimiter,
+    // W2-A: sign-up confirms the address before the account exists.
+    PendingSignupService,
+    PendingSignupSweepService,
+    SignupEmailLimiter,
   ],
 })
 export class AuthRegistrationModule {}

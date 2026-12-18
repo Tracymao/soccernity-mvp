@@ -6,6 +6,8 @@ import { EmailVerifiedGuard } from './modules/auth/guards/email-verified.guard';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { GuardianConsentGuard } from './modules/auth/guards/guardian-consent.guard';
 import { ProfileCompleteGuard } from './modules/auth/guards/profile-complete.guard';
+import { Under16RestrictionGuard } from './modules/auth/guards/under-16-restriction.guard';
+import { Under16RoomPostGuard } from './modules/feed/under-16-room-post.guard';
 import { BanterController } from './modules/banter/banter.controller';
 import { BlockController } from './modules/block/block.controller';
 import { MuteController } from './modules/mute/mute.controller';
@@ -17,6 +19,7 @@ import { FeedController } from './modules/feed/feed.controller';
 import { GrassrootsFixturesController } from './modules/grassroots/grassroots-fixtures.controller';
 import { GrassrootsTeamsController } from './modules/grassroots/grassroots-teams.controller';
 import { GuardianRosterController, MyTeamsController, RosterController } from './modules/grassroots/roster.controller';
+import { FeatureOnHomeController, GuardianFeatureController } from './modules/public-talents/talents-consent.controller';
 import { PublicTournamentMatchesController } from './modules/tournaments/public-tournament-matches.controller';
 import { PublicTournamentStandingsController } from './modules/tournaments/public-tournament-standings.controller';
 import { PublicTournamentsController } from './modules/tournaments/public-tournaments.controller';
@@ -63,13 +66,16 @@ import { ViewQualificationController } from './modules/view-qualification/view-q
 //   P  ProfileCompleteGuard   no username yet -> cannot post (#369). Applied to
 //                             routes that publish content or send a message
 //                             under the user's identity.
+//   U  under-16 restriction   an account under 16 is refused: Under16RestrictionGuard (every Banter Room route, direct
+//                             messaging, creating a Community Group) or Under16RoomPostGuard (the posts routes, when
+//                             the post is in a Banter Room or the new post names one).
 //
 // This spec is a DRIFT TRAP. A new write route with no entry below, or an entry
 // whose guards no longer match, fails the build -- which is the point: "needs a
 // build PR that re-checks every JwtAuthGuard-only write route" (#370) should not
 // have to be repeated by hand next time.
 
-type Flags = '' | 'C' | 'CE' | 'CEP';
+type Flags = '' | 'C' | 'CE' | 'CEP' | 'CU' | 'CEU' | 'CEPU';
 
 // Routes the decisions deliberately leave OPEN, each with the reason.
 const OPEN_ROUTES: Record<string, string> = {
@@ -102,6 +108,13 @@ const OPEN_ROUTES: Record<string, string> = {
   'POST /public/grassroots/membership-approval':
     'unauthenticated by design (CH-H35): a guardian has no account; the single-use link token emailed to them is the credential',
   'DELETE /teams/:id': 'admin-only (AdminJwtAuthGuard), a different auth domain',
+  // Talents (Decision Log #649): the author's opt-in to feature one clip on the homepage. Turning it ON is the creating
+  // form (CE, in EXPECTED below); turning it OFF needs only a sign-in, so it can always be withdrawn.
+  'POST /posts/:postId/feature-on-home/withdraw':
+    'withdrawing the author own opt-in is an undo that touches no one else; it must always be possible, so a restricted-pending or unverified account may still do it (JwtAuthGuard stays)',
+  // The guardian of a featured clip has no account; the single-purpose link emailed to them is the credential. Limited per client IP.
+  'POST /public/talents/guardian-feature':
+    'unauthenticated by design: a guardian has no account; the single-use link token emailed to them is the credential',
   // TRN-3A: the guardian of a tournament player has no account; the single-use link emailed to them is the credential
   // (the withdraw link is a separate persistent token). Limited to 20 per minute per client IP.
   'POST /public/tournament-consent/approve':
@@ -158,6 +171,9 @@ const EXPECTED: Record<string, Flags> = {
   'PATCH /users/:id/represented-club': 'CE',
   'POST /users/:id/follow': 'CE',
   'DELETE /users/:id/follow': 'C',
+  // W2-B: the account under 18 answers a follow request (approving creates a follow).
+  'POST /users/me/follow-requests/:id/approve': 'C',
+  'POST /users/me/follow-requests/:id/decline': 'C',
   // B-035 (avatar): a profile write. Deliberately NOT P: the avatar is chosen at Create Profile, before the username exists.
   'POST /users/:id/avatar': 'CE',
   'DELETE /users/:id/avatar': 'C',
@@ -166,39 +182,39 @@ const EXPECTED: Record<string, Flags> = {
   'POST /users/:id/cover': 'CE',
   'DELETE /users/:id/cover': 'C',
   // posts
-  'POST /posts': 'CEP',
-  'POST /posts/:id/like': 'CE',
-  'DELETE /posts/:id/like': 'C',
-  'POST /posts/:id/comments': 'CEP',
-  'DELETE /posts/:id': 'C',
-  'PATCH /posts/:id/comment-settings': 'C',
-  'PATCH /posts/:id/comments/:commentId/hide': 'C',
-  'PATCH /posts/:id/comments/:commentId/unhide': 'C',
-  'DELETE /posts/:id/comments/:commentId': 'C',
-  'POST /posts/:id/save': 'CE',
-  'DELETE /posts/:id/save': 'C',
+  'POST /posts': 'CEPU',
+  'POST /posts/:id/like': 'CEU',
+  'DELETE /posts/:id/like': 'CU',
+  'POST /posts/:id/comments': 'CEPU',
+  'DELETE /posts/:id': 'CU',
+  'PATCH /posts/:id/comment-settings': 'CU',
+  'PATCH /posts/:id/comments/:commentId/hide': 'CU',
+  'PATCH /posts/:id/comments/:commentId/unhide': 'CU',
+  'DELETE /posts/:id/comments/:commentId': 'CU',
+  'POST /posts/:id/save': 'CEU',
+  'DELETE /posts/:id/save': 'CU',
   // clubs
   'POST /clubs/:id/join': 'CE',
   'DELETE /clubs/:id/join': 'C',
   // banter rooms
-  'POST /banter-rooms': 'CEP',
-  'POST /banter-rooms/:id/join': 'CE',
-  'DELETE /banter-rooms/:id/join': 'C',
-  'POST /banter-rooms/:id/posts': 'CEP',
-  'PATCH /banter-rooms/:id/status': 'C',
-  'POST /banter-rooms/:id/topics': 'CE',
-  'DELETE /banter-rooms/:id/topics/:topicId': 'CE',
+  'POST /banter-rooms': 'CEPU',
+  'POST /banter-rooms/:id/join': 'CEU',
+  'DELETE /banter-rooms/:id/join': 'CU',
+  'POST /banter-rooms/:id/posts': 'CEPU',
+  'PATCH /banter-rooms/:id/status': 'CU',
+  'POST /banter-rooms/:id/topics': 'CEU',
+  'DELETE /banter-rooms/:id/topics/:topicId': 'CEU',
   // community groups
-  'POST /community-groups': 'CEP',
+  'POST /community-groups': 'CEPU',
   'POST /community-groups/:id/join': 'CE',
   'DELETE /community-groups/:id/join': 'C',
   // messaging
-  'POST /conversations': 'CEP',
-  'POST /conversations/:id/messages': 'CEP',
+  'POST /conversations': 'CEPU',
+  'POST /conversations/:id/messages': 'CEPU',
   // B-067: edit publishes text under the user's identity (the full stack); deleting is an undo form (C only).
-  'PATCH /conversations/:id/messages/:messageId': 'CEP',
-  'DELETE /conversations/:id/messages/:messageId': 'C',
-  'DELETE /conversations/:id': 'C',
+  'PATCH /conversations/:id/messages/:messageId': 'CEPU',
+  'DELETE /conversations/:id/messages/:messageId': 'CU',
+  'DELETE /conversations/:id': 'CU',
   // competitions (R116, B-100): the Contest's guards, route type for route type
   'POST /competitions/:id/entries': 'CEP',
   'PUT /competitions/:id/entries/:entryId/predictions/:matchId': 'CEP',
@@ -242,6 +258,9 @@ const EXPECTED: Record<string, Flags> = {
   // TRN-2A tournament entries (the organiser's routes): the creating form CE, the withdrawal C (the same rule).
   'POST /teams/:teamId/tournament-entries': 'CE',
   'DELETE /teams/:teamId/tournament-entries/:entryId': 'C',
+  // Talents: the author's opt-in is a creating form (a restricted-pending account cannot put its clip forward, and the
+  // account must be verified). NOT P: it publishes nothing new under the user's identity beyond the post that exists.
+  'PUT /posts/:postId/feature-on-home': 'CE',
   // TRN-3A tournament players: adding, asking the guardian again, an adult's own consent and the age-proof upload are
   // creating forms (CE); removing a player and withdrawing consent are undoing forms (C only), the same rule.
   'POST /teams/:teamId/tournament-entries/:entryId/players': 'CE',
@@ -285,6 +304,10 @@ const CONTROLLERS = [
   TournamentPlayersController,
   MyTournamentPlayersController,
   PublicTournamentConsentController,
+  // Talents: the author's opt-in (PUT, withdraw) and the guardian's decision (POST). The same module's public reads and
+  // admin controller are in NOT_INSPECTED_DIRS and the admin rule below.
+  FeatureOnHomeController,
+  GuardianFeatureController,
   // TRN-4A: the manager's team-sheet save and dispute routes carry GuardianConsentGuard like the player routes.
   TournamentMatchesController,
   // Public and GET-only; listed so a write route added to it later fails the inventory.
@@ -322,7 +345,7 @@ const NOT_INSPECTED_DIRS = [
   'blog', // read-only
   'leaderboard', // read-only
   'search', // read-only
-  'public-talents', // read-only, unauthenticated by design (Decision Log #644)
+  'public-talents', // the public reads are read-only, unauthenticated by design (Decision Log #644); its consent controllers are inspected above, its admin controller is skipped by name
   'sports', // sports-standings.controller is read-only (matches controller is inspected)
   'health',
   'feed', // saved-posts.controller is read-only (feed.controller is inspected)
@@ -345,7 +368,8 @@ function flagsFor(ctrl: new (...a: never[]) => unknown, handler: object): string
   return (
     (all.includes(GuardianConsentGuard) ? 'C' : '') +
     (all.includes(EmailVerifiedGuard) ? 'E' : '') +
-    (all.includes(ProfileCompleteGuard) ? 'P' : '')
+    (all.includes(ProfileCompleteGuard) ? 'P' : '') +
+    (all.includes(Under16RestrictionGuard) || all.includes(Under16RoomPostGuard) ? 'U' : '')
   );
 }
 
@@ -406,8 +430,21 @@ describe('write-route guard inventory (B-026 / B-118 / B-027)', () => {
   it('every route the decisions leave open really does NOT carry the consent / email / profile guards', () => {
     for (const key of Object.keys(OPEN_ROUTES)) {
       const route = routes.find((r) => r.key === key);
-      expect(route?.flags).toBe('');
+      // The under-16 flag (class-level on the messaging and Banter controllers) is not one of the three write guards.
+      expect(route?.flags.replace('U', '')).toBe('');
     }
+  });
+
+  it('every Banter Room route and every post route that can touch a room post carries the under-16 restriction', () => {
+    const mustHaveU = routes.filter(
+      (r) =>
+        r.key.startsWith('POST /banter-rooms') ||
+        r.key.startsWith('DELETE /banter-rooms') ||
+        r.key.startsWith('PATCH /banter-rooms') ||
+        /^(POST|DELETE|PATCH) \/posts(\/:id(\/like|\/comments|\/save|\/comment-settings|\/comments\/:commentId(\/hide|\/unhide)?)?)?$/.test(r.key),
+    );
+    expect(mustHaveU.length).toBe(18);
+    expect(mustHaveU.filter((r) => !r.flags.includes('U')).map((r) => r.key)).toEqual([]);
   });
 
   // B-197: exempt from the consent and email guards, but NOT unauthenticated.

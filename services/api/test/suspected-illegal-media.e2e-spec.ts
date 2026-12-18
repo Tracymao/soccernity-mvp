@@ -283,7 +283,7 @@ describe('Suspected illegal imagery path e2e (B-206)', () => {
       expect(await prisma().suspectedIllegalMedia.count()).toBe(1);
     });
 
-    it('roles and vetting: an editor is refused, an unvetted admin gets 404 on a MINOR\'s file and a coded 403 on an adult\'s, nothing changes', async () => {
+    it('roles and vetting: an editor is refused, an unvetted admin gets the same coded 403 on a minor\'s file, an adult\'s file and an unknown id, nothing changes', async () => {
       const adult = await seedUser('adult');
       const minor = await seedUser('minor', { isMinor: true });
       const adultFile = await seedMedia(adult);
@@ -293,8 +293,8 @@ describe('Suspected illegal imagery path e2e (B-206)', () => {
       const unvettedSuper = await seedAdmin('superadmin', false);
 
       await setAside(adultFile.id, editor).expect(403);
-      const missing = await setAside('no-such-media', unvetted).expect(404);
-      const hidden = await setAside(minorFile.id, unvetted).expect(404);
+      const missing = await setAside('no-such-media', unvetted).expect(403);
+      const hidden = await setAside(minorFile.id, unvetted).expect(403);
       expect(hidden.body).toEqual(missing.body);
       const coded = await setAside(adultFile.id, unvetted).expect(403);
       expect(coded.body.code).toBe('child_safety_vetting_required');

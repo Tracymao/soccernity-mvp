@@ -250,6 +250,11 @@ export default function ProfilePage() {
             <Link ref={followingLinkRef} to="/profile?list=following" className="profile-stat">
               Following
             </Link>
+            {profile.isMinor && (
+              <Link to="/follow-requests" className="profile-stat">
+                Follow requests
+              </Link>
+            )}
           </div>
 
           {profile.guardianContact && (

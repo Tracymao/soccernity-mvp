@@ -32,6 +32,11 @@ export const POST_MEDIA_CODES = {
   // rejected. Never matched across users (B-206).
   duplicateHeld: 'duplicate_media_held',
   duplicateRejected: 'duplicate_media_rejected',
+  // 429. The account already has the allowed number of confirms running, or has started the allowed number of
+  // videos in the last hour. 400. A video was stopped at the processing time limit.
+  confirmBusy: 'media_confirm_busy',
+  videoConfirmLimit: 'video_confirm_limit',
+  videoProcessingTimeout: 'video_processing_timeout',
 } as const;
 
 export const DUPLICATE_HELD_MESSAGE = 'This file is already under review. Choose a different one or wait for the decision.';

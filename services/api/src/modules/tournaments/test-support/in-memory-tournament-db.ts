@@ -103,6 +103,8 @@ export class TournamentWorld {
   memberships: Row[] = [];
   blocks: Row[] = [];
   notifications: Row[] = [];
+  // The guardian consent history (append only).
+  consentEvents: Row[] = [];
   // TRN-3D1: the evidence rule's two tables (a set-aside record, a deferred deletion).
   suspected: Row[] = [];
   deferred: Row[] = [];
@@ -335,6 +337,7 @@ export class TournamentWorld {
       teams: this.teams,
       players: this.players,
       notifications: this.notifications,
+      consentEvents: this.consentEvents,
       admins: this.admins,
       suspected: this.suspected,
       deferred: this.deferred,
@@ -424,6 +427,7 @@ export class TournamentWorld {
       user: table('users', (u) => this.user(u), 'user'),
       block: table('blocks', (b) => b, 'block'),
       notification: table('notifications', (n) => n, 'notification'),
+      guardianConsentEvent: table('consentEvents', (e) => e, 'event'),
       tournamentPlayer: table('players', (p) => this.player(p), 'player', () => ({
         removedAt: null,
         ageProofStatus: 'none',

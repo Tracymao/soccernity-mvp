@@ -12,6 +12,8 @@ import { AdminMediaReviewController } from '../admin-media-review/admin-media-re
 import { AdminStaffRolesController } from '../admin-staff-roles/admin-staff-roles.controller';
 import { ContactEnquiryAdminController } from '../contact/contact-enquiry-admin.controller';
 import { isAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
+import { ENQUIRY_NOT_ABOUT_A_CHILD_WHERE } from '../moderation/enquiry-concerns-minor.util';
+import { setAsidePostMediaIds } from '../admin-media-review/set-aside-media.util';
 import { PostMediaReviewSource } from '../post-media/post-media-review.constants';
 import { NOT_A_HASH_RECORD } from '../post-media/post-media-cleanup.util';
 import { PUBLIC_NAME_SELECT, toPublicUser } from '../users/public-name.util';
@@ -34,9 +36,10 @@ import { escapeLike, matchReasonCategories, parseAdminSearchQuery, ParsedAdminSe
 //                list handler first, then the class), not copied. A group the caller's role cannot open is ABSENT
 //                from the response (the key does not exist), which is different from a group with no matches (the
 //                key exists, items []).
-//   Vetting      reports (concernsMinor) and media (a minor's items) are left out for an admin who is not
-//                child-safety vetted, exactly as GET /admin/moderation/reports and GET /admin/media-review leave
-//                them out. One fresh read, taken only if one of those two groups is searched.
+//   Vetting      reports (concernsMinor), contact enquiries (about a child) and media (a minor's items, and any
+//                item set aside) are left out for an admin who is not child-safety vetted, exactly as
+//                GET /admin/moderation/reports, GET /admin/contact-enquiries and GET /admin/media-review leave
+//                them out. One fresh read, taken only if one of those groups is searched.
 //   Never        date of birth, guardian emails, message or post text, and ANYTHING from GuardianNoticeWithhold:
 //                this file does not read that table, so the response is byte-for-byte what it would be if the flag
 //                did not exist.
@@ -221,7 +224,7 @@ export class AdminSearchService {
 
     if (this.mayOpen('users', admin.role)) groups.users = await this.searchUsers(q);
     if (this.mayOpen('reports', admin.role)) groups.reports = await this.searchReports(q, await isVetted());
-    if (this.mayOpen('contactEnquiries', admin.role)) groups.contactEnquiries = await this.searchEnquiries(q);
+    if (this.mayOpen('contactEnquiries', admin.role)) groups.contactEnquiries = await this.searchEnquiries(q, await isVetted());
     if (this.mayOpen('articles', admin.role)) groups.articles = await this.searchArticles(q);
     if (this.mayOpen('staff', admin.role)) groups.staff = await this.searchStaff(q);
     if (this.mayOpen('media', admin.role)) groups.media = await this.searchMedia(q, await isVetted());
@@ -359,11 +362,13 @@ export class AdminSearchService {
 
   // ---- contact enquiries: the sender's exact email, or the subject contains the text. Never the message. ------------
 
-  private async searchEnquiries(q: ParsedAdminSearchQuery): Promise<SearchGroup<ContactEnquiryHit>> {
+  private async searchEnquiries(q: ParsedAdminSearchQuery, vetted: boolean): Promise<SearchGroup<ContactEnquiryHit>> {
     const or: Prisma.ContactEnquiryWhereInput[] = [{ subject: { contains: escapeLike(q.text), mode: 'insensitive' } }];
     if (q.isEmail) or.push({ email: { equals: q.text, mode: 'insensitive' } });
+    // The same rule GET /admin/contact-enquiries applies: an enquiry about a child is for a vetted admin only.
+    const where: Prisma.ContactEnquiryWhereInput = vetted ? { OR: or } : { AND: [{ OR: or }, ENQUIRY_NOT_ABOUT_A_CHILD_WHERE] };
     const rows = await this.prisma.contactEnquiry.findMany({
-      where: { OR: or },
+      where,
       select: ENQUIRY_HIT_SELECT,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: ADMIN_SEARCH_GROUP_CAP + 1,
@@ -420,7 +425,11 @@ export class AdminSearchService {
       // Only items that have been through the queue: this is not a general browser of everyone's uploads.
       { OR: [{ reviewEnteredAt: { not: null } }, { reportCount: { gt: 0 } }] },
     ];
-    if (!vetted) conditions.push({ uploader: { is: { isMinor: false } } });
+    if (!vetted) {
+      conditions.push({ uploader: { is: { isMinor: false } } });
+      // An item set aside as suspected illegal imagery is for a vetted admin only, whoever uploaded it.
+      conditions.push({ id: { notIn: await setAsidePostMediaIds(this.prisma) } });
+    }
     const rows = await this.prisma.postMedia.findMany({
       where: { AND: conditions },
       select: MEDIA_HIT_SELECT,

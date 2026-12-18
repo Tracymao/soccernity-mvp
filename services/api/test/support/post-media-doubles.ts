@@ -6,8 +6,7 @@ import type SharpFactory from 'sharp';
 import { FfmpegMediaProcessor } from '../../src/modules/post-media/ffmpeg-media-processor';
 import { MediaModerationClient } from '../../src/modules/post-media/media-moderation-client';
 import { ModerationLabel } from '../../src/modules/post-media/media-moderation-decision.util';
-import { MediaProcessor, SanitizedImage, VideoProbe } from '../../src/modules/post-media/media-processor';
-import { PostMediaContentType } from '../../src/modules/post-media/media-signature.util';
+import { MediaProcessor, SanitizableImageType, SanitizedImage, VideoProbe } from '../../src/modules/post-media/media-processor';
 import { PostMediaConfig } from '../../src/modules/post-media/post-media.config';
 import {
   DirectUploadStorageService,
@@ -86,6 +85,14 @@ export class InMemoryStorage extends DirectUploadStorageService {
     await writeFile(destPath, o.buffer);
   }
 
+  async downloadToBuffer(key: string, maxBytes: number): Promise<Buffer> {
+    this.ensure();
+    const o = this.objects.get(key);
+    if (!o) throw new Error(`no such object ${key}`);
+    if (o.buffer.length > maxBytes) throw new Error('Object is larger than the allowed size');
+    return Buffer.from(o.buffer);
+  }
+
   async uploadFile(filePath: string, key: string, contentType: string): Promise<string> {
     this.ensure();
     this.objects.set(key, { buffer: await readFile(filePath), contentType });
@@ -162,7 +169,7 @@ export class TestMediaProcessor extends MediaProcessor {
     if (!this.videoToolsAvailable) throw new ServiceUnavailableException("Video uploads aren't available right now. Please try again later.");
   }
 
-  sanitizeImage(inputPath: string, contentType: PostMediaContentType): Promise<SanitizedImage> {
+  sanitizeImage(inputPath: string, contentType: SanitizableImageType): Promise<SanitizedImage> {
     return this.real.sanitizeImage(inputPath, contentType);
   }
 
@@ -180,6 +187,12 @@ export class TestMediaProcessor extends MediaProcessor {
     await this.assertVideoToolsAvailable();
     this.stripCalls.push(inputPath);
     await writeFile(outputPath, Buffer.concat([Buffer.from('STRIPPED:'), await readFile(inputPath)]));
+  }
+
+  /** The decoded duration is the probed one in these tests (a test can set `probe` to change both). */
+  async measureDecodedDuration(): Promise<number> {
+    await this.assertVideoToolsAvailable();
+    return this.probe.durationSeconds;
   }
 
   async extractFrames(_inputPath: string, timesSeconds: readonly number[]): Promise<Buffer[]> {

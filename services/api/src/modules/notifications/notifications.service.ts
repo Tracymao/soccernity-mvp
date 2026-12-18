@@ -148,6 +148,10 @@ export interface NotificationMatch {
 
 export type NotificationData =
   | { actor: NotificationActor }
+  // follow_request (W2-B): payloadRefId is the requester. `request` is the request the buttons act on, so the client
+  // can approve or decline without a second lookup; its status is pending until the minor answers (then the client
+  // shows no buttons). null if the request is gone (the requester was blocked or the account closed).
+  | { actor: NotificationActor; request: { id: string; status: string } | null }
   | { match: NotificationMatch }
   // competition_opens | competition_results | competition_placed (R117): payloadRefId is the Competition id.
   // `message` is PLACEHOLDER wording (competition-notification.copy.ts) until the founder writes it.
@@ -353,7 +357,17 @@ export class NotificationsService {
     const refIdsFor = (types: string[]) =>
       [...new Set(rows.filter((r) => types.includes(r.type) && r.payloadRefId).map((r) => r.payloadRefId as string))];
 
-    const followRefIds = refIdsFor(['follow']);
+    // follow: payloadRefId is the person who followed. follow_request: the person asking. follow_request_approved: the
+    // person who said yes. All three show that person's public name.
+    const followRefIds = refIdsFor(['follow', 'follow_request', 'follow_request_approved']);
+    const followRequestRefIds = refIdsFor(['follow_request']);
+    const followRequests = followRequestRefIds.length
+      ? await this.prisma.followRequest.findMany({
+          where: { requesterId: { in: followRequestRefIds }, targetId: { in: [...new Set(rows.map((r) => r.userId))] } },
+          select: { id: true, requesterId: true, targetId: true, status: true },
+        })
+      : [];
+    const followRequestByPair = new Map(followRequests.map((r) => [`${r.targetId}:${r.requesterId}`, r]));
     const postRefIds = refIdsFor(['like', 'comment']);
     const conversationRefIds = refIdsFor(['message']);
     const fixtureRefIds = refIdsFor(['fixture_scheduled', 'result_logged']);
@@ -549,6 +563,7 @@ export class NotificationsService {
       data: this.resolveOne(row, {
         postById,
         userById,
+        followRequestByPair,
         otherParticipantIdByConversationId,
         fixtureById,
         cycleById,
@@ -568,6 +583,7 @@ export class NotificationsService {
     lookups: {
       postById: Map<string, { id: string; contentText: string; authorId: string }>;
       userById: Map<string, { id: string; publicName: string }>;
+      followRequestByPair: Map<string, { id: string; status: string }>;
       otherParticipantIdByConversationId: Map<string, string | null>;
       fixtureById: Map<
         string,
@@ -622,9 +638,16 @@ export class NotificationsService {
     }
 
     switch (row.type) {
-      case 'follow': {
+      case 'follow':
+      case 'follow_request_approved': {
         const actor = lookups.userById.get(row.payloadRefId);
         return actor ? { actor } : null;
+      }
+      case 'follow_request': {
+        const actor = lookups.userById.get(row.payloadRefId);
+        if (!actor) return null;
+        const request = lookups.followRequestByPair.get(`${row.userId}:${row.payloadRefId}`);
+        return { actor, request: request ? { id: request.id, status: request.status } : null };
       }
       // Talents (Decision Log #649): the id is all the client needs to ask the question.
       case 'talents_feature_ask':

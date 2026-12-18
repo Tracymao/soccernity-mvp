@@ -221,6 +221,9 @@ services:
       # HIGHLIGHTLY_DAILY_REQUEST_BUDGET: code default = free-tier limit
       - key: HIGHLIGHTLY_DAILY_REQUEST_BUDGET
         value: "100"
+      # SEARCH_STATEMENT_TIMEOUT_MS: optional; code default 10000, allowed 1000 to 60000 (db/statement-timeout.ts)
+      - key: SEARCH_STATEMENT_TIMEOUT_MS
+        value: "10000"
       # SPORTS_LIVE_CACHE_TTL_SECONDS: code default (sports.constants.ts)
       - key: SPORTS_LIVE_CACHE_TTL_SECONDS
         value: "60"
@@ -337,6 +340,20 @@ services:
         value: "20"
       - key: POST_MEDIA_UNATTACHED_MAX_AGE_DAYS
         value: "7"
+      # Upload and report limits (founder-veto-able defaults): confirms one account may run at once, videos it may
+      # send to processing per rolling hour, the hard time limit on one ffmpeg run, the age in days (with a verified
+      # email) before a media report counts toward the hide threshold, and the most files of one author hidden by
+      # reports in 24 hours without a moderator.
+      - key: POST_MEDIA_CONFIRM_CONCURRENCY
+        value: "1"
+      - key: POST_MEDIA_VIDEO_CONFIRMS_PER_HOUR
+        value: "3"
+      - key: POST_MEDIA_FFMPEG_TIMEOUT_SECONDS
+        value: "180"
+      - key: MEDIA_REPORT_MIN_ACCOUNT_AGE_DAYS
+        value: "3"
+      - key: MEDIA_REPORT_AUTHOR_HIDE_CAP_PER_DAY
+        value: "5"
       # Rejected-media deletion (B-283; Decision Log #464), founder-veto-able defaults: the stray sweep deletes no
       # stored object younger than this many days; at most this many objects per run (the cap convention of the
       # account purge, 200 per run); "true" makes the sweep only count and log what it WOULD delete. The sweep
@@ -598,6 +615,9 @@ services:
       # HIGHLIGHTLY_DAILY_REQUEST_BUDGET: code default = free-tier limit
       - key: HIGHLIGHTLY_DAILY_REQUEST_BUDGET
         value: "100"
+      # SEARCH_STATEMENT_TIMEOUT_MS: optional; code default 10000, allowed 1000 to 60000 (db/statement-timeout.ts)
+      - key: SEARCH_STATEMENT_TIMEOUT_MS
+        value: "10000"
       # SPORTS_LIVE_CACHE_TTL_SECONDS: code default (sports.constants.ts)
       - key: SPORTS_LIVE_CACHE_TTL_SECONDS
         value: "60"
@@ -714,6 +734,20 @@ services:
         value: "20"
       - key: POST_MEDIA_UNATTACHED_MAX_AGE_DAYS
         value: "7"
+      # Upload and report limits (founder-veto-able defaults): confirms one account may run at once, videos it may
+      # send to processing per rolling hour, the hard time limit on one ffmpeg run, the age in days (with a verified
+      # email) before a media report counts toward the hide threshold, and the most files of one author hidden by
+      # reports in 24 hours without a moderator.
+      - key: POST_MEDIA_CONFIRM_CONCURRENCY
+        value: "1"
+      - key: POST_MEDIA_VIDEO_CONFIRMS_PER_HOUR
+        value: "3"
+      - key: POST_MEDIA_FFMPEG_TIMEOUT_SECONDS
+        value: "180"
+      - key: MEDIA_REPORT_MIN_ACCOUNT_AGE_DAYS
+        value: "3"
+      - key: MEDIA_REPORT_AUTHOR_HIDE_CAP_PER_DAY
+        value: "5"
       # Rejected-media deletion (B-283; Decision Log #464), founder-veto-able defaults: the stray sweep deletes no
       # stored object younger than this many days; at most this many objects per run (the cap convention of the
       # account purge, 200 per run); "true" makes the sweep only count and log what it WOULD delete. The sweep

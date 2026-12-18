@@ -230,7 +230,15 @@ export default function ClubFanPage() {
         </div>
       </div>
 
-      {token && (
+      {/* CH-H58: a person who is not a member of a disabled club cannot join it, so the button gives way to a line.
+          A member keeps the button (Leave still works). */}
+      {token && club.disabled && !club.joined && (
+        <p className="clubs-fan__unavailable" role="status">
+          This club isn&rsquo;t available right now.
+        </p>
+      )}
+
+      {token && !(club.disabled && !club.joined) && (
         <ClubJoinButton
           accessToken={token}
           clubId={club.id}

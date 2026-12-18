@@ -187,13 +187,13 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
     const recipientsAfterAction = notificationsAfterAction.map((n) => n.userId).sort();
     expect(recipientsAfterAction).toEqual([reported.userId, reporter.userId].sort());
 
-    // 3. The REPORTER (not the reported user) tries to appeal -> 403,
-    // report untouched.
+    // 3. The REPORTER (not the reported user) tries to appeal -> 404 (the same answer as a report that does not
+    // exist), report untouched.
     await request(server())
       .post(`/reports/${reportId}/appeal`)
       .set(auth(reporter.accessToken))
       .send({ reason: "I don't like this outcome" })
-      .expect(403);
+      .expect(404);
     const afterReporterAttempt = await prisma.report.findUniqueOrThrow({ where: { id: reportId } });
     expect(afterReporterAttempt.appealStatus).toBeNull();
 
@@ -364,7 +364,7 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
       .post(`/reports/${reportId}/appeal`)
       .set(auth(unrelatedUser.accessToken))
       .send({ reason: 'not my report' })
-      .expect(403);
+      .expect(404);
 
     // The reported user may.
     // B-305 (Decision Log #500): the suspension above ended every session of the reported user and wrote the
@@ -471,7 +471,7 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
       .set(auth(reporter.accessToken))
       .send({ targetType: 'post', targetId: postId, reasonCategory: 'harassment_or_bullying', reason: 'no severity given' })
       .expect(201);
-    expect(defaultRes.body.severity).toBe('medium');
+    expect(Object.keys(defaultRes.body).sort()).toEqual(['id', 'status']);
     const defaultRow = await prisma.report.findUniqueOrThrow({ where: { id: defaultRes.body.id } });
     expect(defaultRow.severity).toBe('medium');
 
@@ -480,7 +480,8 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
       .set(auth(reporter.accessToken))
       .send({ targetType: 'post', targetId: postId, reasonCategory: 'harassment_or_bullying', reason: 'urgent', severity: 'critical' })
       .expect(201);
-    expect(explicitRes.body.severity).toBe('critical');
+    const explicitRow = await prisma.report.findUniqueOrThrow({ where: { id: explicitRes.body.id } });
+    expect(explicitRow.severity).toBe('critical');
   });
 
   it('POST /reports rejects an invalid severity value', async () => {
@@ -574,6 +575,28 @@ describe('Moderation e2e: report -> action -> appeal -> second-reviewer review',
 
       const afterVettedAction = await prisma.report.findUniqueOrThrow({ where: { id: reportId } });
       expect(afterVettedAction.reviewedByAdminId).toBe(vettedModerator.adminId);
+    });
+
+    it('PATCH /admin/moderation/reports/:id: a report that ticks nothing but targets a minor is gated like a flagged one', async () => {
+      const prisma = getTestPrismaClient();
+      const reporter = await createUser('reporter-unticked');
+      const child = await createUser('reported-unticked-child');
+      await prisma.user.update({ where: { id: child.userId }, data: { isMinor: true, isUnder16: true } });
+      const adult = await createUser('reported-unticked-adult');
+      const childPost = await seedPost(child.userId);
+      const adultPost = await seedPost(adult.userId);
+      // concernsMinor is false on both: only the target differs.
+      const childReport = await prisma.report.create({ data: { reporterId: reporter.userId, targetType: 'post', targetId: childPost, reason: 'a report with no minor box ticked', concernsMinor: false } });
+      const adultReport = await prisma.report.create({ data: { reporterId: reporter.userId, targetType: 'post', targetId: adultPost, reason: 'a report with no minor box ticked', concernsMinor: false } });
+
+      const unvetted = await createAdmin('unvetted-unticked', 'moderator', false);
+      const refused = await request(server()).patch(`/admin/moderation/reports/${childReport.id}`).set(auth(unvetted.accessToken)).send({ action: 'content_removed' }).expect(403);
+      expect(refused.body.code).toBe('child_safety_vetting_required');
+      expect((await prisma.report.findUniqueOrThrow({ where: { id: childReport.id } })).status).toBe('open');
+      await request(server()).patch(`/admin/moderation/reports/${adultReport.id}`).set(auth(unvetted.accessToken)).send({ action: 'content_removed' }).expect(200);
+
+      const vetted = await createAdmin('vetted-unticked', 'moderator', true);
+      await request(server()).patch(`/admin/moderation/reports/${childReport.id}`).set(auth(vetted.accessToken)).send({ action: 'content_removed' }).expect(200);
     });
 
     it('PATCH /admin/moderation/reports/:id/appeal (direct access): 403s a NON-vetted admin reviewing an appeal on a concernsMinor report; a VETTED (different) admin may review it', async () => {

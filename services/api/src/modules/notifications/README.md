@@ -25,6 +25,8 @@ your post" from a `Notification` row alone — it needs to know what
 | `type` | `payloadRefId` refers to | Actor resolvable from this alone? |
 |---|---|---|
 | `follow` | the **follower's own** `userId` | Yes — `payloadRefId` *is* the actor |
+| `follow_request` | the **requester's** `userId` (an adult asking to follow an account under 18); `data.request` is the request the buttons act on | Yes — `payloadRefId` *is* the actor |
+| `follow_request_approved` | the **minor's** `userId` (who approved) | Yes — `payloadRefId` *is* the actor |
 | `like` | the `Post` that was liked | **No** — nothing stores who liked it |
 | `comment` | the `Post` that was commented on | **No** — nothing stores who commented, or which comment |
 | `message` | the `Conversation` (collapsed: one unread row per thread, not per message) | Yes, indirectly — a `Conversation` is always exactly 2 participants, so "the other one" is the sender |

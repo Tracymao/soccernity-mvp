@@ -8,6 +8,9 @@ import { withdrawEntriesOnReclaim } from './tournament-team-lifecycle';
 // withdraws the previous organiser's entry) every player on it is released IN THE SAME TRANSACTION: emergency contact,
 // guardian phone, both consent links and the age-proof file go. Who decided an age proof, when and the outcome stay, and
 // so does the consent history. Nothing is restored if the entry is entered again.
+//
+// The age-proof FILE is deleted after the commit and the row's pointer to it is cleared only once the delete worked: the
+// release itself leaves the key, so a delete that fails is found again (see tournament-age-proof-sweep.service.spec.ts).
 
 const RELEASED = {
   emergencyName: null,
@@ -17,8 +20,9 @@ const RELEASED = {
   consentTokenHash: null,
   consentTokenExpiresAt: null,
   withdrawTokenHash: null,
-  ageProofKey: null,
 };
+// What a registration looks like once its file is gone too: the pointer is cleared after a successful delete.
+const RELEASED_AND_FILE_GONE = { ...RELEASED, ageProofKey: null };
 const FULL = {
   emergencyName: 'Pat Parent',
   emergencyRelationship: 'Parent',
@@ -58,9 +62,9 @@ function twoPlayers(s: S, entryId: string, tournamentId: string, minor: string, 
   return { minor: s.filled(minor, entryId, tournamentId), adult: s.filled(adult, entryId, tournamentId) };
 }
 
-function expectReleased(s: S, id: string) {
+function expectReleased(s: S, id: string, fileGone = true) {
   const r = s.row(id);
-  expect(r).toMatchObject(RELEASED);
+  expect(r).toMatchObject(fileGone ? RELEASED_AND_FILE_GONE : RELEASED);
   // Kept: the consent history, who decided the proof, when and the outcome; and the person is NOT removed.
   expect(r).toMatchObject({
     consentStatus: 'given',
@@ -124,9 +128,11 @@ describe('the organiser withdraws an entry', () => {
     s.prisma.tournamentPlayer.updateMany.mockClear();
     s.prisma.tournamentPlayer.update.mockClear();
     await s.entries.withdraw('org', 'team-1', s.e30);
-    expect(s.prisma.tournamentPlayer.updateMany.mock.calls.length).toBeLessThanOrEqual(2);
+    // Two writes for the release, and one to clear the pointers of the files that are gone: three however large the entry is.
+    expect(s.prisma.tournamentPlayer.updateMany.mock.calls.length).toBeLessThanOrEqual(3);
     expect(s.prisma.tournamentPlayer.update).not.toHaveBeenCalled();
     expect(s.world.players.filter((p) => p.emergencyPhone === null)).toHaveLength(120);
+    expect(s.world.players.filter((p) => p.ageProofKey === null)).toHaveLength(120);
     expect(s.storage.delete).toHaveBeenCalledTimes(120);
   });
 
@@ -149,12 +155,15 @@ describe('the organiser withdraws an entry', () => {
     expect(s.row(id)).toMatchObject({ ...RELEASED, consentStatus: 'given' });
   });
 
-  it('a storage outage does not undo the withdrawal', async () => {
+  it('a storage outage does not undo the withdrawal, and the pointer stays so the file is found again', async () => {
     const s = setup();
     const id = s.filled('kid', s.e17, 't17');
     s.storage.delete.mockRejectedValue(new Error('store down'));
     await expect(s.entries.withdraw('org', 'team-1', s.e17)).resolves.toBeUndefined();
-    expect(s.row(id).ageProofKey).toBeNull();
+    expect(s.world.entries.find((e) => e.id === s.e17)!.status).toBe('withdrawn');
+    expectReleased(s, id, false);
+    // The delete failed, so the registration still points at the file: nothing forgets it.
+    expect(s.row(id).ageProofKey).toBe('tournament-age-proof/kid/kid.pdf');
   });
 });
 
@@ -232,7 +241,7 @@ describe('an admin cancels a tournament', () => {
     expect(s.world.entries.filter((e) => e.tournamentId === 't17').map((e) => e.status)).toEqual(['withdrawn', 'withdrawn']);
     for (const id of [a, b, c]) expectReleased(s, id);
     expectUntouched(s, elsewhere, 'ad');
-    expect(s.prisma.tournamentPlayer.updateMany.mock.calls.length).toBeLessThanOrEqual(2);
+    expect(s.prisma.tournamentPlayer.updateMany.mock.calls.length).toBeLessThanOrEqual(3);
     expect(s.storage.delete).toHaveBeenCalledTimes(3);
   });
 
@@ -253,7 +262,9 @@ describe('a takeover of a team withdraws its previous entries', () => {
     const kid = s.filled('kid', s.e17, 't17');
     const keys = await withdrawEntriesOnReclaim(s.prisma, 'team-1');
     expect(s.world.entries.filter((e) => e.teamId === 'team-1').map((e) => e.status)).toEqual(['withdrawn', 'withdrawn']);
-    expectReleased(s, kid);
+    // The release leaves the pointer: it is cleared by the caller once the file is deleted.
+    expectReleased(s, kid, false);
+    expect(s.row(kid).ageProofKey).toBe('tournament-age-proof/kid/kid.pdf');
     expect(keys).toEqual(['tournament-age-proof/kid/kid.pdf']);
   });
 

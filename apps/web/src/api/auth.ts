@@ -133,27 +133,11 @@ export interface RegisterRequest {
   };
 }
 
-// As of sprint-2/auth-response-shape-reconciliation, `POST /auth/register`
-// returns the identical token/user shape `POST /auth/login` does (see
-// LoginResponse above) -- previously this interface had no token fields
-// at all and a narrower, ad hoc `user` subset; both were speculative
-// scaffolding, not the real DTO. `guardian` is unaffected by that PR --
-// still only present when the registrant declared as a minor.
+// W2-A: `POST /auth/register` no longer creates an account or signs anyone in. It answers 202 with one message, the same
+// whether or not the address already has an account; the account is created when the link in the confirmation email is
+// used (POST /auth/verify-email), and the person signs in after that.
 export interface RegisterResponse {
-  accessToken: string;
-  accessTokenExpiresIn: number;
-  // B-246: no refreshToken in the body (it is in the httpOnly cookie).
-  refreshTokenExpiresAt: string;
-  user: AuthUserSummary;
-  guardian: {
-    id: string;
-    name: string;
-    email: string;
-    // CH-H41: display text ("Parent", "Aunt"), not one of the four options when
-    // the minor typed their own.
-    relationship: string;
-    consentStatus: string;
-  } | null;
+  message: string;
 }
 
 // Shared by login() and registerUser() -- both are "a request to the auth
@@ -526,8 +510,44 @@ export async function reopenGuardianConsentRequest(accessToken: string): Promise
   return (await response.json()) as { message: string };
 }
 
+// POST /auth/guardian-consent/resend-request (CH-H58) -- the SIGNED-IN minor presses "Resend approval request" on a request
+// that is still pending. Sends the session, no body (the server takes the account from the access token) and ALWAYS
+// emails a fresh link to the guardian on file; the old link stops working. A 429 carries the server's own sentence about
+// the guardian email limit, which the page shows; every other refusal gets the generic message.
+export async function resendOwnGuardianConsentRequest(accessToken: string): Promise<{ message: string }> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/auth/guardian-consent/resend-request`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  } catch (networkError) {
+    throw new AuthApiError("Couldn't reach the Soccernity server. Please try again shortly.", {
+      cause: networkError,
+    });
+  }
+
+  if (!response.ok) {
+    let serverMessage: string | null = null;
+    if (response.status === 429) {
+      try {
+        const body = (await response.json()) as { message?: unknown };
+        if (typeof body.message === "string") serverMessage = body.message;
+      } catch {
+        // Unparseable body -- fall through to the generic message.
+      }
+    }
+    throw new AuthApiError(serverMessage ?? `Couldn't send that request (${response.status}).`, {
+      status: response.status,
+    });
+  }
+
+  return (await response.json()) as { message: string };
+}
+
 // POST /auth/guardian-consent/resend -- anonymous, by the minor's email. Since W1-C it only ever acts on a request that is
-// still pending, and it answers the same whatever the email belongs to.
+// still pending, and it answers the same whatever the email belongs to. The signed-in minor's page no longer uses it
+// (CH-H58: it stays silent while the current link is live); it stays for the anonymous flows.
 export async function resendGuardianConsentRequest(email: string): Promise<{ message: string }> {
   let response: Response;
   try {
@@ -615,11 +635,13 @@ async function postWithdrawalJson<T = { message: string }>(path: string, body: R
 // 'not_applicable' | 'pending' | 'confirmed', but a future guardian-decline
 // flow, Decision Log #34, would add a fourth without this type needing to
 // change). VerifyEmailPage.tsx is the one caller that branches on it.
-export interface VerifyEmailResponse {
-  verified: true;
-  userId: string;
-  guardianConsentStatus: string;
-}
+// W2-A: a link from a sign-up confirmation email creates the account and answers `nextStep: "sign_in"` (no session, no
+// user id). A link for an account that already existed (older sign-ups) answers with the user id and consent status.
+export type VerifyEmailResponse =
+  // CH-H58: `clubUnavailable` is true when the club picked at sign-up was disabled before the link was opened, so the
+  // account was made without it. A boolean only; older servers leave it out.
+  | { verified: true; nextStep: "sign_in"; clubUnavailable?: boolean }
+  | { verified: true; nextStep?: undefined; userId: string; guardianConsentStatus: string };
 
 export async function verifyEmail(token: string): Promise<VerifyEmailResponse> {
   let response: Response;
@@ -930,14 +952,8 @@ export async function registerUser(payload: RegisterRequest): Promise<RegisterRe
   try {
     response = await fetch(`${API_BASE_URL}/auth/register`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", ...COOKIE_MODE_HEADERS },
-      // B-246: in cookie mode the API sets the refresh cookie, and a browser stores a
-      // cross-origin Set-Cookie only if the request used `credentials: "include"`.
-      // (QA D-01 / Decision Log #407 item 1 removed this option while the API set no
-      // cookie, because the CORS answer was not credentialed. B-245 made the CORS
-      // answer credentialed -- exact-origin allow-list, never a wildcard -- so
-      // sending it is correct again.)
-      credentials: "include",
+      // W2-A: no session is started here, so no cookie mode and no credentials.
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
   } catch (networkError) {

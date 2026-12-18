@@ -12,7 +12,8 @@
 // Real data only:
 //   - the caller's joined clubs: GET /clubs (joined === true), walked to
 //     the end of the cursor so the list is complete      (api/clubs.ts)
-//   - the currently represented club: GET /users/:id      (api/users.ts)
+//   - the currently represented club: GET /users/:id      (api/users.ts), and GET /clubs/:id for it when
+//     it has been disabled and so is not in GET /clubs
 //   - save: PATCH /users/:id/represented-club             (api/users.ts)
 //
 // The server rejects any club the caller hasn't joined, so only joined
@@ -20,7 +21,7 @@
 // unrepresenting (null) is a backend capability not yet surfaced in UI.
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { listClubs, type ClubSummary } from "../../api/clubs";
+import { getClubById, listClubs, type ClubSummary } from "../../api/clubs";
 import { getUser, setRepresentedClub, UsersApiError } from "../../api/users";
 import { decodeAccessToken, getStoredAccessToken } from "../../lib/session";
 import "../../styles/socialControls.css";
@@ -81,7 +82,9 @@ export default function ClubRepresentationPage() {
     try {
       const [joined, profile] = await Promise.all([loadAllJoinedClubs(token), getUser(token, myUserId)]);
       const current = profile.representedClub?.id ?? null;
-      setClubs(joined);
+      // GET /clubs leaves out a disabled club (CH-H57), but whoever already represents it keeps it: read it by id.
+      const kept = current && !joined.some((c) => c.id === current) ? await getClubById(token, current) : null;
+      setClubs(kept?.joined ? [...joined, kept].sort((a, b) => a.name.localeCompare(b.name)) : joined);
       setSavedClubId(current);
       setSelectedClubId(current);
       setLoadState("loaded");
@@ -151,6 +154,11 @@ export default function ClubRepresentationPage() {
         {clubs.length === 0 ? (
           <p className="club-rep__lead">
             You haven't joined any club pages yet. Join one to choose it as the club you represent.
+          </p>
+        ) : clubs.length === 1 ? (
+          <p className="club-rep__lead">
+            You’ve joined one club page. Pick it to make it the club you represent. Its leaderboard is the one you
+            appear on and earn points for. You can change this any time from Settings.
           </p>
         ) : (
           <p className="club-rep__lead">

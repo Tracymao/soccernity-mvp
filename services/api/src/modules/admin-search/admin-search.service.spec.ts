@@ -9,6 +9,7 @@ import { AdminStaffRolesController } from '../admin-staff-roles/admin-staff-role
 import { ContactEnquiryAdminController } from '../contact/contact-enquiry-admin.controller';
 import { AdminModerationController } from '../moderation/admin-moderation.controller';
 import { ADMIN_SEARCH_GROUP_CAP, ADMIN_SEARCH_GROUPS } from './admin-search.constants';
+import { ENQUIRY_NOT_ABOUT_A_CHILD_WHERE } from '../moderation/enquiry-concerns-minor.util';
 import { AdminSearchService } from './admin-search.service';
 
 const UUID = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
@@ -26,6 +27,7 @@ function buildPrisma(opts: { vetted?: boolean; rows?: Partial<Record<string, unk
     article: model('article'),
     adminUser: { ...model('adminUser'), findUnique: jest.fn().mockResolvedValue({ childSafetyVetted: opts.vetted ?? false }) },
     postMedia: model('postMedia'),
+    suspectedIllegalMedia: model('suspectedIllegalMedia'),
     post: model('post'),
     comment: model('comment'),
     message: model('message'),
@@ -121,6 +123,36 @@ describe('AdminSearchService: vetting and reads', () => {
     expect(mediaWhere).not.toContainEqual({ uploader: { is: { isMinor: false } } });
   });
 
+  it('leaves an enquiry about a child out of the enquiry group for an admin who is not vetted, and not for a vetted one', async () => {
+    const unvetted = build({ vetted: false });
+    await unvetted.service.search('hello', admin('moderator'));
+    expect(unvetted.models.contactEnquiry.findMany.mock.calls[0][0].where).toEqual({
+      AND: [{ OR: expect.any(Array) }, ENQUIRY_NOT_ABOUT_A_CHILD_WHERE],
+    });
+    const vetted = build({ vetted: true });
+    await vetted.service.search('hello', admin('moderator'));
+    expect(vetted.models.contactEnquiry.findMany.mock.calls[0][0].where).toEqual({ OR: expect.any(Array) });
+  });
+
+  it('leaves an item set aside as suspected illegal imagery out of the media group for an admin who is not vetted, whoever uploaded it', async () => {
+    const unvetted = build({ vetted: false, rows: { suspectedIllegalMedia: [{ mediaId: 'm-set-aside' }] } });
+    await unvetted.service.search(UUID, admin('moderator'));
+    expect(unvetted.models.postMedia.findMany.mock.calls[0][0].where.AND).toContainEqual({ id: { notIn: ['m-set-aside'] } });
+    const vetted = build({ vetted: true });
+    await vetted.service.search(UUID, admin('moderator'));
+    expect(vetted.models.suspectedIllegalMedia.findMany).not.toHaveBeenCalled();
+    expect(JSON.stringify(vetted.models.postMedia.findMany.mock.calls[0][0].where)).not.toContain('notIn');
+  });
+
+  it('user search results carry no date of birth, age or guardian field', async () => {
+    const { service, models } = build({ vetted: false });
+    await service.search('sam@example.com', admin('moderator'));
+    const select = JSON.stringify(models.user.findMany.mock.calls[0][0].select);
+    for (const field of ['dateOfBirth', 'dobEncrypted', 'isMinor', 'ageTier', 'guardian', 'consent']) {
+      expect(select).not.toContain(field);
+    }
+  });
+
   it('never touches a withhold or guardian model (the fake throws if it does), for a vetted or unvetted admin', async () => {
     for (const vetted of [true, false]) {
       const { service } = build({ vetted });
@@ -167,7 +199,7 @@ describe('AdminSearchService: what is asked of the database', () => {
   });
 
   it('contact enquiries: subject contains (escaped, case-insensitive) and the sender email EXACT; never a prefix', async () => {
-    const { service, models } = build();
+    const { service, models } = build({ vetted: true });
     await service.search('50%_off@x.io', admin('moderator'));
     const or = models.contactEnquiry.findMany.mock.calls[0][0].where.OR;
     expect(or).toContainEqual({ subject: { contains: '50\\%\\_off@x.io', mode: 'insensitive' } });

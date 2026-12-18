@@ -1,4 +1,5 @@
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { buildTestDobEncryption } from '../../crypto/test-dob-encryption';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
 import { calculateAge } from '../auth/registration/age.util';
@@ -13,7 +14,13 @@ import { AdminUserDobCorrectionService } from './admin-user-dob-correction.servi
 //     request; a restart resets the decline counter; the incorrect-details flag
 //     is always cleared;
 //   - the audit row (written in the SAME transaction) holds admin, target,
-//     reason, old tier, new tier -- never a DOB value.
+//     reason, old tier, new tier -- never a DOB value;
+//   - a correction that moves the account across an age line is NOT applied by the first admin: a vetted admin asks,
+//     a different vetted admin (default superadmin) approves, and only then does anything change.
+//
+// `call` below does that two-step flow for a crossing correction (ask as admin-1, approve as admin-2) and returns the
+// applied result, so the apply rules in the sections below are exercised through the approval path. The tests of the
+// approval itself are in the last describe blocks.
 
 const dobEncryption = buildTestDobEncryption();
 
@@ -66,11 +73,44 @@ interface GuardianRow {
   consentVerificationAt: Date | null;
 }
 
+// Prisma writes Prisma.DbNull as a database NULL, which reads back as null.
+function nullJson(data: { guardianDetails?: unknown }): { guardianDetails?: null } {
+  return data.guardianDetails === Prisma.DbNull ? { guardianDetails: null } : {};
+}
+
+interface AdminRow {
+  role: string;
+  childSafetyVetted: boolean;
+}
+interface RequestRow {
+  id: string;
+  userId: string;
+  requestedByAdminId: string;
+  newDateOfBirth: string;
+  reason: string;
+  guardianDetails: unknown;
+  ageTierBefore: string;
+  ageTierAfter: string;
+  status: string;
+  expiresAt: Date;
+  decidedByAdminId: string | null;
+  decidedAt: Date | null;
+  createdAt: Date;
+}
+
 function build(opts: {
   age: number;
   user?: Partial<UserRow>;
   guardian?: Partial<GuardianRow> | null;
+  admins?: Record<string, AdminRow>;
+  recipient?: { to: string; displayName: string } | null;
 }) {
+  const admins: Record<string, AdminRow> = {
+    'admin-1': { role: 'moderator', childSafetyVetted: true },
+    'admin-2': { role: 'superadmin', childSafetyVetted: true },
+    ...opts.admins,
+  };
+  const requests: RequestRow[] = [];
   const oldDob = dobForAge(opts.age);
   const user: UserRow = {
     id: 'user-1',
@@ -147,23 +187,100 @@ function build(opts: {
         return arg.data;
       }),
     },
+    adminUser: {
+      findUnique: jest.fn(async ({ where }: { where: { id: string } }) => admins[where.id] ?? null),
+    },
+    $executeRaw: jest.fn(async () => 1),
+    dobCorrectionRequest: {
+      updateMany: jest.fn(
+        async ({ where, data }: { where: Record<string, unknown>; data: Partial<RequestRow> }) => {
+          const hits = requests.filter((r) => {
+            if (where.id && r.id !== where.id) return false;
+            if (where.userId && r.userId !== where.userId) return false;
+            if (where.status && r.status !== where.status) return false;
+            const exp = where.expiresAt as { gt?: Date; lte?: Date } | undefined;
+            if (exp?.gt && !(r.expiresAt.getTime() > exp.gt.getTime())) return false;
+            if (exp?.lte && !(r.expiresAt.getTime() <= exp.lte.getTime())) return false;
+            return true;
+          });
+          for (const r of hits) Object.assign(r, data, nullJson(data));
+          return { count: hits.length };
+        },
+      ),
+      findFirst: jest.fn(async ({ where }: { where: { userId: string; status: string } }) => {
+        const r = requests.find((x) => x.userId === where.userId && x.status === where.status);
+        return r ? { id: r.id } : null;
+      }),
+      create: jest.fn(async ({ data }: { data: Partial<RequestRow> }) => {
+        const row = {
+          id: `req-${requests.length + 1}`,
+          status: 'pending',
+          decidedByAdminId: null,
+          decidedAt: null,
+          createdAt: new Date(),
+          ...data,
+          ...nullJson(data),
+        } as RequestRow;
+        requests.push(row);
+        return { id: row.id };
+      }),
+    },
   };
-  const prisma = { $transaction: jest.fn(async (cb: (t: typeof tx) => unknown) => cb(tx)) };
+  const prisma = {
+    $transaction: jest.fn(async (cb: (t: typeof tx) => unknown) => cb(tx)),
+    adminUser: tx.adminUser,
+    dobCorrectionRequest: {
+      findUnique: jest.fn(async ({ where }: { where: { id: string } }) => requests.find((r) => r.id === where.id) ?? null),
+      updateMany: tx.dobCorrectionRequest.updateMany,
+      findMany: jest.fn(async () => []),
+    },
+  };
   const emailService = { sendGuardianConsentEmail: jest.fn().mockResolvedValue(undefined) };
+  const guardianNotices = {
+    prepare: jest.fn(async () => (opts.recipient === undefined ? { to: 'guardian@example.com', displayName: 'Minor Person' } : opts.recipient)),
+    notifyInBackground: jest.fn(),
+  };
   const config = { get: () => undefined } as never;
 
-  const service = new AdminUserDobCorrectionService(prisma as never, dobEncryption, config, emailService as never);
+  const service = new AdminUserDobCorrectionService(
+    prisma as never,
+    dobEncryption,
+    config,
+    emailService as never,
+    guardianNotices as never,
+  );
   const storedDob = () => (user.dateOfBirth ? dobEncryption.decrypt(user.dateOfBirth) : null);
-  return { service, user, tx, prisma, emailService, auditRows, getGuardian: () => guardianRow, storedDob, oldDob };
+  return {
+    service,
+    user,
+    tx,
+    prisma,
+    emailService,
+    guardianNotices,
+    requests,
+    admins,
+    auditRows,
+    getGuardian: () => guardianRow,
+    storedDob,
+    oldDob,
+  };
 }
 
 const REASON = 'Birth certificate seen by support';
-const call = (h: ReturnType<typeof build>, newAge: number, extra: Record<string, unknown> = {}) =>
-  h.service.correctDateOfBirth('user-1', 'admin-1', {
+const ask = (h: ReturnType<typeof build>, newAge: number, extra: Record<string, unknown> = {}, adminId = 'admin-1') =>
+  h.service.correctDateOfBirth('user-1', adminId, {
     dateOfBirth: isoDay(dobForAge(newAge)),
     reason: REASON,
     ...extra,
   } as never);
+
+// A correction as the admin experiences it: one that stays on one side of every line is applied at once; one that
+// crosses a line is asked for by admin-1 and approved by admin-2, and the APPLIED result is returned.
+const call = async (h: ReturnType<typeof build>, newAge: number, extra: Record<string, unknown> = {}) => {
+  const first = await ask(h, newAge, extra);
+  if (first.status === 'applied') return first;
+  return h.service.approveRequest(first.requestId, 'admin-2');
+};
 
 describe('validation and refusals', () => {
   it('refuses a correction below the age-5 signup floor (Decision Log #19, QA D-02) before any read, accepts exactly 5', async () => {
@@ -257,13 +374,16 @@ describe('same age tier', () => {
     const result = await call(h, 11); // both under_13
 
     expect(result).toEqual({
+      status: 'applied',
       userId: 'user-1',
       ageTierBefore: 'under_13',
       ageTierAfter: 'under_13',
       guardianRequest: 'unchanged',
       declineCounterReset: false,
       incorrectDetailsFlagCleared: true,
+      childDetailsRestricted: false,
     });
+    expect(h.requests).toHaveLength(0); // no request, no second approver: the current rule
     expect(calculateAge(h.storedDob() as Date)).toBe(11);
     const g = h.getGuardian() as GuardianRow;
     expect(g.incorrectDetailsReportedAt).toBeNull();
@@ -479,11 +599,13 @@ describe('the audit entry', () => {
 
     await call(h, newAge);
 
-    expect(h.tx.adminActionLog.create).toHaveBeenCalledTimes(1);
-    const { data } = h.auditRows[0];
+    // The request (admin-1) and the correction (the approver, admin-2) each write one row, in their own transaction.
+    const corrections = h.auditRows.filter((r) => r.data.action === ADMIN_ACTION_LOG_ACTIONS.USER_DOB_CORRECTED);
+    expect(corrections).toHaveLength(1);
+    const { data } = corrections[0];
     expect(data).toEqual(
       expect.objectContaining({
-        adminId: 'admin-1',
+        adminId: 'admin-2',
         action: ADMIN_ACTION_LOG_ACTIONS.USER_DOB_CORRECTED,
         targetType: ADMIN_ACTION_LOG_TARGET_TYPES.USER,
         targetId: 'user-1',
@@ -493,9 +615,13 @@ describe('the audit entry', () => {
     expect(notes).toContain('under_18 -> under_13');
     expect(notes).toContain(REASON);
     expect(notes).toContain('decline_counter_reset=true');
-    // Never a DOB value: not the old date, the new date, or either year-month.
-    for (const forbidden of [oldIso, newIso, oldIso.slice(0, 7), newIso.slice(0, 7)]) {
-      expect(notes).not.toContain(forbidden);
+    expect(notes).toContain('requested_by=admin-1');
+    expect(notes).toContain('approved_by=admin-2');
+    // Never a DOB value: not the old date, the new date, or either year-month, in any row.
+    for (const row of h.auditRows) {
+      for (const forbidden of [oldIso, newIso, oldIso.slice(0, 7), newIso.slice(0, 7)]) {
+        expect(row.data.notes as string).not.toContain(forbidden);
+      }
     }
   });
 
@@ -519,5 +645,295 @@ describe('email', () => {
     h.emailService.sendGuardianConsentEmail.mockRejectedValueOnce(new Error('postmark down'));
     await expect(call(h, 12)).resolves.toEqual(expect.objectContaining({ guardianRequest: 'restarted' }));
     expect(h.user.isMinor).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// A correction that crosses an age line (13, 16 or 18) needs a vetted admin AND a second approver.
+// ---------------------------------------------------------------------------------------------------------------
+const VETTING = { response: { code: 'child_safety_vetting_required' } };
+const UNVETTED = { 'admin-1': { role: 'moderator', childSafetyVetted: false } };
+
+describe('a correction across an age line', () => {
+  // [age now, age after, which line]
+  it.each([
+    [12, 14, '13'],
+    [14, 12, '13 (down)'],
+    [15, 17, '16'],
+    [17, 15, '16 (down)'],
+    [16, 19, '18 (a child becomes an adult)'],
+    [20, 15, '18 (an adult becomes a child)'],
+  ])('age %i to %i (%s): a vetted admin only ASKS; nothing about the account changes', async (from, to) => {
+    const h = build({ age: from, guardian: from >= 18 ? null : undefined });
+    const extra = from >= 18 ? { guardian: { name: 'Pat', email: 'pat@example.com', relationship: 'Parent' } } : {};
+
+    const out = await ask(h, to, extra);
+
+    expect(out).toEqual(
+      expect.objectContaining({ status: 'approval_required', requestId: 'req-1', userId: 'user-1', approverRole: 'superadmin' }),
+    );
+    // No change to the account, the guardian or the consent flow, and nobody is told.
+    expect(h.tx.user.updateMany).not.toHaveBeenCalled();
+    expect(h.tx.guardian.update).not.toHaveBeenCalled();
+    expect(h.tx.guardian.create).not.toHaveBeenCalled();
+    expect(h.emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+    expect(h.guardianNotices.notifyInBackground).not.toHaveBeenCalled();
+    expect(calculateAge(h.storedDob() as Date)).toBe(from);
+    // One request is stored, with the date ENCRYPTED, and one audit row that carries no date.
+    expect(h.requests).toHaveLength(1);
+    const stored = h.requests[0];
+    expect(stored.status).toBe('pending');
+    expect(stored.newDateOfBirth).not.toContain(isoDay(dobForAge(to)));
+    expect(dobEncryption.decrypt(stored.newDateOfBirth).getTime()).toBe(dobForAge(to).getTime());
+    expect(h.auditRows).toHaveLength(1);
+    expect(h.auditRows[0].data).toEqual(
+      expect.objectContaining({ adminId: 'admin-1', action: ADMIN_ACTION_LOG_ACTIONS.USER_DOB_CORRECTION_REQUESTED }),
+    );
+    expect(JSON.stringify(h.auditRows[0].data)).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    // Neither the date asked for nor the one on file is echoed.
+    expect(JSON.stringify(out)).not.toContain(isoDay(dobForAge(to)));
+    expect(JSON.stringify(out)).not.toContain(isoDay(h.oldDob));
+  });
+
+  it.each([
+    [12, 14],
+    [15, 17],
+    [16, 19],
+    [20, 15],
+  ])('age %i to %i by an admin who is NOT vetted: the coded 403, nothing stored', async (from, to) => {
+    const h = build({ age: from, admins: UNVETTED, guardian: from >= 18 ? null : undefined });
+    const extra = from >= 18 ? { guardian: { name: 'Pat', email: 'pat@example.com', relationship: 'Parent' } } : {};
+    await expect(ask(h, to, extra)).rejects.toMatchObject(VETTING);
+    await expect(ask(h, to, extra)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(h.requests).toHaveLength(0);
+    expect(h.auditRows).toHaveLength(0);
+    expect(h.tx.user.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('an unvetted SUPERADMIN is refused the same way (vetting is not a role)', async () => {
+    const h = build({ age: 12, admins: { 'admin-1': { role: 'superadmin', childSafetyVetted: false } } });
+    await expect(ask(h, 14)).rejects.toMatchObject(VETTING);
+  });
+
+  it('a second request for the same account while one waits is a 409', async () => {
+    const h = build({ age: 12 });
+    await ask(h, 14);
+    await expect(ask(h, 15)).rejects.toMatchObject({ response: { code: 'dob_correction_request_pending' } });
+    expect(h.requests).toHaveLength(1);
+  });
+
+  it('an earlier request that ran out of time is closed (its encrypted date cleared) and a new one is accepted', async () => {
+    const h = build({ age: 12 });
+    await ask(h, 14);
+    h.requests[0].expiresAt = new Date(Date.now() - 1000);
+    await expect(ask(h, 15)).resolves.toEqual(expect.objectContaining({ status: 'approval_required' }));
+    expect(h.requests[0]).toEqual(expect.objectContaining({ status: 'expired', newDateOfBirth: '' }));
+  });
+
+  it('tells the asker at once that an adult-to-child correction needs guardian details (nothing stored)', async () => {
+    const h = build({ age: 20, guardian: null });
+    await expect(ask(h, 15)).rejects.toThrow(/no guardian is on file/);
+    expect(h.requests).toHaveLength(0);
+  });
+});
+
+describe('a correction that stays on one side of every line keeps its current rule', () => {
+  it.each([
+    [9, 11, 'under 13'],
+    [13, 15, 'under 16'],
+    [16, 17, 'under 18'],
+    [20, 30, 'adult'],
+  ])('age %i to %i (%s): applied at once by a vetted admin, no second approver', async (from, to) => {
+    const h = build({ age: from });
+    const out = await ask(h, to);
+    expect(out).toEqual(expect.objectContaining({ status: 'applied', childDetailsRestricted: false }));
+    expect(h.requests).toHaveLength(0);
+    expect(h.guardianNotices.notifyInBackground).not.toHaveBeenCalled(); // the notice is for a line crossed only
+  });
+
+  it('an admin who is NOT vetted still corrects an ADULT account (same side), and sees the bands', async () => {
+    const h = build({ age: 20, admins: UNVETTED });
+    const out = await ask(h, 30);
+    expect(out).toEqual(expect.objectContaining({ status: 'applied', ageTierBefore: 'adult', ageTierAfter: 'adult' }));
+  });
+
+  it('an admin who is NOT vetted may still apply a same-side correction to a minor, but is not told the age band or the guardian state', async () => {
+    const h = build({ age: 9, admins: UNVETTED, guardian: { incorrectDetailsReportedAt: new Date() } });
+    const out = await ask(h, 11);
+    expect(out).toEqual({
+      status: 'applied',
+      userId: 'user-1',
+      ageTierBefore: null,
+      ageTierAfter: null,
+      guardianRequest: null,
+      declineCounterReset: null,
+      incorrectDetailsFlagCleared: null,
+      childDetailsRestricted: true,
+    });
+    expect(calculateAge(h.storedDob() as Date)).toBe(11); // the correction itself was applied
+  });
+});
+
+describe('approving a correction', () => {
+  it('a different, vetted superadmin applies it, in one transaction, and the guardian is told', async () => {
+    const h = build({ age: 17, guardian: { consentStatus: 'confirmed', consentTokenHash: OLD_HASH } });
+    const asked = await ask(h, 12);
+    if (asked.status !== 'approval_required') throw new Error('expected a request');
+
+    const result = await h.service.approveRequest(asked.requestId, 'admin-2');
+
+    expect(result).toEqual(expect.objectContaining({ status: 'applied', ageTierBefore: 'under_18', ageTierAfter: 'under_13' }));
+    expect(calculateAge(h.storedDob() as Date)).toBe(12);
+    expect(h.requests[0]).toEqual(
+      expect.objectContaining({ status: 'applied', decidedByAdminId: 'admin-2', newDateOfBirth: '', guardianDetails: null }),
+    );
+    // The guardian is told through the existing notice, with the recipient read BEFORE the account changed.
+    expect(h.guardianNotices.notifyInBackground).toHaveBeenCalledWith('user-1', 'date_of_birth_corrected', {
+      to: 'guardian@example.com',
+      displayName: 'Minor Person',
+    });
+    expect(h.guardianNotices.prepare.mock.invocationCallOrder[0]).toBeLessThan(
+      h.tx.user.updateMany.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('a child who becomes an adult: the guardian is still told (the recipient was read while the account was a minor)', async () => {
+    const h = build({ age: 15, guardian: { consentStatus: 'confirmed', consentTokenHash: OLD_HASH } });
+    const asked = await ask(h, 20);
+    if (asked.status !== 'approval_required') throw new Error('expected a request');
+    await h.service.approveRequest(asked.requestId, 'admin-2');
+    expect(h.user.isMinor).toBe(false);
+    expect(h.guardianNotices.notifyInBackground).toHaveBeenCalledTimes(1);
+  });
+
+  it('no guardian notice goes out when there is no recipient (an adult account made a child has none yet)', async () => {
+    const h = build({ age: 20, guardian: null, recipient: null });
+    const asked = await ask(h, 15, { guardian: { name: 'Pat', email: 'pat@example.com', relationship: 'Parent' } });
+    if (asked.status !== 'approval_required') throw new Error('expected a request');
+    await h.service.approveRequest(asked.requestId, 'admin-2');
+    expect(h.guardianNotices.notifyInBackground).not.toHaveBeenCalled();
+    expect((h.getGuardian() as GuardianRow).email).toBe('pat@example.com'); // the guardian details from the request were used
+    expect(h.emailService.sendGuardianConsentEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('the admin who asked cannot approve their own request (coded 403), even as a vetted superadmin', async () => {
+    const h = build({ age: 12, admins: { 'admin-1': { role: 'superadmin', childSafetyVetted: true } } });
+    const asked = await ask(h, 14);
+    if (asked.status !== 'approval_required') throw new Error('expected a request');
+    await expect(h.service.approveRequest(asked.requestId, 'admin-1')).rejects.toMatchObject({
+      response: { code: 'dob_correction_second_approver_required' },
+    });
+    expect(calculateAge(h.storedDob() as Date)).toBe(12);
+    expect(h.requests[0].status).toBe('pending');
+  });
+
+  it('an approver who is not child-safety vetted gets the shared coded 403 (a superadmin included)', async () => {
+    const h = build({ age: 12, admins: { 'admin-2': { role: 'superadmin', childSafetyVetted: false } } });
+    const asked = await ask(h, 14);
+    if (asked.status !== 'approval_required') throw new Error('expected a request');
+    await expect(h.service.approveRequest(asked.requestId, 'admin-2')).rejects.toMatchObject(VETTING);
+    // The same answer for a request that does not exist: the admin check comes first.
+    await expect(h.service.approveRequest('no-such-request', 'admin-2')).rejects.toMatchObject(VETTING);
+    expect(h.requests[0].status).toBe('pending');
+  });
+
+  it('a vetted admin whose role does not pass the approver gate (a moderator) gets a coded 403', async () => {
+    const h = build({ age: 12, admins: { 'admin-3': { role: 'moderator', childSafetyVetted: true } } });
+    const asked = await ask(h, 14);
+    if (asked.status !== 'approval_required') throw new Error('expected a request');
+    await expect(h.service.approveRequest(asked.requestId, 'admin-3')).rejects.toMatchObject({
+      response: { code: 'dob_correction_approver_required' },
+    });
+  });
+
+  it('the `admin` role passes a gate that names superadmin (the project-wide rule)', async () => {
+    const h = build({ age: 12, admins: { 'admin-3': { role: 'admin', childSafetyVetted: true } } });
+    const asked = await ask(h, 14);
+    if (asked.status !== 'approval_required') throw new Error('expected a request');
+    await expect(h.service.approveRequest(asked.requestId, 'admin-3')).resolves.toEqual(
+      expect.objectContaining({ status: 'applied' }),
+    );
+  });
+
+  it('404 for an unknown request, 409 for one already closed (a second approval applies nothing)', async () => {
+    const h = build({ age: 12 });
+    await expect(h.service.approveRequest('no-such-request', 'admin-2')).rejects.toBeInstanceOf(NotFoundException);
+    const asked = await ask(h, 14);
+    if (asked.status !== 'approval_required') throw new Error('expected a request');
+    await h.service.approveRequest(asked.requestId, 'admin-2');
+    await expect(h.service.approveRequest(asked.requestId, 'admin-2')).rejects.toMatchObject({
+      response: { code: 'dob_correction_request_closed' },
+    });
+    expect(h.tx.user.updateMany).toHaveBeenCalledTimes(1);
+    expect(h.guardianNotices.notifyInBackground).toHaveBeenCalledTimes(1);
+  });
+
+  it('a request past its time is expired (and its date cleared), never applied', async () => {
+    const h = build({ age: 12 });
+    const asked = await ask(h, 14);
+    if (asked.status !== 'approval_required') throw new Error('expected a request');
+    h.requests[0].expiresAt = new Date(Date.now() - 1000);
+    await expect(h.service.approveRequest(asked.requestId, 'admin-2')).rejects.toMatchObject({
+      response: { code: 'dob_correction_request_expired' },
+    });
+    expect(h.requests[0]).toEqual(expect.objectContaining({ status: 'expired', newDateOfBirth: '' }));
+    expect(calculateAge(h.storedDob() as Date)).toBe(12);
+  });
+});
+
+describe('declining a correction', () => {
+  it('the admin who asked may withdraw it, even if their own vetting has since been withdrawn; nothing is applied', async () => {
+    const h = build({ age: 12 });
+    const asked = await ask(h, 14);
+    if (asked.status !== 'approval_required') throw new Error('expected a request');
+    h.admins['admin-1'].childSafetyVetted = false;
+    await expect(h.service.declineRequest(asked.requestId, 'admin-1')).resolves.toEqual({
+      requestId: asked.requestId,
+      status: 'declined',
+    });
+    expect(h.requests[0]).toEqual(expect.objectContaining({ status: 'declined', decidedByAdminId: 'admin-1', newDateOfBirth: '' }));
+    expect(calculateAge(h.storedDob() as Date)).toBe(12);
+    expect(h.guardianNotices.notifyInBackground).not.toHaveBeenCalled();
+    const row = h.auditRows.find((r) => r.data.action === ADMIN_ACTION_LOG_ACTIONS.USER_DOB_CORRECTION_DECLINED);
+    expect(row?.data.notes).toContain('withdrawn');
+  });
+
+  it('another admin must pass the approver checks: unvetted gets the shared coded 403, an approver may decline', async () => {
+    const h = build({ age: 12, admins: { 'admin-3': { role: 'superadmin', childSafetyVetted: false } } });
+    const asked = await ask(h, 14);
+    if (asked.status !== 'approval_required') throw new Error('expected a request');
+    await expect(h.service.declineRequest(asked.requestId, 'admin-3')).rejects.toMatchObject(VETTING);
+    await expect(h.service.declineRequest('no-such-request', 'admin-3')).rejects.toMatchObject(VETTING);
+    expect(h.requests[0].status).toBe('pending');
+    await expect(h.service.declineRequest(asked.requestId, 'admin-2')).resolves.toEqual(
+      expect.objectContaining({ status: 'declined' }),
+    );
+  });
+
+  it('a closed request cannot be declined again (409), an unknown one is a 404', async () => {
+    const h = build({ age: 12 });
+    const asked = await ask(h, 14);
+    if (asked.status !== 'approval_required') throw new Error('expected a request');
+    await h.service.declineRequest(asked.requestId, 'admin-1');
+    await expect(h.service.declineRequest(asked.requestId, 'admin-1')).rejects.toMatchObject({
+      response: { code: 'dob_correction_request_closed' },
+    });
+    await expect(h.service.declineRequest('nope', 'admin-2')).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe('listing the requests waiting for approval', () => {
+  it('is for vetted admins only: anyone else gets the shared coded 403 and nothing is read', async () => {
+    const h = build({ age: 12, admins: UNVETTED });
+    await expect(h.service.listRequests({}, 'admin-1')).rejects.toMatchObject(VETTING);
+    expect(h.prisma.dobCorrectionRequest.findMany).not.toHaveBeenCalled();
+  });
+
+  it('is paginated: default 20, never more than 50, one extra row read to know there is a next page', async () => {
+    const h = build({ age: 12 });
+    await h.service.listRequests({}, 'admin-2');
+    expect(h.prisma.dobCorrectionRequest.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ take: 21 }));
+    await h.service.listRequests({ limit: 500 }, 'admin-2');
+    expect(h.prisma.dobCorrectionRequest.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ take: 51 }));
   });
 });

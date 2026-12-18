@@ -315,6 +315,15 @@ report:**
    triggers an `AdminUser` lookup at all — proven directly in the mocked
    suite.
 
+**The act gate looks at the target, not only the flag.** `assertVettedToActOn` (action, appeal, holds, banter-room
+reactivation) gates a report when its stored `concernsMinor` is true, and, for an admin who is not vetted, also when the
+target really concerns a child: a message target through the thread's members (`threadInvolvesMinor`), an enquiry target
+through `enquiryConcernsMinor`, any other target through the same lookup the report target code uses
+(`resolveReportedUserId`, then `User.isMinor`). So a report whose reporter ticked nothing but which targets a child is
+gated too. The lookup is made only for an admin who is not vetted and only when the stored flag is false; a vetted admin
+costs one read, as before. A target that cannot be resolved (deleted content) is not gated. The list, view and queue
+filters stay keyed to the stored flag.
+
 **`PATCH /admin/moderation/reports/:id/escalate` is gated differently —
 it ALWAYS requires vetting, regardless of the target report's own
 `concernsMinor` value.** A report may need escalating *precisely because*
@@ -1080,3 +1089,14 @@ link from a Contact Us enquiry to the appeal it led to.
 active `SuspectedIllegalMedia` record, or that is on a post whose media has an active record (`set_aside`, or inside
 `preserveUntil`). The report is purged on a later run once the record is decided and its preservation date has passed.
 See `modules/suspected-illegal-media/README.md`.
+
+## What the report routes return and who can see what
+
+`POST /reports` and `POST /reports/public` return `{ id, status: 'received' }` only. `POST /reports/:id/appeal` returns
+`{ id, status, appealStatus, appealReason, appealedAt }`. No other member-facing route returns a report row; the admin
+routes are unchanged.
+
+A target the caller cannot see (missing, blocked either way, hidden or removed, a restricted author) gives the same
+404 on report creation, for signed-in and anonymous callers alike; a person the reporter blocked can still be reported.
+`POST /reports/:id/appeal` gives the same 404 for a missing report and a report that is not about the caller; the status,
+already-appealed and window checks run only for the reported person.

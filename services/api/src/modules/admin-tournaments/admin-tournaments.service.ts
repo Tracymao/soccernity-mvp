@@ -1,6 +1,7 @@
 import { HttpException, HttpStatus, Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock } from '../../clock/clock';
+import { DobEncryptionService } from '../../crypto/dob-encryption.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../../storage/storage.service';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
@@ -9,7 +10,8 @@ import { TOURNAMENT_WORK_ROLES } from '../admin-staff-roles/admin-staff-roles.co
 import { decodeAdminContentCursor, encodeAdminContentCursor } from '../admin-content/cursor.util';
 import { PROFILE_COUNTRY_CODES } from '../users/profile-country.constants';
 import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util';
-import { deleteAgeProofObjects } from '../tournaments/tournament-age-proof-file.util';
+import { removeAgeProofFiles } from '../tournaments/tournament-age-proof-file.util';
+import { isEligibleByAge, readDateOfBirth } from '../tournaments/tournament-eligibility.util';
 import { lockTournament } from '../tournaments/tournament-lock';
 import { releaseTournamentPlayers } from '../tournaments/tournament-player-release';
 import { assessFinish, countsFromGroups, finishNote, FinishAssessment } from '../tournaments/tournament-finished';
@@ -86,6 +88,8 @@ export class AdminTournamentsService {
     @Inject(APP_CLOCK) private readonly clock: Clock,
     // TRN-3D1: to remove the age-proof documents of players released when an entry is rejected or a tournament cancelled.
     @Optional() private readonly storage?: StorageService,
+    // Reads the registered players' dates of birth, only to check a lowered age limit (assertAgeLimitFitsPlayers).
+    @Optional() private readonly dobEncryption?: DobEncryptionService,
   ) {}
 
   // ---------- Tournament ----------
@@ -166,16 +170,56 @@ export class AdminTournamentsService {
           data.country = country;
         }
       }
+      let startDate = t.startDate;
       if (dto.startDate !== undefined) {
         // Re-sending the date it already has is not a change, so it is not asked to be in the future again.
         const unchanged = t.startDate !== null && dateToDay(t.startDate) === dto.startDate;
-        data.startDate = unchanged ? t.startDate : this.futureDay(dto.startDate, dto.timezone ?? t.timezone);
+        startDate = unchanged ? t.startDate : this.futureDay(dto.startDate, dto.timezone ?? t.timezone);
+        data.startDate = startDate;
+      }
+      if (dto.maxAgeYears !== undefined && dto.maxAgeYears !== t.maxAgeYears) {
+        await this.assertAgeLimitFitsPlayers(tx, id, startDate, t.maxAgeYears, dto.maxAgeYears);
       }
 
       await tx.tournament.update({ where: { id }, data });
       await this.log(tx, adminId, ACTIONS.TOURNAMENT_UPDATED, id, `fields=${fields.join(',')}`);
     });
     return this.detail(id);
+  }
+
+  /**
+   * The age limit may change after players have registered only if the new limit leaves out nobody who is registered. A
+   * limit that is the same or higher can never leave anyone out. A lower one is checked against every live registration's
+   * age on the start date; one person it would leave out, or one whose date of birth cannot be read, refuses the change
+   * (409 `tournament_age_limit_locked`). The refusal names no person and no count. Runs inside the tournament lock, the
+   * same one that adding a player takes, so no registration can slip in between the check and the change.
+   */
+  private async assertAgeLimitFitsPlayers(tx: Tx, tournamentId: string, startDate: Date | null, current: number, next: number): Promise<void> {
+    if (next >= current) return;
+    const where: Prisma.TournamentPlayerWhereInput = {
+      tournamentId,
+      removedAt: null,
+      entry: { is: { status: { in: ['submitted', 'approved'] } } },
+    };
+    const refuse = () =>
+      conflict('tournament_age_limit_locked', 'The age limit can’t be lowered because players have already registered who it would leave out.');
+    if ((await tx.tournamentPlayer.count({ where })) === 0) return;
+    if (!this.dobEncryption || !startDate) throw refuse();
+    let after: string | undefined;
+    for (;;) {
+      const page = await tx.tournamentPlayer.findMany({
+        where,
+        orderBy: { id: 'asc' },
+        take: 200,
+        ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+        select: { id: true, user: { select: { dateOfBirth: true } } },
+      });
+      for (const p of page) {
+        if (!isEligibleByAge(readDateOfBirth(p.user.dateOfBirth, this.dobEncryption), { startDate, maxAgeYears: next })) throw refuse();
+      }
+      if (page.length < 200) return;
+      after = page[page.length - 1].id;
+    }
   }
 
   // ---------- Areas ----------
@@ -451,7 +495,7 @@ export class AdminTournamentsService {
       return released.ageProofKeys;
     });
     // Best effort, AFTER the commit; a file a set-aside record protects is kept.
-    await deleteAgeProofObjects(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
+    await removeAgeProofFiles(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
     return this.detail(id);
   }
 
@@ -504,7 +548,7 @@ export class AdminTournamentsService {
       return (await releaseTournamentPlayers(tx, { tournamentId: id })).ageProofKeys;
     });
     // Best effort, AFTER the commit; a file a set-aside record protects is kept.
-    await deleteAgeProofObjects(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
+    await removeAgeProofFiles(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
     return this.detail(id);
   }
 
@@ -603,7 +647,7 @@ export class AdminTournamentsService {
       return { id: entryId, status: to, decidedAt: now, decisionNote: note };
     });
     // Best effort, AFTER the commit; a file a set-aside record protects is kept.
-    await deleteAgeProofObjects(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
+    await removeAgeProofFiles(this.storage, this.logger, keys, { db: this.prisma, now: this.clock.now() });
     return result;
   }
 

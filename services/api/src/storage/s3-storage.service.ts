@@ -16,8 +16,13 @@ import { tmpdir } from 'os';
 import * as path from 'path';
 import { Readable } from 'stream';
 import { pipeline } from 'stream/promises';
-import { DirectUploadStorageService, ListedObject, StorageListNotPermittedError } from './direct-upload-storage.service';
-import { isPublicKey, isPublicPrefix } from './storage-prefixes';
+import {
+  DirectUploadStorageService,
+  ListedObject,
+  StorageListNotPermittedError,
+  StorageObjectChangedError,
+} from './direct-upload-storage.service';
+import { cacheControlFor, isPublicKey, isPublicPrefix } from './storage-prefixes';
 
 // The real StorageService implementation — configured ENTIRELY through
 // env vars (S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY,
@@ -151,6 +156,7 @@ export class S3StorageService extends DirectUploadStorageService {
         Key: key,
         Body: buffer,
         ContentType: contentType,
+        CacheControl: cacheControlFor(key),
       }),
     );
 
@@ -204,11 +210,11 @@ export class S3StorageService extends DirectUploadStorageService {
     return getSignedUrl(client, new GetObjectCommand({ Bucket: this.bucketFor(key), Key: key }), { expiresIn: expiresInSeconds });
   }
 
-  async head(key: string): Promise<{ size: number; contentType: string | null } | null> {
+  async head(key: string): Promise<{ size: number; contentType: string | null; etag: string | null } | null> {
     const { client } = this.requireClient('reading an upload');
     try {
       const res = await client.send(new HeadObjectCommand({ Bucket: this.bucketFor(key), Key: key }));
-      return { size: res.ContentLength ?? 0, contentType: res.ContentType ?? null };
+      return { size: res.ContentLength ?? 0, contentType: res.ContentType ?? null, etag: res.ETag ?? null };
     } catch (err) {
       const name = (err as { name?: string }).name;
       const status = (err as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
@@ -217,11 +223,35 @@ export class S3StorageService extends DirectUploadStorageService {
     }
   }
 
-  async downloadToFile(key: string, destPath: string): Promise<void> {
+  async downloadToFile(key: string, destPath: string, options: { ifMatch?: string } = {}): Promise<void> {
+    const { client } = this.requireClient('reading an upload');
+    let res;
+    try {
+      res = await client.send(new GetObjectCommand({ Bucket: this.bucketFor(key), Key: key, IfMatch: options.ifMatch }));
+    } catch (err) {
+      const name = (err as { name?: string }).name;
+      const status = (err as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+      if (options.ifMatch && (name === 'PreconditionFailed' || status === 412)) throw new StorageObjectChangedError();
+      throw err;
+    }
+    if (!res.Body) throw new Error(`Object ${key} has no body`);
+    await pipeline(res.Body as Readable, createWriteStream(destPath));
+  }
+
+  async downloadToBuffer(key: string, maxBytes: number): Promise<Buffer> {
     const { client } = this.requireClient('reading an upload');
     const res = await client.send(new GetObjectCommand({ Bucket: this.bucketFor(key), Key: key }));
     if (!res.Body) throw new Error(`Object ${key} has no body`);
-    await pipeline(res.Body as Readable, createWriteStream(destPath));
+    if (typeof res.ContentLength === 'number' && res.ContentLength > maxBytes) throw new Error('Object is larger than the allowed size');
+    const chunks: Buffer[] = [];
+    let total = 0;
+    for await (const chunk of res.Body as Readable) {
+      const part = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array);
+      total += part.length;
+      if (total > maxBytes) throw new Error('Object is larger than the allowed size');
+      chunks.push(part);
+    }
+    return Buffer.concat(chunks, total);
   }
 
   async uploadFile(filePath: string, key: string, contentType: string): Promise<string> {
@@ -234,6 +264,7 @@ export class S3StorageService extends DirectUploadStorageService {
         Body: createReadStream(filePath),
         ContentType: contentType,
         ContentLength: size,
+        CacheControl: cacheControlFor(key),
       }),
     );
     return this.addressFor(key, publicUrlBase);
@@ -261,6 +292,7 @@ export class S3StorageService extends DirectUploadStorageService {
           CopySource: `${sourceBucket}/${sourceKey.split('/').map(encodeURIComponent).join('/')}`,
           Key: destKey,
           ContentType: contentType,
+          CacheControl: cacheControlFor(destKey),
           MetadataDirective: 'REPLACE',
         }),
       );
@@ -295,6 +327,7 @@ export class S3StorageService extends DirectUploadStorageService {
           Body: createReadStream(file),
           ContentType: contentType,
           ContentLength: size,
+          CacheControl: cacheControlFor(destKey),
         }),
       );
     } finally {

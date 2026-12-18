@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../../../prisma/prisma.service';
 import { RegistrationEmailService } from '../email/registration-email.service';
+import { PendingSignupService } from '../pending-signup/pending-signup.service';
 import { EmailVerificationTokenStore } from './email-verification-token.store';
 import { ResendVerificationLimiter } from './resend-verification.limiter';
 
@@ -22,6 +23,9 @@ export const RESEND_VERIFICATION_GENERIC_MESSAGE =
 // up to RESEND_VERIFICATION_MAX_PER_WINDOW (3) per hour can be live together,
 // each valid for its own 48 h. A deliberate trade-off, bounded by the cap.
 //
+// W2-A: a sign-up that is still waiting for its first confirmation (PendingSignup, no User row yet) is resent too, through
+// PendingSignupService.resendFor, before any account lookup.
+//
 // WHEN IT SENDS NOTHING (silently): no such user; already verified; account not
 // 'active' (deactivated, suspended, pending deletion, deleted); per-account cap
 // reached.
@@ -38,9 +42,14 @@ export class ResendVerificationService {
     private readonly tokenStore: EmailVerificationTokenStore,
     private readonly emailService: RegistrationEmailService,
     private readonly limiter: ResendVerificationLimiter,
+    private readonly pendingSignups: PendingSignupService,
   ) {}
 
   async resend(email: string): Promise<void> {
+    // W2-A: an address with a pending sign-up (no account yet) gets a fresh confirmation link under the sign-up email
+    // limits (10 minutes apart, 3 a day per address), and the new link replaces the old one.
+    if (await this.pendingSignups.resendFor(email.trim().toLowerCase())) return;
+
     // Decision Log #16: User.email is stored lowercase.
     const user = await this.prisma.user.findUnique({
       where: { email: email.trim().toLowerCase() },

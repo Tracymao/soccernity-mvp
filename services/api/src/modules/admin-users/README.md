@@ -326,6 +326,36 @@ year. It does NOT catch a bare year, a date spelled out in words, or an obfuscat
 free text cannot be proven free of every date form, so it errs towards false positives
 (a version number such as 1.2.34 is rejected).
 
+## A child's private details are for vetted staff; corrections across an age line need a second approver
+
+Child-safety vetting is `AdminUser.childSafetyVetted`, read fresh on every call, whatever the role (the shared
+`child-safety-vetting.util.ts`). Staff without it keep every ability not listed here.
+
+**What an admin who is not vetted no longer sees.** For a minor's account, `GET /admin/users/:id` and `.../summary` leave out the
+date of birth, the age band (`ageTier`) and the whole guardian record, and carry `childDetailsRestricted: true`. No
+`user.dob_viewed` row is written because no date is read. The incorrect-details routes (`GET .../incorrect-details-reports`
+and its resolve route) show guardian names, emails and consent state of children, so they answer the coded 403
+`child_safety_vetting_required` instead. The user list and user search results carry no date of birth, age or guardian
+field, for anyone (pinned by specs). `isMinor` and `isUnder16` stay visible: they say whether the account is a minor's, not
+how old the child is.
+
+**Date-of-birth correction.** `POST /admin/users/:id/dob-correction` compares the age band before and after (under 13, under 16,
+under 18, adult). A correction that stays in the same band behaves exactly as before. One that crosses a band
+(a child to an adult, an adult to a child, or across 13, 16 or 18) is not applied: it needs a vetted admin to ask (coded 403
+otherwise) and a second approver, so the answer is `200 { status: 'approval_required', requestId, expiresAt, approverRole }`
+and a `DobCorrectionRequest` row waits (the proposed date is stored encrypted and removed when the request closes).
+
+| Route | Notes |
+|---|---|
+| `GET /admin/users/dob-correction-requests` | open, unexpired requests, newest first, keyset-paginated (default 20, max 50). Vetted admins only. No date of birth |
+| `POST /admin/users/dob-correction-requests/:requestId/approve` | the second approver applies the correction in one transaction and the guardian is told through `GuardianSecurityNoticeService` (`date_of_birth_corrected`). Order of refusals: not vetted, role does not pass `DOB_CORRECTION_APPROVER_ROLES` (superadmin, so the Default superadmin and the `admin` role), approver is the admin who asked (403 `dob_correction_second_approver_required`), then 404, then 409 closed or expired |
+| `POST /admin/users/dob-correction-requests/:requestId/decline` | the asker may withdraw; anyone else must be a vetted approver. Audit row `user.dob_correction_declined` |
+
+Defaults adopted (veto-able): requests last 7 days; one open request per user (409 `dob_correction_request_pending`); the
+approver must also be vetted. A same-band correction by an admin who is not vetted on a minor's account still applies, but the
+response leaves out the age bands and guardian outcome (`childDetailsRestricted: true`). Left alone: the "already the date on
+file" 400 can still tell an unvetted admin whether a guessed date matches.
+
 ## Guardian notices: the withhold flag (B-280; Decision Log #458)
 
 `GET|POST /admin/users/:id/guardian-notices[...]`, `AdminGuardianNoticesController`. A child-safety-vetted admin can

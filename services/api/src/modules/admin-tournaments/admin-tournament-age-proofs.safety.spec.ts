@@ -1,4 +1,3 @@
-import { promises as fs } from 'node:fs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ADMIN_ACTION_LOG_ACTIONS } from '../admin-action-log/admin-action-log.constants';
@@ -20,7 +19,7 @@ function setup() {
   w.world.addAdmin('vetted-super', { role: 'superadmin', childSafetyVetted: true });
   w.world.addAdmin('unvetted-mod', { role: 'moderator', childSafetyVetted: false });
   w.world.addAdmin('unvetted-super', { role: 'superadmin', childSafetyVetted: false });
-  const files = { downloadToFile: jest.fn(async (_key: string, dest: string) => fs.writeFile(dest, 'image bytes')) };
+  const files = { downloadToBuffer: jest.fn(async (_key: string, _maxBytes: number) => Buffer.from('image bytes')) };
   const suspected = new SuspectedIllegalMediaService(w.prisma, {} as never, {} as never, { suspectedMediaPreserveDays: 365 } as never, w.world.clock);
   const service = new AdminTournamentAgeProofsService(w.prisma, w.world.dobEncryption() as never, w.storage as never, files as never, w.world.clock, suspected);
   const submitted = (userId: string, entryId: string, tournamentId: string, extra: Record<string, unknown> = {}) =>
@@ -82,7 +81,7 @@ describe('stage 2: age-proof review is vetted-only', () => {
       expect(s.world.logs).toEqual([]);
       expect(s.world.notifications).toEqual([]);
       expect(s.storage.delete).not.toHaveBeenCalled();
-      expect(s.files.downloadToFile).not.toHaveBeenCalled();
+      expect(s.files.downloadToBuffer).not.toHaveBeenCalled();
       expect(s.world.suspected).toEqual([]);
       expect(s.world.players.find((p) => p.id === id)).toMatchObject({ ageProofStatus: 'submitted', ageProofKey: KEY });
     }
@@ -164,7 +163,7 @@ describe('stage 4: suspected illegal imagery on an age proof', () => {
     const id = s.submitted('kid', s.e17, 't17', { ageProofKey: KEY });
     const record = await s.service.setAsideSuspectedIllegal('vetted-mod', id, { reason: REASON });
     expect(record).toMatchObject({
-      mediaId: id,
+      mediaId: 'p1:abc',
       uploaderId: 'kid',
       postId: null,
       reportId: null,
@@ -175,7 +174,7 @@ describe('stage 4: suspected illegal imagery on an age proof', () => {
       uploaderIsMinor: true,
     });
     expect(s.world.suspected).toEqual([
-      expect.objectContaining({ mediaId: id, objectKey: KEY, kind: 'tournament_age_proof', preserveUntil: new Date(s.world.now.getTime() + 365 * 24 * 3600 * 1000) }),
+      expect.objectContaining({ mediaId: 'p1:abc', objectKey: KEY, kind: 'tournament_age_proof', preserveUntil: new Date(s.world.now.getTime() + 365 * 24 * 3600 * 1000) }),
     ]);
     expect(s.world.players.find((p) => p.id === id)).toMatchObject({
       ageProofStatus: 'rejected',
@@ -257,16 +256,25 @@ describe('stage 4: suspected illegal imagery on an age proof', () => {
     expect(s.world.players.find((p) => p.id === id)).toMatchObject({ ageProofStatus: 'submitted', ageProofKey: KEY });
   });
 
-  it('a second set-aside for a registration that already has a record is the 409 the media route gives', async () => {
+  it('a second set-aside of the SAME file is the 409 the media route gives', async () => {
     const s = setup();
     const id = s.submitted('kid', s.e17, 't17', { ageProofKey: KEY });
     await s.service.setAsideSuspectedIllegal('vetted-mod', id, { reason: REASON });
-    // The player sends another file, which is waiting again.
-    Object.assign(s.world.players.find((p) => p.id === id)!, { ageProofStatus: 'submitted', ageProofKey: 'tournament-age-proof/kid/second.png' });
+    // The same document is waiting again.
+    Object.assign(s.world.players.find((p) => p.id === id)!, { ageProofStatus: 'submitted', ageProofKey: KEY });
     expect(await refusal(s.service.setAsideSuspectedIllegal('vetted-mod', id, { reason: REASON }))).toEqual({
       status: 409,
       code: 'suspected_illegal_already_recorded',
     });
+  });
+
+  it('a second, DIFFERENT file of the same registration can be set aside too: the first record does not block it', async () => {
+    const s = setup();
+    const id = s.submitted('kid', s.e17, 't17', { ageProofKey: KEY });
+    await s.service.setAsideSuspectedIllegal('vetted-mod', id, { reason: REASON });
+    Object.assign(s.world.players.find((p) => p.id === id)!, { ageProofStatus: 'submitted', ageProofKey: 'tournament-age-proof/p1/second.png' });
+    await s.service.setAsideSuspectedIllegal('vetted-mod', id, { reason: REASON });
+    expect(s.world.suspected.map((r: any) => r.mediaId).sort()).toEqual(['p1:abc', 'p1:second']);
   });
 
   it('the country snapshot follows the rule the service already uses (derived, else declared)', async () => {

@@ -8,7 +8,7 @@ import { AdminTokenService } from '../admin/token/admin-token.service';
 import { AdminTournamentsController } from './admin-tournaments.controller';
 import { AdminTournamentsService } from './admin-tournaments.service';
 
-// TRN-4F1 (Decision Log #808, founder-decided 2026-12-07). The two finish routes against every caller, with the REAL admin guards
+// TRN-4F1 (Decision Log #808, founder-decided 2026-12-07). The two finish routes, and the cancel route (the same two roles), against every caller, with the REAL admin guards
 // (only the token check is stood in for): only an admin and a superadmin pass; an editor, a moderator and a tournament
 // coordinator get the role refusal (403); a plain user's token and a signed-out caller get 401. Then the body rules.
 
@@ -30,11 +30,17 @@ type Caller = keyof typeof TOKENS;
 const ROUTES = [
   { verb: 'get' as const, path: '/admin/tournaments/t1/finish-check', method: 'finishCheck', status: 200 },
   { verb: 'post' as const, path: '/admin/tournaments/t1/finish', method: 'finish', status: 200 },
+  // Cancelling a tournament is the same two roles; an editor can still open, start and close one.
+  { verb: 'post' as const, path: '/admin/tournaments/t1/cancel', method: 'cancel', status: 200 },
 ];
 
 describe('the finish routes (HTTP layer)', () => {
   let app: INestApplication;
-  const service = { finishCheck: jest.fn().mockResolvedValue({ ok: true }), finish: jest.fn().mockResolvedValue({ ok: true }) };
+  const service = {
+    finishCheck: jest.fn().mockResolvedValue({ ok: true }),
+    finish: jest.fn().mockResolvedValue({ ok: true }),
+    cancel: jest.fn().mockResolvedValue({ ok: true }),
+  };
 
   beforeAll(async () => {
     const tokens = {
@@ -68,20 +74,20 @@ describe('the finish routes (HTTP layer)', () => {
   describe.each(ROUTES)('$verb $path', ({ verb, path, method, status }) => {
     it.each(['admin', 'superadmin'] as const)('allows %s', async (caller) => {
       await call(verb, path, caller).expect(status);
-      expect(service[method as 'finish']).toHaveBeenCalledTimes(1);
+      expect(service[method as 'cancel' | 'finish']).toHaveBeenCalledTimes(1);
     });
     it.each(['editor', 'moderator', 'coordinator'] as const)('refuses %s with the role 403, and the service is never reached', async (caller) => {
       const res = await call(verb, path, caller).expect(403);
       expect(res.body.message).toMatch(/permission/i);
-      expect(service[method as 'finish']).not.toHaveBeenCalled();
+      expect(service[method as 'cancel' | 'finish']).not.toHaveBeenCalled();
     });
     it('refuses a plain user token with 401', async () => {
       await call(verb, path, 'user').expect(401);
-      expect(service[method as 'finish']).not.toHaveBeenCalled();
+      expect(service[method as 'cancel' | 'finish']).not.toHaveBeenCalled();
     });
     it('refuses a signed-out caller with 401', async () => {
       await call(verb, path, null).expect(401);
-      expect(service[method as 'finish']).not.toHaveBeenCalled();
+      expect(service[method as 'cancel' | 'finish']).not.toHaveBeenCalled();
     });
   });
 

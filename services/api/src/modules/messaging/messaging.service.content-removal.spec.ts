@@ -27,7 +27,12 @@ function buildPrisma() {
       groupBy: jest.fn().mockResolvedValue([]),
     },
     messageHide: { createMany: jest.fn().mockResolvedValue({ count: 1 }), findMany: jest.fn().mockResolvedValue([]) },
-    user: { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
+    user: {
+      findUnique: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockImplementation(async (args?: { where?: { id?: { in?: string[] } } }) =>
+        (args?.where?.id?.in ?? []).map((id) => ({ id, isMinor: false, isUnder16: false, accountStatus: 'active', guardian: null })),
+      ),
+    },
     block: { findMany: jest.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
 }

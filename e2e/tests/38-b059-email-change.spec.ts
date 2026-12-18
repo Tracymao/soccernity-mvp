@@ -104,7 +104,7 @@ async function waitForRows(userId: string, count = 1, notId?: string): Promise<a
  */
 function quietSendCount(template: string): number {
   if (!fs.existsSync(API_LOG)) return 0;
-  const needle = `Would send "${template}" (recipient and content are not logged`;
+  const needle = `Would send "${template}"`;
   return fs.readFileSync(API_LOG, 'utf8').split('\n').filter((l) => l.includes(needle)).length;
 }
 

@@ -9,8 +9,7 @@
 // actions. The current user's own row renders without a Follow button
 // (self-follow is a 400 -- users.service.ts), matching PostCard's
 // isOwnPost handling.
-import { useState } from "react";
-import { followUser, unfollowUser, UsersApiError } from "../../api/users";
+import { followButtonLabel, useFollowToggle } from "../../lib/useFollowToggle";
 import type { ClubMember } from "../../api/clubs";
 import PersonAvatar from "../../components/DefaultAvatar/PersonAvatar";
 
@@ -22,27 +21,9 @@ interface ClubMemberRowProps {
 }
 
 export default function ClubMemberRow({ member, accessToken, currentUserId }: ClubMemberRowProps) {
-  const [following, setFollowing] = useState(member.isFollowing);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { state, pending, error, toggle } = useFollowToggle(accessToken, member.id, member.isFollowing ? "following" : "none");
 
   const isSelf = currentUserId != null && member.id === currentUserId;
-
-  async function toggle() {
-    if (pending) return;
-    setPending(true);
-    setError(null);
-    try {
-      const result = following
-        ? await unfollowUser(accessToken, member.id)
-        : await followUser(accessToken, member.id);
-      setFollowing(result.following);
-    } catch (err) {
-      setError(err instanceof UsersApiError ? err.message : "Couldn't update that follow.");
-    } finally {
-      setPending(false);
-    }
-  }
 
   return (
     <li className="clubs-roster__row">
@@ -56,13 +37,13 @@ export default function ClubMemberRow({ member, accessToken, currentUserId }: Cl
         <button
           type="button"
           className={
-            following ? "clubs-roster__follow clubs-roster__follow--following" : "clubs-roster__follow"
+            state === "following" ? "clubs-roster__follow clubs-roster__follow--following" : "clubs-roster__follow"
           }
-          onClick={toggle}
+          onClick={() => void toggle()}
           disabled={pending}
-          aria-pressed={following}
+          aria-pressed={state !== "none"}
         >
-          {pending ? "…" : following ? "Following" : "Follow"}
+          {pending ? "…" : followButtonLabel(state)}
         </button>
       )}
       {error && (

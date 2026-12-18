@@ -134,7 +134,9 @@ export class MyTournamentPlayersService {
           id: playerId,
           userId,
           removedAt: null,
-          ageProofStatus: { in: ['none', 'rejected', 'submitted'] },
+          // Compare-and-swap on the exact state that was read (its status and its file): of two simultaneous uploads, or an
+          // upload and a decision, one wins and the other gets the 409 below. The loser's new file is deleted again.
+          ageProofStatus: row.ageProofStatus as 'none' | 'rejected' | 'submitted',
           ageProofKey: row.ageProofKey,
         },
         data: {

@@ -430,7 +430,7 @@ describe('Cookie session mode e2e (B-245, B-248): user audience', () => {
       .expect(401);
   });
 
-  it('register in cookie mode returns the cookie (session) and omits the refresh token from the body', async () => {
+  it('sign-up in cookie mode answers 202 and sets no session cookie and returns no tokens (the session starts at sign-in, after the emailed link)', async () => {
     const res = await request(app.getHttpServer())
       .post('/auth/register')
       .set(COOKIE_MODE)
@@ -442,12 +442,10 @@ describe('Cookie session mode e2e (B-245, B-248): user audience', () => {
         displayName: 'Cookie Register',
         dateOfBirth: '2000-01-01',
       })
-      .expect(201);
-    expect(res.body.accessToken).toEqual(expect.any(String));
+      .expect(202);
+    expect(res.body).not.toHaveProperty('accessToken');
     expect(res.body).not.toHaveProperty('refreshToken');
-    const cookie = cookieNamed(res, 'sn_rt')!;
-    expect(attrsOf(cookie)).toEqual(expect.arrayContaining(['HttpOnly', 'Secure', 'SameSite=Strict', 'Path=/auth']));
-    expect(maxAgeOf(cookie)).toBeUndefined();
+    expect(cookieNamed(res, 'sn_rt')).toBeUndefined();
   });
 
   it('reactivate-account in cookie mode returns the cookie and omits the refresh token from the body', async () => {

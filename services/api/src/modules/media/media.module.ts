@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { StorageModule } from '../../storage/storage.module';
+import { PostMediaModule } from '../post-media/post-media.module';
 import { AdminAuthFoundationModule } from '../admin/admin-auth-foundation.module';
 import { AdminMediaController } from './admin-media.controller';
 import { MediaService } from './media.service';
@@ -18,7 +19,8 @@ import { MediaService } from './media.service';
 // provider-agnostic file-storage abstraction this module's own
 // MediaService depends on (see storage/storage.service.ts).
 @Module({
-  imports: [PrismaModule, AdminAuthFoundationModule, StorageModule],
+  // PostMediaModule: the same file processor (sharp + ffmpeg) and limits a member's upload goes through.
+  imports: [PrismaModule, AdminAuthFoundationModule, StorageModule, PostMediaModule],
   controllers: [AdminMediaController],
   providers: [MediaService],
 })

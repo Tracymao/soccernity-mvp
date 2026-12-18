@@ -9,6 +9,7 @@ import { AdminUserDobCorrectionService } from './admin-user-dob-correction.servi
 import { AdminUserUsernameRevokeService } from './admin-user-username-revoke.service';
 import { AdminUsersService } from './admin-users.service';
 import { CorrectDobDto } from './dto/correct-dob.dto';
+import { ListDobCorrectionRequestsQueryDto } from './dto/list-dob-correction-requests-query.dto';
 import { HeldInvestigationsQueryDto } from './dto/held-investigations-query.dto';
 import { ListUsersQueryDto } from './dto/list-users-query.dto';
 import { RevokeUsernameDto } from './dto/revoke-username.dto';
@@ -54,8 +55,32 @@ export class AdminUsersController {
   // before ':id' routes; GET only, so no clash regardless. Carries no date of
   // birth (B-109's single-user read is where support sees that).
   @Get('incorrect-details-reports')
-  async incorrectDetailsReports() {
-    return this.adminUsersService.listIncorrectDetailsReports();
+  async incorrectDetailsReports(@CurrentAdmin() admin: AdminAccessTokenPayload) {
+    return this.adminUsersService.listIncorrectDetailsReports(admin.sub);
+  }
+
+  // Date-of-birth corrections that cross an age line and wait for a second approver. Child-safety-vetted admins only
+  // (coded 403 otherwise). Registered before ':id' routes so it cannot be taken for an id.
+  @Get('dob-correction-requests')
+  async dobCorrectionRequests(
+    @Query() query: ListDobCorrectionRequestsQueryDto,
+    @CurrentAdmin() admin: AdminAccessTokenPayload,
+  ) {
+    return this.adminUserDobCorrectionService.listRequests(query, admin.sub);
+  }
+
+  // The second approver applies the correction (a different, child-safety-vetted admin; default superadmin).
+  @Post('dob-correction-requests/:requestId/approve')
+  @HttpCode(200)
+  async approveDobCorrection(@Param('requestId') requestId: string, @CurrentAdmin() admin: AdminAccessTokenPayload) {
+    return this.adminUserDobCorrectionService.approveRequest(requestId, admin.sub);
+  }
+
+  // Closes a request without applying it: the approver declines it, or the admin who asked withdraws it.
+  @Post('dob-correction-requests/:requestId/decline')
+  @HttpCode(200)
+  async declineDobCorrection(@Param('requestId') requestId: string, @CurrentAdmin() admin: AdminAccessTokenPayload) {
+    return this.adminUserDobCorrectionService.declineRequest(requestId, admin.sub);
   }
 
   // B-109 (Decision Log #398 D4): the single-user read, including the
@@ -72,12 +97,15 @@ export class AdminUsersController {
   // row. The screen uses this; GET /admin/users/:id above stays for the
   // correction form only.
   @Get(':id/summary')
-  async summary(@Param('id') id: string) {
-    return this.adminUserDetailService.getUserSummary(id);
+  async summary(@Param('id') id: string, @CurrentAdmin() admin: AdminAccessTokenPayload) {
+    return this.adminUserDetailService.getUserSummary(id, admin.sub);
   }
 
   // B-103 (Decision Log #390, #395 B4): audited DOB correction. Moderator /
-  // superadmin, the same class-level gate as the rest of this controller.
+  // superadmin, the same class-level gate as the rest of this controller. A correction that stays on the same side of
+  // every age line is applied at once (status 'applied'); one that crosses a line needs a child-safety-vetted admin and stores a
+  // request for a second approver instead (status 'approval_required', nothing changed). Both are 200: the body's
+  // `status` tells them apart.
   @Post(':id/dob-correction')
   @HttpCode(200)
   async correctDateOfBirth(

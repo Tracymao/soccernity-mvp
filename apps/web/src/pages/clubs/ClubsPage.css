@@ -177,6 +177,13 @@
   align-items: flex-start;
 }
 
+/* CH-H58: a disabled club, viewed by someone who is not a member: this line stands in the place of the Join button. */
+.clubs-fan__unavailable {
+  font: 400 var(--sn-text-nav-size)/1.6 var(--sn-font-ui);
+  color: var(--sn-text-secondary);
+  margin: 0;
+}
+
 .clubs-join__button {
   min-width: 112px;
   height: 44px;

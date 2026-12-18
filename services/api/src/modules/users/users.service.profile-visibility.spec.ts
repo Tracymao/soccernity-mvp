@@ -13,12 +13,15 @@ function buildPrisma() {
     follow: { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
     block: { findMany: jest.fn().mockResolvedValue([]), findFirst: jest.fn().mockResolvedValue(null) },
     mute: { findUnique: jest.fn().mockResolvedValue(null) },
+    followRequest: { findUnique: jest.fn().mockResolvedValue(null) },
     guardian: { findUnique: jest.fn() },
   } as unknown as PrismaService;
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const p = (prisma: PrismaService) => prisma as any;
-const service = (prisma: PrismaService) => new UsersService(prisma, buildTestDobEncryption(), policyStub());
+// The two brakes on a guardian contact have their own spec (guardian-contact-gate.service.spec.ts); here they allow.
+const service = (prisma: PrismaService) =>
+  new UsersService(prisma, buildTestDobEncryption(), policyStub(), undefined, undefined, { mayShow: jest.fn().mockResolvedValue(true) } as never);
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: 't1',
@@ -55,6 +58,7 @@ describe('UsersService.getPublicProfile - Public profile toggle (B-060)', () => 
       avatarUrl: 'https://cdn/a.jpg',
       coverUrl: null,
       isFollowing: false,
+      followRequested: false,
       viewerFollows: false,
       viewerHasBlocked: false,
       viewerHasMuted: false,

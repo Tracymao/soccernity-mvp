@@ -514,6 +514,7 @@ export class MessagingService {
     const recipientId = conversation.participantIds.find((id) => id !== senderId) ?? null;
 
     await this.assertNoBlock(senderId, recipientId);
+    await this.assertRecipientStillMessageable(senderId, recipientId);
 
     const created = await this.prisma.$transaction(async (tx) => {
       const message = await tx.message.create({
@@ -576,6 +577,33 @@ export class MessagingService {
     }
   }
 
+  // The recipient checks a NEW conversation passes (startConversation), run again before a message is sent or
+  // edited, so an old thread freezes when the other person can no longer receive: an account that is not active, an
+  // under-16, and a minor whose guardian consent is not confirmed (pending, declined or withdrawn). The adult-to-minor
+  // rule is NOT re-checked here: it applies to STARTING a conversation only (startConversation), so an adult can reply
+  // and edit in a thread that already exists, including one the minor started. A refusal is the SAME 404 a blocked
+  // sender gets ('Conversation not found'), nothing is written and no notification is created. Reading is unchanged:
+  // the history stays readable and listed, and deleting stays open (neither calls this).
+  private async assertRecipientStillMessageable(senderId: string, recipientId: string | null): Promise<void> {
+    if (recipientId === null || recipientId === senderId) return;
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: [recipientId] } },
+      select: {
+        id: true,
+        isMinor: true,
+        isUnder16: true,
+        accountStatus: true,
+        guardian: { select: { consentStatus: true } },
+      },
+    });
+    const recipient = users.find((u) => u.id === recipientId);
+    try {
+      this.assertRecipientMessageable(recipient);
+    } catch {
+      throw new NotFoundException('Conversation not found');
+    }
+  }
+
   // PATCH /conversations/:id/messages/:messageId { contentText } (B-067, Decision Log #472 (b)).
   // The SENDER may edit their own text message within MESSAGE_EDIT_WINDOW_MINUTES of sentAt (server clock).
   // Passes exactly what sendMessage passes: participant (404), Block in both directions (the same 404 / 403
@@ -594,6 +622,7 @@ export class MessagingService {
     const conversation = await this.assertParticipant(conversationId, senderId);
     const recipientId = conversation.participantIds.find((id) => id !== senderId) ?? null;
     await this.assertNoBlock(senderId, recipientId);
+    await this.assertRecipientStillMessageable(senderId, recipientId);
 
     const message = await this.prisma.message.findFirst({
       where: { id: messageId, conversationId },

@@ -1,5 +1,5 @@
-// B-074 / B-017 (Decision Log #367): Register shows a read-only date of birth,
-// sends the Age Gate country, and persists the session on success.
+// B-074 (Decision Log #367): Register shows a read-only date of birth and sends the Age Gate country.
+// W2-A: on success it starts NO session; it shows the "check your email" page with the typed address.
 import type { ComponentProps } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -12,6 +12,7 @@ vi.mock("../../api/auth", async () => {
 });
 import { AuthApiError, registerUser } from "../../api/auth";
 import { clearSession, heldAccessToken } from "../../test/session";
+import { useLocation } from "react-router";
 
 beforeEach(() => {
   clearSession();
@@ -29,17 +30,23 @@ function fillAndSubmit() {
   fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 }
 
-function registered(nextStep: "restricted_pending" | "verify_email" | "create_profile" | "none") {
-  return {
-    accessToken: "acc",
-    user: { nextStep },
-  } as unknown as Awaited<ReturnType<typeof registerUser>>;
+function registered() {
+  return { message: "Check your email to finish creating your account." } as Awaited<ReturnType<typeof registerUser>>;
+}
+
+// Shows where Register sent the person and the address it handed over.
+function PromptProbe() {
+  const location = useLocation();
+  return <p>prompt page for {(location.state as { email?: string } | null)?.email ?? "nobody"}</p>;
 }
 
 function renderStep(props: Partial<ComponentProps<typeof RegisterStep>> = {}) {
   return render(
     <MemoryRouter>
-      <RegisterStep dob={DOB} country="GB" isMinor={false} guardianDetails={null} {...props} />
+      <Routes>
+        <Route path="/" element={<RegisterStep dob={DOB} country="GB" isMinor={false} guardianDetails={null} {...props} />} />
+        <Route path="/verify-email/prompt" element={<PromptProbe />} />
+      </Routes>
     </MemoryRouter>,
   );
 }
@@ -58,8 +65,8 @@ describe("RegisterStep", () => {
     expect(screen.queryByText(/apple/i)).toBeNull();
   });
 
-  it("sends the Age Gate country for an adult, and persists the session", async () => {
-    vi.mocked(registerUser).mockResolvedValue(registered("verify_email"));
+  it("sends the Age Gate country for an adult, starts no session, and shows the check-your-email page with the typed address", async () => {
+    vi.mocked(registerUser).mockResolvedValue(registered());
     renderStep({ dob: { day: "1", month: "1", year: "1990" }, country: "NG" });
     fillAndSubmit();
 
@@ -67,11 +74,12 @@ describe("RegisterStep", () => {
     const payload = vi.mocked(registerUser).mock.calls[0][0];
     expect(payload).toMatchObject({ dateOfBirth: "1990-01-01", countryCode: "NG" });
     expect(payload.guardian).toBeUndefined();
-    await waitFor(() => expect(heldAccessToken()).toBe("acc"));
+    expect(await screen.findByText("prompt page for tobi@example.com")).toBeTruthy();
+    expect(heldAccessToken()).toBeNull();
   });
 
   it("sends the single guardian name and the country for a minor", async () => {
-    vi.mocked(registerUser).mockResolvedValue(registered("verify_email"));
+    vi.mocked(registerUser).mockResolvedValue(registered());
     renderStep({
       country: "US",
       isMinor: true,
@@ -88,7 +96,7 @@ describe("RegisterStep", () => {
 
   // CH-H41
   it("sends the typed relationship with Other, and none for another option", async () => {
-    vi.mocked(registerUser).mockResolvedValue(registered("verify_email"));
+    vi.mocked(registerUser).mockResolvedValue(registered());
     renderStep({
       isMinor: true,
       guardianDetails: { name: "Ada Okafor", email: "ada@example.com", relationship: "Other", relationshipOther: " aunt " },
@@ -182,9 +190,9 @@ describe("RegisterStep", () => {
     expect(heldAccessToken()).toBeNull();
   });
 
-  // B-125 (Decision Log #367, #394 A6): where a fresh registration goes is the
-  // server's call, never a blanket "club picker".
-  describe("routes on the server's nextStep after registering", () => {
+  // W2-A: where a fresh sign-up goes does not depend on the account (there is none yet, and the answer is the same
+  // whether or not the address has one): always the "check your email" page, for an adult and a minor alike.
+  describe("where it goes after asking to sign up (W2-A)", () => {
     function renderWithRoutes(props: Partial<ComponentProps<typeof RegisterStep>> = {}) {
       return render(
         <MemoryRouter initialEntries={["/signup"]}>
@@ -203,38 +211,27 @@ describe("RegisterStep", () => {
       );
     }
 
-    it("sends a restricted-pending minor to /guardian-consent, never a club picker or /community", async () => {
-      vi.mocked(registerUser).mockResolvedValue(registered("restricted_pending"));
+    it("sends an adult to the check-your-email page, not to profile, clubs or home", async () => {
+      vi.mocked(registerUser).mockResolvedValue(registered());
+      renderWithRoutes();
+      fillAndSubmit();
+
+      expect(await screen.findByText("verify prompt page")).not.toBeNull();
+      expect(screen.queryByText("create profile page")).toBeNull();
+      expect(screen.queryByText("community page")).toBeNull();
+    });
+
+    it("sends a minor to the same page, never to the restricted-pending page or a club picker", async () => {
+      vi.mocked(registerUser).mockResolvedValue(registered());
       renderWithRoutes({
         isMinor: true,
         guardianDetails: { name: "Ada Okafor", email: "ada@example.com", relationship: "Parent" },
       });
       fillAndSubmit();
 
-      expect(await screen.findByText("restricted pending page")).not.toBeNull();
-      expect(screen.queryByText("club picker page")).toBeNull();
-      expect(screen.queryByText("community page")).toBeNull();
-    });
-
-    it("sends an unverified adult to the verify-email prompt", async () => {
-      vi.mocked(registerUser).mockResolvedValue(registered("verify_email"));
-      renderWithRoutes();
-      fillAndSubmit();
-
       expect(await screen.findByText("verify prompt page")).not.toBeNull();
-    });
-
-    it("sends create_profile to Create Profile and none to /community", async () => {
-      vi.mocked(registerUser).mockResolvedValueOnce(registered("create_profile"));
-      const first = renderWithRoutes();
-      fillAndSubmit();
-      expect(await screen.findByText("create profile page")).not.toBeNull();
-      first.unmount();
-
-      vi.mocked(registerUser).mockResolvedValueOnce(registered("none"));
-      renderWithRoutes();
-      fillAndSubmit();
-      expect(await screen.findByText("community page")).not.toBeNull();
+      expect(screen.queryByText("restricted pending page")).toBeNull();
+      expect(screen.queryByText("club picker page")).toBeNull();
     });
   });
 });

@@ -1,3 +1,4 @@
+import { escapeLike } from '../../db/escape-like';
 // profile/username-column-and-display-convention (legal-copy Part C row 33;
 // Decision Log #364), tightened by B-027 (Decision Log #369, #403 item 15).
 // THE single place the public-name convention lives. Every API payload that
@@ -62,6 +63,7 @@ export function publicNameContains(q: string): {
   OR: Array<Record<string, unknown>>;
 } {
   return {
-    OR: [{ username: { contains: q, mode: 'insensitive' } }],
+    // escapeLike: a typed % or _ is the character itself, not a wildcard.
+    OR: [{ username: { contains: escapeLike(q), mode: 'insensitive' } }],
   };
 }

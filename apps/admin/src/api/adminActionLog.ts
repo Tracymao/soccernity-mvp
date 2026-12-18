@@ -80,6 +80,8 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "guardian.incorrect_details_resolved", label: "Incorrect-details report resolved" },
   { value: "user.dob_viewed", label: "Date of birth viewed" },
   { value: "user.dob_corrected", label: "Date of birth corrected" },
+  { value: "user.dob_correction_requested", label: "Date of birth correction requested" },
+  { value: "user.dob_correction_declined", label: "Date of birth correction declined" },
   { value: "user.username_revoked", label: "Username revoked" },
   { value: "user.username_review_decided", label: "Username review decided" },
   { value: "user.guardian_notices_withheld", label: "Guardian notices withheld" },
@@ -188,6 +190,8 @@ export const CHILD_SAFETY_ACTION_KINDS: readonly string[] = [
   "user.guardian_notices_reviewed",
   "user.dob_viewed",
   "user.dob_corrected",
+  "user.dob_correction_requested",
+  "user.dob_correction_declined",
   "guardian.incorrect_details_resolved",
   // TRN-3D1: age-proof review is child-safety work; these rows are hidden from an admin who is not vetted.
   "tournament.age_proof_viewed",

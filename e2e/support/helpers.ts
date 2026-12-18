@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { createRequire } from 'module';
 import { expect, type Browser, type Page } from '@playwright/test';
-import { ADMIN_CREDENTIALS, API_LOG, QA_REDIS_DB, REPO, URLS, USER_PASSWORD, qaDatabaseUrl } from './stack';
+import { ADMIN_CREDENTIALS, API_LOG, EMAIL_LOG, QA_REDIS_DB, REPO, URLS, USER_PASSWORD, qaDatabaseUrl } from './stack';
 
 const requireFromApi = createRequire(path.join(REPO, 'services', 'api', 'package.json'));
 
@@ -61,8 +61,8 @@ export function dobForAge(age: number, extraMonths = 6): Dob {
 }
 
 // ---------------------------------------------------------------------------
-// Outbound email, read back from the API log. The API runs with no Postmark
-// key, so every email it would send is logged with its full template data.
+// Outbound email, read back from .run/emails.log (support/email-capture.js). The API runs with no Postmark key,
+// so nothing is sent, and since 80f67974 its own log carries no address, link or data.
 // ---------------------------------------------------------------------------
 export interface LoggedEmail {
   template: string;
@@ -72,9 +72,9 @@ export interface LoggedEmail {
 const EMAIL_LINE = /Would send "([^"]+)" to (\S+) with data=(\{.*\})\s*$/;
 
 export function allEmails(): LoggedEmail[] {
-  if (!fs.existsSync(API_LOG)) return [];
+  if (!fs.existsSync(EMAIL_LOG)) return [];
   const out: LoggedEmail[] = [];
-  for (const line of fs.readFileSync(API_LOG, 'utf8').split(/\r?\n/)) {
+  for (const line of fs.readFileSync(EMAIL_LOG, 'utf8').split(/\r?\n/)) {
     const m = EMAIL_LINE.exec(line);
     if (!m) continue;
     try {
@@ -102,7 +102,12 @@ export async function waitForEmail(to: string, template: string, nth = 1, timeou
 }
 export function linkPath(link: string): string {
   const u = new URL(link);
-  return `${u.pathname}${u.search}`;
+  return `${u.pathname}${u.search}${u.hash}`;
+}
+/** The token of an emailed link: in the query string, or (guardian and recovery links) after `#`. */
+export function linkToken(link: string): string {
+  const u = new URL(link);
+  return (u.searchParams.get('token') ?? new URLSearchParams(u.hash.slice(1)).get('token'))!;
 }
 
 // ---------------------------------------------------------------------------
@@ -310,10 +315,6 @@ export interface Account {
   guardianEmail?: string;
 }
 
-function tokenFromLink(link: string): string {
-  return new URL(link).searchParams.get('token')!;
-}
-
 export async function registerViaApi(opts: {
   age: number;
   label?: string;
@@ -332,25 +333,45 @@ export async function registerViaApi(opts: {
       ...(guardianEmail ? { guardian: { name: 'Pat Guardian', email: guardianEmail, relationship: 'Parent' } } : {}),
     },
   });
-  if (res.status !== 201) throw new Error(`register failed ${res.status} ${JSON.stringify(res.body)}`);
-  return { email, userId: res.body.user.id, accessToken: res.body.accessToken, guardianEmail };
+  if (res.status !== 202) throw new Error(`register failed ${res.status} ${JSON.stringify(res.body)}`);
+  // Sign-up creates nothing until the emailed link is opened, so the harness opens it and signs in.
+  const mail = await waitForEmail(email, 'signup-confirm');
+  const done = await api('POST', '/auth/verify-email', { body: { token: linkToken(mail.data.link) } });
+  if (done.status !== 200) throw new Error(`sign-up confirm failed ${done.status} ${JSON.stringify(done.body)}`);
+  const login = await userLogin(email);
+  if (login.status !== 200 && login.status !== 201) throw new Error(`login failed ${login.status}`);
+  return { email, userId: login.body.user.id, accessToken: login.body.accessToken, guardianEmail };
+}
+
+/**
+ * CH-H58: opens the emailed sign-up confirmation link through the API, the way a person opening it would (since #1327 a
+ * sign-up made through the form creates nothing until this happens). `nth` picks the nth confirmation email to that
+ * address. Returns the answer body (`{ verified: true, nextStep: 'sign_in', clubUnavailable }`).
+ */
+export async function confirmSignupViaApi(email: string, nth = 1): Promise<any> {
+  const mail = await waitForEmail(email, 'signup-confirm', nth);
+  const done = await api('POST', '/auth/verify-email', { body: { token: linkToken(mail.data.link) } });
+  if (done.status !== 200) throw new Error(`sign-up confirm failed ${done.status} ${JSON.stringify(done.body)}`);
+  return done.body;
 }
 
 export async function verifyEmailViaApi(acct: Account): Promise<void> {
+  // An account made by registerViaApi is already verified: confirming the sign-up did it.
+  if ((await userByEmail(acct.email))?.verificationStatus === 'verified') return;
   const mail = await waitForEmail(acct.email, 'verify-email');
-  const res = await api('POST', '/auth/verify-email', { body: { token: tokenFromLink(mail.data.link) } });
+  const res = await api('POST', '/auth/verify-email', { body: { token: linkToken(mail.data.link) } });
   if (res.status !== 200 && res.status !== 201) throw new Error(`verify failed ${res.status} ${JSON.stringify(res.body)}`);
 }
 
 export async function guardianConfirmViaApi(acct: Account): Promise<void> {
   const mail = await waitForEmail(acct.guardianEmail!, 'guardian-consent');
-  const res = await api('POST', '/auth/guardian-consent', { body: { consentToken: tokenFromLink(mail.data.link) } });
+  const res = await api('POST', '/auth/guardian-consent', { body: { consentToken: linkToken(mail.data.link) } });
   if (res.status !== 200 && res.status !== 201) throw new Error(`consent failed ${res.status} ${JSON.stringify(res.body)}`);
 }
 
 export async function guardianDeclineViaApi(acct: Account, nth = 1): Promise<void> {
   const mail = await waitForEmail(acct.guardianEmail!, 'guardian-consent', nth);
-  const res = await api('POST', '/auth/guardian-consent/decline', { body: { consentToken: tokenFromLink(mail.data.link) } });
+  const res = await api('POST', '/auth/guardian-consent/decline', { body: { consentToken: linkToken(mail.data.link) } });
   if (res.status !== 200 && res.status !== 201) throw new Error(`decline failed ${res.status} ${JSON.stringify(res.body)}`);
 }
 
@@ -460,7 +481,7 @@ export interface QaAdmin {
   id: string;
   email: string;
   fullName: string;
-  role: 'moderator' | 'editor' | 'superadmin';
+  role: 'moderator' | 'editor' | 'superadmin' | 'admin' | 'tournament_coordinator';
   token: string;
 }
 
@@ -473,7 +494,7 @@ export interface QaAdmin {
  * vetting flag from Postgres on each call. `vetted` writes the same three columns the vetting route writes.
  */
 export async function createQaAdmin(
-  role: 'moderator' | 'editor' | 'superadmin',
+  role: QaAdmin['role'],
   fullName: string,
   opts: { vetted?: boolean } = {},
 ): Promise<QaAdmin> {

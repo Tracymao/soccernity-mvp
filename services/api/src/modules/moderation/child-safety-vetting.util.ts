@@ -23,7 +23,14 @@ export async function isAdminChildSafetyVetted(prisma: Pick<PrismaService, 'admi
 // Contact Us enquiry escalation (B-046 part B); the two existing private copies are left as they are.
 export async function assertAdminChildSafetyVetted(prisma: Pick<PrismaService, 'adminUser'>, adminId: string): Promise<void> {
   if (await isAdminChildSafetyVetted(prisma, adminId)) return;
-  throw new ForbiddenException({
+  throw childSafetyVettingRequired();
+}
+
+// The ONE refusal an admin who is not child-safety vetted gets, wherever a route is closed to them on that ground: the
+// same coded 403 body every time, so the admin screen can explain it ("Needs child-safety vetting") and the answer never
+// depends on what was asked about.
+export function childSafetyVettingRequired(): ForbiddenException {
+  return new ForbiddenException({
     statusCode: 403,
     error: 'Forbidden',
     code: CHILD_SAFETY_VETTING_REQUIRED_CODE,

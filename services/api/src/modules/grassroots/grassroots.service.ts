@@ -23,7 +23,7 @@ import { CreateTeamDto } from './dto/create-team.dto';
 import { ListFixturesQueryDto } from './dto/list-fixtures-query.dto';
 import { ListTeamsQueryDto } from './dto/list-teams-query.dto';
 import { LogResultDto } from './dto/log-result.dto';
-import { deleteAgeProofObjects } from '../tournaments/tournament-age-proof-file.util';
+import { deleteAgeProofObjects, removeAgeProofFiles } from '../tournaments/tournament-age-proof-file.util';
 import { assertTeamNotInPlay, deleteTeamEntries, withdrawEntriesOnReclaim } from '../tournaments/tournament-team-lifecycle';
 import { UpdateFixtureStatusDto } from './dto/update-fixture-status.dto';
 import {
@@ -204,6 +204,12 @@ export class GrassrootsService {
   // itself is an updateMany guarded on `createdById: null`, so even
   // without the lock two claimants of one dormant team cannot both win.
   async createTeam(userId: string, dto: CreateTeamDto): Promise<CreateTeamResult> {
+    // Only someone aged 18 or over runs a team: this covers a new team and taking over a team that has no organiser,
+    // the only two ways a person becomes an organiser. Teams that already exist are not changed here.
+    const creator = await this.prisma.user.findUnique({ where: { id: userId }, select: { isMinor: true } });
+    if (!creator || creator.isMinor) {
+      throw new ForbiddenException('Teams can only be created by someone aged 18 or over');
+    }
     const name = dto.name.trim();
     const city = dto.city.trim();
     // TRN-3D1: the age-proof documents of players released when a takeover withdraws the previous organiser's entries.
@@ -284,8 +290,8 @@ export class GrassrootsService {
           }
         : { ...team, reclaimed: false };
     });
-    // Best effort, AFTER the commit; a file a set-aside record protects is kept (deleteAgeProofObjects asks the rule).
-    await deleteAgeProofObjects(this.storage, this.logger, releasedAgeProofKeys, { db: this.prisma, now: new Date() });
+    // Best effort, AFTER the commit; a file a set-aside record protects is kept (removeAgeProofFiles asks the rule).
+    await removeAgeProofFiles(this.storage, this.logger, releasedAgeProofKeys, { db: this.prisma, now: new Date() });
     return result;
   }
 

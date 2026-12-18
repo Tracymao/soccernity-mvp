@@ -2,6 +2,7 @@ import { POST_NOT_REMOVED } from '../moderation/content-removal.util';
 import { Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
+import { VISIBLE_ACTIVE_OR_DELETED, visibleAuthorWhere } from '../users/visible-author';
 import { PrismaService } from '../../prisma/prisma.service';
 import { notBlockedWith } from '../block/block.util';
 import { PostMediaConfig } from './post-media.config';
@@ -33,6 +34,15 @@ import { MEDIA_REVIEW_CODES, postMediaError } from './post-media.errors';
 //     with the stable code media_report_daily_limit. The hold threshold above is unchanged.
 //   - an optional free-text reason, trimmed, at most 500 characters, stored on the report and shown to
 //     moderators ONLY (never to the uploader or any other user).
+//
+// Which reports count toward the hold (the hold threshold itself is unchanged):
+//   - Every report is stored, raises reportCount and puts the item in the moderator queue, whoever sent it.
+//   - Only a report from an account whose email is verified AND that is at least MEDIA_REPORT_MIN_ACCOUNT_AGE_DAYS old
+//     (default 3) counts toward MEDIA_REPORT_HIDE_THRESHOLD. A report cannot be against the reporter's own file (400
+//     above, and excluded again when counting). There is one report per reporter per item (unique in the database).
+//   - If more than MEDIA_REPORT_AUTHOR_HIDE_CAP_PER_DAY (default 5) of one author's files were hidden by reports in
+//     the last 24 hours, a further file is NOT hidden automatically: it stays visible and waits in the queue for a
+//     moderator. (At most that many files per author are hidden without a person looking.)
 //   - when a report newly HOLDS the item, the file is moved from the public prefix back to the private one
 //     (post-media-objects.service.ts). The database gate hides it at once; a failed move is retried by the
 //     reconciler and never fails the report.
@@ -64,7 +74,7 @@ export class PostMediaReportService {
     const visiblePost: Prisma.PostWhereInput = {
       AND: [
         { OR: [{ visibleFrom: null }, { visibleFrom: { lte: now } }] },
-        { author: { accountStatus: { in: ['active', 'deleted'] } } },
+        { author: { is: visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED) } },
         postMediaVisibleTo(userId),
         // B-060: a file on a post whose author's profile is private to the reporter cannot be reported by them
         // (they cannot see it), the same 404 as any other unseen file. Banter and Contest posts are exempt.
@@ -111,7 +121,24 @@ export class PostMediaReportService {
           select: { reportCount: true, reviewEnteredAt: true, hiddenPendingReview: true },
         });
         const threshold = this.config.reportHideThreshold;
-        const hide = threshold > 0 && updated.reportCount >= threshold;
+        // Counted AFTER the increment above, which takes the row lock: a concurrent report that committed first is seen.
+        let hide = false;
+        if (threshold > 0 && own) {
+          const counting = await tx.postMediaReport.count({
+            where: {
+              mediaId,
+              resolvedAt: null,
+              reporterId: { not: own.uploaderId },
+              reporter: {
+                is: {
+                  verificationStatus: 'verified',
+                  createdAt: { lte: new Date(now.getTime() - this.config.reportMinAccountAgeDays * 24 * 3600 * 1000) },
+                },
+              },
+            },
+          });
+          hide = counting >= threshold && (updated.hiddenPendingReview || !(await this.authorHideCapReached(tx, own.uploaderId, now)));
+        }
         newlyHeld = hide && !updated.hiddenPendingReview;
         if (updated.reviewEnteredAt === null || hide) {
           await tx.postMedia.update({
@@ -137,5 +164,21 @@ export class PostMediaReportService {
       });
     }
     return { reported: true, alreadyReported: false };
+  }
+
+  /**
+   * True when this author already has as many files hidden by reports in the last 24 hours as the cap allows: a
+   * file is "hidden in the last 24 hours" while it is still held and has an open report filed in that time (a file a
+   * moderator decided is no longer held, so it stops counting).
+   */
+  private async authorHideCapReached(tx: Prisma.TransactionClient, authorId: string, now: Date): Promise<boolean> {
+    const hidden = await tx.postMedia.count({
+      where: {
+        uploaderId: authorId,
+        hiddenPendingReview: true,
+        reports: { some: { resolvedAt: null, createdAt: { gt: new Date(now.getTime() - 24 * 3600 * 1000) } } },
+      },
+    });
+    return hidden >= this.config.reportAuthorHideCapPerDay;
   }
 }

@@ -34,7 +34,9 @@ function buildPrismaMock(opts: { held?: boolean } = {}) {
     pushSubscription: { deleteMany: jest.fn() },
     // B-280: the withhold-guardian-notices flag goes with the anonymised account.
     guardianNoticeWithhold: { deleteMany: jest.fn() },
+    dobCorrectionRequest: { deleteMany: jest.fn() },
     follow: { deleteMany: jest.fn() },
+    followRequest: { deleteMany: jest.fn() },
     // B-039: Block rows (both directions) are removed with the user's other relationship rows.
     block: { deleteMany: jest.fn() },
     mute: { deleteMany: jest.fn() },
@@ -142,6 +144,20 @@ describe('AccountDeletionSweepService', () => {
       const prisma = buildPrismaMock();
       await new AccountDeletionSweepService(prisma).minimiseHeldUser('user-1');
       expect(prisma.guardianNoticeWithhold.deleteMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('anonymizeUser pending date-of-birth corrections', () => {
+    it('deletes the account\'s pending corrections (an encrypted date and guardian details) when it anonymises', async () => {
+      const prisma = buildPrismaMock();
+      await new AccountDeletionSweepService(prisma).anonymizeUser('user-1', true);
+      expect(prisma.dobCorrectionRequest.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
+    });
+
+    it('leaves them alone for a held (minimised) account', async () => {
+      const prisma = buildPrismaMock();
+      await new AccountDeletionSweepService(prisma).minimiseHeldUser('user-1');
+      expect(prisma.dobCorrectionRequest.deleteMany).not.toHaveBeenCalled();
     });
   });
 
@@ -576,6 +592,9 @@ describe('AccountDeletionSweepService', () => {
       expect(prisma.pushSubscription.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
       expect(prisma.follow.deleteMany).toHaveBeenCalledWith({
         where: { OR: [{ followerId: 'user-1' }, { followeeId: 'user-1' }] },
+      });
+      expect(prisma.followRequest.deleteMany).toHaveBeenCalledWith({
+        where: { OR: [{ requesterId: 'user-1' }, { targetId: 'user-1' }] },
       });
       expect(prisma.block.deleteMany).toHaveBeenCalledWith({
         where: { OR: [{ blockerId: 'user-1' }, { blockedId: 'user-1' }] },

@@ -1,6 +1,17 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  ADULT,
+  BLOCKED_BY_VIEWER,
+  BLOCKED_VIEWER,
+  CONFIRMED_MINOR,
+  DEACTIVATED,
+  DECLINED_MINOR,
+  matchesUserWhere,
+  PENDING_MINOR,
+  WITHDRAWN_MINOR,
+} from '../users/test-support/fake-user-table';
 import { encodeBlockCursor } from './block.cursor';
 import { BlockService } from './block.service';
 
@@ -10,9 +21,11 @@ function p2002() {
 
 function buildPrisma() {
   const prisma = {
+    // The target lookup is ONE findUnique whose filter holds every visibility rule; tests set the row it returns.
     user: { findUnique: jest.fn() },
     block: { create: jest.fn(), deleteMany: jest.fn().mockResolvedValue({ count: 1 }), findMany: jest.fn().mockResolvedValue([]) },
     follow: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+    followRequest: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
   } as unknown as PrismaService;
   (prisma as unknown as { $transaction: jest.Mock }).$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(prisma));
   return prisma;
@@ -47,6 +60,20 @@ describe('BlockService (B-039)', () => {
       });
     });
 
+    it('also deletes the follow requests still waiting between the two, in both directions, and keeps declined ones', async () => {
+      p().user.findUnique.mockResolvedValue(visibleUser);
+      await service.blockUser('me', 't', {});
+      expect(p().followRequest.deleteMany).toHaveBeenCalledWith({
+        where: {
+          status: 'pending',
+          OR: [
+            { requesterId: 'me', targetId: 't' },
+            { requesterId: 't', targetId: 'me' },
+          ],
+        },
+      });
+    });
+
     it('stores no reason when blank or absent (null, never an empty string)', async () => {
       p().user.findUnique.mockResolvedValue(visibleUser);
       await service.blockUser('me', 't', { reason: '   ' });
@@ -59,20 +86,39 @@ describe('BlockService (B-039)', () => {
       expect(p().user.findUnique).not.toHaveBeenCalled();
     });
 
+    // The four ways a person can be unseeable all answer the same 404. The fake table plays the database: it returns
+    // the row only when the query's own filter matches, so this proves the FILTER holds each rule.
     it.each([
-      ['a missing user', null],
-      ['a non-active account', { ...visibleUser, accountStatus: 'deactivated' }],
-      ['a restricted-pending minor', { ...visibleUser, isMinor: true, guardian: { consentStatus: 'pending' } }],
-      ['a declined minor', { ...visibleUser, isMinor: true, guardian: { consentStatus: 'declined' } }],
-    ])('is a 404 for %s, creating nothing (cannot be used to learn an account exists)', async (_n, row) => {
-      p().user.findUnique.mockResolvedValue(row);
-      await expect(service.blockUser('me', 't', {})).rejects.toBeInstanceOf(NotFoundException);
+      ['a missing user', 'nobody'],
+      ['a non-active account', DEACTIVATED.id],
+      ['a restricted-pending minor', PENDING_MINOR.id],
+      ['a declined minor', DECLINED_MINOR.id],
+      ['a withdrawn minor', WITHDRAWN_MINOR.id],
+      ['someone who has blocked the caller', BLOCKED_VIEWER.id],
+    ])('is the same 404 for %s, creating nothing (cannot be used to learn an account exists)', async (_n, targetId) => {
+      const table = [ADULT, DEACTIVATED, PENDING_MINOR, DECLINED_MINOR, WITHDRAWN_MINOR, BLOCKED_VIEWER];
+      p().user.findUnique.mockImplementation(async (args: { where: Record<string, unknown> }) =>
+        table.find((u) => matchesUserWhere(u, args.where)) ?? null,
+      );
+      const err = await service.blockUser('me', targetId, {}).catch((e) => e);
+      expect(err).toBeInstanceOf(NotFoundException);
+      expect(err.getResponse()).toEqual(new NotFoundException('User not found').getResponse());
+      expect(p().user.findUnique).toHaveBeenCalledTimes(1);
       expect(p().block.create).not.toHaveBeenCalled();
     });
 
+    it('still lets the caller block (again) someone they already blocked: that person is visible to them', async () => {
+      p().user.findUnique.mockImplementation(async (args: { where: Record<string, unknown> }) =>
+        [BLOCKED_BY_VIEWER].find((u) => matchesUserWhere(u, args.where)) ?? null,
+      );
+      await expect(service.blockUser('me', BLOCKED_BY_VIEWER.id, {})).resolves.toEqual({ userId: BLOCKED_BY_VIEWER.id, blocked: true });
+    });
+
     it('allows blocking a minor whose guardian consent is confirmed', async () => {
-      p().user.findUnique.mockResolvedValue({ ...visibleUser, isMinor: true, guardian: { consentStatus: 'confirmed' } });
-      await expect(service.blockUser('me', 't', {})).resolves.toEqual({ userId: 't', blocked: true });
+      p().user.findUnique.mockImplementation(async (args: { where: Record<string, unknown> }) =>
+        [CONFIRMED_MINOR].find((u) => matchesUserWhere(u, args.where)) ?? null,
+      );
+      await expect(service.blockUser('me', CONFIRMED_MINOR.id, {})).resolves.toEqual({ userId: CONFIRMED_MINOR.id, blocked: true });
     });
 
     it('is idempotent: a duplicate (P2002) is a 200 and does not rethrow, the first reason stands', async () => {

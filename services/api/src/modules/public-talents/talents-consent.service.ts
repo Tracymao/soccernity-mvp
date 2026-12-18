@@ -4,6 +4,8 @@ import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock } from '../../clock/clock';
 import { DobEncryptionService } from '../../crypto/dob-encryption.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { GUARDIAN_SAID_NO_RECENTLY_MESSAGE } from '../guardian-consent-history/guardian-consent-history.constants';
+import { guardianSaidNoRecently, recordConsentEvent } from '../guardian-consent-history/guardian-consent-history';
 import { RegistrationEmailService } from '../auth/registration/email/registration-email.service';
 import { PublicTalentsService } from './public-talents.service';
 import {
@@ -22,6 +24,7 @@ import {
 
 export const GUARDIAN_FEATURE_TOKEN_MS = 14 * 24 * 60 * 60 * 1000;
 export const NO_GUARDIAN_MESSAGE = 'We cannot ask your guardian about this at the moment.';
+export const ALREADY_DECIDED_MESSAGE = 'This request has already been answered.';
 
 export interface FeatureOnHomeState {
   // False when the post has no suitable video or the author may not use this.
@@ -90,7 +93,13 @@ export class TalentsConsentService {
     // Withdrawing is always allowed and takes effect at once.
     if (!enabled) {
       if (consent && !consent.withdrawnAt) {
-        await this.prisma.postFeatureConsent.update({ where: { postId }, data: { withdrawnAt: now } });
+        await this.prisma.$transaction(async (tx) => {
+          await tx.postFeatureConsent.update({ where: { postId }, data: { withdrawnAt: now } });
+          // Turning it off while the guardian has not answered cancels the request.
+          if (consent.guardianStatus === 'pending') {
+            await recordConsentEvent(tx, { kind: 'talents', subjectId: postId, event: 'cancelled', at: now });
+          }
+        });
         this.publicTalents.purge();
       }
       return this.state(userId, postId);
@@ -118,6 +127,10 @@ export class TalentsConsentService {
       if (!to || post.author.guardian?.consentStatus !== 'confirmed' || post.author.guardianNoticeWithhold) {
         throw new ConflictException(NO_GUARDIAN_MESSAGE);
       }
+      // A guardian who said no (declined, or took an approval back) in the last 30 days is not asked again for this clip.
+      if (await guardianSaidNoRecently(this.prisma, 'talents', postId, now)) {
+        throw new ConflictException(GUARDIAN_SAID_NO_RECENTLY_MESSAGE);
+      }
       const secret = randomBytes(32).toString('base64url');
       request = { to, secret };
       guardianFields = {
@@ -129,10 +142,15 @@ export class TalentsConsentService {
       };
     }
 
-    await this.prisma.postFeatureConsent.upsert({
-      where: { postId },
-      create: { postId, userId, ...base, ...guardianFields },
-      update: { ...base, ...guardianFields },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.postFeatureConsent.upsert({
+        where: { postId },
+        create: { postId, userId, ...base, ...guardianFields },
+        update: { ...base, ...guardianFields },
+      });
+      if (request) {
+        await recordConsentEvent(tx, { kind: 'talents', subjectId: postId, event: 'requested', token: `${postId}.${request.secret}`, at: now });
+      }
     });
     if (request) {
       await this.email.sendGuardianFeatureRequestEmail(
@@ -165,9 +183,25 @@ export class TalentsConsentService {
       }
     }
     const status = decision === 'approve' ? 'approved' : 'declined';
-    await this.prisma.postFeatureConsent.update({
-      where: { postId: consent.postId },
-      data: { guardianStatus: status, guardianDecidedAt: this.clock.now() },
+    const now = this.clock.now();
+    await this.prisma.$transaction(async (tx) => {
+      // Guarded on the state this request read (the answer, when it was given and the link): of two decisions made at the
+      // same moment exactly one is written, and the other finds the state changed and gets "already answered".
+      const moved = await tx.postFeatureConsent.updateMany({
+        where: {
+          postId: consent.postId,
+          guardianStatus: consent.guardianStatus,
+          guardianDecidedAt: consent.guardianDecidedAt,
+          guardianTokenHash: consent.guardianTokenHash,
+        },
+        data: { guardianStatus: status, guardianDecidedAt: now },
+      });
+      if (moved.count === 0) throw new ConflictException(ALREADY_DECIDED_MESSAGE);
+      // Written with the change, and only when the answer actually changed: a "no" after an approval is a withdrawal.
+      if (consent.guardianStatus !== status) {
+        const event = status === 'approved' ? 'given' : consent.guardianStatus === 'approved' ? 'withdrawn' : 'declined';
+        await recordConsentEvent(tx, { kind: 'talents', subjectId: consent.postId, event, token, at: now });
+      }
     });
     this.publicTalents.purge();
     return { status };

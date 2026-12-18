@@ -265,8 +265,8 @@ describe('finish: release (DEFAULT, founder-veto-able): the contact is kept for 
       });
     }
     expect(s.row(elsewhere)).toMatchObject({ ...FULL, ageProofKey: 'tournament-age-proof/ad/ad.pdf' });
-    // One updateMany for the contact data (a second only for proofs still waiting): never a loop over players.
-    expect(s.prisma.tournamentPlayer.updateMany.mock.calls.length).toBeLessThanOrEqual(2);
+    // Two updateMany writes for the release (the contact data, and proofs still waiting) plus one that clears the pointers of files that are gone: never a loop over players.
+    expect(s.prisma.tournamentPlayer.updateMany.mock.calls.length).toBeLessThanOrEqual(3);
     expect(s.finishLogs()[0].notes).toContain('playersReleased=3');
   });
 

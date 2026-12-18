@@ -12,10 +12,13 @@ import { Prisma, Report } from '@prisma/client';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AdminActionLogService } from '../admin-action-log/admin-action-log.service';
-import { isAdminChildSafetyVetted } from './child-safety-vetting.util';
+import { childSafetyVettingRequired, isAdminChildSafetyVetted } from './child-safety-vetting.util';
+import { enquiryConcernsMinor } from './enquiry-concerns-minor.util';
 import { appealWindowLapsed } from '../account-hold/account-hold.rules';
 import { resolveReportAppealWindowDays } from '../account-hold/account-hold.config';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
+import { assertUserVisibleOrNotFound, assertVisibleOrNotFound } from '../users/visible-or-not-found';
+import { reportableCommentWhere, reportablePostWhere } from './report-target-visibility.util';
 import { BanterService } from '../banter/banter.service';
 import { RegistrationEmailService } from '../auth/registration/email/registration-email.service';
 import { GuardianSecurityEventKey } from '../guardian-security-notice/guardian-security-notice.constants';
@@ -47,7 +50,6 @@ import { ListReportsQueryDto } from './dto/list-reports-query.dto';
 import {
   APPEAL_RECORDER_CANNOT_DECIDE_CODE,
   APPEAL_WINDOW_CLOSED_CODE,
-  CHILD_SAFETY_VETTING_REQUIRED_CODE,
   REPORTED_ACCOUNT_UNAVAILABLE_CODE,
   STAFF_APPEAL_NOT_APPLICABLE_CODE,
   DEFAULT_REPORT_SEVERITY,
@@ -181,6 +183,27 @@ function withSourceHint(report: Report): ReportWithSource {
 // reasoning and the two Decision Log candidates this module's own two
 // user-facing endpoints (POST /reports, POST /reports/:id/appeal)
 // surface — Section 4 never defines either route.
+// What the non-admin report routes give back. A report row carries staff-side fields (severity, status of the review,
+// who handled it, the action taken, notes), so callers get only these small objects.
+export interface ReportReceipt {
+  id: string;
+  status: 'received';
+}
+
+export interface AppealReceipt {
+  id: string;
+  status: string;
+  appealStatus: string;
+  appealReason: string;
+  appealedAt: Date;
+}
+
+export const REPORT_RECEIVED_STATUS = 'received' as const;
+
+function toReportReceipt(report: { id: string }): ReportReceipt {
+  return { id: report.id, status: REPORT_RECEIVED_STATUS };
+}
+
 @Injectable()
 export class ModerationService {
   private readonly logger = new Logger(ModerationService.name);
@@ -213,7 +236,7 @@ export class ModerationService {
   // POST /reports (user-facing, JwtAuthGuard only — see README.md for why
   // this is deliberately NOT GuardianConsentGuard-gated).
   // -------------------------------------------------------------------
-  async createReport(reporterId: string, dto: CreateReportDto): Promise<Report> {
+  async createReport(reporterId: string, dto: CreateReportDto): Promise<ReportReceipt> {
     const reason = this.resolveReportReason(dto.reasonCategory, dto.reason);
     // Decision Log #477: contextMessageIds belongs to a 'message' report only. A plain 400, before any database read.
     if (dto.contextMessageIds != null && dto.targetType !== MESSAGE_REPORT_TARGET_TYPE) {
@@ -225,11 +248,11 @@ export class ModerationService {
       });
     }
     if (dto.targetType === MESSAGE_REPORT_TARGET_TYPE) {
-      return this.createMessageReport(reporterId, dto, reason);
+      return toReportReceipt(await this.createMessageReport(reporterId, dto, reason));
     }
-    await this.assertReportTargetExists(dto.targetType, dto.targetId);
+    await this.assertReportTargetExists(dto.targetType, dto.targetId, reporterId);
 
-    return this.prisma.report.create({
+    const created = await this.prisma.report.create({
       data: {
         reporterId,
         targetType: dto.targetType,
@@ -246,6 +269,7 @@ export class ModerationService {
         severity: dto.severity ?? DEFAULT_REPORT_SEVERITY,
       },
     });
+    return toReportReceipt(created);
   }
 
   // -------------------------------------------------------------------
@@ -257,7 +281,7 @@ export class ModerationService {
   // reporterId/reporter became optional, and README.md for this route's
   // Decision Log candidate.
   // -------------------------------------------------------------------
-  async createPublicReport(dto: CreatePublicReportDto): Promise<Report> {
+  async createPublicReport(dto: CreatePublicReportDto): Promise<ReportReceipt> {
     const reason = this.resolveReportReason(dto.reasonCategory, dto.reason);
     await this.assertReportTargetExists(dto.targetType, dto.targetId);
 
@@ -288,7 +312,7 @@ export class ModerationService {
       );
     });
 
-    return report;
+    return toReportReceipt(report);
   }
 
   // B-284 (Decision Log #465). The text stored in Report.reason: the description as given, or the empty string
@@ -479,24 +503,33 @@ export class ModerationService {
   // design: it has to point at three different tables depending on
   // targetType, so Prisma relations can't express this), so nothing
   // at the database layer would otherwise catch a typo'd or already-deleted id.
-  private async assertReportTargetExists(targetType: string, targetId: string): Promise<void> {
+  private async assertReportTargetExists(targetType: string, targetId: string, reporterId?: string): Promise<void> {
     switch (targetType) {
+      // A post, a comment or a person is reportable only if the reporter can see it (see
+      // report-target-visibility.util.ts): one read per type, so a missing target, a block, a hidden or removed
+      // item and a restricted author are the same 404 with the same work. For a PERSON, one the reporter blocked
+      // stays reportable (they are in the reporter's blocked list); one who blocked the reporter does not.
       case 'post': {
-        const post = await this.prisma.post.findUnique({ where: { id: targetId }, select: { id: true } });
-        if (!post) throw new NotFoundException('Post not found');
+        const post = await this.prisma.post.findUnique({
+          where: reportablePostWhere(targetId, reporterId, this.clock.now()),
+          select: { id: true },
+        });
+        assertVisibleOrNotFound(post, 'Post not found');
         return;
       }
       case 'comment': {
         const comment = await this.prisma.comment.findUnique({
-          where: { id: targetId },
+          where: reportableCommentWhere(targetId, reporterId, this.clock.now()),
           select: { id: true },
         });
-        if (!comment) throw new NotFoundException('Comment not found');
+        assertVisibleOrNotFound(comment, 'Comment not found');
         return;
       }
       case 'user': {
-        const user = await this.prisma.user.findUnique({ where: { id: targetId }, select: { id: true } });
-        if (!user) throw new NotFoundException('User not found');
+        await assertUserVisibleOrNotFound(this.prisma, targetId, 'User not found', {
+          viewerId: reporterId,
+          block: 'other_blocked_viewer',
+        });
         return;
       }
       case 'banter_room': {
@@ -638,10 +671,18 @@ export class ModerationService {
   }
 
   // B-297 (Decision Log #491): the gate for ACTING on a report (actionReport, decideAppeal; the staff-recorded appeal of
-  // B-292 reuses it). A concernsMinor report needs a vetted admin, exactly as before. A message report also needs one
-  // when the reported sender or any participant of the conversation is under 18, read with threadInvolvesMinor (the
-  // same fail-closed reading B-293 uses: a missing message row or a participant with no User row counts as a minor).
-  // A vetted admin is never blocked and the thread is not looked up for them. Viewing (getReportById) stays on the
+  // B-292 and the three hold routes reuse it). Only an admin who is child-safety vetted may act on a report that concerns
+  // a child. Whether it does is read from the REPORT'S TARGET, never only from what the reporter ticked:
+  //   * the stored flag (Report.concernsMinor: the reporter's tick, the child-safety category, or an admin's escalation)
+  //     still gates, exactly as before;
+  //   * a MESSAGE report also needs one when the reported sender or any participant of the conversation is under 18,
+  //     read with threadInvolvesMinor (a missing message row or a participant with no User row counts as a minor);
+  //   * any OTHER target is looked up the way the report target code does it (resolveReportedUserId: the user, a post's
+  //     or comment's author, a room's creator, a team's organiser, ...), and a target whose person is under 18 (User.isMinor)
+  //     gates the report even when nothing was ticked; a report made from a Contact Us enquiry is gated when the enquiry
+  //     concerns a child (its category or its linked person, enquiryConcernsMinor). A target that no longer resolves to a
+  //     person cannot be read and is not gated.
+  // A vetted admin is never blocked and no target is looked up for them. Viewing (getReportById) stays on the stored
   // concernsMinor-only gate, so an unvetted admin can still open such a report with its context hidden.
   async assertVettedToActOn(
     report: Pick<Report, 'concernsMinor' | 'targetType' | 'targetId'>,
@@ -651,28 +692,34 @@ export class ModerationService {
       await this.assertChildSafetyVetted(adminId);
       return;
     }
-    if (report.targetType !== 'message') return;
     if (await this.isChildSafetyVetted(adminId)) return;
-    if (await this.threadInvolvesMinor(report.targetId, true)) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        code: CHILD_SAFETY_VETTING_REQUIRED_CODE,
-        message: 'This action requires a child-safety-vetted admin.',
+    const concernsChild =
+      report.targetType === 'message'
+        ? await this.threadInvolvesMinor(report.targetId, true)
+        : await this.targetConcernsMinor(report.targetType, report.targetId);
+    if (concernsChild) throw childSafetyVettingRequired();
+  }
+
+  // The report's target is, or belongs to, a person under 18. Only called for an unvetted admin.
+  private async targetConcernsMinor(targetType: string, targetId: string): Promise<boolean> {
+    if (targetType === ENQUIRY_REPORT_TARGET_TYPE) {
+      const enquiry = await this.prisma.contactEnquiry.findUnique({
+        where: { id: targetId },
+        select: { category: true, user: { select: { isMinor: true } } },
       });
+      return enquiry !== null && enquiryConcernsMinor(enquiry);
     }
+    const reportedUserId = await this.resolveReportedUserId(targetType, targetId);
+    if (!reportedUserId) return false;
+    const reported = await this.prisma.user.findUnique({ where: { id: reportedUserId }, select: { isMinor: true } });
+    return reported?.isMinor === true;
   }
 
   private async assertChildSafetyVetted(adminId: string): Promise<void> {
     if (await this.isChildSafetyVetted(adminId)) {
       return;
     }
-    throw new ForbiddenException({
-      statusCode: 403,
-      error: 'Forbidden',
-      code: CHILD_SAFETY_VETTING_REQUIRED_CODE,
-      message: 'This action requires a child-safety-vetted admin.',
-    });
+    throw childSafetyVettingRequired();
   }
 
   // -------------------------------------------------------------------
@@ -682,8 +729,16 @@ export class ModerationService {
   // 'reviewed') took no action against anyone, so there is nothing to
   // appeal.
   // -------------------------------------------------------------------
-  async appealReport(reportId: string, callerId: string, dto: AppealReportDto): Promise<Report> {
-    const report = await this.assertReportExists(reportId);
+  async appealReport(reportId: string, callerId: string, dto: AppealReportDto): Promise<AppealReceipt> {
+    // A report that is missing and a report that is not about the caller are the SAME 404: the caller learns nothing
+    // about reports they are not the subject of. The reported person is resolved for every call (a missing report
+    // resolves a stand-in target), so the cases do the same reads. Only then do the status checks run.
+    const found = await this.prisma.report.findUnique({ where: { id: reportId } });
+    const reportedUserId = await this.resolveReportedUserId(found?.targetType ?? 'user', found?.targetId ?? reportId);
+    if (!found || !reportedUserId || reportedUserId !== callerId) {
+      throw new NotFoundException('Report not found');
+    }
+    const report = found;
 
     if (report.status !== 'actioned') {
       throw new ForbiddenException('Only an actioned report may be appealed');
@@ -691,11 +746,6 @@ export class ModerationService {
 
     if (report.appealStatus) {
       throw new ConflictException('This report has already been appealed');
-    }
-
-    const reportedUserId = await this.resolveReportedUserId(report.targetType, report.targetId);
-    if (!reportedUserId || reportedUserId !== callerId) {
-      throw new ForbiddenException('You may only appeal a report made against you');
     }
 
     // backend/w6-hold-rule-extension (B-044, Decision Log #376): an appeal must be filed within the appeal
@@ -712,14 +762,22 @@ export class ModerationService {
       });
     }
 
-    return this.prisma.report.update({
+    const appealed = await this.prisma.report.update({
       where: { id: reportId },
       data: {
         appealStatus: 'pending',
         appealReason: dto.reason,
         appealedAt: new Date(),
       },
+      select: { id: true, status: true, appealStatus: true, appealReason: true, appealedAt: true },
     });
+    return {
+      id: appealed.id,
+      status: appealed.status,
+      appealStatus: appealed.appealStatus ?? 'pending',
+      appealReason: appealed.appealReason ?? dto.reason,
+      appealedAt: appealed.appealedAt ?? new Date(),
+    };
   }
 
   // -------------------------------------------------------------------

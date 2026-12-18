@@ -57,6 +57,7 @@ function summary(overrides: Partial<AdminUserSummary> = {}): AdminUserSummary {
     isUnder16: true,
     createdAt: "2026-09-14T10:00:00.000Z",
     pendingDeletionAt: null,
+    childDetailsRestricted: false,
     safeguardingCountry: { declared: "GB", derived: "GB", method: "geoip", derivedAt: null },
     guardian: {
       name: "Sarah Adeyemi",

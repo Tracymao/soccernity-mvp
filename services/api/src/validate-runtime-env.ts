@@ -1,3 +1,4 @@
+import { searchStatementTimeoutProblem } from './db/statement-timeout';
 import { testClockVarsSet } from './clock/clock';
 import { originFromBaseUrl } from './cors-options';
 import { DOB_KEY_BYTES, parseDobKey, parseDobKeyRing } from './crypto/dob-crypto';
@@ -248,6 +249,9 @@ export function assertProductionEnv(env: Record<string, string | undefined> = pr
         'Remove this variable; it is only for QA runs (see docs/deployment.md).',
     );
   }
+  // The search time limit is optional, but a value that is set must be in range (db/statement-timeout.ts).
+  const searchTimeoutProblem = searchStatementTimeoutProblem(env);
+  if (searchTimeoutProblem) throw new Error(`Refusing to start: ${searchTimeoutProblem}`);
   const badOrigins = findInvalidProductionOrigins(env);
   if (badOrigins.length > 0) {
     throw new Error(

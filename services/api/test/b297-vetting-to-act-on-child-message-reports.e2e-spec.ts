@@ -87,9 +87,10 @@ describe('Vetting to act on a child-involved message report e2e (B-297)', () => 
         .send({ targetType: 'message', targetId: message.id, reasonCategory: 'spam_or_scam' })
         .expect(201)
     ).body;
-    expect(report.concernsMinor).toBe(false);
+    const stored = await prisma.report.findUniqueOrThrow({ where: { id: report.id } });
+    expect(stored.concernsMinor).toBe(false);
     if (minorSender) await prisma.user.update({ where: { id: sender.userId }, data: { isMinor: true } });
-    return { prisma, report };
+    return { prisma, report: stored };
   }
 
   const act = (token: string, id: string) =>
@@ -212,14 +213,17 @@ describe('Vetting to act on a child-involved message report e2e (B-297)', () => 
       expect(await counts()).toEqual(before);
     });
 
-    it('a user report about a minor that is not concernsMinor is unchanged: an unvetted admin may place a hold', async () => {
+    it('a user report that is not ticked concernsMinor but targets a minor is gated too: an unvetted admin is refused and nothing is written', async () => {
       const { prisma, report } = await setup(true);
       const message = await prisma.message.findFirstOrThrow({ where: { id: report.targetId } });
       const userReport = await prisma.report.create({
         data: { reporterId: report.reporterId, targetType: 'user', targetId: message.senderId, reason: 'e2e', status: 'open' },
       });
       const unvetted = await createAdmin(false);
-      await placeBadFaith(unvetted.accessToken, userReport.id).expect(201);
+      const before = await counts();
+      const res = await placeBadFaith(unvetted.accessToken, userReport.id).expect(403);
+      expect(res.body.code).toBe(CHILD_SAFETY_VETTING_REQUIRED_CODE);
+      expect(await counts()).toEqual(before);
     });
 
     it('fails closed when the message row has been removed: an unvetted admin is refused and nothing is written', async () => {

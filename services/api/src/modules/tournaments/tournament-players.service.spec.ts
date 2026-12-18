@@ -14,6 +14,7 @@ function setup() {
     w.clearance,
     w.world.dobEncryption() as never,
     w.world.clock,
+    w.budget,
   );
   return { ...w, service };
 }

@@ -1,3 +1,4 @@
+import { openCursor, sealCursor } from '../../signed-cursor/signed-cursor';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -26,7 +27,7 @@ import { ADMIN_ACTION_LOG_ACTIONS as ACTIONS } from '../admin-action-log/admin-a
 //     bracket routes are read by stage id. The list read does not: nothing in the web reads a stage id from a list.
 //   - maxAgeYears is a rule of the tournament, not a fact about anyone, and is shown.
 //   - TRN-3A: a team's CLEARED players are listed by public name only when the tournament's showPlayerNames switch is on
-//     (superadmin only), and every allow-rule is evaluated again on every read (see teamPlayers).
+//     (superadmin only) AND the caller is signed in, and every allow-rule is evaluated again on every read (see teamPlayers).
 //   - TRN-2D1: both lists page with a keyset cursor. With no `limit` a page is as long as the server cap (so a client
 //     that sends nothing sees what it always saw); a `limit` above the cap is clamped, never refused.
 
@@ -85,7 +86,10 @@ export class PublicTournamentsService {
     const isPublic = (s: string) => (PUBLIC_TOURNAMENT_STATUSES as readonly string[]).includes(s);
     if (query.status !== undefined && !isPublic(query.status)) return { items: [], nextCursor: null };
     const limit = pageSize(query.limit, PUBLIC_TOURNAMENTS_MAX);
-    const cursor = query.cursor ? decodePublicTournamentCursor(query.cursor) : null;
+    // Public route, no sign-in: the signed-out page limit applies. Past it the answer is an empty last page.
+    const opened = openCursor(query.cursor, 'tournaments:list', false);
+    if (opened.exhausted) return { items: [], nextCursor: null };
+    const cursor = opened.inner ? decodePublicTournamentCursor(opened.inner) : null;
     const rows = await this.prisma.tournament.findMany({
       where: {
         status: query.status ?? { in: [...PUBLIC_TOURNAMENT_STATUSES] },
@@ -102,7 +106,10 @@ export class PublicTournamentsService {
     const last = page[page.length - 1];
     return {
       items: page.map(shape),
-      nextCursor: rows.length > limit && last ? encodePublicTournamentCursor({ createdAt: last.createdAt, id: last.id }) : null,
+      nextCursor:
+        rows.length > limit && last
+          ? sealCursor(encodePublicTournamentCursor({ createdAt: last.createdAt, id: last.id }), 'tournaments:list', opened.pages + 1)
+          : null,
     };
   }
 
@@ -148,7 +155,9 @@ export class PublicTournamentsService {
     if (!area) throw new NotFoundException('Area not found');
     // Read after the two lookups above, so a hidden tournament answers the same whatever the cursor says.
     const limit = pageSize(query.limit, PUBLIC_AREA_TEAMS_MAX);
-    const cursor = query.cursor ? decodePublicAreaTeamCursor(query.cursor) : null;
+    const opened = openCursor(query.cursor, 'tournaments:area-teams', false);
+    if (opened.exhausted) return { areaName: area.name, teams: [], nextCursor: null };
+    const cursor = opened.inner ? decodePublicAreaTeamCursor(opened.inner) : null;
     const rows = await this.prisma.tournamentEntry.findMany({
       where: {
         tournamentId: id,
@@ -156,14 +165,15 @@ export class PublicTournamentsService {
         AND: [
           SHOWN_ENTRY,
           ...(cursor
-            ? [{ OR: [{ team: { is: { name: { gt: cursor.name } } } }, { team: { is: { name: cursor.name } }, id: { gt: cursor.id } }] }]
+            ? [{ OR: [{ team: { is: { name: { gt: cursor.name } } } }, { team: { is: { name: cursor.name } }, teamId: { gt: cursor.teamId } }] }]
             : []),
         ],
       },
-      orderBy: [{ team: { name: 'asc' } }, { id: 'asc' }],
+      // By team name, then team id (one entry per team per tournament, so this is a total order). The entry id is neither
+      // read nor put in a cursor: a cursor is readable by whoever holds it.
+      orderBy: [{ team: { name: 'asc' } }, { teamId: 'asc' }],
       take: limit + 1,
-      // The entry id is read only to build the next cursor. It is never put in the answer.
-      select: { id: true, team: { select: { id: true, name: true, city: true } } },
+      select: { team: { select: { id: true, name: true, city: true } } },
     });
     const page = rows.slice(0, limit);
     const last = page[page.length - 1];
@@ -177,7 +187,10 @@ export class PublicTournamentsService {
         city: r.team.city,
         playersShown: tournament.showPlayerNames,
       })),
-      nextCursor: rows.length > limit && last ? encodePublicAreaTeamCursor({ name: last.team.name, id: last.id }) : null,
+      nextCursor:
+        rows.length > limit && last
+          ? sealCursor(encodePublicAreaTeamCursor({ name: last.team.name, teamId: last.team.id }), 'tournaments:area-teams', opened.pages + 1)
+          : null,
     };
   }
 
@@ -186,14 +199,16 @@ export class PublicTournamentsService {
    * evaluated on every read, so a guardian who withdraws, an account that is suspended or a start date that moves takes
    * a player off the page on the next request.
    *
-   * It is empty unless ALL of these hold: the tournament is open, running or finished; its showPlayerNames switch is on;
+   * It is empty unless ALL of these hold: the caller is signed in; the tournament is open, running or finished; its showPlayerNames switch is on;
    * the team's entry is approved and the team is still run by an active account; the player's clearance is `cleared`
    * (the one decision, TournamentPlayerClearanceService); and the player has a username (a person with none would show
    * as a placeholder, which is unclear, so they are left out). Each item is `{ publicName }`: no avatar, no id, no age,
    * no position, no contact. A tournament that is hidden, unknown or has the switch off all answer the same empty list.
    */
-  async teamPlayers(id: string, teamId: string): Promise<{ players: Array<{ publicName: string }> }> {
+  async teamPlayers(id: string, teamId: string, viewerId?: string): Promise<{ players: Array<{ publicName: string }> }> {
     const empty = { players: [] };
+    // Names are for signed-in visitors only. A signed-out visitor gets the same empty list a switched-off tournament gives.
+    if (!viewerId) return empty;
     const tournament = await this.prisma.tournament.findFirst({
       where: { id, status: { in: [...PUBLIC_TOURNAMENT_STATUSES] }, showPlayerNames: true },
       select: { id: true },

@@ -29,6 +29,7 @@ import {
 import { GuardianLinkBudget } from './guardian-link-budget.service';
 import { DobEncryptionService } from '../../../crypto/dob-encryption.service';
 import { isGuardianNoticeWithheld } from '../../guardian-security-notice/guardian-notice-withhold.util';
+import { isSameMailbox } from '../../../email-address/canonical-email.util';
 import {
   REINSTATEMENT_UNAVAILABLE_MESSAGE,
   isReinstatable,
@@ -579,6 +580,53 @@ export class GuardianConsentService {
     }
   }
 
+  // CH-H58: the SIGNED-IN minor presses "Resend approval request" on a request that is still PENDING. Unlike the
+  // anonymous resend (which stays silent by design so it cannot probe accounts, and leaves a live link alone), the
+  // caller here is known and has asked, so a fresh link ALWAYS goes to the guardian email on file: the old link stops
+  // resolving the moment its hash is overwritten, and a fresh expiry window starts. The caller's id comes from the
+  // verified JWT, never a parameter. Same plain refusals as reopenConsent: 404 when no guardian flow applies to the
+  // account, 409 when the request is not pending (or the account is not active), 429 over the per-address email
+  // budget (GuardianLinkBudget, the same 'consent' kind the anonymous resend and reopen spend from; charged once).
+  async resendConsentForMinor(minorUserId: string): Promise<void> {
+    const guardian = await this.prisma.guardian.findUnique({ where: { minorUserId } });
+    const minor = guardian
+      ? await this.prisma.user.findUnique({
+          where: { id: minorUserId },
+          select: { id: true, displayName: true, isMinor: true, accountStatus: true },
+        })
+      : null;
+    if (!guardian || !minor || !minor.isMinor) {
+      throw new NotFoundException('No guardian consent record exists for this account');
+    }
+    if (guardian.consentStatus !== 'pending' || minor.accountStatus !== 'active') {
+      throw new ConflictException('This request is not waiting for approval, so it cannot be resent.');
+    }
+    if (!(await this.reserveLinkEmail('consent', minor.id, guardian.email))) {
+      throw new HttpException(
+        'Too many emails have been sent to your guardian. Please try again later.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    let sent: boolean;
+    try {
+      sent = await this.reissueConsentToken({
+        guardianId: guardian.id,
+        minorDisplayName: minor.displayName,
+        markAutoResent: false,
+        replaceLiveLink: true,
+      });
+    } catch (err) {
+      // The email could not be sent: give the budget back, then let the error surface.
+      await this.linkBudget?.release('consent', minor.id, guardian.email);
+      throw err;
+    }
+    if (!sent) {
+      // Lost a race (the guardian answered, or the account left 'active', since the check above): nothing was sent.
+      await this.linkBudget?.release('consent', minor.id, guardian.email);
+      throw new ConflictException('This request is not waiting for approval, so it cannot be resent.');
+    }
+  }
+
   // W1-C: one place the three guardian-email routes ask "may this email go out now?". No budget wired = no.
   private async reserveLinkEmail(
     kind: 'consent' | 'withdrawal' | 'reinstatement',
@@ -622,6 +670,10 @@ export class GuardianConsentService {
     // request. Guarded in the WHERE clause so a decline that became final, or
     // an account that left 'active', in the meantime is not reopened.
     reopenDeclined?: boolean;
+    // CH-H58: only the signed-in minor's own resend (resendConsentForMinor) sets this. It replaces the link of a
+    // still-pending request EVEN WHILE the current one is live (the old one stops resolving), guarded on the minor
+    // still being an active minor. Every other caller leaves it unset and keeps the expired-only rule above.
+    replaceLiveLink?: boolean;
   }): Promise<boolean> {
     const { token, tokenHash } = newGuardianToken();
 
@@ -664,7 +716,9 @@ export class GuardianConsentService {
     let updated: { email: string };
     try {
       updated = await this.prisma.guardian.update({
-        where: { id: params.guardianId, consentStatus: 'pending', consentTokenExpiresAt: { lte: new Date() } },
+        where: params.replaceLiveLink
+          ? { id: params.guardianId, consentStatus: 'pending', minorUser: { isMinor: true, accountStatus: 'active' } }
+          : { id: params.guardianId, consentStatus: 'pending', consentTokenExpiresAt: { lte: new Date() } },
         data: {
           consentTokenHash: tokenHash,
           consentTokenExpiresAt: computeConsentTokenExpiresAt(this.config),
@@ -748,10 +802,9 @@ export class GuardianConsentService {
     if (normalizedEmail === guardian.email.trim().toLowerCase()) {
       throw new BadRequestException('That is already the guardian email on file.');
     }
-    // A minor must not be able to approve their own consent request. The
-    // registration form has no such check, but this route is reachable
-    // after the fact and cheaply closes the obvious route to it.
-    if (normalizedEmail === minor.email.trim().toLowerCase()) {
+    // A minor must not be able to approve their own consent request. Compared as the mailbox the address delivers to
+    // (lower case, a +tag dropped, Gmail dots ignored, googlemail.com = gmail.com), the same rule as sign-up.
+    if (isSameMailbox(normalizedEmail, minor.email)) {
       throw new BadRequestException("The guardian email can't be your own email address.");
     }
 

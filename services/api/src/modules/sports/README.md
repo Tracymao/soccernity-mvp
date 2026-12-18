@@ -210,12 +210,36 @@ flagged elsewhere (e.g. `banter.controller.ts`).
 
 ## Guard — none, deliberately
 
-Every route in this module is `JwtAuthGuard`-free — genuinely public, matching this codebase's
+Every read route in this module is `JwtAuthGuard`-free (`OptionalJwtAuthGuard` on both controllers only tells the service whether the caller is signed in; see "Limits on signed-out callers" below) — genuinely public, matching this codebase's
 already-shipped `SportsHubPage.tsx` (no login gate, confirmed in CLAUDE.md's own conversion notes)
 and the identical no-guard-at-all precedent `BlogModule`'s `ArticlesController` already established
 for public content (Build Plan Section 4's own "no auth required" framing applies the same way
 here — nothing in Section 4.6 names an auth requirement, and live scores are exactly the kind of
 content a logged-out visitor should see).
+
+## Limits on signed-out callers (W2-D)
+
+The routes still need no sign-in, but a request with no signed-in caller is limited, because it can cause paid
+upstream calls (100 a day at the confirmed free tier).
+
+- **Every value is checked before any lookup** (`dto/sports-params.ts`, 400 otherwise): `date` is a real calendar day
+  from 2015-01-01 to a year ahead of today; `league` is up to nine digits; `season` is a four-digit year from 2000 to
+  next year; `:id` / `:matchId` are up to 64 letters, digits, `_` or `-`; `:teamId` and `exclude` were already numeric.
+- **Only the provider's own match ids are looked up upstream.** `GET /sports/matches/:id` for an id that is not stored
+  and is not up to 15 digits is a 404 with no call and no lock. When the daily budget (or the anonymous ceiling below)
+  is spent and nothing is stored, it is a 503 "try again later".
+- **Repeats are served from what is stored.** Each upstream call is already gated by a Redis lock with a time-to-live
+  (live matches 60 s, scheduled 6 h, finished 24 h, standings 30 min, highlights 10 min, a team's older matches 10 min,
+  league metadata once a day), keyed on the validated values, so a repeated request inside that time makes no upstream
+  call and reads Postgres. The number of lock keys is bounded by the validated values times those times-to-live.
+- **Per-address limit.** 60 requests a minute from one address across both sports controllers
+  (`SPORTS_ANONYMOUS_IP_LIMIT`; a signed-in caller is not counted; 429 with `Retry-After`).
+- **Daily ceiling for signed-out callers.** `SportsCallerContextInterceptor` records whether the request has a
+  signed-in caller; `SportsDataBudgetService.reserveRequest` then refuses a signed-out caller's upstream call once
+  `ANONYMOUS_DAILY_CALL_CEILING` (80) calls have been made in the UTC day, without counting the refused call. The
+  refusal is the same `SportsDataBudgetExhaustedError` the daily budget already throws, so the service serves what is
+  stored (or the 503 above). The last 20 calls of the day are left for signed-in callers and the app's own jobs (the
+  kickoff sweep, the fixture refresh), which have no request and so no limit of their own beyond the budget.
 
 ## Decision Log candidates (none resolved here — flagged for Build Plan Section 9)
 

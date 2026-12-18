@@ -1,7 +1,9 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { SkipGlobalWriteLimit } from '../../rate-limit/global-rate-limit.decorators';
 import { AuthRateLimit } from '../auth/rate-limit/auth-rate-limit.decorator';
 import { BracketQueryDto, StandingsQueryDto } from './dto/tournament-fixtures.dto';
+import { setPublicCache } from './public-tournament-cache';
 import { PublicTournamentStandingsService } from './public-tournament-standings.service';
 import { PUBLIC_TOURNAMENT_RATE_LIMIT } from './tournament.constants';
 
@@ -14,14 +16,18 @@ export class PublicTournamentStandingsController {
   @SkipGlobalWriteLimit()
   @AuthRateLimit(PUBLIC_TOURNAMENT_RATE_LIMIT)
   @Get('standings')
-  standings(@Param('id') id: string, @Param('stageId') stageId: string, @Query() query: StandingsQueryDto) {
-    return this.service.standingsFor(id, stageId, query);
+  async standings(@Param('id') id: string, @Param('stageId') stageId: string, @Query() query: StandingsQueryDto, @Res({ passthrough: true }) res: Response) {
+    const out = await this.service.standingsFor(id, stageId, query);
+    setPublicCache(res);
+    return out;
   }
 
   @SkipGlobalWriteLimit()
   @AuthRateLimit(PUBLIC_TOURNAMENT_RATE_LIMIT)
   @Get('bracket')
-  bracket(@Param('id') id: string, @Param('stageId') stageId: string, @Query() query: BracketQueryDto) {
-    return this.service.bracket(id, stageId, query);
+  async bracket(@Param('id') id: string, @Param('stageId') stageId: string, @Query() query: BracketQueryDto, @Res({ passthrough: true }) res: Response) {
+    const out = await this.service.bracket(id, stageId, query);
+    setPublicCache(res);
+    return out;
   }
 }

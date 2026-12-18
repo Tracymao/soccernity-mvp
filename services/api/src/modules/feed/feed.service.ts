@@ -7,6 +7,7 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
+import { assertBanterRoomActive } from '../banter/banter-room-active.util';
 import { Prisma } from '@prisma/client';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -19,7 +20,7 @@ import {
 } from '../users/profile-visibility.util';
 import { COMPETITION_POST_RELEASED } from '../competition/competition-visibility.filters';
 import { POST_NOT_REMOVED } from '../moderation/content-removal.util';
-import { shouldCreateNotification } from '../notifications/notification-policy.util';
+import { notifiedWithinChurnWindow, shouldCreateNotification } from '../notifications/notification-policy.util';
 import {
   assertFinalEntryUnlocked,
   commentCountsForContest,
@@ -43,6 +44,7 @@ import { orderedPostMedia, ownMediaViewUrls } from '../post-media/own-media-view
 import { DirectUploadStorageService } from '../../storage/direct-upload-storage.service';
 import { recordPostHashtags } from '../search/hashtag.util';
 import { PUBLIC_NAME_SELECT, toPublicUser } from '../users/public-name.util';
+import { VISIBLE_ACTIVE_OR_DELETED, visibleAuthorWhere, visiblePostAuthorWhere } from '../users/visible-author';
 import { ProfilePicture, loadProfilePictures } from '../users/profile-picture-visibility.util';
 import { decodeFeedSequenceCursor, encodeFeedSequenceCursor } from './cursor.util';
 import { CreateCommentDto } from './dto/create-comment.dto';
@@ -208,6 +210,18 @@ export function visibleToViewer(viewerId: string, now: Date): Prisma.PostWhereIn
 
 // R116: a Commentary competition entry is held back the same way, until its results are published or it is
 // cancelled (competition-visibility.filters.ts).
+// What an ANONYMOUS reader may see of a post (no viewer to be the author, no block, no private profile).
+export function visibleToPublic(now: Date): Prisma.PostWhereInput {
+  return {
+    AND: [
+      { OR: [{ visibleFrom: null }, { visibleFrom: { lte: now } }] },
+      POST_MEDIA_ALL_APPROVED,
+      postProfileVisibleTo(undefined),
+      POST_NOT_REMOVED,
+    ],
+  };
+}
+
 function inCommunityFeed(now: Date): Prisma.PostWhereInput {
   return { AND: [{ OR: [{ communityFeedFrom: null }, { communityFeedFrom: { lte: now } }] }, COMPETITION_POST_RELEASED] };
 }
@@ -237,30 +251,13 @@ const POST_SELECT_WITH_SEQUENCE = {
   sequence: true,
 } as const;
 
-// sprint-2/account-deactivation-backend (Decision Log #221). Every
-// post-reading surface (GET /posts/feed, GET /clubs/:id/feed,
-// GET /posts/:id) filters to posts whose author is currently "active":
-// a deactivated (or pending_deletion) account's content must not appear
-// to anyone else while it's in that state. Reactivation is a pure
-// accountStatus flip back to "active" (AuthService.reactivateAccount),
-// so a reactivated user's posts reappear automatically with no
-// per-post backfill. The caller of getFeed()/getClubFeed()/getPostById()
-// is always an active user (login/JwtAuthGuard both reject non-active
-// accounts and deactivation revokes every session), so this filter can
-// never hide the caller's OWN posts. `active` — not `NOT deactivated` —
-// is deliberate: a pending_deletion account's content is equally "should
-// not be shown", and this does not modify the deletion flow itself (the
-// sweep / cascade / ConsentAuditRecord are untouched), only read
-// visibility, which was a latent gap.
-//
-// sprint-2/account-anonymization-reconsideration (Decision Log #341):
-// 'deleted' authors are ALSO visible. An anonymized account's posts are
-// deliberately kept (only the attribution is gone -- the row's
-// displayName is "[deleted user]"), so the filter allows 'deleted' as
-// well as 'active'. deactivated / pending_deletion / suspended stay hidden.
-const ACTIVE_AUTHOR_POST_FILTER: Prisma.PostWhereInput = {
-  author: { accountStatus: { in: ['active', 'deleted'] } },
-};
+// Every post-reading surface (GET /posts/feed, GET /clubs/:id/feed, GET /posts/:id, comments, saved posts) shows
+// only posts whose author passes the one shared rule in users/visible-author.ts: an active (or anonymised) account
+// that is not a minor without confirmed guardian consent. A deactivated, pending-deletion or suspended account's
+// content is hidden while it is in that state, and reactivation brings it back with no backfill. An anonymised
+// author's posts are kept with the attribution removed, so 'deleted' is allowed for content. The caller of
+// getFeed()/getClubFeed()/getPostById() is always an active user, so this never hides the caller's OWN posts.
+const VISIBLE_AUTHOR_POST_FILTER: Prisma.PostWhereInput = visiblePostAuthorWhere();
 
 // What GET /posts/feed and GET /posts/:id actually return to a client:
 // the raw post plus three per-request-user-computed booleans (Decision
@@ -499,6 +496,8 @@ export class FeedService {
     if (dto.clubPageId && dto.banterRoomId) {
       throw new BadRequestException('A post cannot belong to both a club page and a Banter Room');
     }
+    // A room that is not active takes no new posts from members (an unknown room is answered below, as before).
+    if (dto.banterRoomId) await assertBanterRoomActive(this.prisma, dto.banterRoomId, 'ignore');
 
     // backend/w14-post-media-pipeline (Decision Log #419): media comes ONLY from the caller's own verified
     // uploads (mediaIds); a free URL is no longer accepted on any user route. The files must be the
@@ -584,7 +583,7 @@ export class FeedService {
 
     const scopeFilter: Prisma.PostWhereInput = {
       AND: [
-        ACTIVE_AUTHOR_POST_FILTER,
+        VISIBLE_AUTHOR_POST_FILTER,
         { OR: [{ authorId: userId }, { author: { followedBy: { some: { followerId: userId } } } }] },
         // A final contest entry is not a normal Community-feed post until the pin is removed.
         inCommunityFeed(this.clock.now()),
@@ -624,12 +623,12 @@ export class FeedService {
   // restricted-pending minor has no posts to surface here in the first
   // place — nothing analogous to ClubsService.getClubMembers's roster
   // filter is needed. Deactivated-author posts ARE filtered, though
-  // (ACTIVE_AUTHOR_POST_FILTER, Decision Log #221) — a deactivated user
+  // (VISIBLE_AUTHOR_POST_FILTER, Decision Log #221) — a deactivated user
   // may well have posted to a club page while active.
   async getClubFeed(clubPageId: string, userId: string, query: FeedQueryDto): Promise<FeedPage> {
     const limit = Math.min(query.limit ?? FEED_DEFAULT_PAGE_SIZE, FEED_MAX_PAGE_SIZE);
 
-    const scopeFilter: Prisma.PostWhereInput = { clubPageId, ...ACTIVE_AUTHOR_POST_FILTER };
+    const scopeFilter: Prisma.PostWhereInput = { clubPageId, ...VISIBLE_AUTHOR_POST_FILTER };
     const where: Prisma.PostWhereInput = query.cursor
       ? { AND: [scopeFilter, this.buildCursorFilter(query.cursor)] }
       : scopeFilter;
@@ -653,7 +652,7 @@ export class FeedService {
   // pending-minor content leak: POST /banter-rooms/:id/posts is
   // GuardianConsentGuard-gated, so such a minor has no room posts to
   // surface. Deactivated-author posts ARE filtered
-  // (ACTIVE_AUTHOR_POST_FILTER, Decision Log #221).
+  // (VISIBLE_AUTHOR_POST_FILTER, Decision Log #221).
   async getBanterRoomFeed(
     banterRoomId: string,
     userId: string,
@@ -661,7 +660,7 @@ export class FeedService {
   ): Promise<FeedPage> {
     const limit = Math.min(query.limit ?? FEED_DEFAULT_PAGE_SIZE, FEED_MAX_PAGE_SIZE);
 
-    const scopeFilter: Prisma.PostWhereInput = { banterRoomId, ...ACTIVE_AUTHOR_POST_FILTER };
+    const scopeFilter: Prisma.PostWhereInput = { banterRoomId, ...VISIBLE_AUTHOR_POST_FILTER };
     const where: Prisma.PostWhereInput = query.cursor
       ? { AND: [scopeFilter, this.buildCursorFilter(query.cursor)] }
       : scopeFilter;
@@ -690,7 +689,7 @@ export class FeedService {
 
     const scope: Prisma.PostWhereInput[] = [
       { authorId: profileId },
-      ACTIVE_AUTHOR_POST_FILTER,
+      VISIBLE_AUTHOR_POST_FILTER,
       { author: { is: profileVisibleTo(viewerId) } },
     ];
     if (options.mediaOnly) {
@@ -852,7 +851,7 @@ export class FeedService {
   // forced false without a lookup for the caller's own post, same as
   // attachViewerState().
   async getPostById(postId: string, userId: string): Promise<FeedPostWithViewerState | RemovedPostStub> {
-    // findFirst (not findUnique) so ACTIVE_AUTHOR_POST_FILTER (Decision
+    // findFirst (not findUnique) so VISIBLE_AUTHOR_POST_FILTER (Decision
     // Log #221) applies: a post whose author is deactivated /
     // pending_deletion is treated as not-found here, exactly as it's
     // absent from GET /posts/feed — the "hide via 404" convention this
@@ -862,7 +861,7 @@ export class FeedService {
       where: {
         AND: [
           { id: postId },
-          ACTIVE_AUTHOR_POST_FILTER,
+          VISIBLE_AUTHOR_POST_FILTER,
           { author: { is: notBlockedWith(userId) } },
           visibleToViewer(userId, now),
         ],
@@ -928,30 +927,43 @@ export class FeedService {
   // block exists between the viewer and the post's author, in EITHER direction,
   // the post is "not found" -- the same 404 as a post that does not exist, so a
   // blocked user learns nothing. Used by every action that READS or REACTS to
-  // someone else's post (like, comment, view, comments list, save); the undo
-  // forms (unlike, unsave) and the author's own management routes pass no
-  // viewer and stay open.
+  // someone else's post (like, unlike, comment, view, comments list, save, unsave) and by the author's own
+  // management routes (delete, comment settings, hide): every one of them passes the caller. Only the anonymous
+  // reads pass no viewer (`publicOnly`).
   private async assertPostExists(
     postId: string,
     viewerId?: string,
     // An ANONYMOUS read (no viewer to be the author) must not see a hidden final contest entry
-    // either; the author's own management routes pass no viewer and stay open.
+    // either.
     publicOnly = false,
+    // The author's own delete stays open for their own post after a moderator removed it (Decision Log #483: the
+    // author is shown a removal stub, and the post's files are kept for the report). Everyone else's lookup is
+    // unchanged, and the query is the same for every caller.
+    ownRemovedPostOpen = false,
   ): Promise<{ id: string; authorId: string; commentPermission: string }> {
     // findUnique with a relation filter next to the unique id (Prisma 5
     // extended-where-unique): still a primary-key lookup, now also requiring
     // "no block between the viewer and the author".
+    // The author must pass the shared visible-author rule too (an active or anonymised account that is not a
+    // minor without confirmed guardian consent): a post by anyone else is "not found" in the same single query,
+    // so a missing post, a blocked author, a removed or still-hidden post and a restricted author all answer
+    // alike, with the same database work.
     const post = await this.prisma.post.findUnique({
       where: viewerId
         ? {
             id: postId,
-            author: { is: notBlockedWith(viewerId) },
+            author: { is: { AND: [notBlockedWith(viewerId), visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED)] } },
             // A final contest entry is a 404 to everyone but its author until the reveal.
-            AND: [visibleToViewer(viewerId, this.clock.now())],
+            AND: [
+              ownRemovedPostOpen
+                ? { OR: [visibleToViewer(viewerId, this.clock.now()), { authorId: viewerId }] }
+                : visibleToViewer(viewerId, this.clock.now()),
+            ],
           }
         : publicOnly
           ? {
               id: postId,
+              author: { is: visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED) },
               AND: [
                 { OR: [{ visibleFrom: null }, { visibleFrom: { lte: this.clock.now() } }] },
                 POST_MEDIA_ALL_APPROVED,
@@ -961,7 +973,7 @@ export class FeedService {
                 POST_NOT_REMOVED,
               ],
             }
-          : { id: postId },
+          : { id: postId, author: { is: visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED) } },
       select: { id: true, authorId: true, commentPermission: true },
     });
     if (!post) {
@@ -1018,7 +1030,9 @@ export class FeedService {
         if (
           post.authorId !== userId &&
           !(await hasBlockBetween(tx, userId, post.authorId)) &&
-          (await shouldCreateNotification(tx, post.authorId, userId, 'like', now))
+          (await shouldCreateNotification(tx, post.authorId, userId, 'like', now)) &&
+          // Like, unlike, like again: one notification per (actor, post) in 24 hours.
+          !(await notifiedWithinChurnWindow(tx, post.authorId, 'like', postId, userId, now))
         ) {
           await tx.notification.create({
             data: { userId: post.authorId, type: 'like', payloadRefId: postId, actorId: userId },
@@ -1067,7 +1081,8 @@ export class FeedService {
   // existence check passed) as the same idempotent success, rather than
   // a 500.
   async unlikePost(userId: string, postId: string): Promise<LikeState> {
-    const post = await this.assertPostExists(postId);
+    // The same visibility check as liking: a post the caller cannot see answers the same 404 (never a like count).
+    const post = await this.assertPostExists(postId, userId);
 
     const existing = await this.prisma.like.findUnique({ where: { userId_postId: { userId, postId } } });
     if (existing) {
@@ -1212,10 +1227,11 @@ export class FeedService {
     // viewer is hidden from that viewer. commentCount is NOT adjusted (counts
     // are unchanged, #403 item 16). An anonymous viewer has no blocks.
     const notBlocked: Prisma.CommentWhereInput = viewerId ? { author: { is: notBlockedWith(viewerId) } } : {};
+    const authorVisible: Prisma.CommentWhereInput = { author: { is: visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED) } };
 
     const where: Prisma.CommentWhereInput = query.cursor
-      ? { AND: [{ postId }, visibility, notBlocked, this.buildCommentsCursorFilter(query.cursor)] }
-      : { AND: [{ postId }, visibility, notBlocked] };
+      ? { AND: [{ postId }, visibility, notBlocked, authorVisible, this.buildCommentsCursorFilter(query.cursor)] }
+      : { AND: [{ postId }, visibility, notBlocked, authorVisible] };
 
     const rows = await this.prisma.comment.findMany({
       where,
@@ -1295,8 +1311,14 @@ export class FeedService {
   // codebase precedent, and costs nothing to include as a second line of
   // defense).
   async deleteComment(postId: string, commentId: string, requestingUserId: string): Promise<void> {
+    // The post must be visible to the caller first (the same 404 as every other post route), then the comment
+    // must be one the caller can see (its author passes the visible-author rule and no block stands between).
+    await this.assertPostExists(postId, requestingUserId);
     const comment = await this.prisma.comment.findUnique({
-      where: { id: commentId },
+      where: {
+        id: commentId,
+        author: { is: { AND: [notBlockedWith(requestingUserId), visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED)] } },
+      },
       select: {
         id: true,
         postId: true,
@@ -1385,7 +1407,7 @@ export class FeedService {
     callerId: string,
     dto: UpdateCommentSettingsDto,
   ): Promise<{ id: string; commentPermission: string }> {
-    const post = await this.assertPostExists(postId);
+    const post = await this.assertPostExists(postId, callerId);
     if (post.authorId !== callerId) {
       throw new ForbiddenException('You may only change comment settings on your own post');
     }
@@ -1409,9 +1431,12 @@ export class FeedService {
     callerId: string,
     hidden: boolean,
   ): Promise<{ id: string; hidden: boolean }> {
-    const post = await this.assertPostExists(postId);
+    const post = await this.assertPostExists(postId, callerId);
     const comment = await this.prisma.comment.findUnique({
-      where: { id: commentId },
+      where: {
+        id: commentId,
+        author: { is: { AND: [notBlockedWith(callerId), visibleAuthorWhere(VISIBLE_ACTIVE_OR_DELETED)] } },
+      },
       select: { id: true, postId: true, authorId: true, contentText: true, removedByModerationAt: true },
     });
     if (!comment || comment.postId !== postId) {
@@ -1477,7 +1502,7 @@ export class FeedService {
   // are bare strings, deliberately left: the ledger is historical (Decision
   // Log #128) and notifications degrade to data: null once the post is gone.
   async deletePost(postId: string, callerId: string): Promise<void> {
-    const post = await this.assertPostExists(postId);
+    const post = await this.assertPostExists(postId, callerId, false, true);
     if (post.authorId !== callerId) {
       throw new ForbiddenException('You may only delete your own posts');
     }
@@ -1529,7 +1554,7 @@ export class FeedService {
   // findUnique-then-delete-then-updateMany dance, which exists only
   // because of likeCount) is sufficient here.
   async unsavePost(userId: string, postId: string): Promise<SaveState> {
-    await this.assertPostExists(postId);
+    await this.assertPostExists(postId, userId);
 
     try {
       await this.prisma.savedPost.delete({ where: { userId_postId: { userId, postId } } });
@@ -1567,9 +1592,16 @@ export class FeedService {
   async recordView(userId: string | undefined, postId: string): Promise<ViewState> {
     await this.assertPostExists(postId, userId, !userId);
 
+    // A signed-out view writes NO PostView row (there is no viewer to remember and, as above, nothing to de-duplicate
+    // on), so signed-out traffic cannot grow the table without limit. The post's counter still counts the view.
+    if (!userId) {
+      await this.prisma.post.update({ where: { id: postId }, data: { viewCount: { increment: 1 } } });
+      return { postId, viewCount: await this.currentViewCount(postId) };
+    }
+
     try {
       await this.prisma.$transaction(async (tx) => {
-        await tx.postView.create({ data: { viewerId: userId ?? null, postId } });
+        await tx.postView.create({ data: { viewerId: userId, postId } });
         await tx.post.update({ where: { id: postId }, data: { viewCount: { increment: 1 } } });
       });
     } catch (err) {
@@ -1616,7 +1648,15 @@ export class FeedService {
     // from the saver's list; the SavedPost row itself is kept, so unblocking
     // brings it back.
     const notBlocked: Prisma.SavedPostWhereInput = {
-      post: { is: { AND: [{ author: { is: notBlockedWith(userId) } }, visibleToViewer(userId, this.clock.now())] } },
+      post: {
+        is: {
+          AND: [
+            { author: { is: notBlockedWith(userId) } },
+            VISIBLE_AUTHOR_POST_FILTER,
+            visibleToViewer(userId, this.clock.now()),
+          ],
+        },
+      },
     };
     const where: Prisma.SavedPostWhereInput = query.cursor
       ? { userId, ...notBlocked, ...this.buildSavedPostsCursorFilter(query.cursor) }

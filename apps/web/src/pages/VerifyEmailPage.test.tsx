@@ -7,7 +7,6 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
 import { MemoryRouter } from "react-router";
 import VerifyEmailPage from "./VerifyEmailPage";
-import { AuthApiError } from "../api/auth";
 
 vi.mock("../api/auth", async () => {
   const actual = await vi.importActual<typeof import("../api/auth")>("../api/auth");
@@ -17,16 +16,16 @@ vi.mock("../api/auth", async () => {
   };
 });
 
-import { verifyEmail } from "../api/auth";
+import { AuthApiError, verifyEmail } from "../api/auth";
 
 afterEach(cleanup);
 beforeEach(() => {
   vi.mocked(verifyEmail).mockReset();
 });
 
-function renderVerifyPage(searchParams = "?token=real-token-123") {
+function renderVerifyPage(suffix = "?token=real-token-123") {
   render(
-    <MemoryRouter initialEntries={[`/verify-email${searchParams}`]}>
+    <MemoryRouter initialEntries={[`/verify-email${suffix}`]}>
       <VerifyEmailPage />
     </MemoryRouter>,
   );
@@ -164,5 +163,57 @@ describe("VerifyEmailPage", () => {
     const supportLink = screen.getByRole("link", { name: /contact support/i }) as HTMLAnchorElement;
     expect(supportLink.getAttribute("href")).toBe("mailto:support@soccernity.com?subject=Email%20verification%20help");
     expect(supportLink.hasAttribute("disabled")).toBe(false);
+  });
+
+  // W2-A: the emailed link carries the token after "#"; a link sent earlier carries it after "?token=" and still works.
+  describe("sign-up confirmation link (W2-A)", () => {
+    it("reads the token from the URL fragment", () => {
+      vi.mocked(verifyEmail).mockResolvedValueOnce({ verified: true, nextStep: "sign_in" });
+      renderVerifyPage("#token=fragment-token-9");
+      expect(verifyEmail).toHaveBeenCalledWith("fragment-token-9");
+    });
+
+    it("still reads a legacy ?token= link, and takes the token out of the address bar", () => {
+      vi.mocked(verifyEmail).mockResolvedValueOnce({ verified: true, nextStep: "sign_in" });
+      window.history.replaceState(null, "", "/verify-email?token=real-token-123");
+      renderVerifyPage("?token=real-token-123");
+      expect(verifyEmail).toHaveBeenCalledWith("real-token-123");
+      expect(window.location.search).not.toContain("token");
+    });
+
+    it("after a sign-up confirmation it says the email is confirmed and offers Sign in, with no session started", async () => {
+      vi.mocked(verifyEmail).mockResolvedValueOnce({ verified: true, nextStep: "sign_in" });
+      renderVerifyPage("#token=fragment-token-9");
+
+      expect(await screen.findByText("Your email is confirmed")).not.toBeNull();
+      expect(screen.getByText("Sign in to continue.")).not.toBeNull();
+      const signIn = screen.getByRole("link", { name: "Sign in" });
+      expect(signIn.getAttribute("href")).toBe("/login");
+      expect(screen.queryByRole("link", { name: /continue to soccernity/i })).toBeNull();
+    });
+
+    it("CH-H58: says the picked club is gone when the server reports clubUnavailable, and offers Sign in as before", async () => {
+      vi.mocked(verifyEmail).mockResolvedValueOnce({ verified: true, nextStep: "sign_in", clubUnavailable: true });
+      renderVerifyPage("#token=fragment-token-9");
+
+      expect(await screen.findByText("Your email is confirmed")).not.toBeNull();
+      expect(screen.getByTestId("signup-club-unavailable").textContent).toBe(
+        "The club you picked isn\u2019t available any more, so your account was made without one. You can choose a club in Settings.",
+      );
+      expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login");
+    });
+
+    it("CH-H58: shows no club line when clubUnavailable is false or absent", async () => {
+      vi.mocked(verifyEmail).mockResolvedValueOnce({ verified: true, nextStep: "sign_in", clubUnavailable: false });
+      renderVerifyPage("#token=fragment-token-9");
+      expect(await screen.findByText("Your email is confirmed")).not.toBeNull();
+      expect(screen.queryByTestId("signup-club-unavailable")).toBeNull();
+    });
+
+    it("an invalid or used sign-up link shows the same invalid-link state", async () => {
+      vi.mocked(verifyEmail).mockRejectedValueOnce(new AuthApiError("This verification link is invalid or has expired.", { status: 400 }));
+      renderVerifyPage("#token=used-already");
+      expect(await screen.findByText(/no longer valid/i)).not.toBeNull();
+    });
   });
 });

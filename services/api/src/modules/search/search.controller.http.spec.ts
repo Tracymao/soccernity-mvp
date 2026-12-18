@@ -1,6 +1,7 @@
 import { BadRequestException, INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { ExecutionContext } from '@nestjs/common';
+import { AnonymousIpLimitGuard } from '../../rate-limit/anonymous-ip-limit';
 import { OptionalJwtAuthGuard } from '../auth/guards/optional-jwt-auth.guard';
 import * as request from 'supertest';
 import { SearchController } from './search.controller';
@@ -32,6 +33,9 @@ describe('SearchController (HTTP layer)', () => {
           return true;
         },
       })
+      // The per-address limit has its own spec (rate-limit/anonymous-ip-limit.spec.ts); it needs Redis.
+      .overrideGuard(AnonymousIpLimitGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     const nestApp = moduleRef.createNestApplication();
@@ -84,10 +88,10 @@ describe('SearchController (HTTP layer)', () => {
     expect(searchService.search).not.toHaveBeenCalled();
   });
 
-  it('rejects a q longer than 100 characters with 400 before the service is called', async () => {
+  it('rejects a q longer than 64 characters with 400 before the service is called', async () => {
     await request(app.getHttpServer())
       .get('/search')
-      .query({ q: 'a'.repeat(101) })
+      .query({ q: 'a'.repeat(65) })
       .expect(400);
     expect(searchService.search).not.toHaveBeenCalled();
   });
@@ -148,5 +152,24 @@ describe('SearchController (HTTP layer)', () => {
 
     const res = await request(app.getHttpServer()).get('/search').query({ q: 'chelsea' }).expect(200);
     expect(res.body).toEqual(body);
+  });
+});
+
+describe('SearchController (HTTP layer): query length', () => {
+  it('accepts a q of exactly 64 characters', async () => {
+    const moduleRef = await Test.createTestingModule({
+      controllers: [SearchController],
+      providers: [{ provide: SearchService, useValue: { search: jest.fn().mockResolvedValue({ items: [], nextCursor: null }) } }],
+    })
+      .overrideGuard(OptionalJwtAuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(AnonymousIpLimitGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    const nestApp = moduleRef.createNestApplication();
+    nestApp.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+    await nestApp.init();
+    await request(nestApp.getHttpServer()).get('/search').query({ q: 'a'.repeat(64) }).expect(200);
+    await nestApp.close();
   });
 });

@@ -131,6 +131,8 @@ model User {
   // backend/b280-withhold-guardian-notices (B-280): reverse relation for GuardianNoticeWithhold. Never selected by any
   // user-facing query; see the model's comment.
   guardianNoticeWithhold    GuardianNoticeWithhold?
+  // Pending date-of-birth corrections that need a second approver (see DobCorrectionRequest). Never selected by any user-facing query.
+  dobCorrectionRequests     DobCorrectionRequest[]
 
   // sprint-2/account-deletion-sweep — a genuine addition beyond Section
   // 3's literal User field list, flagged per CLAUDE.md's "the data model
@@ -370,6 +372,8 @@ model User {
   postMediaReports   PostMediaReport[]
   followedBy         Follow[]            @relation("followee")
   following          Follow[]            @relation("follower")
+  followRequestsSent     FollowRequest[]     @relation("followRequester")
+  followRequestsReceived FollowRequest[]     @relation("followRequestTarget")
   // backend/w5-profile-block (B-039, Decision Log #396): the two sides of Block.
   // blocksMade = rows where THIS user is the blocker; blockedBy = rows where
   // this user is the one blocked. Mechanical relation fields, no business data.
@@ -1697,6 +1701,25 @@ model Follow {
   @@unique([followerId, followeeId])
 }
 
+// An adult account asking to follow a current minor. The minor approves (a Follow row is created in the same
+// transaction) or declines. A pending or declined row is not a follow: it appears in no count, list or feed.
+// Same foreign-key treatment as Follow: RESTRICT, because the User row is anonymised in place and never hard-deleted
+// (account-deletion/README.md); the anonymiser deletes these rows in both directions, like Follow rows.
+model FollowRequest {
+  id          String    @id @default(uuid())
+  requesterId String
+  requester   User      @relation("followRequester", fields: [requesterId], references: [id])
+  targetId    String
+  target      User      @relation("followRequestTarget", fields: [targetId], references: [id])
+  // pending | approved | declined
+  status      String    @default("pending")
+  createdAt   DateTime  @default(now())
+  decidedAt   DateTime?
+
+  @@unique([requesterId, targetId])
+  @@index([targetId, status, createdAt])
+}
+
 // backend/w5-profile-block (B-039; Decision Log #396, #402 item 4, #403 item 16,
 // #404 items 8 and 11, #406 item 12) -- a genuine addition beyond Section 3's
 // 20 entities, flagged per CLAUDE.md's "fixed spec" rule.
@@ -2324,6 +2347,9 @@ model AdminUser {
   liftedAccountHolds      AccountHold[]            @relation("accountHoldLiftedBy")
   // backend/b280-withhold-guardian-notices (B-280) -- reverse relation for GuardianNoticeWithhold.setByAdmin.
   guardianNoticeWithholds GuardianNoticeWithhold[] @relation("guardianNoticeWithholdSetBy")
+  // Reverse relations for DobCorrectionRequest.requestedByAdmin / .decidedByAdmin.
+  requestedDobCorrections DobCorrectionRequest[]   @relation("dobCorrectionRequestedBy")
+  decidedDobCorrections   DobCorrectionRequest[]   @relation("dobCorrectionDecidedBy")
   // backend/w7-contact-us-enquiry (B-046) -- reverse relation for ContactEnquiry.handledByAdmin.
   handledContactEnquiries ContactEnquiry[]         @relation("contactEnquiryHandledBy")
   competitionsCreated     Competition[]
@@ -3295,6 +3321,41 @@ model GuardianNoticeWithhold {
   @@index([setByAdminId])
 }
 
+// A genuine NEW model beyond Section 3's entity list (a Decision Log candidate, flagged per CLAUDE.md's "the data model
+// is a fixed spec" rule): a date-of-birth correction that moves an account across an age line (under 13 / under 16 /
+// under 18 / adult) is first written here by a child-safety-vetted admin and is applied only when a DIFFERENT admin
+// (default role: superadmin, also vetted) approves it.
+//   newDateOfBirth   the proposed date, ENCRYPTED with the same key and format as User.dateOfBirth (never plain text).
+//   guardianDetails  the optional guardian block the correction form sent (an adult account corrected to a minor needs
+//                    one); applied or discarded with the request.
+//   ageTierBefore / ageTierAfter  the bands only, never a date.
+//   status           pending | applied | declined | expired. CHECK-constrained in the migration.
+// At most one pending row per user is kept by the service (under a per-user advisory lock). All three references are RESTRICT, like every
+// other reference to User, and the anonymiser deletes the rows in the same transaction as the account's anonymisation.
+model DobCorrectionRequest {
+  id                 String     @id @default(uuid())
+  userId             String
+  user               User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  requestedByAdminId String
+  requestedByAdmin   AdminUser  @relation("dobCorrectionRequestedBy", fields: [requestedByAdminId], references: [id], onDelete: Restrict)
+  newDateOfBirth     String
+  reason             String
+  guardianDetails    Json?
+  ageTierBefore      String
+  ageTierAfter       String
+  status             String     @default("pending")
+  expiresAt          DateTime
+  decidedByAdminId   String?
+  decidedByAdmin     AdminUser? @relation("dobCorrectionDecidedBy", fields: [decidedByAdminId], references: [id], onDelete: Restrict)
+  decidedAt          DateTime?
+  createdAt          DateTime   @default(now())
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+  @@index([requestedByAdminId])
+  @@index([decidedByAdminId])
+}
+
 // backend/b036-avatar-cover-check (B-036; Decision Log #411 item 1, #394 A2, #468). A genuine NEW model beyond
 // Section 3's entity list (flagged per CLAUDE.md's "the data model is a fixed spec" rule): the retry state of the
 // automatic image check (Amazon Rekognition) for ONE avatar or cover of one user. It holds bookkeeping only -- no
@@ -3448,6 +3509,30 @@ model PostFeatureConsent {
   guardianEmailHash      String? // which guardian was asked; a replaced guardian voids the answer
   guardianTokenExpiresAt DateTime?
   guardianDecidedAt      DateTime?
+}
+
+// SAFEGUARDING. The guardian consent history: one row per consent event (a request, an answer, a withdrawal, a
+// cancellation) for the three places a guardian is asked (tournament players, grassroots rosters, featured clips).
+// APPEND ONLY: the application never updates or deletes a row (guardian-consent-history.append-only.spec.ts), and each
+// row is written in the same transaction as the status change it describes.
+//   kind            tournament_player | roster | talents
+//   subjectId       what was asked about, stable across a re-request: the TournamentPlayer id, the roster pair
+//                   "teamId:userId" (the membership row itself is deleted on a cancel), or the post id.
+//   event           requested | given | declined | withdrawn | cancelled
+//   wordingVersion  the version of the wording the guardian saw (guardian-consent-history.constants.ts).
+//   tokenHash       sha256 of the link token used, never the token; null where no link was used.
+// It holds no name, no email address, no IP address and no user agent, and has no relation to User, so it stays when an
+// account is erased.
+model GuardianConsentEvent {
+  id             String   @id @default(uuid())
+  kind           String
+  subjectId      String
+  event          String
+  wordingVersion String
+  tokenHash      String?
+  createdAt      DateTime @default(now())
+
+  @@index([kind, subjectId, createdAt])
 }
 
 // ---------------------------------------------------------------------------
@@ -3992,4 +4077,21 @@ model PlatformSetting {
   intValue         Int
   updatedAt        DateTime @updatedAt
   updatedByAdminId String?
+}
+
+// A sign-up that has been asked for but whose email address has not yet been confirmed. No User row exists until the
+// confirmation link is used. The row is deleted when the link is used, when a newer request for the same address
+// replaces it, and by an hourly sweep once `expiresAt` has passed (24 hours after the last email). `payload` holds
+// what the account needs when it is created: the password hash, the date of birth encrypted with the same key as
+// User.dateOfBirth, the display name, phone, country codes, club id and the guardian block for an under-18. The
+// confirmation token itself is never stored; only its SHA-256 hash is.
+model PendingSignup {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  tokenHash String   @unique
+  payload   Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
 }

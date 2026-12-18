@@ -1,45 +1,38 @@
 import { buildTestDobEncryption } from '../../../crypto/test-dob-encryption';
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { RegistrationService } from './registration.service';
 import { hashGuardianToken } from '../guardian-consent/consent-token.constants';
+import type { PendingSignupPayload } from './pending-signup/pending-signup.types';
 
+// W2-A: POST /auth/register no longer creates an account. It validates, does the slow work and queues the request;
+// the account is created by confirmSignup() when the emailed link is used.
 describe('RegistrationService', () => {
   const asOfAdult = { dateOfBirth: '1990-01-01' };
   const asOfMinor = { dateOfBirth: '2015-01-01' };
+  const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 
   function buildService() {
-    const prisma = {
+    const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([]),
       user: {
-        findUnique: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockImplementation(({ data }) =>
-          Promise.resolve({
-            id: 'user-1',
-            role: 'fan',
-            verificationStatus: 'unverified',
-            createdAt: new Date('2026-08-16T00:00:00.000Z'),
-            ...data,
-          }),
+          Promise.resolve({ id: 'user-1', role: 'fan', createdAt: new Date('2026-08-16T00:00:00.000Z'), displayName: data.displayName, ...data }),
         ),
-        update: jest.fn().mockResolvedValue({}),
       },
       guardian: {
         create: jest.fn().mockImplementation(({ data }) =>
-          Promise.resolve({
-            id: 'guardian-1',
-            consentStatus: 'pending',
-            consentTimestamp: null,
-            ...data,
-          }),
+          Promise.resolve({ id: 'guardian-1', consentStatus: 'pending', consentTimestamp: null, ...data }),
         ),
       },
     };
-    const passwordService = { hash: jest.fn().mockResolvedValue('hashed-password') };
-    const tokenService = {
-      issueTokenPair: jest.fn().mockResolvedValue({
-        accessToken: { token: 'access-token', expiresIn: 900 },
-        refreshToken: { token: 'refresh-id.refresh-secret', expiresAt: new Date() },
-      }),
+    const prisma = {
+      $transaction: jest.fn().mockImplementation((cb: (t: typeof tx) => unknown) => cb(tx)),
+      user: { findUnique: jest.fn().mockResolvedValue(null), update: jest.fn().mockResolvedValue({}) },
+      guardian: {},
+      pendingSignup: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
     };
+    const passwordService = { hash: jest.fn().mockResolvedValue('hashed-password') };
     const emailVerificationTokenStore = {
       issue: jest.fn().mockResolvedValue('verify-token'),
       verifyAndConsume: jest.fn(),
@@ -48,121 +41,166 @@ describe('RegistrationService', () => {
       sendVerificationEmail: jest.fn().mockResolvedValue(undefined),
       sendGuardianConsentEmail: jest.fn().mockResolvedValue(undefined),
     };
-    // No GUARDIAN_CONSENT_TOKEN_TTL_HOURS override -- exercises
-    // consent-token.constants.ts's DEFAULT_CONSENT_TOKEN_TTL_HOURS
-    // fallback (DPIA finding R5), same as the real app when the env var
-    // is unset.
+    // No GUARDIAN_CONSENT_TOKEN_TTL_HOURS override: exercises DEFAULT_CONSENT_TOKEN_TTL_HOURS (DPIA finding R5).
     const config = { get: () => undefined };
-    // sprint-2/auto-join-on-signup: mocked ClubsService, matching the
-    // real ClubsService's two methods RegistrationService actually calls.
     const clubsService = {
       assertClubJoinable: jest.fn().mockResolvedValue(undefined),
       joinClub: jest.fn().mockResolvedValue({ clubId: 'club-1', joined: true, memberCount: 1 }),
     };
-    // Decision Log #38 (sprint-2/verify-email-consent-status-field):
-    // mocked at the same GuardianConsentService.getConsentStatusForUser
-    // boundary RegistrationService.verifyEmail actually calls — defaults
-    // to `null` (no Guardian row / not a minor), matching how most
-    // verifyEmail tests below don't care about guardian consent at all.
-    const guardianConsentService = {
-      getConsentStatusForUser: jest.fn().mockResolvedValue(null),
-    };
-
-    // B-024: the lookup is mocked at the GeoIpService boundary. Default is an
-    // unresolved lookup (the real behaviour with no database / no IP).
+    const guardianConsentService = { getConsentStatusForUser: jest.fn().mockResolvedValue(null) };
+    // B-024: the lookup is mocked at the GeoIpService boundary. Default is an unresolved lookup.
     const geoIp = {
-      lookupCountry: jest
-        .fn()
-        .mockResolvedValue({ resolved: false, method: 'unresolved', reason: 'database_unavailable' }),
+      lookupCountry: jest.fn().mockResolvedValue({ resolved: false, method: 'unresolved', reason: 'database_unavailable' }),
     };
+    const pendingSignups = { requestSignup: jest.fn().mockResolvedValue(undefined) };
+    const accountEmails = { welcomeIfReadyInBackground: jest.fn() };
+    const invitationAcceptance = { markAcceptedInBackground: jest.fn() };
+    const dobEncryption = buildTestDobEncryption();
 
     const service = new RegistrationService(
       prisma as any,
       passwordService as any,
-      tokenService as any,
       emailVerificationTokenStore as any,
       emailService as any,
       config as any,
       clubsService as any,
       guardianConsentService as any,
-      buildTestDobEncryption(),
+      dobEncryption,
       geoIp as any,
+      pendingSignups as any,
+      accountEmails as any,
+      invitationAcceptance as any,
     );
 
     return {
       service,
       prisma,
+      tx,
       passwordService,
-      tokenService,
       emailVerificationTokenStore,
       emailService,
       config,
       clubsService,
       guardianConsentService,
       geoIp,
+      pendingSignups,
+      accountEmails,
+      invitationAcceptance,
+      dobEncryption,
     };
   }
 
-  describe('register', () => {
-    it('creates an adult user with isMinor=false and no Guardian row', async () => {
-      const { service, prisma, emailService } = buildService();
+  describe('register (asking to sign up)', () => {
+    it('queues one request for the address and returns nothing: no account, no guardian row, no tokens, no email here', async () => {
+      const { service, prisma, tx, emailService, pendingSignups } = buildService();
 
       const result = await service.register({
-        email: 'adult@example.com',
+        email: 'Adult@Example.com ',
         password: 'password123',
         displayName: 'Adult User',
         ...asOfAdult,
       } as any);
+      await flush();
 
-      expect(result.user.isMinor).toBe(false);
-      expect(result.guardian).toBeNull();
-      expect(prisma.guardian.create).not.toHaveBeenCalled();
+      expect(result).toBeUndefined();
+      expect(pendingSignups.requestSignup).toHaveBeenCalledTimes(1);
+      expect(pendingSignups.requestSignup.mock.calls[0][0]).toBe('adult@example.com');
+      expect(tx.user.create).not.toHaveBeenCalled();
+      expect(tx.guardian.create).not.toHaveBeenCalled();
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+      expect(emailService.sendVerificationEmail).not.toHaveBeenCalled();
       expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
-      expect(emailService.sendVerificationEmail).toHaveBeenCalledWith('adult@example.com', 'verify-token');
     });
 
-    it('rejects a declared-minor registration with no guardian details', async () => {
-      const { service } = buildService();
+    it('does the same synchronous work whatever the address: hashes the password and derives the country before returning', async () => {
+      const { service, passwordService, geoIp, prisma } = buildService();
+      prisma.user.findUnique.mockResolvedValue({ id: 'someone' });
 
+      await service.register({ email: 'known@example.com', password: 'password123', displayName: 'X', ...asOfAdult } as any, '203.0.113.9');
+
+      expect(passwordService.hash).toHaveBeenCalledWith('password123');
+      expect(geoIp.lookupCountry).toHaveBeenCalledWith('203.0.113.9');
+      // The address is looked at only in the queued step, after the response.
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('stores what the account needs in the request: hashed password, encrypted date of birth, never the plain values', async () => {
+      const { service, pendingSignups, dobEncryption } = buildService();
+
+      await service.register({
+        email: 'a@example.com',
+        password: 'password123',
+        displayName: 'A',
+        phone: '+441234',
+        clubId: 'club-1',
+        countryCode: 'gb',
+        ...asOfAdult,
+      } as any);
+      await flush();
+
+      const payload = pendingSignups.requestSignup.mock.calls[0][1] as PendingSignupPayload;
+      expect(payload.passwordHash).toBe('hashed-password');
+      expect(payload.dateOfBirthEncrypted).not.toContain('1990');
+      expect(dobEncryption.decrypt(payload.dateOfBirthEncrypted).getUTCFullYear()).toBe(1990);
+      expect(payload).toMatchObject({ displayName: 'A', phone: '+441234', clubId: 'club-1', declaredCountry: 'GB', guardian: null });
+      expect(JSON.stringify(payload)).not.toContain('password123');
+    });
+
+    it('rejects a declared-minor request with no guardian details', async () => {
+      const { service, pendingSignups } = buildService();
+      await expect(
+        service.register({ email: 'minor@example.com', password: 'password123', displayName: 'Minor', ...asOfMinor } as any),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await flush();
+      expect(pendingSignups.requestSignup).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['the same address', 'minor@example.com'],
+      ['upper case and spaces', '  Minor@Example.COM '],
+      ['a +tag', 'minor+parent@example.com'],
+    ])('rejects a minor listing their OWN mailbox as the guardian (%s), queuing nothing', async (_label, guardianEmail) => {
+      const { service, pendingSignups } = buildService();
       await expect(
         service.register({
           email: 'minor@example.com',
           password: 'password123',
-          displayName: 'Minor User',
+          displayName: 'Minor',
           ...asOfMinor,
+          guardian: { name: 'Me', email: guardianEmail, relationship: 'Parent' },
         } as any),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      ).rejects.toThrow("The guardian email can't be your own email address.");
+      await flush();
+      expect(pendingSignups.requestSignup).not.toHaveBeenCalled();
     });
 
-    it("rejects a minor listing their OWN email as the guardian email (case/whitespace-insensitive), writing nothing", async () => {
-      const { service, prisma, emailService } = buildService();
-
+    it('rejects a dotted Gmail address as the same mailbox as the child\'s own', async () => {
+      const { service } = buildService();
       await expect(
         service.register({
-          email: 'Minor@Example.com',
+          email: 'kid.name@gmail.com',
           password: 'password123',
-          displayName: 'Minor User',
+          displayName: 'Minor',
           ...asOfMinor,
-          guardian: { name: 'Me', email: '  minor@example.COM ', relationship: 'Parent' },
+          guardian: { name: 'Me', email: 'kidname+x@googlemail.com', relationship: 'Parent' },
         } as any),
       ).rejects.toBeInstanceOf(BadRequestException);
-
-      expect(prisma.user.create).not.toHaveBeenCalled();
-      expect(prisma.guardian.create).not.toHaveBeenCalled();
-      expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
     });
 
-    // QA D-02 / Decision Log #19 + #407 item 2: the age-5 floor is server-side.
-    // Dates are built from LOCAL calendar parts and the clock is frozen at local
-    // noon, so the boundary day is the same in every time zone (calculateAge
-    // reads local getters).
+    it('rejects an implausible date of birth', async () => {
+      const { service } = buildService();
+      await expect(
+        service.register({ email: 'x@example.com', password: 'password123', displayName: 'X', dateOfBirth: '2999-01-01' } as any),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
     describe('age-5 floor (QA D-02)', () => {
       const guardianDetails = { name: 'Parent', email: 'p@example.com', relationship: 'Parent' };
       const NOW = new Date(2026, 5, 15, 12, 0, 0);
       const dob = (y: number, m: number, d: number) => new Date(y, m, d).toISOString();
 
       beforeEach(() => {
-        jest.useFakeTimers().setSystemTime(NOW);
+        jest.useFakeTimers({ doNotFake: ['setImmediate'] }).setSystemTime(NOW);
       });
       afterEach(() => {
         jest.useRealTimers();
@@ -180,389 +218,252 @@ describe('RegistrationService', () => {
         return { ...h, promise };
       };
 
-      it('refuses a 4-year-old with a valid guardian block: 400, below_minimum_age, nothing written, no email', async () => {
-        const { promise, prisma, emailService } = attempt(dob(2022, 5, 15));
+      it('refuses a 4-year-old with a valid guardian block: 400, below_minimum_age, nothing queued', async () => {
+        const { promise, pendingSignups } = attempt(dob(2022, 5, 15));
         await expect(promise).rejects.toBeInstanceOf(BadRequestException);
         await expect(promise).rejects.toMatchObject({
           response: { code: 'below_minimum_age', message: 'Soccernity accounts start at age 5.' },
         });
-        expect(prisma.user.create).not.toHaveBeenCalled();
-        expect(prisma.guardian.create).not.toHaveBeenCalled();
-        expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
-        expect(emailService.sendVerificationEmail).not.toHaveBeenCalled();
+        await flush();
+        expect(pendingSignups.requestSignup).not.toHaveBeenCalled();
       });
 
-      it('refuses the day before the 5th birthday (age 4 years 364 days)', async () => {
-        const { promise, prisma } = attempt(dob(2021, 5, 16));
-        await expect(promise).rejects.toMatchObject({ response: { code: 'below_minimum_age' } });
-        expect(prisma.user.create).not.toHaveBeenCalled();
-      });
-
-      it('accepts exactly age 5 (the 5th birthday is today)', async () => {
-        const { promise, prisma } = attempt(dob(2021, 5, 15));
-        await expect(promise).resolves.toBeDefined();
-        expect(prisma.user.create).toHaveBeenCalledTimes(1);
-        expect(prisma.guardian.create).toHaveBeenCalledTimes(1);
-      });
-
-      it('accepts a 6-year-old', async () => {
-        const { promise } = attempt(dob(2020, 5, 15));
-        await expect(promise).resolves.toBeDefined();
-      });
-
-      it('refuses a newborn without a guardian block with the same floor error (floor is not a guardian question)', async () => {
-        const { promise } = attempt(dob(2026, 0, 1), false);
+      it('refuses the day before the 5th birthday', async () => {
+        const { promise } = attempt(dob(2021, 5, 16));
         await expect(promise).rejects.toMatchObject({ response: { code: 'below_minimum_age' } });
       });
 
-      it('does not touch an adult registration', async () => {
-        const { promise } = attempt(dob(1990, 0, 1), false);
-        await expect(promise).resolves.toBeDefined();
+      it('accepts exactly the 5th birthday', async () => {
+        const { promise, pendingSignups } = attempt(dob(2021, 5, 15));
+        await expect(promise).resolves.toBeUndefined();
+        await flush();
+        expect(pendingSignups.requestSignup).toHaveBeenCalledTimes(1);
       });
     });
 
-    describe('consent path selection (sprint-1/coppa-card-verification, re-keyed by B-025)', () => {
-      const guardianDetails = { name: 'Parent', email: 'p@example.com', relationship: 'Parent' };
-      const dobYearsAgo = (years: number) => {
-        const d = new Date();
-        d.setFullYear(d.getFullYear() - years);
-        d.setDate(d.getDate() - 30);
-        return d.toISOString();
-      };
-      const resolved = (countryCode: string) => ({ resolved: true, countryCode, method: 'geolite2_local' });
-      const unresolved = { resolved: false, method: 'unresolved', reason: 'not_found' };
-
-      // `derived` is what the (mocked) GeoLite2 lookup returns; `declared` is
-      // the countryCode the registrant typed. Only `derived` may matter.
-      const register = async (age: number, derived: unknown, declared?: string, clientIp = '203.0.113.9') => {
-        const { service, prisma, geoIp } = buildService();
-        geoIp.lookupCountry.mockResolvedValue(derived);
-        await service.register(
-          {
-            email: 'm@example.com',
-            password: 'password123',
-            displayName: 'M',
-            dateOfBirth: dobYearsAgo(age),
-            guardian: guardianDetails,
-            ...(declared ? { countryCode: declared } : {}),
-          } as any,
-          clientIp,
-        );
-        return {
-          guardianData: prisma.guardian.create.mock.calls[0][0].data,
-          userData: prisma.user.create.mock.calls[0][0].data,
-          geoIp,
-          prisma,
-        };
-      };
-
-      it.each([
-        ['under 13, derived US', 10, resolved('US'), undefined, true],
-        ['under 13, derived US, declared NG (declaring elsewhere does not avoid it)', 10, resolved('US'), 'NG', true],
-        ['under 13, derived NG, declared US (derived is authoritative)', 10, resolved('NG'), 'US', false],
-        ['under 13, derived non-US, nothing declared', 10, resolved('GB'), undefined, false],
-        ['under 13, lookup unresolved, nothing declared (stronger control)', 10, unresolved, undefined, true],
-        ['under 13, lookup unresolved, declared NG (stronger control still)', 10, unresolved, 'NG', true],
-        ['13-17, derived US', 15, resolved('US'), undefined, false],
-        ['13-17, lookup unresolved', 15, unresolved, undefined, false],
-        ['13 (30 days past birthday), derived US', 13, resolved('US'), undefined, false],
-        ['12, derived US', 12, resolved('US'), undefined, true],
-      ])('%s -> cardVerificationRequired=%s', async (_label, age, derived, declared, expected) => {
-        const { guardianData } = await register(age as number, derived, declared as string | undefined);
-        expect(guardianData.cardVerificationRequired).toBe(expected);
+    describe('club', () => {
+      it('checks a given club before queuing (a bad clubId is a 404 whoever the address belongs to) and does not join yet', async () => {
+        const { service, clubsService, pendingSignups } = buildService();
+        clubsService.assertClubJoinable.mockRejectedValueOnce(new NotFoundException('Club not found'));
+        await expect(
+          service.register({ email: 'c@example.com', password: 'password123', displayName: 'C', clubId: 'nope', ...asOfAdult } as any),
+        ).rejects.toBeInstanceOf(NotFoundException);
+        await flush();
+        expect(pendingSignups.requestSignup).not.toHaveBeenCalled();
+        expect(clubsService.joinClub).not.toHaveBeenCalled();
       });
 
-      it('stores declared and derived country, method and timestamp on the User', async () => {
-        const { userData } = await register(10, resolved('US'), 'us');
-        expect(userData.declaredCountry).toBe('US');
-        expect(userData.derivedCountry).toBe('US');
-        expect(userData.countryDerivationMethod).toBe('geolite2_local');
-        expect(userData.countryDerivedAt).toBeInstanceOf(Date);
-      });
-
-      it('records an unresolved lookup as method "unresolved" with no derived code, and null declared when omitted', async () => {
-        const { userData } = await register(10, unresolved);
-        expect(userData.declaredCountry).toBeNull();
-        expect(userData.derivedCountry).toBeNull();
-        expect(userData.countryDerivationMethod).toBe('unresolved');
-        expect(userData.countryDerivedAt).toBeInstanceOf(Date);
-      });
-
-      it('no longer writes Guardian.declaredCountry', async () => {
-        const { guardianData } = await register(10, resolved('US'), 'US');
-        expect(guardianData).not.toHaveProperty('declaredCountry');
-      });
-
-      it('derives for adults too (the lookup is not limited to minors)', async () => {
-        const { service, prisma, geoIp } = buildService();
-        geoIp.lookupCountry.mockResolvedValue(resolved('GB'));
-        await service.register(
-          { email: 'a@example.com', password: 'password123', displayName: 'A', dateOfBirth: '1990-01-01' } as any,
-          '198.51.100.7',
-        );
-        expect(prisma.user.create.mock.calls[0][0].data.derivedCountry).toBe('GB');
-      });
-
-      it('passes the IP to the lookup and never writes it anywhere', async () => {
-        const ip = '203.0.113.77';
-        const { geoIp, prisma } = await register(10, resolved('US'), undefined, ip);
-        expect(geoIp.lookupCountry).toHaveBeenCalledWith(ip);
-        const everythingWritten = JSON.stringify([
-          prisma.user.create.mock.calls,
-          prisma.guardian.create.mock.calls,
-          prisma.user.update.mock.calls,
-        ]);
-        expect(everythingWritten).not.toContain(ip);
-      });
-
-      it('still registers when no IP is available (lookup is given undefined)', async () => {
-        const { service, prisma, geoIp } = buildService();
-        await service.register(
-          { email: 'n@example.com', password: 'password123', displayName: 'N', dateOfBirth: dobYearsAgo(10), guardian: guardianDetails } as any,
-        );
-        expect(geoIp.lookupCountry).toHaveBeenCalledWith(undefined);
-        expect(prisma.guardian.create.mock.calls[0][0].data.cardVerificationRequired).toBe(true);
+      it('does not call ClubsService at all when clubId is omitted', async () => {
+        const { service, clubsService } = buildService();
+        await service.register({ email: 'c@example.com', password: 'password123', displayName: 'C', ...asOfAdult } as any);
+        expect(clubsService.assertClubJoinable).not.toHaveBeenCalled();
       });
     });
 
-    it('creates a minor user AND a linked Guardian row with a real consent token when guardian details are provided', async () => {
-      const { service, prisma, emailService } = buildService();
+    it('a failure in the queued step is logged, never thrown into the caller', async () => {
+      const { service, pendingSignups } = buildService();
+      pendingSignups.requestSignup.mockRejectedValueOnce(new Error('db down'));
+      await expect(
+        service.register({ email: 'f@example.com', password: 'password123', displayName: 'F', ...asOfAdult } as any),
+      ).resolves.toBeUndefined();
+      await flush();
+      await flush();
+    });
+  });
 
-      const result = await service.register({
+  describe('confirmSignup (using the emailed link)', () => {
+    const guardianDetails = { name: 'Parent Name', email: 'parent@example.com', relationship: 'Parent' };
+    const dobYearsAgo = (years: number) => {
+      const d = new Date();
+      d.setFullYear(d.getFullYear() - years);
+      d.setDate(d.getDate() - 30);
+      return d.toISOString();
+    };
+    const resolved = (countryCode: string) => ({ resolved: true, countryCode, method: 'geolite2_local' });
+    const unresolved = { resolved: false, method: 'unresolved', reason: 'not_found' };
+
+    // Runs register() to build the real stored payload, then confirms it.
+    async function signUpAndConfirm(
+      body: Record<string, unknown>,
+      derived: unknown = unresolved,
+      clientIp = '203.0.113.9',
+    ) {
+      const h = buildService();
+      h.geoIp.lookupCountry.mockResolvedValue(derived);
+      await h.service.register({ password: 'password123', displayName: 'M', ...body } as any, clientIp);
+      await flush();
+      const payload = h.pendingSignups.requestSignup.mock.calls[0][1] as PendingSignupPayload;
+      h.tx.$queryRaw.mockResolvedValueOnce([{ id: 'p1', email: String(body.email).toLowerCase(), payload }]);
+      const confirmed = await h.service.confirmSignup('the-emailed-token');
+      return { ...h, confirmed, payload };
+    }
+
+    it('creates an adult who is already verified, with no guardian row and no guardian email', async () => {
+      const { confirmed, tx, emailService, accountEmails, invitationAcceptance } = await signUpAndConfirm({
+        email: 'adult@example.com',
+        ...asOfAdult,
+      });
+      expect(confirmed).toEqual({ clubUnavailable: false });
+      const data = tx.user.create.mock.calls[0][0].data;
+      expect(data).toMatchObject({
+        email: 'adult@example.com',
+        passwordHash: 'hashed-password',
+        isMinor: false,
+        isUnder16: false,
+        verificationStatus: 'verified',
+      });
+      expect(tx.guardian.create).not.toHaveBeenCalled();
+      expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+      expect(accountEmails.welcomeIfReadyInBackground).toHaveBeenCalledWith('user-1');
+      expect(invitationAcceptance.markAcceptedInBackground).toHaveBeenCalledWith('user-1');
+    });
+
+    it('deletes the pending row by the hash of the token, in the same transaction that creates the user', async () => {
+      const { prisma, tx } = await signUpAndConfirm({ email: 'adult@example.com', ...asOfAdult });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      const sql = String(tx.$queryRaw.mock.calls[0][0].join('?'));
+      expect(sql).toContain('DELETE FROM "PendingSignup"');
+      expect(sql).toContain('RETURNING');
+      expect(tx.$queryRaw.mock.calls[0][1]).toBe(hashGuardianToken('the-emailed-token'));
+    });
+
+    it('creates a minor AND a linked guardian row with a hashed consent token, and emails the guardian only afterwards', async () => {
+      const { confirmed, tx, emailService } = await signUpAndConfirm({
         email: 'minor@example.com',
-        password: 'password123',
-        displayName: 'Minor User',
         ...asOfMinor,
-        guardian: { name: 'Parent Name', email: 'parent@example.com', relationship: 'Parent' },
-      } as any);
-
-      expect(result.user.isMinor).toBe(true);
-      expect(result.guardian).not.toBeNull();
-      expect(result.guardian?.relationship).toBe('Parent');
-      expect(prisma.guardian.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            minorUserId: 'user-1',
-            name: 'Parent Name',
-            email: 'parent@example.com',
-            relationship: 'Parent',
-            consentTokenHash: expect.any(String),
-            consentTokenExpiresAt: expect.any(Date),
-          }),
-        }),
-      );
-      // W1-C: only the SHA-256 hash is stored; the raw token (32 random bytes, base64url) exists only in the email.
-      const createCall = prisma.guardian.create.mock.calls[0][0];
+        guardian: guardianDetails,
+      });
+      expect(confirmed).toEqual({ clubUnavailable: false });
+      expect(tx.user.create.mock.calls[0][0].data).toMatchObject({ isMinor: true, verificationStatus: 'verified' });
+      const createCall = tx.guardian.create.mock.calls[0][0];
+      expect(createCall.data).toMatchObject({
+        minorUserId: 'user-1',
+        name: 'Parent Name',
+        email: 'parent@example.com',
+        relationship: 'Parent',
+      });
       expect(createCall.data.consentTokenHash).toMatch(/^[0-9a-f]{64}$/);
       expect(createCall.data).not.toHaveProperty('consentToken');
       const emailedToken: string = emailService.sendGuardianConsentEmail.mock.calls[0][1];
       expect(emailedToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
       expect(createCall.data.consentTokenHash).toBe(hashGuardianToken(emailedToken));
-      // DPIA finding R5: ~72 hours out by default (DEFAULT_CONSENT_TOKEN_TTL_HOURS),
-      // not left unset/permanent. Asserted as a range rather than an exact
-      // value to tolerate real test-execution time passing.
       const expiresInMs = createCall.data.consentTokenExpiresAt.getTime() - Date.now();
       const seventyTwoHoursMs = 72 * 60 * 60 * 1000;
       expect(expiresInMs).toBeGreaterThan(seventyTwoHoursMs - 60_000);
       expect(expiresInMs).toBeLessThanOrEqual(seventyTwoHoursMs);
-      expect(emailService.sendGuardianConsentEmail).toHaveBeenCalledWith(
-        'parent@example.com',
-        emailedToken,
-        'Minor User',
-      );
+      expect(emailService.sendGuardianConsentEmail).toHaveBeenCalledWith('parent@example.com', emailedToken, 'M');
     });
 
-    // CH-H41: the typed relationship is stored as `Other: <text>`; the response shows the text.
-    it('stores a minor-typed relationship as `Other: <text>` and returns it as display text', async () => {
-      const { service, prisma } = buildService();
+    it('sends no guardian email when the link is bad (nothing was created)', async () => {
+      const { service, tx, emailService } = buildService();
+      tx.$queryRaw.mockResolvedValueOnce([]);
+      await expect(service.confirmSignup('stale')).resolves.toBeNull();
+      expect(tx.user.create).not.toHaveBeenCalled();
+      expect(emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+    });
 
-      const result = await service.register({
+    it('stores a minor-typed relationship as `Other: <text>`', async () => {
+      const { tx } = await signUpAndConfirm({
         email: 'minor@example.com',
-        password: 'password123',
-        displayName: 'Minor User',
         ...asOfMinor,
-        guardian: { name: 'Parent Name', email: 'parent@example.com', relationship: 'Other', relationshipOther: 'aunt' },
-      } as any);
+        guardian: { ...guardianDetails, relationship: 'Other', relationshipOther: 'aunt' },
+      });
+      expect(tx.guardian.create.mock.calls[0][0].data.relationship).toBe('Other: aunt');
+    });
 
-      expect(prisma.guardian.create).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ relationship: 'Other: aunt' }) }),
+    it('fails the same way when the address got an account in the meantime (unique violation), and removes the pending row', async () => {
+      const h = buildService();
+      await h.service.register({ email: 'x@example.com', password: 'password123', displayName: 'X', ...asOfAdult } as any);
+      await flush();
+      const payload = h.pendingSignups.requestSignup.mock.calls[0][1];
+      h.tx.$queryRaw.mockResolvedValueOnce([{ id: 'p1', email: 'x@example.com', payload }]);
+      h.tx.user.create.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('Unique constraint failed', { code: 'P2002', clientVersion: 'x' }),
       );
-      expect(result.guardian).not.toBeNull();
+      await expect(h.service.confirmSignup('tok')).resolves.toBeNull();
+      expect(h.prisma.pendingSignup.deleteMany).toHaveBeenCalledWith({ where: { tokenHash: hashGuardianToken('tok') } });
+      expect(h.emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
     });
 
-    it('rejects registration when the email is already taken', async () => {
-      const { service, prisma } = buildService();
-      prisma.user.findUnique.mockResolvedValueOnce({ id: 'existing-user' });
-
-      await expect(
-        service.register({
-          email: 'taken@example.com',
-          password: 'password123',
-          displayName: 'Someone',
-          ...asOfAdult,
-        } as any),
-      ).rejects.toBeInstanceOf(ConflictException);
-    });
-
-    // Decision Log #16 (Build Plan Section 9): email normalized to
-    // lowercase on write.
-    it('normalizes email to lowercase on write', async () => {
-      const { service, prisma } = buildService();
-
-      const result = await service.register({
-        email: 'Test@Example.com',
-        password: 'password123',
-        displayName: 'Someone',
-        ...asOfAdult,
-      } as any);
-
-      expect(result.user.email).toBe('test@example.com');
-      expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { email: 'test@example.com' } });
-      expect(prisma.user.create).toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ email: 'test@example.com' }) }),
-      );
-    });
-
-    it('rejects a case-insensitive duplicate email, not just an exact-match collision', async () => {
-      const { service, prisma } = buildService();
-      // Simulates "Test@Example.com" already registered (and, per this
-      // fix, stored lowercase as "test@example.com"). A second attempt
-      // with yet another casing must still collide with it.
-      prisma.user.findUnique.mockResolvedValueOnce({ id: 'existing-user', email: 'test@example.com' });
-
-      await expect(
-        service.register({
-          email: 'TEST@EXAMPLE.COM',
-          password: 'password123',
-          displayName: 'Someone',
-          ...asOfAdult,
-        } as any),
-      ).rejects.toBeInstanceOf(ConflictException);
-      // The lookup itself was normalized, not just the eventual write —
-      // this is what makes the collision case-insensitive rather than a
-      // lucky exact-string match.
-      expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { email: 'test@example.com' } });
-    });
-
-    it('rejects an implausible date of birth', async () => {
-      const { service } = buildService();
-
-      await expect(
-        service.register({
-          email: 'future@example.com',
-          password: 'password123',
-          displayName: 'Someone',
-          dateOfBirth: '2999-01-01',
-        } as any),
-      ).rejects.toBeInstanceOf(BadRequestException);
-    });
-
-    it('never blocks registration on email delivery failing', async () => {
-      const { service, emailService } = buildService();
-      emailService.sendVerificationEmail.mockRejectedValueOnce(new Error('provider down'));
-
-      await expect(
-        service.register({
-          email: 'adult2@example.com',
-          password: 'password123',
-          displayName: 'Adult User',
-          ...asOfAdult,
-        } as any),
-      ).resolves.toBeDefined();
-    });
-
-    // sprint-2/auto-join-on-signup
-    it('joins the given club when clubId is provided (auto-join on signup)', async () => {
-      const { service, clubsService } = buildService();
-
-      const result = await service.register({
-        email: 'joiner@example.com',
-        password: 'password123',
-        displayName: 'Joiner',
-        ...asOfAdult,
-        clubId: 'club-1',
-      } as any);
-
-      expect(clubsService.assertClubJoinable).toHaveBeenCalledWith('club-1');
+    it('joins the club after the commit, and a failed join does not undo the account', async () => {
+      const { confirmed, clubsService } = await signUpAndConfirm({ email: 'c@example.com', clubId: 'club-1', ...asOfAdult });
+      expect(confirmed).toEqual({ clubUnavailable: false });
       expect(clubsService.joinClub).toHaveBeenCalledWith('user-1', 'club-1');
-      expect(result.user.id).toBe('user-1');
+
+      const h = buildService();
+      h.clubsService.joinClub.mockRejectedValueOnce(new Error('boom'));
+      await h.service.register({ email: 'd@example.com', password: 'password123', displayName: 'D', clubId: 'club-1', ...asOfAdult } as any);
+      await flush();
+      h.tx.$queryRaw.mockResolvedValueOnce([{ id: 'p', email: 'd@example.com', payload: h.pendingSignups.requestSignup.mock.calls[0][1] }]);
+      await expect(h.service.confirmSignup('t')).resolves.toEqual({ clubUnavailable: false });
     });
 
-    it('does not call ClubsService at all when clubId is omitted (the "no club for now" path)', async () => {
-      const { service, clubsService } = buildService();
+    // CH-H58 (founder decision 2026-12-17): the club picked at sign-up was disabled before the link was opened.
+    it('flags clubUnavailable when the picked club is no longer joinable (404): the account is still made, without it', async () => {
+      const h = buildService();
+      h.clubsService.joinClub.mockRejectedValueOnce(new NotFoundException('Club not found'));
+      await h.service.register({ email: 'e@example.com', password: 'password123', displayName: 'E', clubId: 'club-1', ...asOfAdult } as any);
+      await flush();
+      h.tx.$queryRaw.mockResolvedValueOnce([{ id: 'p', email: 'e@example.com', payload: h.pendingSignups.requestSignup.mock.calls[0][1] }]);
+      const confirmed = await h.service.confirmSignup('t');
+      expect(confirmed).toEqual({ clubUnavailable: true });
+      expect(h.tx.user.create).toHaveBeenCalledTimes(1);
+    });
 
-      await service.register({
-        email: 'no-club@example.com',
-        password: 'password123',
-        displayName: 'No Club',
-        ...asOfAdult,
-      } as any);
-
-      expect(clubsService.assertClubJoinable).not.toHaveBeenCalled();
+    it('does not flag clubUnavailable when no club was picked, or when the join fails for another reason', async () => {
+      const { confirmed, clubsService } = await signUpAndConfirm({ email: 'f@example.com', ...asOfAdult });
+      expect(confirmed).toEqual({ clubUnavailable: false });
       expect(clubsService.joinClub).not.toHaveBeenCalled();
     });
 
-    // The critical ordering regression this PR's brief called out: a bad
-    // clubId must fail the whole registration BEFORE any User row is
-    // committed, not after.
-    it('propagates a NotFoundException for a bad clubId and never creates the User row', async () => {
-      const { service, prisma, clubsService } = buildService();
-      clubsService.assertClubJoinable.mockRejectedValueOnce(new NotFoundException('Club not found'));
-
-      await expect(
-        service.register({
-          email: 'bad-club@example.com',
-          password: 'password123',
-          displayName: 'Bad Club',
-          ...asOfAdult,
-          clubId: 'does-not-exist',
-        } as any),
-      ).rejects.toBeInstanceOf(NotFoundException);
-
-      expect(prisma.user.create).not.toHaveBeenCalled();
-      expect(clubsService.joinClub).not.toHaveBeenCalled();
-    });
-
-    it('calls assertClubJoinable before user.create (ordering, not just outcome)', async () => {
-      const { service, prisma, clubsService } = buildService();
-      const callOrder: string[] = [];
-      clubsService.assertClubJoinable.mockImplementationOnce(async () => {
-        callOrder.push('assertClubJoinable');
-      });
-      prisma.user.create.mockImplementationOnce(({ data }: any) => {
-        callOrder.push('user.create');
-        return Promise.resolve({
-          id: 'user-1',
-          role: 'fan',
-          verificationStatus: 'unverified',
-          createdAt: new Date('2026-08-16T00:00:00.000Z'),
-          ...data,
-        });
+    describe('consent path selection (sprint-1/coppa-card-verification, re-keyed by B-025)', () => {
+      it.each([
+        ['under 13, derived US', 10, resolved('US'), true],
+        ['under 13, derived NG', 10, resolved('NG'), false],
+        ['under 13, derived non-US', 10, resolved('GB'), false],
+        ['under 13, lookup unresolved (stronger control)', 10, unresolved, true],
+        ['13-17, derived US', 15, resolved('US'), false],
+        ['13-17, lookup unresolved', 15, unresolved, false],
+        ['12, derived US', 12, resolved('US'), true],
+      ])('%s', async (_label, age, derived, expected) => {
+        const { tx } = await signUpAndConfirm(
+          { email: 'm@example.com', dateOfBirth: dobYearsAgo(age as number), guardian: { name: 'P', email: 'p@example.com', relationship: 'Parent' } },
+          derived,
+        );
+        expect(tx.guardian.create.mock.calls[0][0].data.cardVerificationRequired).toBe(expected);
       });
 
-      await service.register({
-        email: 'order-check@example.com',
-        password: 'password123',
-        displayName: 'Order Check',
-        ...asOfAdult,
-        clubId: 'club-1',
-      } as any);
+      it('declaring another country does not avoid card verification (only the derived country counts)', async () => {
+        const { tx } = await signUpAndConfirm(
+          { email: 'm@example.com', countryCode: 'NG', dateOfBirth: dobYearsAgo(10), guardian: { name: 'P', email: 'p@example.com', relationship: 'Parent' } },
+          resolved('US'),
+        );
+        expect(tx.guardian.create.mock.calls[0][0].data.cardVerificationRequired).toBe(true);
+      });
 
-      expect(callOrder).toEqual(['assertClubJoinable', 'user.create']);
-    });
+      it('stores declared and derived country, method and timestamp on the User', async () => {
+        const { tx } = await signUpAndConfirm({ email: 'm@example.com', countryCode: 'us', ...asOfAdult }, resolved('US'));
+        const data = tx.user.create.mock.calls[0][0].data;
+        expect(data.declaredCountry).toBe('US');
+        expect(data.derivedCountry).toBe('US');
+        expect(data.countryDerivationMethod).toBe('geolite2_local');
+        expect(data.countryDerivedAt).toBeInstanceOf(Date);
+      });
 
-    it('issues an access/refresh token pair carrying only { sub, role } worth of identity', async () => {
-      const { service, tokenService } = buildService();
+      it('records an unresolved lookup as method "unresolved" with no derived code', async () => {
+        const { tx } = await signUpAndConfirm({ email: 'm@example.com', ...asOfAdult }, unresolved);
+        const data = tx.user.create.mock.calls[0][0].data;
+        expect(data.declaredCountry).toBeNull();
+        expect(data.derivedCountry).toBeNull();
+        expect(data.countryDerivationMethod).toBe('unresolved');
+      });
 
-      const result = await service.register({
-        email: 'adult3@example.com',
-        password: 'password123',
-        displayName: 'Adult User',
-        ...asOfAdult,
-      } as any);
-
-      expect(tokenService.issueTokenPair).toHaveBeenCalledWith('user-1', 'fan');
-      expect(result.tokens.accessToken.token).toBe('access-token');
+      it('never writes the IP anywhere', async () => {
+        const ip = '203.0.113.77';
+        const { tx, pendingSignups, geoIp } = await signUpAndConfirm({ email: 'm@example.com', ...asOfAdult }, resolved('US'), ip);
+        expect(geoIp.lookupCountry).toHaveBeenCalledWith(ip);
+        expect(JSON.stringify([tx.user.create.mock.calls, tx.guardian.create.mock.calls, pendingSignups.requestSignup.mock.calls])).not.toContain(ip);
+      });
     });
   });
 
