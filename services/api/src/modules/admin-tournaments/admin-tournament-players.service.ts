@@ -12,7 +12,9 @@ import { CLEARANCE_VALUES, Clearance } from '../tournaments/tournament-player.co
 //   - The players list shows public name, username and clearance, plus counts. NO date of birth, no age, no contact, no
 //     guardian detail, no reject reason: a clearance value is as far as it goes (the age-proof screen is the one place a
 //     date of birth is shown, and it is separate);
-//   - the switch is superadmin only and is written with its audit row in one transaction.
+//   - the switch is superadmin only and is written with its audit row in one transaction. Switching ON is refused (409
+//     `tournament_cancelled`) once the tournament is cancelled; switching OFF is always allowed, and draft, open, running and
+//     finished behave as before.
 
 const LIST_MAX = 300;
 
@@ -20,6 +22,8 @@ function problem(status: HttpStatus, label: string, code: string, message: strin
   return new HttpException({ statusCode: status, error: label, code, message }, status);
 }
 const notFound = () => problem(HttpStatus.NOT_FOUND, 'Not Found', 'tournament_not_found', TOURNAMENT_NOT_FOUND_MESSAGE);
+const cancelled = () =>
+  problem(HttpStatus.CONFLICT, 'Conflict', 'tournament_cancelled', 'Player names can’t be switched on for a cancelled tournament.');
 
 @Injectable()
 export class AdminTournamentPlayersService {
@@ -51,6 +55,12 @@ export class AdminTournamentPlayersService {
   async setPlayerNames(adminId: string, tournamentId: string, enabled: boolean): Promise<{ showPlayerNames: boolean }> {
     await this.prisma.$transaction(async (tx) => {
       await lockTournament(tx, tournamentId);
+      if (enabled) {
+        // Read under the tournament lock, so a cancel that is running at the same moment cannot slip past this check.
+        const t = await tx.tournament.findFirst({ where: { id: tournamentId }, select: { status: true } });
+        if (!t) throw notFound();
+        if (t.status === 'cancelled') throw cancelled();
+      }
       const moved = await tx.tournament.updateMany({ where: { id: tournamentId }, data: { showPlayerNames: enabled } });
       if (moved.count === 0) throw notFound();
       await tx.adminActionLog.create({

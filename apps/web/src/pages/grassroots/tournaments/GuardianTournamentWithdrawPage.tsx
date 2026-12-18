@@ -30,6 +30,7 @@ import "../../../styles/authForm.css";
 import "../../guardian-consent/GuardianConsent.css";
 import "../../guardian-consent/guardianShared.css";
 import "../Roster.css";
+import ResendWithdrawLink from "./ResendWithdrawLink";
 import "./tournaments.css";
 
 type State = "loading" | "ready" | "done" | "already" | "dead" | "error";
@@ -147,6 +148,7 @@ export default function GuardianTournamentWithdrawPage() {
             <p className="consent-page__subheading" role="status">
               This link has expired or has already been used.
             </p>
+            <ResendWithdrawLink token={token} />
           </div>
         )}
 
