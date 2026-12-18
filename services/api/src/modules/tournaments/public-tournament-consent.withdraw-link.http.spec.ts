@@ -66,7 +66,8 @@ describe('POST /public/tournament-consent/withdraw-link', () => {
       arrange(b);
       const res = await b.post({ registrationId: useUnknown ? UNKNOWN : b.id });
       await settle();
-      const { date: _d, etag: _e, 'content-length': _l, ...headers } = res.headers;
+      const headers: Record<string, unknown> = { ...res.headers };
+      for (const volatile of ['date', 'etag', 'content-length']) delete headers[volatile];
       answers.push(JSON.stringify([res.status, res.body, headers]));
       return b;
     };

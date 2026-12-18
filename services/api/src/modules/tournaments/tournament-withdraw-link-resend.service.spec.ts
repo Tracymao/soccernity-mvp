@@ -79,7 +79,9 @@ describe('asking for the withdraw link again: a registration whose approval stan
     const { id } = approvedReg;
     const row = (): any => approvedReg.row;
     const eventsBefore = s.world.consentEvents.length;
-    const { withdrawTokenHash: _hash, updatedAt: _u, ...restBefore } = structuredClone(row());
+    const restBefore: Record<string, unknown> = structuredClone(row());
+    delete restBefore.withdrawTokenHash;
+    delete restBefore.updatedAt;
     await s.resend.resend(id);
     const [, newLink] = s.email.sendTournamentWithdrawLinkEmail.mock.calls[0];
     const secret = (newLink as string).slice(id.length + 1);
@@ -87,7 +89,9 @@ describe('asking for the withdraw link again: a registration whose approval stan
     expect(JSON.stringify(s.world.players)).not.toContain(secret);
     expect(JSON.stringify(s.world.consentEvents)).not.toContain(secret);
     expect(s.world.consentEvents).toHaveLength(eventsBefore);
-    const { withdrawTokenHash: _h2, updatedAt: _u2, ...restAfter } = structuredClone(row());
+    const restAfter: Record<string, unknown> = structuredClone(row());
+    delete restAfter.withdrawTokenHash;
+    delete restAfter.updatedAt;
     expect(restAfter).toEqual(restBefore);
   });
 
