@@ -93,7 +93,7 @@ test.describe('CH-H59 joined clubs', () => {
     expect(row.representedClubId).toBe(late.id);
   });
 
-  test('Bants "Create a room" offers the late-alphabet club (and not the one the fan left)', async ({ page }) => {
+  test('Bants "Create a room" offers the late-alphabet club (not the one the fan left, nor the disabled one)', async ({ page }) => {
     await loginViaUi(page, fan.email);
     await page.waitForURL((url) => !/\/login$/.test(url.pathname));
     await page.goto('/banter');
@@ -104,6 +104,7 @@ test.describe('CH-H59 joined clubs', () => {
     const clubSelect = dialog.getByLabel('Club', { exact: true });
     await expect(clubSelect.locator('option', { hasText: late.name })).toHaveCount(1);
     await expect(clubSelect.locator('option', { hasText: left.name })).toHaveCount(0);
+    await expect(clubSelect.locator('option', { hasText: dormant.name })).toHaveCount(0);
     await expect(clubSelect.locator('option', { hasText: elsewhere.name })).toHaveCount(0);
   });
 
