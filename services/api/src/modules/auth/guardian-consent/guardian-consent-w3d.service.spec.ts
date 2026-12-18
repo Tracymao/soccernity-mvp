@@ -55,7 +55,8 @@ function build(row = guardianRow()) {
     sendConsentWithdrawnEmail: jest.fn().mockResolvedValue(undefined),
     sendConsentExpiredEmail: jest.fn().mockResolvedValue(undefined),
   };
-  const authService = { startPendingDeletion: jest.fn().mockResolvedValue(undefined) };
+  (prisma as unknown as { $transaction: unknown }).$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma));
+  const authService = { startPendingDeletion: jest.fn().mockResolvedValue(undefined), endSessions: jest.fn().mockResolvedValue(undefined) };
   const config = { get: () => undefined } as never;
   const service = new GuardianConsentService(prisma as never, config, emailService as never, authService as never);
   return { service, prisma, emailService };

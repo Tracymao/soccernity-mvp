@@ -1,6 +1,6 @@
 import { Injectable, OnModuleInit, Optional, UnauthorizedException } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { User } from '@prisma/client';
+import { Prisma, User } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DobEncryptionService } from '../../crypto/dob-encryption.service';
 import { AccountEmailService } from '../account-emails/account-email.service';
@@ -399,14 +399,22 @@ export class AuthService implements OnModuleInit {
   // this PR. Callers are responsible for their own authorization gate.
   // Returns the pendingDeletionAt it wrote (CH-H34: a consent refusal records it, so that only the deletion a
   // refusal started can be reinstated).
-  async startPendingDeletion(userId: string): Promise<Date> {
+  //
+  // With `tx` the status write joins the caller's transaction and NO session is revoked here: the caller commits first
+  // and then calls endSessions(), so a status change that is rolled back never ends anyone's sessions.
+  async startPendingDeletion(userId: string, tx?: Prisma.TransactionClient): Promise<Date> {
     const pendingDeletionAt = new Date();
-    await this.prisma.user.update({
+    await (tx ?? this.prisma).user.update({
       where: { id: userId },
       data: { accountStatus: 'pending_deletion', pendingDeletionAt },
     });
-    await this.tokenService.revokeAllSessionsForUser(userId);
+    if (!tx) await this.tokenService.revokeAllSessionsForUser(userId);
     return pendingDeletionAt;
+  }
+
+  // The session half of startPendingDeletion for a caller that passed its own transaction: run it after the commit.
+  async endSessions(userId: string): Promise<void> {
+    await this.tokenService.revokeAllSessionsForUser(userId);
   }
 
   // POST /auth/reactivate-account. Unauthenticated (a deactivated

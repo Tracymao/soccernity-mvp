@@ -39,6 +39,7 @@ describe('Grassroots controllers (HTTP layer)', () => {
     getFixtureById: jest.fn(),
     logResult: jest.fn(),
     updateFixtureStatus: jest.fn(),
+    acceptFixture: jest.fn(),
   };
 
   beforeAll(async () => {
@@ -339,6 +340,14 @@ describe('Grassroots controllers (HTTP layer)', () => {
     it('propagates a 409 from the service (illegal transition)', async () => {
       grassroots.updateFixtureStatus.mockRejectedValue(new ConflictException('cannot move'));
       await request(app.getHttpServer()).patch('/fixtures/f-1/status').send({ status: 'full_time' }).expect(409);
+    });
+  });
+
+  describe('POST /fixtures/:id/accept', () => {
+    it('passes the token subject and the fixture id to the service and answers 200', async () => {
+      grassroots.acceptFixture.mockResolvedValue({ id: 'f-1' });
+      await request(app.getHttpServer()).post('/fixtures/f-1/accept').expect(200, { id: 'f-1' });
+      expect(grassroots.acceptFixture).toHaveBeenCalledWith('user-1', 'f-1');
     });
   });
 });

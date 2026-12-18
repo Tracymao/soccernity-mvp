@@ -139,6 +139,7 @@ Decision Log #254):
 | `GET /fixtures/:id` | `JwtAuthGuard` | One fixture with `status`, both teams (minimal shape), `result` if present. 404 if missing. |
 | `POST /fixtures/:id/result` | `JwtAuthGuard` + `GuardianConsentGuard` | Log the final score. **Authz: caller must be `createdById` of `teamA` OR (`teamBId` set) `teamB`.** "First write is final" — see below. Moves the fixture to `full_time`. `HttpCode(200)`. |
 | `PATCH /fixtures/:id/status` | `JwtAuthGuard` + `GuardianConsentGuard` | Change the fixture status (`scheduled -> live`, `live -> full_time`). **Authz: same as result.** Decision Log #254. |
+| `POST /fixtures/:id/accept` | `JwtAuthGuard` + `GuardianConsentGuard` + `EmailVerifiedGuard` | The organiser of the fixture's registered opponent (`teamB`) accepts it. 403 for anyone else, 409 when the fixture has no registered `teamB`, 200 and no change when already accepted. An addition beyond Build Plan Section 4.5. |
 
 The GET reads are `JwtAuthGuard`-only (not public) — even though the Figma
 frame 9 is a "Public Team Page". Relaxing GET reads to logged-out access
@@ -163,6 +164,16 @@ a 403. For `POST /fixtures` that means both `teamAId` and (if supplied)
 `teamBId` are asserted to exist first; for the result / status endpoints
 the fixture's own 404 is checked before the 403. The fixture's *status* is
 never leaked to a non-manager (403 fires before the 409 status check).
+
+### Fixtures against another organiser's team must be accepted
+
+`Fixture.teamBAcceptedAt` (nullable; migration `20261218130000_fixture_team_b_acceptance`). A fixture created against a
+registered `teamB` waits for that team's organiser: until `POST /fixtures/:id/accept`, `PATCH /fixtures/:id/status` and
+`POST /fixtures/:id/result` answer 409, and the fixture is not listed on `teamB`'s `GET /teams/:id/fixtures` page (it is
+still listed on `teamA`'s, and `GET /fixtures/:id` returns it with `teamBAcceptedAt: null`). It is accepted at creation
+when one person organises both teams. A fixture with a free-text or "Opponent TBC" opponent has nothing to accept
+(`teamBAcceptedAt` stays null and it is never held back). Fixtures that existed before the column was added were marked
+accepted by the migration. There is no decline: a fixture teamB never accepts stays unlisted on teamB's page.
 
 ### Judgment calls (all founder-approved)
 

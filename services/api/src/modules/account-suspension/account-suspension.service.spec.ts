@@ -5,8 +5,8 @@ import { AccountSuspensionService } from './account-suspension.service';
 // user_suspended action and the overturn of its appeal. Real database behaviour is in
 // test/b291-suspension-on-report.e2e-spec.ts.
 
-function build(initial: { accountStatus: string; suspendedByReportId?: string | null; email?: string | null }) {
-  const row = { accountStatus: initial.accountStatus, suspendedByReportId: initial.suspendedByReportId ?? null, email: 'email' in initial ? initial.email : 'p@example.com' };
+function build(initial: { accountStatus: string; suspendedByReportId?: string | null; email?: string | null; pendingDeletionAt?: Date | null }) {
+  const row = { accountStatus: initial.accountStatus, suspendedByReportId: initial.suspendedByReportId ?? null, pendingDeletionAt: initial.pendingDeletionAt ?? null, email: 'email' in initial ? initial.email : 'p@example.com' };
   const prisma = {
     user: {
       findUnique: jest.fn().mockImplementation(async (args: { select: Record<string, boolean> }) => {
@@ -48,14 +48,15 @@ describe('AccountSuspensionService', () => {
       });
     });
 
-    it('also clears a stale pendingDeletionAt when the account was pending deletion', async () => {
-      const { service, prisma } = build({ accountStatus: 'pending_deletion' });
+    it('leaves pendingDeletionAt alone when the account was pending deletion (a suspension does not erase the request)', async () => {
+      const { service, prisma } = build({ accountStatus: 'pending_deletion', pendingDeletionAt: new Date('2026-12-01T00:00:00Z') });
       const out = await service.applySuspensionInTx(prisma as never, 'u-1');
       expect(out.outcome).toBe('suspended');
       expect(prisma.user.updateMany).toHaveBeenCalledWith({
         where: { id: 'u-1', accountStatus: 'pending_deletion' },
-        data: { accountStatus: 'suspended', pendingDeletionAt: null },
+        data: { accountStatus: 'suspended' },
       });
+      expect(JSON.stringify(prisma.user.updateMany.mock.calls[0][0].data)).not.toContain('pendingDeletionAt');
     });
 
     it('records the report link ONLY when a report causes the suspension', async () => {
@@ -194,26 +195,56 @@ describe('AccountSuspensionService', () => {
       const out = await service.applyReinstatementInTx(prisma as never, 'u-1');
 
       expect(out).toEqual({ userId: 'u-1', outcome: 'reinstated', previousStatus: 'suspended' });
-      expect(prisma.user.update).toHaveBeenCalledWith({
-        where: { id: 'u-1' },
+      // guarded on the status that was read
+      expect(prisma.user.updateMany).toHaveBeenCalledWith({
+        where: { id: 'u-1', accountStatus: 'suspended' },
         data: { accountStatus: 'active', suspendedByReportId: null },
       });
+      expect(prisma.user.update).not.toHaveBeenCalled();
     });
 
     it('moving a pending_deletion account to active clears pendingDeletionAt and is not a reinstatement', async () => {
       const { service, prisma } = build({ accountStatus: 'pending_deletion' });
       const out = await service.applyReinstatementInTx(prisma as never, 'u-1');
       expect(out.outcome).toBe('activated');
-      expect(prisma.user.update).toHaveBeenCalledWith({
-        where: { id: 'u-1' },
+      expect(prisma.user.updateMany).toHaveBeenCalledWith({
+        where: { id: 'u-1', accountStatus: 'pending_deletion' },
         data: { accountStatus: 'active', pendingDeletionAt: null },
       });
+    });
+
+    it('reinstating a suspended account that still carries a deletion date clears the date as well', async () => {
+      const { service, prisma } = build({ accountStatus: 'suspended', suspendedByReportId: 'report-1', pendingDeletionAt: new Date('2026-12-01T00:00:00Z') });
+      const out = await service.applyReinstatementInTx(prisma as never, 'u-1');
+      expect(out.outcome).toBe('reinstated');
+      expect(prisma.user.updateMany).toHaveBeenCalledWith({
+        where: { id: 'u-1', accountStatus: 'suspended' },
+        data: { accountStatus: 'active', pendingDeletionAt: null, suspendedByReportId: null },
+      });
+    });
+
+    it('does not write when the status changed after it was read, and re-reads: a concurrent change is resolved on the second read', async () => {
+      const { service, prisma, row } = build({ accountStatus: 'suspended', suspendedByReportId: 'report-1' });
+      prisma.user.updateMany.mockImplementationOnce(async () => {
+        row.accountStatus = 'active';
+        return { count: 0 };
+      });
+      const out = await service.applyReinstatementInTx(prisma as never, 'u-1');
+      expect(out).toEqual({ userId: 'u-1', outcome: 'activated', previousStatus: 'active' });
+      expect(prisma.user.updateMany).toHaveBeenNthCalledWith(2, expect.objectContaining({ where: { id: 'u-1', accountStatus: 'active' } }));
+    });
+
+    it('gives up with a 409 if the status keeps changing underneath it', async () => {
+      const { service, prisma } = build({ accountStatus: 'suspended' });
+      prisma.user.updateMany.mockResolvedValue({ count: 0 });
+      await expect(service.applyReinstatementInTx(prisma as never, 'u-1')).rejects.toThrow(ConflictException);
     });
 
     it('a deleted account is not resurrected', async () => {
       const { service, prisma } = build({ accountStatus: 'deleted' });
       expect((await service.applyReinstatementInTx(prisma as never, 'u-1')).outcome).toBe('deleted');
       expect(prisma.user.update).not.toHaveBeenCalled();
+      expect(prisma.user.updateMany).not.toHaveBeenCalled();
     });
   });
 
@@ -225,7 +256,7 @@ describe('AccountSuspensionService', () => {
 
       expect(out).toEqual({ userId: 'u-1', outcome: 'reinstated', previousStatus: 'suspended' });
       expect(prisma.user.updateMany).toHaveBeenCalledWith({
-        where: { id: 'u-1', suspendedByReportId: 'report-1' },
+        where: { id: 'u-1', suspendedByReportId: 'report-1', accountStatus: 'suspended' },
         data: { accountStatus: 'active', suspendedByReportId: null },
       });
     });
@@ -250,14 +281,17 @@ describe('AccountSuspensionService', () => {
 
       expect(out.outcome).toBe('link_cleared');
       expect(prisma.user.updateMany).toHaveBeenCalledWith({
-        where: { id: 'u-1', suspendedByReportId: 'report-1' },
+        where: { id: 'u-1', suspendedByReportId: 'report-1', accountStatus: 'deleted' },
         data: { suspendedByReportId: null },
       });
     });
 
     it('losing a race on the link is not_linked, not an error', async () => {
-      const { service, prisma } = build({ accountStatus: 'suspended', suspendedByReportId: 'report-1' });
-      prisma.user.updateMany.mockResolvedValue({ count: 0 });
+      const { service, prisma, row } = build({ accountStatus: 'suspended', suspendedByReportId: 'report-1' });
+      prisma.user.updateMany.mockImplementationOnce(async () => {
+        row.suspendedByReportId = null; // someone cleared the link between the read and the write
+        return { count: 0 };
+      });
       expect((await service.applyReinstatementInTx(prisma as never, 'u-1', { onlyIfSuspendedByReportId: 'report-1' })).outcome).toBe('not_linked');
     });
   });

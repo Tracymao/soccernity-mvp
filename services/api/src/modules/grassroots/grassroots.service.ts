@@ -119,6 +119,8 @@ const FIXTURE_SELECT = {
   scheduledAt: true,
   venue: true,
   status: true,
+  // When teamB's organiser accepted the fixture; null while it waits (or when there is no registered teamB).
+  teamBAcceptedAt: true,
   teamA: { select: FIXTURE_TEAM_SELECT },
   teamB: { select: FIXTURE_TEAM_SELECT },
   result: { select: RESULT_SELECT },
@@ -142,6 +144,7 @@ const FIXTURE_AUTHZ_SELECT = {
   id: true,
   status: true,
   teamBId: true,
+  teamBAcceptedAt: true,
   teamA: { select: { createdById: true } },
   teamB: { select: { createdById: true } },
   result: { select: { id: true } },
@@ -509,6 +512,9 @@ export class GrassrootsService {
           opponentName: opponentName ?? null,
           scheduledAt: new Date(dto.scheduledAt),
           venue: dto.venue ?? null,
+          // Against a registered team, the fixture waits for that team's organiser, unless the same person
+          // organises both teams (nobody else to ask).
+          teamBAcceptedAt: teamBCreatedById !== null && teamBCreatedById === userId ? new Date() : null,
           // status stays at its @default('scheduled').
         },
         select: FIXTURE_SELECT,
@@ -567,7 +573,8 @@ export class GrassrootsService {
     const limit = Math.min(query.limit ?? GRASSROOTS_DEFAULT_PAGE_SIZE, GRASSROOTS_MAX_PAGE_SIZE);
 
     const filters: Prisma.FixtureWhereInput[] = [
-      { OR: [{ teamAId: teamId }, { teamBId: teamId }] },
+      // A fixture that is still waiting for teamB's organiser is not listed on teamB's page.
+      { OR: [{ teamAId: teamId }, { teamBId: teamId, teamBAcceptedAt: { not: null } }] },
     ];
     if (query.cursor) {
       const cursor = decodeFixtureCursor(query.cursor);
@@ -615,6 +622,7 @@ export class GrassrootsService {
   async logResult(userId: string, fixtureId: string, dto: LogResultDto): Promise<FixtureView> {
     const fixture = await this.loadFixtureForAuthz(fixtureId);
     this.assertFixtureManager(fixture, userId);
+    this.assertFixtureAccepted(fixture);
 
     // Order matters: "a result already exists" is checked BEFORE the
     // status check, so the "first write is final" case reports the
@@ -713,6 +721,7 @@ export class GrassrootsService {
   ): Promise<FixtureView> {
     const fixture = await this.loadFixtureForAuthz(fixtureId);
     this.assertFixtureManager(fixture, userId);
+    this.assertFixtureAccepted(fixture);
 
     const allowed = LEGAL_STATUS_TRANSITIONS[fixture.status] ?? [];
     if (!allowed.includes(dto.status)) {
@@ -725,7 +734,39 @@ export class GrassrootsService {
     return this.prisma.fixture.findUniqueOrThrow({ where: { id: fixtureId }, select: FIXTURE_SELECT });
   }
 
+  // POST /fixtures/:id/accept. Only the organiser of the fixture's teamB (the registered opponent) may accept; anyone
+  // else is a 403, a missing fixture a 404, and a fixture with no registered teamB a 409 (nobody has anything to
+  // accept). Accepting again is a no-op that returns the fixture as it is.
+  async acceptFixture(userId: string, fixtureId: string): Promise<FixtureView> {
+    const fixture = await this.loadFixtureForAuthz(fixtureId);
+    if (fixture.teamBId === null || fixture.teamB === null) {
+      if (fixture.teamA.createdById !== userId) {
+        throw new ForbiddenException('Only the organiser of the opposing team can accept this fixture');
+      }
+      throw new ConflictException('This fixture has no registered opponent to accept it');
+    }
+    if (fixture.teamB.createdById !== userId) {
+      throw new ForbiddenException('Only the organiser of the opposing team can accept this fixture');
+    }
+    if (fixture.teamBAcceptedAt === null) {
+      // updateMany with the null guard: two taps at once accept it once.
+      await this.prisma.fixture.updateMany({
+        where: { id: fixtureId, teamBAcceptedAt: null },
+        data: { teamBAcceptedAt: new Date() },
+      });
+    }
+    return this.prisma.fixture.findUniqueOrThrow({ where: { id: fixtureId }, select: FIXTURE_SELECT });
+  }
+
   // ---------- shared helpers ----------
+
+  // A fixture against a registered team does not count until that team's organiser has accepted it: no status change
+  // and no result in the meantime.
+  private assertFixtureAccepted(fixture: FixtureAuthzRow): void {
+    if (fixture.teamBId !== null && fixture.teamBAcceptedAt === null) {
+      throw new ConflictException("This fixture is waiting for the opposing team's organiser to accept it");
+    }
+  }
 
   private async loadFixtureForAuthz(fixtureId: string): Promise<FixtureAuthzRow> {
     const fixture = await this.prisma.fixture.findUnique({

@@ -85,7 +85,7 @@ function build(
     sendGuardianEmailReplacedEmail: jest.fn().mockResolvedValue(undefined),
   };
   const config = { get: () => undefined } as never;
-  const authService = { startPendingDeletion: jest.fn() };
+  const authService = { startPendingDeletion: jest.fn(), endSessions: jest.fn() };
   const service = new GuardianConsentService(prisma as never, config, emailService as never, authService as never);
   return { service, prisma, emailService, authService, guardian };
 }

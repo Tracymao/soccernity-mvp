@@ -200,6 +200,10 @@ dedicated secret takes over. If invitations have been sent from a real environme
      then use the `.env.example` placeholders; verification, guardian-consent
      and password-reset emails are then logged, not sent, so sign-up cannot
      complete for anyone who needs an email.
+   - `POSTMARK_BROADCAST_STREAM` — optional. The name of a separate Postmark
+     message stream used only for admin bulk invitations. Leave it unset to keep
+     sending them on the default `outbound` stream with sign-in and
+     password-reset mail. The batch caps do not change.
    - `TRUST_PROXY_HOPS`, `MAXMIND_ACCOUNT_ID`, `MAXMIND_LICENSE_KEY`,
      `GEOLITE2_DB_PATH` — country derivation; see "Country derivation
      (GeoLite2)" below. All optional, all fail safe (stronger safeguarding

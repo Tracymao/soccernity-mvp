@@ -166,8 +166,12 @@ export class RegistrationEmailService {
   private readonly isConfigured: boolean;
   private readonly postmarkClient?: ServerClient;
   private readonly fromEmail?: string;
+  // Optional separate Postmark message stream for bulk invitation sends only. Read once at start-up. Unset (or blank) means
+  // invitations keep using the default `outbound` stream, exactly as before.
+  private readonly broadcastStream: string;
 
   constructor(private readonly config: ConfigService) {
+    this.broadcastStream = this.config.get<string>('POSTMARK_BROADCAST_STREAM')?.trim() || 'outbound';
     const apiKey = this.config.get<string>('EMAIL_PROVIDER_API_KEY')?.trim();
     this.isConfigured = Boolean(apiKey) && apiKey !== 'replace-me';
     if (this.isConfigured) {
@@ -1081,8 +1085,8 @@ export class RegistrationEmailService {
     });
   }
 
-  // sprint-6/user-invitations (Decision Log #865). ONE Postmark POST /email/batch call for up to 500 invitations on the same
-  // message stream as the other transactional mail, then one result per message. Never throws: a message that could not be
+  // sprint-6/user-invitations (Decision Log #865). ONE Postmark POST /email/batch call for up to 500 invitations on the stream named by
+  // POSTMARK_BROADCAST_STREAM when it is set, otherwise on the same `outbound` stream as the other transactional mail, then one result per message. Never throws: a message that could not be
   // sent comes back ok:false with a short code (Postmark's ErrorCode as `postmark_<n>`, or `email_not_configured`,
   // `send_error`). `items` must hold at most INVITATION_BATCH_MAX_CEILING (500) entries: the caller enforces it.
   async sendInvitationBatch(items: InvitationEmailItem[]): Promise<InvitationSendResult[]> {
@@ -1102,7 +1106,7 @@ export class RegistrationEmailService {
             Subject: email.subject,
             HtmlBody: renderEmailHtml(email, webBase),
             TextBody: renderTextBody(email.template, email.data),
-            MessageStream: 'outbound',
+            MessageStream: this.broadcastStream,
           };
         }),
       );
