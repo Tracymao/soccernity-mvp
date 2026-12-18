@@ -12,7 +12,7 @@ import type { UserProfile } from "../api/users";
 
 vi.mock("../api/grassroots", async () => {
   const actual = await vi.importActual<typeof import("../api/grassroots")>("../api/grassroots");
-  return { ...actual, getTeamById: vi.fn(), getTeamFixtures: vi.fn(), getWaitingFixtures: vi.fn(), acceptFixture: vi.fn() };
+  return { ...actual, getTeamById: vi.fn(), getTeamFixtures: vi.fn(), getWaitingFixtures: vi.fn(), acceptFixture: vi.fn(), declineFixture: vi.fn() };
 });
 
 // backend/team-organiser-flag — canManage additionally requires the
@@ -23,7 +23,7 @@ vi.mock("../api/grassroots", async () => {
 vi.mock("../api/users", () => ({ getUser: vi.fn() }));
 vi.mock("./grassroots/TeamRoster", () => ({ default: () => null }));
 
-import { acceptFixture, getTeamById, getTeamFixtures, getWaitingFixtures } from "../api/grassroots";
+import { acceptFixture, declineFixture, getTeamById, getTeamFixtures, getWaitingFixtures } from "../api/grassroots";
 import { getUser } from "../api/users";
 import { seedSession, clearSession } from "../test/session";
 
@@ -105,6 +105,7 @@ beforeEach(() => {
   vi.mocked(getUser).mockReset().mockResolvedValue(organiserProfile());
   vi.mocked(getWaitingFixtures).mockReset().mockResolvedValue(EMPTY_PAGE);
   vi.mocked(acceptFixture).mockReset();
+  vi.mocked(declineFixture).mockReset();
 });
 
 function renderPage(id = "team-s") {
@@ -350,6 +351,63 @@ describe("GrassrootsTeamPage", () => {
 
       expect(await screen.findByText("Couldn't accept that fixture. Please try again.")).not.toBeNull();
       expect(screen.getByRole("button", { name: "Accept" })).not.toBeNull();
+    });
+
+    describe("Decline", () => {
+      const QUESTION = "Decline this fixture? It will be removed for both teams.";
+
+      it("asks once, and on Decline removes the row from the list", async () => {
+        seedSession(tokenFor("org-1"));
+        vi.mocked(getTeamById).mockResolvedValueOnce(SURULERE);
+        vi.mocked(getWaitingFixtures).mockResolvedValue({ items: [WAITING], nextCursor: null });
+        vi.mocked(declineFixture).mockResolvedValue(undefined);
+
+        renderPage();
+        fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
+
+        // nothing is sent until the question is answered
+        expect(screen.getByText(QUESTION)).not.toBeNull();
+        expect(declineFixture).not.toHaveBeenCalled();
+        expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: "Decline" }));
+
+        await waitFor(() => expect(screen.queryByRole("heading", { name: "Fixtures waiting for you" })).toBeNull());
+        expect(declineFixture).toHaveBeenCalledTimes(1);
+        expect(declineFixture).toHaveBeenCalledWith(tokenFor("org-1"), "w1");
+        // it is not added to the team's fixtures
+        expect(screen.queryByText(/v Ikorodu Rangers/)).toBeNull();
+      });
+
+      it("Keep closes the question, sends nothing and leaves the fixture waiting with Accept and Decline", async () => {
+        seedSession(tokenFor("org-1"));
+        vi.mocked(getTeamById).mockResolvedValueOnce(SURULERE);
+        vi.mocked(getWaitingFixtures).mockResolvedValue({ items: [WAITING], nextCursor: null });
+
+        renderPage();
+        fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
+        fireEvent.click(screen.getByRole("button", { name: "Keep" }));
+
+        expect(screen.queryByText(QUESTION)).toBeNull();
+        expect(screen.getByRole("button", { name: "Accept" })).not.toBeNull();
+        expect(screen.getByRole("button", { name: "Decline" })).not.toBeNull();
+        expect(declineFixture).not.toHaveBeenCalled();
+      });
+
+      it("keeps the fixture waiting and says so when declining fails", async () => {
+        seedSession(tokenFor("org-1"));
+        vi.mocked(getTeamById).mockResolvedValueOnce(SURULERE);
+        vi.mocked(getWaitingFixtures).mockResolvedValue({ items: [WAITING], nextCursor: null });
+        vi.mocked(declineFixture).mockRejectedValue(new GrassrootsApiError("no", { status: 500 }));
+
+        renderPage();
+        fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
+        fireEvent.click(screen.getByRole("button", { name: "Decline" }));
+
+        expect(await screen.findByText("Couldn't decline that fixture. Please try again.")).not.toBeNull();
+        expect(screen.getByRole("heading", { name: "Fixtures waiting for you" })).not.toBeNull();
+        expect(screen.getByText(/v Ikorodu Rangers/)).not.toBeNull();
+      });
     });
 
     it("only shows the waiting fixtures that are against THIS team", async () => {

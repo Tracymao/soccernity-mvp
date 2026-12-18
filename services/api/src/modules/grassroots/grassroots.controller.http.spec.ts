@@ -40,6 +40,7 @@ describe('Grassroots controllers (HTTP layer)', () => {
     logResult: jest.fn(),
     updateFixtureStatus: jest.fn(),
     acceptFixture: jest.fn(),
+    declineFixture: jest.fn(),
     listFixturesWaitingForMe: jest.fn(),
     cancelFixture: jest.fn(),
   };
@@ -350,6 +351,24 @@ describe('Grassroots controllers (HTTP layer)', () => {
       grassroots.acceptFixture.mockResolvedValue({ id: 'f-1' });
       await request(app.getHttpServer()).post('/fixtures/f-1/accept').expect(200, { id: 'f-1' });
       expect(grassroots.acceptFixture).toHaveBeenCalledWith('user-1', 'f-1');
+    });
+  });
+
+  describe('POST /fixtures/:id/decline', () => {
+    it('passes the token subject and the fixture id to the service and answers 204 with no body', async () => {
+      grassroots.declineFixture.mockResolvedValue(undefined);
+      const res = await request(app.getHttpServer()).post('/fixtures/f-1/decline').expect(204);
+      expect(res.body).toEqual({});
+      expect(grassroots.declineFixture).toHaveBeenCalledWith('user-1', 'f-1');
+    });
+
+    it('propagates the service refusals: 403, 404 and 409', async () => {
+      grassroots.declineFixture.mockRejectedValueOnce(new ForbiddenException('no'));
+      await request(app.getHttpServer()).post('/fixtures/f-1/decline').expect(403);
+      grassroots.declineFixture.mockRejectedValueOnce(new NotFoundException('gone'));
+      await request(app.getHttpServer()).post('/fixtures/f-1/decline').expect(404);
+      grassroots.declineFixture.mockRejectedValueOnce(new ConflictException('accepted'));
+      await request(app.getHttpServer()).post('/fixtures/f-1/decline').expect(409);
     });
   });
 

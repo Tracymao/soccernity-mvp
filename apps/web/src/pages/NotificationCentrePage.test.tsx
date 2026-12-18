@@ -307,6 +307,89 @@ describe("NotificationCentrePage", () => {
     expect(row.closest("a")!.getAttribute("href")).toBe("/sports-hub/matches/ext-123");
   });
 
+  const scheduled = (over: Record<string, unknown> = {}) => ({
+    id: "n-sch",
+    type: "fixture_scheduled" as const,
+    read: false,
+    createdAt: "2026-10-03T14:00:00.000Z",
+    payloadRefId: "fx-5",
+    data: {
+      fixture: {
+        id: "fx-5",
+        teamAName: "Ikorodu Rangers",
+        teamBName: "Surulere United",
+        scheduledAt: "2026-10-10T14:00:00.000Z",
+        status: "scheduled",
+        result: null,
+        ...over,
+      },
+    },
+  });
+
+  it("a fixture_scheduled notification that still waits for the reader opens the second team's page, with the same words", async () => {
+    seedSession("test-token");
+    vi.mocked(listNotifications).mockResolvedValueOnce({
+      items: [scheduled({ waitingTeamId: "team-s" })],
+      nextCursor: null,
+      unreadCount: 1,
+    });
+
+    renderPage();
+
+    const row = await screen.findByText(/scheduled a fixture against your team/i);
+    expect(row.textContent).toContain("Ikorodu Rangers");
+    expect(row.closest("a")!.getAttribute("href")).toBe("/grassroots/team-s");
+  });
+
+  it("a fixture_scheduled notification opens the fixture once it is accepted (or nothing waits)", async () => {
+    seedSession("test-token");
+    vi.mocked(listNotifications).mockResolvedValueOnce({
+      items: [scheduled({ waitingTeamId: null })],
+      nextCursor: null,
+      unreadCount: 1,
+    });
+    renderPage();
+    const row = await screen.findByText(/scheduled a fixture against your team/i);
+    expect(row.closest("a")!.getAttribute("href")).toBe("/grassroots/fixtures/fx-5");
+  });
+
+  it("a fixture_scheduled notification from a server that does not say what waits still opens the fixture", async () => {
+    seedSession("test-token");
+    vi.mocked(listNotifications).mockResolvedValueOnce({ items: [scheduled()], nextCursor: null, unreadCount: 1 });
+    renderPage();
+    const row = await screen.findByText(/scheduled a fixture against your team/i);
+    expect(row.closest("a")!.getAttribute("href")).toBe("/grassroots/fixtures/fx-5");
+  });
+
+  it("renders a fixture_declined notification as \"[team] declined your fixture\", opening the creating team's page", async () => {
+    seedSession("test-token");
+    vi.mocked(listNotifications).mockResolvedValueOnce({
+      items: [
+        {
+          id: "n-dec",
+          type: "fixture_declined",
+          read: false,
+          createdAt: "2026-10-03T14:00:00.000Z",
+          payloadRefId: "team-ik:team-s",
+          data: {
+            fixtureDeclined: {
+              decliningTeam: { id: "team-s", name: "Surulere United" },
+              creatingTeam: { id: "team-ik", name: "Ikorodu Rangers" },
+            },
+          },
+        },
+      ],
+      nextCursor: null,
+      unreadCount: 1,
+    });
+
+    renderPage();
+
+    const row = await screen.findByText(/declined your fixture/i);
+    expect(row.textContent).toBe("Surulere United declined your fixture");
+    expect(row.closest("a")!.getAttribute("href")).toBe("/grassroots/team-ik");
+  });
+
   it("renders a fixture_cancelled notification naming both teams, linking to the fixture", async () => {
     seedSession("test-token");
     vi.mocked(listNotifications).mockResolvedValueOnce({

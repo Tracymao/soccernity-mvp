@@ -48,6 +48,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
   acceptFixture,
+  declineFixture,
   getTeamById,
   getTeamFixtures,
   getWaitingFixtures,
@@ -173,6 +174,9 @@ export default function GrassrootsTeamPage() {
   // for the team's own organiser (the server returns just the caller's own, so this is display convenience only).
   const [waiting, setWaiting] = useState<WaitingFixture[]>([]);
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
+  // The fixture whose "Decline this fixture?" question is open, and the one being declined right now.
+  const [confirmingDeclineId, setConfirmingDeclineId] = useState<string | null>(null);
+  const [decliningId, setDecliningId] = useState<string | null>(null);
   const [acceptError, setAcceptError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -251,6 +255,22 @@ export default function GrassrootsTeamPage() {
       setAcceptError("Couldn't accept that fixture. Please try again.");
     } finally {
       setAcceptingId(null);
+    }
+  }
+
+  async function decline(fixtureId: string) {
+    if (!token || acceptingId || decliningId) return;
+    setDecliningId(fixtureId);
+    setAcceptError(null);
+    try {
+      await declineFixture(token, fixtureId);
+      // It is removed for both teams: leave the waiting list.
+      setWaiting((prev) => prev.filter((f) => f.id !== fixtureId));
+      setConfirmingDeclineId(null);
+    } catch {
+      setAcceptError("Couldn't decline that fixture. Please try again.");
+    } finally {
+      setDecliningId(null);
     }
   }
 
@@ -409,14 +429,51 @@ export default function GrassrootsTeamPage() {
                     {fixture.venue && <span className="grassroots-fixture__venue">{fixture.venue}</span>}
                   </span>
                 </span>
-                <button
-                  type="button"
-                  className="grassroots-btn grassroots-btn--primary grassroots-btn--inline"
-                  onClick={() => accept(fixture.id)}
-                  disabled={acceptingId !== null}
-                >
-                  {acceptingId === fixture.id ? "Accepting…" : "Accept"}
-                </button>
+                {confirmingDeclineId === fixture.id ? (
+                  <>
+                    <span className="grassroots-fixture__name">
+                      Decline this fixture? It will be removed for both teams.
+                    </span>
+                    <button
+                      type="button"
+                      className="grassroots-btn grassroots-btn--primary grassroots-btn--inline"
+                      onClick={() => decline(fixture.id)}
+                      disabled={decliningId !== null}
+                    >
+                      {decliningId === fixture.id ? "Declining…" : "Decline"}
+                    </button>
+                    <button
+                      type="button"
+                      className="grassroots-btn grassroots-btn--secondary grassroots-btn--inline"
+                      onClick={() => setConfirmingDeclineId(null)}
+                      disabled={decliningId !== null}
+                    >
+                      Keep
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="grassroots-btn grassroots-btn--primary grassroots-btn--inline"
+                      onClick={() => accept(fixture.id)}
+                      disabled={acceptingId !== null || decliningId !== null}
+                    >
+                      {acceptingId === fixture.id ? "Accepting…" : "Accept"}
+                    </button>
+                    <button
+                      type="button"
+                      className="grassroots-btn grassroots-btn--secondary grassroots-btn--inline"
+                      onClick={() => {
+                        setAcceptError(null);
+                        setConfirmingDeclineId(fixture.id);
+                      }}
+                      disabled={acceptingId !== null || decliningId !== null}
+                    >
+                      Decline
+                    </button>
+                  </>
+                )}
               </li>
             ))}
           </ul>

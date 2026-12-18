@@ -330,6 +330,16 @@ export async function acceptFixture(accessToken: string, fixtureId: string): Pro
   return (await response.json()) as Fixture;
 }
 
+// POST /fixtures/:id/decline -- the organiser of the fixture's second team says no to a fixture still waiting for them;
+// the fixture is removed for both teams. 204 with no body. 403 = not that team's organiser, 404 = already gone,
+// 409 = it was accepted (or moved on) in the meantime.
+export async function declineFixture(accessToken: string, fixtureId: string): Promise<void> {
+  const response = await authedFetch(`/fixtures/${fixtureId}/decline`, accessToken, { method: "POST" });
+  if (!response.ok) {
+    throw new GrassrootsApiError(`Couldn't decline that fixture (${response.status}).`, { status: response.status });
+  }
+}
+
 // POST /fixtures -- JwtAuthGuard + GuardianConsentGuard. 403 =
 // restricted-pending minor OR not the organiser of `teamAId` (the server
 // message tells them apart). 400 = both `teamBId` and `opponentName`

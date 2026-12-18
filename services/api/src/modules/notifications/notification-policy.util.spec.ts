@@ -109,6 +109,8 @@ describe('shouldCreateNotification', () => {
     it.each([
       'message',
       'fixture_scheduled',
+      'fixture_accepted',
+      'fixture_declined',
       'result_logged',
       'contest_win',
       'contest_week_opens',
