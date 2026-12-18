@@ -46,6 +46,7 @@ function detail(overrides: Partial<AdminUserDetail> = {}): AdminUserDetail {
     ageTier: "under_16",
     createdAt: "2026-09-03T10:00:00.000Z",
     pendingDeletionAt: null,
+    childDetailsRestricted: false,
     guardian: {
       name: "Sarah Bello",
       email: "sarah@example.com",
@@ -70,6 +71,7 @@ function summary(overrides: Partial<AdminUserSummary> = {}): AdminUserSummary {
     isUnder16: true,
     createdAt: "2026-09-03T10:00:00.000Z",
     pendingDeletionAt: null,
+    childDetailsRestricted: false,
     safeguardingCountry: { declared: "GB", derived: "GB", method: "geoip", derivedAt: null },
     guardian: null,
     usernameRevocations: [],
@@ -79,12 +81,14 @@ function summary(overrides: Partial<AdminUserSummary> = {}): AdminUserSummary {
 
 function result(overrides: Partial<DobCorrectionResult> = {}): DobCorrectionResult {
   return {
+    status: "applied",
     userId: "user-1",
     ageTierBefore: "under_16",
     ageTierAfter: "under_18",
     guardianRequest: "kept_confirmed",
     declineCounterReset: false,
     incorrectDetailsFlagCleared: false,
+    childDetailsRestricted: false,
     ...overrides,
   };
 }

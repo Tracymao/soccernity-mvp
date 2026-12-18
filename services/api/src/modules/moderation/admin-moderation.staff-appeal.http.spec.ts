@@ -80,8 +80,13 @@ describe('AdminModerationController: staff-recorded appeal (HTTP layer)', () => 
       .mockReset()
       .mockResolvedValueOnce(actioned)
       .mockResolvedValueOnce({ ...actioned, appealStatus: 'pending', appealRecordedByAdminId: 'admin-recorder' });
-    // resolveReportedUserId, then the status lookup
-    prisma.user.findUnique.mockReset().mockResolvedValueOnce({ id: 'u-target' }).mockResolvedValueOnce({ accountStatus: 'suspended' });
+    // Answered by what is selected, not by call order: the vetting gate reads the target (resolveReportedUserId, then
+    // whether that person is a minor), then the appeal path resolves the reported person and reads the account status.
+    prisma.user.findUnique.mockReset().mockImplementation(async ({ select }: { select: Record<string, boolean> }) => {
+      if (select.isMinor) return { isMinor: false };
+      if (select.accountStatus) return { accountStatus: 'suspended' };
+      return { id: 'u-target' };
+    });
   });
 
   it('201 with the pending appeal and appealRecordedByStaff', async () => {

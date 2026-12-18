@@ -33,6 +33,12 @@ export const ADMIN_ACTION_LOG_ACTIONS = {
   // corrected a user's date of birth. Notes carry the reason, old and new age
   // tier and what happened to the guardian request; never a DOB value.
   USER_DOB_CORRECTED: 'user.dob_corrected',
+  // POST /admin/users/:id/dob-correction when the correction moves the account across an age line: the request waiting
+  // for a second approver is recorded (requested), or the approver or the requester turns it down (declined). The
+  // approval itself is the USER_DOB_CORRECTED row above (adminId = the approver; the notes name the requester). targetType
+  // 'user'. Notes carry the age bands, the request id and the reason; never a date of birth.
+  USER_DOB_CORRECTION_REQUESTED: 'user.dob_correction_requested',
+  USER_DOB_CORRECTION_DECLINED: 'user.dob_correction_declined',
   // POST /admin/users/:id/username-revoke (B-033, Decision Log #398 D3) -- an
   // admin removed a user's username. Written in the SAME transaction as the
   // change. targetType 'user'. Notes carry the revoked handle, the 30-day hold

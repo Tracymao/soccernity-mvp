@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
 import { CHILD_SAFETY_VETTING_REQUIRED_CODE } from '../moderation/moderation.constants';
 import { ContactEnquiryAdminService, buildEnquiryReportReason } from './contact-enquiry-admin.service';
+import { ENQUIRY_NOT_ABOUT_A_CHILD_WHERE } from '../moderation/enquiry-concerns-minor.util';
 import { encodeContactEnquiryCursor } from './cursor.util';
 
 // backend/w7-contact-enquiry-admin-escalate (B-046 part B). Mocked Prisma: the branching and the exact writes.
@@ -50,7 +51,7 @@ describe('ContactEnquiryAdminService.list', () => {
     const rows = Array.from({ length: 3 }, (_, i) => row({ id: `e${i}`, createdAt: new Date(`2026-10-0${3 - i}T00:00:00.000Z`) }));
     prisma.contactEnquiry.findMany.mockResolvedValue(rows);
 
-    const page = await make(prisma).list({ limit: 2 });
+    const page = await make(prisma).list({ limit: 2 }, ADMIN);
 
     const args = prisma.contactEnquiry.findMany.mock.calls[0][0];
     expect(args.orderBy).toEqual([{ createdAt: 'desc' }, { id: 'desc' }]);
@@ -62,9 +63,9 @@ describe('ContactEnquiryAdminService.list', () => {
 
   it('defaults the page size to 20 and caps it at 50', async () => {
     const prisma = buildPrisma();
-    await make(prisma).list({});
+    await make(prisma).list({}, ADMIN);
     expect(prisma.contactEnquiry.findMany.mock.calls[0][0].take).toBe(21);
-    await make(prisma).list({ limit: 500 });
+    await make(prisma).list({ limit: 500 }, ADMIN);
     expect(prisma.contactEnquiry.findMany.mock.calls[1][0].take).toBe(51);
   });
 
@@ -72,7 +73,7 @@ describe('ContactEnquiryAdminService.list', () => {
     const prisma = buildPrisma();
     const cursor = encodeContactEnquiryCursor({ createdAt: new Date('2026-10-01T00:00:00.000Z'), id: 'e9' });
 
-    await make(prisma).list({ status: 'handled', category: 'data', cursor });
+    await make(prisma).list({ status: 'handled', category: 'data', cursor }, ADMIN);
 
     expect(prisma.contactEnquiry.findMany.mock.calls[0][0].where).toEqual({
       AND: [
@@ -84,7 +85,7 @@ describe('ContactEnquiryAdminService.list', () => {
   });
 
   it('rejects a malformed cursor with a 400', async () => {
-    await expect(make(buildPrisma()).list({ cursor: 'not-a-cursor' })).rejects.toThrow(BadRequestException);
+    await expect(make(buildPrisma()).list({ cursor: 'not-a-cursor' }, ADMIN)).rejects.toThrow(BadRequestException);
   });
 
   it('shows hasEscalation and the submitter kind, and never the message text', async () => {
@@ -94,7 +95,7 @@ describe('ContactEnquiryAdminService.list', () => {
       row({ id: 'b' }),
     ]);
 
-    const { items } = await make(prisma).list({});
+    const { items } = await make(prisma).list({}, ADMIN);
 
     expect(items[0]).toMatchObject({ id: 'a', submitter: 'signed_in', hasEscalation: true });
     expect(items[1]).toMatchObject({ id: 'b', submitter: 'guest', hasEscalation: false });
@@ -106,13 +107,13 @@ describe('ContactEnquiryAdminService.getById', () => {
   it('404s for an unknown id', async () => {
     const prisma = buildPrisma();
     prisma.contactEnquiry.findUnique.mockResolvedValue(null);
-    await expect(make(prisma).getById('nope')).rejects.toThrow(NotFoundException);
+    await expect(make(prisma).getById('nope', ADMIN)).rejects.toThrow(NotFoundException);
   });
 
   it('returns the message, userId and escalatedReportId on the detail', async () => {
     const prisma = buildPrisma();
     prisma.contactEnquiry.findUnique.mockResolvedValue(row({ userId: 'u1', escalatedReportId: 'r1' }));
-    expect(await make(prisma).getById('e1')).toMatchObject({ message: 'A message.', userId: 'u1', escalatedReportId: 'r1', hasEscalation: true });
+    expect(await make(prisma).getById('e1', ADMIN)).toMatchObject({ message: 'A message.', userId: 'u1', escalatedReportId: 'r1', hasEscalation: true });
   });
 });
 
@@ -324,5 +325,177 @@ describe('buildEnquiryReportReason', () => {
 
   it('falls back to the raw key for an unknown category', () => {
     expect(buildEnquiryReportReason('mystery', 'S', 'M')).toContain('(mystery)');
+  });
+});
+
+// Enquiries about a child: for a child-safety-vetted admin only. The check is the fresh AdminUser read, whatever the role.
+describe('enquiries about a child', () => {
+  const unvetted = (p: ReturnType<typeof buildPrisma>) => p.adminUser.findUnique.mockResolvedValue({ childSafetyVetted: false });
+  const aboutChild = (over: Record<string, unknown> = {}) =>
+    row({ userId: 'u-minor', user: { isMinor: true }, escalatedReport: null, ...over });
+  const dto = (over: Record<string, unknown> = {}) => ({ severity: 'high', concernsMinor: false, reason: REASON, ...over }) as never;
+
+  describe('list', () => {
+    it('leaves enquiries about a child out of the list for an admin who is not vetted', async () => {
+      const prisma = buildPrisma();
+      unvetted(prisma);
+      await make(prisma).list({}, ADMIN);
+      expect(prisma.contactEnquiry.findMany.mock.calls[0][0].where).toEqual({ AND: [ENQUIRY_NOT_ABOUT_A_CHILD_WHERE] });
+    });
+
+    it('keeps the filter and cursor alongside the child filter, and still pages with a limit', async () => {
+      const prisma = buildPrisma();
+      unvetted(prisma);
+      await make(prisma).list({ status: 'new', limit: 5 }, ADMIN);
+      const args = prisma.contactEnquiry.findMany.mock.calls[0][0];
+      expect(args.where).toEqual({ AND: [{ status: 'new' }, ENQUIRY_NOT_ABOUT_A_CHILD_WHERE] });
+      expect(args.take).toBe(6);
+    });
+
+    it('does not filter anything out for a vetted admin', async () => {
+      const prisma = buildPrisma();
+      await make(prisma).list({}, ADMIN);
+      expect(prisma.contactEnquiry.findMany.mock.calls[0][0].where).toEqual({});
+    });
+
+    it('the filter keeps a guest, an adult and a person with no escalation, and drops a minor or a minor-flagged report', () => {
+      const text = JSON.stringify(ENQUIRY_NOT_ABOUT_A_CHILD_WHERE);
+      expect(text).toContain('"userId":null');
+      expect(text).toContain('"isMinor":false');
+      expect(text).toContain('"escalatedReportId":null');
+      expect(text).toContain('"concernsMinor":false');
+      expect(text).not.toContain('"NOT"');
+    });
+  });
+
+  describe('getById', () => {
+    it('refuses an admin who is not vetted with the coded 403 when the linked person is a minor', async () => {
+      const prisma = buildPrisma();
+      unvetted(prisma);
+      prisma.contactEnquiry.findUnique.mockResolvedValue(aboutChild());
+      await expect(make(prisma).getById('e1', ADMIN)).rejects.toMatchObject({
+        status: 403,
+        response: { code: CHILD_SAFETY_VETTING_REQUIRED_CODE },
+      });
+    });
+
+    it('refuses an admin who is not vetted when the enquiry was escalated into a report that concerns a minor', async () => {
+      const prisma = buildPrisma();
+      unvetted(prisma);
+      prisma.contactEnquiry.findUnique.mockResolvedValue(row({ escalatedReportId: 'r1', user: null, escalatedReport: { concernsMinor: true } }));
+      await expect(make(prisma).getById('e1', ADMIN)).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('lets a vetted admin read it', async () => {
+      const prisma = buildPrisma();
+      prisma.contactEnquiry.findUnique.mockResolvedValue(aboutChild());
+      expect(await make(prisma).getById('e1', ADMIN)).toMatchObject({ id: 'e1', message: 'A message.' });
+    });
+
+    it.each([
+      ['a guest', {}],
+      ['an adult', { userId: 'u-adult', user: { isMinor: false } }],
+      ['an escalated enquiry whose report does not concern a minor', { escalatedReportId: 'r1', escalatedReport: { concernsMinor: false } }],
+    ])('does not look up the admin for %s and returns the enquiry', async (_n, over) => {
+      const prisma = buildPrisma();
+      unvetted(prisma);
+      prisma.contactEnquiry.findUnique.mockResolvedValue(row(over));
+      await expect(make(prisma).getById('e1', ADMIN)).resolves.toMatchObject({ id: 'e1' });
+      expect(prisma.adminUser.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('does not return the linked-person or report check fields in the response', async () => {
+      const prisma = buildPrisma();
+      prisma.contactEnquiry.findUnique.mockResolvedValue(aboutChild({ escalatedReport: { concernsMinor: true } }));
+      const result = await make(prisma).getById('e1', ADMIN);
+      expect(result).not.toHaveProperty('user');
+      expect(result).not.toHaveProperty('escalatedReport');
+    });
+
+    it('keeps the 404 for an enquiry that does not exist, for an admin who is not vetted too', async () => {
+      const prisma = buildPrisma();
+      unvetted(prisma);
+      prisma.contactEnquiry.findUnique.mockResolvedValue(null);
+      await expect(make(prisma).getById('nope', ADMIN)).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('setHandled', () => {
+    it('refuses an admin who is not vetted with the coded 403 and writes nothing', async () => {
+      const prisma = buildPrisma();
+      unvetted(prisma);
+      prisma.contactEnquiry.findUnique.mockResolvedValue({ id: 'e1', status: 'new', category: 'feedback', user: { isMinor: true }, escalatedReport: null });
+      await expect(make(prisma).setHandled('e1', ADMIN, true)).rejects.toMatchObject({ response: { code: CHILD_SAFETY_VETTING_REQUIRED_CODE } });
+      expect(prisma.contactEnquiry.updateMany).not.toHaveBeenCalled();
+      expect(prisma.adminActionLog.create).not.toHaveBeenCalled();
+    });
+
+    it('lets a vetted admin mark it handled', async () => {
+      const prisma = buildPrisma();
+      prisma.contactEnquiry.findUnique
+        .mockResolvedValueOnce({ id: 'e1', status: 'new', category: 'feedback', user: { isMinor: true }, escalatedReport: null })
+        .mockResolvedValueOnce(row({ status: 'handled' }));
+      await make(prisma).setHandled('e1', ADMIN, true);
+      expect(prisma.contactEnquiry.updateMany).toHaveBeenCalled();
+    });
+
+    it('leaves an adult or guest enquiry as it was for an admin who is not vetted', async () => {
+      const prisma = buildPrisma();
+      unvetted(prisma);
+      prisma.contactEnquiry.findUnique
+        .mockResolvedValueOnce({ id: 'e1', status: 'new', category: 'feedback', user: null, escalatedReport: null })
+        .mockResolvedValueOnce(row({ status: 'handled' }));
+      await make(prisma).setHandled('e1', ADMIN, true);
+      expect(prisma.contactEnquiry.updateMany).toHaveBeenCalled();
+    });
+  });
+
+  describe('escalate', () => {
+    it('sets the concerns-a-minor flag when the linked person is a minor, even if the box is not ticked', async () => {
+      const prisma = buildPrisma();
+      prisma.contactEnquiry.findUnique.mockResolvedValue(aboutChild());
+      prisma.report.create.mockResolvedValue({ id: 'r1', status: 'open', severity: 'high', concernsMinor: true });
+
+      await make(prisma).escalate('e1', ADMIN, dto());
+
+      expect(prisma.report.create.mock.calls[0][0].data.concernsMinor).toBe(true);
+      expect(prisma.adminActionLog.create.mock.calls[0][0].data.notes).toContain('concernsMinor=true');
+    });
+
+    it('refuses an admin who is not vetted when the linked person is a minor, with the box unticked, and creates nothing', async () => {
+      const prisma = buildPrisma();
+      unvetted(prisma);
+      prisma.contactEnquiry.findUnique.mockResolvedValue(aboutChild());
+
+      await expect(make(prisma).escalate('e1', ADMIN, dto())).rejects.toMatchObject({ response: { code: CHILD_SAFETY_VETTING_REQUIRED_CODE } });
+      expect(prisma.report.create).not.toHaveBeenCalled();
+      expect(prisma.contactEnquiry.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('keeps the flag set when the enquiry was already escalated into a minor-flagged report (the gate comes before the 409)', async () => {
+      const prisma = buildPrisma();
+      unvetted(prisma);
+      prisma.contactEnquiry.findUnique.mockResolvedValue(row({ escalatedReportId: 'r0', escalatedReport: { concernsMinor: true } }));
+      await expect(make(prisma).escalate('e1', ADMIN, dto())).rejects.toThrow(ForbiddenException);
+    });
+
+    it('leaves a guest, an adult or an enquiry with no linked person flagged only by the admin tick', async () => {
+      for (const over of [{}, { userId: 'u2', user: { isMinor: false } }]) {
+        const prisma = buildPrisma();
+        unvetted(prisma);
+        prisma.contactEnquiry.findUnique.mockResolvedValue(row(over));
+        await make(prisma).escalate('e1', ADMIN, dto());
+        expect(prisma.report.create.mock.calls[0][0].data.concernsMinor).toBe(false);
+        expect(prisma.adminUser.findUnique).not.toHaveBeenCalled();
+      }
+    });
+
+    it('still takes the admin tick for a guest enquiry', async () => {
+      const prisma = buildPrisma();
+      prisma.contactEnquiry.findUnique.mockResolvedValue(row());
+      prisma.report.create.mockResolvedValue({ id: 'r1', status: 'open', severity: 'high', concernsMinor: true });
+      await make(prisma).escalate('e1', ADMIN, dto({ concernsMinor: true }));
+      expect(prisma.report.create.mock.calls[0][0].data.concernsMinor).toBe(true);
+    });
   });
 });

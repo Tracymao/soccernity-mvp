@@ -15,8 +15,11 @@ the system only keeps the file and records what the human says they did.
 | `POST /admin/suspected-illegal-media/:id/filed` `{ bodyKey, bodyOther?, reference, filedAt?, note? }` | moderator, superadmin | 409 if already decided |
 | `POST /admin/suspected-illegal-media/:id/not-filed` `{ reason }` | moderator, superadmin | 409 if already decided |
 
-Vetting: a non-vetted admin on a **minor's** item gets the same 404 as an unknown id; on an **adult's** item a coded
-403 `child_safety_vetting_required`. The filing routes are vetted-only (coded 403). Audit rows
+Vetting: **every route is for a child-safety-vetted admin only**, whoever uploaded the file. A non-vetted admin gets the
+one coded 403 `child_safety_vetting_required` on the list, the item, the view link, the filing routes and the set-aside
+action itself (checked before the id is even parsed), for a minor's file, an adult's file, a profile picture and an id
+that does not exist alike. The media review queue and the admin search leave set-aside items out for a non-vetted
+admin (see `admin-media-review/set-aside-media.util.ts`). Audit rows
 `media.suspected_illegal_filed` / `media.suspected_illegal_not_filed` never contain the reference or the reason text.
 
 ## What set-aside does, and does not do

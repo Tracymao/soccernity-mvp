@@ -144,20 +144,30 @@ describe('SuspectedIllegalMediaService.setAside', () => {
     expect(data.uploaderCountry).toBe('US');
   });
 
-  it('a non-vetted admin: 404 for a minor item and a missing item, a coded 403 for an adult item; nothing written', async () => {
+  it('a non-vetted admin gets ONE answer, the coded 403, for a minor\'s item, an ADULT\'s item and a missing item; nothing is looked up or written', async () => {
     const minor = build({ vetted: false, minorItem: true });
-    expect(await outcome(minor.service.setAside(MEDIA, 'a1', { reason: 'r' }))).toEqual({
-      status: 404,
-      code: 'media_not_found',
-    });
-    const missing = build({ vetted: false, itemExists: false });
-    expect((await outcome(missing.service.setAside(MEDIA, 'a1', { reason: 'r' }))).status).toBe(404);
     const adult = build({ vetted: false, minorItem: false });
-    expect(await outcome(adult.service.setAside(MEDIA, 'a1', { reason: 'r' }))).toEqual({
-      status: 403,
-      code: 'child_safety_vetting_required',
-    });
-    for (const h of [minor, missing, adult]) expect(h.prisma.$transaction).not.toHaveBeenCalled();
+    const missing = build({ vetted: false, itemExists: false });
+    for (const h of [minor, adult, missing]) {
+      expect(await outcome(h.service.setAside(MEDIA, 'a1', { reason: 'r' }))).toEqual({
+        status: 403,
+        code: 'child_safety_vetting_required',
+      });
+      // The check runs before the item is looked at, so the answer cannot depend on it.
+      expect(h.prisma.postMedia.findFirst).not.toHaveBeenCalled();
+      expect(h.decisions.rejectForSetAside).not.toHaveBeenCalled();
+      expect(h.prisma.$transaction).not.toHaveBeenCalled();
+    }
+  });
+
+  it('a non-vetted admin gets the same coded 403 for a profile-picture id (and a malformed one)', async () => {
+    for (const id of ['avatar:u1:file.jpg', 'not-an-id']) {
+      const h = build({ vetted: false });
+      expect(await outcome(h.service.setAside(id, 'a1', { reason: 'r' }))).toEqual({
+        status: 403,
+        code: 'child_safety_vetting_required',
+      });
+    }
   });
 
   it('404 for an unknown media id (vetted admin) and for a profile-picture id when the profile services are not wired (covered with them in the .profile spec)', async () => {
@@ -208,6 +218,20 @@ describe('SuspectedIllegalMediaService filing records', () => {
     ]) {
       expect(await outcome(p)).toEqual({ status: 403, code: 'child_safety_vetting_required' });
     }
+  });
+
+  it('a record of a file an ADULT uploaded is just as closed: listing, detail and the evidence link read nothing for a non-vetted admin', async () => {
+    const h = build({ vetted: false });
+    h.prisma.suspectedIllegalMedia.findMany.mockResolvedValue([recordRow({ uploaderIsMinor: false })]);
+    h.prisma.suspectedIllegalMedia.findUnique.mockResolvedValue(recordRow({ uploaderIsMinor: false }));
+    expect(await outcome(h.service.list({}, 'a1'))).toEqual({ status: 403, code: 'child_safety_vetting_required' });
+    expect(await outcome(h.service.get('rec1', 'a1'))).toEqual({ status: 403, code: 'child_safety_vetting_required' });
+    expect(h.prisma.suspectedIllegalMedia.findMany).not.toHaveBeenCalled();
+    expect(h.prisma.suspectedIllegalMedia.findUnique).not.toHaveBeenCalled();
+    expect(h.mediaReview.viewLinkForObject).not.toHaveBeenCalled();
+    // A record that does not exist gives the same answer.
+    h.prisma.suspectedIllegalMedia.findUnique.mockResolvedValue(null);
+    expect(await outcome(h.service.get('nope', 'a1'))).toEqual({ status: 403, code: 'child_safety_vetting_required' });
   });
 
   it('list pages by setAsideAt/id and returns suggestions; detail adds the signed link', async () => {

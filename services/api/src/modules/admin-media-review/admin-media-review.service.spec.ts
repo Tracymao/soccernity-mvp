@@ -45,7 +45,7 @@ function build(opts: { vetted?: boolean } = {}) {
     adminUser: { findUnique: jest.fn().mockResolvedValue({ childSafetyVetted: opts.vetted ?? true }) },
     postMediaReport: { groupBy: jest.fn().mockResolvedValue([]) },
     adminActionLog: { count: jest.fn().mockResolvedValue(0) },
-    suspectedIllegalMedia: { findUnique: jest.fn().mockResolvedValue(null) },
+    suspectedIllegalMedia: { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
   };
   const storage = { createDownloadUrl: jest.fn(async (key: string, ttl: number) => `https://view.test/${key}?ttl=${ttl}`) };
   const decisions = { approve: jest.fn(), reject: jest.fn() };
@@ -239,6 +239,43 @@ describe('AdminMediaReviewService vetting (a minor\'s items need a child-safety-
     prisma.postMedia.findFirst.mockResolvedValue(dbRow());
     await expect(service.get('minor-item', 'a1')).resolves.toMatchObject({ id: 'm1' });
     expect(prisma.postMedia.findFirst.mock.calls[0][0].where.AND).not.toContainEqual(MINOR_CLAUSE);
+  });
+
+  // A file set aside as suspected illegal imagery is for a vetted admin only, whoever uploaded it (an adult included).
+  it('a NON-vetted admin does not see a SET-ASIDE item in the list, whoever uploaded it; a vetted admin\'s list is not narrowed', async () => {
+    const unvetted = build({ vetted: false });
+    unvetted.prisma.suspectedIllegalMedia.findMany.mockResolvedValue([{ mediaId: 'set-aside-1' }]);
+    await unvetted.service.list({}, 'a1');
+    expect(unvetted.prisma.postMedia.findMany.mock.calls[0][0].where.AND).toContainEqual({ id: { notIn: ['set-aside-1'] } });
+    expect(unvetted.prisma.suspectedIllegalMedia.findMany.mock.calls[0][0].where).toEqual({
+      kind: { notIn: ['profile_avatar', 'profile_cover', 'tournament_age_proof'] },
+    });
+
+    const vetted = build({ vetted: true });
+    await vetted.service.list({}, 'a1');
+    expect(vetted.prisma.suspectedIllegalMedia.findMany).not.toHaveBeenCalled();
+    expect(JSON.stringify(vetted.prisma.postMedia.findMany.mock.calls[0][0].where)).not.toContain('notIn');
+  });
+
+  it('a NON-vetted admin opening a SET-ASIDE item by id (an adult\'s) gets the coded 403, and no view link is made', async () => {
+    const { service, prisma, storage } = build({ vetted: false });
+    prisma.postMedia.findFirst.mockResolvedValue(dbRow()); // an adult's item: the minor clause does not exclude it
+    prisma.suspectedIllegalMedia.findUnique.mockResolvedValue({ id: 'rec1', status: 'set_aside' });
+    await expect(service.get('m1', 'a1')).rejects.toMatchObject({
+      status: 403,
+      response: { code: 'child_safety_vetting_required' },
+    });
+    expect(storage.createDownloadUrl).not.toHaveBeenCalled();
+  });
+
+  it('a VETTED admin opening a set-aside item still gets it, with the link and the record marker', async () => {
+    const { service, prisma } = build({ vetted: true });
+    prisma.postMedia.findFirst.mockResolvedValue(dbRow());
+    prisma.suspectedIllegalMedia.findUnique.mockResolvedValue({ id: 'rec1', status: 'set_aside' });
+    await expect(service.get('m1', 'a1')).resolves.toMatchObject({
+      id: 'm1',
+      suspectedIllegalRecord: { id: 'rec1', status: 'set_aside' },
+    });
   });
 
   it('a non-vetted admin cannot APPROVE or REJECT a minor\'s item: a 404 and the decision service is never called', async () => {

@@ -85,6 +85,8 @@ describe('AdminUsersService', () => {
     function build() {
       const deps = buildDeps();
       (deps.prisma as any).guardian = { findMany: jest.fn().mockResolvedValue([]), updateMany: jest.fn() };
+      // The route is for child-safety-vetted admins (the shared fresh read of AdminUser); these admins are vetted.
+      (deps.prisma as any).adminUser = { findUnique: jest.fn().mockResolvedValue({ childSafetyVetted: true }) };
       const service = new AdminUsersService(deps.prisma, deps.tokenService, deps.accountDeletionSweepService, deps.adminActionLogService, guardianNotices, makeSuspension(deps.prisma, deps.tokenService));
       return { ...deps, service, guardian: (deps.prisma as any).guardian };
     }
@@ -99,7 +101,7 @@ describe('AdminUsersService', () => {
         },
       ]);
 
-      const out = await service.listIncorrectDetailsReports();
+      const out = await service.listIncorrectDetailsReports('admin-1');
 
       expect(out).toEqual({
         items: [
@@ -124,7 +126,7 @@ describe('AdminUsersService', () => {
         incorrectDetailsReportedAt: new Date(), minorUser: { displayName: 'M', accountStatus: 'active' },
       });
       guardian.findMany.mockResolvedValue(Array.from({ length: 201 }, (_, i) => row(i)));
-      const out = await service.listIncorrectDetailsReports();
+      const out = await service.listIncorrectDetailsReports('admin-1');
       expect(out.items).toHaveLength(200);
       expect(out.truncated).toBe(true);
     });
@@ -141,6 +143,38 @@ describe('AdminUsersService', () => {
       });
       expect(adminActionLogService.record).toHaveBeenCalledTimes(1);
       expect(adminActionLogService.record).toHaveBeenCalledWith('admin-1', 'guardian.incorrect_details_resolved', 'user', 'u1');
+    });
+
+    // A child's guardian record (name, email, consent state): vetted admins only, one coded 403 for anyone else, with
+    // nothing read or changed, whether or not the user or the report exists.
+    describe('an admin who is NOT child-safety vetted', () => {
+      const unvetted = () => {
+        const h = build();
+        (h.prisma as any).adminUser.findUnique.mockResolvedValue({ childSafetyVetted: false });
+        return h;
+      };
+
+      it('cannot list the reports: the coded 403, and no guardian row is read', async () => {
+        const { service, guardian } = unvetted();
+        await expect(service.listIncorrectDetailsReports('admin-1')).rejects.toMatchObject({
+          response: { code: 'child_safety_vetting_required' },
+        });
+        expect(guardian.findMany).not.toHaveBeenCalled();
+      });
+
+      it('cannot resolve one: the same coded 403 whether or not there is an open report, nothing written', async () => {
+        const { service, guardian, adminActionLogService } = unvetted();
+        guardian.updateMany.mockResolvedValue({ count: 0 });
+        await expect(service.resolveIncorrectDetailsReport('u1', 'admin-1')).rejects.toMatchObject({
+          response: { code: 'child_safety_vetting_required' },
+        });
+        guardian.updateMany.mockResolvedValue({ count: 1 });
+        await expect(service.resolveIncorrectDetailsReport('u1', 'admin-1')).rejects.toMatchObject({
+          response: { code: 'child_safety_vetting_required' },
+        });
+        expect(guardian.updateMany).not.toHaveBeenCalled();
+        expect(adminActionLogService.record).not.toHaveBeenCalled();
+      });
     });
 
     it('resolve is a 404 and writes NO audit row when there is nothing open (also what a lost race sees)', async () => {
@@ -180,6 +214,17 @@ describe('AdminUsersService', () => {
   });
 
   describe('listUsers', () => {
+    it('reads no date of birth, age or guardian field, so the list is the same for a vetted and an unvetted admin', async () => {
+      const { prisma, tokenService, accountDeletionSweepService, adminActionLogService } = buildDeps();
+      (prisma.user.findMany as jest.Mock).mockResolvedValue([]);
+      const service = new AdminUsersService(prisma, tokenService, accountDeletionSweepService, adminActionLogService, guardianNotices, makeSuspension(prisma, tokenService));
+
+      await service.listUsers({});
+
+      const select = (prisma.user.findMany as jest.Mock).mock.calls[0][0].select;
+      expect(Object.keys(select).sort()).toEqual(['accountStatus', 'createdAt', 'displayName', 'email', 'id', 'username']);
+    });
+
     it('applies an exact-match status filter alongside the cursor', async () => {
       const { prisma, tokenService, accountDeletionSweepService, adminActionLogService } = buildDeps();
       (prisma.user.findMany as jest.Mock).mockResolvedValue([]);

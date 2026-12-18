@@ -214,6 +214,9 @@ export default function UsersPage() {
             <Link to="/users/incorrect-details-reports" className="us-btn us-btn--outline">
               Incorrect-details reports
             </Link>
+            <Link to="/users/dob-correction-requests" className="us-btn us-btn--outline">
+              Pending date-of-birth corrections
+            </Link>
             {/* Decision Log #865: members are invited by email (no account is created here); the person signs up themselves. */}
             <Link to="/users/invite" className="inv-btn inv-btn--primary">
               Invite members

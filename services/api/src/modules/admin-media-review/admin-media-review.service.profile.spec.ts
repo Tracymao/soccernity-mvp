@@ -54,7 +54,7 @@ function build(opts: { posts?: unknown[]; profiles?: ProfileQueueRow[]; vetted?:
   const prisma = {
     postMedia: { findMany: jest.fn().mockResolvedValue(opts.posts ?? []), findFirst: jest.fn() },
     adminUser: { findUnique: jest.fn().mockResolvedValue({ childSafetyVetted: opts.vetted ?? true }) },
-    suspectedIllegalMedia: { findUnique: jest.fn().mockResolvedValue(opts.record ?? null) },
+    suspectedIllegalMedia: { findUnique: jest.fn().mockResolvedValue(opts.record ?? null), findMany: jest.fn().mockResolvedValue([]) },
   };
   const profileImages = {
     listCandidates: jest.fn().mockResolvedValue(opts.profiles ?? []),

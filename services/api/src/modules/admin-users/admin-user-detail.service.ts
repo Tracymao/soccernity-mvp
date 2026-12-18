@@ -8,6 +8,7 @@ import {
 } from '../admin-action-log/admin-action-log.constants';
 import { AgeTier, ageTierFor } from '../auth/registration/age-tier.util';
 import { parseStoredGuardianRelationship } from '../auth/registration/constants/guardian-relationship.util';
+import { isAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
 
 // B-109 (Decision Log #398 D4, #390): the single-user admin read. This is the
 // audited place support reads a user's date of birth, which is encrypted at
@@ -20,6 +21,12 @@ import { parseStoredGuardianRelationship } from '../auth/registration/constants/
 //     decrypt and nothing to audit (no user.dob_viewed row).
 //   - GET /admin/users/:id          -> getUserDetail(): the same plus the DOB,
 //     kept for the correction form, with the audit row.
+//
+// A MINOR'S PRIVATE DETAILS are for a child-safety-vetted admin only (the date of birth and age band, the guardian's
+// name, email and relationship, the guardian record and the consent history). For an admin who is not vetted the API
+// REMOVES them from the response (they are never copied into it) and sets `childDetailsRestricted: true`, so the
+// screen can say "Needs child-safety vetting". The rest of the page is unchanged. The vetting flag is read fresh from
+// Postgres on every call (the one shared rule), whatever the admin's role; an unvetted superadmin is restricted too.
 //
 // EXPLICIT SELECT, never a row spread: passwordHash, the guardian's consent /
 // withdrawal tokens, the Stripe payment-intent reference and the internal
@@ -88,6 +95,7 @@ export interface AdminUserSummary {
     method: string | null;
     derivedAt: Date | null;
   };
+  // null when there is no guardian on file, AND when `childDetailsRestricted` is true (the record is then not sent).
   guardian: {
     name: string;
     email: string;
@@ -103,6 +111,9 @@ export interface AdminUserSummary {
     cardVerifiedAt: Date | null;
     consentVerificationMethod: string | null;
   } | null;
+  // true when this is a minor's account and the admin is not child-safety vetted: the guardian record and the
+  // consent history (and, on the full read, the date of birth and age band) were left out of this response.
+  childDetailsRestricted: boolean;
   // B-033: handles an admin has revoked FROM THIS USER, newest first. Each is
   // permanently barred for this user; `heldUntil` is when everyone else may
   // take it. The reason lives in the audit log, not here. The User Detail
@@ -146,12 +157,14 @@ export class AdminUserDetailService {
 
   // B-129: User Detail without the date of birth. The DOB column is not even
   // selected, so this path cannot leak it and writes no audit row.
-  async getUserSummary(userId: string): Promise<AdminUserSummary> {
+  async getUserSummary(userId: string, adminId: string): Promise<AdminUserSummary> {
     const row = await this.prisma.user.findUnique({ where: { id: userId }, select: USER_SUMMARY_SELECT });
     if (!row) {
       throw new NotFoundException('User not found');
     }
-    return this.toSummary(row, await this.loadRevocations(userId));
+    // The vetting read is made only when there is a child's detail to protect.
+    const restricted = row.isMinor && !(await isAdminChildSafetyVetted(this.prisma, adminId));
+    return this.toSummary(row, await this.loadRevocations(userId), restricted);
   }
 
   async getUserDetail(userId: string, adminId: string): Promise<AdminUserDetail> {
@@ -168,6 +181,14 @@ export class AdminUserDetailService {
     // repeat reads by the same admin. An anonymized account has no DOB, so its
     // response contains none and writes none.
     const dob = this.dobEncryption.decryptNullable(row.dateOfBirth);
+
+    // A child's details are for a vetted admin only. "A child" is read from BOTH the stored flag and the date itself
+    // (the flag can lag the date until the daily reclassification), so a stale flag never opens a child's date. For an
+    // unvetted admin no date is returned and no `user.dob_viewed` row is written (no date left the server).
+    const concernsChild = row.isMinor || (dob !== null && ageTierFor(dob) !== 'adult');
+    if (concernsChild && !(await isAdminChildSafetyVetted(this.prisma, adminId))) {
+      return { ...this.toSummary(row, usernameRevocations, true), dateOfBirth: null, ageTier: null };
+    }
     if (dob) {
       await this.adminActionLogService.record(
         adminId,
@@ -178,7 +199,7 @@ export class AdminUserDetailService {
     }
 
     return {
-      ...this.toSummary(row, usernameRevocations),
+      ...this.toSummary(row, usernameRevocations, false),
       dateOfBirth: dob ? dob.toISOString().slice(0, 10) : null,
       ageTier: dob ? ageTierFor(dob) : null,
     };
@@ -198,6 +219,7 @@ export class AdminUserDetailService {
   private toSummary(
     row: SummaryRow,
     usernameRevocations: Array<{ username: string; revokedAt: Date; holdUntil: Date }>,
+    restricted: boolean,
   ): AdminUserSummary {
     return {
       id: row.id,
@@ -218,9 +240,11 @@ export class AdminUserDetailService {
         derivedAt: row.countryDerivedAt,
       },
       // CH-H41: a stored `Other: aunt` is shown as "Aunt"; plain "Other" and the fixed options are unchanged.
-      guardian: row.guardian
-        ? { ...row.guardian, relationship: parseStoredGuardianRelationship(row.guardian.relationship) }
-        : null,
+      guardian:
+        restricted || !row.guardian
+          ? null
+          : { ...row.guardian, relationship: parseStoredGuardianRelationship(row.guardian.relationship) },
+      childDetailsRestricted: restricted,
       usernameRevocations: usernameRevocations.map((r) => ({
         username: r.username,
         revokedAt: r.revokedAt,
