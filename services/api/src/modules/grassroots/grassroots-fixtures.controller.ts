@@ -35,6 +35,16 @@ export class GrassrootsFixturesController {
     return this.grassroots.getFixtureById(id);
   }
 
+  // POST /fixtures/:id/accept. The organiser of the fixture's registered opponent (teamB) accepts it; until then the
+  // fixture cannot be started or have a result logged, and is not listed on that team's page. Same guards as the
+  // other fixture writes. Authz: the creator of teamB -> else 403.
+  @Post(':id/accept')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard, GuardianConsentGuard, EmailVerifiedGuard)
+  async accept(@CurrentUser() user: AccessTokenPayload, @Param('id') id: string) {
+    return this.grassroots.acceptFixture(user.sub, id);
+  }
+
   // POST /fixtures/:id/result. JwtAuthGuard + GuardianConsentGuard.
   // Authz: the caller must be the creator of EITHER team -> else 403.
   // Accepted only while the fixture is "scheduled" or "live" (else 409).

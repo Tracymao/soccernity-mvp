@@ -21,12 +21,12 @@ export const INVALID_CURSOR_MESSAGE = 'Invalid pagination cursor';
 export const SIGNED_OUT_MAX_PAGES = 20;
 export const SIGNED_IN_MAX_PAGES = 100;
 
-// How long cursors with no signature (made before this change) are still accepted after the API process starts.
-// A deploy restarts the process, so this is "24 hours after deploy". Such a cursor counts as one page served.
-// TODO(2027-01-15): delete the unsigned-cursor branch in openCursor and this constant. By then every cursor a client
-// holds was issued signed.
-export const UNSIGNED_CURSOR_GRACE_MS = 24 * 60 * 60 * 1000;
-const PROCESS_STARTED_AT_MS = Date.now();
+// Cursors with no signature (made before signing was added) are accepted until this fixed moment, and refused from then on.
+// It is a date written in code, not a time counted from process start, so a restart cannot reopen the window.
+// This is a default chosen as the day after the change was expected to be merged; it can be changed to any later or earlier
+// date. Once it has passed, this constant and the unsigned-cursor branch in openCursor can be deleted, and every cursor
+// still in use is a signed one. An unsigned cursor counts as one page served.
+export const UNSIGNED_CURSOR_ACCEPTED_UNTIL_MS = Date.parse('2026-12-20T00:00:00Z');
 
 const PREFIX = 's1';
 const TAG_BYTES = 16;
@@ -85,7 +85,7 @@ export function openCursor(
     return { inner: parts[2], pages, exhausted: pages >= max };
   }
 
-  if (now - PROCESS_STARTED_AT_MS >= UNSIGNED_CURSOR_GRACE_MS) throw new BadRequestException(INVALID_CURSOR_MESSAGE);
+  if (now >= UNSIGNED_CURSOR_ACCEPTED_UNTIL_MS) throw new BadRequestException(INVALID_CURSOR_MESSAGE);
   // Cursors made before signing have no dots (base64url). Anything else is refused.
   if (!/^[A-Za-z0-9_-]+$/.test(raw)) throw new BadRequestException(INVALID_CURSOR_MESSAGE);
   return { inner: raw, pages: 1, exhausted: 1 >= max };

@@ -189,7 +189,14 @@ services:
       # EMAIL_PROVIDER_API_KEY: REQUIRED (W1-B): the API refuses to start with it unset, blank or a placeholder, on staging too.
       - key: EMAIL_PROVIDER_API_KEY
         sync: false
+      # The API runs on UTC so dates and day boundaries are the same on every host. The Dockerfile sets it too.
+      - key: TZ
+        value: UTC
       - key: POSTMARK_FROM_EMAIL
+        sync: false
+      # Optional: name of a separate Postmark message stream used only for admin bulk invitations. Leave unset to keep
+      # sending them on the default `outbound` stream with the rest of the mail.
+      - key: POSTMARK_BROADCAST_STREAM
         sync: false
       # Final https origin of apps/web for this environment (single-sourced with the static sites below; a spec keeps them equal).
       - key: WEB_APP_BASE_URL
@@ -590,7 +597,14 @@ services:
       # EMAIL_PROVIDER_API_KEY: REQUIRED (W1-B): the API refuses to start with it unset, blank or a placeholder, on staging too.
       - key: EMAIL_PROVIDER_API_KEY
         sync: false
+      # The API runs on UTC so dates and day boundaries are the same on every host. The Dockerfile sets it too.
+      - key: TZ
+        value: UTC
       - key: POSTMARK_FROM_EMAIL
+        sync: false
+      # Optional: name of a separate Postmark message stream used only for admin bulk invitations. Leave unset to keep
+      # sending them on the default `outbound` stream with the rest of the mail.
+      - key: POSTMARK_BROADCAST_STREAM
         sync: false
       # Final https origin of apps/web for this environment (single-sourced with the static sites below; a spec keeps them equal).
       - key: WEB_APP_BASE_URL
