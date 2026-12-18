@@ -132,6 +132,9 @@ export interface ClubMemberPage {
 // rows, not authoritative in isolation). The rule is the shared one in users/visible-author.ts.
 const VISIBLE_CLUB_MEMBER_FILTER: Prisma.UserWhereInput = visibleAuthorWhere();
 
+// CH-H59: the most clubs GET /clubs/joined returns for one caller.
+const JOINED_CLUBS_MAX = 200;
+
 @Injectable()
 export class ClubsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -177,6 +180,23 @@ export class ClubsService {
     const items = trimmed.map((club) => ({ ...club, joined: joinedIds.has(club.id) }));
 
     return { items, nextCursor };
+  }
+
+  // CH-H59: GET /clubs/joined. Exactly the clubs the caller is a member of, so no client has to walk the catalogue to
+  // find them (the walk missed any club past the 400th name). Ordered by name then id, like GET /clubs. It INCLUDES a
+  // club staff have disabled, because members keep it (CH-H57), and says so with `disabled`; it never returns a club
+  // the caller has not joined. No paging: a person belongs to few clubs. If one caller ever belongs to more than
+  // JOINED_CLUBS_MAX (200), only the first 200 by name are returned.
+  async listJoinedClubs(userId: string): Promise<{ items: ClubDetailWithViewerState[] }> {
+    const rows = await this.prisma.clubPage.findMany({
+      where: { members: { some: { id: userId } } },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      take: JOINED_CLUBS_MAX,
+      select: { ...CLUB_SELECT, disabledAt: true },
+    });
+    return {
+      items: rows.map(({ disabledAt, ...club }) => ({ ...club, joined: true, disabled: Boolean(disabledAt) })),
+    };
   }
 
   // Decision Log #154 — the subset of `clubIds` the caller is a member

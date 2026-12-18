@@ -7,7 +7,7 @@ import type { UserProfile } from "../../api/users";
 
 vi.mock("../../api/clubs", async () => {
   const actual = await vi.importActual<typeof import("../../api/clubs")>("../../api/clubs");
-  return { ...actual, listClubs: vi.fn(), getClubById: vi.fn() };
+  return { ...actual, listClubs: vi.fn(), getClubById: vi.fn(), listJoinedClubs: vi.fn() };
 });
 
 vi.mock("../../api/users", async () => {
@@ -15,7 +15,7 @@ vi.mock("../../api/users", async () => {
   return { ...actual, getUser: vi.fn(), setRepresentedClub: vi.fn() };
 });
 
-import { getClubById, listClubs } from "../../api/clubs";
+import { getClubById, listClubs, listJoinedClubs } from "../../api/clubs";
 import { getUser, setRepresentedClub, UsersApiError } from "../../api/users";
 import { seedSession, clearSession } from "../../test/session";
 
@@ -45,16 +45,6 @@ const SURULERE: ClubSummary = {
   logoUrl: null,
   memberCount: 4,
   joined: true,
-};
-
-const NOT_JOINED: ClubSummary = {
-  id: "club-other",
-  name: "Yaba Athletic",
-  league: null,
-  country: null,
-  logoUrl: null,
-  memberCount: 5,
-  joined: false,
 };
 
 function profile(represented: { id: string; name: string } | null): UserProfile {
@@ -90,6 +80,7 @@ beforeEach(() => {
   clearSession();
   vi.mocked(listClubs).mockReset();
   vi.mocked(getClubById).mockReset();
+  vi.mocked(listJoinedClubs).mockReset();
   vi.mocked(getUser).mockReset();
   vi.mocked(setRepresentedClub).mockReset();
 });
@@ -107,14 +98,14 @@ describe("ClubRepresentationPage", () => {
     renderPage();
 
     expect(screen.getByRole("status").textContent).toMatch(/log in to choose your represented club/i);
-    expect(listClubs).not.toHaveBeenCalled();
+    expect(listJoinedClubs).not.toHaveBeenCalled();
     expect(getUser).not.toHaveBeenCalled();
   });
 
   // CH-H58: the lead used to say "more than one club page" even with exactly one.
   it("with exactly one joined club the lead says 'one club page' and asks to pick it", async () => {
     seedSession(fakeAccessToken());
-    vi.mocked(listClubs).mockResolvedValueOnce({ items: [IKOYI, NOT_JOINED], nextCursor: null });
+    vi.mocked(listJoinedClubs).mockResolvedValueOnce([IKOYI]);
     vi.mocked(getUser).mockResolvedValueOnce(profile(null));
 
     renderPage();
@@ -128,7 +119,7 @@ describe("ClubRepresentationPage", () => {
 
   it("with more than one joined club the lead reads as before", async () => {
     seedSession(fakeAccessToken());
-    vi.mocked(listClubs).mockResolvedValueOnce({ items: [IKOYI, SURULERE], nextCursor: null });
+    vi.mocked(listJoinedClubs).mockResolvedValueOnce([IKOYI, SURULERE]);
     vi.mocked(getUser).mockResolvedValueOnce(profile(null));
 
     renderPage();
@@ -139,9 +130,9 @@ describe("ClubRepresentationPage", () => {
     );
   });
 
-  it("lists only joined clubs and pre-selects the real represented club", async () => {
+  it("lists the clubs the route returns and pre-selects the real represented club", async () => {
     seedSession(fakeAccessToken());
-    vi.mocked(listClubs).mockResolvedValueOnce({ items: [IKOYI, NOT_JOINED, SURULERE], nextCursor: null });
+    vi.mocked(listJoinedClubs).mockResolvedValueOnce([IKOYI, SURULERE]);
     vi.mocked(getUser).mockResolvedValueOnce(profile({ id: SURULERE.id, name: SURULERE.name }));
 
     renderPage();
@@ -154,36 +145,40 @@ describe("ClubRepresentationPage", () => {
     expect(getUser).toHaveBeenCalledWith(expect.any(String), "user-1");
   });
 
-  it("keeps the represented club when GET /clubs no longer lists it (a disabled club)", async () => {
+  it("offers a disabled club the person belongs to, straight from the joined list (no read by id, no walk of GET /clubs)", async () => {
     seedSession(fakeAccessToken());
-    vi.mocked(listClubs).mockResolvedValueOnce({ items: [IKOYI], nextCursor: null });
+    vi.mocked(listJoinedClubs).mockResolvedValueOnce([IKOYI, { ...SURULERE, disabled: true }]);
     vi.mocked(getUser).mockResolvedValueOnce(profile({ id: SURULERE.id, name: SURULERE.name }));
-    vi.mocked(getClubById).mockResolvedValueOnce(SURULERE);
 
     renderPage();
 
     const radios = (await screen.findAllByRole("radio")) as HTMLInputElement[];
     expect(radios.map((r) => r.value)).toEqual([IKOYI.id, SURULERE.id]);
     expect(radios.find((r) => r.value === SURULERE.id)?.checked).toBe(true);
-    expect(getClubById).toHaveBeenCalledWith(expect.any(String), SURULERE.id);
+    expect(getClubById).not.toHaveBeenCalled();
+    expect(listClubs).not.toHaveBeenCalled();
   });
 
-  it("walks every cursor page so a club beyond the first page is still offered", async () => {
+  it("asks once for the joined clubs, so a club late in the alphabet is offered and can be saved", async () => {
     seedSession(fakeAccessToken());
-    vi.mocked(listClubs)
-      .mockResolvedValueOnce({ items: [IKOYI], nextCursor: "page-2" })
-      .mockResolvedValueOnce({ items: [SURULERE], nextCursor: null });
+    const LATE: ClubSummary = { ...SURULERE, id: "club-zzz", name: "Zzyzx Rangers", joined: true };
+    vi.mocked(listJoinedClubs).mockResolvedValueOnce([IKOYI, LATE]);
     vi.mocked(getUser).mockResolvedValueOnce(profile(null));
+    vi.mocked(setRepresentedClub).mockResolvedValueOnce({ representedClub: { id: LATE.id, name: LATE.name } });
 
     renderPage();
 
-    expect(await screen.findByRole("radio", { name: /surulere united/i })).not.toBeNull();
-    expect(listClubs).toHaveBeenNthCalledWith(2, expect.any(String), "page-2");
+    fireEvent.click(await screen.findByRole("radio", { name: /zzyzx rangers/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Save represented club" }));
+
+    await waitFor(() => expect(setRepresentedClub).toHaveBeenCalledWith(expect.any(String), "user-1", LATE.id));
+    expect(listJoinedClubs).toHaveBeenCalledTimes(1);
+    expect(listClubs).not.toHaveBeenCalled();
   });
 
   it("with no represented club and no change made, the save button stays disabled", async () => {
     seedSession(fakeAccessToken());
-    vi.mocked(listClubs).mockResolvedValueOnce({ items: [IKOYI], nextCursor: null });
+    vi.mocked(listJoinedClubs).mockResolvedValueOnce([IKOYI]);
     vi.mocked(getUser).mockResolvedValueOnce(profile(null));
 
     renderPage();
@@ -194,7 +189,7 @@ describe("ClubRepresentationPage", () => {
 
   it("choosing a club and saving calls PATCH with that id and confirms the new value", async () => {
     seedSession(fakeAccessToken());
-    vi.mocked(listClubs).mockResolvedValueOnce({ items: [IKOYI, SURULERE], nextCursor: null });
+    vi.mocked(listJoinedClubs).mockResolvedValueOnce([IKOYI, SURULERE]);
     vi.mocked(getUser).mockResolvedValueOnce(profile({ id: IKOYI.id, name: IKOYI.name }));
     vi.mocked(setRepresentedClub).mockResolvedValueOnce({ representedClub: { id: SURULERE.id, name: SURULERE.name } });
 
@@ -210,7 +205,7 @@ describe("ClubRepresentationPage", () => {
 
   it("a rejected save shows the server's message and keeps the choice selected for retry", async () => {
     seedSession(fakeAccessToken());
-    vi.mocked(listClubs).mockResolvedValueOnce({ items: [IKOYI, SURULERE], nextCursor: null });
+    vi.mocked(listJoinedClubs).mockResolvedValueOnce([IKOYI, SURULERE]);
     vi.mocked(getUser).mockResolvedValueOnce(profile(null));
     vi.mocked(setRepresentedClub).mockRejectedValueOnce(
       new UsersApiError("You can only represent a club you have joined", { status: 400 }),
@@ -228,7 +223,7 @@ describe("ClubRepresentationPage", () => {
 
   it("with zero joined clubs shows an honest empty state with a route to browse, and no save control", async () => {
     seedSession(fakeAccessToken());
-    vi.mocked(listClubs).mockResolvedValueOnce({ items: [NOT_JOINED], nextCursor: null });
+    vi.mocked(listJoinedClubs).mockResolvedValueOnce([]);
     vi.mocked(getUser).mockResolvedValueOnce(profile(null));
 
     renderPage();
@@ -240,7 +235,7 @@ describe("ClubRepresentationPage", () => {
 
   it("a failed load shows an error with a retry, rather than a blank page", async () => {
     seedSession(fakeAccessToken());
-    vi.mocked(listClubs).mockRejectedValueOnce(new Error("network down"));
+    vi.mocked(listJoinedClubs).mockRejectedValueOnce(new Error("network down"));
     vi.mocked(getUser).mockResolvedValueOnce(profile(null));
 
     renderPage();
