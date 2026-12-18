@@ -30,7 +30,7 @@ export type GrassrootsLeagueType = (typeof GRASSROOTS_LEAGUE_TYPES)[number];
 // `cancelled` (W3-H follow-up, founder-directed) is a fourth, terminal value set only by
 // POST /fixtures/:id/cancel, never by PATCH: either team's organiser can opt out of an
 // accepted fixture that has not started (status `scheduled`). Nothing leaves `cancelled`,
-// and no status change or result is accepted on it. A Decision Log candidate (Section 3's
+// and no status change or result is accepted on it. Decision Log #943 (Section 3's
 // enum had three values); see grassroots/README.md.
 export const FIXTURE_STATUSES = ['scheduled', 'live', 'full_time', 'cancelled'] as const;
 export type FixtureStatus = (typeof FIXTURE_STATUSES)[number];

@@ -200,7 +200,7 @@ waiting list. The update is guarded on `status = 'scheduled'`, so a start or res
 taps cancel once; only the request that really changed the row writes the `fixture_cancelled` notification to the other
 organiser (none for a free-text opponent, one person organising both teams, a dormant team, or a Block between the two).
 Not offered once `live`: end the match instead. No migration (`Fixture.status` is free text, no CHECK). Section 3's enum
-had three values, so this is a Decision Log candidate (the founder asked for it in the W3-H follow-up).
+had three values, so this is Decision Log #943 (register Section 484; the founder asked for it in the W3-H follow-up).
 
 ### Judgment calls (all founder-approved)
 
