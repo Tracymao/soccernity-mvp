@@ -119,6 +119,7 @@ function build(overrides: { guardian?: Row; user?: Row; withheld?: boolean } = {
       apply(user, { accountStatus: 'pending_deletion', pendingDeletionAt: at });
       return at;
     }),
+    endSessions: jest.fn(async () => undefined),
   };
   const config = { get: () => undefined };
   const dob = { decrypt: (v: string) => new Date(v) };

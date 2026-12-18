@@ -47,7 +47,7 @@ function buildUserSide(config: Record<string, unknown> = {}) {
   const redis = new FlakyRedis();
   const store = new RefreshTokenStore(redis);
   const jwt = new JwtService({ secret: 'unit-test-secret-do-not-use' });
-  const service = new TokenService(jwt, store, new ConfigService(config));
+  const service = new TokenService(jwt, store, new ConfigService(config), { isBlocked: async () => false, forget: async () => undefined } as never);
   return { redis, store, jwt, service };
 }
 

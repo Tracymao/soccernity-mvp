@@ -109,7 +109,7 @@ See `../guardian-consent-history/README.md` for the table and the limiter. For a
 | Age-proof reviewer (`admin/tournaments/age-proofs`; moderator, admin and superadmin only, child-safety-vetted) | The file, the account name as typed (detail route only), the date of birth (only here, to compare with the document) | The emergency contact |
 | Public (`/public/tournaments/:id/teams/:teamId/players`) | Usernames of cleared players, only when the tournament shows names | Everything else |
 
-`POST admin/tournaments/:id/player-names` (admin and superadmin only) turns `showPlayerNames` on or off. It is off by default.
+`POST admin/tournaments/:id/player-names` (admin and superadmin only) turns `showPlayerNames` on or off. It is off by default. Switching it ON is refused with a coded 409 `tournament_cancelled` when the tournament is cancelled (checked under the tournament lock, nothing written, no audit row); switching it OFF is always allowed, and draft, open, running and finished behave as before. (W3-G)
 
 ### Where the files live
 

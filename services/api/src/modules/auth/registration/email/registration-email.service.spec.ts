@@ -1064,6 +1064,38 @@ describe('RegistrationEmailService.sendInvitationBatch', () => {
     ]);
   });
 
+  it('uses the stream named by POSTMARK_BROADCAST_STREAM for invitations only, and leaves every other send on outbound', async () => {
+    const config = {
+      get: (k: string) =>
+        ({
+          EMAIL_PROVIDER_API_KEY: 'real-key',
+          POSTMARK_FROM_EMAIL: 'hello@soccernity.com',
+          WEB_APP_BASE_URL: 'https://app.soccernity.com',
+          POSTMARK_BROADCAST_STREAM: ' broadcast ',
+        })[k],
+    };
+    const service = new RegistrationEmailService(config as never);
+    const sendEmailBatch = jest.fn().mockResolvedValue([{ ErrorCode: 0, To: 'a@b.com', Message: 'OK' }]);
+    (service as unknown as { postmarkClient: unknown }).postmarkClient = { sendEmailBatch };
+    await service.sendInvitationBatch([{ to: 'a@b.com', link: 'https://x/y', optOutLink: 'https://x/z' }]);
+    expect(sendEmailBatch.mock.calls[0][0][0]).toMatchObject({ MessageStream: 'broadcast' });
+
+    const sendEmail = jest.fn().mockResolvedValue({ MessageID: 'm1' });
+    (service as unknown as { postmarkClient: unknown }).postmarkClient = { sendEmail };
+    await service.sendAccountReinstatedEmail('a@b.com');
+    expect(sendEmail.mock.calls[0][0]).toMatchObject({ MessageStream: 'outbound' });
+  });
+
+  it('keeps invitations on outbound when POSTMARK_BROADCAST_STREAM is blank', async () => {
+    const service = new RegistrationEmailService({
+      get: (k: string) => ({ EMAIL_PROVIDER_API_KEY: 'real-key', POSTMARK_FROM_EMAIL: 'hello@soccernity.com', POSTMARK_BROADCAST_STREAM: '  ' })[k],
+    } as never);
+    const sendEmailBatch = jest.fn().mockResolvedValue([{ ErrorCode: 0, To: 'a@b.com', Message: 'OK' }]);
+    (service as unknown as { postmarkClient: unknown }).postmarkClient = { sendEmailBatch };
+    await service.sendInvitationBatch([{ to: 'a@b.com', link: 'https://x/y', optOutLink: 'https://x/z' }]);
+    expect(sendEmailBatch.mock.calls[0][0][0]).toMatchObject({ MessageStream: 'outbound' });
+  });
+
   it('reports every message as failed (and does not throw) when the whole call fails, or when no provider key is set', async () => {
     const live = new RegistrationEmailService({ get: (k: string) => ({ EMAIL_PROVIDER_API_KEY: 'real-key' })[k] } as never);
     (live as unknown as { postmarkClient: unknown }).postmarkClient = { sendEmailBatch: jest.fn().mockRejectedValue(new Error('boom')) };

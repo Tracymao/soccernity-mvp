@@ -42,6 +42,7 @@ vi.mock("../../../api/tournamentPlayers", async () => {
     declineGuardianConsent: vi.fn(),
     withdrawGuardianConsent: vi.fn(),
     getGuardianWithdraw: vi.fn(),
+    requestWithdrawLink: vi.fn(),
     getPublicSquad: vi.fn(),
   };
 });
@@ -61,6 +62,7 @@ import {
   declineGuardianConsent,
   withdrawGuardianConsent,
   getGuardianWithdraw,
+  requestWithdrawLink,
   getPublicSquad,
 } from "../../../api/tournamentPlayers";
 
@@ -693,6 +695,72 @@ describe("Guardian withdraw page (TRN-3D3)", () => {
     expect(document.title).not.toContain("verysecret");
     expect(document.body.textContent).not.toContain("verysecret");
     local.mockRestore();
+  });
+});
+
+describe("Send me the withdraw link again (W3-G)", () => {
+  const REG = "3f2b8c1e-5d4a-4e7b-9c60-1a2b3c4d5e6f";
+  const SENTENCE =
+    "If a link can be sent, it is on its way to the address we hold. It can take a few minutes. The link you had before no longer works.";
+  const dead = () => new TournamentsApiError("This link has expired or has already been used.", { status: 404 });
+  const consent = (hash: string) => at(`/guardian-consent/tournament${hash}`, "/guardian-consent/tournament", <GuardianTournamentConsentPage />);
+  const withdraw = (hash: string) =>
+    at(`/guardian-consent/tournament/withdraw${hash}`, "/guardian-consent/tournament/withdraw", <GuardianTournamentWithdrawPage />);
+  const BUTTON = { name: "Send me the withdraw link again" };
+
+  it("on the consent page for a link already used: posts the id from the fragment and shows the one sentence", async () => {
+    vi.mocked(getGuardianConsent).mockRejectedValue(dead());
+    vi.mocked(requestWithdrawLink).mockResolvedValue(undefined);
+    consent(`#token=${REG}.secret`);
+    fireEvent.click(await screen.findByRole("button", BUTTON));
+    await waitFor(() => expect(requestWithdrawLink).toHaveBeenCalledWith(REG));
+    expect(requestWithdrawLink).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText(SENTENCE)).not.toBeNull();
+    expect(screen.queryByRole("button", BUTTON)).toBeNull();
+    // Nothing of the link reaches the page text.
+    expect(document.body.textContent).not.toContain(REG);
+    expect(document.body.textContent).not.toContain("secret");
+  });
+
+  it("on the withdraw page for a link that can't be used: posts the id and shows the one sentence", async () => {
+    vi.mocked(getGuardianWithdraw).mockRejectedValue(dead());
+    vi.mocked(requestWithdrawLink).mockResolvedValue(undefined);
+    withdraw(`?token=${REG}.old`);
+    fireEvent.click(await screen.findByRole("button", BUTTON));
+    await waitFor(() => expect(requestWithdrawLink).toHaveBeenCalledWith(REG));
+    expect(await screen.findByText(SENTENCE)).not.toBeNull();
+  });
+
+  it("shows the same sentence when the request fails", async () => {
+    vi.mocked(getGuardianConsent).mockRejectedValue(dead());
+    vi.mocked(requestWithdrawLink).mockRejectedValue(new TournamentsApiError("Too many requests", { status: 429 }));
+    consent(`#token=${REG}.secret`);
+    fireEvent.click(await screen.findByRole("button", BUTTON));
+    expect(await screen.findByText(SENTENCE)).not.toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("is not shown when the link has no id, on either page", async () => {
+    vi.mocked(getGuardianConsent).mockRejectedValue(dead());
+    vi.mocked(getGuardianWithdraw).mockRejectedValue(dead());
+    for (const hash of ["", "#token=nodot", "#token=.secret", "#token=not-an-id.secret"]) {
+      consent(hash);
+      expect(await screen.findByText(/This link can’t be used/)).not.toBeNull();
+      expect(screen.queryByRole("button", BUTTON)).toBeNull();
+      cleanup();
+      withdraw(hash);
+      expect(await screen.findByText(/This link can’t be used/)).not.toBeNull();
+      expect(screen.queryByRole("button", BUTTON)).toBeNull();
+      cleanup();
+    }
+    expect(requestWithdrawLink).not.toHaveBeenCalled();
+  });
+
+  it("is not shown on the open pages, only where a link could not be used", async () => {
+    vi.mocked(getGuardianWithdraw).mockResolvedValue({ tournamentName: "Cup", teamName: "Team", playerName: "@kai_9" });
+    withdraw(`#token=${REG}.secret`);
+    await screen.findByText("Withdraw your approval?");
+    expect(screen.queryByRole("button", BUTTON)).toBeNull();
   });
 });
 

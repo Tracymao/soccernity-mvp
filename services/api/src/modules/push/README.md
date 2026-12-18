@@ -22,7 +22,7 @@ feature reports itself unavailable**: nothing else breaks, the sweep does nothin
 | Route | Answer |
 | --- | --- |
 | `GET /notification-settings/push` | `{ available: true, publicKey }` or `{ available: false }` (the PUBLIC key only) |
-| `POST /notification-settings/push/subscription` `{ endpoint, keys: { p256dh, auth } }` | `200 { subscribed: true }`; idempotent on the endpoint (one row per browser, keys refreshed) |
+| `POST /notification-settings/push/subscription` `{ endpoint, keys: { p256dh, auth } }` | `200 { subscribed: true }`; idempotent on the endpoint (one row per browser, keys refreshed); `400 push_endpoint_not_accepted` if the endpoint belongs to another account |
 | `DELETE /notification-settings/push/subscription` `{ endpoint }` | `204`; deletes only the caller's own row, quiet if there is none |
 
 With the keys unset, POST and DELETE answer `503 { code: "push_not_configured" }`. An endpoint that is not an https address
@@ -59,7 +59,8 @@ The founder did not state these; each is marked in the code.
 * Only push-service hosts the browsers use are accepted as endpoints (`PUSH_ENDPOINT_HOST_SUFFIXES`: FCM, Mozilla, WNS, Apple),
   https on the default port. A stored endpoint is an address this server later posts to, so accepting any https address
   would be a request-forgery hole. A new browser vendor's push host has to be added to that list.
-* The same browser subscribing under a different account moves the row to the new account.
+* A browser that is already subscribed under one account cannot be subscribed under another: the request is refused with the same 400 `push_endpoint_not_accepted` as an unusable address, and the row is left alone. Only the owning account can refresh or remove it.
+* At most 10 subscribed browsers per account (`PUSH_MAX_SUBSCRIPTIONS_PER_USER`); adding one beyond that drops the account's oldest.
 * 10-minute window, 10-minute push TTL, at most 5,000 rows read per run, `urgency: normal`.
 * A subscription created after a notification still gets the push if the notification is inside the 10-minute window.
 * A notification already marked read is still pushed (the sweep does not look at `read`).

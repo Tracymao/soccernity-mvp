@@ -346,8 +346,8 @@ describe('AdminUsersService', () => {
 
       await service.updateUserStatus('user-1', 'admin-1', { status: 'active' });
 
-      expect(prisma.user.update).toHaveBeenCalledWith({
-        where: { id: 'user-1' },
+      expect(prisma.user.updateMany).toHaveBeenCalledWith({
+        where: { id: 'user-1', accountStatus: 'pending_deletion' },
         data: { accountStatus: 'active', pendingDeletionAt: null },
       });
     });
@@ -715,8 +715,8 @@ describe('AdminUsersService: suspension reason category and the shared path (B-2
   it('a manual reinstatement from suspended clears the stored report link', async () => {
     const { service, prisma } = setup('suspended');
     await service.updateUserStatus('user-1', 'admin-1', { status: 'active' });
-    expect(prisma.user.update).toHaveBeenCalledWith({
-      where: { id: 'user-1' },
+    expect(prisma.user.updateMany).toHaveBeenCalledWith({
+      where: { id: 'user-1', accountStatus: 'suspended' },
       data: { accountStatus: 'active', suspendedByReportId: null },
     });
   });
