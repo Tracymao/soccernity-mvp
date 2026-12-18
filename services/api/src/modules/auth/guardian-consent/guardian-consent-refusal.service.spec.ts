@@ -139,6 +139,9 @@ function buildService(
     },
   };
 
+  // The refusal and the account's status change are one database transaction; the mock runs it against the same fakes.
+  (prisma as unknown as { $transaction: unknown }).$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma));
+
   const config = { get: () => undefined } as never;
   const emailService = {
     sendGuardianConsentEmail: jest.fn().mockResolvedValue(undefined),
@@ -153,6 +156,7 @@ function buildService(
       // status flip is the part these tests care about.
       if (userId === user.id) user.accountStatus = 'pending_deletion';
     }),
+    endSessions: jest.fn().mockResolvedValue(undefined),
   };
 
   // W1-C: the budget allows every email here; its own limits are tested in guardian-link-budget.service.spec.ts.
@@ -182,7 +186,8 @@ describe('GuardianConsentService — decline', () => {
     expect(guardian.consentStatus).toBe('declined');
     // Decision Log #338 — an active decline is recorded as such.
     expect(guardian.consentDeclineSource).toBe('guardian_explicit');
-    expect(authService.startPendingDeletion).toHaveBeenCalledWith('minor-1');
+    expect(authService.startPendingDeletion).toHaveBeenCalledWith('minor-1', expect.anything());
+    expect(authService.endSessions).toHaveBeenCalledWith('minor-1');
     expect(user.accountStatus).toBe('pending_deletion');
     expect(emailService.sendConsentDeclinedEmail).toHaveBeenCalledWith(
       'minor@example.com',
@@ -435,6 +440,50 @@ describe('GuardianConsentService — withdraw', () => {
 });
 
 describe('GuardianConsentService — refuseConsentAndScheduleDeletion', () => {
+  it('refuses the guardian row and moves the account in ONE transaction: if the status change fails, the refusal is undone and no session is ended', async () => {
+    const { service, prisma, guardian, user, authService, emailService } = buildService();
+    (prisma as unknown as { $transaction: jest.Mock }).$transaction.mockImplementationOnce(async (fn: (tx: unknown) => unknown) => {
+      const before = { ...guardian };
+      try {
+        return await fn(prisma);
+      } catch (err) {
+        Object.assign(guardian, before);
+        throw err;
+      }
+    });
+    authService.startPendingDeletion.mockRejectedValueOnce(new Error('database went away'));
+
+    await expect(
+      service.refuseConsentAndScheduleDeletion({ guardianId: 'guardian-1', minorUserId: 'minor-1', reason: 'withdrawn' }),
+    ).rejects.toThrow('database went away');
+
+    expect(guardian.consentStatus).toBe('pending');
+    expect(user.accountStatus).toBe('active');
+    expect(authService.endSessions).not.toHaveBeenCalled();
+    expect(emailService.sendConsentWithdrawnEmail).not.toHaveBeenCalled();
+  });
+
+  it('passes the open transaction to the status change, and ends the sessions only after it', async () => {
+    const { service, prisma, authService } = buildService();
+    const order: string[] = [];
+    (prisma as unknown as { $transaction: jest.Mock }).$transaction.mockImplementationOnce(async (fn: (tx: unknown) => unknown) => {
+      const out = await fn(prisma);
+      order.push('commit');
+      return out;
+    });
+    authService.startPendingDeletion.mockImplementationOnce(async () => {
+      order.push('status');
+    });
+    authService.endSessions.mockImplementationOnce(async () => {
+      order.push('sessions');
+    });
+
+    await service.refuseConsentAndScheduleDeletion({ guardianId: 'guardian-1', minorUserId: 'minor-1', reason: 'withdrawn' });
+
+    expect(authService.startPendingDeletion).toHaveBeenCalledWith('minor-1', prisma);
+    expect(order).toEqual(['status', 'commit', 'sessions']);
+  });
+
   it("records 'expiry_timeout' when invoked with the expired reason (the sweep's path)", async () => {
     const { service, guardian } = buildService();
 

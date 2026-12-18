@@ -134,7 +134,7 @@ async function buildHarness() {
   const jwtService = new JwtService({ secret: 'unit-test-secret-do-not-use-in-real-env' });
   const refreshTokenStore = new RefreshTokenStore(new InMemoryRedisFake());
   const configService = new ConfigService({});
-  const tokenService = new TokenService(jwtService, refreshTokenStore, configService);
+  const tokenService = new TokenService(jwtService, refreshTokenStore, configService, { isBlocked: async () => false, forget: async () => undefined } as never);
   const prisma = new FakePrismaUsers();
 
   // Two-factor has its own specs; accounts seeded here have it off, so the service is never reached.

@@ -177,6 +177,9 @@ function buildHarness(overrides: { guardian?: Partial<GuardianRow>; user?: Parti
     },
   };
 
+  // The refusal and the account's status change are one database transaction; the mock runs it against the same fakes.
+  (prisma as unknown as { $transaction: unknown }).$transaction = jest.fn(async (fn: (tx: unknown) => unknown) => fn(prisma));
+
   const config = { get: () => undefined } as never;
   const emailService = {
     sendGuardianConsentEmail: jest.fn().mockResolvedValue(undefined),
@@ -189,6 +192,7 @@ function buildHarness(overrides: { guardian?: Partial<GuardianRow>; user?: Parti
     startPendingDeletion: jest.fn(async (userId: string) => {
       if (userId === user.id) user.accountStatus = 'pending_deletion';
     }),
+    endSessions: jest.fn().mockResolvedValue(undefined),
   };
 
   // W1-C: the budget allows every email here; its own limits are tested in guardian-link-budget.service.spec.ts.
@@ -289,7 +293,7 @@ describe('decline 3 (the cap): login blocked at once, pending deletion with the 
     // startPendingDeletion is the existing primitive that stamps
     // pendingDeletionAt (the 30-day grace) and revokes every session.
     expect(authService.startPendingDeletion).toHaveBeenCalledTimes(1);
-    expect(authService.startPendingDeletion).toHaveBeenCalledWith('minor-1');
+    expect(authService.startPendingDeletion).toHaveBeenCalledWith('minor-1', expect.anything());
     expect(user.accountStatus).toBe('pending_deletion');
     expect(emailService.sendConsentDeclinedEmail).toHaveBeenCalledTimes(1);
     // The grace passed to the email is the existing 30 days.

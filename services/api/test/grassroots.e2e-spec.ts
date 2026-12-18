@@ -325,8 +325,70 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
         .set('Authorization', `Bearer ${orgA.accessToken}`)
         .send({ teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-01T14:00:00.000Z' })
         .expect(201);
+      // A fixture against another organiser's team counts once that organiser has accepted it.
+      await request(server())
+        .post(`/fixtures/${res.body.id}/accept`)
+        .set('Authorization', `Bearer ${orgB.accessToken}`)
+        .expect(200);
       return { fixtureId: res.body.id as string, orgA, orgB };
     }
+
+    it('before teamB\'s organiser accepts, starting the match and logging a result are both 409; accepting is for teamB\'s organiser only', async () => {
+      const orgA = await createUser('pend-a');
+      const orgB = await createUser('pend-b');
+      const teamA = await createTeam(orgA.accessToken, { name: 'A FC' });
+      const teamB = await createTeam(orgB.accessToken, { name: 'B FC' });
+      const res = await request(server())
+        .post('/fixtures')
+        .set('Authorization', `Bearer ${orgA.accessToken}`)
+        .send({ teamAId: teamA, teamBId: teamB, scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .expect(201);
+      const id = res.body.id as string;
+      expect(res.body.teamBAcceptedAt).toBeNull();
+
+      await request(server()).patch(`/fixtures/${id}/status`).set('Authorization', `Bearer ${orgA.accessToken}`).send({ status: 'live' }).expect(409);
+      await request(server()).post(`/fixtures/${id}/result`).set('Authorization', `Bearer ${orgA.accessToken}`).send({ scoreA: 1, scoreB: 0 }).expect(409);
+      // not listed on teamB's page while it waits, listed on teamA's
+      const listB = await request(server()).get(`/teams/${teamB}/fixtures`).set('Authorization', `Bearer ${orgB.accessToken}`).expect(200);
+      expect(listB.body.items).toHaveLength(0);
+      const listA = await request(server()).get(`/teams/${teamA}/fixtures`).set('Authorization', `Bearer ${orgA.accessToken}`).expect(200);
+      expect(listA.body.items).toHaveLength(1);
+
+      // the creating organiser cannot accept on the other side's behalf
+      await request(server()).post(`/fixtures/${id}/accept`).set('Authorization', `Bearer ${orgA.accessToken}`).expect(403);
+      await request(server()).post('/fixtures/missing/accept').set('Authorization', `Bearer ${orgB.accessToken}`).expect(404);
+
+      const accepted = await request(server()).post(`/fixtures/${id}/accept`).set('Authorization', `Bearer ${orgB.accessToken}`).expect(200);
+      expect(accepted.body.teamBAcceptedAt).toEqual(expect.any(String));
+      // accepting again changes nothing
+      const again = await request(server()).post(`/fixtures/${id}/accept`).set('Authorization', `Bearer ${orgB.accessToken}`).expect(200);
+      expect(again.body.teamBAcceptedAt).toBe(accepted.body.teamBAcceptedAt);
+
+      await request(server()).patch(`/fixtures/${id}/status`).set('Authorization', `Bearer ${orgA.accessToken}`).send({ status: 'live' }).expect(200);
+      const listB2 = await request(server()).get(`/teams/${teamB}/fixtures`).set('Authorization', `Bearer ${orgB.accessToken}`).expect(200);
+      expect(listB2.body.items).toHaveLength(1);
+    });
+
+    it('a fixture between two teams of one organiser needs no acceptance, and one with a free-text opponent has nothing to accept', async () => {
+      const org = await createUser('pend-self');
+      const t1 = await createTeam(org.accessToken, { name: 'One FC' });
+      const t2 = await createTeam(org.accessToken, { name: 'Two FC' });
+      const own = await request(server())
+        .post('/fixtures')
+        .set('Authorization', `Bearer ${org.accessToken}`)
+        .send({ teamAId: t1, teamBId: t2, scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .expect(201);
+      expect(own.body.teamBAcceptedAt).toEqual(expect.any(String));
+      await request(server()).patch(`/fixtures/${own.body.id}/status`).set('Authorization', `Bearer ${org.accessToken}`).send({ status: 'live' }).expect(200);
+
+      const free = await request(server())
+        .post('/fixtures')
+        .set('Authorization', `Bearer ${org.accessToken}`)
+        .send({ teamAId: t1, opponentName: 'Riverside FC', scheduledAt: '2026-10-01T14:00:00.000Z' })
+        .expect(201);
+      await request(server()).post(`/fixtures/${free.body.id}/accept`).set('Authorization', `Bearer ${org.accessToken}`).expect(409);
+      await request(server()).patch(`/fixtures/${free.body.id}/status`).set('Authorization', `Bearer ${org.accessToken}`).send({ status: 'live' }).expect(200);
+    });
 
     it('scheduled -> live (PATCH) -> full_time (POST result), each verified against Postgres', async () => {
       const { fixtureId, orgA } = await scheduledFixture();
@@ -521,6 +583,8 @@ describe('Grassroots Records Service e2e (Section 4.5)', () => {
       const f1 = await mk(org.accessToken, home, away, '2026-09-01T14:00:00.000Z');
       const f2 = await mk(org.accessToken, home, away, '2026-10-01T14:00:00.000Z');
       const f3 = await mk(opponentOrg.accessToken, away, home, '2026-11-01T14:00:00.000Z');
+      // home is teamB in f3, so it is listed on home's page once home's organiser has accepted it
+      await request(server()).post(`/fixtures/${f3.body.id}/accept`).set('Authorization', `Bearer ${org.accessToken}`).expect(200);
 
       const page1 = await request(server())
         .get(`/teams/${home}/fixtures?limit=2`)

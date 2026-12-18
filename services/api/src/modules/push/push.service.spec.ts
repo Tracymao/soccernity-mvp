@@ -1,7 +1,8 @@
 import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PushConfig } from './push.config';
-import { PUSH_NOT_CONFIGURED_CODE } from './push.constants';
+import { PUSH_MAX_SUBSCRIPTIONS_PER_USER, PUSH_NOT_CONFIGURED_CODE } from './push.constants';
 import { PUSH_ENDPOINT_NOT_ACCEPTED_CODE, PushService } from './push.service';
 
 const VAPID = { publicKey: 'PUBLIC-KEY', privateKey: 'private', subject: 'mailto:support@soccernity.com' };
@@ -11,10 +12,15 @@ const DTO = { endpoint: ENDPOINT, keys: { p256dh: 'p256dh-value', auth: 'auth-va
 function build(vapid: typeof VAPID | null = VAPID) {
   const prisma = {
     pushSubscription: {
-      upsert: jest.fn().mockResolvedValue({ id: 's1' }),
+      findUnique: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockResolvedValue([]),
+      create: jest.fn().mockResolvedValue({ id: 's1' }),
+      update: jest.fn().mockResolvedValue({ id: 's1' }),
       deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    $transaction: jest.fn(),
   };
+  prisma.$transaction.mockImplementation((cb: (tx: unknown) => Promise<unknown>) => cb(prisma));
   const config = {
     vapid: jest.fn().mockReturnValue(vapid),
     isConfigured: jest.fn().mockReturnValue(vapid !== null),
@@ -50,33 +56,80 @@ describe('PushService', () => {
     it('stores one row for the browser, owned by the caller', async () => {
       const { service, prisma } = build();
       await expect(service.subscribe('user-1', DTO)).resolves.toEqual({ subscribed: true });
-      expect(prisma.pushSubscription.upsert).toHaveBeenCalledWith({
-        where: { endpoint: ENDPOINT },
-        create: { userId: 'user-1', endpoint: ENDPOINT, p256dh: 'p256dh-value', auth: 'auth-value' },
-        update: { userId: 'user-1', p256dh: 'p256dh-value', auth: 'auth-value' },
+      expect(prisma.pushSubscription.create).toHaveBeenCalledWith({
+        data: { userId: 'user-1', endpoint: ENDPOINT, p256dh: 'p256dh-value', auth: 'auth-value' },
         select: { id: true },
       });
+      expect(prisma.pushSubscription.deleteMany).not.toHaveBeenCalled();
     });
 
-    it('is idempotent: every call is an upsert keyed on the endpoint, never a plain insert', async () => {
+    it('the same account subscribing the same browser again only refreshes the keys', async () => {
       const { service, prisma } = build();
-      await service.subscribe('user-1', DTO);
-      await service.subscribe('user-1', DTO);
-      expect(prisma.pushSubscription.upsert).toHaveBeenCalledTimes(2);
-      for (const [arg] of prisma.pushSubscription.upsert.mock.calls) expect(arg.where).toEqual({ endpoint: ENDPOINT });
+      prisma.pushSubscription.findUnique.mockResolvedValue({ userId: 'user-1' });
+      await expect(service.subscribe('user-1', DTO)).resolves.toEqual({ subscribed: true });
+      expect(prisma.pushSubscription.update).toHaveBeenCalledWith({
+        where: { endpoint: ENDPOINT },
+        data: { p256dh: 'p256dh-value', auth: 'auth-value' },
+        select: { id: true },
+      });
+      expect(prisma.pushSubscription.create).not.toHaveBeenCalled();
+      expect(prisma.pushSubscription.findMany).not.toHaveBeenCalled();
     });
 
-    it('moves the row to the current account when another account used the same browser', async () => {
+    it('refuses, with the unusable-address code and without writing, when the endpoint belongs to another account', async () => {
       const { service, prisma } = build();
-      await service.subscribe('user-2', DTO);
-      expect(prisma.pushSubscription.upsert.mock.calls[0][0].update.userId).toBe('user-2');
+      prisma.pushSubscription.findUnique.mockResolvedValue({ userId: 'user-1' });
+      await expect(service.subscribe('user-2', DTO)).rejects.toBeInstanceOf(BadRequestException);
+      expect(await codeOf(service.subscribe('user-2', DTO))).toBe(PUSH_ENDPOINT_NOT_ACCEPTED_CODE);
+      expect(prisma.pushSubscription.update).not.toHaveBeenCalled();
+      expect(prisma.pushSubscription.create).not.toHaveBeenCalled();
+      expect(prisma.pushSubscription.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('allows a new browser while the account is under the cap, and drops nothing', async () => {
+      const { service, prisma } = build();
+      prisma.pushSubscription.findMany.mockResolvedValue(
+        Array.from({ length: PUSH_MAX_SUBSCRIPTIONS_PER_USER - 1 }, (_, i) => ({ id: `old-${i}` })),
+      );
+      await service.subscribe('user-1', DTO);
+      expect(prisma.pushSubscription.deleteMany).not.toHaveBeenCalled();
+      expect(prisma.pushSubscription.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('at the cap, a new browser replaces the callers oldest one (oldest first, callers rows only)', async () => {
+      const { service, prisma } = build();
+      prisma.pushSubscription.findMany.mockResolvedValue(
+        Array.from({ length: PUSH_MAX_SUBSCRIPTIONS_PER_USER }, (_, i) => ({ id: `old-${i}` })),
+      );
+      await service.subscribe('user-1', DTO);
+      expect(prisma.pushSubscription.findMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: { id: true },
+      });
+      expect(prisma.pushSubscription.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ['old-0'] }, userId: 'user-1' } });
+      expect(prisma.pushSubscription.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('the cap is 10 per account', () => {
+      expect(PUSH_MAX_SUBSCRIPTIONS_PER_USER).toBe(10);
+    });
+
+    it('a simultaneous duplicate (unique-key clash) is retried once and then takes the refresh path', async () => {
+      const { service, prisma } = build();
+      const clash = new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'test' });
+      prisma.pushSubscription.create.mockRejectedValueOnce(clash);
+      prisma.pushSubscription.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({ userId: 'user-1' });
+      await expect(service.subscribe('user-1', DTO)).resolves.toEqual({ subscribed: true });
+      expect(prisma.pushSubscription.update).toHaveBeenCalledTimes(1);
     });
 
     it('answers 503 push_not_configured and writes nothing when the keys are unset', async () => {
       const { service, prisma } = build(null);
       await expect(service.subscribe('user-1', DTO)).rejects.toBeInstanceOf(ServiceUnavailableException);
       expect(await codeOf(service.subscribe('user-1', DTO))).toBe(PUSH_NOT_CONFIGURED_CODE);
-      expect(prisma.pushSubscription.upsert).not.toHaveBeenCalled();
+      expect(prisma.pushSubscription.create).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
     it('refuses an endpoint that is not a known browser push service (400, coded) and writes nothing', async () => {
@@ -84,7 +137,8 @@ describe('PushService', () => {
       const bad = { ...DTO, endpoint: 'https://169.254.169.254/latest' };
       await expect(service.subscribe('user-1', bad)).rejects.toBeInstanceOf(BadRequestException);
       expect(await codeOf(service.subscribe('user-1', bad))).toBe(PUSH_ENDPOINT_NOT_ACCEPTED_CODE);
-      expect(prisma.pushSubscription.upsert).not.toHaveBeenCalled();
+      expect(prisma.pushSubscription.create).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
     });
   });
 

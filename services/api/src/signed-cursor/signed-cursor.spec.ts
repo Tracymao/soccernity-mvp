@@ -3,7 +3,7 @@ import {
   INVALID_CURSOR_MESSAGE,
   SIGNED_IN_MAX_PAGES,
   SIGNED_OUT_MAX_PAGES,
-  UNSIGNED_CURSOR_GRACE_MS,
+  UNSIGNED_CURSOR_ACCEPTED_UNTIL_MS,
   maxPagesFor,
   openCursor,
   sealCursor,
@@ -88,12 +88,22 @@ describe('signed cursor', () => {
   });
 
   describe('cursors made before signing', () => {
-    it('are accepted just after the process starts, counted as one page', () => {
-      expect(openCursor(inner, 's', false, Date.now())).toEqual({ inner, pages: 1, exhausted: false });
+    it('are accepted before the fixed cut-off, counted as one page', () => {
+      expect(openCursor(inner, 's', false, UNSIGNED_CURSOR_ACCEPTED_UNTIL_MS - 1)).toEqual({ inner, pages: 1, exhausted: false });
     });
 
-    it('are refused 24 hours after the process started', () => {
-      expect(() => openCursor(inner, 's', false, Date.now() + UNSIGNED_CURSOR_GRACE_MS + 1000)).toThrow(BadRequestException);
+    it('are refused from the fixed cut-off on, whatever time the process started', () => {
+      expect(() => openCursor(inner, 's', false, UNSIGNED_CURSOR_ACCEPTED_UNTIL_MS)).toThrow(BadRequestException);
+      expect(() => openCursor(inner, 's', true, UNSIGNED_CURSOR_ACCEPTED_UNTIL_MS + 86_400_000)).toThrow(BadRequestException);
+    });
+
+    it('the cut-off is the fixed date 2026-12-20T00:00:00Z', () => {
+      expect(new Date(UNSIGNED_CURSOR_ACCEPTED_UNTIL_MS).toISOString()).toBe('2026-12-20T00:00:00.000Z');
+    });
+
+    it('signed cursors are unaffected by the cut-off', () => {
+      const sealed = sealCursor(inner, 's', 1)!;
+      expect(openCursor(sealed, 's', false, UNSIGNED_CURSOR_ACCEPTED_UNTIL_MS + 86_400_000)).toEqual({ inner, pages: 1, exhausted: false });
     });
   });
 });

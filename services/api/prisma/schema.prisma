@@ -993,6 +993,11 @@ model Fixture {
   // Enforced in GrassrootsService, not by a DB constraint. There is no
   // "postponed"/"cancelled" value -- flagged open, not added.
   status       String          @default("scheduled") // scheduled | live | full_time
+  // When teamB's organiser accepted this fixture. Only meaningful when teamBId is set: a fixture against a registered
+  // team does not count (no status change, no result, not listed on teamB's page) until this is non-null. Set at
+  // creation when one person organises both teams; otherwise by POST /fixtures/:id/accept. Fixtures that already
+  // existed when the column was added were marked accepted by the migration. Always null when teamBId is null.
+  teamBAcceptedAt DateTime?
   result       Result?
 }
 

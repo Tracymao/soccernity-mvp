@@ -49,12 +49,15 @@ function withClearedProcessEnv<T>(keys: string[], fn: () => T): T {
   }
 }
 
+// These tests are about tokens, not account state (AccountStatusGate has its own spec): every account is open here.
+const openAccountGate = { isBlocked: async () => false, forget: async () => undefined } as never;
+
 function buildTokenService(configOverrides: Record<string, unknown> = {}) {
   return withClearedProcessEnv(Object.keys(configOverrides), () => {
     const jwtService = new JwtService({ secret: 'unit-test-secret-do-not-use-in-real-env' });
     const refreshTokenStore = new RefreshTokenStore(new InMemoryRedisFake());
     const configService = new ConfigService(configOverrides);
-    return new TokenService(jwtService, refreshTokenStore, configService);
+    return new TokenService(jwtService, refreshTokenStore, configService, openAccountGate);
   });
 }
 
@@ -215,5 +218,52 @@ describe('TokenService', () => {
       const token = forge({ alg: 'none', typ: 'JWT' }, { ...base(), iss: USER_TOKEN_ISSUER, aud: USER_TOKEN_AUDIENCE }, null);
       expect(() => buildTokenService().verifyAccessToken(token)).toThrow(UnauthorizedException);
     });
+  });
+});
+
+describe('TokenService.verifyActiveAccessToken -- account state', () => {
+  function build(blocked: boolean) {
+    const jwtService = new JwtService({ secret: 'unit-test-secret-do-not-use-in-real-env' });
+    const store = new RefreshTokenStore(new InMemoryRedisFake());
+    const gate = { isBlocked: jest.fn(async () => blocked), forget: jest.fn(async () => undefined) };
+    const service = new TokenService(jwtService, store, new ConfigService({}), gate as never);
+    return { service, store, gate };
+  }
+
+  it('accepts a valid token for an account that may use the API, after asking the gate about that user', async () => {
+    const { service, gate } = build(false);
+    const pair = await service.issueTokenPair('user-1', 'fan');
+    await expect(service.verifyActiveAccessToken(pair.accessToken.token)).resolves.toEqual({ sub: 'user-1', role: 'fan' });
+    expect(gate.isBlocked).toHaveBeenCalledWith('user-1');
+  });
+
+  it('refuses a still-valid token (same 401 as an invalid one) when the account is suspended or pending deletion', async () => {
+    const { service } = build(true);
+    const pair = await service.issueTokenPair('user-1', 'fan');
+    await expect(service.verifyActiveAccessToken(pair.accessToken.token)).rejects.toThrow(UnauthorizedException);
+    await expect(service.verifyActiveAccessToken(pair.accessToken.token)).rejects.toThrow('Invalid or expired access token');
+  });
+
+  it('still asks the gate when the revocation marker cannot be read (Redis down is no longer a way past it)', async () => {
+    const { service, store, gate } = build(true);
+    const pair = await service.issueTokenPair('user-1', 'fan');
+    jest.spyOn(store, 'getSessionsRevokedAt').mockRejectedValue(new Error('redis down'));
+    await expect(service.verifyActiveAccessToken(pair.accessToken.token)).rejects.toThrow(UnauthorizedException);
+    expect(gate.isBlocked).toHaveBeenCalled();
+  });
+
+  it('drops the cached account status when a session is issued and when sessions are revoked', async () => {
+    const { service, gate } = build(false);
+    await service.issueTokenPair('user-1', 'fan');
+    expect(gate.forget).toHaveBeenCalledWith('user-1');
+    gate.forget.mockClear();
+    await service.revokeAllSessionsForUser('user-1');
+    expect(gate.forget).toHaveBeenCalledWith('user-1');
+  });
+
+  it('does not ask the gate for a token that is already invalid', async () => {
+    const { service, gate } = build(false);
+    await expect(service.verifyActiveAccessToken('not-a-token')).rejects.toThrow(UnauthorizedException);
+    expect(gate.isBlocked).not.toHaveBeenCalled();
   });
 });

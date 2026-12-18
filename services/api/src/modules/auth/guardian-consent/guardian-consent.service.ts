@@ -1131,61 +1131,103 @@ export class GuardianConsentService {
   // Public for that one cross-class caller (the sweep), the same narrow
   // reason getConsentStatusForUser() and reissueConsentToken() are public.
   //
-  // Deliberately NOT a Prisma transaction. The two writes below span
-  // different systems -- Postgres for the Guardian/User rows, Redis for
-  // session revocation inside startPendingDeletion() -- so no single
-  // transaction could cover both anyway. The ORDER is what makes a
-  // partial failure safe: the Guardian row is refused FIRST, and every
-  // consent-enforcement site in this codebase is an allowlist
-  // (consentStatus === 'confirmed'), never a denylist, so a refused row
-  // is already locked down platform-wide even if the steps after it fail.
-  // The worst partial outcome is an account that is fully restricted but
-  // whose 30-day clock has not started -- which fails in the safe
-  // direction and is visible in the logs rather than silently permissive.
+  // The Postgres writes are ONE transaction: the Guardian row refused, the
+  // minor's account moved onto the deletion path, and the refusal marker a
+  // reinstatement later checks. Either all of them happen or none do, so a
+  // refused guardian row can never sit beside an account whose 30-day clock
+  // never started. Redis session revocation cannot join a database
+  // transaction, so it runs right after the commit (and the account state
+  // already blocks the minor either way, because every consent-enforcement
+  // site is an allowlist: consentStatus === 'confirmed').
   async refuseConsentAndScheduleDeletion(params: {
     guardianId: string;
     minorUserId: string;
     reason: ConsentRefusalReason;
   }): Promise<void> {
-    // updateMany with a status guard, not update() -- same read-then-write
-    // race closure confirmConsent() uses. A zero-row result means another
-    // concurrent request (or an earlier click) already refused this row,
-    // in which case everything below has already happened once and must
-    // NOT happen again: re-running startPendingDeletion() would reset
-    // pendingDeletionAt to now and silently push the minor's 30-day
-    // deletion date out, and re-sending the notification email would tell
-    // them twice.
-    //
-    // withdrawalTokenHash is cleared in the same write, which is what makes a
-    // withdrawal link genuinely single-use.
-    const refused = await this.prisma.guardian.updateMany({
-      // Decision Log #349: no-op for a user reclassified as an adult
-      // (turned 18) -- a stale Guardian row must never schedule an adult's
-      // account for deletion.
-      where: {
-        id: params.guardianId,
-        consentStatus: { not: 'declined' },
-        minorUser: { isMinor: true },
-      },
-      data: {
-        consentStatus: 'declined',
-        // Decision Log #338 -- the one place all three refusal paths
-        // converge, so the source is recorded here and nowhere else.
-        consentDeclineSource: DECLINE_SOURCE_BY_REASON[params.reason],
-        consentDeclinedAt: new Date(),
-        // B-102: only an EXPLICIT decline counts (this is the third one, the
-        // final one). Withdrawal and expiry never touch the counter.
-        ...(params.reason === 'declined' ? { declineCount: { increment: 1 } } : {}),
-        withdrawalTokenHash: null,
-        withdrawalTokenExpiresAt: null,
-        // CH-H34: a new refusal voids any earlier reinstatement state.
-        refusalDeletionAt: null,
-        reinstatementTokenHash: null,
-        reinstatementTokenExpiresAt: null,
-      },
+    const refusal = await this.prisma.$transaction(async (tx) => {
+      // updateMany with a status guard, not update() -- same read-then-write
+      // race closure confirmConsent() uses. A zero-row result means another
+      // concurrent request (or an earlier click) already refused this row,
+      // in which case everything below has already happened once and must
+      // NOT happen again: re-running startPendingDeletion() would reset
+      // pendingDeletionAt to now and silently push the minor's 30-day
+      // deletion date out, and re-sending the notification email would tell
+      // them twice.
+      //
+      // withdrawalTokenHash is cleared in the same write, which is what makes a
+      // withdrawal link genuinely single-use.
+      const refused = await tx.guardian.updateMany({
+        // Decision Log #349: no-op for a user reclassified as an adult
+        // (turned 18) -- a stale Guardian row must never schedule an adult's
+        // account for deletion.
+        where: {
+          id: params.guardianId,
+          consentStatus: { not: 'declined' },
+          minorUser: { isMinor: true },
+        },
+        data: {
+          consentStatus: 'declined',
+          // Decision Log #338 -- the one place all three refusal paths
+          // converge, so the source is recorded here and nowhere else.
+          consentDeclineSource: DECLINE_SOURCE_BY_REASON[params.reason],
+          consentDeclinedAt: new Date(),
+          // B-102: only an EXPLICIT decline counts (this is the third one, the
+          // final one). Withdrawal and expiry never touch the counter.
+          ...(params.reason === 'declined' ? { declineCount: { increment: 1 } } : {}),
+          withdrawalTokenHash: null,
+          withdrawalTokenExpiresAt: null,
+          // CH-H34: a new refusal voids any earlier reinstatement state.
+          refusalDeletionAt: null,
+          reinstatementTokenHash: null,
+          reinstatementTokenExpiresAt: null,
+        },
+      });
+      if (refused.count === 0) return null;
+
+      const minor = await tx.user.findUnique({
+        where: { id: params.minorUserId },
+        select: { id: true, email: true, displayName: true, accountStatus: true },
+      });
+      // Guardian.minorUserId is a real FK with ON DELETE RESTRICT, so a
+      // missing User here is not reachable in practice -- but the Guardian
+      // row has already been refused above, which is the safeguarding-
+      // critical half, so there is nothing further to do and nothing to
+      // notify.
+      if (!minor) return { minor: null, sessionsToEnd: false, reinstatable: false };
+
+      // Skip if the account is ALREADY on the deletion path -- typically
+      // because the minor themselves requested deletion (POST
+      // /auth/delete-account) while consent was still outstanding. Calling
+      // startPendingDeletion() again would reset pendingDeletionAt to now,
+      // pushing their existing, earlier 30-day deadline further out; a
+      // guardian refusing consent must never have the side effect of
+      // EXTENDING how long the platform holds a minor's data.
+      let reinstatable = false;
+      let sessionsToEnd = false;
+      if (minor.accountStatus !== 'pending_deletion') {
+        // The one shared primitive that flips accountStatus to
+        // "pending_deletion" and stamps pendingDeletionAt -- reused rather
+        // than reimplemented specifically so AccountDeletionSweepService's
+        // existing 30-day grace period, hard delete, cascade and
+        // ConsentAuditRecord retention (Decision Log #42/#44) then apply
+        // byte-for-byte identically, with no new account state invented for
+        // this flow. Given the transaction, it leaves the sessions to us.
+        const startedAt = await this.authService.startPendingDeletion(minor.id, tx);
+        sessionsToEnd = true;
+        // CH-H34: only an account that was 'active' is reinstatable. A suspended or deactivated one is not:
+        // reinstatement ends in 'active' and must never undo either.
+        if (minor.accountStatus === 'active' && startedAt) {
+          const marked = await tx.guardian.updateMany({
+            where: { id: params.guardianId, consentStatus: 'declined' },
+            data: { refusalDeletionAt: startedAt },
+          });
+          reinstatable = marked.count === 1;
+        }
+      }
+      return { minor, sessionsToEnd, reinstatable };
     });
 
-    if (refused.count === 0) {
+    if (refusal === null) {
       return;
     }
 
@@ -1199,59 +1241,15 @@ export class GuardianConsentService {
       this.logger.error(`Could not revoke the baseline points of refused minor ${params.minorUserId}: ${String(err)}`);
     }
 
-    const minor = await this.prisma.user.findUnique({
-      where: { id: params.minorUserId },
-      select: { id: true, email: true, displayName: true, accountStatus: true },
-    });
-
-    // Guardian.minorUserId is a real FK with ON DELETE RESTRICT, so a
-    // missing User here is not reachable in practice -- but the Guardian
-    // row has already been refused above, which is the safeguarding-
-    // critical half, so there is nothing further to do and nothing to
-    // notify.
-    if (!minor) {
+    if (!refusal.minor) {
       return;
     }
 
-    // Skip if the account is ALREADY on the deletion path -- typically
-    // because the minor themselves requested deletion (POST
-    // /auth/delete-account) while consent was still outstanding. Calling
-    // startPendingDeletion() again would reset pendingDeletionAt to now,
-    // pushing their existing, earlier 30-day deadline further out; a
-    // guardian refusing consent must never have the side effect of
-    // EXTENDING how long the platform holds a minor's data.
-    let reinstatable = false;
-    if (minor.accountStatus !== 'pending_deletion') {
-      // The one shared primitive that flips accountStatus to
-      // "pending_deletion", stamps pendingDeletionAt and revokes every
-      // session -- reused rather than reimplemented specifically so
-      // AccountDeletionSweepService's existing 30-day grace period, hard
-      // delete, cascade and ConsentAuditRecord retention (Decision Log
-      // #42/#44) then apply byte-for-byte identically, with no new
-      // account state invented for this flow.
-      const startedAt = await this.authService.startPendingDeletion(minor.id);
-      // CH-H34: only an account that was 'active' is reinstatable. A suspended or deactivated one is not:
-      // reinstatement ends in 'active' and must never undo either.
-      if (minor.accountStatus === 'active' && startedAt) {
-        reinstatable = await this.markRefusalDeletion(params.guardianId, startedAt);
-      }
+    if (refusal.sessionsToEnd) {
+      await this.authService.endSessions(refusal.minor.id);
     }
 
-    await this.notifyMinorOfRefusal(minor.email, minor.displayName, params.reason, reinstatable);
-  }
-
-  // Best effort: without the marker the account simply cannot be reinstated (fails closed).
-  private async markRefusalDeletion(guardianId: string, startedAt: Date): Promise<boolean> {
-    try {
-      const marked = await this.prisma.guardian.updateMany({
-        where: { id: guardianId, consentStatus: 'declined' },
-        data: { refusalDeletionAt: startedAt },
-      });
-      return marked.count === 1;
-    } catch (err) {
-      this.logger.error(`Could not record the refusal deletion time for guardian ${guardianId}: ${String(err)}`);
-      return false;
-    }
+    await this.notifyMinorOfRefusal(refusal.minor.email, refusal.minor.displayName, params.reason, refusal.reinstatable);
   }
 
   // Notification failures must never fail the refusal itself -- the

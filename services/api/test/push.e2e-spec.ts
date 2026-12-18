@@ -152,14 +152,24 @@ describe('Web push (B-285) e2e', () => {
       expect(await prisma().pushSubscription.count({ where: { userId: u.userId } })).toBe(2);
     });
 
-    it('the same browser signing in as another account moves the row to that account', async () => {
+    it('another account cannot take over a browser that is already subscribed (400, row unchanged)', async () => {
       const a = await createUser('moveA');
       const b = await createUser('moveB');
       await subscribe(a.accessToken, 'shared').expect(200);
-      await subscribe(b.accessToken, 'shared').expect(200);
+      const res = await subscribe(b.accessToken, 'shared').expect(400);
+      expect(res.body.code).toBe('push_endpoint_not_accepted');
       const rows = await prisma().pushSubscription.findMany();
       expect(rows).toHaveLength(1);
-      expect(rows[0].userId).toBe(b.userId);
+      expect(rows[0].userId).toBe(a.userId);
+    });
+
+    it('an account keeps at most 10 browsers: an 11th replaces the oldest', async () => {
+      const u = await createUser('cap');
+      for (let i = 0; i < 11; i += 1) await subscribe(u.accessToken, `cap-${i}`).expect(200);
+      const rows = await prisma().pushSubscription.findMany({ where: { userId: u.userId } });
+      expect(rows).toHaveLength(10);
+      expect(rows.map((r) => r.endpoint)).not.toContain(endpointFor('cap-0'));
+      expect(rows.map((r) => r.endpoint)).toContain(endpointFor('cap-10'));
     });
 
     it('unsubscribe removes only the callers own row and is quiet otherwise', async () => {
