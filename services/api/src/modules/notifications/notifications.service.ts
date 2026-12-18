@@ -91,6 +91,17 @@ export interface NotificationFixture {
   scheduledAt: Date;
   status: string;
   result: { scoreA: number; scoreB: number } | null;
+  // The second team's id while this fixture still waits for the RECIPIENT (that team's organiser) to accept it, else
+  // null (accepted, no registered second team, or the recipient is not that team's organiser). Lets the client open the
+  // team page, where the waiting list is, instead of the fixture page.
+  waitingTeamId: string | null;
+}
+
+// fixture_declined — payloadRefId is "<creating team id>:<declining team id>"; the fixture itself is gone. Names the
+// declining team and opens the creating team's page.
+export interface NotificationFixtureDeclined {
+  decliningTeam: { id: string; name: string };
+  creatingTeam: { id: string; name: string };
 }
 
 // contest_win — payloadRefId is the cycleId, deliberately not
@@ -187,6 +198,7 @@ export type NotificationData =
   | { post: NotificationPost }
   | { conversationId: string; otherParticipant: NotificationOtherParticipant | null }
   | { fixture: NotificationFixture }
+  | { fixtureDeclined: NotificationFixtureDeclined }
   | { cycle: NotificationContestCycle; week?: number | null; outcome?: ContestOutcome }
   // age_milestone: payloadRefId is the milestone key (e.g. 'under_16_lifted').
   | { milestone: string }
@@ -384,7 +396,13 @@ export class NotificationsService {
     const mediaRefIds = refIdsFor([...POST_MEDIA_NOTIFICATION_TYPES]);
     const competitionRefIds = refIdsFor(COMPETITION_NOTIFICATION_TYPES);
     // CH-H35: same shape as the competition lookup below, one query and only when a page needs it.
-    const teamRefIds = refIdsFor(ROSTER_NOTIFICATION_TYPES);
+    // fixture_declined carries two team ids ("<creating>:<declining>"); both come from the same lookup.
+    const teamRefIds = [
+      ...new Set([
+        ...refIdsFor(ROSTER_NOTIFICATION_TYPES),
+        ...refIdsFor(['fixture_declined']).flatMap((r) => r.split(':')),
+      ]),
+    ];
     const teams = teamRefIds.length
       ? await this.prisma.grassrootsTeam.findMany({ where: { id: { in: teamRefIds } }, select: { id: true, name: true } })
       : [];
@@ -449,8 +467,10 @@ export class NotificationsService {
               id: true,
               scheduledAt: true,
               status: true,
+              teamBId: true,
+              teamBAcceptedAt: true,
               teamA: { select: { name: true } },
-              teamB: { select: { name: true } },
+              teamB: { select: { name: true, createdById: true } },
               opponentName: true,
               result: { select: { scoreA: true, scoreB: true } },
             },
@@ -460,8 +480,10 @@ export class NotificationsService {
               id: string;
               scheduledAt: Date;
               status: string;
+              teamBId: string | null;
+              teamBAcceptedAt: Date | null;
               teamA: { name: string };
-              teamB: { name: string } | null;
+              teamB: { name: string; createdById: string | null } | null;
               opponentName: string | null;
               result: { scoreA: number; scoreB: number } | null;
             }[],
@@ -591,8 +613,10 @@ export class NotificationsService {
           id: string;
           scheduledAt: Date;
           status: string;
+          teamBId: string | null;
+          teamBAcceptedAt: Date | null;
           teamA: { name: string };
-          teamB: { name: string } | null;
+          teamB: { name: string; createdById: string | null } | null;
           opponentName: string | null;
           result: { scoreA: number; scoreB: number } | null;
         }
@@ -675,8 +699,18 @@ export class NotificationsService {
             scheduledAt: fixture.scheduledAt,
             status: fixture.status,
             result: fixture.result,
+            waitingTeamId:
+              fixture.teamBId !== null && fixture.teamBAcceptedAt === null && fixture.teamB?.createdById === row.userId
+                ? fixture.teamBId
+                : null,
           },
         };
+      }
+      case 'fixture_declined': {
+        const [creatingId, decliningId] = row.payloadRefId.split(':');
+        const creatingTeam = creatingId ? lookups.teamById.get(creatingId) : undefined;
+        const decliningTeam = decliningId ? lookups.teamById.get(decliningId) : undefined;
+        return creatingTeam && decliningTeam ? { fixtureDeclined: { decliningTeam, creatingTeam } } : null;
       }
       case 'contest_win': {
         const cycle = lookups.cycleById.get(row.payloadRefId);

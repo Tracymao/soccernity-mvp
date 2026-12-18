@@ -160,6 +160,7 @@ export interface WaitingFixturePage {
 const FIXTURE_AUTHZ_SELECT = {
   id: true,
   status: true,
+  teamAId: true,
   teamBId: true,
   teamBAcceptedAt: true,
   teamA: { select: { createdById: true } },
@@ -177,6 +178,10 @@ const LEGAL_STATUS_TRANSITIONS: Record<string, FixtureStatus[]> = {
   live: ['full_time'],
   full_time: [],
 };
+
+// Said when a fixture can no longer be accepted or declined because it moved on (accepted, started, finished) or was
+// removed at the same moment.
+const FIXTURE_NO_LONGER_WAITING = 'This fixture is no longer waiting for the opposing team to answer';
 
 @Injectable()
 export class GrassrootsService {
@@ -814,6 +819,12 @@ export class GrassrootsService {
           where: { id: fixtureId, teamBAcceptedAt: null },
           data: { teamBAcceptedAt: new Date() },
         });
+        if (count === 0) {
+          // Nothing changed: either it was accepted a moment ago (fine, the same no-op as above) or the other
+          // organiser declined it at the same moment and it is gone.
+          const stillThere = await tx.fixture.findUnique({ where: { id: fixtureId }, select: { id: true } });
+          if (!stillThere) throw new ConflictException(FIXTURE_NO_LONGER_WAITING);
+        }
         const creatorId = fixture.teamA.createdById;
         // B-197: and not where the two organisers have a Block between them. creatorId is null for a dormant team.
         if (count === 1 && creatorId !== null && creatorId !== userId && !(await hasBlockBetween(tx, userId, creatorId))) {
@@ -824,6 +835,64 @@ export class GrassrootsService {
       });
     }
     return this.prisma.fixture.findUniqueOrThrow({ where: { id: fixtureId }, select: FIXTURE_SELECT });
+  }
+
+  // POST /fixtures/:id/decline. The organiser of the fixture's registered opponent (teamB) says no to a fixture that is
+  // still waiting for them, and it is removed for both teams. Refused like accept for anyone else (404 missing, 403 not
+  // teamB's organiser, and for a fixture with no registered teamB the same 403 / 409 as accept). Once the fixture is
+  // accepted, started or finished it can no longer be declined (409). The delete is guarded on the state that was read, so
+  // a decline and an accept at the same moment have one winner; the loser is a 409 (a second decline of a fixture that
+  // is already gone is a 404). The fixture_scheduled notices about it go in the same transaction, and the creating
+  // organiser gets a fixture_declined notice that does not depend on the deleted row (it carries the two team ids).
+  async declineFixture(userId: string, fixtureId: string): Promise<void> {
+    const fixture = await this.loadFixtureForAuthz(fixtureId);
+    if (fixture.teamBId === null || fixture.teamB === null) {
+      if (fixture.teamA.createdById !== userId) {
+        throw new ForbiddenException('Only the organiser of the opposing team can decline this fixture');
+      }
+      throw new ConflictException('This fixture has no registered opponent to decline it');
+    }
+    if (fixture.teamB.createdById !== userId) {
+      throw new ForbiddenException('Only the organiser of the opposing team can decline this fixture');
+    }
+    if (fixture.teamBAcceptedAt !== null || fixture.status !== 'scheduled' || fixture.result !== null) {
+      throw new ConflictException(FIXTURE_NO_LONGER_WAITING);
+    }
+
+    const teamBId = fixture.teamBId;
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.fixture.deleteMany({
+        where: { id: fixtureId, teamBId, teamBAcceptedAt: null, status: 'scheduled', result: { is: null } },
+      });
+      if (count !== 1) {
+        // Lost a race. Gone entirely: another decline got there first, so it answers like any missing fixture.
+        // Still there: it was accepted (or moved on) a moment ago.
+        const stillThere = await tx.fixture.findUnique({ where: { id: fixtureId }, select: { id: true } });
+        if (!stillThere) throw new NotFoundException('Fixture not found');
+        throw new ConflictException(FIXTURE_NO_LONGER_WAITING);
+      }
+
+      // Nothing may point at a fixture that no longer exists. A waiting fixture only ever has the "scheduled" notice;
+      // the other two fixture types are listed so a stray one cannot be left behind either.
+      await tx.notification.deleteMany({
+        where: { payloadRefId: fixtureId, type: { in: ['fixture_scheduled', 'fixture_accepted', 'result_logged'] } },
+      });
+
+      const creatorId = fixture.teamA.createdById;
+      // B-197: and not where the two organisers have a Block between them. creatorId is null for a dormant team.
+      if (creatorId !== null && creatorId !== userId && !(await hasBlockBetween(tx, userId, creatorId))) {
+        await tx.notification.create({
+          data: {
+            userId: creatorId,
+            type: 'fixture_declined',
+            // "<creating team id>:<declining team id>": the row names the declining team and opens the creating
+            // team's page without the fixture. actorId is the decliner, for the read-time Block filter.
+            payloadRefId: `${fixture.teamAId}:${teamBId}`,
+            actorId: userId,
+          },
+        });
+      }
+    });
   }
 
   // ---------- shared helpers ----------

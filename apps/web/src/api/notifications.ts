@@ -47,6 +47,16 @@ export interface NotificationFixture {
   scheduledAt: string;
   status: string;
   result: { scoreA: number; scoreB: number } | null;
+  // The second team's id while this fixture still waits for the reader (that team's organiser) to accept it, else
+  // null: the team page is where the waiting list is. Absent from an older server.
+  waitingTeamId?: string | null;
+}
+
+// fixture_declined: the fixture is gone, so the row carries the two teams. Names the declining team and opens the
+// creating team's page.
+export interface NotificationFixtureDeclined {
+  decliningTeam: { id: string; name: string };
+  creatingTeam: { id: string; name: string };
 }
 
 export interface NotificationContestCycle {
@@ -108,6 +118,7 @@ export type NotificationData =
   | { post: NotificationPost }
   | { conversationId: string; otherParticipant: NotificationOtherParticipant | null }
   | { fixture: NotificationFixture }
+  | { fixtureDeclined: NotificationFixtureDeclined }
   // contest_win resolves to just the cycle. The seven scheduled Contest events (B-122, B-123;
   // Decision Log #404 item 16) add `week` (null for the cycle-level events) and, for
   // contest_final_result only, `outcome`.

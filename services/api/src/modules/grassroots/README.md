@@ -141,6 +141,7 @@ Decision Log #254):
 | `PATCH /fixtures/:id/status` | `JwtAuthGuard` + `GuardianConsentGuard` | Change the fixture status (`scheduled -> live`, `live -> full_time`). **Authz: same as result.** Decision Log #254. |
 | `GET /fixtures/waiting` | `JwtAuthGuard` | The fixtures waiting for the caller to accept: second team is one they organise, `teamBAcceptedAt` null. Newest `(scheduledAt, id)` first, same `{ cursor, limit }` page as the team list (default 20, max 50). Each item is only `{ id, scheduledAt, venue, teamA: { id, name }, teamB: { id, name } }` (no contact details, no status, no result). A fixture created by someone with a Block between them and the caller is left out. 200 with an empty page when nothing waits (never 403/404). Declared before `GET /fixtures/:id`. An addition beyond Build Plan Section 4.5. |
 | `POST /fixtures/:id/accept` | `JwtAuthGuard` + `GuardianConsentGuard` + `EmailVerifiedGuard` | The organiser of the fixture's registered opponent (`teamB`) accepts it. 403 for anyone else, 409 when the fixture has no registered `teamB`, 200 and no change when already accepted. An addition beyond Build Plan Section 4.5. |
+| `POST /fixtures/:id/decline` | `JwtAuthGuard` + `GuardianConsentGuard` + `EmailVerifiedGuard` | The organiser of the fixture's registered opponent (`teamB`) declines a fixture that is still waiting for them; it is deleted. 204 with no body. Same 403 / 404 / no-registered-`teamB` answers as accept; 409 once the fixture is accepted, started or finished. An addition beyond Build Plan Section 4.5. |
 
 The GET reads are `JwtAuthGuard`-only (not public) — even though the Figma
 frame 9 is a "Public Team Page". Relaxing GET reads to logged-out access
@@ -184,11 +185,22 @@ sends the creating organiser a `fixture_accepted` notification in the same trans
 the two organisers or the creating team has no organiser. Accept keeps its answers: 403 for anyone but the second
 team's organiser, 404 for a missing fixture, 409 with no registered `teamB`.
 
-**There is still no decline.** There is no cancel path for a grassroots fixture (no `cancelled` status on `Fixture`, no
-delete or cancel route, no cancel button for the creating organiser), so a decline "that cancels it for both sides the
-same way the creating organiser's own cancel does" has nothing to copy. W3-H stopped there and did not invent one: it
-needs a founder decision (a status value or a delete, who can use it, what the creating organiser is told). Until then a
-fixture teamB never accepts stays unlisted on teamB's page and waiting on the list.
+**Decline.** `POST /fixtures/:id/decline` is for the second team's organiser only, and only while the fixture is waiting:
+`teamBId` set, `teamBAcceptedAt` null, `status` `scheduled`, no `Result`. Anything else is refused the way accept refuses:
+404 for a missing fixture (so a second decline of a deleted fixture is a 404), 403 for anyone but the second team's
+organiser, and for a free-text or TBC opponent the same 409 (creating organiser) / 403 (anyone else) as accept. A fixture
+that has been accepted, started or finished answers 409. There is no `cancelled` status: a decline deletes the fixture.
+
+- One transaction: `deleteMany` guarded on `id`, `teamBId`, `teamBAcceptedAt: null`, `status: 'scheduled'` and no result,
+  then the fixture's `fixture_scheduled` notices are deleted, then the creating organiser's notice is written. A decline and
+  an accept at the same moment have one winner: the loser is a 409 (accept re-checks that the row still exists when its
+  guarded update changes nothing). Foreign keys to `Fixture`: only `Result.fixtureId` (RESTRICT); a waiting fixture has no
+  result and the delete is guarded on that.
+- `fixture_declined` goes to the creating team's organiser in the same transaction, unless there is a Block between the two
+  organisers, the creating team has no organiser, or it is the same person. No email. `payloadRefId` is
+  `<creating team id>:<declining team id>` and `actorId` is the decliner, so the row names the declining team and opens the
+  creating team's page without the deleted fixture, and the read-time Block filter hides it (see `../notifications/README.md`).
+- Web: "Decline" next to Accept in "Fixtures waiting for you", with one question (Decline / Keep) before anything is sent.
 
 ### Judgment calls (all founder-approved)
 
@@ -363,7 +375,7 @@ open — founder + `figma-screen-builder`.
   initial monogram (the `ClubFanPage` fallback). A real badge needs a
   schema addition + image storage.
 - **No `postponed` / `cancelled` fixture status** — Section 3's enum has
-  three values; not extended here.
+  three values; not extended here. Declining a waiting fixture deletes it instead.
 - **`verified` is set by no endpoint** — an operations/trust decision, not
   self-service. `GrassrootsTeam.verified` stays at its `@default(false)`;
   the public page renders "Community team · Unverified".

@@ -14,6 +14,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 //   fixture_scheduled / fixture_accepted / result_logged
 //                     a Fixture whose two teams are managed by the viewer and a
 //                     blocked user (the other team's organiser is the actor)
+//   fixture_declined  Notification.actorId (the organiser who declined; the fixture no longer exists)
 //   like / comment   Notification.actorId (Decision Log #412 item 1; payloadRefId is
 //                     the POST, so the actor needed its own column). Rows written
 //                     before that column existed have a NULL actorId and stay visible.
@@ -67,6 +68,8 @@ export async function notificationBlockHiddenFilter(
           'roster_request_approved',
           'roster_request_declined',
           'roster_removed',
+          // The decliner of a fixture. The fixture is deleted, so there is no row to derive the pair from.
+          'fixture_declined',
           // TRN-3A: "you were added to a tournament squad" carries the organiser as its actor. The other tournament
           // notices come from staff or the system (no actor) and are never filtered.
           'tournament_player_added',
