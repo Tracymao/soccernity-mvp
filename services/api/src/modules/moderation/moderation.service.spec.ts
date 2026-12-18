@@ -1198,7 +1198,7 @@ describe('ModerationService', () => {
       });
     });
 
-    it('never checks vetting at all when concernsMinor is false (the common case)', async () => {
+    it('a report that is not flagged and is about an adult is allowed for any admin (the vetting flag is read, the target is checked, nothing blocks)', async () => {
       const prisma = buildPrismaMock();
       (prisma.report.findUnique as jest.Mock).mockResolvedValue(
         report({ status: 'open', concernsMinor: false, targetType: 'user', targetId: 'user-1' }),
@@ -1207,9 +1207,9 @@ describe('ModerationService', () => {
       (prisma.report.update as jest.Mock).mockResolvedValue(report({ status: 'actioned' }));
       const service = buildService(prisma);
 
-      await service.actionReport('report-1', 'any-admin', { action: 'dismissed' });
+      await expect(service.actionReport('report-1', 'any-admin', { action: 'dismissed' })).resolves.toBeDefined();
 
-      expect(prisma.adminUser.findUnique).not.toHaveBeenCalled();
+      expect(prisma.adminUser.findUnique).toHaveBeenCalledTimes(1);
     });
 
     it('a VETTED admin may action a report where concernsMinor is true', async () => {

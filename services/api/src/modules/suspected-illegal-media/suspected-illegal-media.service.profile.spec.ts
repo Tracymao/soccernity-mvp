@@ -198,15 +198,15 @@ describe('SuspectedIllegalMediaService.setAside: profile pictures and covers', (
     expect(h.tx.suspectedIllegalMedia.create).not.toHaveBeenCalled();
   });
 
-  it('a non-vetted admin: 404 for a minor picture, a coded 403 for an adult picture; nothing is rejected or written', async () => {
+  it('a non-vetted admin: the coded 403 for a minor picture AND for an adult picture (never a 404); the picture is not even looked up', async () => {
     const minor = build({ vetted: false, isMinor: true });
-    expect(await outcome(minor.service.setAside(ID, 'a1', { reason: 'r' }))).toEqual({ status: 404, code: 'media_not_found' });
     const adult = build({ vetted: false, isMinor: false });
-    expect(await outcome(adult.service.setAside(ID, 'a1', { reason: 'r' }))).toEqual({
-      status: 403,
-      code: 'child_safety_vetting_required',
-    });
     for (const h of [minor, adult]) {
+      expect(await outcome(h.service.setAside(ID, 'a1', { reason: 'r' }))).toEqual({
+        status: 403,
+        code: 'child_safety_vetting_required',
+      });
+      expect(h.profileImages.locate).not.toHaveBeenCalled();
       expect(h.profileRejections.rejectProfileImage).not.toHaveBeenCalled();
       expect(h.prisma.$transaction).not.toHaveBeenCalled();
     }
@@ -264,7 +264,7 @@ describe('SuspectedIllegalMediaService.setAside: profile pictures and covers', (
 
   it('without the profile collaborators wired it is a 404, never a crash', async () => {
     const service = new SuspectedIllegalMediaService(
-      {} as never,
+      { adminUser: { findUnique: jest.fn().mockResolvedValue({ childSafetyVetted: true }) } } as never,
       {} as never,
       {} as never,
       { suspectedMediaPreserveDays: 365 } as PostMediaConfig,

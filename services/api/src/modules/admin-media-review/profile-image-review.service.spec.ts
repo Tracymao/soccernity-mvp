@@ -108,6 +108,18 @@ describe('ProfileImageReviewService.get', () => {
     expect(item).toMatchObject({ id: ID, status: 'rejected', awaitingDecision: false, decidedAt: setAsideAt, decisionSource: 'moderator' });
   });
 
+  it('a picture that was SET ASIDE is for a vetted admin only, an ADULT\'s included: the coded 403, no link made', async () => {
+    const { service, view } = build({
+      user: userRow({ avatarStatus: 'rejected', isMinor: false }),
+      record: { setAsideAt: new Date('2026-11-05T09:59:00Z') },
+    });
+    await expect(service.get(ID, false, NOW)).rejects.toMatchObject({
+      status: 403,
+      response: { code: 'child_safety_vetting_required' },
+    });
+    expect(view.signedLink).not.toHaveBeenCalled();
+  });
+
   it('B-206: a rejected picture WITHOUT a record is still a 404 (the queue is not a browser of decided pictures)', async () => {
     const { service } = build({ user: userRow({ avatarStatus: 'rejected' }), record: null });
     await expect(service.get(ID, true, NOW)).rejects.toMatchObject({ status: 404 });

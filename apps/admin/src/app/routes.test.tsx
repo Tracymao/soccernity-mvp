@@ -150,6 +150,7 @@ describe("adminRoutes (integration)", () => {
     "/users/abc",
     "/users/abc/dob-correction",
     "/users/incorrect-details-reports",
+    "/users/dob-correction-requests",
     "/moderation",
     "/moderation/reports/abc",
     "/moderation/appeals/abc",

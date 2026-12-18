@@ -341,6 +341,8 @@ describe("Audit log (superadmin)", () => {
       "tournament.player_names_set",
       "user.dob_viewed",
       "user.dob_corrected",
+      "user.dob_correction_requested",
+      "user.dob_correction_declined",
       "user.guardian_notices_withheld",
       "user.guardian_notices_cleared",
       "user.guardian_notices_reviewed",

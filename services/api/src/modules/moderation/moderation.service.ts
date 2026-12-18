@@ -12,7 +12,8 @@ import { Prisma, Report } from '@prisma/client';
 import { APP_CLOCK, Clock, systemClock } from '../../clock/clock';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AdminActionLogService } from '../admin-action-log/admin-action-log.service';
-import { isAdminChildSafetyVetted } from './child-safety-vetting.util';
+import { childSafetyVettingRequired, isAdminChildSafetyVetted } from './child-safety-vetting.util';
+import { enquiryConcernsMinor } from './enquiry-concerns-minor.util';
 import { appealWindowLapsed } from '../account-hold/account-hold.rules';
 import { resolveReportAppealWindowDays } from '../account-hold/account-hold.config';
 import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admin-action-log/admin-action-log.constants';
@@ -49,7 +50,6 @@ import { ListReportsQueryDto } from './dto/list-reports-query.dto';
 import {
   APPEAL_RECORDER_CANNOT_DECIDE_CODE,
   APPEAL_WINDOW_CLOSED_CODE,
-  CHILD_SAFETY_VETTING_REQUIRED_CODE,
   REPORTED_ACCOUNT_UNAVAILABLE_CODE,
   STAFF_APPEAL_NOT_APPLICABLE_CODE,
   DEFAULT_REPORT_SEVERITY,
@@ -671,10 +671,18 @@ export class ModerationService {
   }
 
   // B-297 (Decision Log #491): the gate for ACTING on a report (actionReport, decideAppeal; the staff-recorded appeal of
-  // B-292 reuses it). A concernsMinor report needs a vetted admin, exactly as before. A message report also needs one
-  // when the reported sender or any participant of the conversation is under 18, read with threadInvolvesMinor (the
-  // same fail-closed reading B-293 uses: a missing message row or a participant with no User row counts as a minor).
-  // A vetted admin is never blocked and the thread is not looked up for them. Viewing (getReportById) stays on the
+  // B-292 and the three hold routes reuse it). Only an admin who is child-safety vetted may act on a report that concerns
+  // a child. Whether it does is read from the REPORT'S TARGET, never only from what the reporter ticked:
+  //   * the stored flag (Report.concernsMinor: the reporter's tick, the child-safety category, or an admin's escalation)
+  //     still gates, exactly as before;
+  //   * a MESSAGE report also needs one when the reported sender or any participant of the conversation is under 18,
+  //     read with threadInvolvesMinor (a missing message row or a participant with no User row counts as a minor);
+  //   * any OTHER target is looked up the way the report target code does it (resolveReportedUserId: the user, a post's
+  //     or comment's author, a room's creator, a team's organiser, ...), and a target whose person is under 18 (User.isMinor)
+  //     gates the report even when nothing was ticked; a report made from a Contact Us enquiry is gated when the enquiry
+  //     concerns a child (its category or its linked person, enquiryConcernsMinor). A target that no longer resolves to a
+  //     person cannot be read and is not gated.
+  // A vetted admin is never blocked and no target is looked up for them. Viewing (getReportById) stays on the stored
   // concernsMinor-only gate, so an unvetted admin can still open such a report with its context hidden.
   async assertVettedToActOn(
     report: Pick<Report, 'concernsMinor' | 'targetType' | 'targetId'>,
@@ -684,28 +692,34 @@ export class ModerationService {
       await this.assertChildSafetyVetted(adminId);
       return;
     }
-    if (report.targetType !== 'message') return;
     if (await this.isChildSafetyVetted(adminId)) return;
-    if (await this.threadInvolvesMinor(report.targetId, true)) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        code: CHILD_SAFETY_VETTING_REQUIRED_CODE,
-        message: 'This action requires a child-safety-vetted admin.',
+    const concernsChild =
+      report.targetType === 'message'
+        ? await this.threadInvolvesMinor(report.targetId, true)
+        : await this.targetConcernsMinor(report.targetType, report.targetId);
+    if (concernsChild) throw childSafetyVettingRequired();
+  }
+
+  // The report's target is, or belongs to, a person under 18. Only called for an unvetted admin.
+  private async targetConcernsMinor(targetType: string, targetId: string): Promise<boolean> {
+    if (targetType === ENQUIRY_REPORT_TARGET_TYPE) {
+      const enquiry = await this.prisma.contactEnquiry.findUnique({
+        where: { id: targetId },
+        select: { category: true, user: { select: { isMinor: true } } },
       });
+      return enquiry !== null && enquiryConcernsMinor(enquiry);
     }
+    const reportedUserId = await this.resolveReportedUserId(targetType, targetId);
+    if (!reportedUserId) return false;
+    const reported = await this.prisma.user.findUnique({ where: { id: reportedUserId }, select: { isMinor: true } });
+    return reported?.isMinor === true;
   }
 
   private async assertChildSafetyVetted(adminId: string): Promise<void> {
     if (await this.isChildSafetyVetted(adminId)) {
       return;
     }
-    throw new ForbiddenException({
-      statusCode: 403,
-      error: 'Forbidden',
-      code: CHILD_SAFETY_VETTING_REQUIRED_CODE,
-      message: 'This action requires a child-safety-vetted admin.',
-    });
+    throw childSafetyVettingRequired();
   }
 
   // -------------------------------------------------------------------

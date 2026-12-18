@@ -438,6 +438,16 @@ describe('GET /admin/search (real Postgres)', () => {
       expect((await search(mod.token, 'sender.exact@example').expect(200)).body.groups.contactEnquiries.items).toEqual([]);
     });
 
+    it('leaves an enquiry from a child out for an admin who is not vetted, and keeps it for a vetted one', async () => {
+      const unvetted = await admin('moderator');
+      const vetted = await admin('moderator', { vetted: true });
+      const child = await user({ isMinor: true, isUnder16: true });
+      const fromChild = await enquiry({ subject: 'Childhood enquiry subject', userId: (child as { id: string }).id });
+      const guest = await enquiry({ subject: 'Childhood enquiry guest' });
+      expect(ids((await search(unvetted.token, 'Childhood enquiry').expect(200)).body.groups.contactEnquiries)).toEqual([guest.id]);
+      expect(ids((await search(vetted.token, 'Childhood enquiry').expect(200)).body.groups.contactEnquiries).sort()).toEqual([fromChild.id, guest.id].sort());
+    });
+
     it('matchedOn: email when the whole address is the sender, subject otherwise', async () => {
       const mod = await admin('moderator');
       await enquiry({ email: 'matched.on@example.com', subject: 'Wrong fixture time' });

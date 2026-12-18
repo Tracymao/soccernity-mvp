@@ -36,14 +36,17 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { AdminApiError } from "../../api/adminClient";
+import { isChildSafetyVettingRequiredError } from "../../api/moderation";
 import {
   correctDateOfBirth,
   getUserDetail,
   GUARDIAN_RELATIONSHIPS,
   type AdminAgeTier,
+  type DobCorrectionApprovalRequired,
   type DobCorrectionResult,
   type GuardianRelationship,
 } from "../../api/adminUsers";
+import { VettingRestrictedNotice } from "../moderation/moderationShared";
 import { reasonHasDate, useAsyncData } from "./usersShared";
 import "./users.css";
 import AdminSearchBar from "../../components/search/AdminSearchBar";
@@ -72,7 +75,7 @@ const TIER_LABEL: Record<AdminAgeTier, string> = {
   adult: "adult",
 };
 
-const OUTCOME_LABEL: Record<DobCorrectionResult["guardianRequest"], string> = {
+const OUTCOME_LABEL: Record<NonNullable<DobCorrectionResult["guardianRequest"]>, string> = {
   unchanged: "No change to the guardian request",
   cancelled: "The open guardian request was cancelled",
   restarted: "The guardian request was restarted",
@@ -112,18 +115,24 @@ export default function CorrectDobPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<DobCorrectionResult | null>(null);
+  // The correction crosses an age line: nothing changed, a second vetted admin has to approve it.
+  const [waiting, setWaiting] = useState<DobCorrectionApprovalRequired | null>(null);
+  const [vettingRestricted, setVettingRestricted] = useState(false);
 
   const label = user ? `${user.displayName}${user.username ? ` (@${user.username})` : ""}` : "";
   const currentDob = user?.dateOfBirth ?? null;
-  // Adult -> minor with no guardian on file (the drawn Guardian Details state).
+  // A minor's date of birth and guardian record are left out for an admin who is not child-safety vetted.
+  const restricted = user?.childDetailsRestricted === true;
+  // Adult -> minor with no guardian on file (the drawn Guardian Details state). Never for a restricted account: its
+  // guardian record is hidden, not missing.
   const needsGuardian =
-    serverNeedsGuardian || Boolean(user && user.guardian === null && newDob && isMinorOn(newDob));
+    serverNeedsGuardian || Boolean(user && !restricted && user.guardian === null && newDob && isMinorOn(newDob));
 
   function validate(): boolean {
     const errors: { dob?: string; reason?: string } = {};
     if (!newDob) errors.dob = "Enter the new date of birth.";
     else if (new Date(`${newDob}T00:00:00`).getTime() > Date.now()) errors.dob = "The date of birth can't be in the future.";
-    else if (newDob === currentDob) errors.dob = "That is already the date of birth on file.";
+    else if (currentDob && newDob === currentDob) errors.dob = "That is already the date of birth on file.";
 
     const trimmed = reason.trim();
     if (trimmed.length < REASON_MIN) errors.reason = `Give a reason of at least ${REASON_MIN} characters.`;
@@ -172,9 +181,19 @@ export default function CorrectDobPage() {
             }
           : {}),
       });
-      setResult(outcome);
+      if (outcome.status === "approval_required") {
+        setWaiting(outcome);
+      } else {
+        setResult(outcome);
+      }
       setStage("done");
     } catch (err) {
+      if (isChildSafetyVettingRequiredError(err)) {
+        // The server says this admin is not child-safety vetted: nothing was changed.
+        setVettingRestricted(true);
+        setStage("form");
+        return;
+      }
       const message = err instanceof AdminApiError ? err.message : "Couldn't apply the correction.";
       const code = err instanceof AdminApiError ? (err.body as { code?: string } | null)?.code : undefined;
       if (err instanceof AdminApiError && err.status === 400 && /provide guardian/i.test(message)) {
@@ -197,7 +216,7 @@ export default function CorrectDobPage() {
   const titles: Record<Stage, string> = {
     form: "Correct date of birth",
     confirm: "Correct date of birth",
-    done: "Date of birth corrected",
+    done: waiting ? "Waiting for approval" : "Date of birth corrected",
   };
 
   return (
@@ -206,7 +225,7 @@ export default function CorrectDobPage() {
         <div className="admin-page-header__titles ud-titlerow">
           <h1 className="admin-page-header__title">{titles[stage]}</h1>
           <span className={`us-pill us-pill--plain ${stage === "done" ? "us-pill--strong" : "us-pill--soft"}`}>
-            {stage === "done" ? "Recorded" : "Support action"}
+            {stage === "done" ? (waiting ? "Pending" : "Recorded") : "Support action"}
           </span>
           <Link to={`/users/${id}`} className="us-btn us-btn--outline">
             Back to user
@@ -228,6 +247,8 @@ export default function CorrectDobPage() {
           </p>
         ) : null}
 
+        {vettingRestricted && stage === "form" ? <VettingRestrictedNotice /> : null}
+
         {user && stage === "form" && submitError ? (
           <p className="us-error" role="alert">
             {submitError}
@@ -240,7 +261,7 @@ export default function CorrectDobPage() {
 
             <div className="ud-field">
               <label htmlFor="dob-current">Current date of birth</label>
-              <input id="dob-current" className="ud-input ud-input--readonly" value={currentDob ? formatDob(currentDob) : "—"} readOnly />
+              <input id="dob-current" className="ud-input ud-input--readonly" value={restricted ? "Needs child-safety vetting" : currentDob ? formatDob(currentDob) : "—"} readOnly />
             </div>
 
             <div className="ud-field">
@@ -372,6 +393,23 @@ export default function CorrectDobPage() {
           </form>
         ) : null}
 
+        {user && stage === "done" && waiting ? (
+          <section className="us-card" aria-labelledby="dob-waiting" data-testid="dob-waiting">
+            <h2 className="us-card__title" id="dob-waiting">
+              Waiting for a second approver
+            </h2>
+            <p>
+              This correction changes which age group the account is in, so nothing has changed yet. A different
+              child-safety-vetted admin with the {waiting.approverRole} role has to approve it. The request closes on{" "}
+              {new Date(waiting.expiresAt).toLocaleDateString("en-GB")} if nobody does. When it is approved the
+              guardian is told by email.
+            </p>
+            <Link to="/users/dob-correction-requests" className="us-btn us-btn--outline us-btn--lg">
+              Pending corrections
+            </Link>
+          </section>
+        ) : null}
+
         {user && stage === "done" && result ? (
           <section className="us-card" aria-labelledby="dob-done">
             <h2 className="us-card__title" id="dob-done">
@@ -384,7 +422,7 @@ export default function CorrectDobPage() {
               </div>
               <div className="ud-fields__row">
                 <dt>Previous date of birth</dt>
-                <dd>{currentDob ? formatDob(currentDob) : "—"}</dd>
+                <dd>{restricted ? "Needs child-safety vetting" : currentDob ? formatDob(currentDob) : "—"}</dd>
               </div>
               <div className="ud-fields__row">
                 <dt>New date of birth</dt>
@@ -397,12 +435,14 @@ export default function CorrectDobPage() {
               <div className="ud-fields__row">
                 <dt>Age tier</dt>
                 <dd>
-                  {TIER_LABEL[result.ageTierBefore]} → {TIER_LABEL[result.ageTierAfter]}
+                  {result.ageTierBefore && result.ageTierAfter
+                    ? `${TIER_LABEL[result.ageTierBefore]} → ${TIER_LABEL[result.ageTierAfter]}`
+                    : "Needs child-safety vetting"}
                 </dd>
               </div>
               <div className="ud-fields__row">
                 <dt>Guardian request</dt>
-                <dd>{OUTCOME_LABEL[result.guardianRequest]}</dd>
+                <dd>{result.guardianRequest ? OUTCOME_LABEL[result.guardianRequest] : "Needs child-safety vetting"}</dd>
               </div>
             </dl>
             <div className="ud-callout" role="note">
@@ -434,7 +474,8 @@ export default function CorrectDobPage() {
                   <strong>{label}</strong>
                 </p>
                 <p>
-                  Date of birth: {currentDob ? formatDob(currentDob) : "—"} → {formatDob(newDob)}
+                  Date of birth: {restricted ? "Needs child-safety vetting" : currentDob ? formatDob(currentDob) : "—"} →{" "}
+                  {formatDob(newDob)}
                 </p>
                 <p className="ud-dialog__reason">Reason: {reason.trim()}</p>
               </div>
@@ -447,6 +488,11 @@ export default function CorrectDobPage() {
                 <li>
                   If this makes an adult account that has never gone through the guardian flow a minor account, the
                   guardian flow starts.
+                </li>
+                <li>
+                  If the new date puts the account in a different age group (a child to an adult, an adult to a child,
+                  or across 13, 16 or 18), it is not applied yet. A second child-safety-vetted admin has to approve it,
+                  and the guardian is told.
                 </li>
                 <li>
                   The correction is recorded in the audit log together with your reason.

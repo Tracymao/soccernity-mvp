@@ -44,6 +44,7 @@ import InvitationsPage from "../pages/users/InvitationsPage";
 import UserDetailPage from "../pages/users/UserDetailPage";
 import CorrectDobPage from "../pages/users/CorrectDobPage";
 import IncorrectDetailsReportsPage from "../pages/users/IncorrectDetailsReportsPage";
+import DobCorrectionRequestsPage from "../pages/users/DobCorrectionRequestsPage";
 import MediaLibraryPage from "../pages/media/MediaLibraryPage";
 import MediaPreviewPage from "../pages/media/MediaPreviewPage";
 import MediaUploadPage from "../pages/media/MediaUploadPage";
@@ -131,6 +132,8 @@ export const adminRoutes: RouteObject[] = [
           // B-120: guardians' incorrect-details reports. A static segment, so it
           // outranks `users/:id` above.
           { path: "users/incorrect-details-reports", element: <IncorrectDetailsReportsPage /> },
+          // Date-of-birth corrections that cross an age line, waiting for a second approver. Static, so it outranks `users/:id`.
+          { path: "users/dob-correction-requests", element: <DobCorrectionRequestsPage /> },
           { path: "users/:id", element: <UserDetailPage /> },
           { path: "users/:id/dob-correction", element: <CorrectDobPage /> },
           // Real screens (sprint-5/admin-moderation-queue-frontend) — wired

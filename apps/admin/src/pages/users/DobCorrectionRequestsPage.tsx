@@ -1,0 +1,196 @@
+// Date-of-birth corrections waiting for a second approver. Route /users/dob-correction-requests; the sidebar host is
+// Users. Real data: GET /admin/users/dob-correction-requests (newest first, keyset-paginated), POST .../:requestId/approve
+// and .../:requestId/decline.
+//
+// A correction that moves the account across an age line (child to adult, adult to child, or across 13, 16 or 18) is not
+// applied when it is asked for. A different child-safety-vetted admin with the superadmin role approves it here; the
+// guardian is then told by email. The asker can withdraw their own request but cannot approve it. The list is for
+// child-safety-vetted admins only: anyone else gets the coded 403, shown here as "Needs child-safety vetting". No date of
+// birth is on this page, in the list or in the answer to approve.
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router";
+import { AdminApiError } from "../../api/adminClient";
+import {
+  approveDobCorrectionRequest,
+  declineDobCorrectionRequest,
+  listDobCorrectionRequests,
+  type AdminAgeTier,
+  type DobCorrectionRequestItem,
+} from "../../api/adminUsers";
+import { isChildSafetyVettingRequiredError } from "../../api/moderation";
+import { formatDate } from "./usersShared";
+import "./users.css";
+import "../moderation/moderation.css";
+import AdminSearchBar from "../../components/search/AdminSearchBar";
+
+const TIER_LABEL: Record<AdminAgeTier, string> = {
+  under_13: "Under 13",
+  under_16: "Under 16",
+  under_18: "Under 18",
+  adult: "Adult",
+};
+
+const NEEDS_VETTING = "Needs child-safety vetting";
+const NEEDS_VETTING_BODY =
+  "These requests are about a child's account, so only a child-safety-vetted admin can open them. Nothing was changed. Ask a superadmin to review your vetting status if you believe this is wrong.";
+const PAGE_SIZE = 20;
+
+export default function DobCorrectionRequestsPage() {
+  const [items, setItems] = useState<DobCorrectionRequestItem[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [restricted, setRestricted] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const load = useCallback(async (cursor?: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const page = await listDobCorrectionRequests({ cursor, limit: PAGE_SIZE });
+      setItems((prev) => (cursor ? [...prev, ...page.items] : page.items));
+      setNextCursor(page.nextCursor);
+    } catch (err) {
+      if (isChildSafetyVettingRequiredError(err)) setRestricted(true);
+      else setError(err instanceof AdminApiError ? err.message : "Couldn’t load the requests. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function act(item: DobCorrectionRequestItem, action: "approve" | "decline") {
+    if (busyId) return;
+    setBusyId(item.id);
+    setNotice(null);
+    setError(null);
+    try {
+      if (action === "approve") await approveDobCorrectionRequest(item.id);
+      else await declineDobCorrectionRequest(item.id);
+      setItems((prev) => prev.filter((r) => r.id !== item.id));
+      setNotice(action === "approve" ? "Correction approved and applied. The guardian has been told." : "Request closed. Nothing was changed.");
+    } catch (err) {
+      if (isChildSafetyVettingRequiredError(err)) setRestricted(true);
+      else setError(err instanceof AdminApiError ? err.message : "That didn’t work. Nothing was changed. Please try again.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <>
+      <div className="admin-page-header">
+        <div className="admin-page-header__titles ud-titlerow">
+          <h1 className="admin-page-header__title">Pending date-of-birth corrections</h1>
+          <Link to="/users" className="us-btn us-btn--outline">
+            Back to users
+          </Link>
+        </div>
+        <div className="admin-page-header__search">
+          <AdminSearchBar />
+        </div>
+      </div>
+
+      <div className="us-page ud-page">
+        {restricted ? (
+          <div className="mod-card mod-card--restricted" role="status">
+            <h2 className="mod-card__title">{NEEDS_VETTING}</h2>
+            <p className="mod-note">{NEEDS_VETTING_BODY}</p>
+          </div>
+        ) : (
+          <>
+            <p className="ud-callout" role="note">
+              A correction that changes which age group an account is in needs a second approver: a different
+              child-safety-vetted admin. You cannot approve a request you asked for. Approving applies the correction
+              and tells the guardian. A request closes by itself after 7 days.
+            </p>
+            {notice ? (
+              <p className="ud-callout" role="status">
+                {notice}
+              </p>
+            ) : null}
+            {error ? (
+              <p className="us-error" role="alert">
+                {error}
+              </p>
+            ) : null}
+
+            <div className="us-table" role="table" aria-label="Pending date-of-birth corrections">
+              <div className="us-table__row us-table__row--head" role="row">
+                <span role="columnheader">User</span>
+                <span role="columnheader">Age group</span>
+                <span role="columnheader">Asked by</span>
+                <span role="columnheader">Asked</span>
+                <span role="columnheader">Closes</span>
+                <span role="columnheader">Reason</span>
+                <span role="columnheader">Action</span>
+              </div>
+              {loading && items.length === 0 ? (
+                <p className="us-loading" role="status">
+                  Loading the requests.
+                </p>
+              ) : null}
+              {!loading && !error && items.length === 0 ? (
+                <p className="us-loading" role="status">
+                  No corrections are waiting for approval.
+                </p>
+              ) : null}
+              {items.map((item) => (
+                <div className="us-table__row" role="row" key={item.id}>
+                  <span className="us-cell--primary us-cell--truncate" role="cell">
+                    <Link to={`/users/${item.userId}`}>{item.userDisplayName}</Link>
+                  </span>
+                  <span role="cell">
+                    {TIER_LABEL[item.ageTierBefore]} → {TIER_LABEL[item.ageTierAfter]}
+                  </span>
+                  <span className="us-cell--truncate" role="cell">
+                    {item.requestedByYou ? "You" : item.requestedBy.fullName}
+                  </span>
+                  <span className="us-cell--secondary" role="cell">
+                    {formatDate(item.createdAt)}
+                  </span>
+                  <span className="us-cell--secondary" role="cell">
+                    {formatDate(item.expiresAt)}
+                  </span>
+                  <span className="us-cell--truncate" role="cell" title={item.reason}>
+                    {item.reason}
+                  </span>
+                  <span role="cell">
+                    {item.requestedByYou ? null : (
+                      <button
+                        type="button"
+                        className="us-btn us-btn--primary"
+                        disabled={busyId !== null}
+                        onClick={() => void act(item, "approve")}
+                      >
+                        Approve
+                      </button>
+                    )}{" "}
+                    <button
+                      type="button"
+                      className="us-btn us-btn--outline"
+                      disabled={busyId !== null}
+                      onClick={() => void act(item, "decline")}
+                    >
+                      {item.requestedByYou ? "Withdraw" : "Decline"}
+                    </button>
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {nextCursor ? (
+              <button type="button" className="us-btn us-btn--outline" disabled={loading} onClick={() => void load(nextCursor)}>
+                {loading ? "Loading…" : "Load more"}
+              </button>
+            ) : null}
+          </>
+        )}
+      </div>
+    </>
+  );
+}

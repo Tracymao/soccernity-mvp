@@ -315,6 +315,15 @@ report:**
    triggers an `AdminUser` lookup at all — proven directly in the mocked
    suite.
 
+**The act gate looks at the target, not only the flag.** `assertVettedToActOn` (action, appeal, holds, banter-room
+reactivation) gates a report when its stored `concernsMinor` is true, and, for an admin who is not vetted, also when the
+target really concerns a child: a message target through the thread's members (`threadInvolvesMinor`), an enquiry target
+through `enquiryConcernsMinor`, any other target through the same lookup the report target code uses
+(`resolveReportedUserId`, then `User.isMinor`). So a report whose reporter ticked nothing but which targets a child is
+gated too. The lookup is made only for an admin who is not vetted and only when the stored flag is false; a vetted admin
+costs one read, as before. A target that cannot be resolved (deleted content) is not gated. The list, view and queue
+filters stay keyed to the stored flag.
+
 **`PATCH /admin/moderation/reports/:id/escalate` is gated differently —
 it ALWAYS requires vetting, regardless of the target report's own
 `concernsMinor` value.** A report may need escalating *precisely because*

@@ -6,7 +6,7 @@ import { ADMIN_ACTION_LOG_ACTIONS, ADMIN_ACTION_LOG_TARGET_TYPES } from '../admi
 import { AdminMediaReviewService } from '../admin-media-review/admin-media-review.service';
 import { formatProfileItemId, isProfileItemId } from '../admin-media-review/profile-image-item-id';
 import { ProfileImageReviewService } from '../admin-media-review/profile-image-review.service';
-import { assertAdminChildSafetyVetted, isAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
+import { assertAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
 import { PostMediaConfig } from '../post-media/post-media.config';
 import { postMediaError } from '../post-media/post-media.errors';
 import { PostMediaDecisionService } from '../post-media/post-media-decision.service';
@@ -36,9 +36,11 @@ import { SetAsideSuspectedIllegalDto } from './dto/set-aside-suspected-illegal.d
 // decided NOT to file, with the reason. This code never contacts an authority, never auto-actions on a Rekognition
 // label and never matches hashes.
 //
-// Who may act: a child-safety-vetted admin (any role among moderator / superadmin), for EVERY file, not only a
-// minor's. A non-vetted admin on a MINOR's item gets the same 404 a missing id gets (the media review queue's rule);
-// on an ADULT's item a coded 403, because no secrecy is gained by hiding an adult's item from them.
+// Who may act or read: a child-safety-vetted admin (any role among moderator / superadmin), for EVERY file, whoever
+// uploaded it (an adult's included: the check is the admin's vetting, never the uploader's age). A non-vetted admin gets
+// ONE answer on every route here, the coded 403 `child_safety_vetting_required`, whether the item is a child's, an
+// adult's or does not exist: the check runs before anything about the item is looked up, so the answer tells them
+// nothing about it. A 404 is for a vetted admin and a thing that genuinely does not exist.
 
 const RECORD_SELECT = {
   id: true,
@@ -130,8 +132,9 @@ export class SuspectedIllegalMediaService {
 
   async setAside(mediaId: string, adminId: string, dto: SetAsideSuspectedIllegalDto): Promise<SuspectedIllegalRecord> {
     // A profile picture or cover has its own id ("avatar:<user>:<file>") and its own storage: own branch, same rules.
+    // The vetting check comes FIRST, before the id is looked at, so an unvetted admin learns nothing about the item.
+    await assertAdminChildSafetyVetted(this.prisma, adminId);
     if (isProfileItemId(mediaId)) return this.setAsideProfileImage(mediaId, adminId, dto);
-    await this.assertVettedOrHide(mediaId, adminId);
     if (dto.reportId) {
       const report = await this.prisma.report.findUnique({ where: { id: dto.reportId }, select: { id: true } });
       if (!report) throw postMediaError(404, SUSPECTED_MEDIA_CODES.reportNotFound, 'Report not found');
@@ -210,13 +213,8 @@ export class SuspectedIllegalMediaService {
     dto: SetAsideSuspectedIllegalDto,
   ): Promise<SuspectedIllegalRecord> {
     if (!this.profileImages || !this.profileRejections) throw postMediaError(404, 'media_not_found', 'Media not found');
-    // 404 for a malformed id, an unknown person or a file that is no longer their current one.
+    // 404 for a malformed id, an unknown person or a file that is no longer their current one (the caller is vetted).
     const target = await this.profileImages.locate(id);
-    if (!(await isAdminChildSafetyVetted(this.prisma, adminId))) {
-      // A minor's picture does not exist for a non-vetted admin; an adult's gets the coded 403.
-      if (target.isMinor) throw postMediaError(404, 'media_not_found', 'Media not found');
-      await assertAdminChildSafetyVetted(this.prisma, adminId);
-    }
     if (dto.reportId) {
       const report = await this.prisma.report.findUnique({ where: { id: dto.reportId }, select: { id: true } });
       if (!report) throw postMediaError(404, SUSPECTED_MEDIA_CODES.reportNotFound, 'Report not found');
@@ -534,20 +532,6 @@ export class SuspectedIllegalMediaService {
   }
 
   // ---- helpers -----------------------------------------------------------------------------------
-
-  /**
-   * A vetted admin passes. A non-vetted admin gets the existing 404 for a missing id or a MINOR's item, and a coded 403
-   * for an ADULT's item.
-   */
-  private async assertVettedOrHide(mediaId: string, adminId: string): Promise<void> {
-    if (await isAdminChildSafetyVetted(this.prisma, adminId)) return;
-    const item = await this.prisma.postMedia.findFirst({
-      where: { id: mediaId, uploadState: 'ready' },
-      select: { uploader: { select: { isMinor: true } } },
-    });
-    if (!item || item.uploader.isMinor) throw postMediaError(404, 'media_not_found', 'Media not found');
-    await assertAdminChildSafetyVetted(this.prisma, adminId);
-  }
 
   private withSuggestions(row: RecordRow): SuspectedIllegalRecord {
     return { ...row, suggestedBodies: suggestedBodiesFor(row.uploaderCountry) };

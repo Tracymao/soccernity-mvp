@@ -12,7 +12,9 @@ import { SetContactEnquiryHandledDto } from './dto/set-handled.dto';
 // Admin inbox for Contact Us enquiries (B-046 part B). AdminJwtAuthGuard + AdminRolesGuard('moderator',
 // 'superadmin') on every route, the same gate as the moderation queue (an enquiry that turns out to be a
 // safeguarding concern or a complaint is handed to that queue). Routes: GET list, GET :id, PATCH :id/handled,
-// POST :id/escalate.
+// POST :id/escalate. An enquiry about a child (its category, the person it is linked to, or an escalation flagged as
+// concerning a minor) is for a child-safety-vetted admin only: the list leaves it out, and the other routes answer the
+// coded 403 `child_safety_vetting_required` (see ContactEnquiryAdminService).
 @Controller('admin/contact-enquiries')
 @UseGuards(AdminJwtAuthGuard, AdminRolesGuard)
 @AdminRoles('moderator', 'superadmin')
@@ -20,13 +22,13 @@ export class ContactEnquiryAdminController {
   constructor(private readonly service: ContactEnquiryAdminService) {}
 
   @Get()
-  list(@Query() query: ListContactEnquiriesQueryDto) {
-    return this.service.list(query);
+  list(@Query() query: ListContactEnquiriesQueryDto, @CurrentAdmin() admin: AdminAccessTokenPayload) {
+    return this.service.list(query, admin.sub);
   }
 
   @Get(':id')
-  getOne(@Param('id') id: string) {
-    return this.service.getById(id);
+  getOne(@Param('id') id: string, @CurrentAdmin() admin: AdminAccessTokenPayload) {
+    return this.service.getById(id, admin.sub);
   }
 
   @Patch(':id/handled')

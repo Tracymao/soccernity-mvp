@@ -15,6 +15,8 @@ function build(opts: {
   users?: Users;
   messageMissing?: boolean;
   report?: Record<string, unknown>;
+  targetIsMinor?: boolean;
+  enquiry?: { category: string; user: { isMinor: boolean } | null };
 } = {}) {
   const participants = ['u-reporter', 'u-sender'];
   const users = opts.users ?? participants.map((id) => ({ id, isMinor: false }));
@@ -37,11 +39,23 @@ function build(opts: {
         .fn()
         .mockResolvedValue(opts.messageMissing ? null : { senderId: 'u-sender', conversation: { participantIds: participants } }),
     },
-    user: { findMany: jest.fn().mockResolvedValue(users) },
+    user: {
+      findMany: jest.fn().mockResolvedValue(users),
+      // The person a non-message report is about: resolveReportedUserId asks for the id, the gate then asks isMinor.
+      findUnique: jest.fn(async ({ select }: { select: Record<string, boolean> }) =>
+        select.isMinor ? { isMinor: opts.targetIsMinor === true } : { id: 'u-target' },
+      ),
+    },
+    post: { findUnique: jest.fn().mockResolvedValue({ authorId: 'u-target' }) },
+    comment: { findUnique: jest.fn().mockResolvedValue({ authorId: 'u-target' }) },
+    contactEnquiry: { findUnique: jest.fn().mockResolvedValue(opts.enquiry ?? null) },
   } as unknown as PrismaService & {
     adminUser: { findUnique: jest.Mock };
     message: { findUnique: jest.Mock };
-    user: { findMany: jest.Mock };
+    user: { findMany: jest.Mock; findUnique: jest.Mock };
+    post: { findUnique: jest.Mock };
+    comment: { findUnique: jest.Mock };
+    contactEnquiry: { findUnique: jest.Mock };
   };
   const service = new ModerationService(
     prisma,
@@ -95,16 +109,76 @@ describe('assertVettedToActOn (B-297)', () => {
       expect(prisma.message.findUnique).not.toHaveBeenCalled();
     });
 
-    it('is allowed on a non-message report and the thread is never read', async () => {
+    it('is allowed on a non-message report about an adult and the thread is never read', async () => {
       const { service, report, prisma } = build({ report: { targetType: 'post' }, users: minorSender });
       await expect(service.assertVettedToActOn(report as never, 'admin-1')).resolves.toBeUndefined();
       expect(prisma.message.findUnique).not.toHaveBeenCalled();
-      expect(prisma.adminUser.findUnique).not.toHaveBeenCalled();
     });
 
     it('is refused on a concernsMinor non-message report', async () => {
       const { service, report } = build({ report: { targetType: 'post', concernsMinor: true } });
       await expectVettingRefusal(service.assertVettedToActOn(report as never, 'admin-1'));
+    });
+  });
+
+  // The gate reads the report's TARGET, not only what the reporter ticked: a report with concernsMinor false that is about
+  // a person under 18 needs a vetted admin.
+  describe('a report that ticks nothing but targets a child', () => {
+    it.each([
+      ['a user', { targetType: 'user', targetId: 'u-target' }],
+      ['a post by a child', { targetType: 'post', targetId: 'p-1' }],
+      ['a comment by a child', { targetType: 'comment', targetId: 'c-1' }],
+    ])('is refused for an unvetted admin: %s', async (_label, over) => {
+      const { service, report } = build({ report: { concernsMinor: false, ...over }, targetIsMinor: true });
+      await expectVettingRefusal(service.assertVettedToActOn(report as never, 'admin-1'));
+    });
+
+    it.each([
+      ['a user', { targetType: 'user', targetId: 'u-target' }],
+      ['a post by an adult', { targetType: 'post', targetId: 'p-1' }],
+    ])('is allowed for an unvetted admin when the target is an adult: %s', async (_label, over) => {
+      const { service, report } = build({ report: { concernsMinor: false, ...over }, targetIsMinor: false });
+      await expect(service.assertVettedToActOn(report as never, 'admin-1')).resolves.toBeUndefined();
+    });
+
+    it('a target that cannot be resolved to a person (the content is gone) is not gated', async () => {
+      const { service, report, prisma } = build({ report: { concernsMinor: false, targetType: 'post', targetId: 'gone' }, targetIsMinor: true });
+      prisma.post.findUnique.mockResolvedValue(null);
+      await expect(service.assertVettedToActOn(report as never, 'admin-1')).resolves.toBeUndefined();
+    });
+
+    it('is never blocked for a vetted admin, and the target is not looked up for them', async () => {
+      const { service, report, prisma } = build({
+        vetted: true,
+        report: { concernsMinor: false, targetType: 'user', targetId: 'u-target' },
+        targetIsMinor: true,
+      });
+      await expect(service.assertVettedToActOn(report as never, 'admin-1')).resolves.toBeUndefined();
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    });
+
+    describe('a report made from a Contact Us enquiry', () => {
+      const enquiryReport = { concernsMinor: false, targetType: 'enquiry', targetId: 'enq-1' };
+
+      it('is refused for an unvetted admin when the enquiry\'s linked person is under 18', async () => {
+        const { service, report } = build({ report: enquiryReport, enquiry: { category: 'enquiries', user: { isMinor: true } } });
+        await expectVettingRefusal(service.assertVettedToActOn(report as never, 'admin-1'));
+      });
+
+      it('is allowed when the linked person is an adult, or the enquiry has no linked person', async () => {
+        const adult = build({ report: enquiryReport, enquiry: { category: 'enquiries', user: { isMinor: false } } });
+        await expect(adult.service.assertVettedToActOn(adult.report as never, 'admin-1')).resolves.toBeUndefined();
+        const guest = build({ report: enquiryReport, enquiry: { category: 'enquiries', user: null } });
+        await expect(guest.service.assertVettedToActOn(guest.report as never, 'admin-1')).resolves.toBeUndefined();
+      });
+    });
+
+    it('is wired into actionReport: an unticked report about a child is refused to an unvetted admin before any status check', async () => {
+      const { service } = build({
+        report: { concernsMinor: false, targetType: 'user', targetId: 'u-target', status: 'actioned' },
+        targetIsMinor: true,
+      });
+      await expectVettingRefusal(service.actionReport('report-1', 'admin-1', { action: 'dismissed' } as never));
     });
   });
 

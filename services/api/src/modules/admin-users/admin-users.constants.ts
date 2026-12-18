@@ -54,3 +54,19 @@ export const ACCOUNT_HOLD_ACTIVE_CODE = 'account_hold_active';
 // code). Sending it with any OTHER status is also a 400 (second code), so a stray field never looks accepted.
 export const SUSPENSION_REASON_CATEGORY_REQUIRED_CODE = 'suspension_reason_category_required';
 export const SUSPENSION_REASON_CATEGORY_NOT_APPLICABLE_CODE = 'suspension_reason_category_not_applicable';
+
+// A date-of-birth correction that moves an account across an age line (under 13 / under 16 / under 18 / adult) needs a
+// child-safety-vetted admin AND a second approver: a DIFFERENT admin whose role passes this gate (default: superadmin;
+// the `admin` role passes a gate that names superadmin, by the project-wide rule in admin-role-access.ts). The approver
+// must be child-safety vetted too. The request waits DOB_CORRECTION_REQUEST_TTL_DAYS days, then lapses.
+export const DOB_CORRECTION_APPROVER_ROLES = ['superadmin'] as const;
+export const DOB_CORRECTION_REQUEST_TTL_DAYS = 7;
+
+// Stable codes of the date-of-birth correction approval flow. The vetting refusal itself is the shared
+// `child_safety_vetting_required` (moderation.constants.ts).
+export const DOB_CORRECTION_REQUEST_PENDING_CODE = 'dob_correction_request_pending';
+export const DOB_CORRECTION_REQUEST_NOT_FOUND_CODE = 'dob_correction_request_not_found';
+export const DOB_CORRECTION_REQUEST_CLOSED_CODE = 'dob_correction_request_closed';
+export const DOB_CORRECTION_REQUEST_EXPIRED_CODE = 'dob_correction_request_expired';
+export const DOB_CORRECTION_APPROVER_REQUIRED_CODE = 'dob_correction_approver_required';
+export const DOB_CORRECTION_SECOND_APPROVER_REQUIRED_CODE = 'dob_correction_second_approver_required';
