@@ -1,6 +1,6 @@
 # A32-A: screenshots of the Sports Hub list states and the admin screens
 
-Branch `sprint-6/a32-screenshots-sports-hub-list-admin`. Screenshots only: no product code, CSS, copy, API, other test, Figma file or Figma doc was changed (Decision Log #946, register Section 487). Dev numbers seen on `main` (fetched first, at `e95f490`): last Decision Log **#945**, last register section **486**, last B-number **B-487**.
+Branch `sprint-6/a32-screenshots-sports-hub-list-admin`. Screenshots only: no product code, CSS, copy, API, other test, Figma file or Figma doc was changed (Decision Log #947, register Section 488). Dev numbers seen on `main` (fetched first, at `e95f490`): last Decision Log **#945**, last register section **486**, last B-number **B-487**. When this branch was merged with `main` at `552fa68`, `main` had taken #946 and Section 487 (A33-A), so this work is numbered **#947 / Section 488**.
 
 **Pages not reached: none.** Every page and tool in the brief's four admin groups got at least some of its states. What did not happen is the brief's "open every shot at full size before listing it": **only 36 shots were opened one by one at full size**; a further 192 were looked at on contact sheets (12 per sheet, reduced size) and the rest were not looked at by a person at all. Details under "Not checked" below. Fifteen states could not be reached and are listed with the reason.
 
@@ -9,6 +9,8 @@ Branch `sprint-6/a32-screenshots-sports-hub-list-admin`. Screenshots only: no pr
 How the 930 adds up: 6 Sports Hub list states (the 5 asked for plus one with the stories column); 909 admin states in `index.json` (813 new, 96 earlier, of which 2 earlier ones are the "not reachable" rows); 13 new states that could not be reached; 2 states that could be reached but were not taken (see "Reachable, not taken"). 913 states have files; 907 of the 909 admin rows are captured.
 
 None of this was run against a real API, a real database, a real phone, Safari or Firefox. Every call was answered by a `page.route` mock written in the runner; the browser was headless desktop Chromium, with reduced motion on for every shot. The Sports Hub list was shown signed out; the admin app was shown as the super admin (`ADMIN_ME`) unless a row says another role.
+
+**Merge with `main` (`552fa68`).** After the PR went up, `main` took A33-A, which changed the admin Users list and user detail: the account status pill now reads "Active" and not the raw value "active", and the user detail has a deletion-wait line for an account waiting for deletion. The 51 `admin-users-*` and `admin-user-detail-*` states were retaken against the merged code (33 pictures changed; the other 18 were byte-identical); `admin-user-detail-notices-on-after-1280.png` was opened at full size and shows "Active". **Not taken:** a user detail for an account in the deletion wait (the new A33-A line and "Waiting for deletion" label); no state for it exists in this round. No other admin or Sports Hub file touches code that A33-A changed, so the rest were not retaken, but that is judged from the file list of the merge, not from retaking them. The "36 opened at full size" count above does not include this extra look.
 
 ## What changed
 
