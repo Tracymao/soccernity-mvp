@@ -186,6 +186,21 @@ describe('AdminUserDetailService.getUserSummary (B-129)', () => {
     await expect(service.getUserSummary('nope', 'admin-1')).rejects.toBeInstanceOf(NotFoundException);
   });
 
+  it('A33-A: an account in its deletion wait carries deletesOn (pendingDeletionAt plus the 30-day grace period); any other status carries null', async () => {
+    const since = new Date('2026-12-20T10:00:00Z');
+    const waiting = await build(row({ accountStatus: 'pending_deletion', pendingDeletionAt: since })).service.getUserSummary('user-1', 'admin-1');
+    expect(waiting.pendingDeletionAt).toEqual(since);
+    expect(waiting.deletesOn).toEqual(new Date('2027-01-19T10:00:00Z'));
+
+    for (const status of ['active', 'deactivated', 'suspended']) {
+      const other = await build(row({ accountStatus: status, pendingDeletionAt: status === 'suspended' ? since : null })).service.getUserSummary('user-1', 'admin-1');
+      expect(other.deletesOn).toBeNull();
+    }
+    // A waiting status with no date (should not happen) shows no date rather than a made-up one.
+    const noDate = await build(row({ accountStatus: 'pending_deletion', pendingDeletionAt: null })).service.getUserSummary('user-1', 'admin-1');
+    expect(noDate.deletesOn).toBeNull();
+  });
+
   it('returns the user with NO date of birth and NO age tier', async () => {
     const { service } = build(row());
     const summary = await service.getUserSummary('user-1', 'admin-1');

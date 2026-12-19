@@ -104,6 +104,13 @@ export interface NotificationFixtureDeclined {
   creatingTeam: { id: string; name: string };
 }
 
+// fixture_withdrawn — payloadRefId is "<creating team id>:<opposing team id>"; the fixture itself is gone. Names the
+// creating team and opens the opposing team's page (the recipient's own team).
+export interface NotificationFixtureWithdrawn {
+  creatingTeam: { id: string; name: string };
+  opposingTeam: { id: string; name: string };
+}
+
 // contest_win — payloadRefId is the cycleId, deliberately not
 // roundId/entryId (contest.service.ts's own comment: "the one
 // single-resource read endpoint that exists today"). This resolves the
@@ -199,6 +206,7 @@ export type NotificationData =
   | { conversationId: string; otherParticipant: NotificationOtherParticipant | null }
   | { fixture: NotificationFixture }
   | { fixtureDeclined: NotificationFixtureDeclined }
+  | { fixtureWithdrawn: NotificationFixtureWithdrawn }
   | { cycle: NotificationContestCycle; week?: number | null; outcome?: ContestOutcome }
   // age_milestone: payloadRefId is the milestone key (e.g. 'under_16_lifted').
   | { milestone: string }
@@ -396,11 +404,12 @@ export class NotificationsService {
     const mediaRefIds = refIdsFor([...POST_MEDIA_NOTIFICATION_TYPES]);
     const competitionRefIds = refIdsFor(COMPETITION_NOTIFICATION_TYPES);
     // CH-H35: same shape as the competition lookup below, one query and only when a page needs it.
-    // fixture_declined carries two team ids ("<creating>:<declining>"); both come from the same lookup.
+    // fixture_declined carries two team ids ("<creating>:<declining>"), fixture_withdrawn two ("<creating>:<opposing>"); both
+    // come from the same lookup.
     const teamRefIds = [
       ...new Set([
         ...refIdsFor(ROSTER_NOTIFICATION_TYPES),
-        ...refIdsFor(['fixture_declined']).flatMap((r) => r.split(':')),
+        ...refIdsFor(['fixture_declined', 'fixture_withdrawn']).flatMap((r) => r.split(':')),
       ]),
     ];
     const teams = teamRefIds.length
@@ -712,6 +721,12 @@ export class NotificationsService {
         const creatingTeam = creatingId ? lookups.teamById.get(creatingId) : undefined;
         const decliningTeam = decliningId ? lookups.teamById.get(decliningId) : undefined;
         return creatingTeam && decliningTeam ? { fixtureDeclined: { decliningTeam, creatingTeam } } : null;
+      }
+      case 'fixture_withdrawn': {
+        const [creatingId, opposingId] = row.payloadRefId.split(':');
+        const creatingTeam = creatingId ? lookups.teamById.get(creatingId) : undefined;
+        const opposingTeam = opposingId ? lookups.teamById.get(opposingId) : undefined;
+        return creatingTeam && opposingTeam ? { fixtureWithdrawn: { creatingTeam, opposingTeam } } : null;
       }
       case 'contest_win': {
         const cycle = lookups.cycleById.get(row.payloadRefId);

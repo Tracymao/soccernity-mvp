@@ -25,11 +25,21 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { AuthApiError, deleteAccount } from "../../api/auth";
+import { formatLongDate } from "../../lib/formatDate";
 import { getStoredAccessToken, clearStoredSession } from "../../lib/session";
 import "../../styles/socialControls.css";
 import "../account/accountActions.css";
 
 const REDIRECT_DELAY_MS = 2500; // see DeactivateAccountPage.tsx
+
+// A33-A: the confirmation after "Delete account". The date comes from the server (`deletesOn`), never counted here; with no
+// usable date the sentence says so in words and leaves the date out.
+function deletionConfirmation(deletesOn: string | null): string {
+  const date = formatLongDate(deletesOn);
+  return date
+    ? `Your account is scheduled for deletion. It will be permanently deleted on ${date} unless you sign back in before then.`
+    : "Your account is scheduled for deletion. It will be permanently deleted unless you sign back in within 30 days.";
+}
 
 export default function DeleteAccountPage() {
   const navigate = useNavigate();
@@ -39,6 +49,8 @@ export default function DeleteAccountPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  // The day the server says the account is permanently deleted (ISO), once the request has gone through.
+  const [deletesOn, setDeletesOn] = useState<string | null>(null);
 
   useEffect(() => {
     if (!done) return;
@@ -54,8 +66,7 @@ export default function DeleteAccountPage() {
       <div className="acct-flow">
         <p className="acct-success" role="status">
           <span className="acct-success__icon" aria-hidden="true" />
-          Your request has been received. You have 30 days to sign back in and cancel before your
-          account is permanently deleted. Taking you to the login page…
+          {deletionConfirmation(deletesOn)} Taking you to the login page…
           <span className="acct-success__progress" aria-hidden="true" />
         </p>
       </div>
@@ -81,7 +92,8 @@ export default function DeleteAccountPage() {
     }
     setBusy(true);
     try {
-      await deleteAccount(token as string, password);
+      const answer = await deleteAccount(token as string, password);
+      setDeletesOn(answer.deletesOn);
       clearStoredSession();
       setPassword("");
       setDone(true);

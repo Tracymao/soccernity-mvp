@@ -338,6 +338,8 @@ describe("NotificationCentrePage", () => {
 
     const row = await screen.findByText(/scheduled a fixture against your team/i);
     expect(row.textContent).toContain("Ikorodu Rangers");
+    // A33-A: it says what to do with it.
+    expect(row.textContent).toBe("Ikorodu Rangers scheduled a fixture against your team. Accept or decline it.");
     expect(row.closest("a")!.getAttribute("href")).toBe("/grassroots/team-s");
   });
 
@@ -388,6 +390,35 @@ describe("NotificationCentrePage", () => {
     const row = await screen.findByText(/declined your fixture/i);
     expect(row.textContent).toBe("Surulere United declined your fixture");
     expect(row.closest("a")!.getAttribute("href")).toBe("/grassroots/team-ik");
+  });
+
+  it("A33-A: renders a fixture_withdrawn notification as \"[team] withdrew the fixture against your team.\", opening the opposing team's page", async () => {
+    seedSession("test-token");
+    vi.mocked(listNotifications).mockResolvedValueOnce({
+      items: [
+        {
+          id: "n-wd",
+          type: "fixture_withdrawn",
+          read: false,
+          createdAt: "2026-10-03T14:00:00.000Z",
+          payloadRefId: "team-ik:team-s",
+          data: {
+            fixtureWithdrawn: {
+              creatingTeam: { id: "team-ik", name: "Ikorodu Rangers" },
+              opposingTeam: { id: "team-s", name: "Surulere United" },
+            },
+          },
+        },
+      ],
+      nextCursor: null,
+      unreadCount: 1,
+    });
+
+    renderPage();
+
+    const row = await screen.findByText(/withdrew the fixture against your team/i);
+    expect(row.textContent).toBe("Ikorodu Rangers withdrew the fixture against your team.");
+    expect(row.closest("a")!.getAttribute("href")).toBe("/grassroots/team-s");
   });
 
   it("renders a fixture_cancelled notification naming both teams, linking to the fixture", async () => {

@@ -303,6 +303,14 @@
  * 6647:25540, 6649:24980-25952). Light mode, tokens only; blocking and
  * destructive actions are navy, never red (non-negotiable #3). */
 
+/* A33-A: the one line under the title for an account waiting to be deleted. */
+.ud-deletion-wait {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--sn-text-primary);
+}
+
 .ud-titlerow {
   display: flex;
   align-items: center;

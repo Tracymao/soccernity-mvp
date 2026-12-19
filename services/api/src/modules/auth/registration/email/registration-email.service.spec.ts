@@ -1190,7 +1190,7 @@ describe('RegistrationEmailService sign-up emails (W2-A)', () => {
     mockSendEmail.mockResolvedValue({ MessageID: 'm' });
     await live().sendSignupExistingAccountEmail('known@example.com');
     const sent = mockSendEmail.mock.calls[0][0];
-    expect(sent.Subject).toBe('Someone asked to create a Soccernity account with your email');
+    expect(sent.Subject).toBe('You already have a Soccernity account');
     const links = (sent.TextBody as string).match(/https:\/\/\S+/g) ?? [];
     expect(links.sort()).toEqual(['https://app.soccernity.com/forgot-password', 'https://app.soccernity.com/login']);
     expect(sent.TextBody).not.toMatch(/token/i);

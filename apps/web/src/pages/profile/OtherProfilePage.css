@@ -6,6 +6,13 @@
   flex-wrap: wrap;
 }
 
+.other-profile__request-note {
+  margin: 8px 0 0;
+  font-size: var(--sn-text-caption-size);
+  line-height: 16px;
+  color: var(--sn-text-primary);
+}
+
 .other-profile__icon-button {
   width: 44px;
   height: 44px;
