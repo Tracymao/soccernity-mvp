@@ -30,4 +30,9 @@ describe("ClubMemberRow: the Follow button label", () => {
     expect(screen.getByRole("button", { name: "Follow" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Requested" })).toBeNull();
   });
+
+  it('reads "Following" when the caller follows the member', () => {
+    renderRow({ id: "user-2", publicName: "Emeka John", isFollowing: true });
+    expect(screen.getByRole("button", { name: "Following" })).toBeTruthy();
+  });
 });

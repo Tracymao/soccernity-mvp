@@ -684,6 +684,10 @@ section documents — neither constant is exported from its own module):
 
 - **`accountStatus: 'active'` only** — a deactivated, `pending_deletion`,
   `suspended`, or anonymized (`'deleted'`) account is never suggested.
+- **Adults are never shown an under-18** (founder decision 2026-12-19) — the
+  caller's own `isMinor` is read fresh; a caller who is not a minor, or who
+  cannot be read, gets `isMinor: false` added to the query. A child caller sees
+  the list as before. Profiles, search and the rosters are unchanged.
 - **Restricted-pending minors excluded** — a minor with no *confirmed*
   guardian consent is invisible here, the same "hide via absence, never
   a distinct signal" treatment `assertFollowGraphVisible` above and
@@ -980,8 +984,8 @@ minor (no re-approval). Comments on a minor's public posts, team joins and direc
 - Pending and declined requests are in no follower count, follower list or feed. `GET /users/:id/public-profile`
   carries `followRequested` next to `isFollowing` (true for a pending request, or a decline under 30 days old).
   The rule lives in `follow-request-state.util.ts` (`followRequestStillCounts`, re-exported from `users.service.ts`,
-  and the batched `followRequestedAmong`), so the feed's `author.followRequested` and the club members'
-  `followRequested` give the same yes/no.
+  and the batched `followRequestedAmong` and `followedAmong`), so the feed's `author.followRequested`, the club
+  members' `followRequested` and the Community Group members' `isFollowing` / `followRequested` give the same yes/no.
 - `DELETE /users/:id/follow` also cancels a pending request, never a declined one. Blocking either way deletes the
   pending requests between the two accounts. At 18 the rule stops applying: pending requests are no longer listed or
   approvable (nothing is deleted). If a date-of-birth correction turns an adult into a minor, existing followers stay.

@@ -26,10 +26,15 @@ export interface FollowRequestDb {
   followRequest: { findMany: (args: Prisma.FollowRequestFindManyArgs) => Promise<unknown[]> };
 }
 
+/** The part of PrismaService the batched follow lookup needs (so a spec can hand it a fake). */
+export interface FollowDb {
+  follow: { findMany: (args: Prisma.FollowFindManyArgs) => Promise<unknown[]> };
+}
+
 /**
  * Of `candidateIds`, the people (under 18) the viewer has asked to follow whose request still counts
  * (followRequestStillCounts: waiting, or declined less than 30 days ago), for a whole page in ONE query, never one
- * per row. No query at all for an empty list or when the viewer is the only candidate.
+ * per row. No query at all for an empty list, when there is no viewer, or when the viewer is the only candidate.
  *
  * The result only ever tells the viewer about THEIR OWN request, as a yes/no: a wait and a recent decline give the
  * same answer, and nothing about the status or a date leaves this function. Callers still decide that a person the
@@ -37,10 +42,11 @@ export interface FollowRequestDb {
  */
 export async function followRequestedAmong(
   db: FollowRequestDb,
-  viewerId: string,
+  viewerId: string | undefined,
   candidateIds: Iterable<string>,
   now: Date,
 ): Promise<Set<string>> {
+  if (!viewerId) return new Set();
   const ids = [...new Set(candidateIds)].filter((id) => id !== viewerId);
   if (ids.length === 0) return new Set();
   const rows = (await db.followRequest.findMany({
@@ -53,4 +59,24 @@ export async function followRequestedAmong(
     select: { targetId: true, status: true, decidedAt: true },
   })) as { targetId: string; status: string; decidedAt: Date | null }[];
   return new Set(rows.filter((row) => followRequestStillCounts(row, now)).map((row) => row.targetId));
+}
+
+/**
+ * Of `candidateIds`, the people the viewer follows, for a whole page in ONE query (none for an empty list, when there
+ * is no viewer, or when the viewer is the only candidate). Used by the Community Group roster; the club roster keeps
+ * its own lookup (ClubsService.followedSubset).
+ */
+export async function followedAmong(
+  db: FollowDb,
+  viewerId: string | undefined,
+  candidateIds: Iterable<string>,
+): Promise<Set<string>> {
+  if (!viewerId) return new Set();
+  const ids = [...new Set(candidateIds)].filter((id) => id !== viewerId);
+  if (ids.length === 0) return new Set();
+  const rows = (await db.follow.findMany({
+    where: { followerId: viewerId, followeeId: { in: ids } },
+    select: { followeeId: true },
+  })) as { followeeId: string }[];
+  return new Set(rows.map((row) => row.followeeId));
 }

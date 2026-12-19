@@ -118,7 +118,7 @@ export default function PostCard({
   const follow = useFollowToggle(
     accessToken,
     post.authorId,
-    followStateFrom({ following: post.author.isFollowing, requested: post.author.followRequested === true }),
+    followStateFrom({ following: post.author.isFollowing === true, requested: post.author.followRequested === true }),
   );
 
   const [commentsOpen, setCommentsOpen] = useState(false);

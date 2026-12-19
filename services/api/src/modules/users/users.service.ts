@@ -1244,6 +1244,11 @@ export class UsersService {
   // without confirmed guardian consent -- the same one search, follower lists and member lists use. The caller
   // themselves and every user they already follow are excluded too.
   //
+  // Founder decision 2026-12-19: an adult is never shown an under-18 here. The caller's own `isMinor` is read fresh
+  // (not from the token); a caller who is not a minor, or who cannot be read, is treated as an ADULT, so children are
+  // left out. A child (under 18) caller sees the list exactly as before. Profiles, search and the club and group
+  // rosters are unchanged.
+  //
   // User-to-user Block (B-039, backend/w5-profile-block) is excluded in both
   // directions via notBlockedWith below. That module's own
   // split still applies here: this is a DISCOVERY-time filter ("should
@@ -1252,9 +1257,12 @@ export class UsersService {
   // is messaging.service.ts's own assertRecipientMessageable, which this
   // method does not duplicate.
   async getSuggestedUsers(callerId: string, limit: number): Promise<SuggestedUsersResult> {
+    const caller = await this.prisma.user.findUnique({ where: { id: callerId }, select: { isMinor: true } });
+    const callerIsMinor = caller?.isMinor === true;
     const rows = await this.prisma.user.findMany({
       where: {
         id: { not: callerId },
+        ...(callerIsMinor ? {} : { isMinor: false }),
         AND: [visibleAuthorWhere()],
         followedBy: { none: { followerId: callerId } },
         // B-039: nobody the caller has blocked, or who has blocked the caller.

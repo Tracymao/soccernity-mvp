@@ -1,4 +1,4 @@
-import { followRequestStillCounts, followRequestedAmong } from './follow-request-state.util';
+import { followRequestStillCounts, followRequestedAmong, followedAmong } from './follow-request-state.util';
 import { followRequestStillCounts as reExported } from './users.service';
 
 const NOW = new Date('2026-12-19T12:00:00.000Z');
@@ -71,6 +71,43 @@ describe('followRequestedAmong', () => {
     const { db, findMany } = fakeDb([]);
     expect(await followRequestedAmong(db, 'viewer', [], NOW)).toEqual(new Set());
     expect(await followRequestedAmong(db, 'viewer', ['viewer'], NOW)).toEqual(new Set());
+    expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it('makes no query when there is no viewer', async () => {
+    const { db, findMany } = fakeDb([]);
+    expect(await followRequestedAmong(db, undefined, ['a'], NOW)).toEqual(new Set());
+    expect(findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('followedAmong', () => {
+  function fakeFollowDb(rows: { followeeId: string }[] = []) {
+    const findMany = jest.fn().mockResolvedValue(rows);
+    return { db: { follow: { findMany } }, findMany };
+  }
+
+  it('returns only the people the viewer follows, from ONE query scoped to the viewer', async () => {
+    const { db, findMany } = fakeFollowDb([{ followeeId: 'a' }]);
+    expect(await followedAmong(db, 'viewer', ['a', 'b'])).toEqual(new Set(['a']));
+    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(findMany.mock.calls[0][0]).toEqual({
+      where: { followerId: 'viewer', followeeId: { in: ['a', 'b'] } },
+      select: { followeeId: true },
+    });
+  });
+
+  it('ignores the viewer in the list and de-duplicates ids', async () => {
+    const { db, findMany } = fakeFollowDb([]);
+    await followedAmong(db, 'viewer', ['viewer', 'a', 'a']);
+    expect(findMany.mock.calls[0][0].where.followeeId).toEqual({ in: ['a'] });
+  });
+
+  it('makes no query for an empty list, a missing viewer, or the viewer alone', async () => {
+    const { db, findMany } = fakeFollowDb([]);
+    expect(await followedAmong(db, 'viewer', [])).toEqual(new Set());
+    expect(await followedAmong(db, undefined, ['a'])).toEqual(new Set());
+    expect(await followedAmong(db, 'viewer', ['viewer'])).toEqual(new Set());
     expect(findMany).not.toHaveBeenCalled();
   });
 });

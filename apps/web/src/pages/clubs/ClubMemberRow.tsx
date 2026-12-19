@@ -24,7 +24,7 @@ export default function ClubMemberRow({ member, accessToken, currentUserId }: Cl
   const { state, pending, error, toggle } = useFollowToggle(
     accessToken,
     member.id,
-    followStateFrom({ following: member.isFollowing, requested: member.followRequested === true }),
+    followStateFrom({ following: member.isFollowing === true, requested: member.followRequested === true }),
   );
 
   const isSelf = currentUserId != null && member.id === currentUserId;
