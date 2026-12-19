@@ -142,6 +142,9 @@ export interface AdminUserSummary {
   isUnder16: boolean;
   createdAt: string;
   pendingDeletionAt: string | null;
+  /** A33-A: the day an account in its deletion wait is deleted unless the person signs in first; null for any other status.
+   *  Worked out by the API (pendingDeletionAt plus the grace period), never counted here. Absent from an older server. */
+  deletesOn?: string | null;
   /** True when a minor's guardian record was left out because the admin is not child-safety vetted. */
   childDetailsRestricted: boolean;
   safeguardingCountry: {

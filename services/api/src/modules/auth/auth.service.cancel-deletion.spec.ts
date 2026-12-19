@@ -116,7 +116,7 @@ function build(initial: Row | null, guardian: GuardianRow = null) {
     findWaiting: jest.fn(async () => null),
     cancelWaitingOnSignIn: jest.fn(async () => undefined),
   };
-  const accountEmails = { deletionRequestedInBackground: jest.fn() };
+  const accountEmails = { deletionRequestedInBackground: jest.fn(), deletionCancelledInBackground: jest.fn() };
   const statusGate = { forget: jest.fn(async () => undefined) };
   const service = new AuthService(
     prisma as never,
@@ -152,7 +152,7 @@ describe('AuthService.login: signing in cancels the deletion wait', () => {
 
     const result = await login(h.service, 'correct-password');
 
-    expect(result).toMatchObject({ accessToken: 'access', refreshToken: 'refresh', user: { id: 'user-1' } });
+    expect(result).toMatchObject({ accessToken: 'access', refreshToken: 'refresh', user: { id: 'user-1' }, deletionCancelled: true });
     expect(h.world.row).toMatchObject({ accountStatus: 'active', pendingDeletionAt: null });
     expect(h.tokens.issueTokenPair).toHaveBeenCalledWith('user-1', 'fan', false);
     expect(h.statusGate.forget).toHaveBeenCalledWith('user-1');
@@ -177,7 +177,7 @@ describe('AuthService.login: signing in cancels the deletion wait', () => {
     expect(h.prisma.$transaction).toHaveBeenCalledTimes(1);
   });
 
-  it('sends no email and no notification, and logs one line without personal data', async () => {
+  it('sends no deletion-requested email and no notification, and logs one line without personal data', async () => {
     const logs: string[] = [];
     jest.spyOn(Logger.prototype, 'log').mockImplementation((message: unknown) => {
       logs.push(String(message));
@@ -190,6 +190,62 @@ describe('AuthService.login: signing in cancels the deletion wait', () => {
     expect(h.accountEmails.deletionRequestedInBackground).not.toHaveBeenCalled();
     expect(logs).toHaveLength(1);
     expect(logs[0]).not.toMatch(/user-1|ada|example\.com/i);
+  });
+
+  it('A33-A: the cancel sends the "deletion cancelled" email once, by user id only, after the row has changed', async () => {
+    const h = build(userRow());
+    await h.service.onModuleInit();
+    let rowWhenSent: string | undefined;
+    h.accountEmails.deletionCancelledInBackground.mockImplementation(() => {
+      rowWhenSent = h.world.row?.accountStatus;
+    });
+
+    await login(h.service);
+
+    expect(h.accountEmails.deletionCancelledInBackground).toHaveBeenCalledTimes(1);
+    expect(h.accountEmails.deletionCancelledInBackground).toHaveBeenCalledWith('user-1');
+    // Sent only once the write had happened. That a failing send cannot fail the sign-in is checked on the real
+    // AccountEmailService (account-emails.send-points.spec.ts), whose methods never throw.
+    expect(rowWhenSent).toBe('active');
+  });
+
+  it('A33-A: every case that is refused sends no "deletion cancelled" email and carries no flag', async () => {
+    const cases = [
+      build(userRow({ pendingDeletionAt: daysAgo(40) })),
+      build(userRow({ accountStatus: 'suspended' })),
+      build(userRow({ isMinor: true }), { consentStatus: 'declined', refusalDeletionAt: null }),
+    ];
+    for (const h of cases) {
+      await h.service.onModuleInit();
+      await expect(login(h.service)).rejects.toThrow('Invalid credentials');
+      expect(h.accountEmails.deletionCancelledInBackground).not.toHaveBeenCalled();
+    }
+    // A wrong password too.
+    const wrong = build(userRow());
+    await wrong.service.onModuleInit();
+    await expect(login(wrong.service, 'nope')).rejects.toThrow('Invalid credentials');
+    expect(wrong.accountEmails.deletionCancelledInBackground).not.toHaveBeenCalled();
+  });
+
+  it('A33-A: when the sweep wins the race the cancel sends no email', async () => {
+    const h = build(userRow());
+    await h.service.onModuleInit();
+    h.world.beforeWrite = () => {
+      h.world.row!.accountStatus = 'deleted';
+    };
+    await expect(login(h.service)).rejects.toThrow('Invalid credentials');
+    expect(h.accountEmails.deletionCancelledInBackground).not.toHaveBeenCalled();
+  });
+
+  it('A33-A: an ordinary sign-in answers without the flag and sends no "deletion cancelled" email', async () => {
+    const h = build(userRow({ accountStatus: 'active', pendingDeletionAt: null }));
+    await h.service.onModuleInit();
+
+    const result = await login(h.service);
+
+    expect(result).toMatchObject({ accessToken: 'access' });
+    expect(result).not.toHaveProperty('deletionCancelled');
+    expect(h.accountEmails.deletionCancelledInBackground).not.toHaveBeenCalled();
   });
 
   it('"Stay signed in" is kept', async () => {
@@ -418,7 +474,9 @@ describe('AuthService with two-factor: cancelling the wait', () => {
 
     expect(h.twoFactor.completeChallenge).toHaveBeenCalledWith('user', 'id.secret', '123456', ['login', 'reactivate', 'cancel-deletion']);
     expect(persistent).toBe(true);
-    expect(response).toMatchObject({ accessToken: 'access', user: { id: 'user-1' } });
+    expect(response).toMatchObject({ accessToken: 'access', user: { id: 'user-1' }, deletionCancelled: true });
+    expect(h.accountEmails.deletionCancelledInBackground).toHaveBeenCalledTimes(1);
+    expect(h.accountEmails.deletionCancelledInBackground).toHaveBeenCalledWith('user-1');
     expect(h.world.row).toMatchObject({ accountStatus: 'active', pendingDeletionAt: null });
     expect(h.tokens.issueTokenPair).toHaveBeenCalledWith('user-1', 'fan', true);
     expect(h.statusGate.forget).toHaveBeenCalledWith('user-1');
@@ -448,6 +506,18 @@ describe('AuthService with two-factor: cancelling the wait', () => {
 
     expect(h.world.row).toMatchObject({ accountStatus: 'pending_deletion', pendingDeletionAt: waitingSince });
     expect(h.tokens.issueTokenPair).not.toHaveBeenCalled();
+    expect(h.accountEmails.deletionCancelledInBackground).not.toHaveBeenCalled();
+  });
+
+  it('a normal two-factor sign-in (purpose login) answers without the flag and sends no "deletion cancelled" email', async () => {
+    const h = build(userRow({ accountStatus: 'active', pendingDeletionAt: null, totpEnabledAt: new Date('2026-02-01T00:00:00.000Z') }));
+    h.twoFactor.completeChallenge.mockResolvedValue({ subjectId: 'user-1', persistent: false, purpose: 'login' });
+
+    const { response } = await h.service.completeTwoFactorLogin('id.secret', '123456');
+
+    expect(response).toMatchObject({ accessToken: 'access' });
+    expect(response).not.toHaveProperty('deletionCancelled');
+    expect(h.accountEmails.deletionCancelledInBackground).not.toHaveBeenCalled();
   });
 
   it('a cancel challenge for an account that is no longer waiting is the generic 401 and nothing is written', async () => {

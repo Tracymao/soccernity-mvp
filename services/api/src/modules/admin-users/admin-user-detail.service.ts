@@ -6,6 +6,7 @@ import {
   ADMIN_ACTION_LOG_ACTIONS,
   ADMIN_ACTION_LOG_TARGET_TYPES,
 } from '../admin-action-log/admin-action-log.constants';
+import { GRACE_PERIOD_DAYS } from '../account-deletion/account-deletion-sweep.service';
 import { AgeTier, ageTierFor } from '../auth/registration/age-tier.util';
 import { parseStoredGuardianRelationship } from '../auth/registration/constants/guardian-relationship.util';
 import { isAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
@@ -86,6 +87,9 @@ export interface AdminUserSummary {
   isUnder16: boolean;
   createdAt: Date;
   pendingDeletionAt: Date | null;
+  // A33-A: the day an account in its deletion wait is deleted unless the person signs in first (pendingDeletionAt +
+  // GRACE_PERIOD_DAYS, worked out here so the admin app never counts the days itself). Null for any other status.
+  deletesOn: Date | null;
   // The safeguarding country (Decision Log #368, #403 item 17), shown to
   // support only: the derived country decides US under-13 card verification.
   // It is never shown to the user and the IP it was derived from is never
@@ -243,6 +247,10 @@ export class AdminUserDetailService {
       isUnder16: row.isUnder16,
       createdAt: row.createdAt,
       pendingDeletionAt: row.pendingDeletionAt,
+      deletesOn:
+        row.accountStatus === 'pending_deletion' && row.pendingDeletionAt
+          ? new Date(row.pendingDeletionAt.getTime() + GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000)
+          : null,
       safeguardingCountry: {
         declared: row.declaredCountry,
         derived: row.derivedCountry,

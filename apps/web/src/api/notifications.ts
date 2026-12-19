@@ -59,6 +59,13 @@ export interface NotificationFixtureDeclined {
   creatingTeam: { id: string; name: string };
 }
 
+// fixture_withdrawn: the creating team's organiser took back a fixture that still waited for the reader's team. The fixture is
+// gone, so the row carries the two teams. Names the creating team and opens the opposing team's page (the reader's own).
+export interface NotificationFixtureWithdrawn {
+  creatingTeam: { id: string; name: string };
+  opposingTeam: { id: string; name: string };
+}
+
 export interface NotificationContestCycle {
   id: string;
   title: string;
@@ -119,6 +126,7 @@ export type NotificationData =
   | { conversationId: string; otherParticipant: NotificationOtherParticipant | null }
   | { fixture: NotificationFixture }
   | { fixtureDeclined: NotificationFixtureDeclined }
+  | { fixtureWithdrawn: NotificationFixtureWithdrawn }
   // contest_win resolves to just the cycle. The seven scheduled Contest events (B-122, B-123;
   // Decision Log #404 item 16) add `week` (null for the cycle-level events) and, for
   // contest_final_result only, `outcome`.

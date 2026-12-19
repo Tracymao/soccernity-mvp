@@ -319,6 +319,9 @@ export default function OtherProfilePage() {
                 </div>
               )}
             </div>
+            {requested && !following && !blocked && (
+              <p className="other-profile__request-note">{person.publicName} needs to approve your request first.</p>
+            )}
           </div>
         </div>
 
@@ -463,6 +466,10 @@ export default function OtherProfilePage() {
               </div>
             )}
           </div>
+
+          {requested && !following && !blocked && (
+            <p className="other-profile__request-note">{person.publicName} needs to approve your request first.</p>
+          )}
 
           {person.bio && <p className="other-profile__bio">{person.bio}</p>}
 

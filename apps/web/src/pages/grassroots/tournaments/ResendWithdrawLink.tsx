@@ -1,4 +1,4 @@
-// "Send me the withdraw link again" (W3-G, over the W3-A2 route). Shown on the guardian pages only where a link could not be used:
+// "Send me a new withdraw link" (W3-G, over the W3-A2 route). Shown on the guardian pages only where a link could not be used:
 // the consent page for a link already used or no longer valid, and the withdraw page for a link that can't be used.
 //
 // THE REGISTRATION ID is the part of the link token before the dot. It comes from the link (read with `useLinkToken`, by the
@@ -11,7 +11,7 @@ import { useState } from "react";
 import { requestWithdrawLink } from "../../../api/tournamentPlayers";
 
 export const WITHDRAW_LINK_SENTENCE =
-  "If a link can be sent, it is on its way to the address we hold. It can take a few minutes. The link you had before no longer works.";
+  "If we hold an email address for this registration, a new link is on its way. It can take a few minutes, and the earlier link no longer works.";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -49,7 +49,7 @@ export default function ResendWithdrawLink({ token }: { token: string }) {
   ) : (
     <div className="tp-actions">
       <button type="button" className="tp-btn tp-btn--secondary" disabled={busy} onClick={() => void send()}>
-        Send me the withdraw link again
+        Send me a new withdraw link
       </button>
     </div>
   );
