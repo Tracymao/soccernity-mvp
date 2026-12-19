@@ -180,7 +180,7 @@ describe('Auth e2e: sign up (confirm the address first) -> login -> GET /users/:
       .post('/auth/delete-account')
       .set('Authorization', `Bearer ${registered.accessToken}`)
       .send({ password })
-      .expect(204);
+      .expect(200);
     const waiting = await prisma.user.findUniqueOrThrow({ where: { email: email.toLowerCase() } });
     expect(waiting.accountStatus).toBe('pending_deletion');
     expect(waiting.pendingDeletionAt).toBeInstanceOf(Date);

@@ -60,7 +60,7 @@ describe("DeleteAccountPage", () => {
 
   it("submits, clears the session, shows grace-period copy, and redirects to /login", async () => {
     seedSession("token-abc");
-    vi.mocked(deleteAccount).mockResolvedValueOnce(undefined);
+    vi.mocked(deleteAccount).mockResolvedValueOnce({ deletesOn: "2027-01-19T10:00:00.000Z" });
     renderPage();
 
     fireEvent.change(screen.getByLabelText(/enter your password to confirm/i), {
@@ -71,7 +71,25 @@ describe("DeleteAccountPage", () => {
     await waitFor(() => expect(deleteAccount).toHaveBeenCalledWith("token-abc", "hunter2"));
     expect(heldAccessToken()).toBeNull();
     const status = await screen.findByRole("status");
-    expect(status.textContent).toMatch(/30 days to sign back in and cancel/i);
+    // A33-A: the date comes from the server answer and is shown as written in full.
+    expect(status.textContent).toContain(
+      "Your account is scheduled for deletion. It will be permanently deleted on 19 January 2027 unless you sign back in before then.",
+    );
+    expect(status.textContent).toContain("Taking you to the login page");
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/login"), { timeout: 3500 });
+  });
+
+  it("leaves the date out (and prints no invalid date) when the answer carries none", async () => {
+    seedSession("token-abc");
+    vi.mocked(deleteAccount).mockResolvedValueOnce({ deletesOn: null });
+    renderPage();
+
+    fireEvent.change(screen.getByLabelText(/enter your password to confirm/i), { target: { value: "hunter2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
+
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toContain("Your account is scheduled for deletion.");
+    expect(status.textContent).not.toMatch(/Invalid Date| on /);
     await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/login"), { timeout: 3500 });
   });
 

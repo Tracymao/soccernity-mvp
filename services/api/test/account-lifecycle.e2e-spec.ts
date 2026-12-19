@@ -231,7 +231,7 @@ describe('Account lifecycle e2e: delete-account (pending_deletion) is not undone
       .post('/auth/delete-account')
       .set('Authorization', `Bearer ${accessToken}`)
       .send({ password })
-      .expect(204);
+      .expect(200);
 
     // Hard requirement from this PR's brief: no hard delete. The row is
     // still there, still findable, only its accountStatus changed --

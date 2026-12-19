@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { AuthApiError, login, registerUser } from "./auth";
+import { AuthApiError, deleteAccount, login, registerUser } from "./auth";
 import type { RegisterRequest } from "./auth";
 
 // login()'s deactivated-account detection previously regex-matched the
@@ -173,5 +173,24 @@ describe("registerUser() refusals", () => {
   it("does not match a message that merely contains the refusal", async () => {
     const error = await refusedWith({ statusCode: 400, message: [`Note: ${NOT_ALLOWED}`], error: "Bad Request" });
     expect(error.message).toBe("Registration failed (400).");
+  });
+});
+
+// A33-A: POST /auth/delete-account answers 200 with the day the account is permanently deleted. The browser reads it as given.
+describe("deleteAccount()", () => {
+  it("returns the server's deletesOn", async () => {
+    mockFetch(200, { deletesOn: "2027-01-19T10:00:00.000Z" });
+    await expect(deleteAccount("tok", "pw")).resolves.toEqual({ deletesOn: "2027-01-19T10:00:00.000Z" });
+  });
+
+  it("returns deletesOn: null when the answer has no usable body (an older server answered 204)", async () => {
+    const fn = vi.fn().mockResolvedValue({ ok: true, status: 204, json: async () => Promise.reject(new Error("no body")) });
+    vi.stubGlobal("fetch", fn);
+    await expect(deleteAccount("tok", "pw")).resolves.toEqual({ deletesOn: null });
+  });
+
+  it("a wrong password is still the plain 'That password is incorrect.'", async () => {
+    mockFetch(401, { message: "Invalid credentials" });
+    await expect(deleteAccount("tok", "bad")).rejects.toThrow("That password is incorrect.");
   });
 });

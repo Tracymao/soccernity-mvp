@@ -430,6 +430,39 @@ describe('NotificationsService', () => {
       });
     });
 
+    describe('fixture_withdrawn (A33-A)', () => {
+      const withdrawnRow = row({ id: 'n-2', type: 'fixture_withdrawn', payloadRefId: 'team-a:team-b' });
+
+      it('resolves to the creating team (named) and the opposing team (linked), with one team lookup and no fixture lookup', async () => {
+        const prisma = buildPrismaMock();
+        (prisma.notification.findMany as jest.Mock).mockResolvedValue([withdrawnRow]);
+        (prisma.grassrootsTeam.findMany as jest.Mock).mockResolvedValue([
+          { id: 'team-a', name: 'Riverside FC' },
+          { id: 'team-b', name: 'Ikorodu Rangers' },
+        ]);
+        const page = await new NotificationsService(prisma).listNotifications(CALLER, {});
+        expect(page.items[0].data).toEqual({
+          fixtureWithdrawn: {
+            creatingTeam: { id: 'team-a', name: 'Riverside FC' },
+            opposingTeam: { id: 'team-b', name: 'Ikorodu Rangers' },
+          },
+        });
+        expect(prisma.fixture.findMany).not.toHaveBeenCalled();
+        expect(prisma.grassrootsTeam.findMany).toHaveBeenCalledTimes(1);
+        expect(prisma.grassrootsTeam.findMany).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { id: { in: ['team-a', 'team-b'] } } }),
+        );
+      });
+
+      it('degrades to data: null when either team is gone', async () => {
+        const prisma = buildPrismaMock();
+        (prisma.notification.findMany as jest.Mock).mockResolvedValue([withdrawnRow]);
+        (prisma.grassrootsTeam.findMany as jest.Mock).mockResolvedValue([{ id: 'team-b', name: 'Ikorodu Rangers' }]);
+        const page = await new NotificationsService(prisma).listNotifications(CALLER, {});
+        expect(page.items[0].data).toBeNull();
+      });
+    });
+
     it('resolves contest_win to the cycle title only (no round/position)', async () => {
       const prisma = buildPrismaMock();
       (prisma.notification.findMany as jest.Mock).mockResolvedValue([
@@ -813,7 +846,7 @@ describe('NotificationsService', () => {
         NOT: {
           OR: [
             { type: { in: ['follow', 'follow_request', 'follow_request_approved'] }, payloadRefId: { in: ['b-1', 'b-2'] } },
-            { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'fixture_declined', 'tournament_player_added'] }, actorId: { not: null, in: ['b-1', 'b-2'] } },
+            { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'fixture_declined', 'fixture_withdrawn', 'tournament_player_added'] }, actorId: { not: null, in: ['b-1', 'b-2'] } },
             { type: 'message', payloadRefId: { in: ['conv-9'] } },
             { type: { in: ['fixture_scheduled', 'fixture_accepted', 'fixture_cancelled', 'result_logged'] }, payloadRefId: { in: ['fix-7'] } },
           ],
@@ -838,7 +871,7 @@ describe('NotificationsService', () => {
 
       expect(prisma.block.findMany).toHaveBeenCalledTimes(1);
       const countWhere = (prisma.notification.count as jest.Mock).mock.calls[0][0].where;
-      expect(countWhere).toMatchObject({ userId: CALLER, read: false, NOT: { OR: [{ type: { in: ['follow', 'follow_request', 'follow_request_approved'] }, payloadRefId: { in: ['b-1'] } }, { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'fixture_declined', 'tournament_player_added'] }, actorId: { not: null, in: ['b-1'] } }] } });
+      expect(countWhere).toMatchObject({ userId: CALLER, read: false, NOT: { OR: [{ type: { in: ['follow', 'follow_request', 'follow_request_approved'] }, payloadRefId: { in: ['b-1'] } }, { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'fixture_declined', 'fixture_withdrawn', 'tournament_player_added'] }, actorId: { not: null, in: ['b-1'] } }] } });
     });
 
     it('getUnreadCount alone excludes the hidden rows', async () => {
@@ -857,7 +890,7 @@ describe('NotificationsService', () => {
       expect((prisma.notification.updateMany as jest.Mock).mock.calls[0][0].where).toMatchObject({
         userId: CALLER,
         read: false,
-        NOT: { OR: [{ type: { in: ['follow', 'follow_request', 'follow_request_approved'] }, payloadRefId: { in: ['b-1'] } }, { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'fixture_declined', 'tournament_player_added'] }, actorId: { not: null, in: ['b-1'] } }] },
+        NOT: { OR: [{ type: { in: ['follow', 'follow_request', 'follow_request_approved'] }, payloadRefId: { in: ['b-1'] } }, { type: { in: ['like', 'comment', 'roster_invited', 'roster_request_received', 'roster_request_approved', 'roster_request_declined', 'roster_removed', 'fixture_declined', 'fixture_withdrawn', 'tournament_player_added'] }, actorId: { not: null, in: ['b-1'] } }] },
       });
     });
 

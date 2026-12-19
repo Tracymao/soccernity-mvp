@@ -131,7 +131,7 @@ export default function GuardianTournamentConsentPage() {
           <div className="consent-page__header">
             <h1 className="consent-page__heading">Thank you. You approved this</h1>
             <p className="consent-page__subheading" role="status">
-              {view.playerName} can play for {view.teamName} in {view.tournamentName}. We’ve emailed you a link in case you want to withdraw
+              {view.playerName} can play for {view.teamName} in {view.tournamentName}. We’ve emailed you a link in case you want to withdraw your consent
               later.
             </p>
           </div>

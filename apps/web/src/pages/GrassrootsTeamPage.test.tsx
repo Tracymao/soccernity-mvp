@@ -354,7 +354,7 @@ describe("GrassrootsTeamPage", () => {
     });
 
     describe("Decline", () => {
-      const QUESTION = "Decline this fixture? It will be removed for both teams.";
+      const QUESTION = "Decline this fixture? It will be removed for both teams, and Ikorodu Rangers\u2019s organiser is told.";
 
       it("asks once, and on Decline removes the row from the list", async () => {
         seedSession(tokenFor("org-1"));
@@ -370,7 +370,7 @@ describe("GrassrootsTeamPage", () => {
         expect(declineFixture).not.toHaveBeenCalled();
         expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
 
-        fireEvent.click(screen.getByRole("button", { name: "Decline" }));
+        fireEvent.click(screen.getByRole("button", { name: "Yes, decline it" }));
 
         await waitFor(() => expect(screen.queryByRole("heading", { name: "Fixtures waiting for you" })).toBeNull());
         expect(declineFixture).toHaveBeenCalledTimes(1);
@@ -379,14 +379,14 @@ describe("GrassrootsTeamPage", () => {
         expect(screen.queryByText(/v Ikorodu Rangers/)).toBeNull();
       });
 
-      it("Keep closes the question, sends nothing and leaves the fixture waiting with Accept and Decline", async () => {
+      it("Keep the fixture closes the question, sends nothing and leaves the fixture waiting with Accept and Decline", async () => {
         seedSession(tokenFor("org-1"));
         vi.mocked(getTeamById).mockResolvedValueOnce(SURULERE);
         vi.mocked(getWaitingFixtures).mockResolvedValue({ items: [WAITING], nextCursor: null });
 
         renderPage();
         fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
-        fireEvent.click(screen.getByRole("button", { name: "Keep" }));
+        fireEvent.click(screen.getByRole("button", { name: "Keep the fixture" }));
 
         expect(screen.queryByText(QUESTION)).toBeNull();
         expect(screen.getByRole("button", { name: "Accept" })).not.toBeNull();
@@ -402,7 +402,7 @@ describe("GrassrootsTeamPage", () => {
 
         renderPage();
         fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
-        fireEvent.click(screen.getByRole("button", { name: "Decline" }));
+        fireEvent.click(screen.getByRole("button", { name: "Yes, decline it" }));
 
         expect(await screen.findByText("Couldn't decline that fixture. Please try again.")).not.toBeNull();
         expect(screen.getByRole("heading", { name: "Fixtures waiting for you" })).not.toBeNull();

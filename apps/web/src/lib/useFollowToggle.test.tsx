@@ -48,11 +48,11 @@ describe("useFollowToggle", () => {
 
   it("shows the server's own words for a 429 and leaves the state alone", async () => {
     vi.mocked(followUser).mockRejectedValue(
-      new UsersApiError("You are following people too quickly. Try again a little later.", { status: 429 }),
+      new UsersApiError("You're following people too quickly. Please wait a little and try again.", { status: 429 }),
     );
     const { result } = renderHook(() => useFollowToggle("tok", "u2"));
     await act(async () => void (await result.current.toggle()));
-    expect(result.current.error).toBe("You are following people too quickly. Try again a little later.");
+    expect(result.current.error).toBe("You're following people too quickly. Please wait a little and try again.");
     expect(result.current.state).toBe("none");
   });
 

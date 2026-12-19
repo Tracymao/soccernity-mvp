@@ -58,7 +58,7 @@ export function followLimitsFor(createdAt: Date, now: Date = new Date()): Follow
 }
 
 // The words a person sees when over a limit. The same for every target, so it says nothing about who was tried.
-export const FOLLOW_TOO_QUICKLY_MESSAGE = 'You are following people too quickly. Try again a little later.';
+export const FOLLOW_TOO_QUICKLY_MESSAGE = "You're following people too quickly. Please wait a little and try again.";
 
 // A declined follow request cannot be repeated for this long; the request then answers the same words as a pending one.
 export const FOLLOW_REQUEST_REPEAT_AFTER_DECLINE_DAYS = 30;

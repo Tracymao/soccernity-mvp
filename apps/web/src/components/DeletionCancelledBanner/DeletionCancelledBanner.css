@@ -1,0 +1,38 @@
+/* A33-A: the "deletion cancelled" banner. Tokens only. Navy text on the light green tint (the same fill the grassroots
+ * callout uses); the Close button is a real button with a 44px target. No motion. */
+.sn-deletion-cancelled {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 24px;
+  padding: 14px 16px;
+  border-radius: var(--sn-radius-lg);
+  background: var(--sn-green-tint-12);
+}
+
+.sn-deletion-cancelled__text {
+  margin: 0;
+  font: 500 14px/1.5 "Inter", sans-serif;
+  color: var(--sn-text-primary);
+}
+
+.sn-deletion-cancelled__close {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--sn-text-primary);
+  border-radius: var(--sn-radius-md);
+  background: transparent;
+  font: 600 14px "Inter", sans-serif;
+  color: var(--sn-text-primary);
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .sn-deletion-cancelled {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

@@ -20,6 +20,7 @@ describe('AccountEmailService', () => {
       sendPasswordResetCompletedEmail: jest.fn().mockResolvedValue(true),
       sendWelcomeEmail: jest.fn().mockResolvedValue(true),
       sendAccountDeletionRequestedEmail: jest.fn().mockResolvedValue(undefined),
+      sendAccountDeletionCancelledEmail: jest.fn().mockResolvedValue(undefined),
     };
     return { prisma, email, svc: new AccountEmailService(prisma as never, email as never) };
   }
@@ -115,6 +116,38 @@ describe('AccountEmailService', () => {
     });
   });
 
+  describe('A33-A: deletion cancelled', () => {
+    it('writes to the account address with the first name, once', async () => {
+      const { svc, email } = build({ email: 'ada@x.com', displayName: 'Ada Lovelace', accountStatus: 'active' });
+      await svc.deletionCancelled('u1');
+      expect(email.sendAccountDeletionCancelledEmail).toHaveBeenCalledTimes(1);
+      expect(email.sendAccountDeletionCancelledEmail).toHaveBeenCalledWith('ada@x.com', 'Ada');
+    });
+
+    it("goes to the account's own address for a child's account too, as the deletion-requested email does", async () => {
+      const { svc, email } = build({ ...MINOR, accountStatus: 'active' });
+      await svc.deletionCancelled('m1');
+      expect(email.sendAccountDeletionCancelledEmail).toHaveBeenCalledWith('kid@x.com', 'Kid');
+    });
+
+    it('never goes to an anonymised account', async () => {
+      const { svc, email } = build({ email: 'deleted-x@deleted.soccernity.internal', displayName: '[deleted user]', accountStatus: 'deleted' });
+      await svc.deletionCancelled('u1');
+      expect(email.sendAccountDeletionCancelledEmail).not.toHaveBeenCalled();
+    });
+
+    it('a failed lookup or send is only logged, never thrown (so it cannot fail a sign-in), also in the background form', async () => {
+      const { svc, prisma, email } = build(ADULT);
+      prisma.user.findUnique.mockRejectedValueOnce(new Error('db down'));
+      await expect(svc.deletionCancelled('u1')).resolves.toBeUndefined();
+      email.sendAccountDeletionCancelledEmail.mockRejectedValueOnce(new Error('postmark down'));
+      await expect(svc.deletionCancelled('u1')).resolves.toBeUndefined();
+      email.sendAccountDeletionCancelledEmail.mockRejectedValueOnce(new Error('postmark down'));
+      expect(() => svc.deletionCancelledInBackground('u1')).not.toThrow();
+      await flush();
+    });
+  });
+
   it('never throws: a lookup failure or a send failure is only logged', async () => {
     const { svc, prisma, email } = build(ADULT);
     prisma.user.findUnique.mockRejectedValueOnce(new Error('db down'));
@@ -184,9 +217,11 @@ describe('B-069 send points', () => {
       expect(accountEmails.passwordChangedInBackground).not.toHaveBeenCalled();
     });
 
-    it('deleteAccount sends "deletion requested" once', async () => {
-      const { svc, accountEmails } = buildAuth(ACTIVE);
-      await svc.deleteAccount('u1', 'pw');
+    it('deleteAccount sends "deletion requested" once, and answers with the deletion date (30 days on)', async () => {
+      const { svc, accountEmails, prisma } = buildAuth(ACTIVE);
+      const answer = await svc.deleteAccount('u1', 'pw');
+      const written = (prisma.user.update.mock.calls[0][0] as { data: { pendingDeletionAt: Date } }).data.pendingDeletionAt;
+      expect(answer).toEqual({ deletesOn: new Date(written.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString() });
       expect(accountEmails.deletionRequestedInBackground).toHaveBeenCalledTimes(1);
       expect(accountEmails.deletionRequestedInBackground).toHaveBeenCalledWith('u1');
     });

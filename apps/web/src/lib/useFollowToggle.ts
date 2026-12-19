@@ -4,8 +4,8 @@ import { followUser, unfollowUser, UsersApiError } from "../api/users";
 // The one place a Follow button's state lives. Following someone under 18 as an adult is a request they approve, so a
 // person is in one of three states with respect to another: not following, requested (waiting for the answer), or
 // following. Pressing the button when "requested" cancels the request, like pressing "Following" unfollows.
-// A server error is shown with the server's own words, so "You are following people too quickly. Try again a little
-// later." (429) reaches the person as written.
+// A server error is shown with the server's own words, so "You're following people too quickly. Please wait a
+// little and try again." (429) reaches the person as written.
 export type FollowState = "none" | "requested" | "following";
 
 export function followStateFrom(flags: { following: boolean; requested?: boolean }): FollowState {

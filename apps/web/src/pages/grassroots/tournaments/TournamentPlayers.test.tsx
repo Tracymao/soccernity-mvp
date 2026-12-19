@@ -568,6 +568,8 @@ describe("Guardian pages (public, no sign-in)", () => {
     );
     expect(await screen.findByText(/Thank you\. You approved this/)).not.toBeNull();
     expect(document.body.textContent).not.toContain("Dana Whitfield");
+    // A33-A row 7: the sentence says whose consent it is.
+    expect(document.body.textContent).toContain("in case you want to withdraw your consent later.");
   });
 
   it("declines without needing the form", async () => {
@@ -698,15 +700,15 @@ describe("Guardian withdraw page (TRN-3D3)", () => {
   });
 });
 
-describe("Send me the withdraw link again (W3-G)", () => {
+describe("Send me a new withdraw link (W3-G)", () => {
   const REG = "3f2b8c1e-5d4a-4e7b-9c60-1a2b3c4d5e6f";
   const SENTENCE =
-    "If a link can be sent, it is on its way to the address we hold. It can take a few minutes. The link you had before no longer works.";
+    "If we hold an email address for this registration, a new link is on its way. It can take a few minutes, and the earlier link no longer works.";
   const dead = () => new TournamentsApiError("This link has expired or has already been used.", { status: 404 });
   const consent = (hash: string) => at(`/guardian-consent/tournament${hash}`, "/guardian-consent/tournament", <GuardianTournamentConsentPage />);
   const withdraw = (hash: string) =>
     at(`/guardian-consent/tournament/withdraw${hash}`, "/guardian-consent/tournament/withdraw", <GuardianTournamentWithdrawPage />);
-  const BUTTON = { name: "Send me the withdraw link again" };
+  const BUTTON = { name: "Send me a new withdraw link" };
 
   it("on the consent page for a link already used: posts the id from the fragment and shows the one sentence", async () => {
     vi.mocked(getGuardianConsent).mockRejectedValue(dead());

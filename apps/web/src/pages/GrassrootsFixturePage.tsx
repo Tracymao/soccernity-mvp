@@ -37,12 +37,14 @@
 // organiser of a DIFFERENT team than either side of this fixture still
 // gets the server's own 403 on submit, same as before.
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import {
   cancelFixture,
   getFixtureById,
+  getTeamById,
   logResult,
   updateFixtureStatus,
+  withdrawFixture,
   GrassrootsApiError,
   type Fixture,
 } from "../api/grassroots";
@@ -127,6 +129,7 @@ function Stepper({
 export default function GrassrootsFixturePage() {
   const { fixtureId } = useParams<{ fixtureId: string }>();
   const token = getStoredAccessToken();
+  const navigate = useNavigate();
 
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [fixture, setFixture] = useState<Fixture | null>(null);
@@ -142,6 +145,10 @@ export default function GrassrootsFixturePage() {
   const [awaitingConsent, setAwaitingConsent] = useState(false);
   const [justActed, setJustActed] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
+  // A33-A: the person organises the CREATING team (teamA) of this fixture. Only that organiser can withdraw it while it waits for
+  // the other team. Read from GET /teams/:id (createdById) like the team page does; the server stays the real gate (403).
+  const [isCreatingOrganiser, setIsCreatingOrganiser] = useState(false);
+  const [confirmingWithdraw, setConfirmingWithdraw] = useState(false);
 
   const load = useCallback(async () => {
     if (!token) {
@@ -153,8 +160,9 @@ export default function GrassrootsFixturePage() {
       return;
     }
     setLoadState("loading");
+    let fx: Fixture;
     try {
-      const fx = await getFixtureById(token, fixtureId);
+      fx = await getFixtureById(token, fixtureId);
       setFixture(fx);
       if (fx.result) {
         setScoreA(fx.result.scoreA);
@@ -171,6 +179,19 @@ export default function GrassrootsFixturePage() {
       // Non-blocking — a failed profile fetch just hides manage UI, it
       // never breaks the fixture view itself.
       void fetchIsTeamOrganiser(token, myId).then(setIsTeamOrganiser);
+      // Only a fixture still waiting for the other team can be withdrawn, so only then is the creating team looked up.
+      if (fx.teamBId !== null && fx.teamBAcceptedAt === null && fx.status === "scheduled") {
+        void (async () => {
+          try {
+            const teamA = await getTeamById(token, fx.teamAId);
+            setIsCreatingOrganiser(teamA.createdById === myId);
+          } catch {
+            setIsCreatingOrganiser(false);
+          }
+        })();
+      } else {
+        setIsCreatingOrganiser(false);
+      }
     }
   }, [token, fixtureId]);
 
@@ -222,6 +243,33 @@ export default function GrassrootsFixturePage() {
     } catch (err) {
       setConfirmingCancel(false);
       handleError(err, "Couldn't cancel the fixture.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // A33-A: the creating organiser takes back a fixture that is still waiting for the other team. On success the fixture is gone for
+  // both teams, so the person goes to the creating team's page.
+  async function withdrawThisFixture() {
+    if (!token || !fixtureId || !fixture || busy || !isCreatingOrganiser) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    setAwaitingConsent(false);
+    try {
+      await withdrawFixture(token, fixtureId);
+      navigate(`/grassroots/${fixture.teamAId}`);
+    } catch (err) {
+      setConfirmingWithdraw(false);
+      if (isAwaitingConsent(err)) {
+        setAwaitingConsent(true);
+      } else if (err instanceof GrassrootsApiError && err.status === 409) {
+        // It was answered meanwhile (accepted, or it moved on): say so and pull the fresh state.
+        setError("This fixture has already been answered.");
+        void load();
+      } else {
+        setError("Couldn't withdraw it. Try again.");
+      }
     } finally {
       setBusy(false);
     }
@@ -490,9 +538,12 @@ export default function GrassrootsFixturePage() {
   // --- scheduled (frame 6) / live (frame 7 entry) --------------------
   const isLive = fixture.status === "live";
   // Opting out is for an accepted fixture that has not started. One still waiting for the other organiser to
-  // accept has nothing to cancel yet (the server answers 409), so the button is not offered there.
+  // accept has nothing to cancel yet (the server answers 409), so the Cancel button is not offered there: the other
+  // organiser declines it (team page), and the organiser of the creating team withdraws it (the button below).
   const waitingForAcceptance = fixture.teamBId !== null && fixture.teamBAcceptedAt === null;
   const canCancel = !isLive && !waitingForAcceptance;
+  // A33-A: a fixture still waiting for the other team is withdrawn (not cancelled) by the organiser of the creating team.
+  const canWithdraw = waitingForAcceptance && !isLive && isCreatingOrganiser && fixture.status === "scheduled";
   return (
     <div className="grassroots-form">
       {backLink}
@@ -589,12 +640,48 @@ export default function GrassrootsFixturePage() {
             >
               The match has already been played. Log the result
             </button>
+            {canWithdraw &&
+              (confirmingWithdraw ? (
+                <div className="grassroots-callout" role="group" aria-label="Withdraw this fixture">
+                  <p className="grassroots-callout__body">
+                    {`Withdraw this fixture? It\u2019s removed for both teams, and ${fixture.teamB?.name ?? "the other team"}\u2019s organiser is told.`}
+                  </p>
+                  <button
+                    type="button"
+                    className="grassroots-btn grassroots-btn--primary"
+                    onClick={withdrawThisFixture}
+                    disabled={busy}
+                  >
+                    {busy ? "Withdrawing…" : "Yes, withdraw it"}
+                  </button>
+                  <button
+                    type="button"
+                    className="grassroots-btn grassroots-btn--secondary"
+                    onClick={() => setConfirmingWithdraw(false)}
+                    disabled={busy}
+                  >
+                    Keep the fixture
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="grassroots-btn grassroots-btn--secondary"
+                  onClick={() => {
+                    setConfirmingWithdraw(true);
+                    setError(null);
+                  }}
+                  disabled={busy}
+                >
+                  Withdraw this fixture
+                </button>
+              ))}
             {canCancel &&
               (confirmingCancel ? (
                 <div className="grassroots-callout" role="group" aria-label="Cancel this fixture">
                   <p className="grassroots-callout__body">
-                    Cancel this fixture? It stays on both team pages marked Cancelled, the other team&rsquo;s
-                    organiser is told, and it can&rsquo;t be undone.
+                    Cancel this fixture? It stays on both team pages, marked Cancelled, and the other team&rsquo;s
+                    organiser is told. You can&rsquo;t undo this.
                   </p>
                   <button
                     type="button"

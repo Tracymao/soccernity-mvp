@@ -227,7 +227,7 @@ describe('Transactional account emails (B-069) -- real Postgres', () => {
 
   it('POST /auth/delete-account: ONE "deletion requested" email with the grace period, and the account is closed', async () => {
     const u = await seedUser();
-    await http().post('/auth/delete-account').set(u.auth).send({ password: PASSWORD }).expect(204);
+    await http().post('/auth/delete-account').set(u.auth).send({ password: PASSWORD }).expect(200);
     await settle();
     expect(calls('sendAccountDeletionRequestedEmail')).toHaveLength(1);
     expect(calls('sendAccountDeletionRequestedEmail')[0].args).toEqual([u.email, 'Ada', 30]);
