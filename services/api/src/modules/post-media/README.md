@@ -31,6 +31,11 @@ Backend only: no frontend, no Figma, no Decision Log docx edit.
 > stored objects carry `Cache-Control`; a media report counts toward the hold only from a qualifying account; the staff media
 > library goes through the same pipeline. See "Limits, caching and counting (media hardening)" at the end of this README.
 
+> **Updated by `claude/quirky-gates-eqw9pm`** (Decision Log #945; build register B-486). Deleting a **published** file now also
+> queues a purge of its cached copy at the edge, automatically. Where this README (or an older report) says the purge is a
+> manual dashboard step or "nothing automatic exists yet", that is superseded: see "Caching" and "Founder steps for the bucket and
+> the edge" below.
+
 A user's photo or video reaches a post (or a contest final entry) only through this pipeline. A free URL
 is no longer accepted from a user on any route.
 
@@ -151,6 +156,8 @@ ranked at the crown.
 - `PostMediaService.purgeUnattached` (hourly, B-259) removes **confirmed uploads never attached to a post** once older than
   `POST_MEDIA_UNATTACHED_MAX_AGE_DAYS` (default 7): objects first, then the row; a deletion failure is logged and retried next run.
   A rejected item is purged too (B-283), except for an uploader under an active hold (then it is left whole and tried again).
+- Every one of these deletions of a **published** file (a key under `post-media/`, `profile-media/` or `media/`) goes through
+  `StorageService.delete(key)`, which also queues the purge of the file's cached copy (see "Caching"). The callers are unchanged.
 - `PostMediaService.purgeQuarantine` (hourly) removes quarantine objects older than `POST_MEDIA_QUARANTINE_MAX_AGE_HOURS` (24).
   A link never used loses its row; a confirmed upload whose original could not be deleted loses only the original — and, for a
   rejected one, its private object too (B-283).
@@ -311,6 +318,7 @@ check with counsel/the founder** (not decided here): whether to opt out of AWS u
 | `checkLabels`, `rejectionReason`, decision fields | with the row | with the row. **No separate retention clock exists** (OPEN: see the report) |
 | A removed post's media (B-290) | public copy withdrawn at removal; the **private** copy is kept | when the removing report closes (appeal window lapsed or appeal upheld), unless the uploader is under an active hold or another report on the post is open: then it waits. The row and the post stay (`deletedByModerationAt`) |
 | A rejected file | stays in the **private** prefix while its row exists; deleted with its row / post / upload / account (B-283); a stray with no row is deleted by the daily sweep once older than `POST_MEDIA_STRAY_MIN_AGE_DAYS` (7) | protected by an active hold or an unclosed report on its post; statutory reporting / evidence beyond that is OPEN under counsel (B-206) |
+| Edge purge queue (`EdgePurgeRequest`) | one row per deleted published file: its public address (`<S3_PUBLIC_BASE_URL>/<key>`, which contains the account id and the file id) and counters; **no other personal data** | the row is deleted as soon as Cloudflare accepts the purge, and in any case **24 hours** after it was queued (unsent, with one counted error line). The 7-day edge limit is the backstop after that |
 
 ### Who can read what
 
@@ -385,6 +393,8 @@ allowing PUT from the web app origin** (B-207, B-090), ffmpeg/ffprobe on the hos
 account and a `rekognition:DetectModerationLabels` IAM user, optionally a bucket lifecycle rule expiring `quarantine/` after 1 day
 as a backstop to the purge. **B-283: the R2/S3 key must be allowed to LIST objects** (a founder step at the launch gate, B-207;
 Cloudflare's "Object Read & Write" token permission is believed to include it, not re-checked against Cloudflare's documentation).
+**Edge purge (Decision Log #945):** `EDGE_PURGE_ZONE_ID` and `EDGE_PURGE_API_TOKEN`, both set by hand (`sync: false` in `render.yaml`, both
+services); production and staging refuse to start when `S3_PUBLIC_BASE_URL` is a real address and either one is missing. See "Caching".
 
 ## Uploads switch (B-306; Decision Log #501, #462 (g))
 
@@ -479,13 +489,40 @@ and stored is the file that was measured. A PUT after the confirm has finished t
 reads again (the row is `ready`) and the purge removes. A link that is made strictly single-use needs a conditional write
 (`If-None-Match: *`) signed into the link and allowed by the bucket's CORS rule; that is not done here.
 
-### Caching (`storage/storage-prefixes.ts`, `S3StorageService`)
+### Caching (`storage/storage-prefixes.ts`, `S3StorageService`, `EdgePurgeSweepService`)
 
 Every object is written with `Cache-Control`: published keys (`post-media/`, `profile-media/`, `media/`; each key contains a
 unique id and is never reused for different bytes) get `public, max-age=31536000, immutable`; everything else (the private
 prefixes, quarantine, exports, identity documents) gets `no-store`. A copy replaces the metadata, so publish and withdraw set it
-on the destination too. Withdrawing or removing a published object deletes it from the bucket as before, but **an edge cache that
-already holds it keeps serving it** until it is purged: see "Founder steps for the bucket and the edge" below.
+on the destination too. Deleting an object from the bucket does not remove a copy the edge cache already holds, so a deletion of a
+published file also purges that copy.
+
+**Purge on delete (Decision Log #945).** `S3StorageService.delete(key)` is the one place every deletion of a stored file goes through
+(withdraw, reject, post delete, avatar and cover replacement, account anonymise and purge, the sweeps, admin media); no caller changed.
+For a **published** key, when purge is on, it first records the file's public address (`<S3_PUBLIC_BASE_URL>/<key>`, exactly what
+`upload()` returns, no query string) in the `EdgePurgeRequest` table, then deletes the object as before.
+
+- **Recorded before the delete**, so a crash between the two cannot lose the request. A purge for an object whose delete then failed is
+  harmless. If recording fails, that is logged (no address) and the delete still happens; the delete's own errors reach the caller exactly as before.
+  A purge problem never stops or fails a deletion.
+- **Private keys are never recorded.** With `S3_PUBLIC_BASE_URL` unset or a placeholder, or without both `EDGE_PURGE_ZONE_ID` and
+  `EDGE_PURGE_API_TOKEN`, nothing is recorded and nothing is done. `DirectUploadStorageService` and the development storage need no purge.
+- **The same address twice is one row** (`url` is unique).
+- **The worker** (`EdgePurgeSweepService`, every minute) claims due rows with a guarded update on `nextAttemptAt` (so two instances could
+  never send the same row; there is one today) and sends them to Cloudflare in batches of at most 30 addresses:
+  `POST https://api.cloudflare.com/client/v4/zones/<EDGE_PURGE_ZONE_ID>/purge_cache` with `{"files": [...]}`, `Authorization: Bearer
+  <EDGE_PURGE_API_TOKEN>`, 10 second timeout. At most 10 batches (300 addresses) per run; the rest go in the next minute.
+- **Success** (HTTP 2xx and `"success": true`): the rows are deleted. **Anything else** (network error, timeout, 429, 5xx, `success:
+  false`): `attempts` goes up by one, `nextAttemptAt` moves out by a backoff (1 minute, then doubling, at most 1 hour), the rows stay, and
+  the run stops (the rows not yet tried stay due). A 4xx other than 429 (a wrong token or zone) is treated the same way and also logs
+  **one error line per run with the status code only**.
+- **Giving up:** a row older than 24 hours that was never purged is deleted, with one error line giving the count. The 7-day edge limit
+  (founder step 1 below) is the backstop after that.
+- **Logs** carry counts only, one line per run and only when something was sent or failed. No address (it contains an account id), and the
+  token and the zone id are never logged, never put in an error message and never sent to Sentry (an error's own text is not logged either,
+  because a network error can quote the request address).
+- **Data:** the queue holds no personal data beyond the ids inside the media address, and every row is gone after success or after 24 hours
+  (see the Retention table).
 
 ### Which reports count (`post-media-report.service.ts`)
 
@@ -513,11 +550,14 @@ moderation check.
 1. **Edge cache rule** (Cloudflare, the zone that serves `media.soccernity.com`): a Cache Rule for hostname `media.soccernity.com`,
    "Eligible for cache", Edge TTL "Use cache-control header if present", Browser TTL "Respect origin". Optionally cap the edge at
    7 days with an Edge TTL override so a missed purge heals itself.
-2. **Purge when media is withdrawn or removed.** Deleting the object from the bucket does not remove copies the edge already holds
-   (they are cacheable for a year). When a moderator rejects a published file, a report removes a post's media, or an account is
-   removed, purge `https://media.soccernity.com/<key>` for that file (Caching, Configuration, Custom Purge, by URL; purge by prefix
-   is an Enterprise feature, "Purge Everything" works on every plan but empties the whole cache). Nothing automatic exists yet:
-   automating it would need an API token with the Zone "Cache Purge" permission and a small change in the withdraw path.
+2. **Purge when media is withdrawn or removed is automatic** (Decision Log #945). Every deletion of a published file queues a purge of
+   `https://media.soccernity.com/<key>` (or the staging host) and a worker sends it to Cloudflare within about a minute (see "Caching"). What
+   you do by hand, once per environment: create a Cloudflare API token with exactly **Zone, Cache Purge, limited to the soccernity.com
+   zone, and nothing else**, and set `EDGE_PURGE_ZONE_ID` and `EDGE_PURGE_API_TOKEN` on that environment's API service in Render
+   (`docs/deployment.md`, step 7 of "Manual steps that stay human"). The API refuses to start without them once `S3_PUBLIC_BASE_URL` is set.
+   **The manual Custom Purge by URL stays as an emergency tool** (Caching, Configuration, Custom Purge, by URL; purge by prefix is an
+   Enterprise feature, "Purge Everything" works on every plan but empties the whole cache), for a file that must go at once or for a
+   request the queue gave up on after 24 hours (the error line "gave up on N request(s)" says that happened).
 3. **Lifecycle rules on the PRIVATE bucket** (`S3_PRIVATE_BUCKET`, Settings, Object lifecycle rules, "Delete uploaded objects"
    after **2 days**): prefix `quarantine/` (abandoned uploads; the hourly purge removes them after 24 hours, this is the backstop)
    and prefix `private-admin-media/` (a staff upload's private copy, deleted right after it is published; this catches one left by
