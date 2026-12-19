@@ -29,7 +29,7 @@ import { AgeTier, ageTierFor } from '../auth/registration/age-tier.util';
 import { buildStoredGuardianRelationship } from '../auth/registration/constants/guardian-relationship.util';
 import { RegistrationEmailService } from '../auth/registration/email/registration-email.service';
 import { GuardianSecurityNoticeService } from '../guardian-security-notice/guardian-security-notice.service';
-import { assertAdminChildSafetyVetted, isAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
+import { assertAdminChildSafetyVetted } from '../moderation/child-safety-vetting.util';
 import { CHILD_SAFETY_VETTING_REQUIRED_CODE } from '../moderation/moderation.constants';
 import {
   ADMIN_USERS_DEFAULT_PAGE_SIZE,
@@ -62,9 +62,9 @@ export type DobCorrectionGuardianOutcome =
   | 'kept_confirmed' // tier changed but the confirmed consent was left standing
   | 'skipped_pending_deletion'; // account is on the deletion path: not touched
 
-// The correction was applied. When the account is a child's and the admin is not child-safety vetted, the age bands and
-// the guardian outcomes are NOT given (null, `childDetailsRestricted: true`): they would tell the admin a child's age
-// band or the state of the guardian's record.
+// The correction was applied. The age bands and guardian outcomes are given to every admin who can apply one: a correction
+// on a child is only applied by a child-safety-vetted admin. (The optional restricted flag stays in the type for the
+// admin app, which still reads it elsewhere.)
 export interface DobCorrectionResult {
   status: 'applied';
   userId: string;
@@ -166,7 +166,8 @@ interface AppliedCorrection {
 //   * approveRequest() applies it, in the same transaction, and tells the guardian through the existing guardian notice
 //     (`date_of_birth_corrected`, which respects the withhold flag and only goes to a confirmed guardian);
 //   * declineRequest() closes it (the approver, or the admin who asked).
-// A correction that stays on the same side of every line keeps its original rule (moderator or superadmin, applied at once).
+// A correction that stays on the same side of every line is applied at once by a moderator or superadmin. On a child it
+// also needs a child-safety-vetted admin (the shared coded 403 otherwise, nothing changed); on an adult no vetting is needed.
 //
 // THE AUDIT ROW NEVER HOLDS A DATE OF BIRTH: admin, target, reason, old tier,
 // new tier, timestamp -- plus what happened to the guardian request, as
@@ -199,6 +200,11 @@ export class AdminUserDobCorrectionService {
         return { kind: 'requested' as const, response: await this.createRequest(tx, subject, adminId, dto, reason, newDob, now) };
       }
 
+      // Any correction on a child needs a child-safety-vetted admin, whatever the role. An adult's stays as it was.
+      if (subject.tierBefore !== 'adult') {
+        await assertAdminChildSafetyVetted(tx, adminId);
+      }
+
       const applied = await this.applyCorrection(tx, subject, {
         adminId,
         newDob,
@@ -207,18 +213,6 @@ export class AdminUserDobCorrectionService {
         now,
         auditPrefix: '',
       });
-      // The admin is told the age band and the guardian outcomes only if they may see a child's details.
-      if (subject.tierBefore !== 'adult' && !(await isAdminChildSafetyVetted(tx, adminId))) {
-        applied.result = {
-          ...applied.result,
-          ageTierBefore: null,
-          ageTierAfter: null,
-          guardianRequest: null,
-          declineCounterReset: null,
-          incorrectDetailsFlagCleared: null,
-          childDetailsRestricted: true,
-        };
-      }
       return { kind: 'applied' as const, applied };
     });
 

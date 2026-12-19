@@ -46,6 +46,7 @@ import { recordPostHashtags } from '../search/hashtag.util';
 import { PUBLIC_NAME_SELECT, toPublicUser } from '../users/public-name.util';
 import { VISIBLE_ACTIVE_OR_DELETED, visibleAuthorWhere, visiblePostAuthorWhere } from '../users/visible-author';
 import { ProfilePicture, loadProfilePictures } from '../users/profile-picture-visibility.util';
+import { followRequestedAmong } from '../users/follow-request-state.util';
 import { decodeFeedSequenceCursor, encodeFeedSequenceCursor } from './cursor.util';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { CreatePostDto } from './dto/create-post.dto';
@@ -268,6 +269,13 @@ const VISIBLE_AUTHOR_POST_FILTER: Prisma.PostWhereInput = visiblePostAuthorWhere
 //   - isSaved            — does a SavedPost row exist for (callerId, postId)?
 //   - author.isFollowing — does a Follow row exist for
 //                          (followerId: callerId, followeeId: post.authorId)?
+//   - author.followRequested — the caller (an adult) asked to follow this author (under 18) and the answer has not
+//                          been a follow: the request is waiting, or was declined less than 30 days ago. The same
+//                          yes/no GET /users/:id/public-profile gives (followRequested), from the same rule
+//                          (users/follow-request-state.util.ts), so the Follow button reads "Requested" in the
+//                          feed exactly as it does on the profile. A decline and a wait give the identical value;
+//                          it never carries a status or a date. False when isFollowing is true and for the
+//                          caller's own posts.
 //
 // isFollowing is a hard `false` — never a lookup result — for the
 // caller's OWN posts: UsersService.followUser rejects a self-follow, so a
@@ -281,7 +289,7 @@ const VISIBLE_AUTHOR_POST_FILTER: Prisma.PostWhereInput = visiblePostAuthorWhere
 export type FeedPostWithViewerState = FeedPost & {
   isLiked: boolean;
   isSaved: boolean;
-  author: FeedPost['author'] & { isFollowing: boolean };
+  author: FeedPost['author'] & { isFollowing: boolean; followRequested: boolean };
 };
 
 export interface FeedPage {
@@ -782,7 +790,9 @@ export class FeedService {
   // lookups rather than issuing empty-IN queries. The follow lookup is
   // additionally scoped to authors OTHER than the caller — a self-follow
   // row never exists, so the caller's own posts get isFollowing: false
-  // with nothing queried for them.
+  // with nothing queried for them. author.followRequested comes from ONE more batched query over the same author
+  // ids (users/follow-request-state.util.ts), run in the same Promise.all: no query per post, none for an empty page
+  // or a page of only the caller's own posts.
   private async attachViewerState(userId: string, posts: FeedPost[]): Promise<FeedPostWithViewerState[]> {
     if (posts.length === 0) {
       return [];
@@ -793,7 +803,7 @@ export class FeedService {
       ...new Set(posts.filter((p) => p.authorId !== userId).map((p) => p.authorId)),
     ];
 
-    const [likedRows, savedRows, followedRows] = await Promise.all([
+    const [likedRows, savedRows, followedRows, requestedAuthorIds] = await Promise.all([
       this.prisma.like.findMany({
         where: { userId, postId: { in: postIds } },
         select: { postId: true },
@@ -808,6 +818,7 @@ export class FeedService {
             select: { followeeId: true },
           })
         : Promise.resolve([] as { followeeId: string }[]),
+      followRequestedAmong(this.prisma, userId, otherAuthorIds, this.clock.now()),
     ]);
 
     const likedPostIds = new Set(likedRows.map((r) => r.postId));
@@ -821,6 +832,8 @@ export class FeedService {
       author: {
         ...post.author,
         isFollowing: post.authorId !== userId && followedAuthorIds.has(post.authorId),
+        followRequested:
+          post.authorId !== userId && !followedAuthorIds.has(post.authorId) && requestedAuthorIds.has(post.authorId),
       },
     }));
     return this.withAuthorMediaViewUrls(userId, await this.withAuthorPictures(userId, withState));
@@ -883,7 +896,7 @@ export class FeedService {
     const post = toFeedPost(rawPost, now);
 
     const isOwnPost = post.authorId === userId;
-    const [likeRow, savedRow, followRow] = await Promise.all([
+    const [likeRow, savedRow, followRow, requestedAuthorIds] = await Promise.all([
       this.prisma.like.findUnique({
         where: { userId_postId: { userId, postId } },
         select: { id: true },
@@ -898,6 +911,9 @@ export class FeedService {
             where: { followerId_followeeId: { followerId: userId, followeeId: post.authorId } },
             select: { id: true },
           }),
+      // The same yes/no the profile gives: this post's author (under 18) has a waiting, or recently declined,
+      // follow request from the caller. One batched helper call (no query for the caller's own post).
+      followRequestedAmong(this.prisma, userId, isOwnPost ? [] : [post.authorId], now),
     ]);
 
     const [withLinks] = await this.withAuthorMediaViewUrls(userId, await this.withAuthorPictures(userId, [post]));
@@ -905,7 +921,11 @@ export class FeedService {
       ...withLinks,
       isLiked: likeRow !== null,
       isSaved: savedRow !== null,
-      author: { ...withLinks.author, isFollowing: followRow !== null },
+      author: {
+        ...withLinks.author,
+        isFollowing: followRow !== null,
+        followRequested: !isOwnPost && followRow === null && requestedAuthorIds.has(post.authorId),
+      },
     };
   }
 

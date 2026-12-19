@@ -52,6 +52,14 @@ const proof = (over: Partial<AgeProofDetail> = {}, maxAgeYears = 17): AgeProofDe
   ...over,
 });
 
+// Approve asks first (a tick-box in a small dialog); this ticks it and presses the dialog's own Approve.
+async function confirmApprove() {
+  fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+  const dialog = await screen.findByRole("dialog");
+  fireEvent.click(within(dialog).getByRole("checkbox"));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Approve" }));
+}
+
 const created: string[] = [];
 const revoked: string[] = [];
 let where = "";
@@ -167,7 +175,7 @@ describe("Review: Name on the account", () => {
     vi.mocked(approveAgeProof).mockRejectedValue(new AdminApiError(500, "Server error"));
     page();
     await showDocument();
-    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    await confirmApprove();
     await screen.findByRole("alert");
     expect(screen.getByRole("alert").textContent).not.toContain(NAME);
   });
@@ -360,7 +368,7 @@ describe("Not vetted", () => {
     vi.mocked(approveAgeProof).mockRejectedValue(new AdminApiError(403, "Forbidden", VETTING));
     page();
     await showDocument();
-    fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    await confirmApprove();
     expect(await screen.findByText(NOTICE)).not.toBeNull();
   });
 

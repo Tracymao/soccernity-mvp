@@ -69,13 +69,17 @@ export interface JoinGroupResult {
   memberCount: number;
 }
 
-// GET /community-groups/:id/members roster entry. { id, displayName } only
-// -- no @handle (no such `User` column, Decision Log #58) and no
-// per-caller `isFollowing` (unlike GET /posts/feed's author, Decision Log
-// #153) -- same known-gap shape as api/clubs.ts's ClubMember.
+// GET /community-groups/:id/members roster entry. No @handle (no such
+// `User` column, Decision Log #58). It carries the caller's own follow state
+// for the member, like api/clubs.ts's ClubMember: `isFollowing` and
+// `followRequested` (a waiting follow request to an under-18 member, or a
+// decline under 30 days old; the two look the same). Both optional so an older
+// response still works.
 export interface CommunityGroupMember {
   id: string;
   publicName: string;
+  isFollowing?: boolean;
+  followRequested?: boolean;
   // Decision Log #934: the member's approved picture, only when the viewer may see it on their profile page.
   picture?: ProfilePicture | null;
 }
