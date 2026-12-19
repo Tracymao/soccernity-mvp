@@ -3854,7 +3854,7 @@ const F4_FRESH = rtTournament({ registrationOpen: false, registrationClosedAt: "
 const f4Gen = (def: Omit<StateDef, "app" | "widths" | "ready" | "figma" | "route"> & { ready?: string | RegExp; route?: string; widths?: number[] }): StateDef => A32({ route: F4_GEN_ROUTE, ready: "Preview shows the draw without saving it.", ...def });
 const f4Preview = f4Click("Preview");
 /** A field inside <label class="ct-field"> by its caption span (getByLabel(exact) misses a label that also wraps a select's option text). */
-const f4Field = (pg: Page, caption: string) => pg.locator("label.ct-field").filter({ has: pg.locator("span.ct-field__label", { hasText: new RegExp(`^${caption.replace(/[()]/g, "\\$&")}$`) }) }).locator("select, input, textarea").first();
+const f4Field = (pg: Page, caption: string) => pg.locator("label.ct-field").filter({ has: pg.locator("span.ct-field__label", { hasText: new RegExp(`^${caption.replace(/[\\()]/g, "\\$&")}$`) }) }).locator("select, input, textarea").first();
 const f4Seed = (text: string) => async (pg: Page) => { await f4Field(pg, "Seed (optional)").fill(text); };
 
 const f4GenerateFixturesStates: StateDef[] = [
