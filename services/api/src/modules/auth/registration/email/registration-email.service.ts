@@ -976,9 +976,11 @@ export class RegistrationEmailService {
 
   // To the person who asked to delete their account (Figma 5439:7074), self-service paths only (signed in, or
   // from the Inactive Account screen). It says only what the code does (auth.service.ts startPendingDeletion and
-  // account-deletion/README.md): the account is closed at once and cannot be signed in to; after the grace period
-  // it is anonymised IN PLACE, posts/comments/messages stay as "[deleted user]". The frame's "sign back in to
-  // cancel" and "all posts permanently removed" are false for the shipped behaviour and are not repeated.
+  // account-deletion/README.md): the account is closed at once and the person is signed out everywhere; signing back in
+  // with the password during the grace period cancels the deletion (A33-A, AuthService.cancelDeletionWait), and the
+  // email says so; after the grace period it is anonymised IN PLACE, posts/comments/messages stay as "[deleted user]".
+  // The frame's "all posts permanently removed" is false for the shipped behaviour and is not repeated. The email does not
+  // say that signing in is the only way to cancel, does not name a date and does not mention two-factor.
   async sendAccountDeletionRequestedEmail(to: string, firstName: string, graceDays: number): Promise<void> {
     await this.dispatch({
       to,
@@ -1290,7 +1292,7 @@ function renderTextBody(template: RegistrationEmailTemplate, data: Record<string
     case 'account-deletion-requested':
       return (
         `Hi ${data.firstName},\n\n` +
-        `We have received your request to delete your Soccernity account. Your account is now closed: you have been signed out everywhere and can no longer sign in.\n\n` +
+        `We have received your request to delete your Soccernity account. Your account is now closed and you have been signed out everywhere. If you change your mind, sign back in with your password within ${data.graceDays} days and the deletion is cancelled.\n\n` +
         `After ${data.graceDays} days your account is anonymised. Your name, email address, phone number and profile details are removed or replaced, and the account can no longer be used. Posts, comments and messages you wrote are not deleted; they stay and are shown as "[deleted user]". Your likes, follows, saved posts, notifications and memberships of rooms, groups and clubs are removed.\n\n` +
         `In some cases we keep an account's data for longer, for example while a report involving it is still being looked at.\n\n` +
         `If you did not ask for this, contact us at support@soccernity.com as soon as you can.\n\n` +
@@ -1804,7 +1806,7 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
     case 'account-deletion-requested':
       return (
         `<p>Hi ${escapeHtml(data.firstName)},</p>` +
-        `<p>We have received your request to delete your Soccernity account. Your account is now closed: you have been signed out everywhere and can no longer sign in.</p>` +
+        `<p>We have received your request to delete your Soccernity account. Your account is now closed and you have been signed out everywhere. If you change your mind, sign back in with your password within ${escapeHtml(data.graceDays)} days and the deletion is cancelled.</p>` +
         `<p>After ${escapeHtml(data.graceDays)} days your account is anonymised. Your name, email address, phone number and profile details are removed or replaced, and the account can no longer be used. Posts, comments and messages you wrote are not deleted; they stay and are shown as "[deleted user]". Your likes, follows, saved posts, notifications and memberships of rooms, groups and clubs are removed.</p>` +
         `<p>In some cases we keep an account's data for longer, for example while a report involving it is still being looked at.</p>` +
         `<p>If you did not ask for this, contact us at support@soccernity.com as soon as you can.</p>` +

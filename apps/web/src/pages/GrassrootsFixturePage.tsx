@@ -337,6 +337,8 @@ export default function GrassrootsFixturePage() {
 
   const home = fixture.teamA.name;
   const away = awayLabel(fixture);
+  // A fixture against a registered team that has not accepted it yet. The server refuses to start it or score it until then.
+  const waitingForAcceptance = fixture.teamBId !== null && fixture.teamBAcceptedAt === null;
   const backLink = (
     <Link to={`/grassroots/${fixture.teamAId}`} className="grassroots-linkback">
       ← {home}
@@ -356,7 +358,7 @@ export default function GrassrootsFixturePage() {
   );
 
   // --- Score entry (from "live", or "already played" on a scheduled fixture) ---
-  if (mode === "score") {
+  if (mode === "score" && !waitingForAcceptance) {
     return (
       <div className="grassroots-form">
         {backLink}
@@ -540,7 +542,6 @@ export default function GrassrootsFixturePage() {
   // Opting out is for an accepted fixture that has not started. One still waiting for the other organiser to
   // accept has nothing to cancel yet (the server answers 409), so the Cancel button is not offered there: the other
   // organiser declines it (team page), and the organiser of the creating team withdraws it (the button below).
-  const waitingForAcceptance = fixture.teamBId !== null && fixture.teamBAcceptedAt === null;
   const canCancel = !isLive && !waitingForAcceptance;
   // A33-A: a fixture still waiting for the other team is withdrawn (not cancelled) by the organiser of the creating team.
   const canWithdraw = waitingForAcceptance && !isLive && isCreatingOrganiser && fixture.status === "scheduled";
@@ -552,7 +553,9 @@ export default function GrassrootsFixturePage() {
         <p className="grassroots-form__lede">
           {isLive
             ? "The match is live. Set the final score and end the match to save it."
-            : "When the match kicks off, start it here. You'll be able to log the score while it's in play."}
+            : waitingForAcceptance
+              ? `This fixture is waiting for the organiser of ${away} to accept it. You can start it once they have.`
+              : "When the match kicks off, start it here. You'll be able to log the score while it's in play."}
         </p>
       </div>
 
@@ -621,30 +624,34 @@ export default function GrassrootsFixturePage() {
           </button>
         ) : (
           <>
-            <button
-              type="button"
-              className="grassroots-btn grassroots-btn--primary"
-              onClick={startMatch}
-              disabled={busy}
-            >
-              {busy ? "Starting…" : "Start match"}
-            </button>
-            <button
-              type="button"
-              className="grassroots-btn grassroots-btn--secondary"
-              onClick={() => {
-                setMode("score");
-                setError(null);
-              }}
-              disabled={busy}
-            >
-              The match has already been played. Log the result
-            </button>
+            {!waitingForAcceptance && (
+              <>
+                <button
+                  type="button"
+                  className="grassroots-btn grassroots-btn--primary"
+                  onClick={startMatch}
+                  disabled={busy}
+                >
+                  {busy ? "Starting…" : "Start match"}
+                </button>
+                <button
+                  type="button"
+                  className="grassroots-btn grassroots-btn--secondary"
+                  onClick={() => {
+                    setMode("score");
+                    setError(null);
+                  }}
+                  disabled={busy}
+                >
+                  The match has already been played. Log the result
+                </button>
+              </>
+            )}
             {canWithdraw &&
               (confirmingWithdraw ? (
                 <div className="grassroots-callout" role="group" aria-label="Withdraw this fixture">
                   <p className="grassroots-callout__body">
-                    {`Withdraw this fixture? It\u2019s removed for both teams, and ${fixture.teamB?.name ?? "the other team"}\u2019s organiser is told.`}
+                    {`Withdraw this fixture? It\u2019s removed for both teams, and the organiser of ${fixture.teamB?.name ?? "the other team"} is told.`}
                   </p>
                   <button
                     type="button"
