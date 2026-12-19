@@ -8,7 +8,7 @@
 
 .other-profile__request-note {
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: var(--sn-text-caption-size);
   line-height: 16px;
   color: var(--sn-text-primary);
 }
