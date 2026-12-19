@@ -335,7 +335,7 @@ describe('DM permission + sensitive media settings (B-061) e2e', () => {
       await getTestPrismaClient().user.update({ where: { id: author.userId }, data: { mediaSensitive: true } });
       const post = await publishedPost(author.userId);
       const res = await request(server()).get(`/posts/${post.id}`).set(auth(viewer.accessToken)).expect(200);
-      expect(res.body.author).toEqual({ id: author.userId, publicName: author.name, isFollowing: false, picture: null });
+      expect(res.body.author).toEqual({ id: author.userId, publicName: author.name, isFollowing: false, followRequested: false, picture: null });
     });
   });
 });

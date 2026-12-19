@@ -656,7 +656,7 @@ describe('Clubs e2e: POST/DELETE /clubs/:id/join against the real "_ClubMembersh
       const ids = res.body.items.map((m: { id: string }) => m.id);
       expect(ids).toEqual([alice.id, bob.id]); // alphabetical by displayName, minor excluded
       expect(ids).not.toContain(minor.userId);
-      expect(res.body.items[0]).toEqual({ id: alice.id, publicName: 'Alice Adult', isFollowing: false, picture: null });
+      expect(res.body.items[0]).toEqual({ id: alice.id, publicName: 'Alice Adult', isFollowing: false, followRequested: false, picture: null });
       // memberCount still counts the raw membership rows (all 3), only the
       // *visible* roster is filtered — documented in Decision Log #217.
       const clubRow = await prisma.clubPage.findUniqueOrThrow({ where: { id: club.id } });
@@ -781,8 +781,8 @@ describe('Clubs e2e: POST/DELETE /clubs/:id/join against the real "_ClubMembersh
         .expect(200);
 
       expect(res.body.items).toEqual([
-        { id: amy.id, publicName: 'Amy', isFollowing: true, picture: null },
-        { id: ben.id, publicName: 'Ben', isFollowing: false, picture: null },
+        { id: amy.id, publicName: 'Amy', isFollowing: true, followRequested: false, picture: null },
+        { id: ben.id, publicName: 'Ben', isFollowing: false, followRequested: false, picture: null },
       ]);
     });
   });

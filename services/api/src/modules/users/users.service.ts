@@ -31,7 +31,7 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { UpdateUserSettingsDto } from './dto/update-user-settings.dto';
 import { DmPermission, effectiveReadReceipts, UserSettings } from './user-settings.constants';
 import { PUBLIC_NAME_SELECT, resolvePublicName, toPublicUser } from './public-name.util';
-import { FOLLOW_REQUEST_REPEAT_AFTER_DECLINE_DAYS } from './follow-pacing.constants';
+import { followRequestStillCounts } from './follow-request-state.util';
 import { FollowPacingService, FollowPacingTicket } from './follow-pacing.service';
 import { isPublicProfileKey } from './profile-image.util';
 import {
@@ -171,19 +171,9 @@ export type PublicProfile = {
   viewerFollows: boolean;
 };
 
-// A follow request still blocks a new one: it is waiting, or it was declined less than 30 days ago. A decline looks
-// exactly like a wait to the person who asked.
-export function followRequestStillCounts(
-  row: { status: string; decidedAt: Date | null } | null,
-  now: Date,
-): boolean {
-  if (!row) return false;
-  if (row.status === 'pending') return true;
-  if (row.status === 'declined' && row.decidedAt) {
-    return now.getTime() - row.decidedAt.getTime() < FOLLOW_REQUEST_REPEAT_AFTER_DECLINE_DAYS * 24 * 60 * 60 * 1000;
-  }
-  return false;
-}
+// The follow-request rule (waiting, or declined less than 30 days ago) lives in follow-request-state.util.ts so the
+// feed and clubs services can use it without importing this service. Re-exported so every existing import keeps working.
+export { followRequestStillCounts };
 
 // safeguarding/guardian-contact-public-visibility (legal-copy Part C row
 // 32): a minor's guardian's email is shown on their profile to ANY viewer,

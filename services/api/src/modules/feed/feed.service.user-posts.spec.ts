@@ -41,6 +41,7 @@ function build(options: { user?: unknown; blocks?: unknown[]; rows?: unknown[] }
     like: { findMany: jest.fn().mockResolvedValue([]) },
     savedPost: { findMany: jest.fn().mockResolvedValue([]) },
     follow: { findMany: jest.fn().mockResolvedValue([]) },
+    followRequest: { findMany: jest.fn().mockResolvedValue([]) },
   };
   return { prisma, service: new FeedService(prisma as unknown as PrismaService, clock) };
 }

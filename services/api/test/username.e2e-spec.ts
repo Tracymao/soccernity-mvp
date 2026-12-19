@@ -152,7 +152,7 @@ describe('Username e2e: unique-where-set column + public name convention against
       await request(app.getHttpServer()).post('/posts').set(auth(ben)).send({ contentText: 'Hello' }).expect(403);
       const post = await getTestPrismaClient().post.create({ data: { authorId: ben.userId, contentText: 'Hello' } });
       const seen = await request(app.getHttpServer()).get(`/posts/${post.id}`).set(auth(viewer)).expect(200);
-      expect(seen.body.author).toEqual({ id: ben.userId, publicName: 'Soccernity member', isFollowing: false, picture: null });
+      expect(seen.body.author).toEqual({ id: ben.userId, publicName: 'Soccernity member', isFollowing: false, followRequested: false, picture: null });
       expect(JSON.stringify(seen.body)).not.toContain('Ben Cole');
     });
 

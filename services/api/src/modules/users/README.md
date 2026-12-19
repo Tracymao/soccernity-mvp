@@ -979,6 +979,9 @@ minor (no re-approval). Comments on a minor's public posts, team joins and direc
   A request approved earlier and followed by an unfollow starts a new request.
 - Pending and declined requests are in no follower count, follower list or feed. `GET /users/:id/public-profile`
   carries `followRequested` next to `isFollowing` (true for a pending request, or a decline under 30 days old).
+  The rule lives in `follow-request-state.util.ts` (`followRequestStillCounts`, re-exported from `users.service.ts`,
+  and the batched `followRequestedAmong`), so the feed's `author.followRequested` and the club members'
+  `followRequested` give the same yes/no.
 - `DELETE /users/:id/follow` also cancels a pending request, never a declined one. Blocking either way deletes the
   pending requests between the two accounts. At 18 the rule stops applying: pending requests are no longer listed or
   approvable (nothing is deleted). If a date-of-birth correction turns an adult into a minor, existing followers stay.

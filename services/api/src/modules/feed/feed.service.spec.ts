@@ -130,6 +130,8 @@ function buildPrismaMock() {
       findMany: jest.fn().mockResolvedValue([]),
       findUnique: jest.fn().mockResolvedValue(null),
     },
+    // author.followRequested: the caller's own waiting / recently declined follow requests (empty by default).
+    followRequest: { findMany: jest.fn().mockResolvedValue([]) },
     // Added for notification wiring (sprint-2/follow-and-notifications):
     // likePost/addComment now call tx.notification.create(...) inside
     // their existing transactional callbacks. Every test in this file
@@ -760,6 +762,81 @@ describe('FeedService', () => {
       expect((prisma.follow.findMany as jest.Mock).mock.calls[0][0].where.followeeId.in).toEqual(['author-x']);
     });
 
+    // --- author.followRequested: the same "Requested" the profile shows, for a whole page in ONE extra query ---
+
+    it('marks author.followRequested for a minor author with a waiting or recently declined request; isFollowing stays false', async () => {
+      const prisma = buildPrismaMock();
+      const now = FIXED_CLOCK.now();
+      const rows = [
+        buildPostRow({ id: 'p-waiting', authorId: 'minor-waiting' }),
+        buildPostRow({ id: 'p-declined', authorId: 'minor-declined' }),
+        buildPostRow({ id: 'p-old', authorId: 'minor-old' }),
+        buildPostRow({ id: 'p-followed', authorId: 'minor-followed' }),
+        buildPostRow({ id: 'p-own', authorId: 'viewer-1' }),
+        buildPostRow({ id: 'p-none', authorId: 'adult' }),
+      ];
+      (prisma.post.findMany as jest.Mock).mockResolvedValue(rows);
+      (prisma.follow.findMany as jest.Mock).mockResolvedValue([{ followeeId: 'minor-followed' }]);
+      (prisma as unknown as { followRequest: { findMany: jest.Mock } }).followRequest.findMany.mockResolvedValue([
+        { targetId: 'minor-waiting', status: 'pending', decidedAt: null },
+        { targetId: 'minor-declined', status: 'declined', decidedAt: new Date(now.getTime() - 5 * 86_400_000) },
+        { targetId: 'minor-old', status: 'declined', decidedAt: new Date(now.getTime() - 31 * 86_400_000) },
+        // A stale row for someone the caller now follows must not show "Requested".
+        { targetId: 'minor-followed', status: 'pending', decidedAt: null },
+      ]);
+      const service = new FeedService(prisma, FIXED_CLOCK);
+
+      const page = await service.getFeed('viewer-1', { limit: 10 });
+      const byId = Object.fromEntries(page.items.map((p) => [p.id, p.author]));
+
+      expect(byId['p-waiting']).toMatchObject({ isFollowing: false, followRequested: true });
+      // A decline and a wait give the identical value.
+      expect(byId['p-declined']).toMatchObject({ isFollowing: false, followRequested: true });
+      expect(byId['p-old']).toMatchObject({ isFollowing: false, followRequested: false });
+      expect(byId['p-followed']).toMatchObject({ isFollowing: true, followRequested: false });
+      expect(byId['p-own']).toMatchObject({ isFollowing: false, followRequested: false });
+      expect(byId['p-none']).toMatchObject({ isFollowing: false, followRequested: false });
+      expect(JSON.stringify(page)).not.toMatch(/"declined"|decidedAt/);
+    });
+
+    it('adds exactly ONE followRequest query for the page (not one per post), for the other authors only', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.post.findMany as jest.Mock).mockResolvedValue([
+        buildPostRow({ id: 'p1', authorId: 'author-a' }),
+        buildPostRow({ id: 'p2', authorId: 'author-b' }),
+        buildPostRow({ id: 'p3', authorId: 'author-a' }),
+        buildPostRow({ id: 'p4', authorId: 'viewer-1' }),
+      ]);
+      const followRequest = (prisma as unknown as { followRequest: { findMany: jest.Mock } }).followRequest;
+      const service = new FeedService(prisma, FIXED_CLOCK);
+
+      await service.getFeed('viewer-1', { limit: 10 });
+
+      expect(followRequest.findMany).toHaveBeenCalledTimes(1);
+      expect(followRequest.findMany.mock.calls[0][0]).toEqual({
+        where: {
+          requesterId: 'viewer-1',
+          targetId: { in: ['author-a', 'author-b'] },
+          target: { is: { isMinor: true } },
+          status: { in: ['pending', 'declined'] },
+        },
+        select: { targetId: true, status: true, decidedAt: true },
+      });
+    });
+
+    it('issues no followRequest query for an empty page or a page of only the caller\'s own posts', async () => {
+      const prisma = buildPrismaMock();
+      const followRequest = (prisma as unknown as { followRequest: { findMany: jest.Mock } }).followRequest;
+      const service = new FeedService(prisma, FIXED_CLOCK);
+
+      (prisma.post.findMany as jest.Mock).mockResolvedValue([]);
+      await service.getFeed('viewer-1', {});
+      (prisma.post.findMany as jest.Mock).mockResolvedValue([buildPostRow({ id: 'own', authorId: 'viewer-1' })]);
+      await service.getFeed('viewer-1', {});
+
+      expect(followRequest.findMany).not.toHaveBeenCalled();
+    });
+
     it('skips ALL three viewer-state lookups entirely when the page has zero posts', async () => {
       const prisma = buildPrismaMock();
       (prisma.post.findMany as jest.Mock).mockResolvedValue([]);
@@ -913,7 +990,7 @@ describe('FeedService', () => {
         ...asView(row),
         isLiked: false,
         isSaved: false,
-        author: { ...asView(row).author, isFollowing: false },
+        author: { ...asView(row).author, isFollowing: false, followRequested: false },
       });
     });
 
@@ -970,6 +1047,50 @@ describe('FeedService', () => {
         where: { followerId_followeeId: { followerId: 'viewer-1', followeeId: 'author-1' } },
         select: { id: true },
       });
+    });
+
+    it('getPostById: a minor author with a waiting request shows followRequested: true and isFollowing: false; a decline looks the same', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.post.findFirst as jest.Mock).mockResolvedValue(buildPostRow({ authorId: 'author-1' }));
+      const followRequest = (prisma as unknown as { followRequest: { findMany: jest.Mock } }).followRequest;
+      const service = new FeedService(prisma, FIXED_CLOCK);
+
+      followRequest.findMany.mockResolvedValue([{ targetId: 'author-1', status: 'pending', decidedAt: null }]);
+      const waiting = (await service.getPostById('post-1', 'viewer-1')) as FeedPostWithViewerState;
+      const declinedAt = new Date(FIXED_CLOCK.now().getTime() - 5 * 86_400_000);
+      followRequest.findMany.mockResolvedValue([{ targetId: 'author-1', status: 'declined', decidedAt: declinedAt }]);
+      const declined = (await service.getPostById('post-1', 'viewer-1')) as FeedPostWithViewerState;
+
+      expect(waiting.author).toMatchObject({ isFollowing: false, followRequested: true });
+      expect(declined.author).toEqual(waiting.author);
+      expect(followRequest.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ requesterId: 'viewer-1', targetId: { in: ['author-1'] } }) }),
+      );
+    });
+
+    it('getPostById: followRequested is false when the caller follows the author, when the request is over 30 days old, and on their own post', async () => {
+      const prisma = buildPrismaMock();
+      const followRequest = (prisma as unknown as { followRequest: { findMany: jest.Mock } }).followRequest;
+      const service = new FeedService(prisma, FIXED_CLOCK);
+
+      (prisma.post.findFirst as jest.Mock).mockResolvedValue(buildPostRow({ authorId: 'author-1' }));
+      (prisma.follow.findUnique as jest.Mock).mockResolvedValue({ id: 'follow-1' });
+      followRequest.findMany.mockResolvedValue([{ targetId: 'author-1', status: 'pending', decidedAt: null }]);
+      const followed = (await service.getPostById('post-1', 'viewer-1')) as FeedPostWithViewerState;
+      expect(followed.author).toMatchObject({ isFollowing: true, followRequested: false });
+
+      (prisma.follow.findUnique as jest.Mock).mockResolvedValue(null);
+      followRequest.findMany.mockResolvedValue([
+        { targetId: 'author-1', status: 'declined', decidedAt: new Date(FIXED_CLOCK.now().getTime() - 31 * 86_400_000) },
+      ]);
+      const old = (await service.getPostById('post-1', 'viewer-1')) as FeedPostWithViewerState;
+      expect(old.author.followRequested).toBe(false);
+
+      followRequest.findMany.mockClear();
+      (prisma.post.findFirst as jest.Mock).mockResolvedValue(buildPostRow({ authorId: 'viewer-1' }));
+      const own = (await service.getPostById('post-1', 'viewer-1')) as FeedPostWithViewerState;
+      expect(own.author.followRequested).toBe(false);
+      expect(followRequest.findMany).not.toHaveBeenCalled();
     });
 
     it('forces author.isFollowing to false for the caller\'s own post without issuing a follow lookup', async () => {
@@ -2304,6 +2425,9 @@ describe('FeedService', () => {
       (prisma.savedPost.findMany as jest.Mock).mockResolvedValue(rows);
       (prisma.like.findMany as jest.Mock).mockResolvedValue([{ postId: 'p-liked-followed' }]);
       (prisma.follow.findMany as jest.Mock).mockResolvedValue([{ followeeId: 'author-x' }]);
+      (prisma as unknown as { followRequest: { findMany: jest.Mock } }).followRequest.findMany.mockResolvedValue([
+        { targetId: 'author-y', status: 'pending', decidedAt: null },
+      ]);
       const service = new FeedService(prisma, FIXED_CLOCK);
 
       const page = await service.getSavedPosts('viewer-1', {});
@@ -2315,6 +2439,9 @@ describe('FeedService', () => {
       expect(byId['p-plain'].author.isFollowing).toBe(false);
       // the caller's own post: never followed, nothing looked up for it
       expect(byId['p-own'].author.isFollowing).toBe(false);
+      // The saved-posts page carries author.followRequested through the same function.
+      expect(byId['p-plain'].author.followRequested).toBe(true);
+      expect(byId['p-own'].author.followRequested).toBe(false);
       expect((prisma.follow.findMany as jest.Mock).mock.calls[0][0].where.followeeId).toEqual({
         in: ['author-x', 'author-y'],
       });

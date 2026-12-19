@@ -9,7 +9,7 @@
 // actions. The current user's own row renders without a Follow button
 // (self-follow is a 400 -- users.service.ts), matching PostCard's
 // isOwnPost handling.
-import { followButtonLabel, useFollowToggle } from "../../lib/useFollowToggle";
+import { followButtonLabel, followStateFrom, useFollowToggle } from "../../lib/useFollowToggle";
 import type { ClubMember } from "../../api/clubs";
 import PersonAvatar from "../../components/DefaultAvatar/PersonAvatar";
 
@@ -21,7 +21,11 @@ interface ClubMemberRowProps {
 }
 
 export default function ClubMemberRow({ member, accessToken, currentUserId }: ClubMemberRowProps) {
-  const { state, pending, error, toggle } = useFollowToggle(accessToken, member.id, member.isFollowing ? "following" : "none");
+  const { state, pending, error, toggle } = useFollowToggle(
+    accessToken,
+    member.id,
+    followStateFrom({ following: member.isFollowing, requested: member.followRequested === true }),
+  );
 
   const isSelf = currentUserId != null && member.id === currentUserId;
 
