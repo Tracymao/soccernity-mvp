@@ -152,10 +152,11 @@ variable and the rule it broke and never prints a value. They run before the app
 | `DOB_ENCRYPTION_KEY` (and `_PREVIOUS`) | equals the key committed in `.env.test.example` and the CI workflows, is one repeated byte, or decodes to readable "test" text (it is also still required to be 32 bytes of base64) |
 | `INVITATION_OPT_OUT_SECRET` | unset, blank, a placeholder, or equal to `JWT_SECRET` or `ADMIN_JWT_SECRET`. It used to fall back to `JWT_SECRET`; in production it no longer does (locally it still does). |
 | `REDIS_URL` | unset or blank; a placeholder; not a parseable URL; a scheme other than `redis:` or `rediss:`; or a host of `localhost`, `127.0.0.1`, `::1` or `0.0.0.0`. `rediss://` is not required. Development and tests keep the `redis://localhost:6379` fallback; the check runs only when `NODE_ENV=production`. |
+| `EDGE_PURGE_ZONE_ID`, `EDGE_PURGE_API_TOKEN` | `S3_PUBLIC_BASE_URL` is set to a real address (not blank, not a placeholder) and either one is unset, blank or a placeholder. With no media address (as production has today) there is no refusal. |
 | plus the older checks | app URLs (B-163), the QA test clock and admin login limit, the DOB key's size and rotation settings (B-252), the private bucket (B-265) |
 
 After a deploy, the first lines of the API's log (`[startup] ...`) print the `TRUST_PROXY_HOPS` value and yes/no flags for
-the admin two-factor switch, the email key, the opt-out secret and the Redis address (`REDIS_URL configured and not local`). No secret is printed. Read them once.
+the admin two-factor switch, the email key, the opt-out secret, the Redis address (`REDIS_URL configured and not local`) and the edge purge settings (`EDGE_PURGE configured=yes/no`). No secret is printed. Read them once.
 
 **Moving an existing deployment onto these checks.** Set `INVITATION_OPT_OUT_SECRET` (a fresh `openssl rand -base64 48`, not
 the same as any other secret) and check `TRUST_PROXY_HOPS`, `ADMIN_2FA_ENFORCED`, `EMAIL_PROVIDER_API_KEY` and `REDIS_URL` (the
@@ -163,6 +164,11 @@ hosted Redis address, not a local one) exist on
 **both** API services BEFORE the deploy that contains this change, or that deploy fails its start-up and the old version
 keeps serving. Opt-out links in invitation emails already sent were signed with `JWT_SECRET`; they stop validating when the
 dedicated secret takes over. If invitations have been sent from a real environment, tell the engineer before deploying.
+
+**Edge purge settings before the deploy that adds them.** Staging already has `S3_PUBLIC_BASE_URL` set, so the deploy that contains
+the edge purge change fails its start-up (and the old version keeps serving) until `EDGE_PURGE_ZONE_ID` and `EDGE_PURGE_API_TOKEN`
+are set on that service. Create the token and set both on **staging first**, then on production before its media address is set
+(see "Manual steps that stay human", step 7).
 
 ## 4. Render (the API host)
 
@@ -237,6 +243,16 @@ dedicated secret takes over. If invitations have been sent from a real environme
      use a custom domain on that bucket: `https://media.staging.soccernity.com` on staging (bucket `soccernity-staging-public`), `https://media.soccernity.com` on production (bucket `soccernity-media-public`; private buckets are `soccernity-staging-private` and `soccernity-media-private`; Decision Log #535). The
      R2 endpoint above is not publicly readable, so until this is set stored
      files get a URL nobody can open. Never point it at the private bucket.
+   - `EDGE_PURGE_ZONE_ID`, `EDGE_PURGE_API_TOKEN` — set both by hand, separately on staging and production (`sync: false`
+     in `render.yaml`). Published files (`post-media/`, `profile-media/`, `media/`) are cached at the edge, and deleting
+     the object from the bucket does not remove the copy the edge holds. With these two set, every deletion of a
+     published file queues the file's public address (`<S3_PUBLIC_BASE_URL>/<key>`) and a worker asks Cloudflare to drop
+     it from the cache (`services/api/src/modules/post-media/README.md`, "Caching"). `EDGE_PURGE_ZONE_ID` is the zone
+     id of `soccernity.com` (Cloudflare dashboard, the zone's Overview page). `EDGE_PURGE_API_TOKEN` is a Cloudflare API
+     token with exactly this permission: **Zone, Cache Purge, limited to the soccernity.com zone, and nothing else.**
+     Both must be set for purge to be on; either one missing means off. **In production (and on staging) the API refuses
+     to start when `S3_PUBLIC_BASE_URL` is set to a real address and either one is missing, blank or a placeholder.**
+     Neither value is ever logged or sent to Sentry.
    - **Post and contest-entry media** (backend/w14-post-media-pipeline,
      Decision Log #419). Users upload photos and videos straight to the **private** R2
      bucket (the `quarantine/` folder) through a one-time link. Five things are a human job and are not
@@ -576,6 +592,14 @@ Staging and production never share an origin.
    `curl -sI https://<origin>/` for the headers, `curl -sI https://<origin>/sw.js` for the JavaScript content type and
    `Cache-Control: no-cache` (web only), and `curl -sI https://<origin>/some/deep/link` for `200 text/html` (the rewrite).
    Open the browser console on the sign-up, guardian-card and upload pages and fix any CSP violation it reports.
+
+7. **Edge purge token and zone id** (media cache). In the Cloudflare dashboard (its wording may differ from this): copy the zone id of `soccernity.com` (shown on the zone's overview page), and
+   create an API token with exactly one permission: **Zone, Cache Purge**, limited to the `soccernity.com` zone, and nothing else. Set `EDGE_PURGE_ZONE_ID` and `EDGE_PURGE_API_TOKEN` by hand in Render on the
+   staging API first, then on the production API (staging and production media hosts are both in the `soccernity.com` zone; a separate token per
+   environment can be revoked on its own). The cache rule on `media.soccernity.com` and the optional 7-day edge limit
+   stay as they are (post-media README, "Founder steps for the bucket and the edge"). To prove it on staging: publish a file, open its
+   address once so the edge holds it, delete the file, then request the address again; it must no longer be served within a minute or two
+   (the worker runs every minute). The manual Custom Purge by URL in the Cloudflare dashboard stays as the emergency tool.
 
 ### Inputs for the launch-gate runbook (B-180) that cannot be expressed in `render.yaml`
 

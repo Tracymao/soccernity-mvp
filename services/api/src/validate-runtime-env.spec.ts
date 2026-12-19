@@ -32,7 +32,15 @@ const GOOD_URLS = { WEB_APP_BASE_URL: 'https://soccernity.com', ADMIN_APP_BASE_U
 const realKey = (seed: number, bytes = 32) => createHash('sha512').update(`spec-key-${seed}`).digest().subarray(0, bytes).toString('base64');
 const GOOD_DOB_KEY = realKey(7);
 const GOOD_REDIS = { REDIS_URL: 'redis://default:Xq9mT2vLr5@eu1-example-cache.upstash.io:6379' };
-const GOOD = { ...GOOD_SECRETS, ...GOOD_URLS, ...GOOD_SAFETY, ...GOOD_REDIS, DOB_ENCRYPTION_KEY: GOOD_DOB_KEY };
+// Decision Log #945: media is served from a cached address, so a production environment that has one also has the purge settings.
+const STRONG_PURGE_ZONE = '5d3f0a9c7b2e4816a0c9d7e1f4b8a263';
+const STRONG_PURGE_TOKEN = 'Zt8Qw3Lk6Vn1Bx9Hs4Dc7Ym2Pf5Ra0Ug3Je6Ko8';
+const GOOD_EDGE = {
+  S3_PUBLIC_BASE_URL: 'https://media.soccernity.com',
+  EDGE_PURGE_ZONE_ID: STRONG_PURGE_ZONE,
+  EDGE_PURGE_API_TOKEN: STRONG_PURGE_TOKEN,
+};
+const GOOD = { ...GOOD_SECRETS, ...GOOD_URLS, ...GOOD_SAFETY, ...GOOD_REDIS, ...GOOD_EDGE, DOB_ENCRYPTION_KEY: GOOD_DOB_KEY };
 
 describe('assertProductionEnv (B-018)', () => {
   it('refuses a search time limit that is set but outside 1000 to 60000 (SEARCH_STATEMENT_TIMEOUT_MS), and accepts it unset or in range', () => {
@@ -579,7 +587,8 @@ describe('assertProductionEnv: W1-B start-up checks', () => {
       expect(text).toContain('ADMIN_2FA_ENFORCED=true');
       expect(text).toContain('email provider key configured=yes');
       expect(text).toContain('REDIS_URL configured and not local=yes');
-      for (const secret of [STRONG_JWT, STRONG_ADMIN_JWT, STRONG_OPT_OUT, GOOD_SAFETY.EMAIL_PROVIDER_API_KEY, GOOD_DOB_KEY, GOOD_REDIS.REDIS_URL, 'Xq9mT2vLr5']) expect(text).not.toContain(secret);
+      expect(text).toContain('EDGE_PURGE configured=yes');
+      for (const secret of [STRONG_JWT, STRONG_ADMIN_JWT, STRONG_OPT_OUT, GOOD_SAFETY.EMAIL_PROVIDER_API_KEY, GOOD_DOB_KEY, GOOD_REDIS.REDIS_URL, 'Xq9mT2vLr5', STRONG_PURGE_ZONE, STRONG_PURGE_TOKEN]) expect(text).not.toContain(secret);
     });
     it('says so when a setting is missing', () => {
       const text = startupSummaryLines({ NODE_ENV: 'development' }).join('\n');
@@ -587,7 +596,58 @@ describe('assertProductionEnv: W1-B start-up checks', () => {
       expect(text).toContain('ADMIN_2FA_ENFORCED=not true');
       expect(text).toContain('email provider key configured=no');
       expect(text).toContain('REDIS_URL configured and not local=no');
+      expect(text).toContain('EDGE_PURGE configured=no');
       expect(startupSummaryLines({ NODE_ENV: 'production', REDIS_URL: 'redis://localhost:6379' }).join('\n')).toContain('REDIS_URL configured and not local=no');
+    });
+    it('says EDGE_PURGE configured=no when only one of the two settings is real, and never prints either value', () => {
+      for (const over of [{ EDGE_PURGE_ZONE_ID: undefined }, { EDGE_PURGE_API_TOKEN: undefined }, { EDGE_PURGE_ZONE_ID: 'replace-me' }, { EDGE_PURGE_API_TOKEN: '  ' }]) {
+        const text = startupSummaryLines(prod(over)).join('\n');
+        expect(text).toContain('EDGE_PURGE configured=no');
+        expect(text).not.toContain(STRONG_PURGE_ZONE);
+        expect(text).not.toContain(STRONG_PURGE_TOKEN);
+      }
+    });
+  });
+
+  // Decision Log #945. Published media is served from a cached address (S3_PUBLIC_BASE_URL), so a deleted file stays visible there
+  // until it is purged. In production (and so on staging) a real media address needs both purge settings; no media address, no rule.
+  describe('EDGE_PURGE_ZONE_ID and EDGE_PURGE_API_TOKEN', () => {
+    it('boots with a real media address and both settings', () => {
+      expect(() => assertProductionEnv(prod({}))).not.toThrow();
+    });
+
+    it.each([undefined, '', '   ', 'replace-me', 'Replace-Me', 'changeme', 'your-zone-id'])('refuses a real media address with EDGE_PURGE_ZONE_ID %j', (value) => {
+      expect(() => assertProductionEnv(prod({ EDGE_PURGE_ZONE_ID: value }))).toThrow(/EDGE_PURGE_ZONE_ID and EDGE_PURGE_API_TOKEN must be set/);
+    });
+
+    it.each([undefined, '', '   ', 'replace-me', 'Replace-Me', 'changeme', 'your-api-token'])('refuses a real media address with EDGE_PURGE_API_TOKEN %j', (value) => {
+      expect(() => assertProductionEnv(prod({ EDGE_PURGE_API_TOKEN: value }))).toThrow(/EDGE_PURGE_ZONE_ID and EDGE_PURGE_API_TOKEN must be set/);
+    });
+
+    it('refuses a real media address with both settings missing', () => {
+      expect(() => assertProductionEnv(prod({ EDGE_PURGE_ZONE_ID: undefined, EDGE_PURGE_API_TOKEN: undefined }))).toThrow(/Media is served from a cached address/);
+    });
+
+    it.each([undefined, '', '   ', 'replace-me'])('does not refuse when S3_PUBLIC_BASE_URL is %j (production has no media address yet), whatever the purge settings', (value) => {
+      for (const purge of [{}, { EDGE_PURGE_ZONE_ID: undefined, EDGE_PURGE_API_TOKEN: undefined }, { EDGE_PURGE_ZONE_ID: 'replace-me', EDGE_PURGE_API_TOKEN: '' }]) {
+        expect(() => assertProductionEnv(prod({ S3_PUBLIC_BASE_URL: value, ...purge }))).not.toThrow();
+      }
+    });
+
+    it('is not checked outside production', () => {
+      expect(() => assertProductionEnv({ NODE_ENV: 'development', S3_PUBLIC_BASE_URL: 'https://media.soccernity.com' })).not.toThrow();
+      expect(() => assertProductionEnv({ NODE_ENV: 'test', S3_PUBLIC_BASE_URL: 'https://media.soccernity.com', EDGE_PURGE_ZONE_ID: '' })).not.toThrow();
+    });
+
+    it('is reported in the single message with the other unsafe settings, and never with a value in it', () => {
+      const m = message(prod({ ADMIN_2FA_ENFORCED: 'false', EDGE_PURGE_API_TOKEN: undefined }));
+      expect(m).toContain('ADMIN_2FA_ENFORCED');
+      expect(m).toContain('EDGE_PURGE_ZONE_ID and EDGE_PURGE_API_TOKEN must be set');
+      expect(m.match(/Refusing to start/g)).toHaveLength(1);
+      expect(m).not.toContain(STRONG_PURGE_ZONE);
+      expect(m).not.toContain(STRONG_PURGE_TOKEN);
+      expect(m).not.toContain('https://media.soccernity.com');
+      expect(message(prod({ EDGE_PURGE_ZONE_ID: 'replace-me' }))).not.toContain('replace-me');
     });
   });
 });

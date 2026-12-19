@@ -1,4 +1,4 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, Logger, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   CopyObjectCommand,
@@ -22,6 +22,8 @@ import {
   StorageListNotPermittedError,
   StorageObjectChangedError,
 } from './direct-upload-storage.service';
+import { edgePurgeSettings, publicMediaBase } from './edge-purge.config';
+import { EdgePurgeService } from './edge-purge.service';
 import { cacheControlFor, isPublicKey, isPublicPrefix } from './storage-prefixes';
 
 // The real StorageService implementation — configured ENTIRELY through
@@ -57,8 +59,12 @@ export class S3StorageService extends DirectUploadStorageService {
   // B-265: the PRIVATE bucket (S3_PRIVATE_BUCKET). Undefined = single-bucket mode (development only).
   private readonly privateBucket?: string;
   private readonly publicUrlBase?: string;
+  // Decision Log #945: the address published files are served from, set ONLY when edge purge is on (S3_PUBLIC_BASE_URL is a
+  // real address and both EDGE_PURGE_* settings are real values). Unset = delete() queues no purge request.
+  private readonly edgePurgeBase?: string;
 
-  constructor(config: ConfigService) {
+  // `edgePurge` is the queue writer. Optional so a caller that builds the service by hand (a spec) gets no purge at all.
+  constructor(config: ConfigService, @Optional() private readonly edgePurge?: EdgePurgeService) {
     super();
 
     const bucket = config.get<string>('S3_BUCKET')?.trim();
@@ -121,6 +127,13 @@ export class S3StorageService extends DirectUploadStorageService {
         : endpoint
           ? `${endpoint.replace(/\/+$/, '')}/${bucket}`
           : `https://${bucket}.s3.${region}.amazonaws.com`;
+
+    const purgeEnv = {
+      S3_PUBLIC_BASE_URL: publicBase,
+      EDGE_PURGE_ZONE_ID: config.get<string>('EDGE_PURGE_ZONE_ID'),
+      EDGE_PURGE_API_TOKEN: config.get<string>('EDGE_PURGE_API_TOKEN'),
+    };
+    this.edgePurgeBase = edgePurgeSettings(purgeEnv) ? (publicMediaBase(purgeEnv) ?? undefined) : undefined;
   }
 
   /**
@@ -171,7 +184,26 @@ export class S3StorageService extends DirectUploadStorageService {
       );
     }
 
+    // Decision Log #945: a published file is cached at the edge, and deleting the object does not remove that copy. Queue the
+    // purge BEFORE the delete, so a crash between the two cannot lose it (a purge for an object whose delete then failed is harmless).
+    await this.recordEdgePurge(key);
     await this.client.send(new DeleteObjectCommand({ Bucket: this.bucketFor(key), Key: key }));
+  }
+
+  /**
+   * Queues the purge of a published file's public address (the same address upload() returns, no query string). Does nothing for
+   * a private key, or when edge purge is not on. It never throws: if the request cannot be recorded it logs that (no address)
+   * and the deletion goes ahead.
+   */
+  private async recordEdgePurge(key: string): Promise<void> {
+    if (!this.edgePurge || !this.edgePurgeBase || !isPublicKey(key)) return;
+    try {
+      await this.edgePurge.record(`${this.edgePurgeBase}/${key}`);
+    } catch (err) {
+      // Only the error's name or code: its text can quote the address, which holds an account id.
+      const code = (err as { code?: unknown }).code;
+      this.logger.error(`[storage] could not record an edge purge request (${typeof code === 'string' ? code : ((err as Error)?.name ?? 'error')}); the file is deleted anyway`);
+    }
   }
 
   // ---- backend/w14-post-media-pipeline (B-041; Decision Log #419) --------------------------------

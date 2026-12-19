@@ -277,6 +277,13 @@ services:
       # unset keeps <endpoint>/<bucket>/<key>, which is NOT publicly readable on R2
       - key: S3_PUBLIC_BASE_URL
         sync: false
+      # EDGE_PURGE_ZONE_ID and EDGE_PURGE_API_TOKEN: set by hand. When a published file is deleted, the API asks Cloudflare to drop the
+      # cached copy of its public address. The token's only permission is "Zone, Cache Purge", limited to the soccernity.com zone
+      # (docs/deployment.md). Both are required once S3_PUBLIC_BASE_URL is set: the API refuses to start without them.
+      - key: EDGE_PURGE_ZONE_ID
+        sync: false
+      - key: EDGE_PURGE_API_TOKEN
+        sync: false
       # S3_REGION: code default; R2 uses the literal 'auto'
       - key: S3_REGION
         value: "auto"
@@ -684,6 +691,13 @@ services:
       # S3_PUBLIC_BASE_URL: the custom domain on the PUBLIC bucket only (https://media.soccernity.com);
       # unset keeps <endpoint>/<bucket>/<key>, which is NOT publicly readable on R2
       - key: S3_PUBLIC_BASE_URL
+        sync: false
+      # EDGE_PURGE_ZONE_ID and EDGE_PURGE_API_TOKEN: set by hand. When a published file is deleted, the API asks Cloudflare to drop the
+      # cached copy of its public address. The token's only permission is "Zone, Cache Purge", limited to the soccernity.com zone
+      # (docs/deployment.md). Both are required once S3_PUBLIC_BASE_URL is set: the API refuses to start without them.
+      - key: EDGE_PURGE_ZONE_ID
+        sync: false
+      - key: EDGE_PURGE_API_TOKEN
         sync: false
       # S3_REGION: code default; R2 uses the literal 'auto'
       - key: S3_REGION
