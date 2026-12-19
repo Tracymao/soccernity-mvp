@@ -3,6 +3,7 @@ import { testClockVarsSet } from './clock/clock';
 import { originFromBaseUrl } from './cors-options';
 import { DOB_KEY_BYTES, parseDobKey, parseDobKeyRing } from './crypto/dob-crypto';
 import { ADMIN_LOGIN_RATE_LIMIT_ENV } from './modules/admin/admin-login-rate-limit';
+import { edgePurgeProblem, edgePurgeSettings } from './storage/edge-purge.config';
 
 // B-018. Refuse to start a PRODUCTION process with signing secrets that are
 // missing or still the .env.example placeholder.
@@ -235,7 +236,7 @@ export function redisUrlProblem(env: Record<string, string | undefined>): string
 }
 
 /**
- * The start-up lines the API prints once the checks have passed: the proxy hop count, and yes/no for the safety switches and the Redis address.
+ * The start-up lines the API prints once the checks have passed: the proxy hop count, and yes/no for the safety switches, the Redis address and the edge purge settings.
  * Nothing secret: a number, and booleans.
  */
 export function startupSummaryLines(env: Record<string, string | undefined>): string[] {
@@ -246,6 +247,7 @@ export function startupSummaryLines(env: Record<string, string | undefined>): st
     `[startup] email provider key configured=${emailProviderKeyProblem(env) === null ? 'yes' : 'no'}`,
     `[startup] INVITATION_OPT_OUT_SECRET configured and separate from the signing secrets=${invitationOptOutSecretProblem(env) === null ? 'yes' : 'no'}`,
     `[startup] REDIS_URL configured and not local=${redisUrlProblem(env) === null ? 'yes' : 'no'}`,
+    `[startup] EDGE_PURGE configured=${edgePurgeSettings(env) === null ? 'no' : 'yes'}`,
   ];
 }
 
@@ -318,6 +320,8 @@ export function assertProductionEnv(env: Record<string, string | undefined> = pr
     trustProxyHopsProblem(env),
     invitationOptOutSecretProblem(env),
     redisUrlProblem(env),
+    // Decision Log #945: published media is served from a cached address; without the purge settings a deleted file would stay visible there.
+    edgePurgeProblem(env),
   ].filter((p): p is string => p !== null);
   if (unsafe.length > 0) {
     throw new Error(`Refusing to start: ${unsafe.join(' ')} Set them in the Render dashboard on this service (see docs/deployment.md, "Start-up checks").`);

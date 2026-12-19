@@ -4107,3 +4107,25 @@ model PendingSignup {
 
   @@index([expiresAt])
 }
+
+// Decision Log #945 (build register B-486). A genuine NEW model beyond Section 3's entity list (flagged per CLAUDE.md's
+// "the data model is a fixed spec" rule). A published file (keys under post-media/, profile-media/ and media/) is served
+// through a cached public address, and deleting the object from the bucket does not remove the copy the edge cache
+// already holds. When a published file is deleted, the address it was served from is queued here, and a worker asks
+// the edge cache to drop it (storage/edge-purge-sweep.service.ts).
+//   url            the file's public address, "<S3_PUBLIC_BASE_URL>/<key>", no query string. Unique: recording the same
+//                  address twice keeps one row.
+//   attempts       failed sends so far
+//   nextAttemptAt  when the row is next due; a claim pushes it forward by a short lease, a failure by a backoff
+//   createdAt      when the address was queued; a row older than 24 hours is deleted unsent
+// No user id and no foreign key. The address does contain the ids that are part of the stored key (an account id and a
+// file id), so it is personal data in that limited sense, and it is kept only until it is sent or for 24 hours.
+model EdgePurgeRequest {
+  id            String   @id @default(uuid())
+  url           String   @unique
+  attempts      Int      @default(0)
+  nextAttemptAt DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  @@index([nextAttemptAt])
+}
