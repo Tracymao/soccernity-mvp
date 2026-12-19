@@ -1,5 +1,15 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
+exports[`plain-text email bodies account-deletion-cancelled is unchanged 1`] = `
+"Hi Ada,
+
+You signed in to your Soccernity account while it was waiting to be deleted, so the deletion is cancelled. Your account and everything in it are as you left them.
+
+If this wasn't you, reset your password now: https://app.soccernity.com/forgot-password
+
+Then contact us at support@soccernity.com."
+`;
+
 exports[`plain-text email bodies account-deletion-requested is unchanged 1`] = `
 "Hi Ada,
 

@@ -125,7 +125,7 @@ describe("EditProfileModal -- Bug 2 fix: stale session after deactivation/deleti
     "applies the identical fix to delete-account: clears the session immediately and redirects to /login",
     async () => {
       seedSession("stale-token");
-      vi.mocked(deleteAccount).mockResolvedValueOnce(undefined);
+      vi.mocked(deleteAccount).mockResolvedValueOnce({ deletesOn: null });
 
       renderModal();
       fireEvent.click(screen.getByRole("button", { name: "Delete" }));

@@ -169,7 +169,7 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
       data: { link: link('/verify-email#token=sample') },
     },
     'signup-existing-account': {
-      subject: 'Someone asked to create a Soccernity account with your email',
+      subject: 'You already have a Soccernity account',
       data: { signInLink: link('/login'), resetLink: link('/forgot-password') },
     },
     'password-changed': { subject: 'Your Soccernity password was changed', data: { firstName: 'Ada' } },
@@ -200,6 +200,10 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
     'account-deletion-requested': {
       subject: 'Your Soccernity account deletion request',
       data: { firstName: 'Ada', graceDays: '30' },
+    },
+    'account-deletion-cancelled': {
+      subject: 'Your Soccernity account deletion was cancelled',
+      data: { firstName: 'Ada', resetLink: link('/forgot-password') },
     },
     'account-suspended': {
       subject: 'Your Soccernity account has been suspended',

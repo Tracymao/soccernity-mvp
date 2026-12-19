@@ -74,6 +74,7 @@ export type RegistrationEmailTemplate =
   | 'staff-password-reset'
   | 'member-invitation'
   | 'account-deletion-requested'
+  | 'account-deletion-cancelled'
   | 'account-suspended'
   | 'account-reinstated';
 
@@ -126,6 +127,9 @@ const RECOVERY_TEMPLATES: ReadonlySet<RegistrationEmailTemplate> = new Set<Regis
   // have typed; neither the recipient nor the link reaches a log.
   'signup-confirm',
   'signup-existing-account',
+  // A33-A: tells a person their deletion wait was cancelled by a sign-in and carries a reset link; goes to a named
+  // person's mailbox, so neither the recipient nor the link reaches a log.
+  'account-deletion-cancelled',
   // backend/b291-suspension-on-report (B-291): a safety action on a named person's account; the recipient and the
   // reason line are not written to a log, live or not.
   'account-suspended',
@@ -209,7 +213,7 @@ export class RegistrationEmailService {
     }
     await this.dispatch({
       to,
-      subject: 'Someone asked to create a Soccernity account with your email',
+      subject: 'You already have a Soccernity account',
       template: 'signup-existing-account',
       data: { signInLink, resetLink },
     });
@@ -984,6 +988,26 @@ export class RegistrationEmailService {
     });
   }
 
+  // A33-A. To the account's own address when a sign-in cancelled the 30-day deletion wait (AuthService.cancelDeletionWait).
+  // It carries only the first name and a link to the public forgot-password page, so that someone who did not sign in can
+  // reset the password at once. Skipped, with an error logged, if WEB_APP_BASE_URL is unusable (as for the sign-up emails).
+  async sendAccountDeletionCancelledEmail(to: string, firstName: string): Promise<void> {
+    const resetLink = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/forgot-password', {});
+    if (!resetLink) {
+      this.logger.error(
+        `[email] WEB_APP_BASE_URL is missing, a placeholder, or not https -- NOT sending "account-deletion-cancelled" ` +
+          `because it would contain no usable link. Set WEB_APP_BASE_URL (docs/deployment.md).`,
+      );
+      return;
+    }
+    await this.dispatch({
+      to,
+      subject: 'Your Soccernity account deletion was cancelled',
+      template: 'account-deletion-cancelled',
+      data: { firstName, resetLink },
+    });
+  }
+
   // backend/w7-contact-us-enquiry (B-046). To the SUPPORT mailbox (not the sender), once per new Contact Us
   // enquiry. It says only that an enquiry arrived, its category, and where to read it: NEVER the sender's
   // name, email, subject or message (the message is read in the admin inbox, behind admin sign-in), so the
@@ -1271,6 +1295,13 @@ function renderTextBody(template: RegistrationEmailTemplate, data: Record<string
         `In some cases we keep an account's data for longer, for example while a report involving it is still being looked at.\n\n` +
         `If you did not ask for this, contact us at support@soccernity.com as soon as you can.\n\n` +
         `The Soccernity Team`
+      );
+    case 'account-deletion-cancelled':
+      return (
+        `Hi ${data.firstName},\n\n` +
+        `You signed in to your Soccernity account while it was waiting to be deleted, so the deletion is cancelled. Your account and everything in it are as you left them.\n\n` +
+        `If this wasn't you, reset your password now: ${data.resetLink}\n\n` +
+        `Then contact us at support@soccernity.com.`
       );
     case 'contact-enquiry-notification':
       return (
@@ -1778,6 +1809,14 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
         `<p>In some cases we keep an account's data for longer, for example while a report involving it is still being looked at.</p>` +
         `<p>If you did not ask for this, contact us at support@soccernity.com as soon as you can.</p>` +
         `<p>The Soccernity Team</p>`
+      );
+    case 'account-deletion-cancelled':
+      return (
+        `<p>Hi ${escapeHtml(data.firstName)},</p>` +
+        `<p>You signed in to your Soccernity account while it was waiting to be deleted, so the deletion is cancelled. Your account and everything in it are as you left them.</p>` +
+        `<p>If this wasn't you, reset your password now and contact us at support@soccernity.com.</p>` +
+        renderEmailButton('Reset my password', data.resetLink) +
+        renderEmailFallback('If the button does not work, copy this link into your browser:', data.resetLink)
       );
     case 'contact-enquiry-notification':
       return (

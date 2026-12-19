@@ -19,6 +19,7 @@
 // others (they would otherwise each have to rotate again) and so a log-out in
 // one tab signs out the rest.
 
+import { clearDeletionCancelledNotice } from "./deletionCancelledNotice";
 import { isPushSupported, removeThisBrowserPush } from "./pushBrowser";
 
 let channelName = "sn-session";
@@ -78,6 +79,8 @@ function post(message: ChannelMessage): void {
 function setToken(next: string | null): void {
   if (accessToken === next) return;
   accessToken = next;
+  // A33-A: the "deletion cancelled" banner never outlives the session it was shown for.
+  if (next === null) clearDeletionCancelledNotice();
   for (const listener of [...listeners]) listener();
 }
 

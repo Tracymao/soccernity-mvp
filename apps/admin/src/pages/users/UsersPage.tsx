@@ -22,7 +22,7 @@ import {
   type AdminUserFilterStatus,
 } from "../../api/adminUsers";
 import SuspendAccountDialog from "../moderation/SuspendAccountDialog";
-import { formatDate, useAsyncData } from "./usersShared";
+import { accountStatusLabel, formatDate, useAsyncData } from "./usersShared";
 import "../moderation/moderation.css";
 import "./users.css";
 import "./invitations.css";
@@ -91,8 +91,8 @@ function UserRow({
       </span>
       <span className="us-cell--secondary">{formatDate(user.createdAt)}</span>
       <span>
-        <span className={`us-pill ${user.accountStatus === "active" ? "us-pill--strong" : "us-pill--soft"}`}>
-          {user.accountStatus}
+        <span className={`us-pill us-pill--plain ${user.accountStatus === "active" ? "us-pill--strong" : "us-pill--soft"}`}>
+          {accountStatusLabel(user.accountStatus)}
         </span>
       </span>
       <span className="us-actions">

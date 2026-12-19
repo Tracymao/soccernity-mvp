@@ -38,6 +38,7 @@ import { AuthApiError, isTwoFactorChallenge, login, type LoginResponse } from ".
 import { storeSession } from "../lib/session";
 import { ONBOARDING_ROUTES, routeForNextStep } from "../lib/onboarding";
 import { safeReturnTo } from "../lib/returnTo";
+import { setDeletionCancelledNotice } from "../lib/deletionCancelledNotice";
 import TwoFactorCodePrompt from "./twoFactor/TwoFactorCodePrompt";
 import loginHero from "../assets/illustrations/login-hero.svg";
 import "../styles/authForm.css";
@@ -63,6 +64,9 @@ export default function LoginPage() {
     // request -- true makes that cookie persistent, otherwise it is a
     // session cookie.
     storeSession(result);
+    // A33-A: the sign-in that cancelled a deletion wait shows one "Welcome back" banner on the next screen; any other
+    // sign-in makes sure none is left over.
+    setDeletionCancelledNotice(result.deletionCancelled === true);
 
     // B-125 (Decision Log #367, #394 A6, #404 item 12): route on the server's onboarding
     // state instead of a blanket "/". A restricted-pending minor lands on

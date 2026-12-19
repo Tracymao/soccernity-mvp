@@ -1003,7 +1003,7 @@ The numbers are in `follow-pacing.constants.ts` (one typed table, pinned by `fol
 | well established | 180 days or more | 200 on day 180 rising evenly to 500 on day 365, then 500 | 50 |
 
 Order of work in `followUser`: self-follow 400; read the caller's own row; **read the two counters** and, at or over
-either limit, answer 429 ("You are following people too quickly. Try again a little later.", with `Retry-After`) before
+either limit, answer 429 ("You're following people too quickly. Please wait a little and try again.", with `Retry-After`) before
 the target is looked at, so the answer is the same for a missing, blocked, restricted or ordinary target; then the one
 visibility read for the target. A follow or request that is actually created takes a slot with one Redis Lua
 check-and-increment (`FollowPacingService.reserve`, two sorted sets per account), inside the transaction and after the

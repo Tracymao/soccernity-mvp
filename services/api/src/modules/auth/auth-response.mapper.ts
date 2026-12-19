@@ -118,4 +118,7 @@ export function toAuthUserSummary(
 // comment for why /auth/refresh needs to stay narrow.
 export interface AuthResponse extends TokenPairResponse {
   user: AuthUserSummary;
+  // A33-A: true only on the sign-in that cancelled the account's 30-day deletion wait (password-only, or the two-factor
+  // code step). Absent for every other sign-in, so the web app can show "Welcome back" once.
+  deletionCancelled?: boolean;
 }

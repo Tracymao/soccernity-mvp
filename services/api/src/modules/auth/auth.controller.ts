@@ -204,12 +204,13 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Post('delete-account')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.OK)
   async deleteAccount(
     @CurrentUser() user: AccessTokenPayload,
     @Body() dto: DeactivateAccountDto,
-  ): Promise<void> {
-    await this.authService.deleteAccount(user.sub, dto.password);
+  ): Promise<{ deletesOn: string }> {
+    // A33-A: 200 with the date the deletion happens (it was 204). The inactive-account delete route is unchanged.
+    return this.authService.deleteAccount(user.sub, dto.password);
   }
 
   // Deliberately unauthenticated — see auth.service.ts's
