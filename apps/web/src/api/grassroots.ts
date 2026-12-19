@@ -340,6 +340,16 @@ export async function declineFixture(accessToken: string, fixtureId: string): Pr
   }
 }
 
+// POST /fixtures/:id/withdraw -- the organiser of the CREATING team takes back a fixture still waiting for the second team;
+// the fixture is removed for both teams and the other organiser is told. 204 with no body. 403 = not the creating team's
+// organiser, 404 = already gone, 409 = it was answered (accepted or moved on) in the meantime, or it has no registered opponent.
+export async function withdrawFixture(accessToken: string, fixtureId: string): Promise<void> {
+  const response = await authedFetch(`/fixtures/${fixtureId}/withdraw`, accessToken, { method: "POST" });
+  if (!response.ok) {
+    throw new GrassrootsApiError(`Couldn't withdraw that fixture (${response.status}).`, { status: response.status });
+  }
+}
+
 // POST /fixtures -- JwtAuthGuard + GuardianConsentGuard. 403 =
 // restricted-pending minor OR not the organiser of `teamAId` (the server
 // message tells them apart). 400 = both `teamBId` and `opponentName`

@@ -58,7 +58,7 @@ describe("UsersPage", () => {
 
     await waitFor(() => expect(listUsers).toHaveBeenCalledWith({ status: undefined, limit: 50 }));
     expect(await screen.findByText("Ada Player")).not.toBeNull();
-    expect(screen.getByText("active")).not.toBeNull();
+    expect(document.querySelector(".us-pill")?.textContent).toBe("Active");
   });
 
   it("filters by status when a tab is clicked", async () => {
@@ -103,6 +103,30 @@ describe("UsersPage", () => {
     expect(await screen.findByText("Ada Player")).not.toBeNull();
   });
 
+  it("A33-A: shows the status in people's words in the list, and keeps the raw value for the filter and the API", async () => {
+    vi.mocked(listUsers).mockResolvedValue({
+      items: [
+        user({ id: "u-1", displayName: "Ada Player", accountStatus: "active" }),
+        user({ id: "u-2", displayName: "Ben Player", accountStatus: "deactivated" }),
+        user({ id: "u-3", displayName: "Cat Player", accountStatus: "pending_deletion" }),
+        user({ id: "u-4", displayName: "Dan Player", accountStatus: "suspended" }),
+      ],
+      nextCursor: null,
+    });
+    render(
+      <MemoryRouter>
+        <UsersPage />
+      </MemoryRouter>,
+    );
+    await screen.findByText("Ada Player");
+    const pills = Array.from(document.querySelectorAll(".us-pill")).map((el) => el.textContent);
+    expect(pills).toEqual(["Active", "Deactivated", "Waiting for deletion", "Suspended"]);
+    expect(document.body.textContent).not.toContain("pending_deletion");
+    // The filter still asks the API with the raw word.
+    fireEvent.click(screen.getByRole("button", { name: "Suspended" }));
+    await waitFor(() => expect(listUsers).toHaveBeenCalledWith({ status: "suspended", limit: 50 }));
+  });
+
   it('renders "Block" for an active user and "Unblock" for a suspended one', async () => {
     vi.mocked(listUsers).mockResolvedValue({
       items: [
@@ -142,7 +166,7 @@ describe("UsersPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Suspend account" }));
 
     await waitFor(() => expect(updateUserStatus).toHaveBeenCalledWith("user-1", "suspended", "harassment_or_bullying"));
-    expect(await screen.findByText("suspended")).not.toBeNull();
+    await waitFor(() => expect(document.querySelector(".us-pill")?.textContent).toBe("Suspended"));
     expect(screen.getByRole("button", { name: "Unblock" })).not.toBeNull();
     expect(listUsers).toHaveBeenCalledTimes(1);
   });
@@ -163,7 +187,7 @@ describe("UsersPage", () => {
 
     // A 500 shows the dialog's fixed line (only a 4xx shows the server's own message); the row is unchanged.
     expect(await screen.findByText("Couldn’t suspend this account. Please try again.")).not.toBeNull();
-    expect(screen.getByText("active")).not.toBeNull();
+    expect(document.querySelector(".us-pill")?.textContent).toBe("Active");
   });
 
   it("deletes a user only after an explicit confirm step, then removes the row", async () => {

@@ -33,6 +33,8 @@
 //   - fixture_declined: "[team] declined your fixture", the second team's name. The fixture is gone, so the row opens
 //     the creating team's page. A fixture_scheduled row opens the second team's page while the fixture still waits
 //     for the reader (that is where Accept and Decline are), and the fixture page otherwise.
+//   - fixture_withdrawn: "[team] withdrew the fixture against your team.", the creating team's name. The fixture is gone, so
+//     the row opens the reader's own (opposing) team's page.
 //   - competition_opens / _results / _placed (R117, R119a): the competition's name, linking to its page.
 //   - contest_win: only the cycle's title is resolvable server-side (no
 //     round/position — the backend's own documented limitation), so this
@@ -133,6 +135,10 @@ function linkFor(n: Notification): string | null {
   if (n.type === "fixture_declined" && "fixtureDeclined" in n.data) {
     return `/grassroots/${encodeURIComponent(n.data.fixtureDeclined.creatingTeam.id)}`;
   }
+  // The fixture is gone, so a withdrawn fixture opens the opposing team's page (the reader's own team).
+  if (n.type === "fixture_withdrawn" && "fixtureWithdrawn" in n.data) {
+    return `/grassroots/${encodeURIComponent(n.data.fixtureWithdrawn.opposingTeam.id)}`;
+  }
   if (n.type === "contest_win") return "/contest";
   // A follow request opens the list of requests; the person who said yes opens their profile.
   if (n.type === "follow_request") return "/follow-requests";
@@ -203,7 +209,7 @@ function bodyFor(n: Notification): { subject: string; rest: string } {
     }
     case "fixture_scheduled": {
       const fixture = data && "fixture" in data ? data.fixture : null;
-      return { subject: fixture?.teamAName ?? "A team", rest: " scheduled a fixture against your team" };
+      return { subject: fixture?.teamAName ?? "A team", rest: " scheduled a fixture against your team. Accept or decline it." };
     }
     case "fixture_accepted": {
       const fixture = data && "fixture" in data ? data.fixture : null;
@@ -218,6 +224,10 @@ function bodyFor(n: Notification): { subject: string; rest: string } {
     case "fixture_declined": {
       const declined = data && "fixtureDeclined" in data ? data.fixtureDeclined : null;
       return { subject: declined?.decliningTeam.name ?? "A team", rest: " declined your fixture" };
+    }
+    case "fixture_withdrawn": {
+      const withdrawn = data && "fixtureWithdrawn" in data ? data.fixtureWithdrawn : null;
+      return { subject: withdrawn?.creatingTeam.name ?? "A team", rest: " withdrew the fixture against your team." };
     }
     case "result_logged": {
       const fixture = data && "fixture" in data ? data.fixture : null;
@@ -346,6 +356,7 @@ const KNOWN_TYPES = new Set([
   "fixture_accepted",
   "fixture_cancelled",
   "fixture_declined",
+  "fixture_withdrawn",
   "result_logged",
   "contest_win",
   "match_kickoff",
@@ -379,6 +390,7 @@ function RowAvatar({ notification }: { notification: Notification }) {
     type === "fixture_accepted" ||
     type === "fixture_cancelled" ||
     type === "fixture_declined" ||
+    type === "fixture_withdrawn" ||
     type === "result_logged" ||
     type === "contest_win" ||
     type.startsWith("roster_") ||
@@ -409,7 +421,7 @@ function RowAvatar({ notification }: { notification: Notification }) {
       </span>
     );
   }
-  if (type === "fixture_scheduled" || type === "fixture_accepted" || type === "fixture_declined" || type === "fixture_cancelled" || type.startsWith("roster_") || isTournamentRow(type)) {
+  if (type === "fixture_scheduled" || type === "fixture_accepted" || type === "fixture_declined" || type === "fixture_withdrawn" || type === "fixture_cancelled" || type.startsWith("roster_") || isTournamentRow(type)) {
     return (
       <span className={className}>
         <img src={navGrassroots} alt="" width={20} height={20} />

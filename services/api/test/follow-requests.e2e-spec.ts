@@ -217,7 +217,7 @@ describe('Follow requests and follow pacing e2e', () => {
       expect((await follow(newcomer, minor.userId).expect(200)).body).toEqual({ following: false, requested: true });
 
       const adultAnswer = await follow(newcomer, targets[10].userId).expect(429);
-      expect(adultAnswer.body).toEqual({ statusCode: 429, message: 'You are following people too quickly. Try again a little later.' });
+      expect(adultAnswer.body).toEqual({ statusCode: 429, message: "You're following people too quickly. Please wait a little and try again." });
       expect(Number(adultAnswer.headers['retry-after'])).toBeGreaterThan(0);
       // exactly the same answer for a missing user, a restricted-pending minor and a minor
       for (const id of ['00000000-0000-4000-8000-000000000000', restricted.userId, minor.userId]) {

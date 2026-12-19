@@ -50,6 +50,8 @@ export interface LoginResponse {
   // puts the refresh token in an httpOnly cookie and leaves it out of the body.
   refreshTokenExpiresAt: string;
   user: AuthUserSummary;
+  // A33-A: true only on the sign-in that cancelled the account's 30-day deletion wait; absent otherwise.
+  deletionCancelled?: boolean;
 }
 
 // B-087 / B-111 (backend B-086, services/api modules/two-factor): for an account with
@@ -773,7 +775,9 @@ export async function deactivateAccount(accessToken: string, password: string): 
 // the account to a pending_deletion status (see auth.controller.ts's own
 // comment). Callers must present copy that reflects that ("your request
 // has been received"), never "your account has been deleted".
-export async function deleteAccount(accessToken: string, password: string): Promise<void> {
+// A33-A: the server answers 200 with `{ deletesOn }` (ISO), the day the account is permanently deleted unless the person signs
+// back in. `deletesOn` is null if an answer carries no usable body. The browser never works out the 30 days itself.
+export async function deleteAccount(accessToken: string, password: string): Promise<{ deletesOn: string | null }> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}/auth/delete-account`, {
@@ -791,6 +795,9 @@ export async function deleteAccount(accessToken: string, password: string): Prom
     const message = response.status === 401 ? "That password is incorrect." : "Couldn't process that request.";
     throw new AuthApiError(message, { status: response.status });
   }
+
+  const body = (await response.json().catch(() => null)) as { deletesOn?: unknown } | null;
+  return { deletesOn: typeof body?.deletesOn === "string" ? body.deletesOn : null };
 }
 
 // POST /auth/reactivate-account -- UNAUTHENTICATED, { email, password }
