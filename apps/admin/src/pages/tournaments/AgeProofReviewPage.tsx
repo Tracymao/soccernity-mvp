@@ -36,7 +36,10 @@
 // from the detail, the file or a decision shows the full-page message and no retry. Vetting is read from the code, never
 // guessed from the role; any other 403 is still the role card.
 //
-// DECIDING. Approve is one press. Reject opens a panel in the page: a reason from the API's five (shown to the player as
+// DECIDING. Approve opens a small confirm step first: "I have looked at the document. The name and date of birth on it match this
+// player." has to be ticked before the dialog's Approve is on, and only that button sends the request (screen change only: the API
+// and its rules are as they were). Cancel and Escape send nothing and give focus back to the page's Approve. Reject and
+// Set aside have no such step. Reject opens a panel in the page: a reason from the API's five (shown to the player as
 // the API's own sentence, never typed here) and an optional staff note, which only staff ever read. A 409 (someone decided it
 // first) or a 404 (it is no longer waiting) shows the API's message, with Approve and Reject switched off.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -65,6 +68,7 @@ import "../contest/contest.css";
 import "./tournaments.css";
 import SetAsideDialog, { type SetAsideRefusal } from "../media-review/SetAsideDialog";
 import { NotAllowedCard } from "./AgeProofsQueuePage";
+import ConfirmStepDialog from "../../components/ConfirmStepDialog";
 import { ErrorCallout, NotVettedNotice, formatDay, formatWhen, messageOf, useCanReviewAgeProofs } from "./tournamentShared";
 
 type FileState =
@@ -98,6 +102,7 @@ function setAsideRefusal(err: unknown): SetAsideRefusal | null {
 }
 
 const LEGACY_PDF_TYPE = "application/pdf";
+const APPROVE_CONFIRM_LABEL = "I have looked at the document. The name and date of birth on it match this player.";
 const LEGACY_PDF_MESSAGE = "This is a PDF, which we no longer accept, so it can’t be approved. Reject it and ask for a photo.";
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -171,6 +176,9 @@ export default function AgeProofReviewPage() {
   const [recordId, setRecordId] = useState<string | null>(null);
   const [busy, setBusy] = useState<"approve" | "reject" | null>(null);
   const [rejecting, setRejecting] = useState(false);
+  // The confirm step before Approve, and the button that opens it (focus goes back there when it closes).
+  const [confirmingApprove, setConfirmingApprove] = useState(false);
+  const approveButton = useRef<HTMLButtonElement>(null);
   const [reason, setReason] = useState<AgeProofRejectReason>("unreadable");
   const [note, setNote] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -392,7 +400,13 @@ export default function AgeProofReviewPage() {
             {recordId ? null : !rejecting ? (
               <div className="tn-set-aside">
               <div className="ct-form-actions">
-                <button type="button" className="ct-btn ct-btn--primary" disabled={locked || !documentShown} onClick={() => void decide("approve")}>
+                <button
+                  ref={approveButton}
+                  type="button"
+                  className="ct-btn ct-btn--primary"
+                  disabled={locked || !documentShown}
+                  onClick={() => setConfirmingApprove(true)}
+                >
                   {busy === "approve" ? "Approving…" : "Approve"}
                 </button>
                 <button type="button" className="ct-btn ct-btn--outline" disabled={locked} onClick={() => setRejecting(true)}>
@@ -449,6 +463,19 @@ export default function AgeProofReviewPage() {
           </div>
         </div>
       </div>
+      {confirmingApprove ? (
+        <ConfirmStepDialog
+          title="Approve this age proof?"
+          checkboxLabel={APPROVE_CONFIRM_LABEL}
+          confirmLabel="Approve"
+          returnFocusTo={approveButton}
+          onCancel={() => setConfirmingApprove(false)}
+          onConfirm={() => {
+            setConfirmingApprove(false);
+            void decide("approve");
+          }}
+        />
+      ) : null}
       {asideOpen ? (
         <SetAsideDialog
           noun="age proof"

@@ -21,7 +21,7 @@
 // (sprint-6/admin-remove-staff-account, Decision Log #864): DELETE
 // /admin/staff/:id removes the staff account and keeps its history. The
 // button is navy, not red — no destructive token (CLAUDE.md non-negotiable #3).
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
 import {
@@ -42,6 +42,7 @@ import { setChildSafetyVetting } from "../../api/adminStaffVetting";
 import { SUPERADMIN_ONLY_MESSAGE, can, useAdminRole } from "../../auth/adminRoles";
 import { useOptionalAdminAuth } from "../../auth/AdminAuthContext";
 import ResetTwoFactorCard from "../two-factor/ResetTwoFactorCard";
+import ConfirmStepDialog from "../../components/ConfirmStepDialog";
 import { formatDateTime } from "./settingsShared";
 import "./settings.css";
 
@@ -83,6 +84,9 @@ export function EditRolePage() {
   }, [vettedById]);
 
   const [vettingBusy, setVettingBusy] = useState(false);
+  // Marking someone AS vetted asks first; clearing the record does not.
+  const [confirmingVetting, setConfirmingVetting] = useState(false);
+  const vettingButton = useRef<HTMLButtonElement>(null);
   const [vettingError, setVettingError] = useState<string | null>(null);
 
   const [statusBusy, setStatusBusy] = useState(false);
@@ -387,7 +391,8 @@ export function EditRolePage() {
             <button
               type="button"
               className="rl-btn rl-btn--outline"
-              onClick={handleToggleVetting}
+              ref={vettingButton}
+              onClick={() => (admin.childSafetyVetted ? void handleToggleVetting() : setConfirmingVetting(true))}
               disabled={vettingBusy}
             >
               {vettingBusy ? "Updating…" : admin.childSafetyVetted ? "Clear vetting record" : "Mark as vetted"}
@@ -396,6 +401,20 @@ export function EditRolePage() {
         </div>
         ) : null}
       </div>
+      {confirmingVetting ? (
+        <ConfirmStepDialog
+          title={`Mark ${admin.fullName} as child-safety vetted?`}
+          confirmLabel="Mark as vetted"
+          returnFocusTo={vettingButton}
+          onCancel={() => setConfirmingVetting(false)}
+          onConfirm={() => {
+            setConfirmingVetting(false);
+            void handleToggleVetting();
+          }}
+        >
+          Only do this once Soccernity has completed its own checks on this person. This lets them see and act on children’s details.
+        </ConfirmStepDialog>
+      ) : null}
     </>
   );
 }
