@@ -3,18 +3,19 @@
 // frames 6453:18580 / 6454:18580 (sprint-3/community-groups-design),
 // adapted from ClubMemberRow.tsx (identical roster shape).
 //
-// GET /community-groups/:id/members returns only { id, displayName } per
-// entry (services/api CommunityGroupMemberView) -- no @handle (no such
-// `User` column, Decision Log #58) and no per-caller `isFollowing` flag
-// (unlike GET /posts/feed's author, Decision Log #153). So the button
-// always starts as "Follow" and self-corrects for in-session actions:
-// POST/DELETE /users/:id/follow are idempotent (users.service.ts), so a
-// redundant follow is harmless -- the same known gap ClubMemberRow.tsx's
-// own comment already flags for the identical reason.
+// GET /community-groups/:id/members returns, per entry, the caller's own
+// follow state for the member (services/api CommunityGroupMemberView):
+// `isFollowing`, and `followRequested` for a waiting (or recently declined,
+// which looks the same) follow request to an under-18 member -- no @handle
+// (no such `User` column, Decision Log #58). The button starts from
+// followStateFrom of those two (so "Following", "Requested" or "Follow",
+// the same as the profile page), and then follows POST/DELETE
+// /users/:id/follow's own response for in-session actions. An older response
+// without the fields starts as "Follow".
 //
 // The current user's own row renders without a Follow button (self-follow
 // is a 400 -- users.service.ts), matching ClubMemberRow / PostCard.
-import { followButtonLabel, useFollowToggle } from "../../lib/useFollowToggle";
+import { followButtonLabel, followStateFrom, useFollowToggle } from "../../lib/useFollowToggle";
 import type { CommunityGroupMember } from "../../api/community-groups";
 import PersonAvatar from "../../components/DefaultAvatar/PersonAvatar";
 
@@ -26,7 +27,11 @@ interface GroupMemberRowProps {
 }
 
 export default function GroupMemberRow({ member, accessToken, currentUserId }: GroupMemberRowProps) {
-  const { state, pending, error, toggle } = useFollowToggle(accessToken, member.id);
+  const { state, pending, error, toggle } = useFollowToggle(
+    accessToken,
+    member.id,
+    followStateFrom({ following: member.isFollowing === true, requested: member.followRequested === true }),
+  );
 
   const isSelf = currentUserId != null && member.id === currentUserId;
 

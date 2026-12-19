@@ -12,6 +12,7 @@ import {
 import { CLUBS_DEFAULT_PAGE_SIZE, CLUBS_MAX_PAGE_SIZE, ListClubsQueryDto } from './dto/list-clubs-query.dto';
 import { PUBLIC_NAME_SELECT, toPublicUser } from '../users/public-name.util';
 import { ProfilePicture, loadProfilePictures } from '../users/profile-picture-visibility.util';
+import { followRequestedAmong } from '../users/follow-request-state.util';
 import { visibleAuthorWhere } from '../users/visible-author';
 import {
   decodeUserNameCursor,
@@ -103,6 +104,12 @@ export type ClubMember = {
   id: string;
   publicName: string;
   isFollowing: boolean;
+  // The caller (an adult) asked to follow this member (under 18) and the answer has not been a follow: the request
+  // is waiting, or was declined less than 30 days ago. The same yes/no GET /users/:id/public-profile gives
+  // (followRequested), from the same rule (users/follow-request-state.util.ts), so the Follow button reads
+  // "Requested" here as it does on the profile. A decline and a wait give the identical value; never a status or a
+  // date. False when isFollowing is true and for the caller's own row.
+  followRequested: boolean;
   // Decision Log #934: `{ url }` only when the viewer may see this member's approved picture on their profile
   // page (users/profile-picture-visibility.util.ts), else null. One batched read for the whole page.
   picture: ProfilePicture | null;
@@ -322,7 +329,8 @@ export class ClubsService {
   // ONE batched Follow lookup over the page's member ids, never one query
   // per row. The caller is excluded from that lookup — a self-follow row
   // can't exist, so their own roster entry is always false with nothing
-  // queried for it. An empty page issues no follow query at all.
+  // queried for it. An empty page issues no follow query at all. `followRequested` comes from ONE more batched
+  // lookup over the same ids, in the same Promise.all (users/follow-request-state.util.ts).
   async getClubMembers(clubId: string, userId: string, query: ListClubMembersQueryDto): Promise<ClubMemberPage> {
     await this.assertClubExists(clubId);
 
@@ -349,11 +357,10 @@ export class ClubsService {
     const last = trimmed[trimmed.length - 1];
     const nextCursor = hasMore && last ? userNameCursorOf(last) : null;
 
-    const [followedIds, pictures] = await Promise.all([
-      this.followedSubset(
-        userId,
-        trimmed.filter((m) => m.id !== userId).map((m) => m.id),
-      ),
+    const otherMemberIds = trimmed.filter((m) => m.id !== userId).map((m) => m.id);
+    const [followedIds, requestedIds, pictures] = await Promise.all([
+      this.followedSubset(userId, otherMemberIds),
+      followRequestedAmong(this.prisma, userId, otherMemberIds, new Date()),
       // Decision Log #934: one batched read of the page's pictures (none for an empty page). The roster select
       // itself stays as narrow as before (no isMinor).
       loadProfilePictures(this.prisma, userId, trimmed.map((m) => m.id)),
@@ -361,6 +368,7 @@ export class ClubsService {
     const items = trimmed.map((member) => ({
       ...toPublicUser(member),
       isFollowing: followedIds.has(member.id),
+      followRequested: member.id !== userId && !followedIds.has(member.id) && requestedIds.has(member.id),
       picture: pictures.get(member.id) ?? null,
     }));
 

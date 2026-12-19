@@ -17,6 +17,7 @@ import { ListCommunityGroupMembersQueryDto } from './dto/list-community-group-me
 import { ListCommunityGroupsQueryDto } from './dto/list-community-groups-query.dto';
 import { PUBLIC_NAME_SELECT, toPublicUser } from '../users/public-name.util';
 import { ProfilePicture, loadProfilePictures } from '../users/profile-picture-visibility.util';
+import { followRequestedAmong, followedAmong } from '../users/follow-request-state.util';
 import { visibleAuthorWhere } from '../users/visible-author';
 import {
   decodeUserNameCursor,
@@ -94,7 +95,19 @@ const GROUP_MEMBER_SELECT = {
 
 // Decision Log #934: `picture` is `{ url }` only when the viewer may see this member's approved picture on their
 // profile page (users/profile-picture-visibility.util.ts), else null. A signed-out read always gets null.
-export type CommunityGroupMemberView = { id: string; publicName: string; picture: ProfilePicture | null };
+//
+// `isFollowing` / `followRequested` are the viewer's own follow state for the member, so the Follow button starts
+// right: isFollowing is a Follow row from the viewer; followRequested is the same yes/no GET
+// /users/:id/public-profile gives (a waiting request to an under-18 member, or a decline under 30 days old; a wait and
+// a decline look the same; never a status or a date), false when isFollowing is true. Both are false for the viewer's
+// own row and for a read with no viewer (users/follow-request-state.util.ts).
+export type CommunityGroupMemberView = {
+  id: string;
+  publicName: string;
+  isFollowing: boolean;
+  followRequested: boolean;
+  picture: ProfilePicture | null;
+};
 
 export interface CommunityGroupMemberPage {
   items: CommunityGroupMemberView[];
@@ -412,11 +425,23 @@ export class CommunityGroupsService {
     const nextCursor = hasMore && last ? userNameCursorOf(last) : null;
 
     // Decision Log #934: one batched read of the page's pictures (none for an empty page or a signed-out read).
-    const pictures = await loadProfilePictures(this.prisma, viewerId, trimmed.map((m) => m.id));
-    const items = trimmed.map((member) => ({
-      ...toPublicUser(member),
-      picture: pictures.get(member.id) ?? null,
-    }));
+    // The viewer's own follows and follow requests for the page are two more batched reads in the same Promise.all
+    // (none for an empty page, a read with no viewer, or a page of only the viewer's own row).
+    const memberIds = trimmed.map((m) => m.id);
+    const [pictures, followedIds, requestedIds] = await Promise.all([
+      loadProfilePictures(this.prisma, viewerId, memberIds),
+      followedAmong(this.prisma, viewerId, memberIds),
+      followRequestedAmong(this.prisma, viewerId, memberIds, new Date()),
+    ]);
+    const items = trimmed.map((member) => {
+      const isFollowing = member.id !== viewerId && followedIds.has(member.id);
+      return {
+        ...toPublicUser(member),
+        isFollowing,
+        followRequested: member.id !== viewerId && !isFollowing && requestedIds.has(member.id),
+        picture: pictures.get(member.id) ?? null,
+      };
+    });
     return { items, nextCursor };
   }
 }

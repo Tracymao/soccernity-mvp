@@ -922,8 +922,10 @@ describe('UsersService', () => {
       await service.getSuggestedUsers('caller-1', 10);
 
       const callArgs = (prisma.user.findMany as jest.Mock).mock.calls[0][0];
+      // (this mock leaves the caller unreadable, which counts as an adult: isMinor: false is added)
       expect(callArgs.where).toEqual({
         id: { not: 'caller-1' },
+        isMinor: false,
         AND: [visibleAuthorWhere()],
         followedBy: { none: { followerId: 'caller-1' } },
         // B-039: nobody the caller has blocked, or who has blocked the caller.
@@ -932,6 +934,59 @@ describe('UsersService', () => {
       });
       expect(callArgs.orderBy).toEqual([{ createdAt: 'desc' }, { id: 'desc' }]);
       expect(callArgs.take).toBe(10);
+    });
+
+    // Founder decision 2026-12-19: an adult is never shown an under-18 in Suggested.
+    it('an adult caller never gets a minor: the query adds isMinor: false and reads the caller fresh', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({ isMinor: false });
+      (prisma.user.findMany as jest.Mock).mockResolvedValue([]);
+      const service = new UsersService(prisma, buildTestDobEncryption(), policyStub());
+
+      await service.getSuggestedUsers('caller-1', 10);
+
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { id: 'caller-1' }, select: { isMinor: true } });
+      const callArgs = (prisma.user.findMany as jest.Mock).mock.calls[0][0];
+      expect(callArgs.where.isMinor).toBe(false);
+      // every existing exclusion still holds
+      expect(callArgs.where).toMatchObject({
+        id: { not: 'caller-1' },
+        AND: [visibleAuthorWhere()],
+        followedBy: { none: { followerId: 'caller-1' } },
+        blockedBy: { none: { blockerId: 'caller-1' } },
+        blocksMade: { none: { blockedId: 'caller-1' } },
+      });
+    });
+
+    it('a minor caller still gets visible minors and adults: the query is exactly as before', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({ isMinor: true });
+      (prisma.user.findMany as jest.Mock).mockResolvedValue([suggestedRow()]);
+      const service = new UsersService(prisma, buildTestDobEncryption(), policyStub());
+
+      const result = await service.getSuggestedUsers('caller-1', 10);
+
+      const callArgs = (prisma.user.findMany as jest.Mock).mock.calls[0][0];
+      expect(callArgs.where).toEqual({
+        id: { not: 'caller-1' },
+        AND: [visibleAuthorWhere()],
+        followedBy: { none: { followerId: 'caller-1' } },
+        blockedBy: { none: { blockerId: 'caller-1' } },
+        blocksMade: { none: { blockedId: 'caller-1' } },
+      });
+      expect(callArgs.where).not.toHaveProperty('isMinor');
+      expect(result.items).toHaveLength(1);
+    });
+
+    it('a caller who cannot be read is treated as an adult, so children are hidden', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.user.findMany as jest.Mock).mockResolvedValue([]);
+      const service = new UsersService(prisma, buildTestDobEncryption(), policyStub());
+
+      await service.getSuggestedUsers('caller-1', 10);
+
+      expect((prisma.user.findMany as jest.Mock).mock.calls[0][0].where.isMinor).toBe(false);
     });
 
     it('returns the minimal {id, displayName} shape, no passwordHash/isMinor/email', async () => {

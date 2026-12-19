@@ -93,6 +93,7 @@ function build(people: Person[]) {
     like: { findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn().mockResolvedValue(null) },
     savedPost: { findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn().mockResolvedValue(null) },
     follow: { findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn().mockResolvedValue(null) },
+    followRequest: { findMany: jest.fn().mockResolvedValue([]) },
     postMedia: { findMany: jest.fn().mockResolvedValue([]) },
     // The batched picture read: answers from the fake table, like Prisma would for `id in [...]`.
     user: {
@@ -183,7 +184,7 @@ describe('FeedService: the author picture on posts and comments (Decision Log #9
       expect(prisma.user.findMany).not.toHaveBeenCalled();
     });
 
-    it('the feed endpoint costs exactly one more query than before (4 → 5 for a page of posts)', async () => {
+    it('the feed endpoint costs exactly one query for the pictures, none per post (5 → 6 for a page of posts)', async () => {
       const people = ['a', 'b', 'c'].map((id) => person(id));
       const { prisma, service } = build(people);
       (prisma.post.findMany as jest.Mock).mockResolvedValue(people.map((p, n) => postRow(p, n + 1)));
@@ -195,9 +196,10 @@ describe('FeedService: the author picture on posts and comments (Decision Log #9
         0,
       );
       const withoutPictures = total - calls(prisma.user.findMany);
-      // before: posts + likes + saved + follows; after: the same plus the one batched picture read
-      expect(withoutPictures).toBe(4);
-      expect(total).toBe(5);
+      // posts + likes + saved + follows + the one batched follow-request read (author.followRequested), plus the
+      // one batched picture read: still one query for the pictures, none per post
+      expect(withoutPictures).toBe(5);
+      expect(total).toBe(6);
     });
   });
 

@@ -33,6 +33,10 @@ export interface FeedPostAuthor {
   // `true` iff the caller follows this author. Always `false` for the
   // caller's own posts (you can't follow yourself).
   isFollowing: boolean;
+  // `true` when the caller (an adult) asked to follow this author (under 18) and the answer has not been a follow
+  // (the request is waiting, or was declined recently; the two look the same). The same yes/no the profile page gives,
+  // so the button reads "Requested" here too. Optional so an older response still works.
+  followRequested?: boolean;
   // Decision Log #934: the author's approved picture, only when the viewer may see it on their profile page.
   picture?: ProfilePicture | null;
 }
