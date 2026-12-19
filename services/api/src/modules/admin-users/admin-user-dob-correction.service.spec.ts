@@ -751,26 +751,41 @@ describe('a correction that stays on one side of every line keeps its current ru
     expect(h.guardianNotices.notifyInBackground).not.toHaveBeenCalled(); // the notice is for a line crossed only
   });
 
-  it('an admin who is NOT vetted still corrects an ADULT account (same side), and sees the bands', async () => {
-    const h = build({ age: 20, admins: UNVETTED });
-    const out = await ask(h, 30);
-    expect(out).toEqual(expect.objectContaining({ status: 'applied', ageTierBefore: 'adult', ageTierAfter: 'adult' }));
+  it('a vetted moderator applies a same-side correction on a minor at once', async () => {
+    const h = build({ age: 9, admins: { 'admin-1': { role: 'moderator', childSafetyVetted: true } } });
+    const out = await ask(h, 11);
+    expect(out).toEqual(
+      expect.objectContaining({ status: 'applied', ageTierBefore: 'under_13', ageTierAfter: 'under_13', childDetailsRestricted: false }),
+    );
+    expect(calculateAge(h.storedDob() as Date)).toBe(11);
+    expect(h.auditRows).toHaveLength(1);
   });
 
-  it('an admin who is NOT vetted may still apply a same-side correction to a minor, but is not told the age band or the guardian state', async () => {
+  it('an unvetted moderator still corrects an ADULT account on the same side, applied at once', async () => {
+    const h = build({ age: 20, admins: { 'admin-1': { role: 'moderator', childSafetyVetted: false } } });
+    const out = await ask(h, 30);
+    expect(out).toEqual(expect.objectContaining({ status: 'applied', ageTierBefore: 'adult', ageTierAfter: 'adult' }));
+    expect(calculateAge(h.storedDob() as Date)).toBe(30);
+  });
+
+  it('an admin who is NOT vetted, same tier, minor: the coded 403, nothing changed, no audit row, no email', async () => {
     const h = build({ age: 9, admins: UNVETTED, guardian: { incorrectDetailsReportedAt: new Date() } });
-    const out = await ask(h, 11);
-    expect(out).toEqual({
-      status: 'applied',
-      userId: 'user-1',
-      ageTierBefore: null,
-      ageTierAfter: null,
-      guardianRequest: null,
-      declineCounterReset: null,
-      incorrectDetailsFlagCleared: null,
-      childDetailsRestricted: true,
-    });
-    expect(calculateAge(h.storedDob() as Date)).toBe(11); // the correction itself was applied
+    const before = h.storedDob();
+    await expect(ask(h, 11)).rejects.toMatchObject(VETTING);
+    await expect(ask(h, 11)).rejects.toBeInstanceOf(ForbiddenException);
+    expect(h.storedDob()).toEqual(before);
+    expect(h.tx.user.updateMany).not.toHaveBeenCalled();
+    expect(h.requests).toHaveLength(0);
+    expect(h.auditRows).toHaveLength(0);
+    expect(h.emailService.sendGuardianConsentEmail).not.toHaveBeenCalled();
+    expect(h.guardianNotices.notifyInBackground).not.toHaveBeenCalled();
+  });
+
+  it('an unvetted SUPERADMIN is refused the same way on a minor, same tier (vetting is not a role)', async () => {
+    const h = build({ age: 9, admins: { 'admin-1': { role: 'superadmin', childSafetyVetted: false } } });
+    await expect(ask(h, 11)).rejects.toMatchObject(VETTING);
+    expect(h.tx.user.updateMany).not.toHaveBeenCalled();
+    expect(h.auditRows).toHaveLength(0);
   });
 });
 

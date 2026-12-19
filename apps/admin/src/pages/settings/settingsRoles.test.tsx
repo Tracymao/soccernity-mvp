@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { AdminApiError } from "../../api/adminClient";
 
@@ -61,6 +61,12 @@ function renderAt(
       </Routes>
     </MemoryRouter>,
   );
+}
+
+// "Mark as vetted" asks first; this opens the dialog and presses the dialog's own Mark as vetted.
+async function confirmMarkAsVetted() {
+  fireEvent.click(await screen.findByRole("button", { name: "Mark as vetted" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Mark as vetted" }));
 }
 
 function admin(overrides: Partial<AdminStaffListItem> = {}): AdminStaffListItem {
@@ -371,7 +377,7 @@ describe("EditRolePage", () => {
       state: { admin: a },
     });
 
-    fireEvent.click(await screen.findByRole("button", { name: "Mark as vetted" }));
+    await confirmMarkAsVetted();
 
     await waitFor(() => expect(setChildSafetyVetting).toHaveBeenCalledWith(a.id, true));
     expect(await screen.findByText("Vetted")).not.toBeNull();
@@ -379,6 +385,39 @@ describe("EditRolePage", () => {
     // The record names the person, never the internal id (TRN-4J2).
     expect(await screen.findByText(/by Ada Lovelace/)).not.toBeNull();
     expect(document.body.textContent).not.toMatch(/superadmin-1/);
+  });
+
+  it('"Mark as vetted" asks first, with the name and the words; Cancel sends nothing; clearing the record has no extra step', async () => {
+    const a = admin({ childSafetyVetted: false });
+    renderAt(<EditRolePage />, "/settings/roles/edit/:id", {
+      pathname: `/settings/roles/edit/${a.id}`,
+      state: { admin: a },
+    });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Mark as vetted" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Mark A Moderator as child-safety vetted?")).not.toBeNull();
+    expect(
+      within(dialog).getByText(
+        "Only do this once Soccernity has completed its own checks on this person. This lets them see and act on children’s details.",
+      ),
+    ).not.toBeNull();
+    expect(setChildSafetyVetting).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(setChildSafetyVetting).not.toHaveBeenCalled();
+    expect(screen.getByText("Not vetted")).not.toBeNull();
+
+    // Clearing a record is one press, as before.
+    cleanup();
+    const v = admin({ childSafetyVetted: true, vettedAt: "2026-09-20T00:00:00.000Z", vettedByAdminId: "superadmin-1" });
+    vi.mocked(setChildSafetyVetting).mockResolvedValueOnce({
+      id: v.id, email: v.email, fullName: v.fullName, role: v.role, childSafetyVetted: false, vettedAt: null, vettedByAdminId: null,
+    });
+    renderAt(<EditRolePage />, "/settings/roles/edit/:id", { pathname: `/settings/roles/edit/${v.id}`, state: { admin: v } });
+    fireEvent.click(await screen.findByRole("button", { name: "Clear vetting record" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(setChildSafetyVetting).toHaveBeenCalledWith(v.id, false));
   });
 
   it('a vetted admin shows "Clear vetting record"; clicking it sets childSafetyVetted false', async () => {
@@ -416,7 +455,7 @@ describe("EditRolePage", () => {
       state: { admin: a },
     });
 
-    fireEvent.click(await screen.findByRole("button", { name: "Mark as vetted" }));
+    await confirmMarkAsVetted();
 
     expect(await screen.findByText("You do not have permission to access this resource")).not.toBeNull();
     expect(screen.getByText("Not vetted")).not.toBeNull();
