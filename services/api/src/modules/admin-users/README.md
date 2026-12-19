@@ -344,7 +344,8 @@ field, for anyone (pinned by specs). `isMinor` and `isUnder16` stay visible: the
 how old the child is.
 
 **Date-of-birth correction.** `POST /admin/users/:id/dob-correction` compares the age band before and after (under 13, under 16,
-under 18, adult). A correction that stays in the same band behaves exactly as before. One that crosses a band
+under 18, adult). A correction that stays in the same band is applied at once by a moderator or superadmin; on a child's
+account it also needs a child-safety-vetted admin (coded 403 otherwise, nothing changed), on an adult's no vetting is needed. One that crosses a band
 (a child to an adult, an adult to a child, or across 13, 16 or 18) is not applied: it needs a vetted admin to ask (coded 403
 otherwise) and a second approver, so the answer is `200 { status: 'approval_required', requestId, expiresAt, approverRole }`
 and a `DobCorrectionRequest` row waits (the proposed date is stored encrypted and removed when the request closes).
@@ -356,8 +357,8 @@ and a `DobCorrectionRequest` row waits (the proposed date is stored encrypted an
 | `POST /admin/users/dob-correction-requests/:requestId/decline` | the asker may withdraw; anyone else must be a vetted approver. Audit row `user.dob_correction_declined` |
 
 Defaults adopted (veto-able): requests last 7 days; one open request per user (409 `dob_correction_request_pending`); the
-approver must also be vetted. A same-band correction by an admin who is not vetted on a minor's account still applies, but the
-response leaves out the age bands and guardian outcome (`childDetailsRestricted: true`). Left alone: the "already the date on
+approver must also be vetted. Who may correct a child's date of birth (founder decision 2026-12-19): any correction on a
+child, in the same band or across a line, needs a vetted admin, whatever the role. Left alone: the "already the date on
 file" 400 can still tell an unvetted admin whether a guessed date matches.
 
 ## Guardian notices: the withhold flag (B-280; Decision Log #458)
