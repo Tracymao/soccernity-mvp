@@ -134,7 +134,7 @@ Pairs compared P 12 (8 Sports Hub, 4 admin); frames fixed F 349 top-level (9 Spo
 - Sports Hub list error state: the code shows the sentence and **no "Try again" button**. The Figma error frames show only the sentence (no button node on mobile). I left the frames as they are and changed no rule. **Open founder decision.**
 - Public navbar and footer instances (see Job 2).
 - Admin: everything in groups 2 and 3, most of group 1, the loading/empty/error states of the pages above, all dialogs.
-- Five admin frames without the shell keep the off-white fill: `8037:246289`, `8038:246619`, `8040:246940`, `8040:247245`, `8040:247550` (remove-account and many-people invite frames); not compared with a shot.
+- Five admin frames that draw the shell inline, not as an instance (`8037:246289`, `8038:246619`, `8040:246940`, `8040:247245`, `8040:247550`; remove-account and many-people invite frames): after the founder's go-ahead on 2026-12-20 their fill is bound to `color/background/page` (white) and their role label reads "Super admin" (version `A32 five frames white`). Not compared with a shot. Hash 3527024778 and count 4622 re-checked after.
 - The card border-in-layout difference on other admin frames (see Dashboard).
-- Page fill reversal (see the top): confirmed by the founder on 2026-12-20, keep white. The five shell-less frames above still have the off-white fill.
+- Page fill reversal (see the top): confirmed by the founder on 2026-12-20, keep white.
 - Frames I looked at with no browser render: none; all 12 pairs were opened beside a shot.
