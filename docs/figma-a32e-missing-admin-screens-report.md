@@ -1,6 +1,6 @@
 # A32-E: missing admin screens drawn; admin "Retry" texts changed to "Try again" (Figma report)
 
-Date: 2026-12-20. Decision Log #957, register Section 498. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. No code changed. One builder, run after A32-D was merged (PR #1368, `6d92212`).
+Date: 2026-12-20. Decision Log #959, register Section 500 (first taken as #957 / Section 498; renumbered when `main` was merged in, see below). Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. No code changed. One builder, run after A32-D was merged (PR #1368, `6d92212`).
 
 Branch note: the brief names `figma/a32e-draw-missing-admin-screens`; this session was told to develop on `claude/peaceful-pasteur-wf0tac` and push nowhere else, so the work is on that branch and the pull request goes into `main`.
 
@@ -12,7 +12,7 @@ frames drawn 37 (of cap 60; 32 in the first pass, 5 tournament detail frames in 
 
 ## Dev numbers seen
 
-Fetched `main` at the start and again before writing this report: `main` is `6d92212` (Merge of PR #1368, A32-D). The highest Decision Log number there is **#956** and the highest register section is **497** (both A32-D). Numbers taken here: **#957 / Section 498**. Another builder may renumber after merge.
+Fetched `main` at the start and again before writing this report: `main` is `6d92212` (Merge of PR #1368, A32-D). The highest Decision Log number there is **#956** and the highest register section is **497** (both A32-D). Numbers first taken here: #957 / Section 498. When `main` was merged into this branch on 2026-12-20 it already held CH-H60 (#957 / Section 498 / B-493) and CH-F27 (#958 / Section 499 / B-494), so this work was renumbered to the next free: **#959 / Section 500** (no B-number).
 
 ## "Try again" pass
 
@@ -164,7 +164,7 @@ Per frame:
 ## Standing checks (final run)
 
 - Hash of the first 2027 top-level ids after removing `7230:71662`: **3527024778** (before and after).
-- Top-level count: **4648** before; **4712** after the first pass = 4648 + 32 frames + 32 label nodes (the last 64 children in page order at that time). After the follow-up: **4728** = 4712 + 6 frames named `Admin — Clubs — List — … — refresh` (ids `8385:268392` to `8385:270136`, at y 791600) that another session added to the file while this follow-up ran, which are not touched here + 5 frames + 5 label nodes from this follow-up (children 4718 to 4727, appended last after those six). Queue `5794:8710` is 1100 x 620.
+- Top-level count: **4648** before; **4712** after the first pass = 4648 + 32 frames + 32 label nodes (the last 64 children in page order at that time). After the follow-up: **4728** = 4712 + 6 frames named `Admin — Clubs — List — … — refresh` (ids `8385:268392` to `8385:270136`, at y 791600) that CH-F27 (Decision Log #958, register Section 499) added to the file while this follow-up ran, which are not touched here + 5 frames + 5 label nodes from this follow-up (children 4718 to 4727, appended last after those six). Queue `5794:8710` is 1100 x 620.
 - Small-text scan: 81 nodes (the 32 new frames, their 32 labels, the 14 Try again frames, the 3 pixel frames); own and ancestor visibility checked; `getStyledTextSegments(["fontSize"])` used on the one mixed text; per-node try/catch, chunks of 400; 2,393 text nodes, 71 hidden, 0 errors, **0 under 12 px**.
 - Overlap check: all 64 new nodes against every other top-level node: **0 overlaps**; the 10 follow-up nodes against every other top-level node: **0 overlaps**.
 - Follow-up small-text scan: 753 text nodes on the 5 new frames (the shell's included), **0 under 12 px**. Follow-up string check: 66 unique strings of 12 or more characters on the 5 new frames (shell strings included), **66 found in the code**, none left over. One fault found and fixed while building: four variable-bound paints on the draft frame kept a stale navy colour value and drew the unselected scope segment navy; all 1,731 bound paints on the five new frames were then compared with their variables' values and the four were corrected.
