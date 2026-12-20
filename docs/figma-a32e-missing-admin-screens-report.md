@@ -6,7 +6,7 @@ Branch note: the brief names `figma/a32e-draw-missing-admin-screens`; this sessi
 
 ## Summary line
 
-frames drawn 32 (of cap 60); families fully done 4 of 9 (Users, Categories, Competitions, Matches); families partly done 5 (Create tournament, Tournament detail, Entries, Fixtures/schedule/standings/progression, Age proofs); frames with no shot 0; shots with no frame 214 (of 246 shots in the nine families); Retry texts changed 15 in 14 frames; pixel-difference frames fixed 3 of 3; hash 3527024778 before and after; count 4648 before, 4712 after; opened both 10; measured 25; rule only 14; not reached 0 families (the 214 shots left undrawn are listed as `no frame` per family below).
+frames drawn 37 (of cap 60; 32 in the first pass, 5 tournament detail frames in the follow-up); families fully done 4 of 9 (Users, Categories, Competitions, Matches); families partly done 5 (Create tournament, Tournament detail, Entries, Fixtures/schedule/standings/progression, Age proofs); frames with no shot 0; shots with no frame 209 (of 246 shots in the nine families); Retry texts changed 15 in 14 frames; pixel-difference frames fixed 3 of 3; hash 3527024778 before and after; count 4648 before, 4712 after the first pass, 4728 after the follow-up (4712 + 10 mine + 6 added by another session, see Standing checks); opened both 10; measured 30; rule only 14; not reached 0 families (the 209 shots left undrawn are listed as `no frame` per family below).
 
 "Fully done" means every state the brief's table names for the family is drawn. "Partly done" means at least one named state is not drawn.
 
@@ -74,7 +74,14 @@ Frames are on page `0:1`, appended last in page order, each with a `Label — �
 
 | Frame id | Label id | Name | Size | Position (x,y) | Shot | Ledger |
 |---|---|---|---|---|---|---|
-| `8364:266392` | `8364:266828` | Admin — Tournaments — Detail — Editor view, open (A32-E) | 1440x1559 | 166800,2600 | `admin-tournament-detail-editor-view-after-1280.png` | measured |
+| `8364:266392` | `8364:266828` | Admin — Tournaments — Detail — Editor view, open (A32-E) | 1440x1507 | 166800,2600 | `admin-tournament-detail-editor-view-after-1280.png` | measured (header and facts re-aligned in the follow-up; was 1440x1559) |
+| `8385:270731` | `8385:271247` | Admin — Tournaments — Detail — Registration open (A32-E) | 1440x3139 | 176400,2600 | `admin-tournament-detail-open-registration-open-after-1280.png` | measured |
+| `8386:269284` | `8386:269615` | Admin — Tournaments — Detail — Area rename (A32-E) | 1440x3139 | 178040,2600 | `admin-tournament-detail-area-rename-after-1280.png` | measured |
+| `8386:269747` | `8386:270078` | Admin — Tournaments — Detail — Player names on (A32-E) | 1440x3139 | 179680,2600 | `admin-tournament-detail-player-names-on-after-1280.png` | measured |
+| `8386:270204` | `8386:270535` | Admin — Tournaments — Detail — Registration closed (A32-E) | 1440x3139 | 181320,2600 | `admin-tournament-detail-open-registration-closed-after-1280.png` | measured |
+| `8389:269659` | `8389:270238` | Admin — Tournaments — Detail — Draft, adding a stage (A32-E) | 1440x3569 | 182960,2600 | `admin-tournament-detail-stage-add-card-after-1280.png` | measured |
+
+The five follow-up frames sit in a row at x 176400 and up, y 2600, because the first frame's row (x 166800 to 170080) has families 6 and 7 directly below it at y 5200 and 7800 and these frames are 3139 to 3569 px high. They map to the brief's first four (main = registration open; areas = area rename; stages = draft with the stage add card; show player names = player names on), plus registration closed as the fifth.
 
 ### Family 6: Tournament entries and entry players
 
@@ -120,12 +127,12 @@ Counts are the 1280 shots in the family minus the frames drawn. Per the brief, f
 | 2 Categories | 10 | 5 | 5 | none (inactive tab, load-more, toggle busy/error, add saving/error/done left) |
 | 3 Competitions | 23 | 5 | 18 | none (dialogs, not-found, loading, close error, other create states left) |
 | 4 Create tournament | 16 | 1 | 15 | validation errors, save error; the editor and settings shots |
-| 5 Tournament detail | 43 | 1 | 42 | main (superadmin), areas, stages, show player names (the brief's first four) and the other three of up to eight |
+| 5 Tournament detail | 43 | 6 | 37 | the brief allows up to 8; 6 drawn because the general cap is 6 frames per family. The brief's first four (main, areas, stages, show player names) are drawn. Not drawn: moderator view, the start and cancel dialogs, area errors, stage errors, load states |
 | 6 Entries / entry players | 24 | 4 | 20 | entry players empty |
 | 7 Schedule, standings, progression, stage settings | 47 | 3 | 44 | stage settings (shot `admin-stage-settings-editable` is 3351 px high), and one empty or error state for each of the four pages |
 | 8 Age proofs | 36 | 3 | 33 | one review dialog (reject panel, set-aside dialog) |
 | 9 Matches | 29 | 5 | 24 | none |
-| Total | 246 | 32 | 214 | |
+| Total | 246 | 37 | 209 | |
 
 ## Differences not closed (with numbers)
 
@@ -143,28 +150,38 @@ Per frame:
 - Schedule preview `8367:266767`: the "Not placed" title is 2 to 3 px off.
 - Age proof review `8371:267267`: the right column rows match the shot to within 1 px relative to the "Username" label, but sit 26 px higher in absolute terms (24 px for the heading line that wraps at 1280, 2 px for the heading's own line box). The document is a palette-stripe placeholder: a green and navy striped 516 x 290 box with white washes; the test fixture image itself was not copied (no raster of a screen).
 - Match add, edit, result frames: Save match is 3 px narrower than in the shot; band positions are all within 2 px.
+- Tournament detail, all six frames (`8364:266392` and the five follow-up frames):
+  - Header. In the code `.tn-head` is a wrapping flex row with the space between; the title block is 441 px and the buttons 512 px (525 px on the registration closed frame), so at the 1098 px content width of a 1440 frame they sit on one row, buttons at the top right. At 1280 (938 px) the three buttons wrap below the facts, as the shots show. The frames follow the code at 1440, so the header is 120 px high, not 172, and everything below it is 52 px higher than in the open and closed shots (the draft shot has them on one row at 1280 already, so its header matches). The editor view frame was changed the same way (1559 to 1507; its shot is 1559).
+  - Facts. The label column is 234 px wide so the values line up (the code uses a two-column grid); the first build had them follow each label. Title row gap is 10 px (the code), was 12.
+  - Settings grids. The code's `auto-fit` grid is 4 columns at 1440 and 3 at 1280: the group stage card has 3 rows (shot: 4), the knockout card 2 (shot: 3). With the header, the open, area rename, player names and closed frames are 3139 px high (shots 3351), and the draft frame 3569 (shot 3729, 160 px from the two grids only). Card tops, titles, rows and buttons below each grid were compared with the shot's positions moved by those row heights: all within 2 px (the three fieldsets are 171, 172 and 171 px high and 12 px apart; the shot's are 168, 169 and 168 rows of ink).
+  - Checked boxes and radios are drawn navy with a white tick or dot (the browser draws them blue); the number boxes inside "Limit to … players", "Closes … minutes" and "Managers can dispute for … hours" are 28 x 21 tint boxes; fieldset borders are the file's inactive grey, 2 px (the browser draws a grey groove); the disabled "Save settings" and "Add stage" buttons are navy on grey.
+  - Area rename: the name input is 210 x 32 with a 1 px grey stroke and regular 13 px text (the browser's default input); Save and Cancel are 73 and 88 px wide (shot: 75 and 90); the right edge matches the shot's.
+  - Registration closed: the "Registration closed" pill is 131 px wide (shot about 130).
+  - Player names on: switch track is the green, thumb at x 19 (the shot's 19 px offset); the note is the Helper style (12 px).
+  - Draft frame: the stage cards are the Create tournament frame's stage cards (13 px padding, 10 px gap), 136 px high for stages 1 and 2 and 170 for the new stage 3; their positions are within 1 px of the shot; the "Add stage" row has 24 px above it (12 gap plus 12 margin) as in the shot.
 - Tournament detail `8364:266392`: its title was set in Montserrat in the first build; found while building family 9 that the shot's title is Inter semibold 20 (251 px wide, not 269). Fixed. Title widths were compared by pixel extent only on the match, entries-empty/error and detail frames; they were not compared on the other frames.
 
 ## Standing checks (final run)
 
 - Hash of the first 2027 top-level ids after removing `7230:71662`: **3527024778** (before and after).
-- Top-level count: **4648** before; **4712** after = 4648 + 32 frames + 32 label nodes. All 64 are the last 64 children in page order. Queue `5794:8710` is 1100 x 620.
+- Top-level count: **4648** before; **4712** after the first pass = 4648 + 32 frames + 32 label nodes (the last 64 children in page order at that time). After the follow-up: **4728** = 4712 + 6 frames named `Admin — Clubs — List — … — refresh` (ids `8385:268392` to `8385:270136`, at y 791600) that another session added to the file while this follow-up ran, which are not touched here + 5 frames + 5 label nodes from this follow-up (children 4718 to 4727, appended last after those six). Queue `5794:8710` is 1100 x 620.
 - Small-text scan: 81 nodes (the 32 new frames, their 32 labels, the 14 Try again frames, the 3 pixel frames); own and ancestor visibility checked; `getStyledTextSegments(["fontSize"])` used on the one mixed text; per-node try/catch, chunks of 400; 2,393 text nodes, 71 hidden, 0 errors, **0 under 12 px**.
-- Overlap check: all 64 new nodes against every other top-level node: **0 overlaps**.
+- Overlap check: all 64 new nodes against every other top-level node: **0 overlaps**; the 10 follow-up nodes against every other top-level node: **0 overlaps**.
+- Follow-up small-text scan: 753 text nodes on the 5 new frames (the shell's included), **0 under 12 px**. Follow-up string check: 66 unique strings of 12 or more characters on the 5 new frames (shell strings included), **66 found in the code**, none left over. One fault found and fixed while building: four variable-bound paints on the draft frame kept a stale navy colour value and drew the unselected scope segment navy; all 1,731 bound paints on the five new frames were then compared with their variables' values and the four were corrected.
 - String check: 1,063 text nodes on the 32 frames (shell instance excluded), 219 unique strings of 12 or more characters. 191 are found in the code, the tests or the shot indexes (some only as parts, split at " · ", ": " and punctuation). **28 do not match whole.** Reasons: 22 are composed at run time from a template and fixture values (dates from the zone formatter, `Opened: …`, `Closed: …`, `Voting is open until …`, `Entries: 31. …`, `3 of 3 scored`, `8 matches placed, 2 could not be placed. …`, `Points: 3 for a win …`, `5 teams go through; 8 waiting places are filled.`, `← Riverside Community Cup`, `Credit each goal …` with its constants, `Ade Bakare (@ade_b)` and the three like it, `@tolu_manager`, `Submitted 10 Dec 2026, 09:30 by ade_b`); 5 are values typed into native date inputs (`01/09/2027, 10:00 AM`, `01/16/2027, 02:00 PM`, `12/20/2027, 05:00 PM`, `03/14/2027, 10:00 AM`) and the browser's date placeholder `mm/dd/yyyy, --:-- --`, which the browser draws and the code does not contain; 1 is `Typed in the tournament’s time zone.`, which is in `SchedulePage.tsx` with a conditional suffix. Two strings that first did not match, the long organiser name and username on the entries frame, were corrected to the fixtures' text. The strings were read off the shots by eye when each frame was built; they were not extracted from the shots.
 
 ## Ledger
 
-One row per drawn frame in the tables above. Counts: `opened both` and `measured` 10 (families 1 and 2); `measured` 22 (families 3 to 9); `measured` 3 more for the pixel-difference frames (read back against the A32-D numbers); `rule only` 14 (the Try again frames); `no shot` 0; `no frame` 214 shots; `not reached` 0 families; `no screenshot` 0.
+One row per drawn frame in the tables above. Counts: `opened both` and `measured` 10 (families 1 and 2); `measured` 27 (families 3 to 9, five of them the tournament detail frames of the follow-up); `measured` 3 more for the pixel-difference frames (read back against the A32-D numbers); `rule only` 14 (the Try again frames); `no shot` 0; `no frame` 209 shots; `not reached` 0 families; `no screenshot` 0.
 
 ## Figma versions saved
 
-After the Try again pass; after the three pixel frames; after families 1, 2, 3 and 4; after families 5 and 6; after families 7 and 8 ("A32-E families 7 and 8"); after family 9 ("A32-E family 9"); after the second pass ("A32-E second pass (3 frames)"); and a final one after the organiser strings and the detail title fix.
+After the Try again pass; after the three pixel frames; after families 1, 2, 3 and 4; after families 5 and 6; after families 7 and 8 ("A32-E families 7 and 8"); after family 9 ("A32-E family 9"); after the second pass ("A32-E second pass (3 frames)"); and a final one after the organiser strings and the detail title fix; then, for the follow-up, "A32-E family 5 follow-up: tournament detail frames".
 
 ## Not matched or not checked
 
-- 214 shots have no frame (table above). Dialogs over a dimmed page were not drawn at all (the existing admin dialog frames were not used as a base in this pass); the Reject dialog in particular is `no frame`.
-- Tournament detail: 1 frame of up to 8. The other 42 shots, including the brief's first four (main, areas, stages, show player names), are not drawn. Stage settings (shot 3351 px high) is not drawn.
+- 209 shots have no frame (table above). Dialogs over a dimmed page were not drawn at all (the existing admin dialog frames were not used as a base in this pass); the Reject dialog in particular is `no frame`.
+- Tournament detail: 6 frames drawn (the brief allowed up to 8; the general cap of 6 per family was kept). The other 37 shots are not drawn. Two more frames would fit if the cap is raised: the moderator view and one error or dialog state. Stage settings as its own page (shot `admin-stage-settings-editable`, family 7) is still not drawn.
 - Create tournament: only the filled form. Validation, save error, paste dialog and saving states are not drawn.
 - Fluid width means no frame can be pixel-identical to a 1280 shot; where a number in the shot is a column width it was not matched.
 - Vertical positions were measured by ink bands (rows of pixels with content) between the shot and a render of each frame, one render per frame at 1:1; text colours, pill fills and radii were taken from the CSS and spot-checked on pixels, not compared on every element.
