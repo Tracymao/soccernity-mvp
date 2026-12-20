@@ -43,7 +43,9 @@ export default function ClubsPage() {
   const [disabling, setDisabling] = useState<AdminClub | null>(null);
   const [enablingId, setEnablingId] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
   const silentRef = useRef(false);
+  const refreshRef = useRef(false);
   const requestRef = useRef(0);
 
   // "All" is the server's default, so it is not sent.
@@ -60,7 +62,11 @@ export default function ClubsPage() {
   useEffect(() => {
     const request = ++requestRef.current;
     const silent = silentRef.current;
+    const refresh = refreshRef.current;
     silentRef.current = false;
+    refreshRef.current = false;
+    // Any newer request (a filter change, an add, Try again) ends a Refresh that is still waiting.
+    setRefreshing(refresh);
     if (!silent) setLoad("loading");
     setMoreError(false);
     listClubs({ country: country || undefined, league: league || undefined, status: statusParam, limit: CLUBS_PAGE_SIZE })
@@ -70,9 +76,20 @@ export default function ClubsPage() {
         setNextCursor(page.nextCursor);
         setLoad("ready");
         setLoadedOnce(true);
+        if (refresh) {
+          setRefreshing(false);
+          setStatus("Updated.");
+        }
       })
       .catch(() => {
-        if (request === requestRef.current) setLoad("error");
+        if (request !== requestRef.current) return;
+        if (refresh) {
+          // A failed Refresh leaves the rows as they were.
+          setRefreshing(false);
+          setStatus(LOAD_ERROR);
+        } else {
+          setLoad("error");
+        }
       });
   }, [country, league, statusParam, nonce]);
 
@@ -91,6 +108,16 @@ export default function ClubsPage() {
     } finally {
       setMoreBusy(false);
     }
+  }
+
+  // The same silent first-page reload as after an add: the rows stay while it runs. A second press while one runs is ignored.
+  function refresh() {
+    if (refreshing) return;
+    setStatus("");
+    silentRef.current = true;
+    refreshRef.current = true;
+    setRefreshing(true);
+    setNonce((n) => n + 1);
   }
 
   function chooseCountry(next: string) {
@@ -207,6 +234,15 @@ export default function ClubsPage() {
                 </select>
               </span>
             </label>
+            <button
+              type="button"
+              className="ac-btn ac-btn--outline ac-btn--sm cb-refresh"
+              aria-busy={refreshing}
+              aria-disabled={refreshing || undefined}
+              onClick={refresh}
+            >
+              {refreshing ? "Refreshing…" : "Refresh"}
+            </button>
             {mayManage && (
               <button type="button" className="ac-btn ac-btn--primary cb-add" onClick={() => openDialog({})}>
                 Add club
