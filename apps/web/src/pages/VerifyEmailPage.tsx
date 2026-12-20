@@ -2,17 +2,21 @@
 // Figma source: "Verify Email -- 1 Verifying" (5143:6635), "-- 2 Verified"
 // (5143:6648), "-- 3 Link Invalid Or Expired" (5143:6661), "-- 4 Missing
 // Token" (5143:6674), "Soccernity-MVP" file (weZWWqggy9j13eX8bhFgs6).
-// Route: /verify-email?token=<verificationToken>. Public and
-// unauthenticated, deliberately -- mirroring GuardianConsentConfirmPage's
-// own trust model exactly: the user clicking the emailed link is not
-// necessarily signed in yet.
+// Route: /verify-email. The emailed link carries the verification token
+// after `#` (/verify-email#token=<verificationToken>), so it is never sent
+// to a server. The page reads it with readLinkToken (via useLinkToken, in
+// lib/useLinkToken.ts) and then removes it from the address bar. The old
+// /verify-email?token=<verificationToken> form is kept only as a fallback
+// for links already sent. Public and unauthenticated, deliberately --
+// mirroring GuardianConsentConfirmPage's own trust model exactly: the user
+// clicking the emailed link is not necessarily signed in yet.
 //
 // Modeled directly on GuardianConsentConfirmPage.tsx's established
-// pattern for this same shape of flow: token read from ?token= via
-// useSearchParams, missing-token branch checked before anything else (and
-// before any API call ever fires), a generic, non-enumerating error
-// message on an invalid/expired token (see verifyEmail() in
-// ../api/auth.ts).
+// pattern for this same shape of flow: token read once from the link
+// (fragment first, ?token= fallback), missing-token branch checked before
+// anything else (and before any API call ever fires), a generic,
+// non-enumerating error message on an invalid/expired token (see
+// verifyEmail() in ../api/auth.ts).
 //
 // CTA DESTINATION DECISION (flagged, not silently picked): the Figma
 // frame's primary "Continue to Soccernity" button on the Verified state
