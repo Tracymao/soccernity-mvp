@@ -55,7 +55,7 @@ Measured results (Figma against shot, px): desktop empty: Live pill 56 x 36 at x
 **Populated result:** no desktop populated list frame exists (`1870:2738` is a text node). The two mobile populated frames were checked and fixed as above. Not drawn, as briefed.
 
 **Differences found and not changed (listed, not fixed):**
-- Public site navbar and footer instances (shared components, used on every public page): shot navbar padding 32 against 20 in Figma, search 240 against 342 wide, nav icon pitch about 48 against 61 to 70, Login 95 x 40 against 76 x 40; the mobile navbar has no menu icon in Figma and Login sits 48 px further right. Not changed because the components are shared.
+- Public site navbar and footer instances (shared components, used on every public page): shot navbar padding 32 against 20 in Figma, search 240 against 342 wide, nav icon pitch about 48 against 61 to 70, Login 95 x 40 against 76 x 40; the mobile navbar has no menu icon in Figma and Login sits 48 px further right. Not changed because the components are shared. **Founder decision 2026-12-20: skipped, left as they are.**
 - League sample data (Serie A, Bundesliga, Ghana, Nigeria) differs from the shot fixture; kept.
 - The shots for empty and loading show no stories column because the fixture had no articles; the with-stories variant is a valid code state and was kept.
 
@@ -131,8 +131,8 @@ Pairs compared P 12 (8 Sports Hub, 4 admin); frames fixed F 349 top-level (9 Spo
 
 ## Not matched or not checked
 
-- Sports Hub list error state: the code shows the sentence and **no "Try again" button**. The Figma error frames show only the sentence (no button node on mobile). I left the frames as they are and changed no rule. **Open founder decision.**
-- Public navbar and footer instances (see Job 2).
+- Sports Hub list error state: the code shows the sentence and **no "Try again" button**. Both Figma error frames (`7490:104323`, `7490:105790`) show only the sentence; each holds a hidden "Load more" button that was already hidden and is untouched. **Founder decision 2026-12-20: the code should get a "Try again" button.** This pass changes no code, so the frames get the button when that code change lands (Figma follows the code); it is a separate code task.
+- Public navbar and footer instances (see Job 2): **founder decision 2026-12-20: skip, not matched to the shots.** They stay as they are.
 - Admin: everything in groups 2 and 3, most of group 1, the loading/empty/error states of the pages above, all dialogs.
 - Five admin frames that draw the shell inline, not as an instance (`8037:246289`, `8038:246619`, `8040:246940`, `8040:247245`, `8040:247550`; remove-account and many-people invite frames): after the founder's go-ahead on 2026-12-20 their fill is bound to `color/background/page` (white) and their role label reads "Super admin" (version `A32 five frames white`). Not compared with a shot. Hash 3527024778 and count 4622 re-checked after.
 - The card border-in-layout difference on other admin frames (see Dashboard).
