@@ -6,7 +6,7 @@ Date 2026-12-20. Decision Log #952, register Section 493. Branch `figma/a32-matc
 
 **Two things the brief got wrong, both found by looking at the file.**
 1. The desktop Sports Hub Loading frame (`7490:103788`) and Error frame (`7490:104323`) already existed (y 457000, 1440 wide). I drew **no new frame** and fixed those two in place. The top-level count therefore stays **4622**, not 4623. I drew no desktop error frame, no populated state and no date picker.
-2. `docs/figma-admin-lists-align-report.md` records that admin frames use `brand/off-white` (#f4f5fb) as page fill because "`color/background/page` is white". The code page is white (`packages/shared/src/tokens/index.ts`, `backgroundPage: "#FFFFFF"`) and every shot shows white, so under "code wins" I changed the fill. **This reverses that earlier choice; the founder should confirm.**
+2. `docs/figma-admin-lists-align-report.md` records that admin frames use `brand/off-white` (#f4f5fb) as page fill because "`color/background/page` is white". The code page is white (`packages/shared/src/tokens/index.ts`, `backgroundPage: "#FFFFFF"`) and every shot shows white, so under "code wins" I changed the fill. **This reverses that earlier choice. Founder confirmed on 2026-12-20: keep white.**
 
 ## Dev numbers seen
 
@@ -136,5 +136,5 @@ Pairs compared P 12 (8 Sports Hub, 4 admin); frames fixed F 349 top-level (9 Spo
 - Admin: everything in groups 2 and 3, most of group 1, the loading/empty/error states of the pages above, all dialogs.
 - Five admin frames without the shell keep the off-white fill: `8037:246289`, `8038:246619`, `8040:246940`, `8040:247245`, `8040:247550` (remove-account and many-people invite frames); not compared with a shot.
 - The card border-in-layout difference on other admin frames (see Dashboard).
-- Page fill reversal (see the top): needs the founder's confirmation.
+- Page fill reversal (see the top): confirmed by the founder on 2026-12-20, keep white. The five shell-less frames above still have the off-white fill.
 - Frames I looked at with no browser render: none; all 12 pairs were opened beside a shot.
