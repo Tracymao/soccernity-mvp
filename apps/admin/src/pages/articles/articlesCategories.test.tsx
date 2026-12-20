@@ -208,7 +208,7 @@ describe("ArticlesPage", () => {
     );
 
     expect(await screen.findByRole("alert")).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Zaha double helps Crystal Palace ease past Villa")).not.toBeNull();
   });
 });

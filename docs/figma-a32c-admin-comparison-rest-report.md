@@ -1,10 +1,12 @@
 # A32-C: Figma admin comparison (rest), three admin lists drawn, five small fixes
 
-Date 2026-12-20. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. No code changed. Decision Log #954, register Section 495.
+Date 2026-12-20. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. No code changed in the first round; the follow-up pass changed two admin pages (see the end). Decision Log #954, register Section 495.
 
-**Read this first: what was not reached.** Pass A (string sweep) covered all 409 admin frames. The full per-frame map `frame id | shot file | status` was **not** produced: only a family-level map is given below, so the per-frame statuses are not reached. Pass B (pixel measurement) reached **six pairs only**: Articles list, Competitions list, Tournaments list (drawn this pass), Clubs list, Contest history, Media review queue. Group 1 families not measured: Moderation appeals, Users, Settings Roles, Search, Activity, Talents weeks. Groups 2 and 3: **not reached**. The save points `A32-C group 2` and `A32-C group 3` were therefore not made.
+**Read this first: what was not reached (updated by the follow-up pass, see "Follow-up pass" at the end).** After the follow-up pass, 25 pairs are measured. Not reached or not measurable: **no frame in Figma** for the Users list, Categories, Create competition, Create tournament, Tournament detail, Entries, Entry players, Fixtures and schedule, Standings, Progression, Age proofs, Match add, edit and results; **frame exists but not measured** for Login and two-factor, Reset password, Admin profile and Media review item (Login and Reset password only have low-confidence map scores). The first round (below) is kept as it was written.
 
-Ledger line: pairs measured 6; families matched without change 0; frames fixed at most 56; text edits 9; frames drawn 13; frames with no shot not counted; shots with no frame 16 (three families only); families not reached 6 in group 1 plus all of groups 2 and 3; hash 3527024778 before and after; count 4622 before, 4648 after; opened both 8; measured 6; rule only 2; not reached see above.
+Ledger line (after the follow-up): pairs measured 25; families matched without change 14; frames fixed at most 74; text edits 48; frames drawn 13; frames archived 7; frames with no shot 103 (11 of them 390 px, 6 documentation frames); shots with no frame 603; families not reached 12 with no frame plus 4 with a frame; hash 3527024778 before and after; count 4622 before, 4648 after (archiving renames and hides, it does not delete); opened both 33; measured 25; rule only 2; no screenshot 0; not reached see above.
+
+Ledger line (first round, as first reported): pairs measured 6; families matched without change 0; frames fixed at most 56; text edits 9; frames drawn 13; hash 3527024778 before and after; count 4622 before, 4648 after.
 
 ## Dev numbers seen
 
@@ -78,3 +80,38 @@ Figma versions saved: `A32-C job 1`, `A32-C job 2`, `A32-C pass A` (this one als
 - Contest history rows (see above), the older Competitions and Tournaments frames, the eight frames that still have the `✉`/`⋯`/photo-avatar issues, the "Retry" wording, the spec frame search placeholder.
 - Sample data differences were not edited anywhere.
 - Hidden legacy text nodes were not swept.
+
+## Follow-up pass (founder request 2026-12-20)
+
+Asked: archive the older Competitions and Tournaments list frames if nothing uses them; fix the "needs your eye" items; do a follow-up pass on the "not reached" part.
+
+### Archive
+Seven superseded list frames renamed `ARCHIVED — <name> (superseded by <new name>, <id>)` and hidden (nothing deleted): Competitions `7562:112043`, `7562:112315`, `7562:112451`, `7562:112588` (replaced by `8331:264285`, `8331:264749`, `8331:265454`, `8331:265102`); Tournaments `7781:167286`, `7781:167425`, `7781:167568` (replaced by `8332:264789`, `8332:265267`, `8332:265972`). Checked first: no components inside, no prototype link in the four sections or in the 409 admin frames points at them, only code comments cited them (`TournamentListPage.tsx` header comment now cites the new frames). **Kept**, because nothing replaces them: `7781:167807` (Moderator list), `7827:174974` and `7827:175217` (Tournaments tab row, Moderator and Editor), `8016:241831` (List — Table 1280), `8013:241771` (Cards 390), `8013:241981` (Cards 820).
+
+### "Needs your eye" items
+- **Contest history (code fix).** The shot's squeezed Contest column was a real page defect: fixed widths left the Contest column about 25 px at a 1280 window. `contest.css` now uses `minmax` columns for `.ct-history .ct-table__row`. Figma (1440) unchanged. Not run in a browser; the sweep shots were not regenerated.
+- **Articles load error (code and Figma).** "Retry" became "Try again" in `ArticlesPage.tsx`, the test `articlesCategories.test.tsx` looks for "Try again", and Figma `8328:264625` says it too. The vitest suite could not run in this container (no node_modules); CI runs it. Other admin pages still say "Retry" (Media library, Audit log, Users, Competition results); not swept, only the flagged page changed.
+- **Spec frame `7204:71662`**: three texts now say "Search Soccernity" (the code placeholder).
+- **Eight profile frames** (`6706:26750`, `6707:26595`, `7015:58577`, `7015:58750`, `7016:59292`, `7016:60071`, `8158:257619`, `8158:258491`): photo avatar replaced by the default avatar, and the `✉` and `⋯` glyph texts (hidden, not deleted) by the envelope and dots vectors (18 new overlay nodes). Checked by screenshot on `8158:257619`.
+- **Roles list wording (found in this pass).** The code's row button is "Deactivate account" (Decision Log #876) and the role pill says "Super admin". Eight frames said "Remove account" (34 texts) and "Superadmin" (1). Fixed; the buttons were too narrow for the longer label, so each was widened to the text and the neighbouring "Send password reset link" button moved right (30 buttons; 4 buttons in `6909:34859` hug already). The Edit role "Remove account" card is correct and was not touched. Limit of Pass A: its hash check cannot catch a string that exists elsewhere in the code but is wrong in this context, so other cases like this one may exist.
+
+### Pass B, follow-up pairs
+Method: shot features (title band, header tint band, row dividers, via `feat.py`) against Figma positions at the same content offset (x 301). Tolerance 2 px.
+
+- **Group 1.** Moderation appeals `5794:8635` vs `admin-moderation-open-populated`: title 129, header 40, rows 52/80 match; header y is +20 in the shot from intro wrap: measured, matches. Settings Roles `8057:247936` vs `admin-settings-roles-populated`: "Daily point caps" link and Add Role present; wording fixed (above); shot rows 92 high only because the reset button wraps at 1280. Search `6928:36772` vs `admin-search-results-all-groups`: header 40/39, groups present; row heights not measured one by one. Activity `6939:39109` vs audit log: row minimum 52 as in the CSS and Figma; the shot rows 61/83 against 52/73 come from the two flexible columns wrapping at 1280 (fixed columns take 640 of 937): measured, matches. Talents weeks `7501:101595`: header 40/38, rows 53/52. Users list: **no frame**.
+- **Group 2.** Held investigations, Username reviews, Contact enquiries list: header y equal and 40 high: matches. Incorrect-details reports: rows 474/527/580 against 476/528/580, header 382 against 385 (3 px, not explained). Report detail, Appeal review, Enquiry detail: title and first block y match (title only). **Suspected illegal list** `7074:64435`: table header y 530 in Figma against 522 in the shot, 8 px, cause not found (not fixed). **User detail** `6647:25540`: row lines 69 apart in both, but 30 px lower in Figma, cause not found (not fixed). Media review item: not decided.
+- **Group 3.** Invitations list: rows 482/539/596/653/710 are identical to the shot. Create contest form: lines 466/570/800/873/1157 identical. Add role and Edit role: card top 338 in Figma, card title at 358 in the shot (card padding 20): matches. Daily point caps loaded `8031:245528`: form 14 px lower in the shot, probably the note wrapping at 1280, not verified. Profile `5403:7327`: not decided.
+
+### Per-frame map
+`docs/figma-a32c-admin-frame-shot-map.tsv` (columns frame id, frame name, shot file, status, score). It is a **heuristic** map: `INDEX.md` carries no frame ids. 306 rows `matched` (179 with score at least 0.75 and name-checked, 110 `matched (check)` between 0.5 and 0.75 that are probable not certain, 17 measured by hand), 103 `no shot` (11 are 390 px frames the sweep does not shoot, 6 documentation frames), 603 rows `no frame` (shots with no Figma frame).
+
+### Checks after the follow-up
+Hash 3527024778 (first 2027 ids without `7230:71662`), count 4648, queue `5794:8710` 1100 x 620. Text under 12 px on the 18 frames edited this pass: 0 on the Roles, Articles and spec frames; the three desktop profile frames hold 67 small texts each (8 to 10 px, news-card thumbnails inside the page) and two frames hold the 11 px `[COPY PENDING LEGAL REVIEW]` tag; all were there before and were left (the tag by rule). The string check was not re-run on the edited frames beyond the Roles and Articles texts. No new frame was drawn, so no overlap check was needed.
+
+Figma versions saved: `A32-C follow-up 1`, `A32-C follow-up 2` (Roles). `A32-C group 1`, `group 2` and `group 3` were not saved separately: groups 2 and 3 changed nothing in Figma, and the group 1 change (Roles) is in `follow-up 2`.
+
+### Still not matched or not checked
+- Suspected illegal list (8 px), User detail (30 px), Daily point caps (14 px), Incorrect-details header (3 px): differences recorded, not fixed.
+- Media review item, Admin profile, Login, Reset password: not decided.
+- No Figma frame: Users list, Categories, Create competition, Create tournament, Tournament detail, Entries, Entry players, Fixtures and schedule, Standings, Progression, Age proofs, Match add, edit and results. Per the brief these are listed, not drawn.
+- Search row heights, and every comparison above, use one populated state per family; other states are in the map only.
