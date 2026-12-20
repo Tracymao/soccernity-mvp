@@ -954,7 +954,7 @@ and no field is added.
 1. **The viewer must be verified and have a complete profile.** The same two tests as `EmailVerifiedGuard`
    (`isEmailVerified`) and `ProfileCompleteGuard` (`isProfileComplete`), read fresh from Postgres.
 2. **A daily ceiling of different minors' contacts per viewer.** 50 in a rolling 24 hours for an account under 28 days old,
-   200 after. Since Decision Log #953 this is the same count as the daily limit on different under-18 people shown
+   200 after. Since Decision Log #954 this is the same count as the daily limit on different under-18 people shown
    through lists (next section, `minors-seen-gate.service.ts`): `GuardianContactGate.mayShow` checks the two prerequisites,
    then asks `MinorsSeenGate.allowedAmong` about the one minor. A viewer who has been shown that many different under-18
    people through lists and contacts stops being shown guardian contacts for the rest of the rolling 24 hours, and the other
@@ -964,7 +964,7 @@ and no field is added.
 Not affected: a person's own profile (a minor still sees their own guardian contact), and staff routes (they do not use
 `getPublicProfile`). A contact is still never shown once the minor turns 18 or when the profile is private.
 
-## Daily limit on different under-18 people shown (`minors-seen-gate.service.ts`, Decision Log #953)
+## Daily limit on different under-18 people shown (`minors-seen-gate.service.ts`, Decision Log #954)
 
 One count per adult account of how many DIFFERENT under-18 people it is shown through the club and Community Group member
 lists, people search, other people's follower and following lists, and the guardian contact above (same Redis set

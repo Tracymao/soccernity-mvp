@@ -265,7 +265,7 @@ if that filter ever excludes a real member row.
 
 ## Roster visibility filter
 
-**Members only (Decision Log #953).** The roster is shown to members of that group: a caller with no `CommunityGroupMember`
+**Members only (Decision Log #954).** The roster is shown to members of that group: a caller with no `CommunityGroupMember`
 row for it (or no viewer) gets a `403` with code `group_members_only` and nothing from the list. For an adult viewer,
 under-18 members on the page are also subject to the daily limit on different under-18 people shown (`users/README.md`);
 a page may come back shorter.
