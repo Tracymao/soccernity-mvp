@@ -54,8 +54,17 @@
   outline-offset: 2px;
 }
 
-.cb-add {
+/* Refresh takes the free space, so it sits left of Add club (or at the far right when there is no Add club). */
+.cb-refresh {
   margin-left: auto;
+  min-height: 40px;
+}
+
+/* Busy: aria-disabled, not disabled, so keyboard focus stays on the button while it reloads. */
+.cb-refresh[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+  background-color: transparent;
 }
 
 /* One status line under the toolbar; no toast. Empty it takes no room. */
@@ -232,9 +241,14 @@
     min-width: 0;
   }
 
+  .cb-refresh,
   .cb-add {
     margin-left: 0;
     width: 100%;
+  }
+
+  .cb-refresh {
+    min-height: 44px;
   }
 
   .cb-row {

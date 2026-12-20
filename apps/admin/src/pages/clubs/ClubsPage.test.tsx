@@ -509,3 +509,150 @@ describe("a coordinator on /clubs through the route fence", () => {
     screen.getByTestId("no-access");
   });
 });
+
+describe("ClubsPage Refresh (CH-H60)", () => {
+  const ARSENAL_NOW = { ...ARSENAL, memberCount: 4900 };
+  const refreshButton = () => screen.getByRole("button", { name: /^Refresh/ });
+  const deferred = () => {
+    let resolve!: (page: api.ClubPage) => void;
+    let reject!: (error: unknown) => void;
+    const promise = new Promise<api.ClubPage>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  };
+
+  it.each([["moderator"], ["tournament_coordinator"], ["editor"], ["admin"]])("is shown for a %s", async (role) => {
+    as(role);
+    renderPage();
+    await shown();
+    expect(refreshButton().textContent).toBe("Refresh");
+    expect(refreshButton().getAttribute("aria-busy")).toBe("false");
+  });
+
+  it("sits before Add club in the toolbar", async () => {
+    renderPage();
+    await shown();
+    const buttons = within(document.querySelector(".cb-toolbar") as HTMLElement).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Refresh", "Add club"]);
+  });
+
+  it("asks for the first page again with the current filters and shows the new Members number", async () => {
+    renderPage();
+    await shown();
+    change(screen.getByLabelText("Country"), "England");
+    change(screen.getByLabelText("Status"), "active");
+    await waitFor(() => expect(api.listClubs).toHaveBeenLastCalledWith({ country: "England", league: undefined, status: "active", limit: 20 }));
+    screen.getByText("4,812");
+    vi.mocked(api.listClubs).mockClear();
+    vi.mocked(api.listClubs).mockResolvedValue({ items: [ARSENAL_NOW], nextCursor: null });
+    fireEvent.click(refreshButton());
+    await screen.findByText("4,900");
+    expect(api.listClubs).toHaveBeenCalledTimes(1);
+    expect(api.listClubs).toHaveBeenCalledWith({ country: "England", league: undefined, status: "active", limit: 20 });
+    expect(screen.queryByText("4,812")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("Updated.");
+    expect(refreshButton().textContent).toBe("Refresh");
+  });
+
+  it("keeps the rows, shows the busy label and keeps focus on the button while it loads", async () => {
+    renderPage();
+    await shown();
+    const pending = deferred();
+    vi.mocked(api.listClubs).mockReturnValue(pending.promise);
+    const button = refreshButton();
+    button.focus();
+    fireEvent.click(button);
+    await waitFor(() => expect(button.textContent).toBe("Refreshing…"));
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(button);
+    screen.getByText("Arsenal");
+    screen.getByText("Enyimba");
+    expect(screen.queryByText("Loading…")).toBeNull();
+    pending.resolve({ items: [ARSENAL_NOW, ENYIMBA], nextCursor: null });
+    await screen.findByText("4,900");
+    expect(button.getAttribute("aria-busy")).toBe("false");
+    expect(button.getAttribute("aria-disabled")).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("a failed reload shows the load error, keeps the old rows and frees the button", async () => {
+    renderPage();
+    await shown();
+    vi.mocked(api.listClubs).mockRejectedValue(new api.ClubRequestError());
+    fireEvent.click(refreshButton());
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Couldn't load this right now. Please try again."));
+    screen.getByText("Arsenal");
+    screen.getByText("4,812");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(refreshButton().textContent).toBe("Refresh");
+    expect(refreshButton().getAttribute("aria-disabled")).toBeNull();
+    vi.mocked(api.listClubs).mockResolvedValue({ items: [ARSENAL_NOW], nextCursor: null });
+    fireEvent.click(refreshButton());
+    await screen.findByText("4,900");
+    expect(screen.getByRole("status").textContent).toBe("Updated.");
+  });
+
+  it("ignores a second press while a reload is running", async () => {
+    renderPage();
+    await shown();
+    const pending = deferred();
+    vi.mocked(api.listClubs).mockClear();
+    vi.mocked(api.listClubs).mockReturnValue(pending.promise);
+    fireEvent.click(refreshButton());
+    await waitFor(() => expect(refreshButton().textContent).toBe("Refreshing…"));
+    fireEvent.click(refreshButton());
+    fireEvent.click(refreshButton());
+    expect(api.listClubs).toHaveBeenCalledTimes(1);
+    pending.resolve({ items: [ARSENAL_NOW], nextCursor: null });
+    await screen.findByText("4,900");
+    expect(api.listClubs).toHaveBeenCalledTimes(1);
+  });
+
+  it("only the newest answer counts when a filter changes during a reload", async () => {
+    renderPage();
+    await shown();
+    const slow = deferred();
+    vi.mocked(api.listClubs).mockReturnValueOnce(slow.promise).mockResolvedValue({ items: [ENYIMBA], nextCursor: null });
+    fireEvent.click(refreshButton());
+    await waitFor(() => expect(refreshButton().textContent).toBe("Refreshing…"));
+    change(screen.getByLabelText("Country"), "Nigeria");
+    await screen.findByText("1,284");
+    await waitFor(() => expect(refreshButton().textContent).toBe("Refresh"));
+    slow.resolve({ items: [ARSENAL_NOW], nextCursor: null });
+    await Promise.resolve();
+    expect(screen.queryByText("4,900")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+
+  it("clears Updated. when a filter changes", async () => {
+    renderPage();
+    await shown();
+    fireEvent.click(refreshButton());
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Updated."));
+    change(screen.getByLabelText("Country"), "England");
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+
+  it("after Load more, Refresh brings back the first page only", async () => {
+    vi.mocked(api.listClubs)
+      .mockResolvedValueOnce({ items: [ARSENAL], nextCursor: "cur1" })
+      .mockResolvedValueOnce({ items: [ENYIMBA], nextCursor: "cur2" })
+      .mockResolvedValueOnce({ items: [ARSENAL_NOW], nextCursor: "cur1b" })
+      .mockResolvedValueOnce({ items: [ENYIMBA], nextCursor: null });
+    renderPage();
+    await shown();
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    await screen.findByText("Enyimba");
+    fireEvent.click(refreshButton());
+    await screen.findByText("4,900");
+    expect(api.listClubs).toHaveBeenLastCalledWith({ country: undefined, league: undefined, limit: 20 });
+    expect(screen.queryByText("Enyimba")).toBeNull();
+    // Load more carries on from the new first page.
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    await screen.findByText("Enyimba");
+    expect(api.listClubs).toHaveBeenLastCalledWith({ country: undefined, league: undefined, cursor: "cur1b", limit: 20 });
+  });
+});
