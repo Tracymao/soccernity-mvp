@@ -6,6 +6,7 @@ import { withStatementTimeout } from '../src/db/statement-timeout';
 import { TokenService } from '../src/modules/auth/token/token.service';
 import { encodeSearchPostCursor } from '../src/modules/search/cursor.util';
 import { GuardianContactGate } from '../src/modules/users/guardian-contact-gate.service';
+import { MinorsSeenGate } from '../src/modules/users/minors-seen-gate.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { RedisService } from '../src/redis/redis.service';
 import { sealCursor } from '../src/signed-cursor/signed-cursor';
@@ -318,6 +319,154 @@ describe('W2-D: search limits, adults-only results for signed-out callers, guard
       const res = await profile(minor.id, viewerRow.auth).expect(200);
       expect(res.body.guardianContact).toBeNull();
       expect(res.body.id).toBe(minor.id);
+    });
+  });
+
+  // One daily count of how many DIFFERENT under-18 people an adult account is shown through member lists, people search
+  // and other people's follower and following lists, shared with the guardian contact above.
+  describe('daily limit on different under-18 people shown to an adult', () => {
+    const profile = (id: string, auth: Record<string, string>) => request(http()).get(`/users/${id}/public-profile`).set(auth);
+    const ids = (body: { items: Array<{ id: string }> }) => body.items.map((i) => i.id).sort();
+
+    // Puts `n` made-up under-18 ids into a new account's count, so the next different one is the (n+1)th.
+    async function fillCount(viewerId: string, n: number) {
+      const allowed = await app.get(MinorsSeenGate).allowedAmong(
+        { id: viewerId, createdAt: new Date(), isMinor: false },
+        Array.from({ length: n }, (_, i) => `filler-${i}`),
+      );
+      expect(allowed.size).toBe(n);
+    }
+
+    async function seedClub(memberIds: string[]) {
+      const club = await getTestPrismaClient().clubPage.create({ data: { name: `Limit FC ${rand()}`, memberCount: memberIds.length } });
+      await getTestPrismaClient().clubPage.update({ where: { id: club.id }, data: { members: { connect: memberIds.map((id) => ({ id })) } } });
+      return club;
+    }
+
+    it('people search: at the limit an adult still gets every adult and only the children already counted', async () => {
+      const adult = await seedUser({ label: 'adult', username: 'lim_adult' });
+      const kidA = await seedUser({ label: 'a', username: 'lim_kid_a', isMinor: true });
+      const kidB = await seedUser({ label: 'b', username: 'lim_kid_b', isMinor: true });
+      const viewer = await seedUser({ label: 'viewer' });
+      await fillCount(viewer.id, 49);
+
+      const res = await request(http()).get('/search').query({ q: 'lim_', scope: 'users' }).set(viewer.auth).expect(200);
+      // alphabetical: lim_adult, lim_kid_a (the 50th, allowed), lim_kid_b (over the limit, left out)
+      expect(res.body.items.map((i: { id: string }) => i.id)).toEqual([adult.id, kidA.id]);
+      expect(JSON.stringify(res.body)).not.toContain(kidB.id);
+      expect(JSON.stringify(res.body)).not.toMatch(/isMinor|limit|ceiling/i);
+
+      // the same child again is still shown; a different one still is not
+      const again = await request(http()).get('/search').query({ q: 'lim_', scope: 'users' }).set(viewer.auth).expect(200);
+      expect(ids(again.body)).toEqual([adult.id, kidA.id].sort());
+    });
+
+    it('the combined search limits its people part the same way and leaves clubs and posts alone', async () => {
+      const kid = await seedUser({ label: 'kid', username: 'cmb_kid', isMinor: true });
+      const viewer = await seedUser({ label: 'viewer' });
+      await fillCount(viewer.id, 50);
+      await seedPost(viewer.id, 'cmb post by the viewer');
+      const res = await request(http()).get('/search').query({ q: 'cmb' }).set(viewer.auth).expect(200);
+      expect(res.body.users.items.map((i: { id: string }) => i.id)).not.toContain(kid.id);
+      expect(res.body.posts.items).toHaveLength(1);
+    });
+
+    it('a child the viewer already follows is shown at the limit and does not use up the count', async () => {
+      const followed = await seedUser({ label: 'followed', username: 'fol_kid_a', isMinor: true });
+      const other = await seedUser({ label: 'other', username: 'fol_kid_b', isMinor: true });
+      const viewer = await seedUser({ label: 'viewer' });
+      await getTestPrismaClient().follow.create({ data: { followerId: viewer.id, followeeId: followed.id } });
+      await fillCount(viewer.id, 50);
+
+      const res = await request(http()).get('/search').query({ q: 'fol_kid', scope: 'users' }).set(viewer.auth).expect(200);
+      expect(ids(res.body)).toEqual([followed.id]);
+      expect(await redis.zcard(`guardian-contact:viewed:${viewer.id}`)).toBe(50);
+      expect(JSON.stringify(res.body)).not.toContain(other.id);
+    });
+
+    it('a child viewer is never limited', async () => {
+      const kidA = await seedUser({ label: 'a', username: 'chl_kid_a', isMinor: true });
+      const kidB = await seedUser({ label: 'b', username: 'chl_kid_b', isMinor: true });
+      const viewer = await seedUser({ label: 'viewer', isMinor: true });
+      await fillCount(viewer.id, 50);
+      const res = await request(http()).get('/search').query({ q: 'chl_kid', scope: 'users' }).set(viewer.auth).expect(200);
+      expect(ids(res.body)).toEqual([kidA.id, kidB.id].sort());
+    });
+
+    it('the club roster: a member at the limit still sees every adult and only the children already counted', async () => {
+      const adult = await seedUser({ label: 'adult', username: 'clb_adult' });
+      const kidA = await seedUser({ label: 'a', username: 'clb_kid_a', isMinor: true });
+      const kidB = await seedUser({ label: 'b', username: 'clb_kid_b', isMinor: true });
+      const viewer = await seedUser({ label: 'viewer', username: 'clb_viewer' });
+      const club = await seedClub([adult.id, kidA.id, kidB.id, viewer.id]);
+      await fillCount(viewer.id, 49);
+
+      const res = await request(http()).get(`/clubs/${club.id}/members`).set(viewer.auth).expect(200);
+      expect(ids(res.body)).toEqual([adult.id, kidA.id, viewer.id].sort());
+      expect((await getTestPrismaClient().clubPage.findUniqueOrThrow({ where: { id: club.id } })).memberCount).toBe(4); // unchanged
+    });
+
+    it('the community group roster: the same', async () => {
+      const prisma = getTestPrismaClient();
+      const adult = await seedUser({ label: 'adult', username: 'grp_adult' });
+      const kidA = await seedUser({ label: 'a', username: 'grp_kid_a', isMinor: true });
+      const kidB = await seedUser({ label: 'b', username: 'grp_kid_b', isMinor: true });
+      const viewer = await seedUser({ label: 'viewer', username: 'grp_viewer' });
+      const group = await prisma.communityGroup.create({
+        data: { name: `Limit Group ${rand()}`, nameNormalized: `limit group ${rand()}`, city: 'Lagos', createdById: viewer.id, memberCount: 4 },
+      });
+      for (const u of [adult, kidA, kidB, viewer]) await prisma.communityGroupMember.create({ data: { userId: u.id, communityGroupId: group.id } });
+      await fillCount(viewer.id, 49);
+
+      const res = await request(http()).get(`/community-groups/${group.id}/members`).set(viewer.auth).expect(200);
+      expect(ids(res.body)).toEqual([adult.id, kidA.id, viewer.id].sort());
+    });
+
+    it("someone else's followers and following lists are limited; the viewer's own lists are not", async () => {
+      const prisma = getTestPrismaClient();
+      const target = await seedUser({ label: 'target', username: 'tgt_person' });
+      const adult = await seedUser({ label: 'adult', username: 'tgt_adult' });
+      const kidA = await seedUser({ label: 'a', username: 'tgt_kid_a', isMinor: true });
+      const kidB = await seedUser({ label: 'b', username: 'tgt_kid_b', isMinor: true });
+      const viewer = await seedUser({ label: 'viewer', username: 'tgt_viewer' });
+      for (const u of [adult, kidA, kidB]) {
+        await prisma.follow.create({ data: { followerId: u.id, followeeId: target.id } }); // they follow the target
+        await prisma.follow.create({ data: { followerId: target.id, followeeId: u.id } }); // the target follows them
+        await prisma.follow.create({ data: { followerId: u.id, followeeId: viewer.id } }); // they follow the viewer
+      }
+      await fillCount(viewer.id, 49);
+
+      // kidA is the 50th different child; kidB is over. The order within a page does not decide who is counted
+      // first here, so assert the counts: all adults, exactly one child.
+      const followers = await request(http()).get(`/users/${target.id}/followers`).set(viewer.auth).expect(200);
+      expect(followers.body.items).toHaveLength(2);
+      expect(followers.body.items.map((i: { id: string }) => i.id)).toContain(adult.id);
+      const following = await request(http()).get(`/users/${target.id}/following`).set(viewer.auth).expect(200);
+      expect(following.body.items).toHaveLength(2); // adult + the same one child (already counted)
+      expect(ids(following.body)).toEqual(ids(followers.body));
+
+      // the viewer's OWN followers list shows everyone, whatever the count
+      const own = await request(http()).get(`/users/${viewer.id}/followers`).set(viewer.auth).expect(200);
+      expect(ids(own.body)).toEqual([adult.id, kidA.id, kidB.id].sort());
+    });
+
+    it('is one count with the guardian contact: children seen in a list use up the contacts, and the other way round', async () => {
+      const kidA = await seedUser({ label: 'a', username: 'shr_kid_a', isMinor: true });
+      const kidB = await seedUser({ label: 'b', username: 'shr_kid_b', isMinor: true });
+      const kidC = await seedUser({ label: 'c', username: 'shr_kid_c', isMinor: true });
+      const viewer = await seedUser({ label: 'viewer' });
+      await fillCount(viewer.id, 48);
+
+      // a contact uses the 49th place ...
+      expect((await profile(kidA.id, viewer.auth).expect(200)).body.guardianContact).not.toBeNull();
+      // ... a list takes the 50th (alphabetical: kid_a already counted, kid_b new) ...
+      const res = await request(http()).get('/search').query({ q: 'shr_kid', scope: 'users' }).set(viewer.auth).expect(200);
+      expect(ids(res.body)).toEqual([kidA.id, kidB.id].sort());
+      // ... so a third child's contact is now withheld, with the same body otherwise, and the third is left out of lists
+      expect((await profile(kidC.id, viewer.auth).expect(200)).body.guardianContact).toBeNull();
+      expect((await profile(kidB.id, viewer.auth).expect(200)).body.guardianContact).not.toBeNull(); // already counted
+      const later = await request(http()).get('/search').query({ q: 'shr_kid', scope: 'users' }).set(viewer.auth).expect(200);
+      expect(ids(later.body)).toEqual([kidA.id, kidB.id].sort());
     });
   });
 });

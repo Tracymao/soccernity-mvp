@@ -1,6 +1,6 @@
 # A32-C: Figma admin comparison (rest), three admin lists drawn, five small fixes
 
-Date 2026-12-20. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. No code changed in the first round; the follow-up pass changed two admin pages (see the end). Decision Log #954, register Section 495.
+Date 2026-12-20. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. No code changed in the first round; the follow-up pass changed two admin pages (see the end). Decision Log #955, register Section 496.
 
 **Read this first: what was not reached (updated by the follow-up pass, see "Follow-up pass" at the end).** After the follow-up pass, 25 pairs are measured. Not reached or not measurable: **no frame in Figma** for the Users list, Categories, Create competition, Create tournament, Tournament detail, Entries, Entry players, Fixtures and schedule, Standings, Progression, Age proofs, Match add, edit and results; **frame exists but not measured** for Login and two-factor, Reset password, Admin profile and Media review item (Login and Reset password only have low-confidence map scores). The first round (below) is kept as it was written.
 
@@ -10,7 +10,7 @@ Ledger line (first round, as first reported): pairs measured 6; families matched
 
 ## Dev numbers seen
 
-On `main` at `1bc2b30` (PR 1364 merged): last Decision Log #953, last register Section 494. This pass takes **#954 / Section 495**, no B-number.
+On `main` at `1bc2b30` (PR 1364 merged): last Decision Log #953, last register Section 494. This pass first took #954 / Section 495; another pull request merged first and took them, so after merging `main` (last Decision Log #954, last register Section 495) this pass is **#955 / Section 496**, no B-number.
 
 ## Job 1: five small fixes
 

@@ -380,10 +380,12 @@ describe('Community Groups e2e (Build Plan Sprint 3, Decision Log #281)', () => 
         .get(`/community-groups/${group.id}`)
         .set('Authorization', `Bearer ${minor.accessToken}`)
         .expect(200);
-      await request(server())
+      // The roster is for members: a restricted-pending minor cannot join, so they are told to join.
+      const roster = await request(server())
         .get(`/community-groups/${group.id}/members`)
         .set('Authorization', `Bearer ${minor.accessToken}`)
-        .expect(200);
+        .expect(403);
+      expect(roster.body.code).toBe('group_members_only');
 
       // Writes are blocked, and nothing changes.
       const createBlocked = await request(server())
@@ -411,6 +413,27 @@ describe('Community Groups e2e (Build Plan Sprint 3, Decision Log #281)', () => 
   // ---------- Roster: alphabetical pagination + restricted-pending exclusion ----------
 
   describe('GET /community-groups/:id/members', () => {
+    it('is for members: 403 group_members_only before joining, the list after joining, the 403 again after leaving', async () => {
+      const owner = await createUser('members-only-owner');
+      const visitor = await createUser('members-only-visitor');
+      const group = await createGroup(owner.accessToken, { name: 'Members Only Group' });
+      const roster = () =>
+        request(server()).get(`/community-groups/${group.id}/members`).set('Authorization', `Bearer ${visitor.accessToken}`);
+
+      const before = await roster().expect(403);
+      expect(before.body).toMatchObject({ code: 'group_members_only', message: 'Join this group to see its members.' });
+      expect(JSON.stringify(before.body)).not.toContain(owner.userId);
+
+      await request(server()).post(`/community-groups/${group.id}/join`).set('Authorization', `Bearer ${visitor.accessToken}`).expect(200);
+      const after = await roster().expect(200);
+      expect(after.body.items.map((m: { id: string }) => m.id).sort()).toEqual([owner.userId, visitor.userId].sort());
+      expect(await cachedMemberCount(group.id)).toBe(2);
+
+      await request(server()).delete(`/community-groups/${group.id}/join`).set('Authorization', `Bearer ${visitor.accessToken}`).expect(200);
+      await roster().expect(403);
+      expect(await cachedMemberCount(group.id)).toBe(1);
+    });
+
     it('paginates alphabetically by displayName and 404s for an unknown group', async () => {
       const owner = await createUser('roster-owner'); // "E2E CG roster-owner" -> auto-joined
       const bob = await createUser('roster-Bob');

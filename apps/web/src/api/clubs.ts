@@ -191,8 +191,17 @@ export async function getClubFeed(
   return (await response.json()) as FeedPage;
 }
 
+// The roster is for members of the club. A caller who has not joined gets a 403 with this code (and the message
+// "Join this club to see its members."); the screen shows one quiet line instead of the list.
+export const CLUB_MEMBERS_ONLY_CODE = "club_members_only";
+
+export function isClubMembersOnly(err: unknown): boolean {
+  return err instanceof ClubsApiError && err.status === 403 && err.code === CLUB_MEMBERS_ONLY_CODE;
+}
+
 // GET /clubs/:id/members -- the club roster, paginated alphabetically by
-// displayName. JwtAuthGuard-only; a non-existent :id is a 404.
+// displayName. JwtAuthGuard-only; a non-existent :id is a 404. Members only: a caller who has not joined gets a
+// 403 with code club_members_only (isClubMembersOnly).
 export async function getClubMembers(
   accessToken: string,
   clubId: string,
@@ -209,7 +218,12 @@ export async function getClubMembers(
   }
 
   if (!response.ok) {
-    throw new ClubsApiError(`Couldn't load this club's members (${response.status}).`, { status: response.status });
+    let code: string | undefined;
+    if (response.status === 403) {
+      const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
+      if (typeof body?.code === "string") code = body.code;
+    }
+    throw new ClubsApiError(`Couldn't load this club's members (${response.status}).`, { status: response.status, code });
   }
 
   return (await response.json()) as ClubMemberPage;
