@@ -5,7 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { encodeSearchClubCursor, encodeSearchPostCursor } from './cursor.util';
 import { encodeUserNameCursor, USER_NAME_ORDER_BY } from '../users/user-name-keyset.util';
 import { SearchService } from './search.service';
-import { openCursor, sealCursor } from '../../signed-cursor/signed-cursor';
+import { INVALID_CURSOR_MESSAGE, openCursor, sealCursor } from '../../signed-cursor/signed-cursor';
 import { SEARCH_QUERY_MAX_LENGTH } from './search.constants';
 import { foldClubName } from '../clubs/club-name-search';
 
@@ -217,7 +217,7 @@ describe('SearchService', () => {
     it('applies the cursor as an additional AND condition on username/id, ascending, admitting the no-username group (B-034)', async () => {
       const prisma = buildPrismaMock();
       const service = new SearchService(prisma);
-      const cursor = encodeUserNameCursor({ username: 'ade_9', id: 'user-0' });
+      const cursor = sealCursor(encodeUserNameCursor({ username: 'ade_9', id: 'user-0' }), 'search:users', 1) as string;
 
       await service.searchUsers('chelsea', cursor, 5);
 
@@ -320,7 +320,7 @@ describe('SearchService', () => {
     it('applies the cursor as an additional AND condition on name/id, ascending', async () => {
       const prisma = buildPrismaMock();
       const service = new SearchService(prisma);
-      const cursor = encodeSearchClubCursor({ name: 'Arsenal', id: 'club-0' });
+      const cursor = sealCursor(encodeSearchClubCursor({ name: 'Arsenal', id: 'club-0' }), 'search:clubs', 1) as string;
 
       await service.searchClubs('brighton', cursor, 20);
 
@@ -384,7 +384,7 @@ describe('SearchService', () => {
     it('applies the cursor as an additional AND condition on createdAt/id, descending', async () => {
       const prisma = buildPrismaMock();
       const service = new SearchService(prisma);
-      const cursor = encodeSearchPostCursor({ createdAt: new Date('2026-09-01T00:00:00.000Z'), id: 'post-0' });
+      const cursor = sealCursor(encodeSearchPostCursor({ createdAt: new Date('2026-09-01T00:00:00.000Z'), id: 'post-0' }), 'search:posts', 1) as string;
 
       await service.searchPosts('chelsea', cursor, 20);
 
@@ -572,10 +572,11 @@ describe('SearchService: signed-out callers, wildcards, cursors and the time lim
       expect(prisma.post.findMany).toHaveBeenCalledTimes(1);
     });
 
-    it('still accepts a cursor made before signing, just after a deploy', async () => {
+    it('refuses a cursor made before signing, which the 2026-12-20 grace period used to accept', async () => {
       const prisma = buildPrismaMock();
       const legacy = encodeSearchClubCursor({ name: 'Fulham', id: 'club-ful' });
-      await expect(new SearchService(prisma).searchClubs('ful', legacy, 20)).resolves.toBeDefined();
+      await expect(new SearchService(prisma).searchClubs('ful', legacy, 20)).rejects.toThrow(INVALID_CURSOR_MESSAGE);
+      expect(prisma.clubPage.findMany).not.toHaveBeenCalled();
     });
   });
 

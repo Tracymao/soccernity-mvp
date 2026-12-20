@@ -15,7 +15,8 @@
 //   invalid    5  the link/code is unknown, used or expired (a 400)
 //   throttled  6  "Too many attempts" (a 429), "Try again" returns to the request step
 //
-// `?token=` selects the Confirm step with the code PRE-FILLED: that is the link in the
+// A link token (after `#` in new emails, or `?token=` for links already sent; read once by
+// useLinkToken) selects the Confirm step with the code PRE-FILLED: that is the link in the
 // withdrawal email (services/api registration-email.service.ts, B-016). The consent email and the
 // guardian confirm page's footnote (the words "guardian withdrawal page", GuardianConsentConfirmPage.tsx,
 // Decision Log #415 item 1) link here WITHOUT a token and so land on the request step. Opening

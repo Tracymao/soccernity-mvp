@@ -3,7 +3,6 @@ import {
   INVALID_CURSOR_MESSAGE,
   SIGNED_IN_MAX_PAGES,
   SIGNED_OUT_MAX_PAGES,
-  UNSIGNED_CURSOR_ACCEPTED_UNTIL_MS,
   maxPagesFor,
   openCursor,
   sealCursor,
@@ -36,7 +35,7 @@ describe('signed cursor', () => {
       [prefix, pages, body, ''],
       [prefix, pages, body],
     ]) {
-      expect(() => openCursor(bad.join('.'), 'blog:articles', false)).toThrow(BadRequestException);
+      expect(() => openCursor(bad.join('.'), 'blog:articles', false)).toThrow(INVALID_CURSOR_MESSAGE);
     }
   });
 
@@ -50,7 +49,7 @@ describe('signed cursor', () => {
     const original = process.env.JWT_SECRET;
     process.env.JWT_SECRET = 'a-different-secret';
     try {
-      expect(() => openCursor(sealed, 'blog:articles', false)).toThrow(BadRequestException);
+      expect(() => openCursor(sealed, 'blog:articles', false)).toThrow(INVALID_CURSOR_MESSAGE);
     } finally {
       process.env.JWT_SECRET = original;
     }
@@ -87,23 +86,24 @@ describe('signed cursor', () => {
     });
   });
 
-  describe('cursors made before signing', () => {
-    it('are accepted before the fixed cut-off, counted as one page', () => {
-      expect(openCursor(inner, 's', false, UNSIGNED_CURSOR_ACCEPTED_UNTIL_MS - 1)).toEqual({ inner, pages: 1, exhausted: false });
+  describe('cursors with no signature', () => {
+    it('are refused, as a bare inner cursor (the form used before signing)', () => {
+      expect(() => openCursor(inner, 's', false)).toThrow(BadRequestException);
+      expect(() => openCursor(inner, 's', true)).toThrow(INVALID_CURSOR_MESSAGE);
     });
 
-    it('are refused from the fixed cut-off on, whatever time the process started', () => {
-      expect(() => openCursor(inner, 's', false, UNSIGNED_CURSOR_ACCEPTED_UNTIL_MS)).toThrow(BadRequestException);
-      expect(() => openCursor(inner, 's', true, UNSIGNED_CURSOR_ACCEPTED_UNTIL_MS + 86_400_000)).toThrow(BadRequestException);
+    it('are refused whatever the date, so the fixed 2026-12-20 cut-off no longer matters', () => {
+      jest.useFakeTimers().setSystemTime(new Date('2027-06-01T00:00:00Z'));
+      try {
+        expect(() => openCursor(inner, 's', false)).toThrow(INVALID_CURSOR_MESSAGE);
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
-    it('the cut-off is the fixed date 2026-12-20T00:00:00Z', () => {
-      expect(new Date(UNSIGNED_CURSOR_ACCEPTED_UNTIL_MS).toISOString()).toBe('2026-12-20T00:00:00.000Z');
-    });
-
-    it('signed cursors are unaffected by the cut-off', () => {
+    it('a signed cursor still opens', () => {
       const sealed = sealCursor(inner, 's', 1)!;
-      expect(openCursor(sealed, 's', false, UNSIGNED_CURSOR_ACCEPTED_UNTIL_MS + 86_400_000)).toEqual({ inner, pages: 1, exhausted: false });
+      expect(openCursor(sealed, 's', false)).toEqual({ inner, pages: 1, exhausted: false });
     });
   });
 });

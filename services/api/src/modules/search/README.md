@@ -77,11 +77,10 @@ signed-out caller can reach (`GET /users/suggested` needs sign-in).
 - **Page limit.** After **20** pages for a signed-out caller and **100** for
   a signed-in one the next request is answered with an empty last page
   (`{ "items": [], "nextCursor": null }`), not an error.
-- **Old cursors.** A cursor with no signature (made before this change) is
-  still accepted until a fixed date written in code
-  (`UNSIGNED_CURSOR_ACCEPTED_UNTIL_MS` in `signed-cursor.ts`, 2026-12-20
-  00:00 UTC), and counts as one page. A restart does not move that date.
-  After it, the constant and the branch can be deleted.
+- **Old cursors.** A cursor with no signature (made before signing was
+  added) is refused with the same 400 `Invalid pagination cursor`. The grace
+  period for them ended on 2026-12-20 and the code that accepted them was
+  removed (Decision Log #952).
 - **Time limit.** Search and trending queries run in a short transaction
   that sets `statement_timeout` for that transaction only, from
   `SEARCH_STATEMENT_TIMEOUT_MS` (optional; default 10000; 1000 to 60000;
