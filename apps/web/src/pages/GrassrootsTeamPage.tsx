@@ -432,7 +432,7 @@ export default function GrassrootsTeamPage() {
                 {confirmingDeclineId === fixture.id ? (
                   <>
                     <span className="grassroots-fixture__name">
-                      {`Decline this fixture? It will be removed for both teams, and ${fixture.teamA.name}\u2019s organiser is told.`}
+                      {`Decline this fixture? It will be removed for both teams, and the organiser of ${fixture.teamA.name} is told.`}
                     </span>
                     <button
                       type="button"

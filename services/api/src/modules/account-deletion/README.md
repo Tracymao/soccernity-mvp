@@ -130,7 +130,9 @@
 > **`'deleted'` vs `'pending_deletion'`.** `pending_deletion` = the 30-day grace
 > period, or held pending investigation. `'deleted'` = anonymization has run;
 > terminal. Both block login identically (generic "Invalid credentials";
-> `reactivateAccount` also rejects `deleted`). Feed read-visibility
+> `reactivateAccount` also rejects `deleted`). *(Since Decision Log #944 a person's own
+> sign-in inside the 30 days cancels the wait: see "Status update -- cancelling the wait"
+> at the end of this file.)* Feed read-visibility
 > (`ACTIVE_AUTHOR_POST_FILTER`) allows `'active'` **and** `'deleted'` authors so
 > an anonymized user's posts keep showing as "[deleted user]"; every other
 > surface (rosters, follow graph, leaderboard, new DMs) still requires

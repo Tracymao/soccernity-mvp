@@ -289,12 +289,69 @@ describe("GrassrootsFixturePage", () => {
     ).not.toBeNull();
   });
 
+  describe("a fixture still waiting for the other team to accept it (A33-C)", () => {
+    const LEDE = "This fixture is waiting for the organiser of Ikorodu Rangers to accept it. You can start it once they have.";
+    const OLD_LEDE = /when the match kicks off, start it here/i;
+
+    it("shows no Start match or Log the result button, and the waiting lede, to a team organiser", async () => {
+      seedSession(TOKEN);
+      vi.mocked(getFixtureById).mockResolvedValueOnce(fixture({ status: "scheduled", teamBAcceptedAt: null }));
+      vi.mocked(getTeamById).mockResolvedValueOnce({ id: "team-s", createdById: "me" } as never);
+      renderPage();
+      expect(await screen.findByRole("heading", { name: "Match day" })).not.toBeNull();
+      expect(screen.getByText(LEDE)).not.toBeNull();
+      expect(screen.queryByText(OLD_LEDE)).toBeNull();
+      expect(screen.queryByRole("button", { name: /start match/i })).toBeNull();
+      expect(screen.queryByRole("button", { name: /already been played/i })).toBeNull();
+      expect(screen.queryByRole("button", { name: /log the result/i })).toBeNull();
+      // Withdraw stays for the creating organiser, Cancel stays hidden
+      expect(await screen.findByRole("button", { name: "Withdraw this fixture" })).not.toBeNull();
+      expect(screen.queryByRole("button", { name: "Cancel this fixture" })).toBeNull();
+    });
+
+    it("uses the same wording for a team name that does not end in s", async () => {
+      seedSession(TOKEN);
+      vi.mocked(getFixtureById).mockResolvedValueOnce(
+        fixture({ status: "scheduled", teamBAcceptedAt: null, teamB: fixtureTeam("team-ik", "Ikorodu United") }),
+      );
+      vi.mocked(getTeamById).mockResolvedValueOnce({ id: "team-s", createdById: "someone-else" } as never);
+      renderPage();
+      expect(
+        await screen.findByText("This fixture is waiting for the organiser of Ikorodu United to accept it. You can start it once they have."),
+      ).not.toBeNull();
+    });
+
+    it("keeps the buttons and the usual lede once the fixture is accepted", async () => {
+      seedSession(TOKEN);
+      vi.mocked(getFixtureById).mockResolvedValueOnce(
+        fixture({ status: "scheduled", teamBAcceptedAt: "2026-09-01T10:00:00.000Z" }),
+      );
+      renderPage();
+      expect(await screen.findByRole("button", { name: "Start match" })).not.toBeNull();
+      expect(screen.getByRole("button", { name: /already been played/i })).not.toBeNull();
+      expect(screen.getByText(OLD_LEDE)).not.toBeNull();
+      expect(screen.queryByText(/is waiting for the organiser of/i)).toBeNull();
+    });
+
+    it("is unchanged for a fixture with no registered opponent", async () => {
+      seedSession(TOKEN);
+      vi.mocked(getFixtureById).mockResolvedValueOnce(
+        fixture({ status: "scheduled", teamBId: null, teamB: null, teamBAcceptedAt: null, opponentName: "Riverside FC" }),
+      );
+      renderPage();
+      expect(await screen.findByRole("button", { name: "Start match" })).not.toBeNull();
+      expect(screen.getByRole("button", { name: /already been played/i })).not.toBeNull();
+      expect(screen.getByText(OLD_LEDE)).not.toBeNull();
+      expect(screen.queryByText(/is waiting for the organiser of/i)).toBeNull();
+    });
+  });
+
   describe("withdrawing a fixture that is still waiting for the other team (A33-A)", () => {
     // teamA ("team-s") is the creating team; the signed-in person is "me".
     const waiting = () => fixture({ status: "scheduled", teamBAcceptedAt: null });
     const teamA = (createdById: string) =>
       ({ id: "team-s", name: "Surulere United", city: "Lagos", verified: false, createdById }) as never;
-    const QUESTION = "Withdraw this fixture? It\u2019s removed for both teams, and Ikorodu Rangers\u2019s organiser is told.";
+    const QUESTION = "Withdraw this fixture? It\u2019s removed for both teams, and the organiser of Ikorodu Rangers is told.";
 
     it("shows a secondary 'Withdraw this fixture' button to the creating team's organiser while it waits, and still no Cancel button", async () => {
       seedSession(TOKEN);

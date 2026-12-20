@@ -29,9 +29,9 @@
 // destructive action, then POST /auth/delete-inactive-account
 // (unauthenticated; sets pending_deletion + starts the 30-day grace
 // clock, the same server path as POST /auth/delete-account). On success
-// the account can no longer log in OR reactivate until the grace window
-// runs out; this page shows a received-your-request message and
-// redirects to /login.
+// the account cannot be reactivated from here; signing in with the
+// password inside the grace window cancels the deletion (A33-A). This
+// page shows a received-your-request message and redirects to /login.
 import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import {
