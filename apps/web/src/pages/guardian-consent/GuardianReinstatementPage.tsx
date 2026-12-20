@@ -2,8 +2,9 @@
 // Route: /guardian-consent/reinstate. No Figma frames exist for it yet (follow-up); it is built from the
 // existing guardian-consent card and button styles and the withdrawal page's field styles.
 //
-//   no ?token=   request a link (the minor's account email) -> one fixed "sent" answer
-//   ?token=      the emailed link: checked, then the SAME consent screen the first consent uses
+//   no token     request a link (the minor's account email) -> one fixed "sent" answer
+//   token        the emailed link (token after `#`, or ?token= on links already sent; read by useLinkToken):
+//                checked, then the SAME consent screen the first consent uses
 //                (GuardianConsentConfirmPage), or "link expired" / "can't be reinstated".
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";

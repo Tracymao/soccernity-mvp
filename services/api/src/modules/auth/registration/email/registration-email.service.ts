@@ -246,7 +246,7 @@ export class RegistrationEmailService {
     // used in the subject or either body; the HTML body still escapes it.
     minorDisplayName = sanitizeEmailName(minorDisplayName);
     // B-016: the link opens apps/web's unauthenticated /guardian-consent/confirm
-    // page (reads ?token=). No account, no app install, as step 3 requires.
+    // page (reads the token after `#`). No account, no app install, as step 3 requires.
     const link = this.linkFor('guardian-consent', '/guardian-consent/confirm', consentToken, true);
     if (!link) return;
     // B-112 / B-225 (Decision Log #414 item 1): a second link to the guardian
@@ -292,7 +292,7 @@ export class RegistrationEmailService {
     // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
     // used in the subject or either body; the HTML body still escapes it.
     minorDisplayName = sanitizeEmailName(minorDisplayName);
-    // B-016 / B-112. The link carries the single-use token as ?token= so the
+    // B-016 / B-112. The link carries the single-use token after `#` so the
     // page opens its Confirm step with the code pre-filled (Decision Log #414
     // item 1; the same route without a token is the request step). The code
     // stays in the body too: the designed confirm screen (Figma 6654:57) has a

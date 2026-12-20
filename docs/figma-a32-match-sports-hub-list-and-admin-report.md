@@ -1,6 +1,6 @@
 # A32-B: Figma matched to the A32-A shots (Sports Hub list frames, admin frames, two copy differences)
 
-Date 2026-12-20. Decision Log #952, register Section 493. Branch `figma/a32-match-sports-hub-list-and-admin-to-shots` (pushed to the session branch `claude/youthful-faraday-9gtxbg`). Pull request into `main`, not merged. No code changed; the only repo files are this report, the register section and the status-log bullet. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`.
+Date 2026-12-20. Decision Log #953, register Section 494. Branch `figma/a32-match-sports-hub-list-and-admin-to-shots` (pushed to the session branch `claude/youthful-faraday-9gtxbg`). Pull request into `main`, not merged. The Figma pass changed no code. On the founder's instruction (2026-12-20) the same pull request also adds a "Try again" button to the Sports Hub list load error (`SportsHubPage.tsx`, `SportsHubPage.css`, `SportsHubPage.test.tsx`); the other repo files are this report, the register section and the status-log bullet. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`.
 
 **What was reached.** Job 1 (two copy differences) and Job 2 (Sports Hub list frames) are done. Job 3 reached **group 1 only, and only part of it**: the shell once for every admin frame, then four measured pairs (Dashboard, Moderation queue, Clubs list, Contest overview). The other group 1 pairs were **not reached**. **Groups 2 and 3 were not reached.** Group 4: there are **no narrow admin frames at 640 or 820**; the only narrow admin frames are 11 at 390 wide (sign-in set password x5, Roles send reset link x6) plus one notes frame at 760. Groups reached 1 of 4 (group 1 partly; group 4 answered from the frame list only). The scale (396 admin frames against 909 admin shots) did not fit one pass, so I stopped rather than guess.
 
@@ -10,7 +10,7 @@ Date 2026-12-20. Decision Log #952, register Section 493. Branch `figma/a32-matc
 
 ## Dev numbers seen
 
-First fetch of `main` after A33-B merged (`77a5d6a`): last Decision Log **#951** (A33-B), #950 (A33-C), #949, #948; last register Section **492** (A33-B), 491, 490, 489. Used **#952 / Section 493**. No B-ID.
+First fetch of `main` after A33-B merged (`77a5d6a`): last Decision Log **#951** (A33-B), #950 (A33-C), #949, #948; last register Section **492** (A33-B), 491, 490, 489. Used **#953 / Section 494** (first taken as #952 / Section 493; renumbered when #1363 took them, `main` then at `ad65925`). No B-ID.
 
 ## Standing checks
 
@@ -131,7 +131,7 @@ Pairs compared P 12 (8 Sports Hub, 4 admin); frames fixed F 349 top-level (9 Spo
 
 ## Not matched or not checked
 
-- Sports Hub list error state: the code shows the sentence and **no "Try again" button**. Both Figma error frames (`7490:104323`, `7490:105790`) show only the sentence; each holds a hidden "Load more" button that was already hidden and is untouched. **Founder decision 2026-12-20: the code should get a "Try again" button.** This pass changes no code, so the frames get the button when that code change lands (Figma follows the code); it is a separate code task.
+- Sports Hub list error state: the code shows the sentence and **no "Try again" button**. Both Figma error frames (`7490:104323`, `7490:105790`) show only the sentence; each holds a hidden "Load more" button that was already hidden and is untouched. **Founder decision 2026-12-20: the code should get a "Try again" button.** The Figma pass changed no code; the button was then added in code in the same pull request (`SportsHubPage.tsx`, `.sh-page-error` in `SportsHubPage.css`, one test), so the two error frames now need the button drawn: **open follow-up, not done here**.
 - Public navbar and footer instances (see Job 2): **founder decision 2026-12-20: skip, not matched to the shots.** They stay as they are.
 - Admin: everything in groups 2 and 3, most of group 1, the loading/empty/error states of the pages above, all dialogs.
 - Five admin frames that draw the shell inline, not as an instance (`8037:246289`, `8038:246619`, `8040:246940`, `8040:247245`, `8040:247550`; remove-account and many-people invite frames): after the founder's go-ahead on 2026-12-20 their fill is bound to `color/background/page` (white) and their role label reads "Super admin" (version `A32 five frames white`). Not compared with a shot. Hash 3527024778 and count 4622 re-checked after.

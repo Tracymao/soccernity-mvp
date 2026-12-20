@@ -1,4 +1,4 @@
-import { openCursor } from '../../signed-cursor/signed-cursor';
+import { openCursor, sealCursor } from '../../signed-cursor/signed-cursor';
 import { buildTestDobEncryption } from '../../crypto/test-dob-encryption';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
@@ -719,7 +719,11 @@ describe('UsersService', () => {
       (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: 'user-1', accountStatus: 'active' });
       (prisma.follow.findMany as jest.Mock).mockResolvedValue([]);
       const service = new UsersService(prisma, buildTestDobEncryption(), policyStub());
-      const cursor = encodeFeedSequenceCursor({ createdAt: new Date('2026-08-02T00:00:00.000Z'), sequence: 2 });
+      const cursor = sealCursor(
+        encodeFeedSequenceCursor({ createdAt: new Date('2026-08-02T00:00:00.000Z'), sequence: 2 }),
+        'users:followers',
+        1,
+      ) as string;
 
       await service.getFollowers('user-1', { cursor });
 
