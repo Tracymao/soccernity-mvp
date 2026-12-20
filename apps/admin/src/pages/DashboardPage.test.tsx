@@ -157,7 +157,7 @@ describe("DashboardPage", () => {
     renderPage();
 
     expect(await screen.findByText("Server error")).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("1")).not.toBeNull();
   });
 

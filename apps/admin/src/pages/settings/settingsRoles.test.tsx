@@ -141,7 +141,7 @@ describe("SettingsRolesPage", () => {
     );
 
     expect(await screen.findByText("You do not have permission to access this resource")).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("A Moderator")).not.toBeNull();
   });
 

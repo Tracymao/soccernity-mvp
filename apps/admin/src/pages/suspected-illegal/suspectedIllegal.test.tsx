@@ -335,7 +335,7 @@ describe("list page", () => {
     expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
 
-  it("shows the empty state, the load error with Retry, the vetting notice and the role refusal", async () => {
+  it("shows the empty state, the load error with Try again, the vetting notice and the role refusal", async () => {
     vi.mocked(listSuspectedIllegal).mockResolvedValueOnce(page([]));
     const first = renderList();
     await screen.findByText("No records.");
@@ -345,7 +345,7 @@ describe("list page", () => {
     const second = renderList();
     await screen.findByText("Couldn’t load the records");
     vi.mocked(listSuspectedIllegal).mockResolvedValueOnce(page([record()]));
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await screen.findByRole("table", { name: "Suspected illegal imagery records" });
     second.unmount();
 

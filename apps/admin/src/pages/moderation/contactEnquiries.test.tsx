@@ -282,7 +282,7 @@ describe("ContactEnquiriesPage", () => {
     expect(await screen.findByText("No contact enquiries")).not.toBeNull();
   });
 
-  it("shows the drawn load error and a Retry that asks again", async () => {
+  it("shows the drawn load error and a Try again that asks again", async () => {
     vi.mocked(listContactEnquiries).mockRejectedValueOnce(new AdminApiError(500, "boom"));
     renderPage();
     const alert = await screen.findByRole("alert");
@@ -291,7 +291,7 @@ describe("ContactEnquiriesPage", () => {
     expect(screen.queryByText("No contact enquiries")).toBeNull();
 
     vi.mocked(listContactEnquiries).mockResolvedValue({ items: [listItem()], nextCursor: null });
-    fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Chioma Eze")).not.toBeNull();
     expect(screen.queryByText("Couldn’t load the contact enquiries")).toBeNull();
   });

@@ -192,7 +192,7 @@ describe("UsernameReviewsPage", () => {
     expect(screen.queryByText("Loading the review requests…")).toBeNull();
   });
 
-  it("shows the drawn load error with a Retry that asks again", async () => {
+  it("shows the drawn load error with a Try again that asks again", async () => {
     vi.mocked(listUsernameReviews).mockRejectedValueOnce(new AdminApiError(500, "boom"));
     renderPage();
     expect(await screen.findByText("Couldn’t load the review requests")).not.toBeNull();
@@ -200,7 +200,7 @@ describe("UsernameReviewsPage", () => {
     expect(screen.queryByRole("table")).toBeNull();
 
     vi.mocked(listUsernameReviews).mockResolvedValue({ items: [item()], nextCursor: null });
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("table", { name: "Username review requests" })).not.toBeNull();
     expect(screen.queryByText("Couldn’t load the review requests")).toBeNull();
   });
