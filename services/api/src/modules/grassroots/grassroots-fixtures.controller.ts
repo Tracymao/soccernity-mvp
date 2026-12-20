@@ -57,7 +57,8 @@ export class GrassrootsFixturesController {
 
   // POST /fixtures/:id/cancel. Either team's organiser opts out of an accepted fixture that has not started; the
   // status becomes `cancelled` and the other organiser is told. Same guards as the other fixture writes. Authz: the
-  // creator of either team -> else 403. Already cancelled is a harmless 200; waiting, live or full_time is a 409.
+  // creator of either team -> else 403. Already cancelled is a harmless 200; waiting, live or full_time is a 409 (a waiting
+  // fixture is declined by the opposing organiser or withdrawn by the creating one, see below).
   @Post(':id/cancel')
   @HttpCode(200)
   @UseGuards(JwtAuthGuard, GuardianConsentGuard, EmailVerifiedGuard)
@@ -73,6 +74,17 @@ export class GrassrootsFixturesController {
   @UseGuards(JwtAuthGuard, GuardianConsentGuard, EmailVerifiedGuard)
   async decline(@CurrentUser() user: AccessTokenPayload, @Param('id') id: string): Promise<void> {
     await this.grassroots.declineFixture(user.sub, id);
+  }
+
+  // POST /fixtures/:id/withdraw. The organiser of the CREATING team (teamA) takes back a fixture that is still waiting for the
+  // registered opponent to accept it; it is removed for both teams and the opposing organiser is told. Same guards as
+  // decline; 404 missing, 403 not teamA's organiser, 409 once the fixture is accepted, started or finished, or when it has no
+  // registered opponent (the existing cancel applies then). 204 with no body on success.
+  @Post(':id/withdraw')
+  @HttpCode(204)
+  @UseGuards(JwtAuthGuard, GuardianConsentGuard, EmailVerifiedGuard)
+  async withdraw(@CurrentUser() user: AccessTokenPayload, @Param('id') id: string): Promise<void> {
+    await this.grassroots.withdrawFixture(user.sub, id);
   }
 
   // POST /fixtures/:id/result. JwtAuthGuard + GuardianConsentGuard.

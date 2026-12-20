@@ -129,7 +129,8 @@ export class AuthService implements OnModuleInit {
     if (user.totpEnabledAt) return this.challengeWithRecoveryState(user.id, persistent, 'cancel-deletion');
     const cancelled = await this.cancelDeletionWait(user);
     if (!cancelled) throw new UnauthorizedException('Invalid credentials');
-    return this.buildAuthResponse(cancelled, persistent);
+    // `deletionCancelled` is set only here and in the two-factor branch below, so the web app can say the wait was cancelled.
+    return { ...(await this.buildAuthResponse(cancelled, persistent)), deletionCancelled: true };
   }
 
   // The rules above in one place, read from the row passed in (login() and the two-factor code step both call it).
@@ -190,6 +191,9 @@ export class AuthService implements OnModuleInit {
     await this.accountStatusGate?.forget(user.id);
     // No personal data in the line.
     this.logger.log('A deletion wait was cancelled by signing in.');
+    // The email says the same as the banner. Fire-and-log: a failed send never fails the sign-in, and it is sent only here,
+    // after a write that really changed the row (a null return above sends nothing).
+    this.accountEmails?.deletionCancelledInBackground(user.id);
     return cancelled;
   }
 
@@ -268,6 +272,7 @@ export class AuthService implements OnModuleInit {
     // waiting out its 24 hours is cancelled. Never throws.
     await this.recovery.cancelWaitingOnSignIn(done.subjectId);
     let user = await this.prisma.user.findUnique({ where: { id: done.subjectId } });
+    let deletionCancelled = false;
     // Re-checked a second time on the full row (completeChallenge already checked the status it needs): the account
     // may have changed in the milliseconds since.
     if (!user) throw new UnauthorizedException('Invalid credentials');
@@ -282,9 +287,11 @@ export class AuthService implements OnModuleInit {
       const cancelled = await this.cancelDeletionWait(user);
       if (!cancelled) throw new UnauthorizedException('Invalid credentials');
       user = cancelled;
+      deletionCancelled = true;
     }
     if (user.accountStatus !== 'active') throw new UnauthorizedException('Invalid credentials');
-    return { response: await this.buildAuthResponse(user, done.persistent), persistent: done.persistent };
+    const response = await this.buildAuthResponse(user, done.persistent);
+    return { response: deletionCancelled ? { ...response, deletionCancelled: true } : response, persistent: done.persistent };
   }
 
   // The session + `user` snapshot login() and the two-factor completion both return. `user` was already loaded by
@@ -391,7 +398,9 @@ export class AuthService implements OnModuleInit {
   // deactivateAccount. Delegates the state change to the shared
   // startPendingDeletion() below — this handler is only the
   // authenticated-caller gate (a valid JWT + a re-entered password).
-  async deleteAccount(userId: string, password: string): Promise<void> {
+  // A33-A: answers with the day the account is permanently deleted unless the person signs back in (pendingDeletionAt +
+  // GRACE_PERIOD_DAYS, worked out here so no client counts 30 days itself).
+  async deleteAccount(userId: string, password: string): Promise<{ deletesOn: string }> {
     const user = await this.assertPasswordCorrect(userId, password);
     // sprint-5/admin-users-dashboard-backend: same reasoning as
     // deactivateAccount's own 'suspended' guard immediately above — a
@@ -401,9 +410,10 @@ export class AuthService implements OnModuleInit {
     if (user.accountStatus === 'suspended') {
       throw new UnauthorizedException('Invalid credentials');
     }
-    await this.startPendingDeletion(user.id);
+    const pendingDeletionAt = await this.startPendingDeletion(user.id);
     // B-069: a self-service request, so the person is told what happens next (Figma 5439:7074).
     this.accountEmails?.deletionRequestedInBackground(user.id);
+    return { deletesOn: reinstatementDeadline(pendingDeletionAt).toISOString() };
   }
 
   // POST /auth/delete-inactive-account (sprint-2/account-deactivation-backend).

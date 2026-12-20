@@ -341,7 +341,7 @@ export default function AuditLogPage() {
               <p>
                 Check the connection and try again.{" "}
                 <button type="button" className="mod-link" onClick={reload}>
-                  Retry
+                  Try again
                 </button>
               </p>
             </div>

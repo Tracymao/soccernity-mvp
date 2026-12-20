@@ -446,13 +446,13 @@ describe("conflicts and refusals", () => {
     await waitFor(() => expect(screen.queryByRole("region", { name: "Guardian notices" })).toBeNull());
   });
 
-  it("404 on the load shows the page's error pattern with Retry", async () => {
+  it("404 on the load shows the page's error pattern with Try again", async () => {
     vi.mocked(getGuardianNotices).mockRejectedValueOnce(err(404, null, "User not found"));
     await openPage();
     const card = await notices();
     expect((await within(card).findByRole("alert")).textContent).toContain("User not found");
     vi.mocked(getGuardianNotices).mockResolvedValue({ withheld: false });
-    fireEvent.click(within(card).getByRole("button", { name: "Retry" }));
+    fireEvent.click(within(card).getByRole("button", { name: "Try again" }));
     await within(card).findByText("Sending normally");
   });
 

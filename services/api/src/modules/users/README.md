@@ -684,6 +684,10 @@ section documents — neither constant is exported from its own module):
 
 - **`accountStatus: 'active'` only** — a deactivated, `pending_deletion`,
   `suspended`, or anonymized (`'deleted'`) account is never suggested.
+- **Adults are never shown an under-18** (founder decision 2026-12-19) — the
+  caller's own `isMinor` is read fresh; a caller who is not a minor, or who
+  cannot be read, gets `isMinor: false` added to the query. A child caller sees
+  the list as before. Profiles, search and the rosters are unchanged.
 - **Restricted-pending minors excluded** — a minor with no *confirmed*
   guardian consent is invisible here, the same "hide via absence, never
   a distinct signal" treatment `assertFollowGraphVisible` above and
@@ -950,15 +954,35 @@ and no field is added.
 1. **The viewer must be verified and have a complete profile.** The same two tests as `EmailVerifiedGuard`
    (`isEmailVerified`) and `ProfileCompleteGuard` (`isProfileComplete`), read fresh from Postgres.
 2. **A daily ceiling of different minors' contacts per viewer.** 50 in a rolling 24 hours for an account under 28 days old,
-   200 after. A Redis sorted set per viewer (`guardian-contact:viewed:<viewerId>`, member = the minor's id, score = when it
-   was first shown) is trimmed to the last 24 hours and counted in one Lua script, so the check and the count are atomic.
-   The same minor shown again to the same viewer does not count. The set expires 24 hours after the last new minor.
-   The first time a viewer reaches the ceiling in a UTC day one structured log line is written
-   (`guardian_contact_ceiling_reached`, with the viewer's account id) and one Sentry message is sent with the count only.
+   200 after. Since Decision Log #954 this is the same count as the daily limit on different under-18 people shown
+   through lists (next section, `minors-seen-gate.service.ts`): `GuardianContactGate.mayShow` checks the two prerequisites,
+   then asks `MinorsSeenGate.allowedAmong` about the one minor. A viewer who has been shown that many different under-18
+   people through lists and contacts stops being shown guardian contacts for the rest of the rolling 24 hours, and the other
+   way round. The same minor shown again does not count twice.
 3. **Redis down: nothing is shown** (fail closed) and the failure goes to Sentry.
 
 Not affected: a person's own profile (a minor still sees their own guardian contact), and staff routes (they do not use
 `getPublicProfile`). A contact is still never shown once the minor turns 18 or when the profile is private.
+
+## Daily limit on different under-18 people shown (`minors-seen-gate.service.ts`, Decision Log #954)
+
+One count per adult account of how many DIFFERENT under-18 people it is shown through the club and Community Group member
+lists, people search, other people's follower and following lists, and the guardian contact above (same Redis set
+`guardian-contact:viewed:<viewerId>`, one Lua script, 50 for an account under 28 days old and 200 after;
+`guardian-contact-ceiling.constants.ts`). `MinorsSeenGate.allowedAmong(viewer, minorIds)` returns the ids the viewer may be
+shown now. Past the limit those under-18 people are left out of the page for the rest of the rolling 24 hours; adults are
+never affected, a viewer under 18 is never limited, nothing in a response says a limit exists, and `nextCursor`, counts and
+shapes are unchanged (a page may come back shorter).
+
+- **Where:** after every other filter, once the page is read (`minors-seen-filter.util.ts`): both rosters (after the
+  members-only check), `searchUsers` (after the search transaction), and `getFollowers` / `getFollowing` for someone else's
+  list. The viewer's own lists and signed-out search (adults only already) are not limited. Not covered: profiles by id,
+  Suggested, leaderboard, contest entries, feed, comments, the follow request flow, staff and admin routes.
+- **Followed:** an under-18 person the viewer already follows is shown and not counted. A page with no under-18 row makes no
+  Redis call. The viewer's `isMinor` and `createdAt` are read fresh from Postgres; an unreadable viewer counts as an adult
+  with a new account. `isMinor` is read internally and never returned.
+- **Reporting:** the first refusal in a UTC day writes one log line (`minors_seen_ceiling_reached`, account id, count, limit)
+  and one Sentry message with the count only. **Redis down:** nobody under 18 is shown (fail closed), reported to Sentry.
 
 ## Follow requests and follow pacing (`follow-pacing.*`, `follow-request.service.ts`)
 
@@ -979,6 +1003,9 @@ minor (no re-approval). Comments on a minor's public posts, team joins and direc
   A request approved earlier and followed by an unfollow starts a new request.
 - Pending and declined requests are in no follower count, follower list or feed. `GET /users/:id/public-profile`
   carries `followRequested` next to `isFollowing` (true for a pending request, or a decline under 30 days old).
+  The rule lives in `follow-request-state.util.ts` (`followRequestStillCounts`, re-exported from `users.service.ts`,
+  and the batched `followRequestedAmong` and `followedAmong`), so the feed's `author.followRequested`, the club
+  members' `followRequested` and the Community Group members' `isFollowing` / `followRequested` give the same yes/no.
 - `DELETE /users/:id/follow` also cancels a pending request, never a declined one. Blocking either way deletes the
   pending requests between the two accounts. At 18 the rule stops applying: pending requests are no longer listed or
   approvable (nothing is deleted). If a date-of-birth correction turns an adult into a minor, existing followers stay.
@@ -996,7 +1023,7 @@ The numbers are in `follow-pacing.constants.ts` (one typed table, pinned by `fol
 | well established | 180 days or more | 200 on day 180 rising evenly to 500 on day 365, then 500 | 50 |
 
 Order of work in `followUser`: self-follow 400; read the caller's own row; **read the two counters** and, at or over
-either limit, answer 429 ("You are following people too quickly. Try again a little later.", with `Retry-After`) before
+either limit, answer 429 ("You're following people too quickly. Please wait a little and try again.", with `Retry-After`) before
 the target is looked at, so the answer is the same for a missing, blocked, restricted or ordinary target; then the one
 visibility read for the target. A follow or request that is actually created takes a slot with one Redis Lua
 check-and-increment (`FollowPacingService.reserve`, two sorted sets per account), inside the transaction and after the

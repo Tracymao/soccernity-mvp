@@ -621,7 +621,8 @@ describe('Clubs e2e: POST/DELETE /clubs/:id/join against the real "_ClubMembersh
       const club = await prisma.clubPage.create({ data: { name: 'Roster FC', memberCount: 0 } });
       const caller = await createUser('roster-caller');
 
-      // Two adult members + the caller, plus one restricted-pending minor member.
+      // Two adult members + the caller (the roster is for members, so the caller has joined), plus one
+      // restricted-pending minor member.
       const alice = await prisma.user.create({
         data: {
           email: `roster-alice-${Date.now()}@example.com`,
@@ -646,6 +647,7 @@ describe('Clubs e2e: POST/DELETE /clubs/:id/join against the real "_ClubMembersh
       });
       await addMember(club.id, alice.id);
       await addMember(club.id, bob.id);
+      await addMember(club.id, caller.userId);
       const minor = await seedRestrictedPendingMinorMember('roster', club.id);
 
       const res = await request(app.getHttpServer())
@@ -654,13 +656,13 @@ describe('Clubs e2e: POST/DELETE /clubs/:id/join against the real "_ClubMembersh
         .expect(200);
 
       const ids = res.body.items.map((m: { id: string }) => m.id);
-      expect(ids).toEqual([alice.id, bob.id]); // alphabetical by displayName, minor excluded
+      expect(ids).toEqual([alice.id, bob.id, caller.userId]); // alphabetical by username, minor excluded
       expect(ids).not.toContain(minor.userId);
-      expect(res.body.items[0]).toEqual({ id: alice.id, publicName: 'Alice Adult', isFollowing: false, picture: null });
-      // memberCount still counts the raw membership rows (all 3), only the
+      expect(res.body.items[0]).toEqual({ id: alice.id, publicName: 'Alice Adult', isFollowing: false, followRequested: false, picture: null });
+      // memberCount still counts the raw membership rows (all 4), only the
       // *visible* roster is filtered — documented in Decision Log #217.
       const clubRow = await prisma.clubPage.findUniqueOrThrow({ where: { id: club.id } });
-      expect(clubRow.memberCount).toBe(3);
+      expect(clubRow.memberCount).toBe(4);
     });
 
     it('GET /clubs/:id/members includes a minor whose guardian consent is confirmed', async () => {
@@ -691,6 +693,7 @@ describe('Clubs e2e: POST/DELETE /clubs/:id/join against the real "_ClubMembersh
         },
       });
       await addMember(club.id, minor.id);
+      await addMember(club.id, caller.userId); // the roster is for members
 
       const res = await request(app.getHttpServer())
         .get(`/clubs/${club.id}/members`)
@@ -718,6 +721,7 @@ describe('Clubs e2e: POST/DELETE /clubs/:id/join against the real "_ClubMembersh
         });
         await addMember(club.id, u.id);
       }
+      await addMember(club.id, caller.userId); // the roster is for members; "E2E Clubs Leave User ..." sorts after Cara
 
       const page1 = await request(app.getHttpServer())
         .get(`/clubs/${club.id}/members?limit=2`)
@@ -730,7 +734,10 @@ describe('Clubs e2e: POST/DELETE /clubs/:id/join against the real "_ClubMembersh
         .get(`/clubs/${club.id}/members?limit=2&cursor=${encodeURIComponent(page1.body.nextCursor)}`)
         .set('Authorization', `Bearer ${caller.accessToken}`)
         .expect(200);
-      expect(page2.body.items.map((m: { publicName: string }) => m.publicName)).toEqual(['Cara']);
+      expect(page2.body.items.map((m: { publicName: string }) => m.publicName)).toEqual([
+        'Cara',
+        'E2E Clubs Leave User members-page-caller',
+      ]);
       expect(page2.body.nextCursor).toBeNull();
 
       await request(app.getHttpServer())
@@ -768,6 +775,7 @@ describe('Clubs e2e: POST/DELETE /clubs/:id/join against the real "_ClubMembersh
       });
       await addMember(club.id, amy.id);
       await addMember(club.id, ben.id);
+      await addMember(club.id, caller.userId); // the roster is for members
 
       // Caller follows Amy only. Ben is followed by someone else, which
       // must NOT leak into the caller's own isFollowing value.
@@ -781,9 +789,34 @@ describe('Clubs e2e: POST/DELETE /clubs/:id/join against the real "_ClubMembersh
         .expect(200);
 
       expect(res.body.items).toEqual([
-        { id: amy.id, publicName: 'Amy', isFollowing: true, picture: null },
-        { id: ben.id, publicName: 'Ben', isFollowing: false, picture: null },
+        { id: amy.id, publicName: 'Amy', isFollowing: true, followRequested: false, picture: null },
+        { id: ben.id, publicName: 'Ben', isFollowing: false, followRequested: false, picture: null },
+        // the caller's own entry, last by username
+        { id: caller.userId, publicName: 'E2E Clubs Leave User isfollowing-caller', isFollowing: false, followRequested: false, picture: null },
       ]);
+    });
+
+    it('GET /clubs/:id/members is for members: 403 club_members_only before joining, the list after joining, the 403 again after leaving', async () => {
+      const prisma = getTestPrismaClient();
+      const club = await prisma.clubPage.create({ data: { name: 'MembersOnly FC', memberCount: 0 } });
+      const owner = await createUser('members-only-owner');
+      const visitor = await createUser('members-only-visitor');
+      await addMember(club.id, owner.userId);
+      const roster = () =>
+        request(app.getHttpServer()).get(`/clubs/${club.id}/members`).set('Authorization', `Bearer ${visitor.accessToken}`);
+
+      const before = await roster().expect(403);
+      expect(before.body).toMatchObject({ code: 'club_members_only', message: 'Join this club to see its members.' });
+      expect(JSON.stringify(before.body)).not.toContain(owner.userId);
+
+      await request(app.getHttpServer()).post(`/clubs/${club.id}/join`).set('Authorization', `Bearer ${visitor.accessToken}`).expect(200);
+      const after = await roster().expect(200);
+      expect(after.body.items.map((m: { id: string }) => m.id)).toEqual([owner.userId, visitor.userId]);
+      expect((await prisma.clubPage.findUniqueOrThrow({ where: { id: club.id } })).memberCount).toBe(2);
+
+      await request(app.getHttpServer()).delete(`/clubs/${club.id}/join`).set('Authorization', `Bearer ${visitor.accessToken}`).expect(200);
+      await roster().expect(403);
+      expect((await prisma.clubPage.findUniqueOrThrow({ where: { id: club.id } })).memberCount).toBe(1);
     });
   });
 

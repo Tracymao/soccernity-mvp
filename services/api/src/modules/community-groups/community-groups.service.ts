@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { notBlockedWith } from '../block/block.util';
@@ -17,7 +17,10 @@ import { ListCommunityGroupMembersQueryDto } from './dto/list-community-group-me
 import { ListCommunityGroupsQueryDto } from './dto/list-community-groups-query.dto';
 import { PUBLIC_NAME_SELECT, toPublicUser } from '../users/public-name.util';
 import { ProfilePicture, loadProfilePictures } from '../users/profile-picture-visibility.util';
+import { followRequestedAmong, followedAmong } from '../users/follow-request-state.util';
 import { visibleAuthorWhere } from '../users/visible-author';
+import { MinorsSeenGate } from '../users/minors-seen-gate.service';
+import { under18IdsToHide } from '../users/minors-seen-filter.util';
 import {
   decodeUserNameCursor,
   USER_NAME_ORDER_BY,
@@ -94,7 +97,19 @@ const GROUP_MEMBER_SELECT = {
 
 // Decision Log #934: `picture` is `{ url }` only when the viewer may see this member's approved picture on their
 // profile page (users/profile-picture-visibility.util.ts), else null. A signed-out read always gets null.
-export type CommunityGroupMemberView = { id: string; publicName: string; picture: ProfilePicture | null };
+//
+// `isFollowing` / `followRequested` are the viewer's own follow state for the member, so the Follow button starts
+// right: isFollowing is a Follow row from the viewer; followRequested is the same yes/no GET
+// /users/:id/public-profile gives (a waiting request to an under-18 member, or a decline under 30 days old; a wait and
+// a decline look the same; never a status or a date), false when isFollowing is true. Both are false for the viewer's
+// own row and for a read with no viewer (users/follow-request-state.util.ts).
+export type CommunityGroupMemberView = {
+  id: string;
+  publicName: string;
+  isFollowing: boolean;
+  followRequested: boolean;
+  picture: ProfilePicture | null;
+};
 
 export interface CommunityGroupMemberPage {
   items: CommunityGroupMemberView[];
@@ -105,9 +120,20 @@ export interface CommunityGroupMemberPage {
 // shorter than CommunityGroup.memberCount (a stored counter of raw member rows, not authoritative in isolation).
 const VISIBLE_GROUP_MEMBER_FILTER: Prisma.UserWhereInput = visibleAuthorWhere();
 
+// GET /community-groups/:id/members is for members of that group. Someone who has not joined (or has no viewer) gets this
+// 403 and nothing from the list.
+export const GROUP_MEMBERS_ONLY_CODE = 'group_members_only';
+export const GROUP_MEMBERS_ONLY_MESSAGE = 'Join this group to see its members.';
+
 @Injectable()
 export class CommunityGroupsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    // The daily count of different under-18 people one adult is shown (users/minors-seen-gate.service.ts). Optional so a
+    // spec that builds this service without it keeps its shape; the module always provides it. Without it no under-18
+    // member is listed to an adult (fail closed).
+    @Optional() private readonly minorsSeenGate?: MinorsSeenGate,
+  ) {}
 
   // POST /community-groups. createdById is the caller, taken from the
   // access token — never the body. Guards (JwtAuthGuard +
@@ -262,6 +288,19 @@ export class CommunityGroupsService {
     }
   }
 
+  // One small existence query: does a CommunityGroupMember row exist for (this group, the viewer)? No viewer, no row.
+  private async assertViewerIsMember(groupId: string, viewerId: string | undefined): Promise<void> {
+    const membership = viewerId
+      ? await this.prisma.communityGroupMember.findUnique({
+          where: { userId_communityGroupId: { userId: viewerId, communityGroupId: groupId } },
+          select: { id: true },
+        })
+      : null;
+    if (!membership) {
+      throw new ForbiddenException({ message: GROUP_MEMBERS_ONLY_MESSAGE, code: GROUP_MEMBERS_ONLY_CODE });
+    }
+  }
+
   // POST /community-groups/:id/join. CommunityGroupMember's
   // @@unique([userId, communityGroupId]) is the idempotency backstop —
   // exactly like BanterService.joinRoom / FeedService.likePost (NOT
@@ -372,12 +411,21 @@ export class CommunityGroupsService {
   // above). JwtAuthGuard only — reading a roster is no more
   // safety-sensitive than GET /community-groups or GET
   // /community-groups/:id.
+  //
+  // The roster is for members of THIS group: before anything is read there must be a viewer with a CommunityGroupMember
+  // row for this group. With no viewer, or a viewer who has not joined, the answer is a 403 with code
+  // group_members_only and nothing from the list. Joining stays open and one click; memberCount is unchanged.
+  //
+  // For an adult viewer, under-18 members on the page are subject to the daily count of different under-18 people
+  // shown to one adult (users/minors-seen-gate.service.ts): applied after the page is read, rows the count does not
+  // allow are left out. nextCursor is the one the full page would have had; a page may come back shorter.
   async getGroupMembers(
     groupId: string,
     query: ListCommunityGroupMembersQueryDto,
     viewerId?: string,
   ): Promise<CommunityGroupMemberPage> {
     await this.assertGroupExists(groupId);
+    await this.assertViewerIsMember(groupId, viewerId);
 
     const limit = Math.min(
       query.limit ?? COMMUNITY_GROUP_MEMBERS_DEFAULT_PAGE_SIZE,
@@ -403,20 +451,35 @@ export class CommunityGroupsService {
       where: { AND: filters },
       orderBy: USER_NAME_ORDER_BY,
       take: limit + 1,
-      select: GROUP_MEMBER_SELECT,
+      // isMinor is read only to apply the daily under-18 count below; it is never returned.
+      select: { ...GROUP_MEMBER_SELECT, isMinor: true },
     });
 
     const hasMore = rows.length > limit;
-    const trimmed = hasMore ? rows.slice(0, limit) : rows;
-    const last = trimmed[trimmed.length - 1];
+    const pageRows = hasMore ? rows.slice(0, limit) : rows;
+    const last = pageRows[pageRows.length - 1];
     const nextCursor = hasMore && last ? userNameCursorOf(last) : null;
+    const hidden = await under18IdsToHide({ prisma: this.prisma, gate: this.minorsSeenGate }, viewerId, pageRows);
+    const trimmed = hidden.size > 0 ? pageRows.filter((m) => !hidden.has(m.id)) : pageRows;
 
     // Decision Log #934: one batched read of the page's pictures (none for an empty page or a signed-out read).
-    const pictures = await loadProfilePictures(this.prisma, viewerId, trimmed.map((m) => m.id));
-    const items = trimmed.map((member) => ({
-      ...toPublicUser(member),
-      picture: pictures.get(member.id) ?? null,
-    }));
+    // The viewer's own follows and follow requests for the page are two more batched reads in the same Promise.all
+    // (none for an empty page, a read with no viewer, or a page of only the viewer's own row).
+    const memberIds = trimmed.map((m) => m.id);
+    const [pictures, followedIds, requestedIds] = await Promise.all([
+      loadProfilePictures(this.prisma, viewerId, memberIds),
+      followedAmong(this.prisma, viewerId, memberIds),
+      followRequestedAmong(this.prisma, viewerId, memberIds, new Date()),
+    ]);
+    const items = trimmed.map((member) => {
+      const isFollowing = member.id !== viewerId && followedIds.has(member.id);
+      return {
+        ...toPublicUser(member),
+        isFollowing,
+        followRequested: member.id !== viewerId && !isFollowing && requestedIds.has(member.id),
+        picture: pictures.get(member.id) ?? null,
+      };
+    });
     return { items, nextCursor };
   }
 }

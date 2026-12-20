@@ -2,6 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BlogService } from './blog.service';
 import { encodeArticleCursor, encodeCategoryCursor } from './cursor.util';
+import { sealCursor } from '../../signed-cursor/signed-cursor';
 
 // Mocked-Prisma unit tests, following admin-content.service.spec.ts /
 // community-groups.service.spec.ts. No e2e spec accompanies this module
@@ -144,7 +145,11 @@ describe('BlogService', () => {
     it('applies the cursor as an additional AND condition on publishedAt/id', async () => {
       const prisma = buildPrismaMock();
       const service = new BlogService(prisma);
-      const cursor = encodeArticleCursor({ publishedAt: new Date('2026-09-01T00:00:00.000Z'), id: 'article-0' });
+      const cursor = sealCursor(
+        encodeArticleCursor({ publishedAt: new Date('2026-09-01T00:00:00.000Z'), id: 'article-0' }),
+        'blog:articles',
+        1,
+      ) as string;
 
       await service.listArticles({ cursor, limit: 5 });
 
@@ -332,7 +337,11 @@ describe('BlogService', () => {
 
     it('applies the cursor and returns nextCursor only when a further page exists', async () => {
       const prisma = buildPrismaMock();
-      const cursor = encodeCategoryCursor({ createdAt: new Date('2026-09-01T00:00:00.000Z'), id: 'category-0' });
+      const cursor = sealCursor(
+        encodeCategoryCursor({ createdAt: new Date('2026-09-01T00:00:00.000Z'), id: 'category-0' }),
+        'blog:categories',
+        1,
+      ) as string;
       const rows = Array.from({ length: 2 }, (_, i) =>
         categoryRow({ id: `category-${i}`, createdAt: new Date(2026, 8, 1 + i) }),
       );

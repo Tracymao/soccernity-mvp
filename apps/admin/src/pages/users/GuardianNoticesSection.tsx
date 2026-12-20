@@ -326,7 +326,7 @@ export default function GuardianNoticesSection({
           <p className="us-error" role="alert">
             {load.message}{" "}
             <button type="button" className="us-link" onClick={() => void fetchState()}>
-              Retry
+              Try again
             </button>
           </p>
         ) : null}

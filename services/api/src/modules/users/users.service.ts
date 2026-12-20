@@ -1,4 +1,6 @@
 import { GuardianContactGate } from './guardian-contact-gate.service';
+import { MinorsSeenGate } from './minors-seen-gate.service';
+import { under18IdsToHide } from './minors-seen-filter.util';
 import { openCursor, sealCursor } from '../../signed-cursor/signed-cursor';
 import { DobEncryptionService } from '../../crypto/dob-encryption.service';
 import {
@@ -31,7 +33,7 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { UpdateUserSettingsDto } from './dto/update-user-settings.dto';
 import { DmPermission, effectiveReadReceipts, UserSettings } from './user-settings.constants';
 import { PUBLIC_NAME_SELECT, resolvePublicName, toPublicUser } from './public-name.util';
-import { FOLLOW_REQUEST_REPEAT_AFTER_DECLINE_DAYS } from './follow-pacing.constants';
+import { followRequestStillCounts } from './follow-request-state.util';
 import { FollowPacingService, FollowPacingTicket } from './follow-pacing.service';
 import { isPublicProfileKey } from './profile-image.util';
 import {
@@ -171,19 +173,9 @@ export type PublicProfile = {
   viewerFollows: boolean;
 };
 
-// A follow request still blocks a new one: it is waiting, or it was declined less than 30 days ago. A decline looks
-// exactly like a wait to the person who asked.
-export function followRequestStillCounts(
-  row: { status: string; decidedAt: Date | null } | null,
-  now: Date,
-): boolean {
-  if (!row) return false;
-  if (row.status === 'pending') return true;
-  if (row.status === 'declined' && row.decidedAt) {
-    return now.getTime() - row.decidedAt.getTime() < FOLLOW_REQUEST_REPEAT_AFTER_DECLINE_DAYS * 24 * 60 * 60 * 1000;
-  }
-  return false;
-}
+// The follow-request rule (waiting, or declined less than 30 days ago) lives in follow-request-state.util.ts so the
+// feed and clubs services can use it without importing this service. Re-exported so every existing import keeps working.
+export { followRequestStillCounts };
 
 // safeguarding/guardian-contact-public-visibility (legal-copy Part C row
 // 32): a minor's guardian's email is shown on their profile to ANY viewer,
@@ -387,6 +379,13 @@ const FOLLOW_USER_SELECT = {
   ...PUBLIC_NAME_SELECT,
 } as const;
 
+// The follower/following lists also read isMinor, so the daily count of different under-18 people shown to an adult can
+// be applied (minors-seen-filter.util.ts). It is never returned: toPublicUser keeps only id and publicName.
+const FOLLOW_LIST_USER_SELECT = {
+  ...FOLLOW_USER_SELECT,
+  isMinor: true,
+} as const;
+
 // What a client receives: { id, publicName } (see public-name.util.ts).
 export type FollowUser = { id: string; publicName: string };
 
@@ -454,6 +453,10 @@ export class UsersService {
     // spec that builds this service without it keeps its shape; the module always provides it. Without it no guardian
     // contact is ever shown to another viewer (fail closed).
     @Optional() private readonly guardianContactGate?: GuardianContactGate,
+    // The daily count of different under-18 people one adult is shown through other people's follower and following
+    // lists (minors-seen-gate.service.ts). Optional so a spec that builds this service without it keeps its shape; the
+    // module always provides it. Without it no under-18 person is listed to an adult in those lists (fail closed).
+    @Optional() private readonly minorsSeenGate?: MinorsSeenGate,
   ) {}
 
   // The owner's picture URLs for a profile row. See ProfileImageViewService.
@@ -614,7 +617,7 @@ export class UsersService {
     if (!this.guardianContactGate) return null;
     const viewer = await this.prisma.user.findUnique({
       where: { id: viewerId },
-      select: { id: true, verificationStatus: true, username: true, createdAt: true },
+      select: { id: true, verificationStatus: true, username: true, createdAt: true, isMinor: true },
     });
     if (!viewer) return null;
     return (await this.guardianContactGate.mayShow(viewer, minorId)) ? contact : null;
@@ -1199,10 +1202,11 @@ export class UsersService {
       where,
       orderBy: [{ createdAt: 'desc' }, { sequence: 'desc' }],
       take: limit + 1,
-      select: { sequence: true, createdAt: true, follower: { select: FOLLOW_USER_SELECT } },
+      select: { sequence: true, createdAt: true, follower: { select: FOLLOW_LIST_USER_SELECT } },
     });
 
-    return this.toFollowPage(rows, limit, (row) => row.follower, 'users:followers', opened.pages);
+    const hidden = await this.under18HiddenFromList(userId, viewerId, rows.slice(0, limit).map((row) => row.follower));
+    return this.toFollowPage(rows, limit, (row) => row.follower, 'users:followers', opened.pages, hidden);
   }
 
   // GET /users/:id/following -- users :id follows (Follow rows where
@@ -1225,10 +1229,11 @@ export class UsersService {
       where,
       orderBy: [{ createdAt: 'desc' }, { sequence: 'desc' }],
       take: limit + 1,
-      select: { sequence: true, createdAt: true, followee: { select: FOLLOW_USER_SELECT } },
+      select: { sequence: true, createdAt: true, followee: { select: FOLLOW_LIST_USER_SELECT } },
     });
 
-    return this.toFollowPage(rows, limit, (row) => row.followee, 'users:following', opened.pages);
+    const hidden = await this.under18HiddenFromList(userId, viewerId, rows.slice(0, limit).map((row) => row.followee));
+    return this.toFollowPage(rows, limit, (row) => row.followee, 'users:following', opened.pages, hidden);
   }
 
   // GET /users/suggested?limit= -- the Search & Trending "Suggested"
@@ -1254,6 +1259,11 @@ export class UsersService {
   // without confirmed guardian consent -- the same one search, follower lists and member lists use. The caller
   // themselves and every user they already follow are excluded too.
   //
+  // Founder decision 2026-12-19: an adult is never shown an under-18 here. The caller's own `isMinor` is read fresh
+  // (not from the token); a caller who is not a minor, or who cannot be read, is treated as an ADULT, so children are
+  // left out. A child (under 18) caller sees the list exactly as before. Profiles, search and the club and group
+  // rosters are unchanged.
+  //
   // User-to-user Block (B-039, backend/w5-profile-block) is excluded in both
   // directions via notBlockedWith below. That module's own
   // split still applies here: this is a DISCOVERY-time filter ("should
@@ -1262,9 +1272,12 @@ export class UsersService {
   // is messaging.service.ts's own assertRecipientMessageable, which this
   // method does not duplicate.
   async getSuggestedUsers(callerId: string, limit: number): Promise<SuggestedUsersResult> {
+    const caller = await this.prisma.user.findUnique({ where: { id: callerId }, select: { isMinor: true } });
+    const callerIsMinor = caller?.isMinor === true;
     const rows = await this.prisma.user.findMany({
       where: {
         id: { not: callerId },
+        ...(callerIsMinor ? {} : { isMinor: false }),
         AND: [visibleAuthorWhere()],
         followedBy: { none: { followerId: callerId } },
         // B-039: nobody the caller has blocked, or who has blocked the caller.
@@ -1276,6 +1289,17 @@ export class UsersService {
     });
 
     return { items: rows.map(toPublicUser) };
+  }
+
+  // Someone else's follower or following list, read by an adult: the under-18 people on this page the daily count
+  // (minors-seen-gate.service.ts) does not allow. The viewer's OWN lists, and a signed-out read, are not limited.
+  private async under18HiddenFromList(
+    listOwnerId: string,
+    viewerId: string | undefined,
+    users: ReadonlyArray<{ id: string; isMinor: boolean }>,
+  ): Promise<Set<string>> {
+    if (!viewerId || viewerId === listOwnerId) return new Set();
+    return under18IdsToHide({ prisma: this.prisma, gate: this.minorsSeenGate }, viewerId, users);
   }
 
   // Shared pagination-shaping helper for getFollowers/getFollowing --
@@ -1292,6 +1316,7 @@ export class UsersService {
     pickUser: (row: T) => { id: string; username: string | null; displayName: string },
     cursorScope: string,
     pagesServed: number,
+    hidden: ReadonlySet<string> = new Set(),
   ): FollowPage {
     const hasMore = rows.length > limit;
     const sliced = hasMore ? rows.slice(0, limit) : rows;
@@ -1305,7 +1330,11 @@ export class UsersService {
           )
         : null;
 
-    return { items: sliced.map((row) => toPublicUser(pickUser(row))), nextCursor };
+    // `hidden` only removes rows from this page: nextCursor above is built from the last row read, as before.
+    return {
+      items: sliced.filter((row) => !hidden.has(pickUser(row).id)).map((row) => toPublicUser(pickUser(row))),
+      nextCursor,
+    };
   }
 
   private buildFollowCursorFilter(rawCursor: string): Prisma.FollowWhereInput {

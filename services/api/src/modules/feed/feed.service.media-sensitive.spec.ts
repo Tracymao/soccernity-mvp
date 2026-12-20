@@ -45,6 +45,7 @@ function build() {
     like: { findUnique: jest.fn().mockResolvedValue(null), findMany: jest.fn().mockResolvedValue([]) },
     savedPost: { findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn().mockResolvedValue(null) },
     follow: { findMany: jest.fn().mockResolvedValue([]), findUnique: jest.fn().mockResolvedValue(null) },
+    followRequest: { findMany: jest.fn().mockResolvedValue([]) },
     postMedia: { findMany: jest.fn().mockResolvedValue([]), updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
     pointsLedgerEntry: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
     user: { findUnique: jest.fn().mockResolvedValue({ representedClubId: null }), findMany: jest.fn().mockResolvedValue([]) },
@@ -105,7 +106,7 @@ describe('FeedService: mediaSensitive (B-061)', () => {
       (prisma.post.findFirst as jest.Mock).mockResolvedValue(postRow());
       const post = (await service.getPostById('post-1', 'viewer-1')) as FeedPostWithViewerState;
       expect(post.author).toEqual(expect.not.objectContaining({ mediaSensitive: expect.anything() }));
-      expect(Object.keys(post.author).sort()).toEqual(['id', 'isFollowing', 'picture', 'publicName']);
+      expect(Object.keys(post.author).sort()).toEqual(['followRequested', 'id', 'isFollowing', 'picture', 'publicName']);
     });
   });
 

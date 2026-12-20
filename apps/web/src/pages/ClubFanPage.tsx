@@ -42,6 +42,7 @@ import {
   getClubById,
   getClubFeed,
   getClubMembers,
+  isClubMembersOnly,
   ClubsApiError,
   type ClubMember,
   type ClubSummary,
@@ -57,6 +58,8 @@ import LoadingState from "../components/loading/LoadingState";
 
 type LoadState = "loading" | "loaded" | "error" | "not-found" | "no-session";
 type SectionState = "loading" | "loaded" | "error";
+// The roster is for members: someone who has not joined (or has just left) sees one quiet line instead of the list.
+type MembersState = SectionState | "members-only";
 
 function initialFor(name: string): string {
   return name.trim()[0]?.toUpperCase() ?? "?";
@@ -84,7 +87,7 @@ export default function ClubFanPage() {
   const [feedCursor, setFeedCursor] = useState<string | null>(null);
   const [feedLoadingMore, setFeedLoadingMore] = useState(false);
 
-  const [membersState, setMembersState] = useState<SectionState>("loading");
+  const [membersState, setMembersState] = useState<MembersState>("loading");
   const [members, setMembers] = useState<ClubMember[]>([]);
   const [membersCursor, setMembersCursor] = useState<string | null>(null);
   const [membersLoadingMore, setMembersLoadingMore] = useState(false);
@@ -131,8 +134,14 @@ export default function ClubFanPage() {
           setMembers(page.items);
           setMembersCursor(page.nextCursor);
           setMembersState("loaded");
-        } catch {
-          setMembersState("error");
+        } catch (err) {
+          if (isClubMembersOnly(err)) {
+            setMembers([]);
+            setMembersCursor(null);
+            setMembersState("members-only");
+          } else {
+            setMembersState("error");
+          }
         }
       })(),
     ]);
@@ -159,6 +168,7 @@ export default function ClubFanPage() {
   // CH-H59: after a successful Join or Leave the roster is read again from its first page, so the person's own entry
   // appears or goes without a reload. It replaces the list in place (no "Loading members…" flash) and starts the
   // cursor over; if the read fails the roster stays as it was. A newer refresh wins over an older one still in flight.
+  // The one exception is the members-only answer (the person has left): the list is cleared and the quiet line returns.
   async function refreshMembers() {
     if (!token || !id) return;
     const run = ++membersRefreshRun.current;
@@ -168,8 +178,13 @@ export default function ClubFanPage() {
       setMembers(page.items);
       setMembersCursor(page.nextCursor);
       setMembersState("loaded");
-    } catch {
-      /* keep the roster as it was */
+    } catch (err) {
+      if (run === membersRefreshRun.current && isClubMembersOnly(err)) {
+        setMembers([]);
+        setMembersCursor(null);
+        setMembersState("members-only");
+      }
+      /* any other failure: keep the roster as it was */
     }
   }
 
@@ -321,6 +336,11 @@ export default function ClubFanPage() {
         {membersState === "error" && (
           <p className="clubs-status clubs-status--error" role="alert">
             Couldn&rsquo;t load this club&rsquo;s members.
+          </p>
+        )}
+        {membersState === "members-only" && (
+          <p className="clubs-status" role="status">
+            Join this club to see its members.
           </p>
         )}
         {membersState === "loaded" && members.length === 0 && (

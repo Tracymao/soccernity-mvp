@@ -79,6 +79,20 @@ export class AccountEmailService {
     });
   }
 
+  // After a sign-in cancelled the account's deletion wait (AuthService.cancelDeletionWait), once the row has changed. It goes
+  // to the account's own address, as the deletion-requested email does, also for a child's account.
+  deletionCancelledInBackground(userId: string): void {
+    void this.deletionCancelled(userId);
+  }
+
+  async deletionCancelled(userId: string): Promise<void> {
+    await this.run('account-deletion-cancelled', userId, async () => {
+      const user = await this.recipient(userId);
+      if (!user) return;
+      await this.email.sendAccountDeletionCancelledEmail(user.email, firstNameOf(user.displayName));
+    });
+  }
+
   // Called after each of the two events that can complete "fully active": the email being verified, and a
   // guardian approving. The account is ready, and the welcome is sent, only when ALL of these hold: the account is
   // 'active', the email is verified, and (for a minor) the guardian has confirmed consent. Whichever event comes

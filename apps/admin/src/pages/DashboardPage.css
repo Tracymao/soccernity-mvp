@@ -36,6 +36,9 @@
   color: var(--sn-brand-navy);
   cursor: pointer;
   text-decoration: none;
+  /* A32-D: the error line is a flex row, and "Try again" is two words; keep it on one line next to a long message. */
+  flex: none;
+  white-space: nowrap;
 }
 
 .admin-dashboard__stats {

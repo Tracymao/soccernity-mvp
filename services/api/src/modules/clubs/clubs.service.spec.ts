@@ -4,6 +4,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { encodeClubCursor } from './cursor.util';
 import { encodeUserNameCursor, USER_NAME_ORDER_BY } from '../users/user-name-keyset.util';
 import { ClubsService } from './clubs.service';
+import { fakeMinorsSeenGate, viewerReadRow } from '../users/test-support/minors-seen-fakes';
+import { ForbiddenException } from '@nestjs/common';
 
 function buildPrismaMock() {
   const prisma = {
@@ -42,6 +44,8 @@ function buildPrismaMock() {
     follow: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    // followRequested on a roster row: one batched followRequest.findMany over the page's member ids.
+    followRequest: { findMany: jest.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
 
   // Same interactive-transaction mock shape as feed.service.spec.ts:
@@ -343,6 +347,7 @@ describe('ClubsService', () => {
     it('carries the approved picture the caller may see as { url } (one batched read), and null otherwise (Decision Log #934)', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' }); // the caller has joined
       const findMany = (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany;
       const pic = (id: string, over: Record<string, unknown> = {}) => ({
         id,
@@ -387,6 +392,7 @@ describe('ClubsService', () => {
     it('queries ClubPage.members for this club, excludes restricted-pending minors and non-active accounts, and orders by username asc (no-username last), id asc (B-034)', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' }); // the caller has joined
       (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValueOnce([
         memberRow('u-1', 'Ada Lovelace'),
       ]);
@@ -406,29 +412,35 @@ describe('ClubsService', () => {
       ]);
       expect(callArgs.orderBy).toEqual(USER_NAME_ORDER_BY);
       expect(JSON.stringify(callArgs.orderBy)).not.toContain('displayName');
-      expect(callArgs.select).toEqual({ id: true, username: true, displayName: true });
+      // isMinor is read only to apply the daily under-18 count; it is never returned (see the next test).
+      expect(callArgs.select).toEqual({ id: true, username: true, displayName: true, isMinor: true });
       expect(result).toEqual({
-        items: [{ ...memberView('u-1', 'Ada Lovelace'), isFollowing: false }],
+        items: [{ ...memberView('u-1', 'Ada Lovelace'), isFollowing: false, followRequested: false }],
         nextCursor: null,
       });
     });
 
-    it('never selects email / isMinor / passwordHash on a roster entry', async () => {
+    it('never selects email / passwordHash, and never returns isMinor, on a roster entry', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' }); // the caller has joined
 
       const service = new ClubsService(prisma);
-      await service.getClubMembers('club-1', 'caller-1', {});
+      (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValueOnce([
+        { id: 'u-1', username: 'ada_9', displayName: 'Ada Lovelace', isMinor: false },
+      ]);
+      const result = await service.getClubMembers('club-1', 'caller-1', {});
 
       const select = (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mock.calls[0][0].select;
       expect(select).not.toHaveProperty('email');
-      expect(select).not.toHaveProperty('isMinor');
       expect(select).not.toHaveProperty('passwordHash');
+      expect(result.items[0]).not.toHaveProperty('isMinor');
     });
 
     it('builds the nextCursor from the PUBLIC identifier (username, id) and never carries the real displayName (B-034)', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' }); // the caller has joined
       (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValueOnce([
         { id: 'u-1', username: 'ada_9', displayName: 'Ada Lovelace' },
         memberRow('u-2', 'Bo Real Name'), // lookahead
@@ -446,6 +458,7 @@ describe('ClubsService', () => {
     it('a username-less last row yields a cursor with username null, still never the real name', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' }); // the caller has joined
       (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValueOnce([
         memberRow('u-1', 'Ada Real Name'),
         memberRow('u-2', 'Bo'), // lookahead
@@ -458,6 +471,7 @@ describe('ClubsService', () => {
     it('applies a username cursor as a strict "after this (username, id)" filter that also admits the no-username group', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' }); // the caller has joined
       const cursor = encodeUserNameCursor({ username: 'ada_9', id: 'u-1' });
 
       await new ClubsService(prisma).getClubMembers('club-1', 'caller-1', { cursor });
@@ -471,6 +485,7 @@ describe('ClubsService', () => {
     it('rejects a legacy displayName-keyed cursor with a 400 (cursors from before B-034 no longer decode)', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' }); // the caller has joined
       const legacy = encodeClubCursor({ name: 'Ada', id: 'u-1' });
       await expect(new ClubsService(prisma).getClubMembers('club-1', 'caller-1', { cursor: legacy })).rejects.toThrow(
         'Invalid pagination cursor',
@@ -480,6 +495,7 @@ describe('ClubsService', () => {
     it('rejects a malformed cursor with a 400', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' }); // the caller has joined
 
       const service = new ClubsService(prisma);
       await expect(service.getClubMembers('club-1', 'caller-1', { cursor: 'not-valid' })).rejects.toThrow();
@@ -488,6 +504,7 @@ describe('ClubsService', () => {
     it('marks a member the caller follows isFollowing: true and others false, via one batched follow lookup', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' }); // the caller has joined
       (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValueOnce([
         memberRow('u-1', 'Ada'),
         memberRow('u-2', 'Bo'),
@@ -499,8 +516,8 @@ describe('ClubsService', () => {
       const result = await service.getClubMembers('club-1', 'caller-1', {});
 
       expect(result.items).toEqual([
-        { ...memberView('u-1', 'Ada'), isFollowing: true },
-        { ...memberView('u-2', 'Bo'), isFollowing: false },
+        { ...memberView('u-1', 'Ada'), isFollowing: true, followRequested: false },
+        { ...memberView('u-2', 'Bo'), isFollowing: false, followRequested: false },
       ]);
       expect(follow.findMany).toHaveBeenCalledTimes(1);
       expect(follow.findMany).toHaveBeenCalledWith({
@@ -512,6 +529,7 @@ describe('ClubsService', () => {
     it('never looks up a follow row for the caller own roster entry, reporting it isFollowing: false', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' }); // the caller has joined
       (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValueOnce([
         memberRow('caller-1', 'Me'),
       ]);
@@ -521,12 +539,77 @@ describe('ClubsService', () => {
       const result = await service.getClubMembers('club-1', 'caller-1', {});
 
       expect(follow.findMany).not.toHaveBeenCalled();
-      expect(result.items).toEqual([{ ...memberView('caller-1', 'Me'), isFollowing: false }]);
+      expect(result.items).toEqual([{ ...memberView('caller-1', 'Me'), isFollowing: false, followRequested: false }]);
+    });
+
+    it('marks followRequested: true for a member with a waiting request, via one batched lookup, never a status or date', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' }); // the caller has joined
+      (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValueOnce([
+        memberRow('u-1', 'Ada'),
+        memberRow('u-2', 'Bo'),
+        memberRow('u-3', 'Cy'),
+        memberRow('caller-1', 'Me'),
+      ]);
+      const followRequest = (prisma as unknown as { followRequest: { findMany: jest.Mock } }).followRequest;
+      // u-1 waiting; u-2 declined 5 days ago (looks the same); u-3 declined 40 days ago (no longer counts).
+      followRequest.findMany.mockResolvedValue([
+        { targetId: 'u-1', status: 'pending', decidedAt: null },
+        { targetId: 'u-2', status: 'declined', decidedAt: new Date(Date.now() - 5 * 86_400_000) },
+        { targetId: 'u-3', status: 'declined', decidedAt: new Date(Date.now() - 40 * 86_400_000) },
+      ]);
+
+      const result = await new ClubsService(prisma).getClubMembers('club-1', 'caller-1', {});
+
+      expect(result.items.map((i) => [i.id, i.isFollowing, i.followRequested])).toEqual([
+        ['u-1', false, true],
+        ['u-2', false, true],
+        ['u-3', false, false],
+        ['caller-1', false, false],
+      ]);
+      expect(JSON.stringify(result)).not.toMatch(/declined|decidedAt|pending/);
+      expect(followRequest.findMany).toHaveBeenCalledTimes(1);
+      expect(followRequest.findMany.mock.calls[0][0].where.targetId).toEqual({ in: ['u-1', 'u-2', 'u-3'] });
+    });
+
+    it('followRequested is false for a member the caller already follows, even with a stale request row', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' }); // the caller has joined
+      (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValueOnce([
+        memberRow('u-1', 'Ada'),
+      ]);
+      (prisma as unknown as { follow: { findMany: jest.Mock } }).follow.findMany.mockResolvedValue([
+        { followeeId: 'u-1' },
+      ]);
+      (prisma as unknown as { followRequest: { findMany: jest.Mock } }).followRequest.findMany.mockResolvedValue([
+        { targetId: 'u-1', status: 'pending', decidedAt: null },
+      ]);
+
+      const result = await new ClubsService(prisma).getClubMembers('club-1', 'caller-1', {});
+
+      expect(result.items[0]).toMatchObject({ isFollowing: true, followRequested: false });
+    });
+
+    it('issues no request lookup for the caller own row alone or an empty page', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' }); // the caller has joined
+      (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValueOnce([
+        memberRow('caller-1', 'Me'),
+      ]);
+      const followRequest = (prisma as unknown as { followRequest: { findMany: jest.Mock } }).followRequest;
+
+      await new ClubsService(prisma).getClubMembers('club-1', 'caller-1', {});
+
+      expect(followRequest.findMany).not.toHaveBeenCalled();
     });
 
     it('issues no follow query for an empty roster page and returns an empty page', async () => {
       const prisma = buildPrismaMock();
       (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' }); // the caller has joined
       const follow = (prisma as unknown as { follow: { findMany: jest.Mock } }).follow;
 
       const service = new ClubsService(prisma);
@@ -534,6 +617,116 @@ describe('ClubsService', () => {
 
       expect(follow.findMany).not.toHaveBeenCalled();
       expect(result).toEqual({ items: [], nextCursor: null });
+    });
+  });
+
+  describe('getClubMembers: members only', () => {
+    it('a caller who has not joined gets 403 club_members_only, and no member is read', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue(null);
+      const userFindMany = (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany;
+
+      const err = await new ClubsService(prisma).getClubMembers('club-1', 'caller-1', {}).catch((e) => e);
+
+      expect(err).toBeInstanceOf(ForbiddenException);
+      expect(err.getResponse()).toEqual({ message: 'Join this club to see its members.', code: 'club_members_only' });
+      expect(prisma.clubPage.findFirst).toHaveBeenCalledWith({
+        where: { id: 'club-1', members: { some: { id: 'caller-1' } } },
+        select: { id: true },
+      });
+      expect(userFindMany).not.toHaveBeenCalled();
+      expect((prisma as unknown as { follow: { findMany: jest.Mock } }).follow.findMany).not.toHaveBeenCalled();
+    });
+
+    it('a missing club is still a 404, before the membership check', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue(null);
+      await expect(new ClubsService(prisma).getClubMembers('missing', 'caller-1', {})).rejects.toThrow(NotFoundException);
+      expect(prisma.clubPage.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('a member gets the list as before', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany.mockResolvedValueOnce([
+        { id: 'u-1', username: 'ada_9', displayName: 'Ada', isMinor: false },
+      ]);
+      const result = await new ClubsService(prisma).getClubMembers('club-1', 'caller-1', {});
+      expect(result).toEqual({
+        items: [{ id: 'u-1', publicName: 'ada_9', isFollowing: false, followRequested: false, picture: null }],
+        nextCursor: null,
+      });
+    });
+  });
+
+  describe('getClubMembers: daily limit on different under-18 members shown to an adult', () => {
+    const row = (id: string, isMinor: boolean) => ({ id, username: id, displayName: id, isMinor });
+
+    function setup(opts: { rows: unknown[]; allowed?: readonly string[] | 'all'; viewer?: { isMinor?: boolean } | null; followed?: string[] }) {
+      const prisma = buildPrismaMock();
+      (prisma.clubPage.findUnique as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      (prisma.clubPage.findFirst as jest.Mock).mockResolvedValue({ id: 'club-1' });
+      const db = prisma as unknown as { user: { findMany: jest.Mock; findUnique: jest.Mock }; follow: { findMany: jest.Mock } };
+      db.user.findMany.mockResolvedValueOnce(opts.rows);
+      db.user.findUnique = jest.fn().mockResolvedValue(opts.viewer === null ? null : viewerReadRow(opts.viewer ?? {}));
+      db.follow.findMany.mockImplementation(async (args: { where: { followeeId: { in: string[] } } }) =>
+        (opts.followed ?? []).filter((id) => args.where.followeeId.in.includes(id)).map((followeeId) => ({ followeeId })),
+      );
+      const { gate, allowedAmong } = fakeMinorsSeenGate(opts.allowed);
+      return { service: new ClubsService(prisma, gate), allowedAmong, db };
+    }
+
+    it('an adult at the ceiling still gets every adult and only the allowed under-18 members, with the same nextCursor', async () => {
+      const rows = [row('a-1', false), row('m-1', true), row('a-2', false), row('m-2', true), row('lookahead', false)];
+      const { service, allowedAmong } = setup({ rows, allowed: ['m-1'] });
+      const result = await service.getClubMembers('club-1', 'caller-1', { limit: 4 });
+      expect(result.items.map((i) => i.id)).toEqual(['a-1', 'm-1', 'a-2']);
+      expect(result.nextCursor).not.toBeNull(); // built from the last row read (m-2), as before
+      expect(allowedAmong).toHaveBeenCalledTimes(1);
+      expect(allowedAmong.mock.calls[0][1]).toEqual(['m-1', 'm-2']);
+    });
+
+    it('an adult below the ceiling gets everyone', async () => {
+      const { service } = setup({ rows: [row('a-1', false), row('m-1', true)], allowed: 'all' });
+      const result = await service.getClubMembers('club-1', 'caller-1', {});
+      expect(result.items.map((i) => i.id)).toEqual(['a-1', 'm-1']);
+    });
+
+    it('a child viewer gets everyone, and the gate is not asked', async () => {
+      const { service, allowedAmong } = setup({ rows: [row('a-1', false), row('m-1', true)], allowed: [], viewer: { isMinor: true } });
+      const result = await service.getClubMembers('club-1', 'caller-1', {});
+      expect(result.items.map((i) => i.id)).toEqual(['a-1', 'm-1']);
+      expect(allowedAmong).not.toHaveBeenCalled();
+    });
+
+    it('an under-18 member the viewer follows is shown and is not counted', async () => {
+      const { service, allowedAmong } = setup({ rows: [row('m-1', true), row('m-2', true)], allowed: [], followed: ['m-1'] });
+      const result = await service.getClubMembers('club-1', 'caller-1', {});
+      expect(result.items.map((i) => i.id)).toEqual(['m-1']);
+      expect(allowedAmong.mock.calls[0][1]).toEqual(['m-2']);
+    });
+
+    it('a page with no under-18 row never asks the gate and never reads the viewer', async () => {
+      const { service, allowedAmong, db } = setup({ rows: [row('a-1', false), row('a-2', false)], allowed: [] });
+      const result = await service.getClubMembers('club-1', 'caller-1', {});
+      expect(result.items).toHaveLength(2);
+      expect(allowedAmong).not.toHaveBeenCalled();
+      expect(db.user.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('a viewer who cannot be read is treated as an adult with a new account', async () => {
+      const { service, allowedAmong } = setup({ rows: [row('m-1', true)], allowed: [], viewer: null });
+      const result = await service.getClubMembers('club-1', 'caller-1', {});
+      expect(result.items).toEqual([]);
+      expect(allowedAmong.mock.calls[0][0]).toMatchObject({ id: 'caller-1', isMinor: false });
+    });
+
+    it('never returns isMinor on an item', async () => {
+      const { service } = setup({ rows: [row('m-1', true)], allowed: 'all' });
+      const result = await service.getClubMembers('club-1', 'caller-1', {});
+      expect(result.items[0]).not.toHaveProperty('isMinor');
     });
   });
 

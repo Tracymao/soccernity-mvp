@@ -126,7 +126,7 @@ for their own features.
 | `GET /community-groups/:id` | `JwtAuthGuard` | One group + per-caller `joined`. `404` if missing. |
 | `POST /community-groups/:id/join` | `JwtAuthGuard` + `GuardianConsentGuard` | Join. `200`, idempotent (P2002-catch), `memberCount` incremented transactionally. `{ groupId, joined: true, memberCount }`. |
 | `DELETE /community-groups/:id/join` | `JwtAuthGuard` + `GuardianConsentGuard` | Leave. `200`, idempotent (leaving a group you're not in is not a `404`), `memberCount` decremented transactionally and floor-guarded `>= 0`. |
-| `GET /community-groups/:id/members` | `JwtAuthGuard` | The roster. Mirrors `GET /clubs/:id/members` exactly — keyset pagination alphabetically by `displayName`, restricted-pending minors AND non-`active` accounts excluded. |
+| `GET /community-groups/:id/members` | `JwtAuthGuard` | The roster, for members of the group only (`403` `group_members_only` otherwise). Mirrors `GET /clubs/:id/members` exactly — keyset pagination alphabetically by `displayName`, restricted-pending minors AND non-`active` accounts excluded. Each entry also carries the caller's own `isFollowing` and `followRequested` (a waiting follow request to an under-18 member, or a decline under 30 days old; a wait and a decline look the same), from two batched lookups (`users/follow-request-state.util.ts`); both false for the caller's own entry. |
 
 ### Deliberately NOT built
 
@@ -264,6 +264,11 @@ consequence (same as `ClubsService`'s own roster): the *visible* roster
 if that filter ever excludes a real member row.
 
 ## Roster visibility filter
+
+**Members only (Decision Log #954).** The roster is shown to members of that group: a caller with no `CommunityGroupMember`
+row for it (or no viewer) gets a `403` with code `group_members_only` and nothing from the list. For an adult viewer,
+under-18 members on the page are also subject to the daily limit on different under-18 people shown (`users/README.md`);
+a page may come back shorter.
 
 `GET /community-groups/:id/members` mirrors `ClubsService.getClubMembers`
 exactly, per this task's own instruction: keyset pagination alphabetically

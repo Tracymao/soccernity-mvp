@@ -242,7 +242,7 @@ export default function CorrectDobPage() {
           <p className="us-error" role="alert">
             {loadError}{" "}
             <button type="button" className="us-link" onClick={reload}>
-              Retry
+              Try again
             </button>
           </p>
         ) : null}

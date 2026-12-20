@@ -1,9 +1,10 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { visibleAuthorWhere } from '../users/visible-author';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CommunityGroupsService } from './community-groups.service';
 import { encodeCommunityGroupCursor } from './cursor.util';
+import { fakeMinorsSeenGate, viewerReadRow } from '../users/test-support/minors-seen-fakes';
 import { encodeUserNameCursor, USER_NAME_ORDER_BY } from '../users/user-name-keyset.util';
 
 // Mocked-Prisma unit tests, following banter.service.spec.ts /
@@ -44,6 +45,9 @@ function buildPrismaMock() {
     user: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    // getGroupMembers: the viewer's own follows and follow requests for the page, one batched read each.
+    follow: { findMany: jest.fn().mockResolvedValue([]) },
+    followRequest: { findMany: jest.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
 
   // Same interactive-transaction mock shape as banter.service.spec.ts /
@@ -342,18 +346,20 @@ describe('CommunityGroupsService', () => {
     it('filters by membership + the restricted-pending/inactive-account visibility rule, orders alphabetically by username, no-username last (B-034)', async () => {
       const prisma = buildPrismaMock();
       (prisma.communityGroup.findUnique as jest.Mock).mockResolvedValue({ id: 'group-1' });
+      (prisma.communityGroupMember.findUnique as jest.Mock).mockResolvedValue({ id: 'member-row' }); // the viewer has joined
       (prisma.user.findMany as jest.Mock).mockResolvedValueOnce([
         { id: 'u-1', displayName: 'Alice' },
       ]);
 
       const service = new CommunityGroupsService(prisma);
-      await service.getGroupMembers('group-1', {});
+      await service.getGroupMembers('group-1', {}, 'viewer-1');
 
       const args = (prisma.user.findMany as jest.Mock).mock.calls[0][0];
       expect(args.where).toEqual({
         AND: [
           { communityGroupMemberships: { some: { communityGroupId: 'group-1' } } },
           visibleAuthorWhere(),
+          { blockedBy: { none: { blockerId: 'viewer-1' } }, blocksMade: { none: { blockedId: 'viewer-1' } } },
         ],
       });
       expect(args.orderBy).toEqual(USER_NAME_ORDER_BY);
@@ -363,15 +369,18 @@ describe('CommunityGroupsService', () => {
     it('builds a nextCursor from the last kept row when a lookahead row exists', async () => {
       const prisma = buildPrismaMock();
       (prisma.communityGroup.findUnique as jest.Mock).mockResolvedValue({ id: 'group-1' });
+      (prisma.communityGroupMember.findUnique as jest.Mock).mockResolvedValue({ id: 'member-row' }); // the viewer has joined
       (prisma.user.findMany as jest.Mock).mockResolvedValueOnce([
         { id: 'u-1', username: 'alice_9', displayName: 'Alice Real' },
         { id: 'u-2', username: null, displayName: 'Bob' }, // lookahead
       ]);
 
       const service = new CommunityGroupsService(prisma);
-      const result = await service.getGroupMembers('group-1', { limit: 1 });
+      const result = await service.getGroupMembers('group-1', { limit: 1 }, 'viewer-1');
 
-      expect(result.items).toEqual([{ id: 'u-1', publicName: 'alice_9', picture: null }]);
+      expect(result.items).toEqual([
+        { id: 'u-1', publicName: 'alice_9', isFollowing: false, followRequested: false, picture: null },
+      ]);
       expect(result.nextCursor).toBe(encodeUserNameCursor({ username: 'alice_9', id: 'u-1' }));
       expect(Buffer.from(result.nextCursor as string, 'base64url').toString('utf8')).not.toContain('Alice');
     });
@@ -379,22 +388,191 @@ describe('CommunityGroupsService', () => {
     it('applies a username cursor after the named users and admits the no-username group; rejects a legacy cursor', async () => {
       const prisma = buildPrismaMock();
       (prisma.communityGroup.findUnique as jest.Mock).mockResolvedValue({ id: 'group-1' });
+      (prisma.communityGroupMember.findUnique as jest.Mock).mockResolvedValue({ id: 'member-row' }); // the viewer has joined
       (prisma.user.findMany as jest.Mock).mockResolvedValueOnce([]);
       const service = new CommunityGroupsService(prisma);
-      await service.getGroupMembers('group-1', { cursor: encodeUserNameCursor({ username: 'alice_9', id: 'u-1' }) });
+      await service.getGroupMembers('group-1', { cursor: encodeUserNameCursor({ username: 'alice_9', id: 'u-1' }) }, 'viewer-1');
       const where = (prisma.user.findMany as jest.Mock).mock.calls[0][0].where;
-      expect(where.AND[2]).toEqual({
+      expect(where.AND[3]).toEqual({
         OR: [{ username: { gt: 'alice_9' } }, { username: 'alice_9', id: { gt: 'u-1' } }, { username: null }],
       });
       const legacy = Buffer.from(JSON.stringify({ name: 'Alice', id: 'u-1' })).toString('base64url');
-      await expect(service.getGroupMembers('group-1', { cursor: legacy })).rejects.toThrow('Invalid pagination cursor');
+      await expect(service.getGroupMembers('group-1', { cursor: legacy }, 'viewer-1')).rejects.toThrow('Invalid pagination cursor');
+    });
+  });
+
+  describe('getGroupMembers: members only', () => {
+    function setup(opts: { member: boolean }) {
+      const prisma = buildPrismaMock();
+      (prisma.communityGroup.findUnique as jest.Mock).mockResolvedValue({ id: 'group-1' });
+      (prisma.communityGroupMember.findUnique as jest.Mock).mockResolvedValue(opts.member ? { id: 'member-row' } : null);
+      (prisma.user.findMany as jest.Mock).mockResolvedValueOnce([{ id: 'u-1', username: 'ada_9', displayName: 'Ada', isMinor: false }]);
+      return prisma;
+    }
+
+    it('a viewer who has not joined gets 403 group_members_only, and no member is read', async () => {
+      const prisma = setup({ member: false });
+      const err = await new CommunityGroupsService(prisma).getGroupMembers('group-1', {}, 'viewer-1').catch((e) => e);
+      expect(err).toBeInstanceOf(ForbiddenException);
+      expect(err.getResponse()).toEqual({ message: 'Join this group to see its members.', code: 'group_members_only' });
+      expect(prisma.communityGroupMember.findUnique).toHaveBeenCalledWith({
+        where: { userId_communityGroupId: { userId: 'viewer-1', communityGroupId: 'group-1' } },
+        select: { id: true },
+      });
+      expect(prisma.user.findMany).not.toHaveBeenCalled();
+    });
+
+    it('a call with no viewer gets the same 403, and nothing is queried for membership or members', async () => {
+      const prisma = setup({ member: true });
+      const err = await new CommunityGroupsService(prisma).getGroupMembers('group-1', {}).catch((e) => e);
+      expect(err).toBeInstanceOf(ForbiddenException);
+      expect(err.getResponse()).toMatchObject({ code: 'group_members_only' });
+      expect(prisma.communityGroupMember.findUnique).not.toHaveBeenCalled();
+      expect(prisma.user.findMany).not.toHaveBeenCalled();
+    });
+
+    it('a missing group is still a 404, before the membership check', async () => {
+      const prisma = setup({ member: true });
+      (prisma.communityGroup.findUnique as jest.Mock).mockResolvedValue(null);
+      await expect(new CommunityGroupsService(prisma).getGroupMembers('nope', {}, 'viewer-1')).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.communityGroupMember.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('a member gets the list as before', async () => {
+      const prisma = setup({ member: true });
+      const result = await new CommunityGroupsService(prisma).getGroupMembers('group-1', {}, 'viewer-1');
+      expect(result).toEqual({
+        items: [{ id: 'u-1', publicName: 'ada_9', isFollowing: false, followRequested: false, picture: null }],
+        nextCursor: null,
+      });
+    });
+  });
+
+  describe('getGroupMembers: daily limit on different under-18 members shown to an adult', () => {
+    const row = (id: string, isMinor: boolean) => ({ id, username: id, displayName: id, isMinor });
+
+    function setup(opts: { rows: unknown[]; allowed?: readonly string[] | 'all'; viewer?: { isMinor?: boolean } | null; followed?: string[] }) {
+      const prisma = buildPrismaMock();
+      (prisma.communityGroup.findUnique as jest.Mock).mockResolvedValue({ id: 'group-1' });
+      (prisma.communityGroupMember.findUnique as jest.Mock).mockResolvedValue({ id: 'member-row' });
+      (prisma.user.findMany as jest.Mock).mockResolvedValueOnce(opts.rows);
+      const findViewer = jest.fn().mockResolvedValue(opts.viewer === null ? null : viewerReadRow(opts.viewer ?? {}));
+      (prisma.user as unknown as { findUnique: jest.Mock }).findUnique = findViewer;
+      (prisma.follow.findMany as jest.Mock).mockImplementation(async (args: { where: { followeeId: { in: string[] } } }) =>
+        (opts.followed ?? []).filter((id) => args.where.followeeId.in.includes(id)).map((followeeId) => ({ followeeId })),
+      );
+      const { gate, allowedAmong } = fakeMinorsSeenGate(opts.allowed);
+      return { service: new CommunityGroupsService(prisma, gate), allowedAmong, findViewer };
+    }
+
+    it('an adult at the ceiling still gets every adult and only the allowed under-18 members, with the same nextCursor', async () => {
+      const rows = [row('a-1', false), row('m-1', true), row('a-2', false), row('m-2', true), row('lookahead', false)];
+      const { service, allowedAmong } = setup({ rows, allowed: ['m-1'] });
+      const result = await service.getGroupMembers('group-1', { limit: 4 }, 'viewer-1');
+      expect(result.items.map((i) => i.id)).toEqual(['a-1', 'm-1', 'a-2']);
+      expect(result.nextCursor).not.toBeNull();
+      expect(allowedAmong).toHaveBeenCalledTimes(1);
+      expect(allowedAmong.mock.calls[0][1]).toEqual(['m-1', 'm-2']);
+    });
+
+    it('an adult below the ceiling gets everyone', async () => {
+      const { service } = setup({ rows: [row('a-1', false), row('m-1', true)], allowed: 'all' });
+      const result = await service.getGroupMembers('group-1', {}, 'viewer-1');
+      expect(result.items.map((i) => i.id)).toEqual(['a-1', 'm-1']);
+    });
+
+    it('a child viewer gets everyone, and the gate is not asked', async () => {
+      const { service, allowedAmong } = setup({ rows: [row('a-1', false), row('m-1', true)], allowed: [], viewer: { isMinor: true } });
+      const result = await service.getGroupMembers('group-1', {}, 'viewer-1');
+      expect(result.items.map((i) => i.id)).toEqual(['a-1', 'm-1']);
+      expect(allowedAmong).not.toHaveBeenCalled();
+    });
+
+    it('an under-18 member the viewer follows is shown and is not counted', async () => {
+      const { service, allowedAmong } = setup({ rows: [row('m-1', true), row('m-2', true)], allowed: [], followed: ['m-1'] });
+      const result = await service.getGroupMembers('group-1', {}, 'viewer-1');
+      expect(result.items.map((i) => i.id)).toEqual(['m-1']);
+      expect(allowedAmong.mock.calls[0][1]).toEqual(['m-2']);
+    });
+
+    it('a page with no under-18 row never asks the gate and never reads the viewer', async () => {
+      const { service, allowedAmong, findViewer } = setup({ rows: [row('a-1', false), row('a-2', false)], allowed: [] });
+      const result = await service.getGroupMembers('group-1', {}, 'viewer-1');
+      expect(result.items).toHaveLength(2);
+      expect(allowedAmong).not.toHaveBeenCalled();
+      expect(findViewer).not.toHaveBeenCalled();
+    });
+
+    it('never returns isMinor on an item', async () => {
+      const { service } = setup({ rows: [row('m-1', true)], allowed: 'all' });
+      const result = await service.getGroupMembers('group-1', {}, 'viewer-1');
+      expect(result.items[0]).not.toHaveProperty('isMinor');
+    });
+  });
+
+  describe('getGroupMembers follow state', () => {
+    const roster = [
+      { id: 'u-followed', username: 'a_1', displayName: 'A' },
+      { id: 'u-minor-a', username: 'b_2', displayName: 'B' },
+      { id: 'u-minor-b', username: 'c_3', displayName: 'C' },
+      { id: 'u-minor-c', username: 'd_4', displayName: 'D' },
+      { id: 'viewer-1', username: 'e_5', displayName: 'E' },
+      { id: 'u-plain', username: 'f_6', displayName: 'F' },
+    ];
+    function setup() {
+      const prisma = buildPrismaMock();
+      (prisma.communityGroup.findUnique as jest.Mock).mockResolvedValue({ id: 'group-1' });
+      (prisma.communityGroupMember.findUnique as jest.Mock).mockResolvedValue({ id: 'member-row' }); // the viewer has joined
+      (prisma.user.findMany as jest.Mock).mockResolvedValueOnce(roster);
+      const db = prisma as unknown as {
+        follow: { findMany: jest.Mock };
+        followRequest: { findMany: jest.Mock };
+      };
+      return { prisma, db };
+    }
+
+    it('marks isFollowing for a followed member and followRequested for a minor with a waiting or recently declined request; the viewer own row is false/false', async () => {
+      const { prisma, db } = setup();
+      db.follow.findMany.mockResolvedValue([{ followeeId: 'u-followed' }]);
+      db.followRequest.findMany.mockResolvedValue([
+        { targetId: 'u-minor-a', status: 'pending', decidedAt: null },
+        { targetId: 'u-minor-b', status: 'declined', decidedAt: new Date(Date.now() - 5 * 86_400_000) },
+        { targetId: 'u-minor-c', status: 'declined', decidedAt: new Date(Date.now() - 40 * 86_400_000) },
+        // a stale request for a member now followed must not show "Requested"
+        { targetId: 'u-followed', status: 'pending', decidedAt: null },
+      ]);
+
+      const page = await new CommunityGroupsService(prisma).getGroupMembers('group-1', {}, 'viewer-1');
+
+      expect(page.items.map((m) => [m.id, m.isFollowing, m.followRequested])).toEqual([
+        ['u-followed', true, false],
+        ['u-minor-a', false, true],
+        ['u-minor-b', false, true],
+        ['u-minor-c', false, false],
+        ['viewer-1', false, false],
+        ['u-plain', false, false],
+      ]);
+      expect(JSON.stringify(page)).not.toMatch(/declined|decidedAt|pending/);
+      // one batched read each, never per row, and the viewer is not among the ids asked about
+      expect(db.follow.findMany).toHaveBeenCalledTimes(1);
+      expect(db.followRequest.findMany).toHaveBeenCalledTimes(1);
+      expect(db.follow.findMany.mock.calls[0][0].where.followeeId.in).not.toContain('viewer-1');
+    });
+
+    it('with no viewer the roster is refused (members only) and no follow or request query is made', async () => {
+      const { prisma, db } = setup();
+
+      await expect(new CommunityGroupsService(prisma).getGroupMembers('group-1', {})).rejects.toBeInstanceOf(ForbiddenException);
+      expect(db.follow.findMany).not.toHaveBeenCalled();
+      expect(db.followRequest.findMany).not.toHaveBeenCalled();
     });
   });
 
   describe('getGroupMembers picture (Decision Log #934)', () => {
-    it('carries { url } for an approved picture the viewer may see and null otherwise, from one batched read; none for a signed-out read', async () => {
+    it('carries { url } for an approved picture the viewer may see and null otherwise, from one batched read', async () => {
       const prisma = buildPrismaMock();
       (prisma.communityGroup.findUnique as jest.Mock).mockResolvedValue({ id: 'group-1' });
+      (prisma.communityGroupMember.findUnique as jest.Mock).mockResolvedValue({ id: 'member-row' }); // the viewer has joined
       const pic = (id: string, over: Record<string, unknown> = {}) => ({
         id,
         accountStatus: 'active',
@@ -421,29 +599,22 @@ describe('CommunityGroupsService', () => {
       const page = await service.getGroupMembers('group-1', {}, 'viewer-1');
       expect(page.items.map((m) => m.picture)).toEqual([{ url: 'https://media.example/profile-media/u-1/a.jpg' }, null]);
       expect(prisma.user.findMany).toHaveBeenCalledTimes(2);
-
-      (prisma.user.findMany as jest.Mock).mockClear();
-      (prisma.user.findMany as jest.Mock).mockResolvedValueOnce(roster);
-      const signedOut = await service.getGroupMembers('group-1', {});
-      expect(signedOut.items.map((m) => m.picture)).toEqual([null, null]);
-      expect(prisma.user.findMany).toHaveBeenCalledTimes(1);
     });
   });
 
   // B-039 (Block): a roster viewer's blocks (either direction) hide members; the count is untouched.
   describe('getGroupMembers Block filter', () => {
-    it('appends the not-blocked filter when a viewer is given, and not otherwise', async () => {
+    it('appends the not-blocked filter for the viewer', async () => {
       const prisma = buildPrismaMock();
       (prisma.communityGroup.findUnique as jest.Mock).mockResolvedValue({ id: 'group-1' });
+      (prisma.communityGroupMember.findUnique as jest.Mock).mockResolvedValue({ id: 'member-row' }); // the viewer has joined
       (prisma.user.findMany as jest.Mock).mockResolvedValue([]);
       const service = new CommunityGroupsService(prisma);
 
       await service.getGroupMembers('group-1', {}, 'viewer-1');
-      await service.getGroupMembers('group-1', {});
 
-      const [withViewer, without] = (prisma.user.findMany as jest.Mock).mock.calls.map((c) => c[0].where.AND);
+      const [withViewer] = (prisma.user.findMany as jest.Mock).mock.calls.map((c) => c[0].where.AND);
       expect(withViewer[withViewer.length - 1]).toEqual({ blockedBy: { none: { blockerId: 'viewer-1' } }, blocksMade: { none: { blockedId: 'viewer-1' } } });
-      expect(JSON.stringify(without)).not.toContain('blockedBy');
     });
   });
 });

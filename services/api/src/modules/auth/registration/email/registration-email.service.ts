@@ -74,6 +74,7 @@ export type RegistrationEmailTemplate =
   | 'staff-password-reset'
   | 'member-invitation'
   | 'account-deletion-requested'
+  | 'account-deletion-cancelled'
   | 'account-suspended'
   | 'account-reinstated';
 
@@ -126,6 +127,9 @@ const RECOVERY_TEMPLATES: ReadonlySet<RegistrationEmailTemplate> = new Set<Regis
   // have typed; neither the recipient nor the link reaches a log.
   'signup-confirm',
   'signup-existing-account',
+  // A33-A: tells a person their deletion wait was cancelled by a sign-in and carries a reset link; goes to a named
+  // person's mailbox, so neither the recipient nor the link reaches a log.
+  'account-deletion-cancelled',
   // backend/b291-suspension-on-report (B-291): a safety action on a named person's account; the recipient and the
   // reason line are not written to a log, live or not.
   'account-suspended',
@@ -209,7 +213,7 @@ export class RegistrationEmailService {
     }
     await this.dispatch({
       to,
-      subject: 'Someone asked to create a Soccernity account with your email',
+      subject: 'You already have a Soccernity account',
       template: 'signup-existing-account',
       data: { signInLink, resetLink },
     });
@@ -242,7 +246,7 @@ export class RegistrationEmailService {
     // used in the subject or either body; the HTML body still escapes it.
     minorDisplayName = sanitizeEmailName(minorDisplayName);
     // B-016: the link opens apps/web's unauthenticated /guardian-consent/confirm
-    // page (reads ?token=). No account, no app install, as step 3 requires.
+    // page (reads the token after `#`). No account, no app install, as step 3 requires.
     const link = this.linkFor('guardian-consent', '/guardian-consent/confirm', consentToken, true);
     if (!link) return;
     // B-112 / B-225 (Decision Log #414 item 1): a second link to the guardian
@@ -288,7 +292,7 @@ export class RegistrationEmailService {
     // W1-C: a name from a sign-up form is cleaned (60 characters, no line breaks or control characters) before it is
     // used in the subject or either body; the HTML body still escapes it.
     minorDisplayName = sanitizeEmailName(minorDisplayName);
-    // B-016 / B-112. The link carries the single-use token as ?token= so the
+    // B-016 / B-112. The link carries the single-use token after `#` so the
     // page opens its Confirm step with the code pre-filled (Decision Log #414
     // item 1; the same route without a token is the request step). The code
     // stays in the body too: the designed confirm screen (Figma 6654:57) has a
@@ -972,15 +976,37 @@ export class RegistrationEmailService {
 
   // To the person who asked to delete their account (Figma 5439:7074), self-service paths only (signed in, or
   // from the Inactive Account screen). It says only what the code does (auth.service.ts startPendingDeletion and
-  // account-deletion/README.md): the account is closed at once and cannot be signed in to; after the grace period
-  // it is anonymised IN PLACE, posts/comments/messages stay as "[deleted user]". The frame's "sign back in to
-  // cancel" and "all posts permanently removed" are false for the shipped behaviour and are not repeated.
+  // account-deletion/README.md): the account is closed at once and the person is signed out everywhere; signing back in
+  // with the password during the grace period cancels the deletion (A33-A, AuthService.cancelDeletionWait), and the
+  // email says so; after the grace period it is anonymised IN PLACE, posts/comments/messages stay as "[deleted user]".
+  // The frame's "all posts permanently removed" is false for the shipped behaviour and is not repeated. The email does not
+  // say that signing in is the only way to cancel, does not name a date and does not mention two-factor.
   async sendAccountDeletionRequestedEmail(to: string, firstName: string, graceDays: number): Promise<void> {
     await this.dispatch({
       to,
       subject: 'Your Soccernity account deletion request',
       template: 'account-deletion-requested',
       data: { firstName, graceDays: String(graceDays) },
+    });
+  }
+
+  // A33-A. To the account's own address when a sign-in cancelled the 30-day deletion wait (AuthService.cancelDeletionWait).
+  // It carries only the first name and a link to the public forgot-password page, so that someone who did not sign in can
+  // reset the password at once. Skipped, with an error logged, if WEB_APP_BASE_URL is unusable (as for the sign-up emails).
+  async sendAccountDeletionCancelledEmail(to: string, firstName: string): Promise<void> {
+    const resetLink = buildWebAppLink(this.config.get<string>('WEB_APP_BASE_URL'), '/forgot-password', {});
+    if (!resetLink) {
+      this.logger.error(
+        `[email] WEB_APP_BASE_URL is missing, a placeholder, or not https -- NOT sending "account-deletion-cancelled" ` +
+          `because it would contain no usable link. Set WEB_APP_BASE_URL (docs/deployment.md).`,
+      );
+      return;
+    }
+    await this.dispatch({
+      to,
+      subject: 'Your Soccernity account deletion was cancelled',
+      template: 'account-deletion-cancelled',
+      data: { firstName, resetLink },
     });
   }
 
@@ -1266,11 +1292,18 @@ function renderTextBody(template: RegistrationEmailTemplate, data: Record<string
     case 'account-deletion-requested':
       return (
         `Hi ${data.firstName},\n\n` +
-        `We have received your request to delete your Soccernity account. Your account is now closed: you have been signed out everywhere and can no longer sign in.\n\n` +
+        `We have received your request to delete your Soccernity account. Your account is now closed and you have been signed out everywhere. If you change your mind, sign back in with your password within ${data.graceDays} days and the deletion is cancelled.\n\n` +
         `After ${data.graceDays} days your account is anonymised. Your name, email address, phone number and profile details are removed or replaced, and the account can no longer be used. Posts, comments and messages you wrote are not deleted; they stay and are shown as "[deleted user]". Your likes, follows, saved posts, notifications and memberships of rooms, groups and clubs are removed.\n\n` +
         `In some cases we keep an account's data for longer, for example while a report involving it is still being looked at.\n\n` +
         `If you did not ask for this, contact us at support@soccernity.com as soon as you can.\n\n` +
         `The Soccernity Team`
+      );
+    case 'account-deletion-cancelled':
+      return (
+        `Hi ${data.firstName},\n\n` +
+        `You signed in to your Soccernity account while it was waiting to be deleted, so the deletion is cancelled. Your account and everything in it are as you left them.\n\n` +
+        `If this wasn't you, reset your password now: ${data.resetLink}\n\n` +
+        `Then contact us at support@soccernity.com.`
       );
     case 'contact-enquiry-notification':
       return (
@@ -1773,11 +1806,19 @@ function renderHtmlBody(template: RegistrationEmailTemplate, data: Record<string
     case 'account-deletion-requested':
       return (
         `<p>Hi ${escapeHtml(data.firstName)},</p>` +
-        `<p>We have received your request to delete your Soccernity account. Your account is now closed: you have been signed out everywhere and can no longer sign in.</p>` +
+        `<p>We have received your request to delete your Soccernity account. Your account is now closed and you have been signed out everywhere. If you change your mind, sign back in with your password within ${escapeHtml(data.graceDays)} days and the deletion is cancelled.</p>` +
         `<p>After ${escapeHtml(data.graceDays)} days your account is anonymised. Your name, email address, phone number and profile details are removed or replaced, and the account can no longer be used. Posts, comments and messages you wrote are not deleted; they stay and are shown as "[deleted user]". Your likes, follows, saved posts, notifications and memberships of rooms, groups and clubs are removed.</p>` +
         `<p>In some cases we keep an account's data for longer, for example while a report involving it is still being looked at.</p>` +
         `<p>If you did not ask for this, contact us at support@soccernity.com as soon as you can.</p>` +
         `<p>The Soccernity Team</p>`
+      );
+    case 'account-deletion-cancelled':
+      return (
+        `<p>Hi ${escapeHtml(data.firstName)},</p>` +
+        `<p>You signed in to your Soccernity account while it was waiting to be deleted, so the deletion is cancelled. Your account and everything in it are as you left them.</p>` +
+        `<p>If this wasn't you, reset your password now and contact us at support@soccernity.com.</p>` +
+        renderEmailButton('Reset my password', data.resetLink) +
+        renderEmailFallback('If the button does not work, copy this link into your browser:', data.resetLink)
       );
     case 'contact-enquiry-notification':
       return (

@@ -27,7 +27,7 @@ The helpers in `block.util.ts` are pure (`notBlockedWith(viewerId)`, `blockedPai
 | comment lists | comments by a blocked user are hidden from the viewer; `commentCount` is **not** adjusted |
 | saved posts | hidden while blocked (the `SavedPost` row is kept) |
 | `GET /search` (users, posts) | `SearchController` reads the token **optionally** (still public); a logged-in caller's blocks apply |
-| club and Community Group rosters, followers/following lists, `GET /users/suggested` | blocked pair hidden from the viewer; member counts unchanged |
+| club and Community Group rosters, followers/following lists, `GET /users/suggested` | blocked pair hidden from the viewer; member counts unchanged (`GET /users/suggested` also never shows an under-18 to an adult caller, see `../users/README.md`) |
 | `POST /users/:id/follow` | blocked user → same 404 as a missing user; the blocker → 403 `you_blocked_this_user` |
 | `POST /conversations`, `POST /conversations/:id/messages` | same split. Decided **after** the age/consent rules (they apply first, #404 item 11). The block read is part of the fixed set of reads every start-conversation attempt does (timing parity, #350). |
 | `GET /users/:id/public-profile` | the blocked user gets the same 404 as a non-existent profile (same class, status, body); the blocker still reaches it (`viewerHasBlocked: true`) |

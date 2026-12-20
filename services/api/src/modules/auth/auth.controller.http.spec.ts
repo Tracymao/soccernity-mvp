@@ -391,13 +391,15 @@ describe('AuthController (HTTP layer)', () => {
   });
 
   describe('POST /auth/delete-account', () => {
-    it('returns 204 and delegates to authService with the caller-from-JWT id and the re-entered password', async () => {
-      authService.deleteAccount.mockResolvedValueOnce(undefined);
+    it('returns 200 with the deletion date and delegates to authService with the caller-from-JWT id and the re-entered password', async () => {
+      authService.deleteAccount.mockResolvedValueOnce({ deletesOn: '2027-01-19T10:00:00.000Z' });
 
-      await request(app.getHttpServer())
+      const res = await request(app.getHttpServer())
         .post('/auth/delete-account')
         .send({ password: 'the-real-password' })
-        .expect(204);
+        .expect(200);
+
+      expect(res.body).toEqual({ deletesOn: '2027-01-19T10:00:00.000Z' });
 
       expect(authService.deleteAccount).toHaveBeenCalledWith(AUTHENTICATED_USER.sub, 'the-real-password');
     });

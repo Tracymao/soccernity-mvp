@@ -110,14 +110,49 @@ describe("OtherProfilePage follow requests", () => {
     await screen.findByRole("button", { name: "Requested" });
   });
 
+  it("A33-A: says '{name} needs to approve your request first.' only while the button reads Requested", async () => {
+    vi.mocked(getPublicProfile)
+      .mockResolvedValueOnce(profile())
+      .mockResolvedValueOnce(profile({ followRequested: true }))
+      .mockResolvedValue(profile());
+    vi.mocked(followUser).mockResolvedValue({ following: false, requested: true });
+    vi.mocked(unfollowUser).mockResolvedValue({ following: false });
+    renderAt();
+
+    // Not shown while the button reads Follow.
+    fireEvent.click(await screen.findByRole("button", { name: "Follow" }));
+    expect(screen.queryByText(/needs to approve your request first/)).toBeNull();
+
+    const line = await screen.findByText("tobi_9 needs to approve your request first.");
+    expect(line.tagName).toBe("P");
+    expect(line.className).toBe("other-profile__request-note");
+
+    // Cancelling the request takes the line away with the "Requested" label.
+    fireEvent.click(screen.getByRole("button", { name: "Requested" }));
+    await screen.findByRole("button", { name: "Follow" });
+    expect(screen.queryByText(/needs to approve your request first/)).toBeNull();
+  });
+
+  it("A33-A: the line is also shown when the page opens already Requested, and not for Following", async () => {
+    vi.mocked(getPublicProfile).mockResolvedValue(profile({ followRequested: true }));
+    renderAt();
+    await screen.findByText("tobi_9 needs to approve your request first.");
+    cleanup();
+
+    vi.mocked(getPublicProfile).mockResolvedValue(profile({ isFollowing: true }));
+    renderAt();
+    await screen.findByRole("button", { name: "Following" });
+    expect(screen.queryByText(/needs to approve your request first/)).toBeNull();
+  });
+
   it("shows the server's plain 429 words when following too quickly", async () => {
     vi.mocked(getPublicProfile).mockResolvedValue(profile());
     vi.mocked(followUser).mockRejectedValue(
-      new UsersApiError("You are following people too quickly. Try again a little later.", { status: 429 }),
+      new UsersApiError("You're following people too quickly. Please wait a little and try again.", { status: 429 }),
     );
     renderAt();
     fireEvent.click(await screen.findByRole("button", { name: "Follow" }));
-    await screen.findByText("You are following people too quickly. Try again a little later.");
+    await screen.findByText("You're following people too quickly. Please wait a little and try again.");
     await screen.findByRole("button", { name: "Follow" });
   });
 });

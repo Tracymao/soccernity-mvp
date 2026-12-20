@@ -89,14 +89,14 @@ describe("IncorrectDetailsReportsPage", () => {
     ).not.toBeNull();
   });
 
-  it("shows the load error with Retry, and Retry loads again", async () => {
+  it("shows the load error with Try again, and Try again loads again", async () => {
     vi.mocked(listIncorrectDetailsReports).mockRejectedValueOnce(new AdminApiError(403, "Forbidden resource"));
     renderPage();
     expect((await screen.findByRole("alert")).textContent).toContain(
       "The incorrect-details reports could not be loaded. Check the connection and try again.",
     );
     vi.mocked(listIncorrectDetailsReports).mockResolvedValueOnce({ items: [report(1)], truncated: false });
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Sample minor 1")).not.toBeNull();
   });
 

@@ -415,7 +415,7 @@ export default function GrassrootsTeamPage() {
           )}
           <ul className="grassroots-fixtures">
             {waiting.map((fixture) => (
-              <li key={fixture.id} className="grassroots-fixture">
+              <li key={fixture.id} className={confirmingDeclineId === fixture.id ? "grassroots-fixture grassroots-fixture--confirming" : "grassroots-fixture"}>
                 <span className="grassroots-fixture__date">
                   <span className="grassroots-fixture__day">{formatDay(fixture.scheduledAt)}</span>
                   <span className="grassroots-fixture__time">{formatTime(fixture.scheduledAt)}</span>
@@ -432,7 +432,7 @@ export default function GrassrootsTeamPage() {
                 {confirmingDeclineId === fixture.id ? (
                   <>
                     <span className="grassroots-fixture__name">
-                      Decline this fixture? It will be removed for both teams.
+                      {`Decline this fixture? It will be removed for both teams, and the organiser of ${fixture.teamA.name} is told.`}
                     </span>
                     <button
                       type="button"
@@ -440,7 +440,7 @@ export default function GrassrootsTeamPage() {
                       onClick={() => decline(fixture.id)}
                       disabled={decliningId !== null}
                     >
-                      {decliningId === fixture.id ? "Declining…" : "Decline"}
+                      {decliningId === fixture.id ? "Declining…" : "Yes, decline it"}
                     </button>
                     <button
                       type="button"
@@ -448,7 +448,7 @@ export default function GrassrootsTeamPage() {
                       onClick={() => setConfirmingDeclineId(null)}
                       disabled={decliningId !== null}
                     >
-                      Keep
+                      Keep the fixture
                     </button>
                   </>
                 ) : (
