@@ -13,7 +13,7 @@ Then contact us at support@soccernity.com."
 exports[`plain-text email bodies account-deletion-requested is unchanged 1`] = `
 "Hi Ada,
 
-We have received your request to delete your Soccernity account. Your account is now closed: you have been signed out everywhere and can no longer sign in.
+We have received your request to delete your Soccernity account. Your account is now closed and you have been signed out everywhere. If you change your mind, sign back in with your password within 30 days and the deletion is cancelled.
 
 After 30 days your account is anonymised. Your name, email address, phone number and profile details are removed or replaced, and the account can no longer be used. Posts, comments and messages you wrote are not deleted; they stay and are shown as "[deleted user]". Your likes, follows, saved posts, notifications and memberships of rooms, groups and clubs are removed.
 

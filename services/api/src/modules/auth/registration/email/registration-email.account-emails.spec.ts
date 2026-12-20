@@ -153,20 +153,36 @@ describe('RegistrationEmailService, B-069 account emails', () => {
   });
 
   describe('account deletion requested (Figma 5439:7074)', () => {
-    it('says what the code does, and repeats neither the frame\'s cancel promise nor its erasure claim', async () => {
+    it('says what the code does: closed and signed out, signing back in within the wait cancels it, and the frame\'s erasure claim is not repeated', async () => {
       await new RegistrationEmailService(buildConfig(LIVE)).sendAccountDeletionRequestedEmail('a@b.com', 'Ada', 30);
       const m = sent();
       expect(m.Subject).toBe('Your Soccernity account deletion request');
       for (const body of [m.TextBody, m.HtmlBody]) {
         expect(body).toContain('Hi Ada,');
+        expect(body).toContain(
+          'Your account is now closed and you have been signed out everywhere. If you change your mind, sign back in with your password within 30 days and the deletion is cancelled.',
+        );
         expect(body).toContain('After 30 days');
         expect(body).toContain('[deleted user]');
-        expect(body).toContain('can no longer sign in');
-        expect(body).not.toMatch(/sign back in/i);
-        expect(body).not.toMatch(/cancel/i);
+        // A33-A: signing in during the wait cancels the deletion, so the email no longer says the person cannot sign in.
+        expect(body).not.toContain('can no longer sign in');
+        // It does not say signing in is the only way to cancel, name a date or mention two-factor.
+        expect(body).not.toMatch(/only way/i);
+        expect(body).not.toMatch(/\b(on|by|until)\s+\d{1,2}\s+[A-Z][a-z]+/);
+        expect(body).not.toMatch(/two-factor|2fa/i);
         expect(body).not.toMatch(/permanently/i);
         expect(body).not.toMatch(/unsubscribe/i);
         expect(body).not.toMatch(/https?:\/\//);
+      }
+    });
+
+    it('takes the number of days from graceDays in both places, not a fixed 30', async () => {
+      await new RegistrationEmailService(buildConfig(LIVE)).sendAccountDeletionRequestedEmail('a@b.com', 'Ada', 14);
+      const m = sent();
+      for (const body of [m.TextBody, m.HtmlBody]) {
+        expect(body).toContain('sign back in with your password within 14 days and the deletion is cancelled.');
+        expect(body).toContain('After 14 days');
+        expect(body).not.toContain('30 days');
       }
     });
   });

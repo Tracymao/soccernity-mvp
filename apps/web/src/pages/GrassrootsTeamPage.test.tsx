@@ -354,7 +354,7 @@ describe("GrassrootsTeamPage", () => {
     });
 
     describe("Decline", () => {
-      const QUESTION = "Decline this fixture? It will be removed for both teams, and Ikorodu Rangers\u2019s organiser is told.";
+      const QUESTION = "Decline this fixture? It will be removed for both teams, and the organiser of Ikorodu Rangers is told.";
 
       it("asks once, and on Decline removes the row from the list", async () => {
         seedSession(tokenFor("org-1"));

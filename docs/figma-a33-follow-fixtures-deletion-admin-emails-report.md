@@ -1,10 +1,10 @@
 # A33-B: Figma frames for follow requests, fixture confirmations and withdraw, deletion cancelled, the admin deletion wait, and the emails
 
-Date 2026-12-19. Decision Log #949, register Section 490. Branch `figma/a33-follow-fixtures-deletion-admin-emails`. Pull request into `main`, not merged. No code changed; the only repo files are this report, the register section and the status-log bullet. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`.
+Date 2026-12-19. Decision Log #951, register Section 492. Branch `figma/a33-follow-fixtures-deletion-admin-emails`. Pull request into `main`, not merged. No code changed; the only repo files are this report, the register section and the status-log bullet. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`.
 
 **Counts:** frames drawn 42 (84 new top-level nodes with their 42 label text nodes); frames edited 21 (2 in place for the deletion confirmation, 19 admin status edits); groups reached 3 of 3; standing hash before 3527024778, after 3527024778; top-level count before 4538, after 4622 (4538 + 84); opened both 15 (13 drawn + 2 edited); measured 12 (11 drawn + 1 edited); rule only 29; not reached 0 frames (a few checks not done, see the last list).
 
-**Dev numbers seen on `main`** (fetched first, `fae09c5`): last Decision Log **#948**, last register Section **489**, last B-ID **B-490**. A33-A is #946 / Section 487 (screens in `docs/screens/a33/`, 16 PNGs). This pass takes **#949 / Section 490**, no B-ID.
+**Dev numbers seen on `main`** (first fetch `fae09c5`: last Decision Log #948, last register Section 489, last B-ID B-490; after the merge on 2026-12-20, `0354d9b`: last Decision Log **#950**, last register Section **491**, last B-ID **B-492**). A33-A is #946 / Section 487 (screens in `docs/screens/a33/`, 16 PNGs). This pass first took #949 / Section 490 and was renumbered to **#951 / Section 492**, no B-ID, when #949 and #950 landed on `main`.
 
 ## Counting convention for the standing check
 
@@ -129,6 +129,8 @@ Drawn from the code and the CSS named below; nothing to compare with.
 
 ## Odd things I drew as the code has them
 
+**Update 2026-12-20:** A33-C (#950) removed the first two items below from the code ("Start match" and "Log the result" under a waiting fixture) and changed "Ikorodu Rangers’s organiser" to "the organiser of Ikorodu Rangers" in the decline and withdraw confirms. The frames in this PR still show the A33-A wording, as the code had it when they were drawn; they need a redraw in a later pass.
+
 - "Start match" and "Log the result" buttons under a waiting fixture (they are in the Dev shot).
 - "Ikorodu Rangers’s organiser" for a team name ending in s: the code adds `’s` to every name.
 - The "No fixtures yet" card shown together with the "Fixtures waiting for you" list on the team page.
@@ -143,7 +145,7 @@ Drawn from the code and the CSS named below; nothing to compare with.
 
 ## Stale frame
 
-`7008:57079` (Email — account deletion requested) is not edited, as briefed. It still says the person can no longer sign in, and the code's `account-deletion-requested` email also still says so (A33-A found that and did not change it). The new "Email — account deletion cancelled" frame is the other half of that story.
+`7008:57079` (Email — account deletion requested) is not edited, as briefed. It still says the person can no longer sign in, and the code's `account-deletion-requested` email also still says so (A33-A found that and did not change it). The new "Email — account deletion cancelled" frame is the other half of that story. Since this pass was drawn, A33-C (#950, Section 491) fixed the code's `account-deletion-requested` email, so `7008:57079` now differs from the code.
 
 ## Not matched or not checked
 

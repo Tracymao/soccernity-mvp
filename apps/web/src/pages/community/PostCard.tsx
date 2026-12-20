@@ -33,7 +33,7 @@ import {
   isRemovedComment,
   type FeedPost,
 } from "../../api/feed";
-import { followButtonLabel, useFollowToggle } from "../../lib/useFollowToggle";
+import { followButtonLabel, followStateFrom, useFollowToggle } from "../../lib/useFollowToggle";
 import PostMedia from "./PostMedia";
 import { useViewHeartbeat } from "../../lib/useViewHeartbeat";
 import OwnPostMenu from "./OwnPostMenu";
@@ -115,7 +115,11 @@ export default function PostCard({
   const [actionError, setActionError] = useState<string | null>(null);
 
   const isOwnPost = post.authorId === currentUserId;
-  const follow = useFollowToggle(accessToken, post.authorId, post.author.isFollowing ? "following" : "none");
+  const follow = useFollowToggle(
+    accessToken,
+    post.authorId,
+    followStateFrom({ following: post.author.isFollowing === true, requested: post.author.followRequested === true }),
+  );
 
   const [commentsOpen, setCommentsOpen] = useState(false);
   // The section is closing: still mounted for COMMENTS_EXIT_MS so it can fade out, then it unmounts.

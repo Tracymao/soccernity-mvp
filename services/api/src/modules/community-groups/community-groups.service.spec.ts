@@ -44,6 +44,9 @@ function buildPrismaMock() {
     user: {
       findMany: jest.fn().mockResolvedValue([]),
     },
+    // getGroupMembers: the viewer's own follows and follow requests for the page, one batched read each.
+    follow: { findMany: jest.fn().mockResolvedValue([]) },
+    followRequest: { findMany: jest.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
 
   // Same interactive-transaction mock shape as banter.service.spec.ts /
@@ -371,7 +374,9 @@ describe('CommunityGroupsService', () => {
       const service = new CommunityGroupsService(prisma);
       const result = await service.getGroupMembers('group-1', { limit: 1 });
 
-      expect(result.items).toEqual([{ id: 'u-1', publicName: 'alice_9', picture: null }]);
+      expect(result.items).toEqual([
+        { id: 'u-1', publicName: 'alice_9', isFollowing: false, followRequested: false, picture: null },
+      ]);
       expect(result.nextCursor).toBe(encodeUserNameCursor({ username: 'alice_9', id: 'u-1' }));
       expect(Buffer.from(result.nextCursor as string, 'base64url').toString('utf8')).not.toContain('Alice');
     });
@@ -388,6 +393,65 @@ describe('CommunityGroupsService', () => {
       });
       const legacy = Buffer.from(JSON.stringify({ name: 'Alice', id: 'u-1' })).toString('base64url');
       await expect(service.getGroupMembers('group-1', { cursor: legacy })).rejects.toThrow('Invalid pagination cursor');
+    });
+  });
+
+  describe('getGroupMembers follow state', () => {
+    const roster = [
+      { id: 'u-followed', username: 'a_1', displayName: 'A' },
+      { id: 'u-minor-a', username: 'b_2', displayName: 'B' },
+      { id: 'u-minor-b', username: 'c_3', displayName: 'C' },
+      { id: 'u-minor-c', username: 'd_4', displayName: 'D' },
+      { id: 'viewer-1', username: 'e_5', displayName: 'E' },
+      { id: 'u-plain', username: 'f_6', displayName: 'F' },
+    ];
+    function setup() {
+      const prisma = buildPrismaMock();
+      (prisma.communityGroup.findUnique as jest.Mock).mockResolvedValue({ id: 'group-1' });
+      (prisma.user.findMany as jest.Mock).mockResolvedValueOnce(roster);
+      const db = prisma as unknown as {
+        follow: { findMany: jest.Mock };
+        followRequest: { findMany: jest.Mock };
+      };
+      return { prisma, db };
+    }
+
+    it('marks isFollowing for a followed member and followRequested for a minor with a waiting or recently declined request; the viewer own row is false/false', async () => {
+      const { prisma, db } = setup();
+      db.follow.findMany.mockResolvedValue([{ followeeId: 'u-followed' }]);
+      db.followRequest.findMany.mockResolvedValue([
+        { targetId: 'u-minor-a', status: 'pending', decidedAt: null },
+        { targetId: 'u-minor-b', status: 'declined', decidedAt: new Date(Date.now() - 5 * 86_400_000) },
+        { targetId: 'u-minor-c', status: 'declined', decidedAt: new Date(Date.now() - 40 * 86_400_000) },
+        // a stale request for a member now followed must not show "Requested"
+        { targetId: 'u-followed', status: 'pending', decidedAt: null },
+      ]);
+
+      const page = await new CommunityGroupsService(prisma).getGroupMembers('group-1', {}, 'viewer-1');
+
+      expect(page.items.map((m) => [m.id, m.isFollowing, m.followRequested])).toEqual([
+        ['u-followed', true, false],
+        ['u-minor-a', false, true],
+        ['u-minor-b', false, true],
+        ['u-minor-c', false, false],
+        ['viewer-1', false, false],
+        ['u-plain', false, false],
+      ]);
+      expect(JSON.stringify(page)).not.toMatch(/declined|decidedAt|pending/);
+      // one batched read each, never per row, and the viewer is not among the ids asked about
+      expect(db.follow.findMany).toHaveBeenCalledTimes(1);
+      expect(db.followRequest.findMany).toHaveBeenCalledTimes(1);
+      expect(db.follow.findMany.mock.calls[0][0].where.followeeId.in).not.toContain('viewer-1');
+    });
+
+    it('with no viewer both are false and no follow or request query is made', async () => {
+      const { prisma, db } = setup();
+
+      const page = await new CommunityGroupsService(prisma).getGroupMembers('group-1', {});
+
+      expect(page.items.every((m) => m.isFollowing === false && m.followRequested === false)).toBe(true);
+      expect(db.follow.findMany).not.toHaveBeenCalled();
+      expect(db.followRequest.findMany).not.toHaveBeenCalled();
     });
   });
 

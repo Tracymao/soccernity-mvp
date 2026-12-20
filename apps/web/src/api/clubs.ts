@@ -59,6 +59,10 @@ export interface ClubMember {
   id: string;
   publicName: string;
   isFollowing: boolean;
+  // `true` when the caller (an adult) asked to follow this member (under 18) and the answer has not been a follow
+  // (waiting, or declined recently; the two look the same), so the button reads "Requested" as on the profile page.
+  // Optional so an older response still works.
+  followRequested?: boolean;
   // Decision Log #934: the member's approved picture, only when the viewer may see it on their profile page.
   picture?: ProfilePicture | null;
 }

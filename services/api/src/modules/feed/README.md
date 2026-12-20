@@ -778,6 +778,11 @@ per post, telling the **calling user** their own relationship to it:
 - `isSaved` — a `SavedPost` row exists for `(callerId, postId)`
 - `author.isFollowing` — a `Follow` row exists for `(followerId: callerId,
   followeeId: post.authorId)`
+- `author.followRequested` — the same yes/no `GET /users/:id/public-profile` gives (a waiting follow request to an
+  under-18 author, or a decline under 30 days old, from the caller; a wait and a decline look the same), so the Follow
+  button reads "Requested" in the feed as on the profile. False when `isFollowing` is true and for the caller's own
+  posts. One batched query per page (`users/follow-request-state.util.ts`), also on the club feed, saved posts and
+  `GET /posts/:id`.
 
 None are stored columns — they're computed per request. The raw
 `POST_SELECT` / `FeedPost` type is unchanged; the returned shape is the

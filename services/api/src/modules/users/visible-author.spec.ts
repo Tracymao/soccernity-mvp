@@ -126,8 +126,19 @@ describe('visible-author rule on every surface', () => {
       },
     },
     {
-      name: 'suggested people',
+      // A child caller sees the list as before: the shared rule is the only visibility filter.
+      name: 'suggested people (child caller)',
       expected: ACTIVE_ONLY_EXPECTED,
+      read: async () => {
+        const { prisma, calls } = recordingPrisma({ user: { findUnique: async () => ({ isMinor: true }) } });
+        await new UsersService(prisma, {} as never, {} as never).getSuggestedUsers('me', 5);
+        return lastWhere(calls, 'user');
+      },
+    },
+    {
+      // Founder decision 2026-12-19: an adult (or an unreadable caller) is never shown an under-18.
+      name: 'suggested people (adult caller)',
+      expected: ['adult'],
       read: async () => {
         const { prisma, calls } = recordingPrisma();
         await new UsersService(prisma, {} as never, {} as never).getSuggestedUsers('me', 5);
