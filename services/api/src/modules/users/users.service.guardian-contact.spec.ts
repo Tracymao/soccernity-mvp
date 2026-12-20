@@ -13,7 +13,7 @@ const yearsAgo = (n: number) => {
 };
 
 const CONTACT = { label: 'Guardian contact', email: 'parent@example.com' };
-const VIEWER_ROW = { id: 'viewer-1', verificationStatus: 'verified', username: 'viewer_one', createdAt: new Date('2025-01-01') };
+const VIEWER_ROW = { id: 'viewer-1', verificationStatus: 'verified', username: 'viewer_one', createdAt: new Date('2025-01-01'), isMinor: false };
 
 function minorRow(over: Record<string, unknown> = {}) {
   return {

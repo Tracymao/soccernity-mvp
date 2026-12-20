@@ -393,9 +393,15 @@ export default function SportsHubPage() {
         {loadState === "loading" && <MatchListSkeleton signedIn={signedIn} />}
 
         {loadState === "error" && (
-          <p className="sh-page-status sh-page-status--error" role="alert">
-            {SPORTS_LOAD_ERROR}
-          </p>
+          <div className="sh-page-error">
+            <p className="sh-page-status sh-page-status--error" role="alert">
+              {SPORTS_LOAD_ERROR}
+            </p>
+            {/* Founder decision 2026-12-20: the list error offers "Try again", the same read as the one that failed. */}
+            <button type="button" className="sh-load-more" onClick={() => load(viewMode, leagueFilter, date)}>
+              Try again
+            </button>
+          </div>
         )}
 
         {loadState === "loaded" && (

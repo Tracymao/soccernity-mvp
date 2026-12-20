@@ -196,8 +196,17 @@ export async function getCommunityGroupById(accessToken: string, groupId: string
   return (await response.json()) as CommunityGroup;
 }
 
+// The roster is for members of the group. A caller who has not joined gets a 403 with this code (and the message
+// "Join this group to see its members."); the screen shows one quiet line instead of the list.
+export const GROUP_MEMBERS_ONLY_CODE = "group_members_only";
+
+export function isGroupMembersOnly(err: unknown): boolean {
+  return err instanceof CommunityGroupsApiError && err.status === 403 && err.code === GROUP_MEMBERS_ONLY_CODE;
+}
+
 // GET /community-groups/:id/members -- the roster, keyset-paginated
-// alphabetically by displayName. 404 if the group itself is missing.
+// alphabetically by displayName. 404 if the group itself is missing. Members only: a caller who has not joined gets
+// a 403 with code group_members_only (isGroupMembersOnly).
 export async function getCommunityGroupMembers(
   accessToken: string,
   groupId: string,

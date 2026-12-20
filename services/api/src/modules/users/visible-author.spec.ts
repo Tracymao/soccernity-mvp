@@ -178,7 +178,8 @@ describe('visible-author rule on every surface', () => {
       name: 'community group members',
       expected: ACTIVE_ONLY_EXPECTED,
       read: async () => {
-        const { prisma, calls } = recordingPrisma();
+        // The roster is for members: the viewer has joined this group.
+        const { prisma, calls } = recordingPrisma({ communityGroupMember: { findUnique: async () => ({ id: 'member' }) } });
         await new CommunityGroupsService(prisma).getGroupMembers('g', {} as never, 'viewer');
         return lastWhere(calls, 'user');
       },

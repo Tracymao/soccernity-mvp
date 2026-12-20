@@ -1,4 +1,6 @@
 import { GuardianContactGate } from './guardian-contact-gate.service';
+import { MinorsSeenGate } from './minors-seen-gate.service';
+import { under18IdsToHide } from './minors-seen-filter.util';
 import { openCursor, sealCursor } from '../../signed-cursor/signed-cursor';
 import { DobEncryptionService } from '../../crypto/dob-encryption.service';
 import {
@@ -377,6 +379,13 @@ const FOLLOW_USER_SELECT = {
   ...PUBLIC_NAME_SELECT,
 } as const;
 
+// The follower/following lists also read isMinor, so the daily count of different under-18 people shown to an adult can
+// be applied (minors-seen-filter.util.ts). It is never returned: toPublicUser keeps only id and publicName.
+const FOLLOW_LIST_USER_SELECT = {
+  ...FOLLOW_USER_SELECT,
+  isMinor: true,
+} as const;
+
 // What a client receives: { id, publicName } (see public-name.util.ts).
 export type FollowUser = { id: string; publicName: string };
 
@@ -444,6 +453,10 @@ export class UsersService {
     // spec that builds this service without it keeps its shape; the module always provides it. Without it no guardian
     // contact is ever shown to another viewer (fail closed).
     @Optional() private readonly guardianContactGate?: GuardianContactGate,
+    // The daily count of different under-18 people one adult is shown through other people's follower and following
+    // lists (minors-seen-gate.service.ts). Optional so a spec that builds this service without it keeps its shape; the
+    // module always provides it. Without it no under-18 person is listed to an adult in those lists (fail closed).
+    @Optional() private readonly minorsSeenGate?: MinorsSeenGate,
   ) {}
 
   // The owner's picture URLs for a profile row. See ProfileImageViewService.
@@ -604,7 +617,7 @@ export class UsersService {
     if (!this.guardianContactGate) return null;
     const viewer = await this.prisma.user.findUnique({
       where: { id: viewerId },
-      select: { id: true, verificationStatus: true, username: true, createdAt: true },
+      select: { id: true, verificationStatus: true, username: true, createdAt: true, isMinor: true },
     });
     if (!viewer) return null;
     return (await this.guardianContactGate.mayShow(viewer, minorId)) ? contact : null;
@@ -1189,10 +1202,11 @@ export class UsersService {
       where,
       orderBy: [{ createdAt: 'desc' }, { sequence: 'desc' }],
       take: limit + 1,
-      select: { sequence: true, createdAt: true, follower: { select: FOLLOW_USER_SELECT } },
+      select: { sequence: true, createdAt: true, follower: { select: FOLLOW_LIST_USER_SELECT } },
     });
 
-    return this.toFollowPage(rows, limit, (row) => row.follower, 'users:followers', opened.pages);
+    const hidden = await this.under18HiddenFromList(userId, viewerId, rows.slice(0, limit).map((row) => row.follower));
+    return this.toFollowPage(rows, limit, (row) => row.follower, 'users:followers', opened.pages, hidden);
   }
 
   // GET /users/:id/following -- users :id follows (Follow rows where
@@ -1215,10 +1229,11 @@ export class UsersService {
       where,
       orderBy: [{ createdAt: 'desc' }, { sequence: 'desc' }],
       take: limit + 1,
-      select: { sequence: true, createdAt: true, followee: { select: FOLLOW_USER_SELECT } },
+      select: { sequence: true, createdAt: true, followee: { select: FOLLOW_LIST_USER_SELECT } },
     });
 
-    return this.toFollowPage(rows, limit, (row) => row.followee, 'users:following', opened.pages);
+    const hidden = await this.under18HiddenFromList(userId, viewerId, rows.slice(0, limit).map((row) => row.followee));
+    return this.toFollowPage(rows, limit, (row) => row.followee, 'users:following', opened.pages, hidden);
   }
 
   // GET /users/suggested?limit= -- the Search & Trending "Suggested"
@@ -1276,6 +1291,17 @@ export class UsersService {
     return { items: rows.map(toPublicUser) };
   }
 
+  // Someone else's follower or following list, read by an adult: the under-18 people on this page the daily count
+  // (minors-seen-gate.service.ts) does not allow. The viewer's OWN lists, and a signed-out read, are not limited.
+  private async under18HiddenFromList(
+    listOwnerId: string,
+    viewerId: string | undefined,
+    users: ReadonlyArray<{ id: string; isMinor: boolean }>,
+  ): Promise<Set<string>> {
+    if (!viewerId || viewerId === listOwnerId) return new Set();
+    return under18IdsToHide({ prisma: this.prisma, gate: this.minorsSeenGate }, viewerId, users);
+  }
+
   // Shared pagination-shaping helper for getFollowers/getFollowing --
   // both fetch limit+1 Follow rows (each embedding either `follower` or
   // `followee`, the only difference between the two callers) and need
@@ -1290,6 +1316,7 @@ export class UsersService {
     pickUser: (row: T) => { id: string; username: string | null; displayName: string },
     cursorScope: string,
     pagesServed: number,
+    hidden: ReadonlySet<string> = new Set(),
   ): FollowPage {
     const hasMore = rows.length > limit;
     const sliced = hasMore ? rows.slice(0, limit) : rows;
@@ -1303,7 +1330,11 @@ export class UsersService {
           )
         : null;
 
-    return { items: sliced.map((row) => toPublicUser(pickUser(row))), nextCursor };
+    // `hidden` only removes rows from this page: nextCursor above is built from the last row read, as before.
+    return {
+      items: sliced.filter((row) => !hidden.has(pickUser(row).id)).map((row) => toPublicUser(pickUser(row))),
+      nextCursor,
+    };
   }
 
   private buildFollowCursorFilter(rawCursor: string): Prisma.FollowWhereInput {
