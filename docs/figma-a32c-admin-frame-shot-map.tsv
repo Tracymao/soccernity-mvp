@@ -1,0 +1,1013 @@
+frame id	frame name	shot file	status	score
+5403:7327	Admin - Admin Profile	admin-profile-view-after-1280.png	matched (check)	0.67
+5794:8635	Moderation Queue	admin-moderation-open-populated-after-1280.png	matched (measured, A32-C follow-up)	
+5796:8635	Report Detail & Action	admin-report-detail-action-restricted-after-1280.png	matched	1.04
+5796:8753	Appeal Review	admin-appeal-review-no-appeal-after-1280.png	matched	1.03
+6643:21602	Contest — Create Contest	admin-contest-form-create-filled-after-1280.png	matched	0.96
+6643:21973	Contest — Create Contest — Validation	admin-contest-form-create-validation-after-1280.png	matched	1.1
+6644:21820	Contest — Edit Contest	admin-contest-form-edit-open-after-1280.png	matched	0.98
+6644:22188	Contest — Edit Contest — Save Error	admin-contest-form-edit-save-error-after-1280.png	matched	1.09
+6644:22559	Contest — Overview — Running	admin-contest-running-after-1280.png	matched	0.93
+6644:22852	Contest — Overview — Final (No Winner)	admin-contest-final-no-winner-after-1280.png	matched	0.9
+6644:23174	Contest — Overview — No Contest	admin-contest-none-after-1280.png	matched (check)	0.52
+6644:23391	Contest — Overview — Load Error	admin-contest-error-after-1280.png	matched	0.81
+6645:22444	Contest — Cycle History	admin-contest-history-populated-after-1280.png	matched	0.84
+6645:22705	Contest — Cycle History — Empty	admin-contest-history-empty-after-1280.png	matched	1.0
+6645:22922	Contest — Cycle History — Load Error	admin-contest-history-error-after-1280.png	matched	0.94
+6646:22745	Contest — Finalist Impressions — Pre-week-4 (settings editable)	admin-contest-impressions-live-after-1280.png	matched (check)	0.61
+6646:23097	Contest — Finalist Impressions — Pre-week-4 (settings editable) — Fewer Than 9 Finalists	admin-contest-impressions-no-contest-after-1280.png	matched (check)	0.54
+6646:23419	Contest — Finalist Impressions — Before Reveal (week 4 uploads, settings locked)	admin-contest-impressions-before-reveal-after-1280.png	matched	0.89
+6646:23765	Contest — Finalist Impressions — Pre-week-4 (settings editable) — No Finalists	admin-contest-impressions-no-finalists-after-1280.png	matched (check)	0.72
+6646:24345	Contest — Finalist Impressions — Pre-week-4 (settings editable) — Load Error	admin-contest-impressions-error-after-1280.png	matched (check)	0.73
+6647:23351	Held Investigations	admin-held-investigations-populated-after-1280.png	matched	1.04
+6647:23603	Held Investigations — Empty	admin-held-investigations-empty-after-1280.png	matched	1.18
+6647:23831	Held Investigations — Validation	admin-held-investigations-lift-dialog-after-1280.png	matched (check)	0.51
+6647:24060	Held Investigations — Load Error	admin-held-investigations-error-after-1280.png	matched	1.07
+6647:25540	User Detail	admin-user-detail-populated-after-1280.png	matched	0.98
+6647:25789	User Detail — Revoke Username Dialog	admin-user-detail-revoke-dialog-after-1280.png	matched	1.09
+6649:24462	User Detail — Username Revoked	admin-user-detail-revoked-after-1280.png	matched	1.08
+6649:24714	User Detail — Revoke Username Error	admin-user-detail-revoke-error-after-1280.png	matched	1.03
+6649:24980	User — Correct Date of Birth		no shot (closest guess below 0.5: admin-dob-correction-reason-has-date)	0.44
+6649:25217	User — Correct Date of Birth — Validation		no shot (closest guess below 0.5: admin-dob-correction-restricted-account)	0.06
+6649:25463	User — Correct Date of Birth — Confirm		no shot (closest guess below 0.5: admin-dob-correction-confirm-dialog)	0.47
+6649:25721	User — Correct Date of Birth — Success		no shot (closest guess below 0.5: admin-dob-correction-form)	0.06
+6649:25952	User — Correct Date of Birth — Error		no shot (closest guess below 0.5: admin-dob-correction-field-errors)	0.36
+6650:25260	W0 Pass C — Design Notes		no shot (documentation frame, no screen to shoot)	
+6672:27278	Report Detail — Bad Faith Confirm (#398 D1)	admin-report-detail-bad-faith-dialog-after-1280.png	matched	0.82
+6672:27349	Report Detail — Legal Hold Confirm (#398 D1)	admin-report-detail-legal-hold-dialog-after-1280.png	matched	0.81
+6672:27420	Report Detail — Lift Hold Confirm (#398 D1)	admin-report-detail-lift-hold-dialog-after-1280.png	matched	0.81
+6672:28898	Report Detail — Legal Hold Active (#398 D1)	admin-report-detail-hold-legal-after-1280.png	matched	0.88
+6672:29059	Appeal Review — Legal Hold Active (#398 D1)	admin-appeal-review-hold-active-after-1280.png	matched	0.89
+6737:27844	Incorrect-Details Reports — List	admin-incorrect-details-populated-after-1280.png	matched	0.8
+6738:27962	Incorrect-Details Reports — List — Truncated	admin-incorrect-details-truncated-after-1280.png	matched	1.04
+6738:28144	Incorrect-Details Reports — Empty	admin-incorrect-details-empty-after-1280.png	matched	1.09
+6738:28328	Incorrect-Details Reports — Load Error	admin-incorrect-details-error-after-1280.png	matched	1.0
+6738:28510	Incorrect-Details Reports — Resolve — Already Resolved (404)	admin-incorrect-details-resolve-gone-after-1280.png	matched (check)	0.74
+6738:28693	Incorrect-Details Reports — Resolve — Failed	admin-incorrect-details-resolve-failed-after-1280.png	matched	1.13
+6738:29952	Incorrect-Details Reports — Loading	admin-incorrect-details-loading-after-1280.png	matched	1.09
+6738:30173	Incorrect-Details Reports — Resolve Confirm	admin-incorrect-details-resolve-dialog-after-1280.png	matched	0.95
+6752:29980	User — Correct Date of Birth — Adult To Minor — Guardian Details		no shot (closest guess below 0.5: admin-dob-correction-guardian-block)	0.49
+6752:30141	User — Correct Date of Birth — Adult To Minor — Guardian Details — Validation		no shot (closest guess below 0.5: admin-dob-correction-guardian-missing)	0.18
+6838:29547	Contest — Finalist Impressions — Settings Locked (week 4 started, #402)	admin-contest-impressions-locked-after-1280.png	matched	0.85
+6851:29675	Media review — Queue	admin-media-review-queue-populated-after-1280.png	matched	1.06
+6851:30038	Media review — Queue — Empty	admin-media-review-queue-empty-after-1280.png	matched	1.18
+6851:30333	Media review — Queue — Load error	admin-media-review-queue-error-after-1280.png	matched	1.12
+6852:30003	Media review — Item — Picture	admin-media-review-item-picture-after-1280.png	matched	1.18
+6852:30323	Media review — Item — Video (user report)	admin-media-review-item-video-after-1280.png	matched	1.03
+6852:30658	Media review — Item — Already decided	admin-media-review-item-decided-rejected-after-1280.png	matched	1.0
+6852:30985	Media review — Reject dialog — Reason required (empty)		no shot (closest guess below 0.5: admin-media-review-queue-approved-empty)	0.4
+6852:31327	Media review — Reject dialog — Reason entered	admin-media-review-item-reject-dialog-after-1280.png	matched	0.89
+6870:30620	Report Detail — Bad Faith Hold Active (#398 D1)	admin-report-detail-hold-bad-faith-after-1280.png	matched	0.93
+6870:30808	Appeal Review — Bad Faith Hold Active (#398 D1)	admin-appeal-review-legal-hold-dialog-after-1280.png	matched (check)	0.59
+6876:30850	Contact Enquiries — Tab (list)	admin-contact-enquiries-populated-after-1280.png	matched	0.75
+6876:31297	Contact Enquiries — Tab (empty)	admin-contact-enquiries-empty-after-1280.png	matched	0.99
+6876:31513	Contact Enquiries — Tab (load error)	admin-contact-enquiries-error-after-1280.png	matched	0.93
+6878:31198	Enquiry Detail	admin-contact-enquiry-detail-new-after-1280.png	matched	0.98
+6878:31438	Enquiry Detail — Escalated	admin-contact-enquiry-detail-escalated-after-1280.png	matched	1.09
+6878:31683	Report Detail — From Contact Enquiry	admin-contact-enquiry-detail-restricted-after-1280.png	matched	0.93
+6879:31526	Enquiry Detail — Escalate Dialog	admin-contact-enquiry-detail-escalate-dialog-after-1280.png	matched	1.1
+6879:31599	Enquiry Detail — Escalate Dialog (restricted)	admin-contact-enquiry-detail-escalate-restricted-after-1280.png	matched	1.06
+6896:32445	Admin sign-in (B-271 base, plain)		no shot (closest guess below 0.5: admin-login-rate-limited)	0.18
+6896:32472	Admin sign-in — two-factor now required notice (B-271)	admin-login-two-factor-required-notice-after-1280.png	matched	0.79
+6899:32468	Admin sign-in — enrolment required — 1a Scan the QR code (loading setup code)		no shot (closest guess below 0.5: admin-login-enrol-loading)	0.18
+6899:32495	Admin sign-in — enrolment required — 1b Scan the QR code		no shot (closest guess below 0.5: admin-login-enrol-qr)	0.28
+6899:32522	Admin sign-in — enrolment required — 1c Enter the setup key (manual)		no shot (closest guess below 0.5: admin-login-enrol-key)	0.29
+6899:32549	Admin sign-in — enrolment required — 2a Enter the first code		no shot (closest guess below 0.5: admin-reset-password-mismatch)	0.18
+6899:32579	Admin sign-in — enrolment required — 2b Checking the code (loading)		no shot (closest guess below 0.5: admin-login-enrol-code-wrong)	-0.15
+6899:32615	Admin sign-in — enrolment required — 2c Wrong code		no shot (closest guess below 0.5: admin-login-code-wrong)	0.43
+6899:32651	Admin sign-in — enrolment required — 2d Locked after 5 wrong codes		no shot (closest guess below 0.5: admin-reset-password-too-short)	0.18
+6899:32687	Admin sign-in — enrolment required — 3 Setup expired		no shot (closest guess below 0.5: admin-login-enrol-expired)	0.32
+6899:32707	Admin sign-in — backup codes shown once — 1 Not yet confirmed		no shot (closest guess below 0.5: admin-reset-password-no-token)	0.21
+6899:32759	Admin sign-in — backup codes shown once — 2 Confirmed	admin-login-enrol-backup-codes-after-1280.png	matched (check)	0.59
+6900:32510	Admin sign-in — code prompt — 1a Authenticator code		no shot (closest guess below 0.5: admin-login-code-filled)	0.44
+6900:32541	Admin sign-in — code prompt — 1b Checking the code (loading)		no shot (closest guess below 0.5: admin-login-code-error)	-0.07
+6900:32578	Admin sign-in — code prompt — 1c Wrong code	admin-login-code-prompt-after-1280.png	matched (check)	0.66
+6900:32615	Admin sign-in — code prompt — 1d Locked after 5 wrong codes	admin-login-code-locked-after-1280.png	matched (check)	0.6
+6900:32650	Admin sign-in — code prompt — 1e Sign-in step expired	admin-login-code-expired-after-1280.png	matched (check)	0.64
+6900:32670	Admin sign-in — code prompt — 2a Backup code	admin-login-backup-code-after-1280.png	matched (check)	0.64
+6900:32699	Admin sign-in — code prompt — 2b Checking the backup code (loading)		no shot (closest guess below 0.5: admin-reset-password-link-refused)	-0.28
+6900:32728	Admin sign-in — code prompt — 2c Backup code not accepted		no shot (closest guess below 0.5: admin-login-enrol-code)	0.36
+6902:32691	Profile — Two-factor card — 2 Status could not be loaded	admin-profile-2fa-load-error-after-1280.png	matched (check)	0.51
+6902:32811	Profile — Two-factor card — 3 Regenerate backup codes — password	admin-profile-2fa-regenerate-codes-after-1280.png	matched (check)	0.73
+6902:32956	Profile — Two-factor card — 4 Regenerate — incorrect password	admin-profile-2fa-regenerate-wrong-password-after-1280.png	matched (check)	0.72
+6902:33104	Profile — Two-factor card — 5 New backup codes shown once		no shot (closest guess below 0.5: admin-profile-2fa-regenerate-dialog)	0.37
+6902:33532	Staff — Reset two-factor — 3 Nothing to reset — two-factor not on (409)		no shot (closest guess below 0.5: admin-edit-role-vetted)	0.18
+6902:33820	Staff — Reset two-factor — 5 Own account — reset not available		no shot (closest guess below 0.5: admin-edit-role-last-super-admin)	0.2
+6906:33681	Profile — Two-factor (enforcement off) — 1 On, Turn off available	admin-profile-2fa-on-can-turn-off-after-1280.png	matched (check)	0.66
+6906:33808	Profile — Two-factor (enforcement off) — 2 Turn off, password dialog	admin-profile-2fa-turn-off-dialog-after-1280.png	matched	0.82
+6906:33959	Profile — Two-factor (enforcement off) — 3 Turn off, incorrect password	admin-profile-2fa-turn-off-wrong-password-after-1280.png	matched	0.75
+6906:34113	Profile — Two-factor (enforcement off) — 4 Turned off, done	admin-profile-2fa-turn-off-done-after-1280.png	matched	0.84
+6907:34127	Edit admin (full) — 1 Two-factor on, Reset enabled	admin-edit-role-two-factor-off-after-1280.png	matched (check)	0.67
+6908:34249	Edit admin (full) — 2 Two-factor not turned on, Reset disabled		no shot (closest guess below 0.5: admin-edit-role-admin-viewer-read-only)	0.42
+6908:34407	Edit admin (full) — 3 Confirm reset dialog	admin-edit-role-reset-dialog-after-1280.png	matched (check)	0.71
+6908:34466	Edit admin (full) — 4 Reset done	admin-edit-role-reset-done-after-1280.png	matched	0.78
+6909:34859	Staff list — Two-factor status column	admin-settings-roles-populated-after-1280.png	matched (measured, A32-C follow-up)	
+6920:34766	User detail (minor) — 1 Guardian notices OFF	admin-user-detail-notices-off-after-1280.png	matched	0.96
+6921:34878	User detail (minor) — 2 Set dialog	admin-user-detail-notices-withhold-dialog-after-1280.png	matched (check)	0.54
+6921:35065	User detail (minor) — 3 Set dialog — reason required		no shot (closest guess below 0.5: admin-user-detail-notices-withhold-restricted)	0.19
+6921:35255	User detail (minor) — 4 Guardian notices ON	admin-user-detail-notices-off-no-guardian-after-1280.png	matched	0.78
+6921:35449	User detail (minor) — 5 Guardian notices ON — review due	admin-user-detail-notices-review-due-after-1280.png	matched	0.91
+6921:35655	User detail (minor) — 6 Record review dialog	admin-user-detail-notices-review-dialog-after-1280.png	matched (check)	0.71
+6921:35894	User detail (minor) — 7 Clear dialog	admin-user-detail-notices-clear-dialog-after-1280.png	matched	0.78
+6921:36121	User detail (minor) — 8 Cleared (done)	admin-user-detail-notices-cleared-after-1280.png	matched (check)	0.67
+6921:36281	User detail (minor) — 9 No confirmed guardian		no shot (closest guess below 0.5: admin-user-detail-no-username)	0.42
+6921:36445	User detail (minor) — 10 Restricted (not vetted)	admin-user-detail-minor-details-restricted-after-1280.png	matched	0.97
+6927:35930	Search — 1 Idle (no query, superadmin)	admin-search-idle-after-1280.png	matched	0.89
+6927:36077	Search — 2 Focused	admin-search-invalid-after-1280.png	matched (check)	0.55
+6927:36225	Search — 3 With text (not yet submitted)		no shot (family has shots, none left for this state)	
+6927:36374	Search — 4 Submitting (loading results)		no shot (closest guess below 0.5: admin-search-loading)	0.3
+6927:36526	Search — 5 Query too short	admin-search-too-short-after-1280.png	matched	0.98
+6927:36648	Search — 6 No query — moderator (role-restricted)		no shot (closest guess below 0.5: admin-search-too-long)	0.43
+6928:36566	Search — 7 Results — email query (version 1 kinds)	admin-search-results-one-after-1280.png	matched (check)	
+6928:36772	Search — 8 Results — all six kinds (layout study, superadmin)	admin-search-results-all-groups-after-1280.png	matched (measured, A32-C follow-up)	
+6928:37148	Search — 9 Results — a group at its cap	admin-search-results-capped-after-1280.png	matched (check)	
+6928:37372	Search — 10 No results	admin-search-results-one-after-1280.png	matched	0.81
+6928:37497	Search — 11 Load error	admin-search-error-after-1280.png	matched	0.82
+6928:37621	Search — 12 Results — editor (Articles only)	admin-search-results-editor-after-1280.png	matched (check)	
+6937:38451	Search — 13 Column reference (group, who sees it)		no shot (documentation frame, no screen to shoot)	
+6939:39109	Audit log — 1 List (superadmin)	admin-activity-audit-populated-after-1280.png	matched (check)	0.57
+6939:39539	My activity — 1 List (other admins)		no shot (closest guess below 0.5: admin-activity-mine-populated)	0.47
+6940:38937	Audit log — 2 Empty	admin-activity-audit-empty-after-1280.png	matched (check)	0.7
+6940:39127	Audit log — 3 Loading	admin-activity-audit-loading-after-1280.png	matched (check)	0.67
+6940:39356	Audit log — 4 Load error	admin-activity-audit-error-after-1280.png	matched (check)	0.72
+6940:39550	My activity — 2 Empty	admin-activity-mine-empty-after-1280.png	matched (check)	0.66
+6940:39724	My activity — 3 Loading	admin-activity-mine-loading-after-1280.png	matched (check)	0.62
+6940:39925	My activity — 4 Load error	admin-activity-mine-error-after-1280.png	matched (check)	0.61
+6947:40930	Moderation Queue — reason category (B-284)		no shot (closest guess below 0.5: admin-moderation-appeals-populated)	0.31
+6947:41119	Report Detail — reason category (B-284)		no shot (closest guess below 0.5: admin-report-detail-escalated)	0.45
+6947:41276	Report Detail — older report, not categorised (B-284)		no shot (closest guess below 0.5: admin-report-detail-reviewed-dismissed)	0.38
+6947:41433	Search — Results — reports by reason category (B-284)	admin-search-no-results-after-1280.png	matched (check)	0.61
+6947:41607	Search — Results — reports, older report not categorised (B-284)	admin-search-results-capped-after-1280.png	matched (check)	0.52
+6950:41191	User detail — Age cases — C Under 16		no shot (closest guess below 0.5: admin-user-detail-notices-stale)	0.35
+6955:42228	Username Reviews — List (Pending)	admin-username-reviews-populated-after-1280.png	matched	0.77
+6955:42587	Username Reviews — List (Declined)	admin-username-review-detail-declined-after-1280.png	matched	1.03
+6955:42945	Username Reviews — List (Empty)	admin-username-reviews-empty-after-1280.png	matched	1.05
+6955:43121	Username Reviews — List (Loading)	admin-username-reviews-loading-after-1280.png	matched	1.04
+6955:43361	Username Reviews — List (Error)	admin-username-reviews-error-after-1280.png	matched	1.03
+6955:43541	Username Reviews — Detail (Pending)	admin-username-review-detail-pending-after-1280.png	matched	1.18
+6955:43828	Username Reviews — Detail (Decided)	admin-username-review-detail-decided-declined-after-1280.png	matched	1.05
+6955:44021	Username Reviews — Decide Dialog (Reinstate)	admin-username-review-detail-reinstate-dialog-after-1280.png	matched	1.04
+6955:44629	Username Reviews — Decide Dialog (Decline — Reason Too Short)	admin-username-review-detail-decline-dialog-after-1280.png	matched (check)	0.61
+6955:44829	Username Reviews — Decide Dialog (Saving)	admin-username-review-detail-busy-after-1280.png	matched (check)	0.66
+6955:45029	Username Reviews — Decide Dialog (Error — New Username Chosen)	admin-username-reviews-load-more-error-after-1280.png	matched (check)	0.63
+6955:45233	Username Reviews — Decide Dialog (Error — You Removed This Username)	admin-username-review-detail-reason-error-after-1280.png	matched (check)	0.65
+6955:45437	Username Reviews — Decide Dialog (Error — Already Decided)	admin-username-review-detail-error-has-username-after-1280.png	matched (check)	0.65
+6955:45641	Username Reviews — Decide Dialog (Error — Request Not Found)	admin-username-review-detail-not-found-after-1280.png	matched (check)	0.73
+6955:45845	Username Reviews — Decide Dialog (Error — Could Not Save)	admin-username-review-detail-load-error-after-1280.png	matched (check)	0.69
+6972:46142	Media review — Queue — Mixed (profile images)	admin-media-review-queue-load-more-after-1280.png	matched (check)	0.67
+6972:46346	Media review — Item — Profile picture	admin-media-review-item-profile-avatar-after-1280.png	matched	0.94
+6972:46516	Media review — Item — Cover photo	admin-media-review-item-profile-cover-after-1280.png	matched	0.98
+6972:46686	Media review — Item — Already decided — Profile picture	admin-media-review-item-decided-approved-after-1280.png	matched	0.82
+6972:46863	Media review — Reject dialog — Profile picture — Reason required (empty)		no shot (closest guess below 0.5: admin-media-review-item-reject-busy)	0.17
+6972:47057	Media review — Reject dialog — Profile picture — Reason entered	admin-media-review-item-reject-reason-missing-after-1280.png	matched (check)	0.72
+6972:47248	Media review — Reject dialog — Cover photo — Reason entered		no shot (closest guess below 0.5: admin-media-review-item-not-vetted)	0.41
+6990:56075	Dashboard — Default (W8, B-056)	admin-dashboard-populated-after-1280.png	matched (check)	0.52
+6990:56299	Dashboard — Latest posts loading (W8, B-056)	admin-dashboard-posts-loading-after-1280.png	matched	0.79
+6990:56357	Dashboard — Latest posts empty (W8, B-056)	admin-dashboard-posts-empty-after-1280.png	matched	0.8
+6990:56415	Dashboard — Latest posts load error (W8, B-056)	admin-dashboard-posts-error-after-1280.png	matched	0.78
+6991:56553	Remove account — Confirm (W8, B-058)		no shot (closest guess below 0.5: admin-delete-role-confirm)	0.41
+6991:56752	Deactivate account — Removing (W8, B-058)	admin-deactivate-removing-after-1280.png	matched	0.81
+6991:56951	Deactivate account — Could not deactivate (W8, B-058)	admin-deactivate-error-after-1280.png	matched (check)	0.57
+6991:57150	Deactivate account — Blocked: your own account (W8, B-058)	admin-deactivate-blocked-own-after-1280.png	matched	0.85
+6991:57349	Deactivate account — Blocked: last active super admin (W8, B-058)	admin-deactivate-blocked-last-super-admin-after-1280.png	matched	0.88
+6991:57548	Deactivate account — Done (W8, B-058)	admin-deactivate-done-after-1280.png	matched	0.77
+7011:57551	Report Detail — Message target, edited (W8)	admin-report-detail-message-after-1280.png	matched	0.8
+7011:57728	Report Detail — Message target, deleted by the sender (W8)	admin-report-detail-message-edited-deleted-after-1280.png	matched	0.82
+7027:59180	Report Detail — Message target, messages included (W8-3)		no shot (closest guess below 0.5: admin-report-detail-public-reporter)	0.35
+7027:59472	Report Detail — Message target, no messages included (W8-3)		no shot (closest guess below 0.5: admin-report-detail-concerns-minor)	0.36
+7036:61037	Report Detail — Post target — after Remove Content (Content removed)	admin-report-detail-content-removed-after-1280.png	matched	0.88
+7036:61215	Report Detail — Comment target — after Remove Content (Content removed)		no shot (closest guess below 0.5: admin-report-detail-loading)	0.03
+7036:61393	Report Detail — Message target — after Remove Content (Content removed)		no shot (closest guess below 0.5: admin-report-detail-escalate-restricted)	0.37
+7041:60951	Report Detail — Post target — Suspend offered (B-295)	admin-report-detail-open-post-after-1280.png	matched (check)	0.57
+7041:61123	Report Detail — Comment target — Suspend offered (B-295)		no shot (closest guess below 0.5: admin-report-detail-from-enquiry)	0.36
+7041:61295	Report Detail — Message target — Suspend offered (B-295)	admin-report-detail-message-unavailable-after-1280.png	matched (check)	0.56
+7041:61467	Report Detail — User target — Suspend offered (B-295)	admin-report-detail-open-user-after-1280.png	matched (check)	0.6
+7041:61631	Report Detail — Banter room target — Suspend not offered (B-295)		no shot (closest guess below 0.5: admin-report-detail-suspend-error)	0.15
+7041:61798	Report Detail — Team target — Suspend not offered (B-295)		no shot (closest guess below 0.5: admin-report-detail-suspend-done)	0.41
+7041:61965	Report Detail — Fixture target — Suspend not offered (B-295)	admin-report-detail-open-fixture-after-1280.png	matched (check)	0.74
+7042:61845	Report Detail — Post target — Suspend confirm (B-295)	admin-report-detail-suspend-dialog-after-1280.png	matched (check)	0.67
+7042:61926	Report Detail — Message target — Suspend, child-safety vetting required (B-295)		no shot (closest guess below 0.5: admin-report-detail-suspend-busy)	0.1
+7042:61998	Report Detail — Post target — after Suspend (Account suspended) (B-295)	admin-report-detail-account-suspended-after-1280.png	matched	0.8
+7044:62187	Report Detail — Record an appeal (B-295)	admin-report-detail-appeal-dialog-after-1280.png	matched	0.76
+7044:62269	Report Detail — Record an appeal — reason required (B-295)		no shot (closest guess below 0.5: admin-report-detail-appeal-reason-error)	0.31
+7044:62352	Report Detail — Record an appeal — window closed (B-295)	admin-report-detail-appeal-window-closed-after-1280.png	matched	0.93
+7044:62425	Report Detail — Record an appeal — child-safety vetting required (B-295)		no shot (closest guess below 0.5: admin-report-detail-appeal-busy)	0.13
+7044:62498	Report Detail — Appeal recorded (B-295)	admin-report-detail-appeal-recorded-after-1280.png	matched	0.91
+7045:62777	Report Detail — Message target, context hidden: admin not child-safety vetted (B-295)	admin-report-detail-message-context-hidden-after-1280.png	matched	0.87
+7045:63231	User detail (minor) — Suspend dialog — default (B-295)	admin-user-detail-suspended-banner-after-1280.png	matched (check)	0.59
+7045:63341	User detail (minor) — Suspend dialog — category required (B-295)		no shot (closest guess below 0.5: admin-user-detail-suspend-category-error)	0.27
+7045:63452	User detail (minor) — Suspend dialog — category chosen (B-295)	admin-user-detail-suspend-dialog-after-1280.png	matched	0.8
+7051:63458	Contact Enquiries — Tab (Category filter open, Appeal a suspension)	admin-contact-enquiries-filtered-after-1280.png	matched	0.78
+7073:63591	Profile — Change password — 1 Panel (default)	admin-profile-password-form-after-1280.png	matched (check)	0.65
+7073:63765	Profile — Change password — 2 New password too short	admin-profile-password-too-short-after-1280.png	matched	0.96
+7073:63941	Profile — Change password — 3 Passwords don’t match	admin-profile-password-mismatch-after-1280.png	matched (check)	0.55
+7073:64117	Profile — Change password — 4 Current password incorrect	admin-profile-password-wrong-current-after-1280.png	matched	0.78
+7073:64293	Profile — Change password — 5 Could not change (generic fallback)	admin-profile-password-error-after-1280.png	matched (check)	0.62
+7073:64469	Profile — Change password — 6 Saving	admin-profile-password-saving-after-1280.png	matched	0.89
+7073:64643	Profile — Change password — 7 Password changed	admin-profile-password-done-after-1280.png	matched (check)	0.66
+7074:64435	Suspected illegal imagery — L1 List (All)	admin-suspected-illegal-list-populated-after-1280.png	matched (check)	0.68
+7075:65405	Suspected illegal imagery — L2 List — All filter	admin-suspected-illegal-list-load-more-after-1280.png	matched (check)	0.62
+7075:65573	Suspected illegal imagery — L3 List — Empty (Not filed)	admin-suspected-illegal-list-empty-after-1280.png	matched	0.84
+7075:65747	Suspected illegal imagery — L4 List — Loading	admin-suspected-illegal-list-loading-after-1280.png	matched	0.87
+7075:65920	Suspected illegal imagery — L5 List — Load error	admin-suspected-illegal-list-error-after-1280.png	matched	0.85
+7075:66097	Suspected illegal imagery — L6 List — Restricted	admin-suspected-illegal-list-vetting-after-1280.png	matched (check)	0.72
+7075:66272	Suspected illegal imagery — L7 List — No access	admin-suspected-illegal-list-no-access-after-1280.png	matched	0.82
+7077:65267	Suspected illegal imagery — D1 Not filed	admin-suspected-illegal-detail-filed-after-1280.png	matched	0.84
+7080:65413	Suspected illegal imagery — D2 Record filed	admin-suspected-illegal-detail-not-filed-after-1280.png	matched (check)	0.73
+7080:65638	Suspected illegal imagery — D3 Decided not to file	admin-suspected-illegal-detail-open-after-1280.png	matched (check)	0.6
+7080:65854	Suspected illegal imagery — D4 Filed form validation		no shot (closest guess below 0.5: admin-suspected-illegal-detail-other-body)	0.29
+7080:66073	Suspected illegal imagery — D5 Not-filed form validation		no shot (closest guess below 0.5: admin-suspected-illegal-detail-filed-saved)	0.49
+7080:66259	Suspected illegal imagery — D6 Saving	admin-suspected-illegal-detail-filed-saving-after-1280.png	matched (check)	0.72
+7080:66457	Suspected illegal imagery — D7 Save error	admin-suspected-illegal-detail-load-error-after-1280.png	matched (check)	0.68
+7080:66657	Suspected illegal imagery — D8 Already decided	admin-suspected-illegal-detail-age-proof-after-1280.png	matched (check)	0.51
+7080:66877	Suspected illegal imagery — D9 No suggested body	admin-suspected-illegal-detail-no-suggested-body-after-1280.png	matched	0.85
+7080:67474	Suspected illegal imagery — D10 Loading	admin-suspected-illegal-detail-loading-after-1280.png	matched	0.78
+7080:67649	Suspected illegal imagery — D11 Record not found	admin-suspected-illegal-detail-not-found-after-1280.png	matched (check)	0.73
+7080:67834	Suspected illegal imagery — D12 Could not load the record	admin-suspected-illegal-list-load-more-error-after-1280.png	matched (check)	0.61
+7080:68021	Suspected illegal imagery — D13 Restricted	admin-suspected-illegal-detail-restricted-after-1280.png	matched	0.82
+7080:68204	Suspected illegal imagery — D14 No access	admin-suspected-illegal-detail-no-access-after-1280.png	matched	0.75
+7092:67168	Media review — Set aside dialog — Reason required (SA-1)		no shot (closest guess below 0.5: admin-media-review-item-set-aside-reason-error)	0.3
+7094:67304	Media review — Set aside dialog — Reason entered (SA-2)		no shot (closest guess below 0.5: admin-media-review-queue-not-vetted)	0.4
+7094:67493	Media review — Set aside dialog — Submitting (SA-3)	admin-media-review-item-set-aside-busy-after-1280.png	matched (check)	0.7
+7094:67685	Media review — Set aside dialog — Error (SA-4)	admin-media-review-item-set-aside-error-after-1280.png	matched	0.82
+7097:67707	Media review — Item, Profile picture, set-aside dialog (SA-5)	admin-media-review-item-set-aside-dialog-after-1280.png	matched	0.88
+7099:67843	Media review — Item — Picture — Set aside (SA-6)	admin-media-review-item-set-aside-record-after-1280.png	matched	0.82
+7099:68023	Media review — Item — Profile picture — Set aside just now (SA-7)	admin-media-review-item-set-aside-restricted-after-1280.png	matched (check)	0.71
+7101:68108	Media review — Item — Picture — Restricted (SA-8)	admin-media-review-item-reported-after-1280.png	matched (check)	0.71
+7115:68271	Report Detail — Banter room target — Room inactive, staff can reactivate (G3-1)	admin-report-detail-banter-room-inactive-after-1280.png	matched	0.87
+7115:68463	Report Detail — Banter room target — Saving (G3-2)	admin-report-detail-room-reactivate-busy-after-1280.png	matched (check)	0.58
+7115:68655	Report Detail — Banter room target — Reactivated (G3-3)		no shot (closest guess below 0.5: admin-report-detail-from-enquiry-gone)	0.33
+7115:68839	Report Detail — Banter room target — Already active (G3-4)	admin-report-detail-banter-room-active-after-1280.png	matched	0.9
+7115:69025	Report Detail — Banter room target — Not deactivated by staff (G3-5)		no shot (closest guess below 0.5: admin-report-detail-appeal-recorded-by-staff)	0.45
+7115:69211	Report Detail — Banter room target — Role refused (G3-6)		no shot (closest guess below 0.5: admin-report-detail-load-error)	0.45
+7115:69406	Report Detail — Banter room target — Could not reactivate (G3-7)	admin-report-detail-room-reactivate-error-after-1280.png	matched	0.75
+7115:69601	Report Detail — Banter room target — Room gone (G3-8)	admin-report-detail-banter-room-gone-after-1280.png	matched	0.91
+7115:69783	Report Detail — Banter room target — Vetting restricted (G3-9)	admin-report-detail-restricted-after-1280.png	matched (check)	0.73
+7122:69271	Articles — Create New Post — Default (G4-1)		no shot (closest guess below 0.5: admin-article-create-categories-none)	0.37
+7122:69435	Articles — Create New Post — Cover picker loading (G4-2)	admin-article-create-cover-picker-loading-after-1280.png	matched	0.82
+7122:69602	Articles — Create New Post — Cover picker with images (G4-3)	admin-article-create-cover-picker-images-after-1280.png	matched	0.84
+7122:69786	Articles — Create New Post — Cover image chosen (G4-4)	admin-article-create-cover-chosen-after-1280.png	matched (check)	0.74
+7122:69954	Articles — Create New Post — Cover picker load error (G4-5)	admin-article-create-cover-picker-error-after-1280.png	matched	0.78
+7122:70123	Articles — Create New Post — Saving as draft (G4-6)	admin-article-create-saving-draft-after-1280.png	matched (check)	0.74
+7122:70291	Articles — Create New Post — Publishing (G4-7)		no shot (closest guess below 0.5: admin-article-create-done)	0.23
+7122:70459	Articles — Create New Post — Submit error (G4-8)	admin-article-create-save-error-after-1280.png	matched (check)	0.5
+7123:70217	Articles — Create New Post — Notes (G4)		no shot (documentation frame, no screen to shoot)	
+7204:71662	Admin Shell: component states		no shot (documentation frame, no screen to shoot)	
+7205:71662	Admin Shell: behaviour spec		no shot (documentation frame, no screen to shoot)	
+7230:71662	Admin patterns (premium pass)		no shot (documentation frame, no screen to shoot)	
+7403:69931	Roles — Loading	admin-settings-roles-loading-after-1280.png	matched	1.05
+7403:70052	Roles — Load error	admin-settings-roles-error-after-1280.png	matched	0.87
+7403:70176	Roles — Empty	admin-settings-roles-empty-after-1280.png	matched	1.06
+7404:69304	Add Role — Field errors	admin-add-role-errors-after-1280.png	matched	0.99
+7404:69459	Add Role — Saving	admin-add-role-saving-after-1280.png	matched	1.18
+7404:69602	Add Role — Could not create	admin-add-role-error-after-1280.png	matched	0.8
+7404:69748	Add Role — Account created	admin-add-role-created-own-password-after-1280.png	matched	0.89
+7404:69892	Add Role — Not allowed	admin-add-role-not-allowed-after-1280.png	matched	1.08
+7405:70050	Edit role — Saving	admin-edit-role-saving-after-1280.png	matched	1.18
+7405:70213	Edit role — Role updated	admin-edit-role-saved-after-1280.png	matched	0.86
+7405:70378	Edit role — Save error	admin-edit-role-save-error-after-1280.png	matched	1.18
+7405:70544	Edit role — Loading	admin-edit-role-loading-after-1280.png	matched	1.18
+7405:70663	Edit role — Not found	admin-edit-role-not-found-after-1280.png	matched	1.07
+7408:70656	Profile — Edit	admin-profile-edit-after-1280.png	matched	1.18
+7408:70818	Profile — Edit — Saving	admin-profile-edit-saving-after-1280.png	matched	1.18
+7408:70980	Profile — Edit — Could not save	admin-profile-edit-error-after-1280.png	matched	0.81
+7408:71146	Profile — Loading	admin-profile-2fa-loading-after-1280.png	matched	0.99
+7408:71262	Profile — Two-factor card — Loading status		no shot (closest guess below 0.5: admin-profile-load-failed)	0.07
+7408:71409	Profile — Two-factor card — Not turned on	admin-profile-2fa-off-after-1280.png	matched (check)	0.54
+7417:72001	User Detail — Loading	admin-user-detail-loading-after-1280.png	matched	1.18
+7417:72121	User Detail — Load error	admin-user-detail-load-error-after-1280.png	matched	1.18
+7417:72245	User Detail — Account suspended	admin-user-detail-suspended-after-1280.png	matched	1.07
+7424:70232	User — Correct Date of Birth — Loading		no shot (closest guess below 0.5: admin-dob-correction-loading)	0.35
+7424:70429	User — Correct Date of Birth — Load Error		no shot (closest guess below 0.5: admin-dob-correction-load-error)	0.44
+7501:101595	Talents — Weeks	admin-talents-weeks-populated-after-1280.png	matched	1.04
+7501:101776	Talents — Week editor — Community draft	admin-talent-week-draft-after-1280.png	matched	0.9
+7501:102170	Talents — Week editor — Contest week	admin-talent-week-contest-source-after-1280.png	matched	0.84
+7501:102568	Talents — Week editor — Fewer than 10	admin-talent-week-full-draft-after-1280.png	matched (check)	0.5
+7501:103143	Talents — Week editor — Empty shortlist	admin-talent-week-draft-empty-after-1280.png	matched	0.75
+7501:103275	Talents — Week editor — Loading	admin-talent-week-loading-after-1280.png	matched	0.99
+7501:103400	Talents — Week editor — Load error	admin-talent-week-load-error-after-1280.png	matched	1.01
+7501:103519	Talents — Dialog — Publish week	admin-talent-week-publish-dialog-after-1280.png	matched	1.18
+7501:103656	Talents — Dialog — Pull clip	admin-talent-week-pull-dialog-after-1280.png	matched	0.98
+7501:103780	Talents — Dialog — Discard draft	admin-talent-week-discard-dialog-after-1280.png	matched	1.0
+7501:103904	Talents — Week editor — Clip stopped qualifying	admin-talent-week-not-qualifying-after-1280.png	matched	0.8
+7607:142639	Talents — Week editor — Live	admin-talent-week-live-after-1280.png	matched	1.03
+7607:143068	Talents — Week editor — Ended	admin-talent-week-ended-after-1280.png	matched	1.03
+7607:143493	Talents — Week editor — Moderator view	admin-talent-week-moderator-readonly-after-1280.png	matched	0.77
+7607:143918	Talents — Week editor — Slot changed		no shot (closest guess below 0.5: admin-talent-week-publish-error)	0.12
+7607:144347	Talents — Week editor — Action error	admin-talent-week-action-error-after-1280.png	matched	1.04
+7607:144781	Talents — List — Loading	admin-talents-weeks-loading-after-1280.png	matched	0.92
+7607:144973	Talents — List — Load error	admin-talents-weeks-error-after-1280.png	matched	0.86
+7607:145168	Talents — Dialog — End week	admin-talent-week-end-dialog-after-1280.png	matched	1.18
+7675:145651	Admin sign-in — wrong email or password (round C)	admin-login-wrong-password-after-1280.png	matched (check)	0.65
+7955:218821	Clubs — List	admin-clubs-populated-after-1280.png	matched	0.82
+7955:219313	Clubs — List — Saved	admin-clubs-edit-done-after-1280.png	matched (check)	0.62
+7955:219616	Clubs — List — Loading	admin-clubs-loading-after-1280.png	matched	1.06
+7955:219918	Clubs — List — Load error	admin-clubs-load-error-after-1280.png	matched	1.08
+7955:220223	Clubs — List — Empty	admin-clubs-empty-after-1280.png	matched	1.07
+7955:220525	Clubs — List — Filter empty	admin-clubs-empty-filtered-after-1280.png	matched	1.06
+7955:220843	Clubs — List — Moderator view	admin-clubs-moderator-after-1280.png	matched	0.93
+7955:221158	Clubs — List — Coordinator view		no shot (closest guess below 0.5: admin-clubs-load-more-error)	-0.03
+7955:221504	Clubs — Add club (dialog)	admin-clubs-add-dialog-after-1280.png	matched	1.18
+7955:221782	Clubs — Add club (dialog) — Name taken	admin-clubs-add-dialog-name-taken-after-1280.png	matched	1.18
+7955:222064	Clubs — Add club (dialog) — Something went wrong	admin-clubs-add-dialog-filled-after-1280.png	matched (check)	0.67
+7955:222346	Clubs — Edit club (dialog)	admin-clubs-edit-dialog-after-1280.png	matched	1.18
+7955:222626	Clubs — Edit club (dialog) — Changed	admin-clubs-edit-dialog-changed-after-1280.png	matched	1.18
+8025:246514	Contest — Overview — Running — Warning — Next Month Not Created	admin-contest-warning-next-month-after-1280.png	matched (check)	0.7
+8025:246898	Contest — Overview — Running — Warning — Sweep Not Run	admin-contest-warning-sweep-stale-after-1280.png	matched (check)	0.74
+8031:245528	Settings — Daily point caps — Default	admin-points-caps-loaded-after-1280.png	matched	0.77
+8031:245681	Settings — Daily point caps — Edited — Save enabled	admin-points-caps-invalid-after-1280.png	matched (check)	0.68
+8031:245834	Settings — Daily point caps — Confirm change	admin-points-caps-confirm-after-1280.png	matched	0.97
+8031:245995	Settings — Daily point caps — Saved	admin-points-caps-saved-after-1280.png	matched	0.97
+8031:246153	Settings — Daily point caps — Validation error	admin-points-caps-load-error-after-1280.png	matched (check)	0.62
+8037:246289	Edit role — Remove account (A17-A, #864)	admin-edit-role-own-account-after-1280.png	matched (check)	0.71
+8037:246596	Edit role — Remove this staff account? — Confirm (A17-A, #864)	admin-edit-role-loaded-after-1280.png	matched (check)	0.62
+8037:246739	Edit role — Remove this staff account? — Could not remove (A17-A, #864)	admin-edit-role-load-error-after-1280.png	matched (check)	0.58
+8037:246885	Roles — Account removed (A17-A, #864)		no shot (closest guess below 0.5: admin-settings-roles-populated)	0.39
+8038:246156	Users — Invite members button (A17-B, #865)	admin-invite-retry-after-1280.png	matched (check)	0.5
+8038:246304	Invite members — One person (A17-B, #865)	admin-invite-one-ready-after-1280.png	matched (check)	0.57
+8038:246454	Invite members — One person — Daily limit reached (A17-B, #865)		no shot (closest guess below 0.5: admin-invite-many-file-read)	0.36
+8038:246619	Invite members — Many people — Check before sending (A17-B, #865)		no shot (closest guess below 0.5: admin-invitations-resend-busy)	0.2
+8038:246925	Invitations — List with all statuses (A17-B, #865)	admin-invitations-list-after-1280.png	matched (check)	0.71
+8038:247121	Invitations — Cancel this invitation? (A17-B, #865)	admin-invitations-cancel-confirm-after-1280.png	matched (check)	0.72
+8040:246784	Invite members — Many people — Empty (A17-B, #865)	admin-invite-many-empty-after-1280.png	matched	0.8
+8040:246940	Invite members — Many people — File chosen, preview (A17-B, #865)	admin-invite-many-preview-after-1280.png	matched (check)	0.75
+8040:247245	Invite members — Many people — Sending (A17-B, #865)	admin-invite-sending-after-1280.png	matched (check)	0.72
+8040:247550	Invite members — Many people — Over 500 refused (A17-B, #865)		no shot (closest guess below 0.5: admin-invite-send-error)	0.41
+8040:247906	Invite members — Result summary (A17-B, #865)	admin-invite-summary-mixed-after-1280.png	matched (check)	0.61
+8040:248053	Invitations — Empty (A17-B, #865)	admin-invitations-empty-after-1280.png	matched	0.78
+8040:248194	Invitations — Load error (A17-B, #865)	admin-invitations-error-after-1280.png	matched (check)	0.75
+8042:247357	Articles — Create New Post — Images: Uploading (A17-C, #866)	admin-article-images-uploading-after-1280.png	matched (check)	0.66
+8042:247715	Articles — Create New Post — Images: Upload error (A17-C, #866)		no shot (closest guess below 0.5: admin-article-create-save-error-server)	0.42
+8042:248074	Articles — Create New Post — Images: Two images, one unplaced (A17-C, #866)		no shot (closest guess below 0.5: admin-article-images-three-placed)	0.37
+8042:248462	Articles — Create New Post — Images: Five of five (A17-C, #866)		no shot (closest guess below 0.5: admin-article-images-no-rows)	0.41
+8042:248896	Articles — Create New Post — Images: Library picker (A17-C, #866)		no shot (closest guess below 0.5: admin-article-create-cover-picker-load-more)	0.47
+8042:249275	Articles — Create New Post — Images: Library load error (A17-C, #866)		no shot (closest guess below 0.5: admin-article-create-categories-error)	0.44
+8057:247936	Roles — Send password reset link — 1 Super admin viewing (TRN-4O2, #873)	admin-settings-roles-populated-after-1280.png	matched (measured, A32-C follow-up)	
+8057:248196	Roles — Send password reset link — 2 Admin viewing, rows the admin may not reset (TRN-4O2, #873)		no shot (closest guess below 0.5: admin-settings-roles-reset-sending)	0.17
+8058:248186	Roles — Send password reset link — 3 Confirm dialog (TRN-4O2, #873)	admin-settings-roles-reset-dialog-after-1280.png	matched (check)	0.68
+8058:248291	Roles — Send password reset link — 4 Sent (TRN-4O2, #873)	admin-settings-roles-reset-sent-after-1280.png	matched (check)	0.69
+8058:248509	Roles — Send password reset link — 5 Could not send (TRN-4O2, #873)	admin-settings-roles-reset-could-not-send-after-1280.png	matched (check)	0.7
+8058:248728	Roles — Send password reset link — 6 Refused, account suspended (TRN-4O2, #873)	admin-settings-roles-reset-refused-suspended-after-1280.png	matched (check)	0.73
+8061:248744	Admin sign-in — Set a new password — 1 Default (TRN-4O2, #873)		no shot (closest guess below 0.5: admin-reset-password-form)	0.39
+8061:248772	Admin sign-in — Set a new password — 2 Filled, error under a field (TRN-4O2, #873)		no shot (closest guess below 0.5: admin-reset-password-server-error)	0.41
+8061:248803	Admin sign-in — Set a new password — 3 Submitting (TRN-4O2, #873)	admin-reset-password-submitting-after-1280.png	matched (check)	0.58
+8061:248831	Admin sign-in — Set a new password — 4 Success (TRN-4O2, #873)	admin-reset-password-success-after-1280.png	matched (check)	0.64
+8061:248859	Admin sign-in — Link not valid (TRN-4O2, #873)		no shot (closest guess below 0.5: admin-reset-password-rate-limited)	0.18
+8061:248888	Admin sign-in — Narrow 390 — Set a new password — 1 Default (TRN-4O2, #873)		no shot (390 px frame; the sweep has no 390 admin shots)	
+8061:248916	Admin sign-in — Narrow 390 — Set a new password — 2 Filled, error under a field (TRN-4O2, #873)		no shot (390 px frame; the sweep has no 390 admin shots)	
+8061:248947	Admin sign-in — Narrow 390 — Set a new password — 3 Submitting (TRN-4O2, #873)		no shot (390 px frame; the sweep has no 390 admin shots)	
+8061:248975	Admin sign-in — Narrow 390 — Set a new password — 4 Success (TRN-4O2, #873)		no shot (390 px frame; the sweep has no 390 admin shots)	
+8061:249003	Admin sign-in — Narrow 390 — Link not valid (TRN-4O2, #873)		no shot (390 px frame; the sweep has no 390 admin shots)	
+8062:248744	Roles — Send password reset link — Narrow 390 — 1 Super admin viewing (TRN-4O2, #873)		no shot (390 px frame; the sweep has no 390 admin shots)	
+8062:248823	Roles — Send password reset link — Narrow 390 — 2 Admin viewing (TRN-4O2, #873)		no shot (390 px frame; the sweep has no 390 admin shots)	
+8063:248792	Roles — Send password reset link — Narrow 390 — 3 Confirm dialog (TRN-4O2, #873)		no shot (390 px frame; the sweep has no 390 admin shots)	
+8063:248861	Roles — Send password reset link — Narrow 390 — 4 Sent (TRN-4O2, #873)		no shot (390 px frame; the sweep has no 390 admin shots)	
+8063:248942	Roles — Send password reset link — Narrow 390 — 5 Could not send (TRN-4O2, #873)		no shot (390 px frame; the sweep has no 390 admin shots)	
+8063:249024	Roles — Send password reset link — Narrow 390 — 6 Refused, account suspended (TRN-4O2, #873)		no shot (390 px frame; the sweep has no 390 admin shots)	
+8082:250138	Contest — Create Contest — Late start — Created day 2 to 8 (week 1 will not run)	admin-contest-form-create-late-start-weeks-1-2-after-1280.png	matched (check)	0.69
+8082:250569	Contest — Create Contest — Late start — Created day 8 to 15 (weeks 1 and 2 will not run)	admin-contest-form-create-late-start-week-1-after-1280.png	matched (check)	0.61
+8082:251001	Contest — Create Contest — Late start — Month picker open (current month offered)	admin-contest-late-start-after-1280.png	matched	0.79
+8082:251459	Contest — Create Contest — Late start — Refused after the cutoff	admin-contest-form-create-error-after-1280.png	matched (check)	0.52
+8085:250638	Contest — Overview — No Contest — Late start banner — Would begin with week 2		no shot (closest guess below 0.5: admin-contest-all-warnings)	0.3
+8085:250800	Contest — Overview — No Contest — Late start banner — Would begin with week 3		no shot (closest guess below 0.5: admin-contest-completed)	0.39
+8085:250962	Contest — Overview — No Contest — Late start banner — Cutoff passed	admin-contest-warning-cutoff-passed-after-1280.png	matched	0.77
+8085:251124	Contest — Overview — Running — Late start — Week 1 did not run	admin-contest-running-entries-expanded-after-1280.png	matched (check)	0.5
+8085:251506	Contest — Cycle History — Late start — Week 1 did not run		no shot (closest guess below 0.5: admin-contest-history-loading)	0.18
+8196:1694	Admin Tournaments / Stage settings — Editable	admin-stage-settings-editable-after-1280.png	matched	1.03
+8196:2249	Admin Tournaments / Stage settings — Field error	admin-stage-settings-field-error-after-1280.png	matched	1.03
+8196:2810	Admin Tournaments / Stage settings — Saving	admin-stage-settings-saving-after-1280.png	matched	1.01
+8196:3365	Admin Tournaments / Stage settings — Saved	admin-stage-settings-saved-after-1280.png	matched	1.01
+8196:3921	Admin Tournaments / Stage settings — Refused by the API	admin-stage-settings-refused-after-1280.png	matched	0.97
+8196:4479	Admin Tournaments / Stage settings — Seeding options open	admin-stage-settings-seeding-options-after-1280.png	matched	1.02
+8196:5043	Admin Tournaments / Stage settings — Tie-break, all six options	admin-stage-settings-tiebreak-all-options-after-1280.png	matched	0.84
+8196:5645	Admin Tournaments / Stage settings — Tie-break, default off	admin-stage-settings-tiebreak-default-off-after-1280.png	matched	0.77
+8203:3604	Admin Tournaments / Match — Refused, API message	admin-emergency-contact-refused-api-message-after-1280.png	matched (check)	0.63
+8203:3922	Admin Tournaments / Match — Error, network	admin-emergency-contact-error-network-after-1280.png	matched (check)	0.58
+8203:4240	Admin Tournaments / Match — Contact shown, phone not recorded	admin-emergency-contact-shown-partly-recorded-after-1280.png	matched (check)	0.57
+8262:259391	Clubs — List — disabled club	admin-clubs-filter-disabled-after-1280.png	matched	0.89
+8263:259542	Clubs — List — Status Disabled — disable		no shot (closest guess below 0.5: admin-clubs-add-done)	0.32
+8263:259877	Clubs — List — Club disabled — disable	admin-clubs-disable-done-after-1280.png	matched (check)	0.68
+8263:260210	Clubs — List — Club enabled — disable		no shot (closest guess below 0.5: admin-clubs-enable-done)	0.31
+8263:260541	Clubs — List — Enable failed — disable	admin-clubs-enable-error-after-1280.png	matched	0.77
+8263:260941	Clubs — List — Filter empty (Status) — disable		no shot (closest guess below 0.5: admin-clubs-add-dialog-error)	-0.06
+8263:261092	Clubs — Disable club (dialog) — disable	admin-clubs-disable-dialog-after-1280.png	matched	1.18
+8263:261244	Clubs — Disable club (dialog) — Error — disable	admin-clubs-disable-dialog-error-after-1280.png	matched	1.18
+8263:261396	Clubs — List — Moderator view — disable		no shot (closest guess below 0.5: admin-clubs-disable-dialog-busy)	0.21
+8263:261711	Clubs — List — Coordinator view — disable		no shot (closest guess below 0.5: admin-clubs-load-more-busy)	-0.08
+8292:262733	User Detail — Waiting for deletion (A33-B)		no shot (closest guess below 0.5: admin-user-detail-notices-on)	0.37
+8327:263644	Articles — List (A32-C)	admin-articles-populated-after-1280.png	matched (measured, A32-C)	
+8328:263776	Articles — List — Load more (A32-C)	admin-articles-populated-load-more-after-1280.png	matched (measured, A32-C)	
+8328:263862	Articles — List — Empty (A32-C)	admin-articles-empty-after-1280.png	matched (measured, A32-C)	
+8328:263948	Articles — List — Loading (A32-C)	admin-articles-loading-after-1280.png	matched (measured, A32-C)	
+8328:264034	Articles — List — Load error (A32-C)	admin-articles-error-after-1280.png	matched (measured, A32-C)	
+8331:264285	Competitions — List (A32-C)	admin-competitions-populated-after-1280.png	matched (measured, A32-C)	
+8331:264749	Competitions — List — Empty (A32-C)	admin-competitions-empty-after-1280.png	matched (measured, A32-C)	
+8331:265102	Competitions — List — Loading (A32-C)	admin-competitions-loading-after-1280.png	matched (measured, A32-C)	
+8331:265454	Competitions — List — Load error (A32-C)	admin-competitions-error-after-1280.png	matched (measured, A32-C)	
+8332:264789	Tournaments — List (A32-C)	admin-tournaments-populated-after-1280.png	matched (measured, A32-C)	
+8332:265267	Tournaments — List — Empty (A32-C)	admin-tournaments-empty-after-1280.png	matched (measured, A32-C)	
+8332:265620	Tournaments — List — Loading (A32-C)	admin-tournaments-loading-after-1280.png	matched (measured, A32-C)	
+8332:265972	Tournaments — List — Load error (A32-C)	admin-tournaments-error-after-1280.png	matched (measured, A32-C)	
+-	-	admin-activity-audit-date-order-error-after-1280.png	no frame	
+-	-	admin-activity-audit-date-refused-after-1280.png	no frame	
+-	-	admin-activity-audit-filter-applied-after-1280.png	no frame	
+-	-	admin-activity-audit-filter-empty-after-1280.png	no frame	
+-	-	admin-activity-audit-load-more-busy-after-1280.png	no frame	
+-	-	admin-activity-audit-load-more-error-after-1280.png	no frame	
+-	-	admin-activity-mine-populated-after-1280.png	no frame	
+-	-	admin-add-role-admin-viewer-after-1280.png	no frame	
+-	-	admin-add-role-created-generated-password-after-1280.png	no frame	
+-	-	admin-add-role-email-taken-after-1280.png	no frame	
+-	-	admin-add-role-empty-after-1280.png	no frame	
+-	-	admin-add-role-filled-after-1280.png	no frame	
+-	-	admin-add-role-forbidden-after-1280.png	no frame	
+-	-	admin-add-role-password-errors-after-1280.png	no frame	
+-	-	admin-add-role-password-mismatch-after-1280.png	no frame	
+-	-	admin-add-role-rejected-400-after-1280.png	no frame	
+-	-	admin-age-proof-review-already-decided-after-1280.png	no frame	
+-	-	admin-age-proof-review-approve-busy-after-1280.png	no frame	
+-	-	admin-age-proof-review-decision-error-after-1280.png	no frame	
+-	-	admin-age-proof-review-document-error-after-1280.png	no frame	
+-	-	admin-age-proof-review-document-loading-after-1280.png	no frame	
+-	-	admin-age-proof-review-editor-no-access-after-1280.png	no frame	
+-	-	admin-age-proof-review-forbidden-after-1280.png	no frame	
+-	-	admin-age-proof-review-legacy-pdf-after-1280.png	no frame	
+-	-	admin-age-proof-review-load-error-after-1280.png	no frame	
+-	-	admin-age-proof-review-loading-after-1280.png	no frame	
+-	-	admin-age-proof-review-no-account-details-after-1280.png	no frame	
+-	-	admin-age-proof-review-not-found-after-1280.png	no frame	
+-	-	admin-age-proof-review-not-vetted-after-1280.png	no frame	
+-	-	admin-age-proof-review-opened-after-1280.png	no frame	
+-	-	admin-age-proof-review-reject-busy-after-1280.png	no frame	
+-	-	admin-age-proof-review-reject-panel-after-1280.png	no frame	
+-	-	admin-age-proof-review-reject-reason-note-after-1280.png	no frame	
+-	-	admin-age-proof-set-aside-already-decided-after-1280.png	no frame	
+-	-	admin-age-proof-set-aside-busy-after-1280.png	no frame	
+-	-	admin-age-proof-set-aside-dialog-after-1280.png	no frame	
+-	-	admin-age-proof-set-aside-done-after-1280.png	no frame	
+-	-	admin-age-proof-set-aside-empty-error-after-1280.png	no frame	
+-	-	admin-age-proof-set-aside-error-after-1280.png	no frame	
+-	-	admin-age-proof-set-aside-not-vetted-after-1280.png	no frame	
+-	-	admin-age-proof-set-aside-typed-after-1280.png	no frame	
+-	-	admin-age-proofs-queue-editor-no-access-after-1280.png	no frame	
+-	-	admin-age-proofs-queue-empty-after-1280.png	no frame	
+-	-	admin-age-proofs-queue-error-after-1280.png	no frame	
+-	-	admin-age-proofs-queue-filtered-after-1280.png	no frame	
+-	-	admin-age-proofs-queue-forbidden-after-1280.png	no frame	
+-	-	admin-age-proofs-queue-load-more-after-1280.png	no frame	
+-	-	admin-age-proofs-queue-load-more-busy-after-1280.png	no frame	
+-	-	admin-age-proofs-queue-load-more-error-after-1280.png	no frame	
+-	-	admin-age-proofs-queue-loading-after-1280.png	no frame	
+-	-	admin-age-proofs-queue-not-vetted-after-1280.png	no frame	
+-	-	admin-age-proofs-queue-populated-after-1280.png	no frame	
+-	-	admin-appeal-review-already-decided-after-1280.png	no frame	
+-	-	admin-appeal-review-concerns-minor-after-1280.png	no frame	
+-	-	admin-appeal-review-decide-refused-after-1280.png	no frame	
+-	-	admin-appeal-review-decide-restricted-after-1280.png	no frame	
+-	-	admin-appeal-review-load-error-after-1280.png	no frame	
+-	-	admin-appeal-review-loading-after-1280.png	no frame	
+-	-	admin-appeal-review-not-found-after-1280.png	no frame	
+-	-	admin-appeal-review-pending-after-1280.png	no frame	
+-	-	admin-appeal-review-pending-staff-after-1280.png	no frame	
+-	-	admin-appeal-review-restricted-after-1280.png	no frame	
+-	-	admin-appeal-review-saving-after-1280.png	no frame	
+-	-	admin-article-create-categories-error-after-1280.png	no frame	
+-	-	admin-article-create-categories-loading-after-1280.png	no frame	
+-	-	admin-article-create-categories-none-after-1280.png	no frame	
+-	-	admin-article-create-cover-picker-empty-after-1280.png	no frame	
+-	-	admin-article-create-cover-picker-load-more-after-1280.png	no frame	
+-	-	admin-article-create-done-after-1280.png	no frame	
+-	-	admin-article-create-filled-after-1280.png	no frame	
+-	-	admin-article-create-save-error-server-after-1280.png	no frame	
+-	-	admin-article-create-saving-publish-after-1280.png	no frame	
+-	-	admin-article-images-no-rows-after-1280.png	no frame	
+-	-	admin-article-images-three-placed-after-1280.png	no frame	
+-	-	admin-articles-filter-draft-after-1280.png	no frame	
+-	-	admin-articles-filter-empty-after-1280.png	no frame	
+-	-	admin-articles-forbidden-after-1280.png	no frame	
+-	-	admin-articles-load-more-busy-after-1280.png	no frame	
+-	-	admin-articles-publish-busy-after-1280.png	no frame	
+-	-	admin-articles-publish-error-after-1280.png	no frame	
+-	-	admin-categories-empty-after-1280.png	no frame	
+-	-	admin-categories-error-after-1280.png	no frame	
+-	-	admin-categories-inactive-tab-after-1280.png	no frame	
+-	-	admin-categories-inactive-tab-empty-after-1280.png	no frame	
+-	-	admin-categories-load-more-after-1280.png	no frame	
+-	-	admin-categories-load-more-busy-after-1280.png	no frame	
+-	-	admin-categories-loading-after-1280.png	no frame	
+-	-	admin-categories-populated-after-1280.png	no frame	
+-	-	admin-categories-toggle-busy-after-1280.png	no frame	
+-	-	admin-categories-toggle-error-after-1280.png	no frame	
+-	-	admin-category-add-done-after-1280.png	no frame	
+-	-	admin-category-add-duplicate-after-1280.png	no frame	
+-	-	admin-category-add-empty-after-1280.png	no frame	
+-	-	admin-category-add-error-after-1280.png	no frame	
+-	-	admin-category-add-filled-after-1280.png	no frame	
+-	-	admin-category-add-saving-after-1280.png	no frame	
+-	-	admin-clubs-add-dialog-busy-after-1280.png	no frame	
+-	-	admin-clubs-add-dialog-error-after-1280.png	no frame	
+-	-	admin-clubs-add-done-after-1280.png	no frame	
+-	-	admin-clubs-disable-dialog-busy-after-1280.png	no frame	
+-	-	admin-clubs-enable-done-after-1280.png	no frame	
+-	-	admin-clubs-load-more-busy-after-1280.png	no frame	
+-	-	admin-clubs-load-more-error-after-1280.png	no frame	
+-	-	admin-competition-create-closes-before-opens-after-1280.png	no frame	
+-	-	admin-competition-create-custom-mechanism-after-1280.png	no frame	
+-	-	admin-competition-create-empty-after-1280.png	no frame	
+-	-	admin-competition-create-error-after-1280.png	no frame	
+-	-	admin-competition-create-errors-after-1280.png	no frame	
+-	-	admin-competition-create-filled-community-vote-after-1280.png	no frame	
+-	-	admin-competition-create-filled-prediction-after-1280.png	no frame	
+-	-	admin-competition-create-no-access-after-1280.png	no frame	
+-	-	admin-competition-create-saving-after-1280.png	no frame	
+-	-	admin-competition-manage-close-busy-after-1280.png	no frame	
+-	-	admin-competition-manage-close-dialog-after-1280.png	no frame	
+-	-	admin-competition-manage-close-error-after-1280.png	no frame	
+-	-	admin-competition-manage-closed-voting-open-after-1280.png	no frame	
+-	-	admin-competition-manage-closed-voting-over-after-1280.png	no frame	
+-	-	admin-competition-manage-load-error-after-1280.png	no frame	
+-	-	admin-competition-manage-loading-after-1280.png	no frame	
+-	-	admin-competition-manage-not-found-after-1280.png	no frame	
+-	-	admin-competition-manage-open-busy-after-1280.png	no frame	
+-	-	admin-competition-manage-open-dialog-after-1280.png	no frame	
+-	-	admin-competition-manage-open-error-after-1280.png	no frame	
+-	-	admin-competition-manage-ready-busy-after-1280.png	no frame	
+-	-	admin-competition-manage-ready-dialog-after-1280.png	no frame	
+-	-	admin-competition-manage-ready-error-after-1280.png	no frame	
+-	-	admin-competitions-empty-filtered-after-1280.png	no frame	
+-	-	admin-competitions-filter-open-after-1280.png	no frame	
+-	-	admin-competitions-load-more-busy-after-1280.png	no frame	
+-	-	admin-competitions-moderator-after-1280.png	no frame	
+-	-	admin-contact-enquiries-filtered-empty-after-1280.png	no frame	
+-	-	admin-contact-enquiries-load-more-after-1280.png	no frame	
+-	-	admin-contact-enquiries-load-more-busy-after-1280.png	no frame	
+-	-	admin-contact-enquiries-load-more-error-after-1280.png	no frame	
+-	-	admin-contact-enquiries-loading-after-1280.png	no frame	
+-	-	admin-contact-enquiry-detail-escalate-busy-after-1280.png	no frame	
+-	-	admin-contact-enquiry-detail-escalate-error-after-1280.png	no frame	
+-	-	admin-contact-enquiry-detail-escalate-reason-error-after-1280.png	no frame	
+-	-	admin-contact-enquiry-detail-handled-after-1280.png	no frame	
+-	-	admin-contact-enquiry-detail-handled-error-after-1280.png	no frame	
+-	-	admin-contact-enquiry-detail-handled-restricted-after-1280.png	no frame	
+-	-	admin-contact-enquiry-detail-handled-saving-after-1280.png	no frame	
+-	-	admin-contact-enquiry-detail-load-error-after-1280.png	no frame	
+-	-	admin-contact-enquiry-detail-loading-after-1280.png	no frame	
+-	-	admin-contact-enquiry-detail-not-found-after-1280.png	no frame	
+-	-	admin-contest-all-warnings-after-1280.png	no frame	
+-	-	admin-contest-completed-after-1280.png	no frame	
+-	-	admin-contest-cycle-detail-active-after-1280.png	no frame	
+-	-	admin-contest-cycle-detail-before-launch-after-1280.png	no frame	
+-	-	admin-contest-cycle-detail-completed-after-1280.png	no frame	
+-	-	admin-contest-cycle-detail-entries-open-after-1280.png	no frame	
+-	-	admin-contest-cycle-detail-error-after-1280.png	no frame	
+-	-	admin-contest-cycle-detail-loading-after-1280.png	no frame	
+-	-	admin-contest-cycle-detail-no-final-forfeit-not-run-after-1280.png	no frame	
+-	-	admin-contest-cycle-detail-no-winner-after-1280.png	no frame	
+-	-	admin-contest-cycle-detail-not-found-after-1280.png	no frame	
+-	-	admin-contest-form-create-empty-after-1280.png	no frame	
+-	-	admin-contest-form-create-saving-after-1280.png	no frame	
+-	-	admin-contest-form-edit-late-start-after-1280.png	no frame	
+-	-	admin-contest-form-edit-loading-after-1280.png	no frame	
+-	-	admin-contest-form-edit-locked-after-1280.png	no frame	
+-	-	admin-contest-form-edit-not-found-after-1280.png	no frame	
+-	-	admin-contest-form-edit-saved-after-1280.png	no frame	
+-	-	admin-contest-form-edit-saving-after-1280.png	no frame	
+-	-	admin-contest-history-loading-after-1280.png	no frame	
+-	-	admin-contest-impressions-final-totals-after-1280.png	no frame	
+-	-	admin-contest-impressions-loading-after-1280.png	no frame	
+-	-	admin-contest-loading-after-1280.png	no frame	
+-	-	admin-contest-warning-current-month-missing-after-1280.png	no frame	
+-	-	admin-dashboard-loading-after-1280.png	no frame	
+-	-	admin-dashboard-stats-error-after-1280.png	no frame	
+-	-	admin-dashboard-stats-zero-after-1280.png	no frame	
+-	-	admin-delete-role-busy-after-1280.png	no frame	
+-	-	admin-delete-role-confirm-after-1280.png	no frame	
+-	-	admin-delete-role-done-after-1280.png	no frame	
+-	-	admin-delete-role-error-after-1280.png	no frame	
+-	-	admin-delete-role-load-error-after-1280.png	no frame	
+-	-	admin-delete-role-loading-after-1280.png	no frame	
+-	-	admin-delete-role-not-found-after-1280.png	no frame	
+-	-	admin-dob-correction-applied-after-1280.png	no frame	
+-	-	admin-dob-correction-confirm-busy-after-1280.png	no frame	
+-	-	admin-dob-correction-confirm-dialog-after-1280.png	no frame	
+-	-	admin-dob-correction-confirm-error-after-1280.png	no frame	
+-	-	admin-dob-correction-field-errors-after-1280.png	no frame	
+-	-	admin-dob-correction-form-after-1280.png	no frame	
+-	-	admin-dob-correction-guardian-block-after-1280.png	no frame	
+-	-	admin-dob-correction-guardian-missing-after-1280.png	no frame	
+-	-	admin-dob-correction-load-error-after-1280.png	no frame	
+-	-	admin-dob-correction-loading-after-1280.png	no frame	
+-	-	admin-dob-correction-reason-has-date-after-1280.png	no frame	
+-	-	admin-dob-correction-restricted-account-after-1280.png	no frame	
+-	-	admin-dob-correction-vetting-refused-after-1280.png	no frame	
+-	-	admin-dob-correction-waiting-approval-after-1280.png	no frame	
+-	-	admin-dob-requests-action-error-after-1280.png	no frame	
+-	-	admin-dob-requests-approved-after-1280.png	no frame	
+-	-	admin-dob-requests-declined-after-1280.png	no frame	
+-	-	admin-dob-requests-empty-after-1280.png	no frame	
+-	-	admin-dob-requests-error-after-1280.png	no frame	
+-	-	admin-dob-requests-load-more-after-1280.png	no frame	
+-	-	admin-dob-requests-load-more-busy-after-1280.png	no frame	
+-	-	admin-dob-requests-load-more-error-after-1280.png	no frame	
+-	-	admin-dob-requests-loading-after-1280.png	no frame	
+-	-	admin-dob-requests-populated-after-1280.png	no frame	
+-	-	admin-dob-requests-restricted-after-1280.png	no frame	
+-	-	admin-edit-role-admin-viewer-read-only-after-1280.png	no frame	
+-	-	admin-edit-role-deactivated-after-1280.png	no frame	
+-	-	admin-edit-role-last-super-admin-after-1280.png	no frame	
+-	-	admin-edit-role-reset-busy-after-1280.png	no frame	
+-	-	admin-edit-role-reset-error-after-1280.png	no frame	
+-	-	admin-edit-role-status-busy-after-1280.png	no frame	
+-	-	admin-edit-role-status-error-after-1280.png	no frame	
+-	-	admin-edit-role-vetted-after-1280.png	no frame	
+-	-	admin-edit-role-vetting-busy-after-1280.png	no frame	
+-	-	admin-edit-role-vetting-error-after-1280.png	no frame	
+-	-	admin-emergency-contact-asking-after-1280.png	no frame	
+-	-	admin-emergency-contact-error-server-after-1280.png	no frame	
+-	-	admin-emergency-contact-form-empty-after-1280.png	no frame	
+-	-	admin-emergency-contact-reason-too-short-after-1280.png	no frame	
+-	-	admin-emergency-contact-reason-valid-after-1280.png	no frame	
+-	-	admin-emergency-contact-refused-not-found-after-1280.png	no frame	
+-	-	admin-emergency-contact-refused-superadmin-only-after-1280.png	no frame	
+-	-	admin-emergency-contact-shown-after-1280.png	no frame	
+-	-	admin-emergency-contact-shown-not-recorded-after-1280.png	no frame	
+-	-	admin-entry-players-coordinator-no-access-after-1280.png	no frame	
+-	-	admin-entry-players-empty-after-1280.png	no frame	
+-	-	admin-entry-players-error-after-1280.png	no frame	
+-	-	admin-entry-players-loading-after-1280.png	no frame	
+-	-	admin-entry-players-not-found-after-1280.png	no frame	
+-	-	admin-entry-players-populated-after-1280.png	no frame	
+-	-	admin-generate-applied-after-1280.png	no frame	
+-	-	admin-generate-finished-after-1280.png	no frame	
+-	-	admin-generate-form-after-1280.png	no frame	
+-	-	admin-generate-no-stages-after-1280.png	no frame	
+-	-	admin-generate-preview-all-areas-after-1280.png	no frame	
+-	-	admin-generate-preview-busy-after-1280.png	no frame	
+-	-	admin-generate-preview-knockout-after-1280.png	no frame	
+-	-	admin-generate-preview-one-area-after-1280.png	no frame	
+-	-	admin-generate-refused-no-code-after-1280.png	no frame	
+-	-	admin-generate-refused-replace-blocked-after-1280.png	no frame	
+-	-	admin-generate-refused-too-few-after-1280.png	no frame	
+-	-	admin-generate-replace-busy-after-1280.png	no frame	
+-	-	admin-generate-replace-dialog-after-1280.png	no frame	
+-	-	admin-generate-role-no-access-after-1280.png	no frame	
+-	-	admin-generate-seed-invalid-after-1280.png	no frame	
+-	-	admin-held-investigations-filter-applied-after-1280.png	no frame	
+-	-	admin-held-investigations-filter-invalid-after-1280.png	no frame	
+-	-	admin-held-investigations-lift-busy-after-1280.png	no frame	
+-	-	admin-held-investigations-lift-error-after-1280.png	no frame	
+-	-	admin-held-investigations-lift-restricted-after-1280.png	no frame	
+-	-	admin-held-investigations-loading-after-1280.png	no frame	
+-	-	admin-incorrect-details-resolve-busy-after-1280.png	no frame	
+-	-	admin-incorrect-details-restricted-after-1280.png	no frame	
+-	-	admin-invitations-cancel-busy-after-1280.png	no frame	
+-	-	admin-invitations-cancel-error-after-1280.png	no frame	
+-	-	admin-invitations-forbidden-editor-after-1280.png	no frame	
+-	-	admin-invitations-loading-after-1280.png	no frame	
+-	-	admin-invitations-resend-busy-after-1280.png	no frame	
+-	-	admin-invite-file-error-after-1280.png	no frame	
+-	-	admin-invite-many-file-read-after-1280.png	no frame	
+-	-	admin-invite-one-empty-after-1280.png	no frame	
+-	-	admin-invite-send-error-after-1280.png	no frame	
+-	-	admin-invite-summary-sent-after-1280.png	no frame	
+-	-	admin-invite-too-many-after-1280.png	no frame	
+-	-	admin-login-code-error-after-1280.png	no frame	
+-	-	admin-login-code-filled-after-1280.png	no frame	
+-	-	admin-login-code-wrong-after-1280.png	no frame	
+-	-	admin-login-empty-after-1280.png	no frame	
+-	-	admin-login-enrol-code-after-1280.png	no frame	
+-	-	admin-login-enrol-code-wrong-after-1280.png	no frame	
+-	-	admin-login-enrol-expired-after-1280.png	no frame	
+-	-	admin-login-enrol-key-after-1280.png	no frame	
+-	-	admin-login-enrol-loading-after-1280.png	no frame	
+-	-	admin-login-enrol-qr-after-1280.png	no frame	
+-	-	admin-login-rate-limited-after-1280.png	no frame	
+-	-	admin-login-server-error-after-1280.png	no frame	
+-	-	admin-login-submitting-after-1280.png	no frame	
+-	-	admin-match-add-empty-after-1280.png	no frame	
+-	-	admin-match-add-filled-after-1280.png	no frame	
+-	-	admin-match-add-finished-after-1280.png	no frame	
+-	-	admin-match-add-knockout-slots-after-1280.png	no frame	
+-	-	admin-match-add-problems-after-1280.png	no frame	
+-	-	admin-match-add-refused-after-1280.png	no frame	
+-	-	admin-match-add-role-no-access-after-1280.png	no frame	
+-	-	admin-match-add-saving-after-1280.png	no frame	
+-	-	admin-match-edit-has-result-after-1280.png	no frame	
+-	-	admin-match-edit-loading-after-1280.png	no frame	
+-	-	admin-match-edit-not-found-after-1280.png	no frame	
+-	-	admin-match-edit-populated-after-1280.png	no frame	
+-	-	admin-match-edit-refused-after-1280.png	no frame	
+-	-	admin-match-edit-saving-after-1280.png	no frame	
+-	-	admin-match-edit-slots-after-1280.png	no frame	
+-	-	admin-match-scheduled-team-sheets-after-1280.png	no frame	
+-	-	admin-match-team-sheets-none-after-1280.png	no frame	
+-	-	admin-match-team-sheets-one-side-after-1280.png	no frame	
+-	-	admin-matches-disputed-filter-on-after-1280.png	no frame	
+-	-	admin-matches-empty-closed-tournament-after-1280.png	no frame	
+-	-	admin-matches-empty-filtered-after-1280.png	no frame	
+-	-	admin-matches-empty-read-only-role-after-1280.png	no frame	
+-	-	admin-matches-empty-writer-after-1280.png	no frame	
+-	-	admin-matches-error-after-1280.png	no frame	
+-	-	admin-matches-forbidden-after-1280.png	no frame	
+-	-	admin-matches-load-more-busy-after-1280.png	no frame	
+-	-	admin-matches-load-more-done-after-1280.png	no frame	
+-	-	admin-matches-loading-after-1280.png	no frame	
+-	-	admin-matches-populated-load-more-after-1280.png	no frame	
+-	-	admin-media-empty-after-1280.png	no frame	
+-	-	admin-media-error-after-1280.png	no frame	
+-	-	admin-media-filter-videos-after-1280.png	no frame	
+-	-	admin-media-forbidden-after-1280.png	no frame	
+-	-	admin-media-load-more-busy-after-1280.png	no frame	
+-	-	admin-media-loading-after-1280.png	no frame	
+-	-	admin-media-populated-after-1280.png	no frame	
+-	-	admin-media-populated-load-more-after-1280.png	no frame	
+-	-	admin-media-preview-error-after-1280.png	no frame	
+-	-	admin-media-preview-image-after-1280.png	no frame	
+-	-	admin-media-preview-loading-after-1280.png	no frame	
+-	-	admin-media-preview-not-found-after-1280.png	no frame	
+-	-	admin-media-preview-video-after-1280.png	no frame	
+-	-	admin-media-review-item-approve-busy-after-1280.png	no frame	
+-	-	admin-media-review-item-approve-error-after-1280.png	no frame	
+-	-	admin-media-review-item-load-error-after-1280.png	no frame	
+-	-	admin-media-review-item-loading-after-1280.png	no frame	
+-	-	admin-media-review-item-not-found-after-1280.png	no frame	
+-	-	admin-media-review-item-not-found-profile-after-1280.png	no frame	
+-	-	admin-media-review-item-not-vetted-after-1280.png	no frame	
+-	-	admin-media-review-item-preview-unavailable-after-1280.png	no frame	
+-	-	admin-media-review-item-reject-busy-after-1280.png	no frame	
+-	-	admin-media-review-item-reject-error-after-1280.png	no frame	
+-	-	admin-media-review-item-set-aside-reason-error-after-1280.png	no frame	
+-	-	admin-media-review-queue-approved-empty-after-1280.png	no frame	
+-	-	admin-media-review-queue-load-more-busy-after-1280.png	no frame	
+-	-	admin-media-review-queue-loading-after-1280.png	no frame	
+-	-	admin-media-review-queue-not-vetted-after-1280.png	no frame	
+-	-	admin-media-review-queue-stats-error-after-1280.png	no frame	
+-	-	admin-media-upload-all-done-after-1280.png	no frame	
+-	-	admin-media-upload-empty-after-1280.png	no frame	
+-	-	admin-media-upload-failed-network-after-1280.png	no frame	
+-	-	admin-media-upload-mixed-after-1280.png	no frame	
+-	-	admin-media-upload-selected-after-1280.png	no frame	
+-	-	admin-media-upload-too-many-after-1280.png	no frame	
+-	-	admin-media-upload-uploading-after-1280.png	no frame	
+-	-	admin-moderation-appeals-empty-after-1280.png	no frame	
+-	-	admin-moderation-appeals-error-after-1280.png	no frame	
+-	-	admin-moderation-appeals-loading-after-1280.png	no frame	
+-	-	admin-moderation-appeals-populated-after-1280.png	no frame	
+-	-	admin-moderation-open-empty-after-1280.png	no frame	
+-	-	admin-moderation-open-error-after-1280.png	no frame	
+-	-	admin-moderation-open-load-more-busy-after-1280.png	no frame	
+-	-	admin-moderation-open-loading-after-1280.png	no frame	
+-	-	admin-points-caps-forbidden-editor-after-1280.png	no frame	
+-	-	admin-points-caps-loading-after-1280.png	no frame	
+-	-	admin-points-caps-save-error-after-1280.png	no frame	
+-	-	admin-points-caps-saving-after-1280.png	no frame	
+-	-	admin-points-caps-unchanged-after-1280.png	no frame	
+-	-	admin-profile-2fa-regenerate-busy-after-1280.png	no frame	
+-	-	admin-profile-2fa-regenerate-dialog-after-1280.png	no frame	
+-	-	admin-profile-2fa-regenerate-error-after-1280.png	no frame	
+-	-	admin-profile-2fa-turn-off-busy-after-1280.png	no frame	
+-	-	admin-profile-load-failed-after-1280.png	no frame	
+-	-	admin-profile-view-no-phone-after-1280.png	no frame	
+-	-	admin-progression-applied-after-1280.png	no frame	
+-	-	admin-progression-blocked-disputed-after-1280.png	no frame	
+-	-	admin-progression-blocked-not-confirmed-after-1280.png	no frame	
+-	-	admin-progression-blocked-other-after-1280.png	no frame	
+-	-	admin-progression-blocked-tie-after-1280.png	no frame	
+-	-	admin-progression-choose-area-after-1280.png	no frame	
+-	-	admin-progression-confirm-busy-after-1280.png	no frame	
+-	-	admin-progression-confirm-dialog-after-1280.png	no frame	
+-	-	admin-progression-finished-after-1280.png	no frame	
+-	-	admin-progression-no-stages-after-1280.png	no frame	
+-	-	admin-progression-preview-after-1280.png	no frame	
+-	-	admin-progression-ready-after-1280.png	no frame	
+-	-	admin-progression-role-no-access-after-1280.png	no frame	
+-	-	admin-report-detail-action-error-after-1280.png	no frame	
+-	-	admin-report-detail-action-saving-after-1280.png	no frame	
+-	-	admin-report-detail-appeal-busy-after-1280.png	no frame	
+-	-	admin-report-detail-appeal-reason-error-after-1280.png	no frame	
+-	-	admin-report-detail-appeal-recorded-by-staff-after-1280.png	no frame	
+-	-	admin-report-detail-bad-faith-busy-after-1280.png	no frame	
+-	-	admin-report-detail-bad-faith-error-after-1280.png	no frame	
+-	-	admin-report-detail-bad-faith-reason-error-after-1280.png	no frame	
+-	-	admin-report-detail-concerns-minor-after-1280.png	no frame	
+-	-	admin-report-detail-escalate-error-after-1280.png	no frame	
+-	-	admin-report-detail-escalate-restricted-after-1280.png	no frame	
+-	-	admin-report-detail-escalate-saving-after-1280.png	no frame	
+-	-	admin-report-detail-escalated-after-1280.png	no frame	
+-	-	admin-report-detail-from-enquiry-after-1280.png	no frame	
+-	-	admin-report-detail-from-enquiry-dismiss-error-after-1280.png	no frame	
+-	-	admin-report-detail-from-enquiry-gone-after-1280.png	no frame	
+-	-	admin-report-detail-lift-hold-error-after-1280.png	no frame	
+-	-	admin-report-detail-load-error-after-1280.png	no frame	
+-	-	admin-report-detail-loading-after-1280.png	no frame	
+-	-	admin-report-detail-not-found-after-1280.png	no frame	
+-	-	admin-report-detail-public-reporter-after-1280.png	no frame	
+-	-	admin-report-detail-reviewed-dismissed-after-1280.png	no frame	
+-	-	admin-report-detail-suspend-busy-after-1280.png	no frame	
+-	-	admin-report-detail-suspend-done-after-1280.png	no frame	
+-	-	admin-report-detail-suspend-error-after-1280.png	no frame	
+-	-	admin-reset-password-form-after-1280.png	no frame	
+-	-	admin-reset-password-link-refused-after-1280.png	no frame	
+-	-	admin-reset-password-mismatch-after-1280.png	no frame	
+-	-	admin-reset-password-no-token-after-1280.png	no frame	
+-	-	admin-reset-password-rate-limited-after-1280.png	no frame	
+-	-	admin-reset-password-refused-400-after-1280.png	no frame	
+-	-	admin-reset-password-server-error-after-1280.png	no frame	
+-	-	admin-reset-password-too-short-after-1280.png	no frame	
+-	-	admin-result-confirm-dialog-after-1280.png	no frame	
+-	-	admin-result-confirmed-after-1280.png	no frame	
+-	-	admin-result-correct-form-after-1280.png	no frame	
+-	-	admin-result-dispute-resolved-after-1280.png	no frame	
+-	-	admin-result-disputed-view-after-1280.png	no frame	
+-	-	admin-result-enter-empty-after-1280.png	no frame	
+-	-	admin-result-enter-penalties-after-1280.png	no frame	
+-	-	admin-result-enter-played-after-1280.png	no frame	
+-	-	admin-result-enter-scorers-after-1280.png	no frame	
+-	-	admin-result-enter-walkover-after-1280.png	no frame	
+-	-	admin-result-entered-view-after-1280.png	no frame	
+-	-	admin-result-error-drawn-needs-penalties-after-1280.png	no frame	
+-	-	admin-result-error-goal-minute-after-1280.png	no frame	
+-	-	admin-result-error-goals-away-after-1280.png	no frame	
+-	-	admin-result-error-goals-home-after-1280.png	no frame	
+-	-	admin-result-error-penalties-level-after-1280.png	no frame	
+-	-	admin-result-error-penalties-not-a-number-after-1280.png	no frame	
+-	-	admin-result-error-scores-empty-after-1280.png	no frame	
+-	-	admin-result-error-walkover-no-winner-after-1280.png	no frame	
+-	-	admin-result-refused-conflict-after-1280.png	no frame	
+-	-	admin-result-refused-no-access-after-1280.png	no frame	
+-	-	admin-result-refused-other-after-1280.png	no frame	
+-	-	admin-result-reopen-dialog-cancelled-after-1280.png	no frame	
+-	-	admin-result-reopen-dialog-confirmed-after-1280.png	no frame	
+-	-	admin-result-reopen-dialog-dependent-has-result-after-1280.png	no frame	
+-	-	admin-result-reopen-dialog-dependent-set-after-1280.png	no frame	
+-	-	admin-result-resolve-correct-after-1280.png	no frame	
+-	-	admin-result-resolve-keep-after-1280.png	no frame	
+-	-	admin-result-saved-after-1280.png	no frame	
+-	-	admin-result-saving-after-1280.png	no frame	
+-	-	admin-schedule-applied-after-1280.png	no frame	
+-	-	admin-schedule-finished-after-1280.png	no frame	
+-	-	admin-schedule-form-empty-after-1280.png	no frame	
+-	-	admin-schedule-form-filled-after-1280.png	no frame	
+-	-	admin-schedule-interval-invalid-after-1280.png	no frame	
+-	-	admin-schedule-preview-after-1280.png	no frame	
+-	-	admin-schedule-preview-all-placed-after-1280.png	no frame	
+-	-	admin-schedule-refused-after-1280.png	no frame	
+-	-	admin-schedule-role-no-access-after-1280.png	no frame	
+-	-	admin-search-loading-after-1280.png	no frame	
+-	-	admin-search-too-long-after-1280.png	no frame	
+-	-	admin-settings-roles-forbidden-after-1280.png	no frame	
+-	-	admin-settings-roles-load-more-busy-after-1280.png	no frame	
+-	-	admin-settings-roles-reset-sending-after-1280.png	no frame	
+-	-	admin-stage-settings-knockout-per-area-after-1280.png	no frame	
+-	-	admin-stage-settings-locked-after-1280.png	no frame	
+-	-	admin-stage-settings-values-set-after-1280.png	no frame	
+-	-	admin-standings-choose-area-after-1280.png	no frame	
+-	-	admin-standings-empty-after-1280.png	no frame	
+-	-	admin-standings-error-after-1280.png	no frame	
+-	-	admin-standings-forbidden-after-1280.png	no frame	
+-	-	admin-standings-league-overall-after-1280.png	no frame	
+-	-	admin-standings-load-more-after-1280.png	no frame	
+-	-	admin-standings-loading-after-1280.png	no frame	
+-	-	admin-standings-no-tables-after-1280.png	no frame	
+-	-	admin-standings-populated-after-1280.png	no frame	
+-	-	admin-standings-tie-dialog-after-1280.png	no frame	
+-	-	admin-standings-tie-dialog-error-after-1280.png	no frame	
+-	-	admin-standings-tie-dialog-saving-after-1280.png	no frame	
+-	-	admin-standings-ties-unresolved-after-1280.png	no frame	
+-	-	admin-standings-withdrawn-manual-after-1280.png	no frame	
+-	-	admin-suspected-illegal-detail-filed-error-after-1280.png	no frame	
+-	-	admin-suspected-illegal-detail-filed-errors-after-1280.png	no frame	
+-	-	admin-suspected-illegal-detail-filed-saved-after-1280.png	no frame	
+-	-	admin-suspected-illegal-detail-not-filed-error-after-1280.png	no frame	
+-	-	admin-suspected-illegal-detail-other-body-after-1280.png	no frame	
+-	-	admin-suspected-illegal-list-filtered-empty-after-1280.png	no frame	
+-	-	admin-talent-week-publish-error-after-1280.png	no frame	
+-	-	admin-talents-weeks-empty-after-1280.png	no frame	
+-	-	admin-tournament-create-empty-after-1280.png	no frame	
+-	-	admin-tournament-create-error-after-1280.png	no frame	
+-	-	admin-tournament-create-errors-after-1280.png	no frame	
+-	-	admin-tournament-create-filled-after-1280.png	no frame	
+-	-	admin-tournament-create-no-access-after-1280.png	no frame	
+-	-	admin-tournament-create-paste-dialog-after-1280.png	no frame	
+-	-	admin-tournament-create-paste-names-after-1280.png	no frame	
+-	-	admin-tournament-create-saving-after-1280.png	no frame	
+-	-	admin-tournament-create-start-date-past-after-1280.png	no frame	
+-	-	admin-tournament-create-start-date-refused-after-1280.png	no frame	
+-	-	admin-tournament-detail-area-add-duplicate-after-1280.png	no frame	
+-	-	admin-tournament-detail-area-delete-refused-after-1280.png	no frame	
+-	-	admin-tournament-detail-area-paste-busy-after-1280.png	no frame	
+-	-	admin-tournament-detail-area-paste-dialog-after-1280.png	no frame	
+-	-	admin-tournament-detail-area-paste-error-after-1280.png	no frame	
+-	-	admin-tournament-detail-area-rename-after-1280.png	no frame	
+-	-	admin-tournament-detail-area-rename-duplicate-after-1280.png	no frame	
+-	-	admin-tournament-detail-area-rename-empty-after-1280.png	no frame	
+-	-	admin-tournament-detail-areas-at-limit-after-1280.png	no frame	
+-	-	admin-tournament-detail-cancel-busy-after-1280.png	no frame	
+-	-	admin-tournament-detail-cancel-dialog-after-1280.png	no frame	
+-	-	admin-tournament-detail-cancel-error-after-1280.png	no frame	
+-	-	admin-tournament-detail-cancelled-after-1280.png	no frame	
+-	-	admin-tournament-detail-draft-blocked-all-after-1280.png	no frame	
+-	-	admin-tournament-detail-draft-blocked-date-passed-after-1280.png	no frame	
+-	-	admin-tournament-detail-draft-ready-after-1280.png	no frame	
+-	-	admin-tournament-detail-editor-view-after-1280.png	no frame	
+-	-	admin-tournament-detail-finished-after-1280.png	no frame	
+-	-	admin-tournament-detail-load-error-after-1280.png	no frame	
+-	-	admin-tournament-detail-loading-after-1280.png	no frame	
+-	-	admin-tournament-detail-moderator-view-after-1280.png	no frame	
+-	-	admin-tournament-detail-not-found-after-1280.png	no frame	
+-	-	admin-tournament-detail-open-busy-after-1280.png	no frame	
+-	-	admin-tournament-detail-open-refused-after-1280.png	no frame	
+-	-	admin-tournament-detail-open-registration-closed-after-1280.png	no frame	
+-	-	admin-tournament-detail-open-registration-open-after-1280.png	no frame	
+-	-	admin-tournament-detail-player-names-confirm-after-1280.png	no frame	
+-	-	admin-tournament-detail-player-names-confirm-busy-after-1280.png	no frame	
+-	-	admin-tournament-detail-player-names-error-after-1280.png	no frame	
+-	-	admin-tournament-detail-player-names-on-after-1280.png	no frame	
+-	-	admin-tournament-detail-running-after-1280.png	no frame	
+-	-	admin-tournament-detail-stage-add-card-after-1280.png	no frame	
+-	-	admin-tournament-detail-stage-add-name-empty-after-1280.png	no frame	
+-	-	admin-tournament-detail-stage-add-refused-after-1280.png	no frame	
+-	-	admin-tournament-detail-stage-delete-refused-after-1280.png	no frame	
+-	-	admin-tournament-detail-stage-edited-after-1280.png	no frame	
+-	-	admin-tournament-detail-stage-name-empty-after-1280.png	no frame	
+-	-	admin-tournament-detail-stage-save-refused-after-1280.png	no frame	
+-	-	admin-tournament-detail-start-busy-after-1280.png	no frame	
+-	-	admin-tournament-detail-start-date-edited-after-1280.png	no frame	
+-	-	admin-tournament-detail-start-date-refused-after-1280.png	no frame	
+-	-	admin-tournament-detail-start-dialog-after-1280.png	no frame	
+-	-	admin-tournament-detail-start-error-after-1280.png	no frame	
+-	-	admin-tournament-entries-approve-refused-after-1280.png	no frame	
+-	-	admin-tournament-entries-coordinator-view-after-1280.png	no frame	
+-	-	admin-tournament-entries-empty-after-1280.png	no frame	
+-	-	admin-tournament-entries-empty-filtered-after-1280.png	no frame	
+-	-	admin-tournament-entries-error-after-1280.png	no frame	
+-	-	admin-tournament-entries-filtered-area-after-1280.png	no frame	
+-	-	admin-tournament-entries-filtered-status-after-1280.png	no frame	
+-	-	admin-tournament-entries-load-more-after-1280.png	no frame	
+-	-	admin-tournament-entries-load-more-busy-after-1280.png	no frame	
+-	-	admin-tournament-entries-load-more-error-after-1280.png	no frame	
+-	-	admin-tournament-entries-loading-after-1280.png	no frame	
+-	-	admin-tournament-entries-moderator-view-after-1280.png	no frame	
+-	-	admin-tournament-entries-populated-after-1280.png	no frame	
+-	-	admin-tournament-entries-reject-busy-after-1280.png	no frame	
+-	-	admin-tournament-entries-reject-dialog-after-1280.png	no frame	
+-	-	admin-tournament-entries-reject-dialog-note-after-1280.png	no frame	
+-	-	admin-tournament-entries-reject-error-after-1280.png	no frame	
+-	-	admin-tournament-entries-running-readonly-after-1280.png	no frame	
+-	-	admin-tournament-frame-error-after-1280.png	no frame	
+-	-	admin-tournament-frame-loading-after-1280.png	no frame	
+-	-	admin-tournament-frame-not-found-after-1280.png	no frame	
+-	-	admin-tournament-settings-field-error-after-1280.png	no frame	
+-	-	admin-tournament-settings-refused-after-1280.png	no frame	
+-	-	admin-tournament-settings-saved-after-1280.png	no frame	
+-	-	admin-tournament-settings-saving-after-1280.png	no frame	
+-	-	admin-tournament-settings-values-set-after-1280.png	no frame	
+-	-	admin-tournaments-editor-after-1280.png	no frame	
+-	-	admin-tournaments-empty-filtered-after-1280.png	no frame	
+-	-	admin-tournaments-empty-moderator-after-1280.png	no frame	
+-	-	admin-tournaments-filter-running-after-1280.png	no frame	
+-	-	admin-tournaments-load-more-busy-after-1280.png	no frame	
+-	-	admin-tournaments-moderator-after-1280.png	no frame	
+-	-	admin-user-detail-no-username-after-1280.png	no frame	
+-	-	admin-user-detail-not-found-after-1280.png	no frame	
+-	-	admin-user-detail-notices-load-error-after-1280.png	no frame	
+-	-	admin-user-detail-notices-loading-after-1280.png	no frame	
+-	-	admin-user-detail-notices-on-after-1280.png	no frame	
+-	-	admin-user-detail-notices-stale-after-1280.png	no frame	
+-	-	admin-user-detail-notices-withhold-busy-after-1280.png	no frame	
+-	-	admin-user-detail-notices-withhold-empty-after-1280.png	no frame	
+-	-	admin-user-detail-notices-withhold-error-after-1280.png	no frame	
+-	-	admin-user-detail-notices-withhold-restricted-after-1280.png	no frame	
+-	-	admin-user-detail-notices-withhold-text-invalid-after-1280.png	no frame	
+-	-	admin-user-detail-revoke-busy-after-1280.png	no frame	
+-	-	admin-user-detail-revoke-reason-error-after-1280.png	no frame	
+-	-	admin-user-detail-suspend-busy-after-1280.png	no frame	
+-	-	admin-user-detail-suspend-category-error-after-1280.png	no frame	
+-	-	admin-user-detail-suspend-error-after-1280.png	no frame	
+-	-	admin-username-review-detail-decided-reinstated-after-1280.png	no frame	
+-	-	admin-username-review-detail-error-generic-after-1280.png	no frame	
+-	-	admin-username-review-detail-error-handle-unavailable-after-1280.png	no frame	
+-	-	admin-username-review-detail-error-not-pending-after-1280.png	no frame	
+-	-	admin-username-review-detail-error-own-revocation-after-1280.png	no frame	
+-	-	admin-username-review-detail-error-user-unavailable-after-1280.png	no frame	
+-	-	admin-username-review-detail-loading-after-1280.png	no frame	
+-	-	admin-username-reviews-empty-declined-after-1280.png	no frame	
+-	-	admin-username-reviews-load-more-after-1280.png	no frame	
+-	-	admin-users-block-dialog-after-1280.png	no frame	
+-	-	admin-users-block-dialog-busy-after-1280.png	no frame	
+-	-	admin-users-block-dialog-category-missing-after-1280.png	no frame	
+-	-	admin-users-block-dialog-error-after-1280.png	no frame	
+-	-	admin-users-block-dialog-refused-after-1280.png	no frame	
+-	-	admin-users-block-done-after-1280.png	no frame	
+-	-	admin-users-delete-busy-after-1280.png	no frame	
+-	-	admin-users-delete-confirm-after-1280.png	no frame	
+-	-	admin-users-delete-error-after-1280.png	no frame	
+-	-	admin-users-empty-after-1280.png	no frame	
+-	-	admin-users-error-after-1280.png	no frame	
+-	-	admin-users-forbidden-after-1280.png	no frame	
+-	-	admin-users-load-more-busy-after-1280.png	no frame	
+-	-	admin-users-loading-after-1280.png	no frame	
+-	-	admin-users-populated-after-1280.png	no frame	
+-	-	admin-users-tab-suspended-after-1280.png	no frame	
+-	-	admin-users-unblock-busy-after-1280.png	no frame	
+-	-	admin-users-unblock-error-after-1280.png	no frame	

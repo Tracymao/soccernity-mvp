@@ -265,8 +265,10 @@
   grid-template-columns: 48px minmax(0, 1fr) 150px 180px 150px 150px;
 }
 
+/* Columns shrink with the page: with fixed widths the Contest column collapsed to about 25px at a 1280px window and
+   its header ran into "Month" (A32-C). The widest line in each cell wraps instead. */
 .ct-history .ct-table__row {
-  grid-template-columns: minmax(0, 1fr) 130px 110px 180px 150px 150px 56px;
+  grid-template-columns: minmax(140px, 1.4fr) 100px 96px minmax(110px, 1.2fr) minmax(110px, 1fr) minmax(100px, 1fr) 56px;
 }
 
 .ct-cell--primary {
