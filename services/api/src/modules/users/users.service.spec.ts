@@ -7,6 +7,7 @@ import { encodeFeedSequenceCursor } from '../feed/cursor.util';
 import { UsersService } from './users.service';
 import { visibleAuthorWhere } from './visible-author';
 import { policyStub } from './test-username-policy';
+import { fakeMinorsSeenGate, viewerReadRow } from './test-support/minors-seen-fakes';
 
 function buildPrismaMock() {
   // The follow routes look the other person up with ONE findFirst (the visibility rule is in its filter); tests set
@@ -668,7 +669,7 @@ describe('UsersService', () => {
       expect(callArgs.orderBy).toEqual([{ createdAt: 'desc' }, { sequence: 'desc' }]);
     });
 
-    it('returns the embedded follower as the minimal {id, displayName} shape, no passwordHash/isMinor', async () => {
+    it('returns the embedded follower as the minimal {id, publicName} shape, no passwordHash, and never isMinor', async () => {
       const prisma = buildPrismaMock();
       (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: 'user-1', accountStatus: 'active' });
       (prisma.follow.findMany as jest.Mock).mockResolvedValue([buildFollowRow()]);
@@ -678,9 +679,10 @@ describe('UsersService', () => {
 
       expect(page.items).toEqual([{ id: 'follower-1', publicName: 'Soccernity member' }]);
 
+      // isMinor is read (internally) only to apply the daily under-18 count; it is never part of the response.
       const callArgs = (prisma.follow.findMany as jest.Mock).mock.calls[0][0];
       expect(callArgs.select.follower.select).not.toHaveProperty('passwordHash');
-      expect(callArgs.select.follower.select).not.toHaveProperty('isMinor');
+      expect(page.items[0]).not.toHaveProperty('isMinor');
     });
 
     it('paginates getFollowers with a nextCursor when more rows exist than the limit', async () => {
@@ -759,6 +761,99 @@ describe('UsersService', () => {
       expect(callArgs.where).toEqual({ followerId: 'user-1', followee: { is: visibleAuthorWhere() } });
       expect(page.items).toEqual([{ id: 'followee-1', publicName: 'Soccernity member' }]);
     });
+
+  // Daily limit on how many DIFFERENT under-18 people one adult is shown (minors-seen-gate.service.ts), applied to
+  // someone else's followers and following lists after the page is read.
+  describe.each([
+    ['getFollowers', 'follower'],
+    ['getFollowing', 'followee'],
+  ] as const)('%s: daily limit on different under-18 people shown to an adult', (method, side) => {
+    const row = (id: string, isMinor: boolean, sequence: number) => ({
+      sequence,
+      createdAt: new Date(`2026-08-${String(10 - sequence).padStart(2, '0')}T00:00:00.000Z`),
+      [side]: { id, username: id, displayName: id, isMinor },
+    });
+
+    function setup(opts: {
+      rows: unknown[];
+      allowed?: readonly string[] | 'all';
+      viewer?: { isMinor?: boolean };
+      followed?: string[];
+    }) {
+      const prisma = buildPrismaMock();
+      (prisma.user.findUnique as jest.Mock).mockImplementation(async (args: { where: { id: string } }) =>
+        args.where.id === 'owner-1' ? { id: 'owner-1', isMinor: false, accountStatus: 'active', isProfilePublic: true } : viewerReadRow(opts.viewer ?? {}),
+      );
+      (prisma.follow.findMany as jest.Mock).mockImplementation(async (args: { select: Record<string, unknown>; where: { followeeId?: unknown } }) => {
+        // the page read selects `sequence`; the "who do I follow" lookup selects only followeeId
+        if ('sequence' in args.select) return opts.rows;
+        const asked = (args.where.followeeId as { in: string[] }).in;
+        return (opts.followed ?? []).filter((id) => asked.includes(id)).map((followeeId) => ({ followeeId }));
+      });
+      const { gate, allowedAmong } = fakeMinorsSeenGate(opts.allowed);
+      const service = new UsersService(prisma, buildTestDobEncryption(), policyStub(), undefined, undefined, undefined, gate);
+      return { service, allowedAmong, prisma };
+    }
+    const read = (service: UsersService, userId: string, viewerId: string | undefined, query = {}) => service[method](userId, query, viewerId);
+
+    it("an adult at the ceiling still gets every adult and only the allowed under-18 people on someone else's list, with the same nextCursor", async () => {
+      const rows = [row('a-1', false, 5), row('m-1', true, 4), row('m-2', true, 3), row('a-2', false, 2), row('lookahead', false, 1)];
+      const { service, allowedAmong } = setup({ rows, allowed: ['m-2'] });
+      const page = await read(service, 'owner-1', 'viewer-1', { limit: 4 });
+      expect(page.items.map((i) => i.id)).toEqual(['a-1', 'm-2', 'a-2']);
+      expect(openCursor(page.nextCursor as string, method === 'getFollowers' ? 'users:followers' : 'users:following', true).inner).toBe(
+        encodeFeedSequenceCursor({ createdAt: rows[3].createdAt, sequence: 2 }),
+      );
+      expect(allowedAmong).toHaveBeenCalledTimes(1);
+      expect(allowedAmong.mock.calls[0][1]).toEqual(['m-1', 'm-2']);
+    });
+
+    it('an adult below the ceiling gets everyone', async () => {
+      const { service } = setup({ rows: [row('a-1', false, 2), row('m-1', true, 1)], allowed: 'all' });
+      const page = await read(service, 'owner-1', 'viewer-1');
+      expect(page.items.map((i) => i.id)).toEqual(['a-1', 'm-1']);
+    });
+
+    it('a child viewer gets everyone, and the gate is not asked', async () => {
+      const { service, allowedAmong } = setup({ rows: [row('a-1', false, 2), row('m-1', true, 1)], allowed: [], viewer: { isMinor: true } });
+      const page = await read(service, 'owner-1', 'viewer-1');
+      expect(page.items.map((i) => i.id)).toEqual(['a-1', 'm-1']);
+      expect(allowedAmong).not.toHaveBeenCalled();
+    });
+
+    it('an under-18 person the viewer follows is shown and is not counted', async () => {
+      const { service, allowedAmong } = setup({ rows: [row('m-1', true, 2), row('m-2', true, 1)], allowed: [], followed: ['m-1'] });
+      const page = await read(service, 'owner-1', 'viewer-1');
+      expect(page.items.map((i) => i.id)).toEqual(['m-1']);
+      expect(allowedAmong.mock.calls[0][1]).toEqual(['m-2']);
+    });
+
+    it("the viewer's own list is not limited: no gate, no viewer read", async () => {
+      const prisma = buildPrismaMock();
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: 'viewer-1', isMinor: false, accountStatus: 'active', isProfilePublic: true });
+      (prisma.follow.findMany as jest.Mock).mockResolvedValue([row('m-1', true, 2), row('m-2', true, 1)]);
+      const { gate, allowedAmong } = fakeMinorsSeenGate([]);
+      const service = new UsersService(prisma, buildTestDobEncryption(), policyStub(), undefined, undefined, undefined, gate);
+      const page = await read(service, 'viewer-1', 'viewer-1');
+      expect(page.items.map((i) => i.id)).toEqual(['m-1', 'm-2']);
+      expect(allowedAmong).not.toHaveBeenCalled();
+    });
+
+    it('a page with no under-18 row never asks the gate and never reads the viewer', async () => {
+      const { service, allowedAmong, prisma } = setup({ rows: [row('a-1', false, 2), row('a-2', false, 1)], allowed: [] });
+      const page = await read(service, 'owner-1', 'viewer-1');
+      expect(page.items).toHaveLength(2);
+      expect(allowedAmong).not.toHaveBeenCalled();
+      expect((prisma.user.findUnique as jest.Mock).mock.calls.map((c) => c[0].where.id)).toEqual(['owner-1']);
+    });
+
+    it('never returns isMinor on an item', async () => {
+      const { service } = setup({ rows: [row('m-1', true, 1)], allowed: 'all' });
+      const page = await read(service, 'owner-1', 'viewer-1');
+      expect(page.items[0]).toEqual({ id: 'm-1', publicName: 'm-1' });
+    });
+  });
+
   });
 
   // sprint-2/followers-scope-fix -- revisits Decision Log #31 (see

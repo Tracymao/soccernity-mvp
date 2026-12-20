@@ -18,6 +18,7 @@ import { UserImageReviewService } from './user-image-review.service';
 import { FollowPacingInterceptor } from './follow-pacing.interceptor';
 import { FollowPacingService } from './follow-pacing.service';
 import { FollowRequestService } from './follow-request.service';
+import { MinorsSeenGate } from './minors-seen-gate.service';
 import { UsersController } from './users.controller';
 import { UsernamePolicyService } from './username-policy.service';
 import { UsersService } from './users.service';
@@ -42,6 +43,8 @@ import { UsersService } from './users.service';
   providers: [
     UsersService,
     GuardianContactGate,
+    // The one daily count of different under-18 people shown to an adult (lists, search, guardian contact).
+    MinorsSeenGate,
     // W2-B: follow pacing by account age (Redis) and the follow requests an account under 18 approves or declines.
     FollowPacingService,
     FollowPacingInterceptor,
@@ -58,6 +61,6 @@ import { UsersService } from './users.service';
     ProfileImageCheckSweepService,
   ],
   // B-214 / B-037: the moderator media review queue imports UsersModule for these.
-  exports: [UserImageReviewService, ProfileImagePublishService, ProfileImageViewService],
+  exports: [UserImageReviewService, ProfileImagePublishService, ProfileImageViewService, MinorsSeenGate],
 })
 export class UsersModule {}

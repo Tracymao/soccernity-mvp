@@ -3,6 +3,7 @@ import { PrismaModule } from '../../prisma/prisma.module';
 import { AuthFoundationModule } from '../auth/auth-foundation.module';
 import { CommunityGroupsController } from './community-groups.controller';
 import { CommunityGroupsService } from './community-groups.service';
+import { UsersModule } from '../users/users.module';
 
 // Build Plan Sprint 3 — Community Groups (Decision Log #281). Imports
 // AuthFoundationModule so JwtAuthGuard + GuardianConsentGuard resolve via
@@ -24,7 +25,7 @@ import { CommunityGroupsService } from './community-groups.service';
 // modules/community-groups/README.md for the endpoint list, the
 // permission model, and every Decision Log candidate this raises.
 @Module({
-  imports: [PrismaModule, AuthFoundationModule],
+  imports: [PrismaModule, AuthFoundationModule, UsersModule],
   controllers: [CommunityGroupsController],
   providers: [CommunityGroupsService],
 })

@@ -716,6 +716,10 @@ deliberately never reads `Post.clubPageId` (`feed/README.md` point 2).
 
 ### `GET /clubs/:id/members` — the roster (Decision Log #217)
 
+**Members only (Decision Log #954).** The roster is shown to members of that club: someone who has not joined gets a `403`
+with code `club_members_only` and nothing from the list. For an adult caller, under-18 members on the page are also subject
+to the daily limit on different under-18 people shown (`users/README.md`); a page may come back shorter.
+
 Keyset-paginated list of the club's members, `{ id, displayName,
 isFollowing }` per entry — the same narrow `{ id, displayName }` select
 `UsersService.FOLLOW_USER_SELECT` / `FeedService.POST_AUTHOR_SELECT`
