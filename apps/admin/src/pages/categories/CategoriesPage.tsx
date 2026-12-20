@@ -128,7 +128,7 @@ export default function CategoriesPage() {
           <p className="ac-error" role="alert">
             {error}{" "}
             <button type="button" className="ac-link" onClick={reload}>
-              Retry
+              Try again
             </button>
           </p>
         ) : null}

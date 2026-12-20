@@ -99,7 +99,7 @@ describe("UsersPage", () => {
     );
 
     expect(await screen.findByText("Server error")).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Ada Player")).not.toBeNull();
   });
 

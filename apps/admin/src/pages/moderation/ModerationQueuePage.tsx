@@ -154,7 +154,7 @@ export default function ModerationQueuePage() {
           <p className="mod-error" role="alert">
             {error}{" "}
             <button type="button" className="mod-link" onClick={reload}>
-              Retry
+              Try again
             </button>
           </p>
         ) : null}

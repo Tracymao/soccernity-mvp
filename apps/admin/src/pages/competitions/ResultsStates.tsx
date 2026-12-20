@@ -10,7 +10,7 @@ export default function ResultsStates({ results }: { results: ResultsState }) {
         <div>
           <ErrorCallout message={error} />
           <button type="button" className="ct-link ct-link--button" onClick={refresh}>
-            Retry
+            Try again
           </button>
         </div>
       ) : null}

@@ -462,7 +462,7 @@ describe("states", () => {
     expect(screen.getByText("Try a different filter.")).not.toBeNull();
   });
 
-  it("load error: the banner per variant, and Retry asks again", async () => {
+  it("load error: the banner per variant, and Try again asks again", async () => {
     list.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     renderPage();
     expect(await screen.findByText("Couldn’t load the audit log")).not.toBeNull();
@@ -470,7 +470,7 @@ describe("states", () => {
     expect(screen.queryByRole("table")).toBeNull();
 
     list.mockResolvedValueOnce(page([row()]));
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("table")).not.toBeNull();
     expect(list).toHaveBeenCalledTimes(2);
     cleanup();

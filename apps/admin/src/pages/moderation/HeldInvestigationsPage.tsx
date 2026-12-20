@@ -173,7 +173,7 @@ export default function HeldInvestigationsPage() {
           <p className="mod-error" role="alert">
             Couldn’t load the held investigations. Check the connection and try again.{" "}
             <button type="button" className="mod-link" onClick={reload}>
-              Retry
+              Try again
             </button>
           </p>
         ) : null}

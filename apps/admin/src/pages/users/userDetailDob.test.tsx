@@ -132,7 +132,7 @@ describe("UserDetailPage", () => {
     vi.mocked(getUserSummary).mockRejectedValue(new AdminApiError(403, "Forbidden resource"));
     renderRoutes("/users/user-1");
     expect((await screen.findByRole("alert")).textContent).toMatch(/forbidden resource/i);
-    expect(screen.getByRole("button", { name: "Retry" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Try again" })).not.toBeNull();
   });
 
   describe("Revoke username", () => {

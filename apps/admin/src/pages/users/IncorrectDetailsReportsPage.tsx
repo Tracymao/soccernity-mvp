@@ -179,7 +179,7 @@ export default function IncorrectDetailsReportsPage() {
           <p className="us-error" role="alert">
             {LOAD_FAILED}{" "}
             <button type="button" className="us-link" onClick={reload}>
-              Retry
+              Try again
             </button>
           </p>
         ) : null}

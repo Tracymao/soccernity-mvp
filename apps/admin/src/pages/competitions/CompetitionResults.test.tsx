@@ -181,14 +181,14 @@ describe("custom score entry", () => {
     expect(buttonTexts()).toEqual(["Refresh"]);
   });
 
-  it("shows an error with Retry, then a skeleton, then No entries", async () => {
+  it("shows an error with Try again, then a skeleton, then No entries", async () => {
     vi.mocked(api.getCompetitionResults)
       .mockRejectedValueOnce(new AdminApiError(500, "Something broke"))
       .mockResolvedValue(page([]));
     await open(custom);
     expect((await screen.findByRole("alert")).textContent).toContain("Something broke");
     expect(button("Mark results ready")).toBeNull();
-    press("Retry");
+    press("Try again");
     expect(screen.getByRole("status", { name: "Loading entries" })).not.toBeNull();
     expect(await screen.findByText("No entries")).not.toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();

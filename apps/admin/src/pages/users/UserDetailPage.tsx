@@ -270,7 +270,7 @@ export default function UserDetailPage() {
           <p className="us-error" role="alert">
             {error}{" "}
             <button type="button" className="us-link" onClick={reload}>
-              Retry
+              Try again
             </button>
           </p>
         ) : null}

@@ -100,7 +100,7 @@ describe("MediaLibraryPage", () => {
     );
 
     expect(await screen.findByRole("alert")).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("abc123-photo.jpg")).not.toBeNull();
   });
 
