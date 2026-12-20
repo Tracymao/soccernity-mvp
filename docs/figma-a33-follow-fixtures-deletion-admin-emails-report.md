@@ -6,6 +6,17 @@ Date 2026-12-19. Decision Log #951, register Section 492. Branch `figma/a33-foll
 
 **Dev numbers seen on `main`** (first fetch `fae09c5`: last Decision Log #948, last register Section 489, last B-ID B-490; after the merge on 2026-12-20, `0354d9b`: last Decision Log **#950**, last register Section **491**, last B-ID **B-492**). A33-A is #946 / Section 487 (screens in `docs/screens/a33/`, 16 PNGs). This pass first took #949 / Section 490 and was renumbered to **#951 / Section 492**, no B-ID, when #949 and #950 landed on `main`.
 
+## Redrawn after A33-C (2026-12-20)
+
+A33-C (#950, Section 491) changed the code after these frames were drawn, so ten of the 42 frames were redrawn in place (same ids, same positions; only their heights changed). Saved as Figma version `A33-B redraw for A33-C`.
+
+- **Waiting-fixture frames** (`8277:261832`, `8277:262214` withdraw button; `8276:261571`, `8277:262300` withdraw confirm; desktop and mobile). The "Start match" and "The match has already been played. Log the result" buttons were removed, Withdraw this fixture stays. The lede was "When the match kicks off, start it here. You'll be able to log the score while it's in play." and is now "This fixture is waiting for the organiser of Ikorodu Rangers to accept it. You can start it once they have." The cancel confirm frames (`8277:261680`, `8277:262124`) keep Start match and Log the result: they show an accepted fixture, where the code is unchanged.
+- **Withdraw confirm sentence** (`8276:261718` and the mobile twin): old "Withdraw this fixture? It’s removed for both teams, and Ikorodu Rangers’s organiser is told." new "Withdraw this fixture? It’s removed for both teams, and the organiser of Ikorodu Rangers is told."
+- **Decline confirm sentence** (`8282:262336`, `8282:262502`): old "Decline this fixture? It will be removed for both teams, and Surulere United’s organiser is told." new "Decline this fixture? It will be removed for both teams, and the organiser of Surulere United is told."
+- **Empty fixtures card** on the six team page frames that show it (`8282:262087`, `8285:262216`, `8285:262634` desktop and their mobile twins): the body line wraps at 420 px (`.grassroots-empty__body { max-width: 420px }`). It was one long line before. The A33-C decline shots are full height, so this was the first time the part of the page below the fold could be compared; mobile was already wrapping and is unchanged.
+- **Measured against the A33-C shots** (`docs/screens/a33c/`, same method as above): waiting fixture and withdraw confirm, desktop: every row within 1 px. Mobile: the first five rows within 1 px; from the fixture card down every row is a constant -14 px, because the A33-C mock's date "Saturday 12 September · 15:00" wraps to two lines on 390 and the frame's sample date "Friday 12 February · 15:00" does not. The rest of the offsets are the same from row to row, so I left the sample date. Decline confirm, desktop: from "Fixtures waiting for you" down, rows within 3 px (the decline sentence -1.5, buttons 0, "No fixtures yet" -1, its body -2.5, its button -3); above that the A33-C mock is a different team (Players "Couldn’t load this team’s players" against the frame's "No players on this team yet"), so those rows are not comparable. Mobile: the last rows within 1 px. The frames stay on the A33-A mock team (Ikorodu Rangers, the other team's organiser view), so the sentence names Surulere United where the A33-C shot names Ikorodu Rangers.
+- Standing numbers after the redraw: hash 3527024778; count 4622; queue 1100x620; 0 overlaps; 0 text under 12 px in the ten frames; 0 old wording left in the 42 frames ("Start match" remains only in the two cancel confirm frames).
+
 ## Counting convention for the standing check
 
 - Hash: every top-level child of `0:1` except `7230:71662`, the first 2027 ids in page order, joined with no separator, `h = ((h << 5) + h ^ code) >>> 0` from 5381. Before 3527024778, after 3527024778. No existing node moved, so the first 2027 ids are unchanged.
@@ -21,14 +32,14 @@ Every frame has a `Label — <name>` text node 48 px above it (or above its wrap
 | --- | --- | --- | --- | --- | --- |
 | `8271:261442` | Profile — Other User — Requested — Desktop (A33-B) | 1440x900 | 3980, 292000 | `7016:59292` | `requested-line-1280.png` |
 | `8271:262319` | Community — Profile — Other User — Requested — Mobile (A33-B) | 390x844 | 5520, 292000 | `7016:60071` | `requested-line-390.png` |
-| `8282:262087` | Grassroots — Team Page — Fixtures waiting, decline confirm — Desktop (A33-B) | 1440x1146 | 19860, 38901 | `7587:123264` | `decline-confirm-1280.png` |
-| `8282:262342` | Grassroots — Team Page — Fixtures waiting, decline confirm — Mobile (A33-B) | 390x1277 | 10410, 41646 | `7587:123490` | `decline-confirm-390.png` |
+| `8282:262087` | Grassroots — Team Page — Fixtures waiting, decline confirm — Desktop (A33-B) | 1440x1167 | 19860, 38901 | `7587:123264` | `decline-confirm-1280.png` (A33-C) |
+| `8282:262342` | Grassroots — Team Page — Fixtures waiting, decline confirm — Mobile (A33-B) | 390x1296 | 10410, 41646 | `7587:123490` | `decline-confirm-390.png` (A33-C) |
 | `8277:262124` | Grassroots — 6 Fixture Manage (Cancel confirm) — Mobile (A33-B) | 390x978 | 5490, 35600 | `6377:17724` | `cancel-confirm-390.png` |
 | `8277:261680` | Grassroots — 6 Fixture Manage (Cancel confirm) — Desktop (A33-B) | 1440x925 | 20800, 32800 | `6372:17141` | `cancel-confirm-1280.png` |
-| `8277:261832` | Grassroots — 6 Fixture Manage (Withdraw button) — Desktop (A33-B) | 1440x783 | 22340, 32800 | `6372:17141` | `withdraw-button-1280.png` |
-| `8277:262214` | Grassroots — 6 Fixture Manage (Withdraw button) — Mobile (A33-B) | 390x816 | 6480, 35600 | `6377:17724` | `withdraw-button-390.png` |
-| `8276:261571` | Grassroots — 6 Fixture Manage (Withdraw confirm) — Desktop (A33-B) | 1440x905 | 19260, 32800 | `6372:17141` | `withdraw-confirm-1280.png` |
-| `8277:262300` | Grassroots — 6 Fixture Manage (Withdraw confirm) — Mobile (A33-B) | 390x958 | 7470, 35600 | `6377:17724` | `withdraw-confirm-390.png` |
+| `8277:261832` | Grassroots — 6 Fixture Manage (Withdraw button) — Desktop (A33-B) | 1440x648 | 22340, 32800 | `6372:17141` | `waiting-fixture-1280.png` (A33-C) |
+| `8277:262214` | Grassroots — 6 Fixture Manage (Withdraw button) — Mobile (A33-B) | 390x662 | 6480, 35600 | `6377:17724` | `waiting-fixture-390.png` (A33-C) |
+| `8276:261571` | Grassroots — 6 Fixture Manage (Withdraw confirm) — Desktop (A33-B) | 1440x770 | 19260, 32800 | `6372:17141` | `withdraw-confirm-1280.png` (A33-C) |
+| `8277:262300` | Grassroots — 6 Fixture Manage (Withdraw confirm) — Mobile (A33-B) | 390x824 | 7470, 35600 | `6377:17724` | `withdraw-confirm-390.png` (A33-C) |
 | `8288:262603` | Community — Home Feed — Deletion cancelled banner — Desktop (A33-B) | 1440x900 | -48225, -9308 | `7761:157320` | `deletion-cancelled-banner-1280.png` |
 | `8288:262862` | Community — Home Feed — Deletion cancelled banner — Mobile (A33-B) | 390x844 | -3726, 23667 | `7761:158003` | `deletion-cancelled-banner-390.png` |
 | `8292:262733` | Admin — User Detail — Waiting for deletion (A33-B) | 1440x1184 | 114140, -11700 | `6647:25540` | the A33-A admin user shot in `docs/screens/a33/` (looked at, not measured) |
@@ -47,9 +58,9 @@ Every frame has a `Label — <name>` text node 48 px above it (or above its wrap
 | `8296:263591` | Follow requests — Load error — Mobile (A33-B) | 390x844 | 18330, 41646 | `7587:123490` | rule only |
 | `8297:264272` | Notification Centre — Feed — Follow and fixture rows — Desktop (A33-B) | 1440x1063 | 52723, 28502 | `5640:7815` | rule only |
 | `8297:264729` | Notification Centre — Feed — Follow and fixture rows — Mobile (A33-B) | 390x1298 | 54263, 28502 | `5643:8003` | rule only |
-| `8285:262216` | Grassroots — Team Page — Fixtures waiting for you — Desktop (A33-B) | 1440x1084 | 21400, 38901 | `7587:123264` | rule only |
+| `8285:262216` | Grassroots — Team Page — Fixtures waiting for you — Desktop (A33-B) | 1440x1105 | 21400, 38901 | `7587:123264` | rule only |
 | `8285:262469` | Grassroots — Team Page — Fixtures waiting for you — Mobile (A33-B) | 390x1168 | 11400, 41646 | `7587:123490` | rule only |
-| `8285:262634` | Grassroots — Team Page — Fixtures waiting, Accepting — Desktop (A33-B) | 1440x1084 | 22940, 38901 | `7587:123264` | rule only |
+| `8285:262634` | Grassroots — Team Page — Fixtures waiting, Accepting — Desktop (A33-B) | 1440x1105 | 22940, 38901 | `7587:123264` | rule only |
 | `8285:262887` | Grassroots — Team Page — Fixtures waiting, Accepting — Mobile (A33-B) | 390x1168 | 12390, 41646 | `7587:123490` | rule only |
 | `8285:263052` | Grassroots — Team Page — Fixture waiting for the other team to accept — Desktop (A33-B) | 1440x900 | 24480, 38901 | `7587:123264` | rule only |
 | `8285:263306` | Grassroots — Team Page — Fixture waiting for the other team to accept — Mobile (A33-B) | 390x916 | 13380, 41646 | `7587:123490` | rule only |
@@ -129,10 +140,8 @@ Drawn from the code and the CSS named below; nothing to compare with.
 
 ## Odd things I drew as the code has them
 
-**Update 2026-12-20:** A33-C (#950) removed the first two items below from the code ("Start match" and "Log the result" under a waiting fixture) and changed "Ikorodu Rangers’s organiser" to "the organiser of Ikorodu Rangers" in the decline and withdraw confirms. The frames in this PR still show the A33-A wording, as the code had it when they were drawn; they need a redraw in a later pass.
+**Update 2026-12-20:** the A33-A code showed "Start match" and "Log the result" under a waiting fixture and "Ikorodu Rangers’s organiser" in the decline and withdraw confirms. A33-C (#950) removed both, the ten frames above were redrawn, and the two items are no longer drawn.
 
-- "Start match" and "Log the result" buttons under a waiting fixture (they are in the Dev shot).
-- "Ikorodu Rangers’s organiser" for a team name ending in s: the code adds `’s` to every name.
 - The "No fixtures yet" card shown together with the "Fixtures waiting for you" list on the team page.
 - The default avatar is tinted twice (disc and picture).
 - Mobile waiting rows squeeze the opponent to "v…" (opponent column is `flex: 1; min-width: 0` with a no-wrap ellipsis).
@@ -149,7 +158,7 @@ Drawn from the code and the CSS named below; nothing to compare with.
 
 ## Not matched or not checked
 
-- 1.2 desktop below the fold (the shot is cut at 900) was not compared.
+- 1.2 desktop below the fold: compared after the redraw with the full-height A33-C decline shot, within 3 px from "Fixtures waiting for you" down; the part above it is not comparable (different mock team).
 - 1.6 desktop and 1.7 desktop were compared by structure, not by rows; the 1.7 desktop frame is 2517 high from before.
 - 1.6 mobile was not measured again after the last 0.5 px nudge.
 - 1.8 was looked at, not measured.
