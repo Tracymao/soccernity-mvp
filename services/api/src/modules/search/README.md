@@ -61,6 +61,9 @@ own blocks. `SearchService` decides this from `viewerId`
 (`ADULT_ONLY_USER_FILTER`); there is no other suggestion or trending path a
 signed-out caller can reach (`GET /users/suggested` needs sign-in).
 
+For a signed-in **adult**, the people part of a search is also subject to the daily limit on different under-18 people shown
+(`users/README.md`), applied after the search transaction has finished; the page may come back shorter.
+
 ### Limits on what one caller can ask for (W2-D)
 
 - **Wildcards are plain text.** Prisma's `contains` does not escape `%`,

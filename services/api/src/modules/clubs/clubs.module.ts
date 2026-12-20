@@ -4,6 +4,7 @@ import { AuthFoundationModule } from '../auth/auth-foundation.module';
 import { FeedModule } from '../feed/feed.module';
 import { ClubsController } from './clubs.controller';
 import { ClubsService } from './clubs.service';
+import { UsersModule } from '../users/users.module';
 
 // Sprint 2 — Section 4.4 (Club & Banter Service), club subset only:
 // GET /clubs, GET /clubs/:id, POST /clubs/:id/join. Imports
@@ -20,7 +21,7 @@ import { ClubsService } from './clubs.service';
 // FeedModule imports neither ClubsModule nor AuthRegistrationModule, so
 // there is no import cycle (ClubsModule -> FeedModule only).
 @Module({
-  imports: [PrismaModule, AuthFoundationModule, FeedModule],
+  imports: [PrismaModule, AuthFoundationModule, FeedModule, UsersModule],
   controllers: [ClubsController],
   providers: [ClubsService],
   exports: [ClubsService],

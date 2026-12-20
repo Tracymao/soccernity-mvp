@@ -8,6 +8,7 @@ import { SearchService } from './search.service';
 import { INVALID_CURSOR_MESSAGE, openCursor, sealCursor } from '../../signed-cursor/signed-cursor';
 import { SEARCH_QUERY_MAX_LENGTH } from './search.constants';
 import { foldClubName } from '../clubs/club-name-search';
+import { fakeMinorsSeenGate, viewerReadRow } from '../users/test-support/minors-seen-fakes';
 
 // Mocked-Prisma unit tests, following blog.service.spec.ts /
 // community-groups.service.spec.ts. No e2e spec accompanies this module
@@ -204,14 +205,17 @@ describe('SearchService', () => {
       expect(JSON.stringify(call.orderBy)).not.toContain('displayName');
     });
 
-    it('never selects isMinor, accountStatus, or any other field beyond id/displayName', async () => {
+    it('reads isMinor only to apply the daily under-18 count, and never returns it or any other field beyond id/publicName', async () => {
       const prisma = buildPrismaMock();
+      (prisma.user.findMany as jest.Mock).mockResolvedValueOnce([userRow({ isMinor: false })]);
       const service = new SearchService(prisma);
 
-      await service.searchUsers('chelsea', undefined, 20);
+      const page = await service.searchUsers('chelsea', undefined, 20);
 
       const call = (prisma.user.findMany as jest.Mock).mock.calls[0][0];
-      expect(call.select).toEqual({ id: true, username: true, displayName: true });
+      expect(call.select).toEqual({ id: true, username: true, displayName: true, isMinor: true });
+      expect(call.select).not.toHaveProperty('accountStatus');
+      expect(page.items[0]).toEqual({ id: 'user-1', publicName: 'Soccernity member' });
     });
 
     it('applies the cursor as an additional AND condition on username/id, ascending, admitting the no-username group (B-034)', async () => {
@@ -610,5 +614,106 @@ describe('SearchService: signed-out callers, wildcards, cursors and the time lim
 
   it('keeps the query length limit at 64', () => {
     expect(SEARCH_QUERY_MAX_LENGTH).toBe(64);
+  });
+});
+
+// Daily limit on how many DIFFERENT under-18 people one adult is shown (users/minors-seen-gate.service.ts), applied to
+// the people part of the search after the page is read and after the search transaction has finished.
+describe('SearchService: daily limit on different under-18 people shown to an adult', () => {
+  const row = (id: string, isMinor: boolean) => userRow({ id, username: id, isMinor });
+
+  function setup(opts: { rows: unknown[]; allowed?: readonly string[] | 'all'; viewer?: { isMinor?: boolean }; followed?: string[] }) {
+    const prisma = buildPrismaMock();
+    (prisma.user.findMany as jest.Mock).mockResolvedValue(opts.rows);
+    const events: string[] = [];
+    (prisma.$transaction as jest.Mock).mockImplementation(async (fn: (tx: unknown) => unknown) => {
+      events.push('transaction start');
+      const out = await fn(prisma);
+      events.push('transaction end');
+      return out;
+    });
+    (prisma.user as unknown as { findUnique: jest.Mock }).findUnique = jest.fn().mockResolvedValue(viewerReadRow(opts.viewer ?? {}));
+    (prisma as unknown as { follow: { findMany: jest.Mock } }).follow = {
+      findMany: jest.fn(async (args: { where: { followeeId: { in: string[] } } }) =>
+        (opts.followed ?? []).filter((id) => args.where.followeeId.in.includes(id)).map((followeeId) => ({ followeeId })),
+      ),
+    };
+    const { gate, allowedAmong } = fakeMinorsSeenGate(opts.allowed);
+    allowedAmong.mockImplementationOnce(async (_v: unknown, ids: string[]) => {
+      events.push('gate');
+      return new Set(opts.allowed === 'all' || opts.allowed === undefined ? ids : ids.filter((id) => (opts.allowed as readonly string[]).includes(id)));
+    });
+    return { service: new SearchService(prisma, undefined, gate), allowedAmong, events, prisma };
+  }
+
+  it('an adult at the ceiling still gets every adult and only the allowed under-18 people, with the same nextCursor', async () => {
+    const rows = [row('a-1', false), row('m-1', true), row('a-2', false), row('m-2', true), row('lookahead', false)];
+    const { service, allowedAmong } = setup({ rows, allowed: ['m-2'] });
+    const page = await service.searchUsers('chelsea', undefined, 4, 'viewer-1');
+    expect(page.items.map((i) => i.id)).toEqual(['a-1', 'a-2', 'm-2']);
+    expect(page.nextCursor).not.toBeNull();
+    expect(openCursor(page.nextCursor as string, 'search:users', true).inner).toBe(encodeUserNameCursor({ username: 'm-2', id: 'm-2' }));
+    expect(allowedAmong).toHaveBeenCalledTimes(1);
+    expect(allowedAmong.mock.calls[0][1]).toEqual(['m-1', 'm-2']);
+  });
+
+  it('an adult below the ceiling gets everyone', async () => {
+    const { service } = setup({ rows: [row('a-1', false), row('m-1', true)], allowed: 'all' });
+    const page = await service.searchUsers('chelsea', undefined, 20, 'viewer-1');
+    expect(page.items.map((i) => i.id)).toEqual(['a-1', 'm-1']);
+  });
+
+  it('a child viewer gets everyone, and the gate is not asked', async () => {
+    const { service, allowedAmong } = setup({ rows: [row('a-1', false), row('m-1', true)], allowed: [], viewer: { isMinor: true } });
+    const page = await service.searchUsers('chelsea', undefined, 20, 'viewer-1');
+    expect(page.items.map((i) => i.id)).toEqual(['a-1', 'm-1']);
+    expect(allowedAmong).not.toHaveBeenCalled();
+  });
+
+  it('an under-18 person the viewer follows is shown and is not counted', async () => {
+    const { service, allowedAmong } = setup({ rows: [row('m-1', true), row('m-2', true)], allowed: [], followed: ['m-1'] });
+    const page = await service.searchUsers('chelsea', undefined, 20, 'viewer-1');
+    expect(page.items.map((i) => i.id)).toEqual(['m-1']);
+    expect(allowedAmong.mock.calls[0][1]).toEqual(['m-2']);
+  });
+
+  it('a page with no under-18 row never asks the gate and never reads the viewer', async () => {
+    const { service, allowedAmong, prisma } = setup({ rows: [row('a-1', false)], allowed: [] });
+    await service.searchUsers('chelsea', undefined, 20, 'viewer-1');
+    expect(allowedAmong).not.toHaveBeenCalled();
+    expect((prisma.user as unknown as { findUnique: jest.Mock }).findUnique).not.toHaveBeenCalled();
+  });
+
+  it('signed-out search is not limited (it already returns adults only) and never asks the gate', async () => {
+    const { service, allowedAmong } = setup({ rows: [row('a-1', false), row('m-1', true)], allowed: [] });
+    const page = await service.searchUsers('chelsea', undefined, 20);
+    expect(page.items.map((i) => i.id)).toEqual(['a-1', 'm-1']);
+    expect(allowedAmong).not.toHaveBeenCalled();
+  });
+
+  it('the combined search limits the users part once, AFTER the search transaction has finished, and leaves clubs and posts alone', async () => {
+    const { service, allowedAmong, events, prisma } = setup({ rows: [row('a-1', false), row('m-1', true), row('m-2', true)], allowed: ['m-1'] });
+    (prisma.post.findMany as jest.Mock).mockResolvedValue([postRow()]);
+    (prisma.clubPage.findMany as jest.Mock).mockResolvedValue([clubRow()]);
+
+    const result = (await service.search({ q: 'chelsea' }, 'viewer-1')) as { users: { items: Array<{ id: string }> }; clubs: { items: unknown[] }; posts: { items: unknown[] } };
+
+    expect(result.users.items.map((i) => i.id)).toEqual(['a-1', 'm-1']);
+    expect(result.clubs.items).toHaveLength(1);
+    expect(result.posts.items).toHaveLength(1);
+    expect(allowedAmong).toHaveBeenCalledTimes(1);
+    expect(events).toEqual(['transaction start', 'transaction end', 'gate']);
+  });
+
+  it('a users-scope search limits the same way, after the transaction; other scopes never ask the gate', async () => {
+    const { service, allowedAmong, events } = setup({ rows: [row('m-1', true), row('m-2', true)], allowed: ['m-2'] });
+    const page = (await service.search({ q: 'chelsea', scope: 'users' }, 'viewer-1')) as { items: Array<{ id: string }> };
+    expect(page.items.map((i) => i.id)).toEqual(['m-2']);
+    expect(events).toEqual(['transaction start', 'transaction end', 'gate']);
+
+    allowedAmong.mockClear();
+    await service.search({ q: 'chelsea', scope: 'clubs' }, 'viewer-1');
+    await service.search({ q: 'chelsea', scope: 'posts' }, 'viewer-1');
+    expect(allowedAmong).not.toHaveBeenCalled();
   });
 });

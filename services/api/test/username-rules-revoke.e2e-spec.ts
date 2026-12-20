@@ -412,6 +412,9 @@ describe('Username rules, admin revoke and name keyset e2e (real Postgres)', () 
       const group = await prisma().communityGroup.create({
         data: { name: 'Legacy Group', nameNormalized: 'legacy group', city: 'Lagos', createdById: viewer.id, memberCount: 0 },
       });
+      // The rosters are for members: the viewer has joined both, so the cursor is what is checked.
+      await prisma().clubPage.update({ where: { id: club.id }, data: { members: { connect: { id: viewer.id } } } });
+      await prisma().communityGroupMember.create({ data: { userId: viewer.id, communityGroupId: group.id } });
       const legacyClub = Buffer.from(JSON.stringify({ name: 'Zed Realname', id: viewer.id })).toString('base64url');
       const legacySearch = Buffer.from(JSON.stringify({ displayName: 'Zed Realname', id: viewer.id })).toString('base64url');
       await request(server()).get(`/clubs/${club.id}/members?cursor=${legacyClub}`).set(bearer(viewer.token)).expect(400);
