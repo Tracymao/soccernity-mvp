@@ -11,3 +11,7 @@ coverage/
 
 # B-024: MaxMind GeoLite2 database -- fetched at build time, never committed (licence)
 services/api/geoip/
+
+# Local Redis dump files (written by a Redis started in the repo folder); never committed
+dump.rdb
+*.rdb
