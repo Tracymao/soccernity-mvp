@@ -196,12 +196,12 @@ describe("the post picker", () => {
     expect(screen.queryByRole("button", { name: "Show older posts" })).toBeNull();
   });
 
-  it("shows an empty state and an error with Retry", async () => {
+  it("shows an empty state and an error with Try again", async () => {
     vi.mocked(listCompetitionOwnPosts)
       .mockRejectedValueOnce(new Error("down"))
       .mockResolvedValue({ items: [], nextCursor: null });
     show();
-    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByText("You have no posts to enter yet.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Write a new post" })).toBeTruthy();
   });
