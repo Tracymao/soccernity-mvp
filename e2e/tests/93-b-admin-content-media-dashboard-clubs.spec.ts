@@ -269,7 +269,6 @@ test.describe('Articles', () => {
     const page = await asSuper(browser);
     await page.goto('/articles');
     await settled(page);
-    await page.getByRole('tab', { name: 'Draft' }).click().catch(() => undefined);
     const row = rowOf(page, title);
     await expect(row).toBeVisible();
 
