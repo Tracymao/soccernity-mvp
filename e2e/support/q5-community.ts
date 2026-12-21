@@ -1,0 +1,150 @@
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { api, db, loginViaUi, verifiedAccount, type Verified } from './helpers';
+import { SAFE_LETTERS } from './username';
+
+// QA Q5 (pre-launch QA, specs 92-*): shared helpers for the community, content, Sports Hub and player-side Contest and
+// Competition specs. Everything here is generic; each spec keeps its own one-off seeding next to the test that uses it.
+// Every name is invented. `RUN` keeps the names of one run apart from any other run's.
+
+export const RUN = Array.from({ length: 5 }, () => SAFE_LETTERS[Math.floor(Math.random() * SAFE_LETTERS.length)]).join('');
+
+/** Screenshots are written outside the repository. */
+export const SHOTS = process.env.QA_Q5C_SHOTS ?? path.join(os.tmpdir(), 'soccernity-q5-community');
+export async function shot(page: Page, name: string, fullPage = false): Promise<void> {
+  fs.mkdirSync(SHOTS, { recursive: true });
+  await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage });
+}
+
+export const DESKTOP = { width: 1280, height: 900 } as const;
+export const MOBILE = { width: 390, height: 844 } as const;
+
+export type { Verified };
+
+/** A verified adult with a username (the harness's usual account). */
+export function adult(label: string): Promise<Verified> {
+  return verifiedAccount(label, 30);
+}
+/** An under-18 whose guardian has confirmed (full access, still a minor). */
+export function confirmedMinor(label: string, age = 15): Promise<Verified> {
+  return verifiedAccount(label, age);
+}
+/** An under-18 whose guardian has NOT confirmed: the restricted-pending state. */
+export function pendingMinor(label: string, age = 15): Promise<Verified> {
+  return verifiedAccount(label, age, { guardianConfirms: false });
+}
+
+/** Signs in through the real login form and waits until the browser has left /login. */
+export async function signIn(page: Page, who: { email: string }): Promise<void> {
+  await loginViaUi(page, who.email);
+  await expect(page).not.toHaveURL(/\/login/);
+}
+
+/** A feed post made through the real API. Returns the new post id. */
+export async function createPost(who: { token: string }, contentText: string, extra: Record<string, unknown> = {}): Promise<string> {
+  const res = await api('POST', '/posts', { token: who.token, body: { contentText, ...extra } });
+  expect([200, 201], JSON.stringify(res.body)).toContain(res.status);
+  return res.body.id as string;
+}
+
+/** A comment on a post, through the real API. Returns the comment id. */
+export async function createComment(who: { token: string }, postId: string, contentText: string): Promise<string> {
+  const res = await api('POST', `/posts/${postId}/comments`, { token: who.token, body: { contentText } });
+  expect([200, 201], JSON.stringify(res.body)).toContain(res.status);
+  return res.body.id as string;
+}
+
+/** `follower` follows `target`. */
+export async function follow(follower: { token: string }, target: { userId: string }): Promise<void> {
+  const res = await api('POST', `/users/${target.userId}/follow`, { token: follower.token });
+  expect([200, 201], JSON.stringify(res.body)).toContain(res.status);
+}
+
+/** A match row (the Sports Hub reads these). Returns its externalRef, which is the id in /sports-hub/matches/:matchId. */
+export async function seedMatch(
+  key: string,
+  home: string,
+  away: string,
+  kickoffTime: Date,
+  overrides: Record<string, unknown> = {},
+): Promise<string> {
+  const externalRef = `qa-q5c-${key}-${RUN}`;
+  await db().matchData.create({
+    data: {
+      externalRef,
+      competition: 'QA League',
+      teams: [home, away],
+      status: 'scheduled',
+      statusDetail: 'Not started',
+      kickoffTime,
+      leagueId: `qa-q5c-${RUN}`,
+      leagueName: 'QA League',
+      season: '2026',
+      homeTeamId: `h-${key}-${RUN}`,
+      homeTeamName: home,
+      awayTeamId: `a-${key}-${RUN}`,
+      awayTeamName: away,
+      ...overrides,
+    },
+  });
+  return externalRef;
+}
+
+/** True when the page scrolls sideways (document wider than the window). */
+export async function scrollsSideways(page: Page): Promise<boolean> {
+  return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+}
+export async function expectNoSidewaysScroll(page: Page): Promise<void> {
+  expect(await scrollsSideways(page), 'the page scrolls sideways').toBe(false);
+}
+
+/** Every box of `locator` is at least `min` px high and wide (mobile tap targets where the code sets them). */
+export async function expectTapTargets(locator: Locator, min = 44): Promise<void> {
+  const count = await locator.count();
+  expect(count, 'no controls found to measure').toBeGreaterThan(0);
+  for (let i = 0; i < count; i += 1) {
+    const box = await locator.nth(i).boundingBox();
+    expect(box, `control ${i} has no box`).not.toBeNull();
+    expect(box!.height, `control ${i} height`).toBeGreaterThanOrEqual(min - 0.5);
+    expect(box!.width, `control ${i} width`).toBeGreaterThanOrEqual(min - 0.5);
+  }
+}
+
+/** Nothing of `locator` is cut off on the left or right of a window of the given width. */
+export async function expectInsideWidth(locator: Locator, width: number): Promise<void> {
+  const box = await locator.boundingBox();
+  expect(box, 'element has no box').not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(-1);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(width + 1);
+}
+
+/** The element that has keyboard focus, as a locator-friendly description (tag + accessible name). */
+export async function focusedName(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null;
+    if (!el) return '';
+    return `${el.tagName.toLowerCase()}|${el.getAttribute('aria-label') ?? el.textContent?.trim().slice(0, 60) ?? ''}`;
+  });
+}
+
+/** Makes every request of the browser that matches `url` answer `status` once, to show a load error. */
+export async function failOnce(page: Page, url: RegExp, status = 500): Promise<void> {
+  let used = false;
+  await page.route(url, async (route) => {
+    if (!used && route.request().method() === 'GET') {
+      used = true;
+      await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ message: 'QA forced failure' }) });
+      return;
+    }
+    await route.continue();
+  });
+}
+
+/** Collects the console errors of a page (for "no error text on screen" checks that also want a clean console). */
+export function collectPageErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  return errors;
+}
