@@ -146,7 +146,11 @@ button: it has no pull request, push or schedule trigger, it is not a required c
      everything.
    - `test_clock_iso`: pins the API clock, for example `2026-11-26T10:00:00Z`, so the date-gated spec 16 runs on any day. Use
      it together with `spec_filter` = `16-fc8-final-week` (see the section above: a pin applies to the whole run).
-4. Expected duration: about 40 minutes for the whole suite, a few minutes for one spec. The job stops itself at 100 minutes.
+   - `admin_2fa_enforced`: a tick box, off by default. Ticked, the stack starts with `ADMIN_2FA_ENFORCED=true` so the
+     enrolment-at-sign-in test in spec 24 runs instead of skipping. It applies to the whole run, and the test that turns
+     two-factor off skips under it, so use it together with `spec_filter` = `24-b271-admin-two-factor`.
+4. Expected duration: a run of the whole suite now takes over an hour (it was about 40 minutes before the pre-launch QA
+   specs were added), a few minutes for one spec. The test step stops itself at 170 minutes and the job at 190.
 5. Afterwards open the run: the summary shows passed, failed and skipped counts, and the artifact `e2e-playwright-<run id>`
    (kept 14 days) holds `results.json`, the API and Vite logs and the failure screenshots, traces and videos.
 
