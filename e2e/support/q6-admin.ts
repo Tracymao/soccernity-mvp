@@ -1,9 +1,18 @@
 import * as path from 'path';
 import { createRequire } from 'module';
 import { expect, type Browser, type BrowserContext, type Locator, type Page, type Route } from '@playwright/test';
-import { adminToken, api, db, uniqueEmail, verifiedAccount, type Verified } from './helpers';
-import { ADMIN_CREDENTIALS, REPO, URLS } from './stack';
+import { adminToken, api, db, guardianConfirmViaApi, registerViaApi, uniqueEmail, verifiedAccount, verifyEmailViaApi, type Verified } from './helpers';
+import * as fs from 'fs';
+import { ADMIN_CREDENTIALS, QA_REDIS_DB, REPO, URLS } from './stack';
 import { pngOfWidth } from './media-fixtures';
+import { nextWeekStart, weekNumberOf, weekStartFor } from '../../services/api/src/modules/public-talents/talent-week.util';
+
+export { nextWeekStart, weekNumberOf, weekStartFor };
+
+/** The Talents week before the one that holds `weekStart` (London calendar dates; weeks start on 1, 8, 15 and 22). */
+export function prevWeekStart(weekStart: string): string {
+  return weekStartFor(new Date(Date.parse(`${weekStart}T12:00:00Z`) - 24 * 3_600_000));
+}
 
 // QA Q6 (the rest of the Admin Console). Helpers shared by specs 93-*. Nothing here changes application code or the
 // harness: it only adds data makers, a few page probes and a network stand-in for "the server failed" states.
@@ -406,9 +415,11 @@ export interface ChildWithGuardian {
 }
 
 /** A 17-year-old with a CONFIRMED guardian (the guardian opened the emailed link). Moving them to adult crosses the 18 line. */
-export async function minorWithConfirmedGuardian(label: string): Promise<ChildWithGuardian> {
-  const v = await verifiedAccount(label, 17);
-  return { userId: v.userId, email: v.email, guardianEmail: v.guardianEmail as string, name: 'Quinn Player' };
+export async function minorWithConfirmedGuardian(label: string, displayName: string): Promise<ChildWithGuardian> {
+  const acct = await registerViaApi({ age: 17, label, displayName });
+  await verifyEmailViaApi(acct);
+  await guardianConfirmViaApi(acct);
+  return { userId: acct.userId, email: acct.email, guardianEmail: acct.guardianEmail as string, name: displayName };
 }
 
 /** A date of birth that makes someone `age` years old (plus six months), as YYYY-MM-DD. */
@@ -421,3 +432,30 @@ export function isoForAge(age: number): string {
 }
 
 export { uniqueEmail };
+
+// ---------------------------------------------------------------------------
+// Staff password reset links (Redis only, namespace "admin:password-reset").
+// ---------------------------------------------------------------------------
+
+/**
+ * Lets every outstanding staff reset link expire, the way time would (Redis expires the keys). The specs run one at a time, so
+ * this only ever touches links made by the spec that calls it.
+ */
+export async function expireStaffResetLinks(): Promise<number> {
+  const Redis = requireFromApi('ioredis');
+  let raw = process.env.QA_BASE_REDIS_URL;
+  if (!raw) {
+    const text = fs.existsSync(path.join(REPO, '.env')) ? fs.readFileSync(path.join(REPO, '.env'), 'utf8') : '';
+    const line = text.split(/\r?\n/).find((l) => l.startsWith('REDIS_URL='));
+    raw = line ? line.slice('REDIS_URL='.length).replace(/^"|"$/g, '') : 'redis://localhost:6379';
+  }
+  const redis = new Redis(`${raw.replace(/\/\d+$/, '')}/${QA_REDIS_DB}`);
+  try {
+    const keys: string[] = await redis.keys('admin:password-reset*');
+    for (const key of keys) await redis.pexpire(key, 1);
+    await new Promise((r) => setTimeout(r, 30));
+    return keys.length;
+  } finally {
+    await redis.quit();
+  }
+}
