@@ -5,7 +5,7 @@ Comment-only change. Decision Log #975, register Section 516, no B-number.
 ## Numbers seen
 
 - `main` at `e0e4f34` (PR #1387 merge). Highest on `main`: Decision Log #973, register Section 514 (Log Book third correction).
-- Open PR #1388 (Log Book fourth correction) already names #974 / Section 515, so this change took **#975 / Section 516**. Both PRs append to the end of `docs/build-register.md`, so whichever merges second will need a trivial merge of that file.
+- PR #1388 (Log Book fourth correction, #974 / Section 515) was open at the start, so this change took **#975 / Section 516**. #1388 merged first; the one conflict (both append to the end of `docs/build-register.md`) was resolved by keeping Section 515, then 516.
 - Build Plan Decision Log table (docx) not edited, matching #860 onward; the register section is the record.
 
 ## The diff
