@@ -164,7 +164,8 @@ test.describe.serial('Public profile', () => {
 
     await expect(page.getByText(BIO)).toBeVisible();
     await expect(page.getByTestId('private-profile')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Following' })).toBeVisible();
+    // The profile's own button is the pressed one; the owner's posts now shown carry their own "Following" button too.
+    await expect(page.getByRole('button', { name: 'Following', pressed: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Message' })).toBeVisible();
     expect(await db().follow.count({ where: { followerId: stranger.userId, followeeId: owner.userId } })).toBe(1);
     await shot(page, '08-after-follow-desktop');

@@ -145,12 +145,14 @@ test.describe.serial('Report a message', () => {
     expect(await reportsAbout(bMessage)).toHaveLength(1);
   });
 
-  test('pop-up: Block User is drawn in the alert colour', async ({ page }) => {
+  test('pop-up: Block User keeps its red on the icon only; its label is navy like every other row (Decision Log #721)', async ({ page }) => {
     await openPopUp(page, b);
     await page.getByRole('button', { name: 'Conversation options' }).click();
     const item = page.getByRole('menuitem', { name: 'Block User' });
     await expect(item).toBeVisible();
-    await expect(item).toHaveCSS('color', 'rgb(250, 6, 6)');
+    // Red is never text (#FA0606 on white is 4.12:1): the icon is the red accent, the label is the primary text colour.
+    await expect(item.locator('.msg-icon')).toHaveCSS('color', 'rgb(250, 6, 6)');
+    await expect(item.locator('.msg-menu__label')).not.toHaveCSS('color', 'rgb(250, 6, 6)');
     await expect(page.getByRole('menuitem', { name: 'Mark as Read' })).not.toHaveCSS('color', 'rgb(250, 6, 6)');
     await shot(page, '05-popup-conversation-menu-block-red');
   });

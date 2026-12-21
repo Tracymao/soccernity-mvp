@@ -204,7 +204,8 @@ test.describe.serial('Read receipts', () => {
     // B reads it: after a reload the label is under the new message.
     await markRead(b, conv);
     await page.reload();
-    await panel.getByRole('button', { name: new RegExp(b.username) }).click();
+    // The Messages window starts collapsed again after a reload (#886).
+    await (await openMessagesWindow(page)).getByRole('button', { name: new RegExp(b.username) }).click();
     await expect(chat.getByText('A third: bring the bibs')).toBeVisible();
     await expect(chat.locator('.msg-seen')).toHaveCount(1);
     const box = (await chat.locator('.msg-seen').boundingBox())!;

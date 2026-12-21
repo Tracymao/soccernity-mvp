@@ -103,7 +103,9 @@ test.describe.serial('guardian withdrawal page (B-080 / B-112)', () => {
     const link = linkPath(mail.data.link);
     expect(link).toMatch(/^\/guardian-consent\/withdraw#token=/);
 
-    // Frame 3, pre-filled from the link. Opening it withdraws nothing.
+    // Frame 3, pre-filled from the link. Opening it withdraws nothing. (A blank page first: the request page is at the same
+    // path, so a link that differs only by its #fragment would not reload the app and the token would never be read.)
+    await page.goto('about:blank');
     await page.goto(link);
     await expect(page.getByRole('heading', { name: 'Confirm withdrawing consent' })).toBeVisible();
     await expect(page.getByLabel('Withdrawal code')).toHaveValue(mail.data.withdrawalToken);

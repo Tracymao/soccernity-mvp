@@ -79,7 +79,13 @@ test.describe.serial('Users list: block and unblock, and the Under 16 row', () =
     await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
     await expect(rowOf('Under 16').locator('dd')).toHaveText('Yes');
     await expect(rowOf('Age group').locator('dd')).toHaveText('Under 18');
-    await expect(rowOf('Guardian').locator('dd')).toHaveText('Confirmed');
+    // The Guardian row is for a child-safety-vetted admin only (W3-B): this moderator is not vetted, and the page says so.
+    await expect(rowOf('Guardian').locator('dd')).toHaveText('Needs child-safety vetting');
+    const vettedMod = await createQaAdmin('moderator', `B304 Vetted ${RUN}`, { vetted: true });
+    const vettedPage = await adminPageAs(browser, vettedMod.token);
+    await vettedPage.goto(`${URLS.admin}/users/${child.userId}`);
+    await expect(vettedPage.locator('.ud-fields__row', { has: vettedPage.locator('dt', { hasText: /^Guardian$/ }) }).locator('dd')).toHaveText('Confirmed');
+    await vettedPage.context().close();
 
     await page.goto(`${URLS.admin}/users/${teen.userId}`);
     await expect(rowOf('Under 16').locator('dd')).toHaveText('No');

@@ -5,6 +5,7 @@ import {
   clearBrowserSession,
   dobForAge,
   linkPath,
+  linkToken,
   loginViaUi,
   signUpViaUi,
   uniqueEmail,
@@ -128,16 +129,20 @@ for (const band of [
       expect(approved.data.link).toMatch(/\/login$/);
     });
 
-    test('re-using the consent link is an idempotent no-op: same screen, no second approval email, evidence kept', async ({
+    test('re-using the consent link: the page says it cannot be used; the server answers the same call as a no-op, with no second approval email and the evidence kept', async ({
       browser,
     }) => {
       const before = (await userByEmail(email)).guardian;
+      // A used request is not shown again (guardian-consent-summary.service.ts: only a pending request gets a summary), so
+      // the page offers no form.
       const page = await guardianPage(browser);
       await page.goto(linkPath(consentLink));
-      await page.getByLabel(/I confirm I am this account holder/).check();
-      await page.getByRole('button', { name: 'I consent' }).click();
-      await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'This approval link can’t be used' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'I consent' })).toHaveCount(0);
       await page.context().close();
+      // The API still treats a second approval with the same link as already done (guardian-consent.service.ts, confirmed -> return).
+      const again = await api('POST', '/auth/guardian-consent', { body: { consentToken: linkToken(consentLink) } });
+      expect(again.status).toBeLessThan(300);
       const after = (await userByEmail(email)).guardian;
       expect(after.consentTimestamp.getTime()).toBe(before.consentTimestamp.getTime());
       expect(emailsFor(email, 'guardian-approved-minor')).toHaveLength(1);
