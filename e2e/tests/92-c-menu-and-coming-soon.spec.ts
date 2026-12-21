@@ -16,11 +16,16 @@ const SECTIONS: Array<{ label: string; description: string; to: RegExp; prompt?:
   { label: 'Display, Language & Region', description: 'Accessibility, display, language, and data usage', to: /\/settings\/display$/ },
 ];
 
+/** Escapes every regular-expression character, backslash included. */
+function escapeRe(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 async function expectFiveRows(page: Page): Promise<void> {
   const hub = page.locator('.settings-links');
   await expect(hub.getByRole('link')).toHaveCount(SECTIONS.length);
   for (const s of SECTIONS) {
-    const row = hub.getByRole('link', { name: new RegExp(`^${s.label.replace(/[&]/g, '\\$&')}`) });
+    const row = hub.getByRole('link', { name: new RegExp(`^${escapeRe(s.label)}`) });
     await expect(row).toBeVisible();
     await expect(row).toContainText(s.description);
   }
@@ -45,7 +50,7 @@ test.describe('Mobile Settings hub: /settings/menu', () => {
 
     for (const s of SECTIONS) {
       await page.goto('/settings/menu');
-      await page.locator('.settings-links').getByRole('link', { name: new RegExp(`^${s.label.replace(/[&]/g, '\\$&')}`) }).click();
+      await page.locator('.settings-links').getByRole('link', { name: new RegExp(`^${escapeRe(s.label)}`) }).click();
       await expect(page).toHaveURL(s.to);
       const back = page.locator('.settings-backbar');
       await expect(back).toBeVisible();
