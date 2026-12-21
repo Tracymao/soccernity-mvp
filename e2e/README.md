@@ -149,8 +149,10 @@ button: it has no pull request, push or schedule trigger, it is not a required c
    - `admin_2fa_enforced`: a tick box, off by default. Ticked, the stack starts with `ADMIN_2FA_ENFORCED=true` so the
      enrolment-at-sign-in test in spec 24 runs instead of skipping. It applies to the whole run, and the test that turns
      two-factor off skips under it, so use it together with `spec_filter` = `24-b271-admin-two-factor`.
-4. Expected duration: a run of the whole suite now takes over an hour (it was about 40 minutes before the pre-launch QA
-   specs were added), a few minutes for one spec. The test step stops itself at 170 minutes and the job at 190.
+4. Expected duration: a run of the whole suite now takes about three hours (it was about 40 minutes before the pre-launch QA
+   specs were added; the contest specs 75 to 80 alone take over an hour and a half), a few minutes for one spec. The test
+   step stops itself at 300 minutes and the job at 330 (GitHub's own limit is 360). If the step is stopped, `results.json`
+   is not written: read the run log instead.
 5. Afterwards open the run: the summary shows passed, failed and skipped counts, and the artifact `e2e-playwright-<run id>`
    (kept 14 days) holds `results.json`, the API and Vite logs and the failure screenshots, traces and videos.
 

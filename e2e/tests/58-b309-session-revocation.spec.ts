@@ -103,7 +103,7 @@ test.describe.serial('session revocation: an access token issued before a suspen
     await dialog.getByRole('radio', { name: 'Harassment or bullying' }).check();
     await dialog.getByRole('button', { name: 'Suspend account' }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(row.locator('.us-pill')).toHaveText('suspended');
+    await expect(row.locator('.us-pill')).toHaveText('Suspended');
     await page.context().close();
 
     expect((await api('GET', `/users/${target.userId}`, { token })).status).toBe(401);

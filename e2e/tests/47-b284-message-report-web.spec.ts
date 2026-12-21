@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, type Page } from '@playwright/test';
-import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account, assignUsername } from '../support/helpers';
+import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account, assignUsername, openMessagesWindow } from '../support/helpers';
 
 // B-284 / B-067 (Decision Log #465, #472 (b)): report a message from its menu, on the Community pop-up and on the
 // mobile conversation page, in real Chrome against the real API, Postgres and Redis (backend PR #685). Scoped to
@@ -69,7 +69,7 @@ test.describe.serial('Report a message', () => {
     await loginViaUi(page, a.email);
     await page.waitForURL((url) => !/\/login$/.test(url.pathname));
     await page.goto('/community');
-    const panel = page.getByRole('complementary', { name: 'Messages' });
+    const panel = await openMessagesWindow(page);
     await panel.getByRole('button', { name: new RegExp(who.username) }).click();
     return page.getByRole('region', { name: `Chat with ${who.username}`, exact: true });
   }

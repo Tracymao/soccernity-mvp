@@ -185,7 +185,8 @@ test.describe.serial('admin console sign-in', () => {
     // for the user app) does not open the admin console, which has its own auth domain and storage.
     const a = await registerViaApi({ age: 30, label: 'iso' });
     await loginViaUi(page, a.email);
-    await expect(page).toHaveURL(/\/verify-email\/prompt$/);
+    // Verified from sign-up since #1327, so the next step is Create Profile.
+    await expect(page).toHaveURL(/\/create-profile$/);
     expect(await heldAccessToken(page)).toBeTruthy();
     await page.goto(`${URLS.admin}/users`);
     await expect(page).toHaveURL(/\/login$/);
@@ -539,7 +540,8 @@ test.describe.serial('admin: date-of-birth correction (UI)', () => {
   }) => {
     const a = await registerViaApi({ age: 14, label: 'dob5' });
     await guardianDeclineViaApi(a, 1);
-    await api('POST', '/auth/guardian-consent/resend', { body: { email: a.email } });
+    // W1-C: a declined request is reopened by the signed-in minor (the anonymous resend only acts on an expired pending link).
+    await api('POST', '/auth/guardian-consent/reopen', { token: (await me(a)).token });
     await guardianDeclineViaApi(a, 2);
     expect((await userByEmail(a.email)).guardian.declineCount).toBe(2);
 

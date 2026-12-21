@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, type Page } from '@playwright/test';
-import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account, assignUsername } from '../support/helpers';
+import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account, assignUsername, openMessagesWindow } from '../support/helpers';
 
 // B-061 read receipts, the web leg (backend: PR #686): the Read receipts switch on Settings > Privacy > Direct
 // Messages and the "Seen 08:09 AM" label under my latest message, in real Chrome against the real API, Postgres
@@ -183,7 +183,7 @@ test.describe.serial('Read receipts', () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await signIn(page, a.email);
     await page.goto('/community');
-    const panel = page.getByRole('complementary', { name: 'Messages' });
+    const panel = await openMessagesWindow(page);
     await panel.getByRole('button', { name: new RegExp(b.username) }).click();
     const chat = page.getByRole('region', { name: `Chat with ${b.username}`, exact: true });
     await expect(chat.getByText('A second: seven at Rowe Park')).toBeVisible();

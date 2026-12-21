@@ -56,9 +56,9 @@ describe('.github/workflows/e2e-playwright.yml', () => {
     expect(Number(step![1])).toBeLessThan(Number(job![1]));
   });
 
-  it('allows a whole run of over an hour: the job timeout is 190 minutes and the test step 170 (pre-launch QA Q1)', () => {
-    expect(workflow).toMatch(/^ {4}timeout-minutes: 190\n/m);
-    expect(workflow).toMatch(/^ {8}timeout-minutes: 170\n/m);
+  it('allows a whole run of about three hours: the job timeout is 330 minutes and the test step 300 (pre-launch QA Q1)', () => {
+    expect(workflow).toMatch(/^ {4}timeout-minutes: 330\n/m);
+    expect(workflow).toMatch(/^ {8}timeout-minutes: 300\n/m);
   });
 
   it('uploads results, logs and failure artifacts even when the run fails, including the hidden .run directory', () => {

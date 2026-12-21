@@ -13,6 +13,7 @@ import {
   loginViaUi,
   me,
   registerViaApi,
+  registerUnverifiedViaApi,
   signUpViaUi,
   uniqueEmail,
   uniqueUsername,
@@ -40,7 +41,8 @@ test.describe('email verification edge cases', () => {
   });
 
   test('an expired verification link is refused', async ({ page }) => {
-    const a = await registerViaApi({ age: 30, label: 'vexp' });
+    // An unverified account is a legacy one since #1327 (a sign-up always ends verified).
+    const a = await registerUnverifiedViaApi({ age: 30, label: 'vexp' });
     const mail = await waitForEmail(a.email, 'verify-email');
     await expireEmailVerifyToken(linkToken(mail.data.link));
     await page.goto(linkPath(mail.data.link));
@@ -49,7 +51,7 @@ test.describe('email verification edge cases', () => {
   });
 
   test('POST /auth/resend-verification-email answers identically for known, unknown and verified addresses and sends a working link', async () => {
-    const unverified = await registerViaApi({ age: 30, label: 'rsv1' });
+    const unverified = await registerUnverifiedViaApi({ age: 30, label: 'rsv1' });
     const verified = await registerViaApi({ age: 30, label: 'rsv2' });
     await verifyEmailViaApi(verified);
     const known = await api('POST', '/auth/resend-verification-email', { body: { email: unverified.email } });
@@ -59,13 +61,15 @@ test.describe('email verification edge cases', () => {
     expect(known.status).toBe(already.status);
     expect(JSON.stringify(known.body)).toBe(JSON.stringify(unknown.body));
     expect(JSON.stringify(known.body)).toBe(JSON.stringify(already.body));
+    // The helper's own resend made the first mail; this answer made the second. A verified account gets none: its sign-up
+    // mail is a signup-confirm one, and the resend route sends nothing for it.
     await waitForEmail(unverified.email, 'verify-email', 2);
-    expect(emailsFor(verified.email, 'verify-email')).toHaveLength(1);
+    expect(emailsFor(verified.email, 'verify-email')).toHaveLength(0);
   });
 
   // D-08 (fixed, FC3a): the prompt page now has a "Resend verification email" control.
   test('D-08: the verify-email prompt page has a "resend the email" action and it mails a new working link', async ({ page }) => {
-    const a = await registerViaApi({ age: 30, label: 'rsv3' });
+    const a = await registerUnverifiedViaApi({ age: 30, label: 'rsv3' });
     await waitForEmail(a.email, 'verify-email', 1);
     await loginViaUi(page, a.email);
     await expect(page).toHaveURL(/\/verify-email\/prompt$/);
@@ -263,7 +267,7 @@ test.describe('390px mobile: no horizontal scroll on onboarding pages', () => {
   }
 
   test('D-12: signed-in onboarding pages (verify prompt, create profile, guardian status) fit 390px', async ({ page }) => {
-    const a = await registerViaApi({ age: 30, label: 'mob' });
+    const a = await registerUnverifiedViaApi({ age: 30, label: 'mob' });
     await loginViaUi(page, a.email);
     await expect(page).toHaveURL(/\/verify-email\/prompt$/);
     const measure = () =>
@@ -324,9 +328,10 @@ test.describe.serial('under 13 end to end (card requirement lifted by SQL workar
     expect(g.consentVerificationMethod).toBe('email_link');
   });
 
-  test('the approved 9-year-old continues to verify email and Create Profile like any other minor', async ({ page }) => {
+  test('the approved 9-year-old continues to Create Profile like any other minor (email already verified by the sign-up link)', async ({ page }) => {
+    // The email was verified by opening the sign-up link (#1327), so the approved child goes straight to Create Profile.
     await loginViaUi(page, email);
-    await expect(page).toHaveURL(/\/verify-email\/prompt$/);
+    await expect(page).toHaveURL(/\/create-profile$/);
     const user = await userByEmail(email);
     expect(user.isUnder16).toBe(true);
   });

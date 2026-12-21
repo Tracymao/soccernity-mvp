@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, type Page } from '@playwright/test';
-import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account, assignUsername } from '../support/helpers';
+import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account, assignUsername, openMessagesWindow } from '../support/helpers';
 
 // B-066 (Decision Log #378): the message sidebar and chat pop-ups on the Community page, in real Chrome against
 // the real API, Postgres and Redis. Scoped to this work; no other Playwright spec is run by it.
@@ -54,9 +54,14 @@ test.describe.serial('Community message sidebar and chat pop-ups', () => {
     await page.goto('/community');
   }
 
-  test('the sidebar lists both conversations with their last message and an unread dot', async ({ page }) => {
+  /** Opens the collapsed Messages window (#886) and returns the panel. */
+  async function openPanel(page: Page) {
     await openCommunity(page);
-    const panel = page.getByRole('complementary', { name: 'Messages' });
+    return openMessagesWindow(page);
+  }
+
+  test('the sidebar lists both conversations with their last message and an unread dot', async ({ page }) => {
+    const panel = await openPanel(page);
     await expect(panel.getByRole('heading', { name: 'Messages' })).toBeVisible();
     await expect(panel.getByText(b.username)).toBeVisible();
     await expect(panel.getByText(c.username)).toBeVisible();
@@ -68,8 +73,7 @@ test.describe.serial('Community message sidebar and chat pop-ups', () => {
   });
 
   test('opening a conversation shows its messages, marks it read and clears the dot', async ({ page }) => {
-    await openCommunity(page);
-    const panel = page.getByRole('complementary', { name: 'Messages' });
+    const panel = await openPanel(page);
     await panel.getByRole('button', { name: new RegExp(b.username) }).click();
 
     const chat = page.getByRole('region', { name: `Chat with ${b.username}` });
@@ -84,8 +88,7 @@ test.describe.serial('Community message sidebar and chat pop-ups', () => {
   });
 
   test('sending a message from the pop-up reaches the other person and updates the sidebar', async ({ page }) => {
-    await openCommunity(page);
-    const panel = page.getByRole('complementary', { name: 'Messages' });
+    const panel = await openPanel(page);
     await panel.getByRole('button', { name: new RegExp(b.username) }).click();
     const chat = page.getByRole('region', { name: `Chat with ${b.username}` });
     await expect(chat.getByText('Morning from B')).toBeVisible();
@@ -102,8 +105,7 @@ test.describe.serial('Community message sidebar and chat pop-ups', () => {
   });
 
   test('a second chat minimises the first; the bar expands it again; close removes it', async ({ page }) => {
-    await openCommunity(page);
-    const panel = page.getByRole('complementary', { name: 'Messages' });
+    const panel = await openPanel(page);
     await panel.getByRole('button', { name: new RegExp(b.username) }).click();
     await expect(page.getByRole('region', { name: `Chat with ${b.username}` })).toBeVisible();
     await panel.getByRole('button', { name: new RegExp(c.username) }).click();
@@ -122,8 +124,7 @@ test.describe.serial('Community message sidebar and chat pop-ups', () => {
   });
 
   test('the search box filters the loaded conversations by name', async ({ page }) => {
-    await openCommunity(page);
-    const panel = page.getByRole('complementary', { name: 'Messages' });
+    const panel = await openPanel(page);
     await panel.getByRole('searchbox', { name: 'Search messages' }).fill(c.username);
     await expect(panel.getByText(c.username)).toBeVisible();
     await expect(panel.getByText(b.username)).toHaveCount(0);
