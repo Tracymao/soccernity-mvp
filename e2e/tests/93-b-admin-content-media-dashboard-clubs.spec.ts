@@ -24,6 +24,8 @@ import { URLS } from '../support/stack';
 
 test.describe.configure({ mode: 'serial' });
 
+/** The name the Console shows for a file is the last part of its address (the server puts a random prefix in front of the uploaded name). */
+const leafOf = (asset: { url: string }) => asset.url.split('/').pop() as string;
 const uniq = (word: string) => `Q6 ${word} ${RUN} ${nextId()}`;
 const rowOf = (page: Page, text: string) => page.locator('.ac-table__row').filter({ hasText: text });
 const CORS_ADMIN = { 'access-control-allow-origin': URLS.admin };
@@ -358,9 +360,11 @@ test.describe('Media preview', () => {
     await page.goto(`/media/preview/${asset.id}`);
     await settled(page);
     await expect(page.getByRole('heading', { level: 1, name: 'Media preview' })).toBeVisible();
-    await expect(page.locator(`img[alt="${name}"]`)).toBeVisible();
+    const leaf = leafOf(asset);
+    expect(leaf).toContain(name.replace(/\.png$/, ''));
+    await expect(page.locator(`img[alt="${leaf}"]`)).toBeVisible();
     for (const label of ['Name', 'Uploaded', 'File size', 'Type']) await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(name).first()).toBeVisible();
+    await expect(page.getByText(leaf).first()).toBeVisible();
     await page.getByRole('link', { name: '← Media' }).click();
     await expect(page).toHaveURL(/\/media$/);
     await page.context().close();
@@ -387,7 +391,7 @@ test.describe('Media preview', () => {
     expect(fault.failed()).toBe(1);
     // The brief's rule: every admin load error has Try again.
     await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.locator(`img[alt="q6-fault-${RUN}.png"]`)).toBeVisible();
+    await expect(page.locator(`img[alt="${leafOf(asset)}"]`)).toBeVisible();
     await page.context().close();
   });
 
@@ -397,15 +401,15 @@ test.describe('Media preview', () => {
     const mp = await adminPageAs(browser, moderator.token);
     await mp.goto(`/media/preview/${asset.id}`);
     await settled(mp);
-    await expect(mp.locator(`img[alt="q6-mob-${RUN}.png"]`)).toHaveCount(0);
+    await expect(mp.locator(`img[alt="${leafOf(asset)}"]`)).toHaveCount(0);
     await mp.context().close();
 
     const page = await asSuper(browser, MOBILE);
     await page.goto(`/media/preview/${asset.id}`);
     await settled(page);
-    await expect(page.locator(`img[alt="q6-mob-${RUN}.png"]`)).toBeVisible();
+    await expect(page.locator(`img[alt="${leafOf(asset)}"]`)).toBeVisible();
     expect(await sidewaysOverflow(page)).toBe(0);
-    const box = await page.locator(`img[alt="q6-mob-${RUN}.png"]`).boundingBox();
+    const box = await page.locator(`img[alt="${leafOf(asset)}"]`).boundingBox();
     expect(box!.x + box!.width).toBeLessThanOrEqual(MOBILE.width + 1);
     await page.context().close();
   });
