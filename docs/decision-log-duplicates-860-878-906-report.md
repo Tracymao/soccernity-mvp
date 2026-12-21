@@ -56,13 +56,13 @@ Untouched and still unused. No place names it as a Decision Log entry.
 | | Section 413 heading (TRN-4O1) | `Decision Log #878` | `Decision Log #871` |
 | | Section 413 first bullet | `Decision Log #878, branch claude/tender-edison-uqksmf` | `Decision Log #871, ...` |
 | | Section 422 (TRN-4P), "Closes the gap named in" | `Decision Log #878 (register Section 413)` | `Decision Log #871 (register Section 413)` |
-| | Section 7 heading | `#367-#962 ... except ... #855, #872, #878 and #906` | `#367-#964 ... except ... #872 and #963` |
-| | Section 7 rows | none for #855, #878, #906 | rows added for #855, #878, #906 and #964 after the #962 row |
+| | Section 7 heading | `#367-#962 ... except ... #855, #872, #878 and #906` | `#367-#964 ... except ... #872` |
+| | Section 7 rows | none for #855, #878, #906 | rows added for #855, #878, #906, #963 and #964 after the #962 row |
 | | Section 505 | new | this pass |
 | `docs/project-status-log.md` | line "2026-12-09 (A15, docs only)" | `Decision Log #860, register Section 398` | `Decision Log #855, register Section 393` |
 | | line "Bants profile card" | `Decision Log #906, register Section 447` | `Decision Log #902, register Section 443` |
 | | new last line | new | this pass |
-| `docs/Soccernity_MVP_Build_Plan_v1.7.docx` | Decision Log table | no #855, #878, #906 | rows for #855, #878, #906, #964; pointers appended to the #860 and #962 Status cells |
+| `docs/Soccernity_MVP_Build_Plan_v1.7.docx` | Decision Log table | no #855, #878, #906 | rows for #855, #878, #906, #963, #964; pointers appended to the #860 and #962 Status cells |
 
 The A15 status log line also had Section 398 (TRN-4L2's section) beside #860. I changed it to 393 along with the number, because it is the same collateral change and leaving it would keep A15 pointing at TRN-4L2's section.
 
@@ -84,7 +84,8 @@ Rows added (4 cells, widths 500 / 4700 / 1850 / 2300, plain runs, copied from th
 - **#855** (A15, `docs/status-log-leftovers`, Section 393), inserted after #854.
 - **#878** (Settings > Accessibility, `sprint-6/web-accessibility-preferences`, Section 418), inserted after #877. The docx had no #878 row, so there was no disagreement with the register to report. The Status cell records the #871 / #878 history.
 - **#906** (Figma A20-B, `figma/a11y-admin-rails-finish`, Section 447), inserted after #905. The brief named only the Section 7 row for #906; I added the Word row as well, because #906 was the one number left out of the Word table and its row is the same kind as the others. If it is not wanted, remove that one row.
-- **#964** (this pass, Section 505), after #962.
+- **#963** (A32-G run 2, `claude/confident-knuth-iojpnp`, Section 504), inserted after #962. Added at the founder's request after the first version of this pass, which had listed it as found, not added.
+- **#964** (this pass, Section 505), after #963.
 
 No row for a "new number" was added, because none was taken (case 3).
 
@@ -96,7 +97,6 @@ Pointers appended (dated 2026-12-21, "append only, added by #964"; old text is a
 
 ## 7. Found, not changed
 
-- **#963** (A32-G run 2, Section 504) has no Section 7 row and no Word row; it merged after #962. The Section 7 heading now lists it as having no row. A catch-up row would be a small separate pass.
 - **B-426** appears in two adjacent register rows (the TRN-4I1 staging-fixes row, twice) and **#817** in two Section 7 rows. Both are the same on `origin/main` (checked with `git show`); not part of these four cases; the #962 report already listed #817.
 - #846 has no register section that owns it by the "Decision Log #N" rule (the #962 report took its meaning from the status log). Same on `main`.
 - Section 7 note in #962's report that rows begin at "#574": my script reads only "#N" cells of the Word table, which start at #574; earlier rows use a different format.
@@ -115,28 +115,30 @@ Script output (the script is not committed; it reads the register, status log, r
    B-4xx ids total: 80
 4. report headers (Decision Log #N, Section M) disagreeing with the register owner: 0
    status log lines (2026-12, first 450 chars: Decision Log #N ... register Section M) disagreeing with the register owner: none
-5. Section 7: duplicate numbers ['#817'] ; rows for #855/#878/#906/#964: [True, True, True, True] ; #872 row: False
+5. Section 7: duplicate numbers ['#817'] ; rows for #855/#878/#906/#963/#964: [True, True, True, True, True] ; #872 row: False
 6. docx: testzip None
    members differing: ['word/document.xml'] ; same member list/order: True
    body paragraphs outside tables equal: True ( 246 )
    number of tables 10 10
    Decision Log table index (header cell "#"): [6]
-   table 6 differs: rows 954 -> 958
-     added ['#855', '#878', '#906', '#964'] removed [] changed ['#860', '#962']
+   table 6 differs: rows 954 -> 959
+     added ['#855', '#878', '#906', '#963', '#964'] removed [] changed ['#860', '#962']
       #860 cells changed [3] old text is a prefix of new: True
         appended:  2026-12-21 pointer (append only, added by #964): the double use of #860 is settled. This entry (TRN-4L2, Section 398) keeps #860; A15 (Sect ...
       #962 cells changed [3] old text is a prefix of new: True
         appended:  2026-12-21 pointer (append only, added by #964): the double uses and left-out numbers listed in this entry are settled. #860 stays with TRN ...
-     duplicate numbers in new table: none ; numeric order kept: True ; rows 957
-     first number in table 574 ; absent from #574 to #964: [638, 670, 736, 872, 963]
+     duplicate numbers in new table: none ; numeric order kept: True ; rows 958
+     first number in table 574 ; absent from #574 to #964: [638, 670, 736, 872]
      added row #855 cells 4 status ends: Register row none (no B-ID added), Section 393. Added retrospectively 
      added row #878 cells 4 status ends: Register row none (no B-ID), Section 418. Added retrospectively by Dec
      added row #906 cells 4 status ends: Register row none (no B-ID), Section 447. Added retrospectively by Dec
+     added row #963 cells 4 status ends: Register row none (no B-ID added), Section 504. Added retrospectively 
      added row #964 cells 4 status ends: Register row none (no B-ID added), Section 505. Built: docs only, the 
    tables equal except the changed one: 9 of 10
     #855 tcW ['500', '4700', '1850', '2300']
     #878 tcW ['500', '4700', '1850', '2300']
     #906 tcW ['500', '4700', '1850', '2300']
+    #963 tcW ['500', '4700', '1850', '2300']
     #964 tcW ['500', '4700', '1850', '2300']
 ```
 
@@ -145,8 +147,8 @@ What each line proves:
 - Line 1 (owner map): after the scan rule "heading ends in `Decision Log #N; counter` or `)`, or the section's first bullet is `- Decision Log #N`", no number from #800 up is owned by two register sections. (A first version of the rule counted cross-references such as "added in Section 417" and "closes the item left open in #927" and flagged #877, #927 and #934; those are references, not owners, and the rule was tightened. #846 and #872 have no owner by this rule, both unchanged from `main`.)
 - Lines 2, 3: no repeated Update-section number; the B- repeat is B-426, already on `main`.
 - Line 4: no report header and no 2026-12 status log line (first 450 characters) disagrees with the register about which Section a Decision Log number belongs to.
-- Section 7: rows for #855, #878, #906 and #964 exist; #872 has none (unused).
-- Docx: `zipfile.testzip` is clean; only `word/document.xml` differs, in the same member order; every body paragraph outside tables and the other nine tables are equal to `git show origin/main:` of the same file; in the Decision Log table only #855, #878, #906 and #964 are new and only the Status cells of #860 and #962 changed, each by appended text; no duplicate number and numeric order kept.
+- Section 7: rows for #855, #878, #906, #963 and #964 exist; #872 has none (unused).
+- Docx: `zipfile.testzip` is clean; only `word/document.xml` differs, in the same member order; every body paragraph outside tables and the other nine tables are equal to `git show origin/main:` of the same file; in the Decision Log table only #855, #878, #906, #963 and #964 are new and only the Status cells of #860 and #962 changed, each by appended text; no duplicate number and numeric order kept.
 
 `git diff --stat` against `origin/main`:
 
