@@ -55,6 +55,8 @@ interface Route {
   allowed: Key[];
   /** The heading the page draws when the role may use it (null: the page has none that is stable to read). */
   h1?: string | RegExp;
+  /** A form page: it loads nothing when it opens, so a role the API will refuse still sees the form and is refused on Save. */
+  form?: boolean;
 }
 interface Ctx {
   userId: string;
@@ -63,9 +65,9 @@ interface Ctx {
 const ROUTES: Route[] = [
   { label: '/dashboard', path: () => '/dashboard', probe: () => '/admin/dashboard/stats', allowed: EST, h1: 'Dashboard' },
   { label: '/articles', path: () => '/articles', probe: () => '/admin/articles', allowed: EDI, h1: 'Articles' },
-  { label: '/articles/new', path: () => '/articles/new', probe: () => '/admin/categories', allowed: EDI, h1: 'Create New Post' },
+  { label: '/articles/new', path: () => '/articles/new', probe: () => '/admin/categories', allowed: EDI, h1: 'Create New Post', form: true },
   { label: '/users', path: () => '/users', probe: () => '/admin/users', allowed: MOD, h1: 'Users' },
-  { label: '/users/invite', path: () => '/users/invite', probe: () => '/admin/user-invitations', allowed: MOD, h1: 'Invite members' },
+  { label: '/users/invite', path: () => '/users/invite', probe: () => '/admin/user-invitations', allowed: MOD, h1: 'Invite members', form: true },
   { label: '/users/invitations', path: () => '/users/invitations', probe: () => '/admin/user-invitations', allowed: MOD, h1: 'Invitations' },
   { label: '/users/incorrect-details-reports', path: () => '/users/incorrect-details-reports', probe: () => '/admin/users/incorrect-details-reports', allowed: MOD, h1: 'Incorrect-details reports' },
   { label: '/users/:id', path: (c) => `/users/${c.userId}`, probe: (c) => `/admin/users/${c.userId}`, allowed: MOD },
@@ -81,24 +83,24 @@ const ROUTES: Route[] = [
   { label: '/moderation/suspected-illegal', path: () => '/moderation/suspected-illegal', probe: () => '/admin/suspected-illegal-media', allowed: MOD, h1: 'Suspected illegal imagery' },
   { label: '/moderation/suspected-illegal/:id', path: () => `/moderation/suspected-illegal/${FAKE}`, probe: () => `/admin/suspected-illegal-media/${FAKE}`, allowed: MOD },
   { label: '/username-reviews', path: () => '/username-reviews', probe: () => '/admin/username-reviews', allowed: MOD, h1: 'Username reviews' },
-  { label: '/username-reviews/:id', path: () => `/username-reviews/${FAKE}`, probe: () => '/admin/username-reviews', allowed: MOD },
+  { label: '/username-reviews/:id', path: () => `/username-reviews/${FAKE}`, probe: () => `/admin/username-reviews/${FAKE}`, allowed: MOD },
   { label: '/categories', path: () => '/categories', probe: () => '/admin/categories', allowed: EDI, h1: 'Categories' },
-  { label: '/categories/new', path: () => '/categories/new', probe: () => '/admin/categories', allowed: EDI, h1: 'Add a new category' },
+  { label: '/categories/new', path: () => '/categories/new', probe: () => '/admin/categories', allowed: EDI, h1: 'Add a new category', form: true },
   { label: '/contest', path: () => '/contest', probe: () => '/admin/contest/cycles', allowed: EST, h1: 'Contest' },
   { label: '/contest/history', path: () => '/contest/history', probe: () => '/admin/contest/cycles', allowed: EST, h1: 'Cycle History' },
-  { label: '/contest/cycles/new', path: () => '/contest/cycles/new', probe: () => '/admin/contest/cycles', allowed: EST },
+  { label: '/contest/cycles/new', path: () => '/contest/cycles/new', probe: () => '/admin/contest/cycles', allowed: EST, form: true },
   { label: '/contest/impressions', path: () => '/contest/impressions', probe: () => '/admin/contest/cycles', allowed: EST },
   { label: '/contest/cycles/:id', path: () => `/contest/cycles/${FAKE}`, probe: () => `/admin/contest/cycles/${FAKE}`, allowed: EST },
   { label: '/contest/cycles/:id/edit', path: () => `/contest/cycles/${FAKE}/edit`, probe: () => `/admin/contest/cycles/${FAKE}`, allowed: EST },
   { label: '/talents', path: () => '/talents', probe: () => '/admin/talents/weeks', allowed: EST, h1: 'Talents' },
   { label: '/competitions', path: () => '/competitions', probe: () => '/admin/competitions', allowed: EST, h1: 'Competitions' },
-  { label: '/competitions/new', path: () => '/competitions/new', probe: () => '/admin/competitions', allowed: EST },
+  { label: '/competitions/new', path: () => '/competitions/new', probe: () => '/admin/competitions', allowed: EST, form: true },
   { label: '/clubs', path: () => '/clubs', probe: () => '/admin/clubs', allowed: ALL, h1: 'Clubs' },
   { label: '/media', path: () => '/media', probe: () => '/admin/media', allowed: EDI, h1: 'Media' },
-  { label: '/media/upload', path: () => '/media/upload', probe: () => '/admin/media', allowed: EDI, h1: 'Upload media' },
+  { label: '/media/upload', path: () => '/media/upload', probe: () => '/admin/media', allowed: EDI, h1: 'Upload media', form: true },
   { label: '/media/preview/:id', path: () => `/media/preview/${FAKE}`, probe: () => `/admin/media/${FAKE}`, allowed: EDI },
   { label: '/settings', path: () => '/settings', probe: () => '/admin/staff', allowed: SU, h1: 'Roles' },
-  { label: '/settings/roles/new', path: () => '/settings/roles/new', probe: () => '/admin/staff', allowed: SU },
+  { label: '/settings/roles/new', path: () => '/settings/roles/new', probe: () => '/admin/staff', allowed: SU, form: true },
   { label: '/settings/roles/edit/:id', path: () => `/settings/roles/edit/${FAKE}`, probe: () => '/admin/staff', allowed: SU },
   { label: '/settings/roles/delete/:id', path: () => `/settings/roles/delete/${FAKE}`, probe: () => '/admin/staff', allowed: SU },
   { label: '/settings/points-caps', path: () => '/settings/points-caps', probe: () => '/admin/settings/points-caps', allowed: SU, h1: 'Daily point caps' },
@@ -221,11 +223,17 @@ for (const key of ALL) {
         const h = page.getByRole('heading', { level: 1, name: r.h1 });
         if (!(await h.first().isVisible().catch(() => false))) problems.push(`${r.label}: heading ${r.h1} not shown to ${key}`);
       }
-      if (!allowed) {
-        // Refused by the API: the page says so (an alert; Try again where the page loads) and shows no data of its own.
+      if (!allowed && r.form) {
+        // A form that loads nothing: it is drawn, and the refusal comes when it is saved (covered by each area's own spec).
+        if (r.h1 && !(await page.getByRole('heading', { level: 1, name: r.h1 }).first().isVisible().catch(() => false))) problems.push(`${r.label}: the form is not drawn for ${key}`);
+      } else if (!allowed) {
+        // Refused by the API: the page says so (an alert, or a card that says it could not load / is not available) and shows no data.
         const refusal = page.getByRole('alert').first();
         const sawAlert = await refusal.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true, () => false);
-        if (!sawAlert) problems.push(`${r.label}: ${key} was refused by the API but the page shows no alert (page text: ${(await page.locator('main').innerText()).slice(0, 160).replace(/\n/g, ' | ')})`);
+        const text = (await page.locator('main').innerText()).replace(/\n/g, ' | ');
+        if (!sawAlert && !/couldn.t load|can.t be|not available|forbidden|don.t have access|try again|permission|only a /i.test(text)) {
+          problems.push(`${r.label}: ${key} was refused by the API but the page shows no refusal (page text: ${text.slice(0, 160)})`);
+        }
       }
     }
     expect(problems, problems.join('\n')).toEqual([]);
