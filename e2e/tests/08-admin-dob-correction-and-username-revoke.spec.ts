@@ -18,9 +18,15 @@ import {
   verifyEmailViaApi,
   waitForEmail,
   type Account, assignUsername,
+  createQaAdmin,
+  type QaAdmin,
 } from '../support/helpers';
 import { ADMIN_CREDENTIALS, URLS } from '../support/stack';
-import { adminPage } from '../support/admin-ui';
+import { adminPage, adminPageFor } from '../support/admin-ui';
+
+const RUN = Date.now().toString(36);
+// The one coded 403 every child-safety-vetting gate gives (services/api/src/modules/moderation/moderation.constants.ts).
+const VETTING_CODE = 'child_safety_vetting_required';
 
 async function correctDobViaUi(
   page: Page,
@@ -42,6 +48,70 @@ async function correctDobViaUi(
     await page.locator('#guardian-relationship').selectOption(guardian.relationship);
   }
   await page.getByRole('button', { name: 'Review correction' }).click();
+}
+
+// The row for one user on "Pending date-of-birth corrections" (found by its link to that user, not by name).
+function requestRow(page: Page, userId: string) {
+  return page.getByRole('row').filter({ has: page.locator(`a[href$="/users/${userId}"]`) });
+}
+
+/** The asking half of a correction that crosses an age line: fill the form, confirm, land on "Waiting for a second approver". */
+async function askForCorrection(
+  browser: Browser,
+  asker: QaAdmin,
+  userId: string,
+  newIso: string,
+  reason: string,
+  guardian?: { name: string; email: string; relationship: string },
+): Promise<void> {
+  const page = await adminPageFor(browser, asker);
+  await correctDobViaUi(page, userId, newIso, reason, guardian);
+  await page.getByRole('button', { name: 'Confirm correction' }).click();
+  await expect(page.getByRole('heading', { name: 'Waiting for a second approver' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Correction applied' })).toHaveCount(0);
+  await page.context().close();
+}
+
+/** The approving half: a different vetted superadmin presses Approve on that user's row on "Pending date-of-birth corrections". */
+async function approveInUi(browser: Browser, approver: QaAdmin, userId: string, askedBy: QaAdmin): Promise<void> {
+  const page = await adminPageFor(browser, approver);
+  await page.goto(`${URLS.admin}/users/dob-correction-requests`);
+  const row = requestRow(page, userId);
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText(askedBy.fullName);
+  await row.getByRole('button', { name: 'Approve', exact: true }).click();
+  await expect(page.getByText('Correction approved and applied. The guardian has been told.')).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await page.context().close();
+}
+
+/** What a correction would change, as one string: the stored date (encrypted), the age flags and the guardian request. */
+async function snapshotOf(userId: string): Promise<string> {
+  const u = await db().user.findUnique({ where: { id: userId }, include: { guardian: true } });
+  return JSON.stringify({
+    dob: u.dateOfBirth,
+    isMinor: u.isMinor,
+    isUnder16: u.isUnder16,
+    guardian: u.guardian && { status: u.guardian.consentStatus, declines: u.guardian.declineCount, email: u.guardian.email },
+  });
+}
+
+/**
+ * An admin with no vetting record trying a correction on a child: the shared coded 403, and NOTHING changes (the date,
+ * the age flags, the guardian request, no waiting request, no audit row). The harness superadmin is that admin: it is not
+ * vetted, whatever its role.
+ */
+async function expectUnvettedRefused(userId: string, newIso: string, reason: string): Promise<void> {
+  const before = await snapshotOf(userId);
+  const res = await api('POST', `/admin/users/${userId}/dob-correction`, {
+    token: await getAdminToken(),
+    body: { dateOfBirth: newIso, reason },
+  });
+  expect(res.status).toBe(403);
+  expect(res.body.code).toBe(VETTING_CODE);
+  expect(await snapshotOf(userId)).toBe(before);
+  expect(await db().dobCorrectionRequest.count({ where: { userId } })).toBe(0);
+  expect(await db().adminActionLog.count({ where: { targetId: userId, action: 'user.dob_corrected' } })).toBe(0);
 }
 
 test.describe.serial('admin console sign-in', () => {
@@ -172,6 +242,21 @@ test.describe.serial('admin: user list and detail', () => {
 });
 
 test.describe.serial('admin: date-of-birth correction (UI)', () => {
+  // W3-L (b2b84541, 2026-12-19; admin-user-dob-correction.service.ts, admin-users/README.md): any correction on a child
+  // needs a child-safety-vetted admin, in the same age band or across a line. A correction that CROSSES an age line
+  // (13, 16 or 18, or adult <-> minor) is not applied by the admin who asks: a vetted admin asks, a DIFFERENT vetted
+  // superadmin approves on "Pending date-of-birth corrections". An adult's correction inside the adult band is as before.
+  // The harness superadmin (global-setup.ts) is NOT vetted, so for these cases it is the "unvetted admin" below.
+  let asker: QaAdmin; // vetted moderator
+  let approver: QaAdmin; // vetted superadmin, a different person
+  let unvettedMod: QaAdmin; // moderator with no vetting record
+
+  test.beforeAll(async () => {
+    asker = await createQaAdmin('moderator', `DOB Asker ${RUN}`, { vetted: true });
+    approver = await createQaAdmin('superadmin', `DOB Approver ${RUN}`, { vetted: true });
+    unvettedMod = await createQaAdmin('moderator', `DOB Unvetted ${RUN}`);
+  });
+
   test('validation: reason must not contain a date, must be long enough; DOB must be new and not in the future', async ({
     browser,
   }) => {
@@ -204,8 +289,9 @@ test.describe.serial('admin: date-of-birth correction (UI)', () => {
     await page.context().close();
   });
 
-  test('adult -> adult: applied, audited, no guardian flow, DOB read of the form IS audited', async ({ browser }) => {
+  test('adult -> adult: applied, audited, no guardian flow, DOB read of the form IS audited (no vetting needed)', async ({ browser }) => {
     const a = await registerViaApi({ age: 30, label: 'dob1' });
+    // The harness superadmin is not vetted and does not need to be: an adult's correction inside the adult band is as it was.
     const page = await adminPage(browser);
     await correctDobViaUi(page, a.userId, dobForAge(28).iso, 'Support corrected a typo in the year');
     await expect(page.getByRole('dialog')).toBeVisible();
@@ -223,6 +309,7 @@ test.describe.serial('admin: date-of-birth correction (UI)', () => {
     expect(corrected.notes ?? '').not.toMatch(/\d{4}-\d{2}-\d{2}/);
     const user = await userByEmail(a.email);
     expect(user.isMinor).toBe(false);
+    expect(await db().dobCorrectionRequest.count({ where: { userId: a.userId } })).toBe(0);
   });
 
   test('a correction request without the admin token is refused (401), and a user token cannot call it', async () => {
@@ -238,14 +325,72 @@ test.describe.serial('admin: date-of-birth correction (UI)', () => {
     expect(asUser.status).toBe(401);
   });
 
-  test('adult -> minor: the form asks for guardian details up front; once given, the guardian flow starts and the user is restricted', async ({
+  test('staff screen: "Mark as vetted" asks first (Cancel and Escape send nothing); only the confirm records it, and then the admin can see the pending corrections', async ({
+    browser,
+  }) => {
+    // W3-L's confirm step on a staff account. This is how a person becomes the vetted asker or approver the cases below use.
+    const candidate = await createQaAdmin('moderator', `DOB Candidate ${RUN}`);
+    const asCandidate = () => api('GET', '/admin/users/dob-correction-requests', { token: candidate.token });
+    const before = await asCandidate();
+    expect(before.status).toBe(403);
+    expect(before.body.code).toBe(VETTING_CODE);
+
+    const page = await adminPage(browser);
+    const vettingCalls: string[] = [];
+    page.on('request', (r) => {
+      if (r.method() === 'PATCH' && r.url().includes('/child-safety-vetting')) vettingCalls.push(r.url());
+    });
+    await page.goto(`${URLS.admin}/settings/roles/edit/${candidate.id}`);
+    await expect(page.locator('.rl-pill').filter({ hasText: /^Not vetted$/ })).toBeVisible();
+    const open = page.getByRole('button', { name: 'Mark as vetted' });
+    const dialog = page.getByRole('dialog');
+
+    await open.click();
+    await expect(dialog.getByRole('heading', { name: `Mark ${candidate.fullName} as child-safety vetted?` })).toBeVisible();
+    await expect(dialog).toContainText('This lets them see and act on children’s details.');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await open.click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    expect(vettingCalls).toHaveLength(0);
+    expect((await db().adminUser.findUnique({ where: { id: candidate.id } })).childSafetyVetted).toBe(false);
+
+    await open.click();
+    await dialog.getByRole('button', { name: 'Mark as vetted' }).click();
+    await expect(page.locator('.rl-pill').filter({ hasText: /^Vetted$/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Clear vetting record' })).toBeVisible();
+    expect(vettingCalls).toHaveLength(1);
+    const row = await db().adminUser.findUnique({ where: { id: candidate.id } });
+    expect(row.childSafetyVetted).toBe(true);
+    await page.context().close();
+
+    // The new record is read fresh on the very next call: the same token now opens the pending list.
+    expect((await asCandidate()).status).toBe(200);
+  });
+
+  test('adult -> minor: unvetted is refused; a vetted admin asks, a second vetted superadmin approves, and only then the guardian flow starts and the user is restricted', async ({
     browser,
   }) => {
     const a = await registerViaApi({ age: 30, label: 'dob3' });
     await verifyEmailViaApi(a);
     const guardian = { name: 'Corrected Guardian', email: uniqueEmail('cg'), relationship: 'Parent' };
 
-    const page = await adminPage(browser);
+    // 1. An admin with no vetting record is refused through the screen: the restricted notice, and nothing changes.
+    const before = await snapshotOf(a.userId);
+    const refused = await adminPageFor(browser, unvettedMod);
+    await correctDobViaUi(refused, a.userId, dobForAge(15).iso, 'Support corrected the year after ID check', guardian);
+    await refused.getByRole('button', { name: 'Confirm correction' }).click();
+    await expect(refused.getByRole('heading', { name: 'Restricted: child-safety vetting required' })).toBeVisible();
+    await expect(refused.getByRole('heading', { name: 'Waiting for a second approver' })).toHaveCount(0);
+    await refused.context().close();
+    expect(await snapshotOf(a.userId)).toBe(before);
+    expect(await db().dobCorrectionRequest.count({ where: { userId: a.userId } })).toBe(0);
+
+    // 2. The vetted asker: the form asks for guardian details up front, then the request waits for a second approver.
+    const page = await adminPageFor(browser, asker);
     await page.goto(`${URLS.admin}/users/${a.userId}/dob-correction`);
     await page.locator('#dob-new').fill(dobForAge(15).iso);
     await page.locator('#dob-reason').fill('Support corrected the year after ID check');
@@ -259,18 +404,51 @@ test.describe.serial('admin: date-of-birth correction (UI)', () => {
     await page.locator('#guardian-email').fill(guardian.email);
     await page.locator('#guardian-relationship').selectOption(guardian.relationship);
     await page.getByRole('button', { name: 'Review correction' }).click();
+    await expect(page.getByRole('dialog')).toContainText('A second child-safety-vetted admin has to approve it');
     await page.getByRole('button', { name: 'Confirm correction' }).click();
-    await expect(page.getByRole('heading', { name: 'Correction applied' })).toBeVisible();
-    await expect(page.getByText('adult → under 16')).toBeVisible();
-    await expect(page.getByText(/guardian request was created/i)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Waiting for a second approver' })).toBeVisible();
+    await expect(page.getByTestId('dob-waiting')).toContainText('nothing has changed yet');
+    await expect(page.getByRole('heading', { name: 'Correction applied' })).toHaveCount(0);
+
+    // Nothing has changed: still an adult, no guardian row, no email to the guardian, and the stored date is not plain.
+    const waiting = await db().dobCorrectionRequest.findMany({ where: { userId: a.userId } });
+    expect(waiting).toHaveLength(1);
+    expect(waiting[0].status).toBe('pending');
+    expect(waiting[0].requestedByAdminId).toBe(asker.id);
+    expect([waiting[0].ageTierBefore, waiting[0].ageTierAfter]).toEqual(['adult', 'under_16']);
+    expect(waiting[0].newDateOfBirth).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    let user = await userByEmail(a.email);
+    expect(user.isMinor).toBe(false);
+    expect(user.guardian).toBeNull();
+    expect(emailsFor(guardian.email, 'guardian-consent')).toHaveLength(0);
+
+    // The asker sees their own request as "You", with Withdraw and no Approve.
+    await page.getByRole('link', { name: 'Pending corrections' }).click();
+    const mine = requestRow(page, a.userId);
+    await expect(mine).toContainText('Adult → Under 16');
+    await expect(mine).toContainText('You');
+    await expect(mine.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);
+    await expect(mine.getByRole('button', { name: 'Withdraw' })).toBeVisible();
     await page.context().close();
 
-    const user = await userByEmail(a.email);
+    // 3. A different vetted superadmin approves it on the Pending corrections screen.
+    await approveInUi(browser, approver, a.userId, asker);
+
+    user = await userByEmail(a.email);
     expect(user.isMinor).toBe(true);
     expect(user.isUnder16).toBe(true);
     expect(user.guardian.consentStatus).toBe('pending');
     expect(user.guardian.email).toBe(guardian.email.toLowerCase());
     await waitForEmail(guardian.email, 'guardian-consent');
+    const closed = await db().dobCorrectionRequest.findUnique({ where: { id: waiting[0].id } });
+    expect(closed.status).toBe('applied');
+    expect(closed.decidedByAdminId).toBe(approver.id);
+    expect(closed.newDateOfBirth).toBe(''); // the proposed date is wiped once decided
+    const audit = await db().adminActionLog.findFirst({ where: { targetId: a.userId, action: 'user.dob_corrected' } });
+    expect(audit.adminId).toBe(approver.id);
+    expect(audit.notes).toContain(`requested_by=${asker.id}`);
+    expect(audit.notes).toContain(`approved_by=${approver.id}`);
+    expect(audit.notes ?? '').not.toMatch(/\d{4}-\d{2}-\d{2}/);
 
     // The corrected account now routes to Restricted Pending on its next login, and posting is refused.
     const { token, user: u } = await me(a);
@@ -278,7 +456,58 @@ test.describe.serial('admin: date-of-birth correction (UI)', () => {
     expect((await api('POST', '/posts', { token, body: { contentText: 'hi' } })).status).toBe(403);
   });
 
-  test('minor (declined once) -> adult: the open guardian request is cancelled and the user is let through', async ({
+  test('who may decide: the asker cannot approve their own request, a moderator or an unvetted superadmin cannot approve, and nothing changes until a second vetted superadmin does', async ({
+    browser,
+  }) => {
+    const a = await registerViaApi({ age: 30, label: 'dob3b' });
+    await verifyEmailViaApi(a);
+    const guardian = { name: 'Second Guardian', email: uniqueEmail('sg'), relationship: 'Parent' };
+    const askerSuper = await createQaAdmin('superadmin', `DOB Asking Super ${RUN}`, { vetted: true });
+    await askForCorrection(browser, askerSuper, a.userId, dobForAge(15).iso, 'Support corrected the year after ID check', guardian);
+    const request = await db().dobCorrectionRequest.findFirst({ where: { userId: a.userId } });
+    const approveRoute = `/admin/users/dob-correction-requests/${request.id}/approve`;
+    const before = await snapshotOf(a.userId);
+
+    // The asker, a vetted superadmin, is refused as their own approver.
+    const own = await api('POST', approveRoute, { token: askerSuper.token });
+    expect(own.status).toBe(403);
+    expect(own.body.code).toBe('dob_correction_second_approver_required');
+    // A vetted moderator is not an approver role.
+    const mod = await api('POST', approveRoute, { token: asker.token });
+    expect(mod.status).toBe(403);
+    expect(mod.body.code).toBe('dob_correction_approver_required');
+    // The harness superadmin is not vetted: the one shared coded 403, for the list and for the approval.
+    const adminTok = await getAdminToken();
+    const list = await api('GET', '/admin/users/dob-correction-requests', { token: adminTok });
+    expect(list.status).toBe(403);
+    expect(list.body.code).toBe(VETTING_CODE);
+    const unvetted = await api('POST', approveRoute, { token: adminTok });
+    expect(unvetted.status).toBe(403);
+    expect(unvetted.body.code).toBe(VETTING_CODE);
+    expect(await snapshotOf(a.userId)).toBe(before);
+    expect((await db().dobCorrectionRequest.findUnique({ where: { id: request.id } })).status).toBe('pending');
+
+    // The screen says the same: an unvetted admin gets the card and no table.
+    const blocked = await adminPageFor(browser, unvettedMod);
+    await blocked.goto(`${URLS.admin}/users/dob-correction-requests`);
+    await expect(blocked.getByRole('heading', { name: 'Needs child-safety vetting' })).toBeVisible();
+    await expect(blocked.getByRole('table', { name: 'Pending date-of-birth corrections' })).toHaveCount(0);
+    await blocked.context().close();
+
+    // And the asker's own row has no Approve button.
+    const own2 = await adminPageFor(browser, askerSuper);
+    await own2.goto(`${URLS.admin}/users/dob-correction-requests`);
+    const row = requestRow(own2, a.userId);
+    await expect(row).toContainText('You');
+    await expect(row.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);
+    await own2.context().close();
+
+    // A second vetted superadmin finishes it.
+    await approveInUi(browser, approver, a.userId, askerSuper);
+    expect((await userByEmail(a.email)).isMinor).toBe(true);
+  });
+
+  test('minor (declined once) -> adult: unvetted is refused; vetted asks, a second vetted superadmin approves, then the open guardian request is cancelled and the user is let through', async ({
     browser,
   }) => {
     const a = await registerViaApi({ age: 15, label: 'dob4' });
@@ -286,20 +515,26 @@ test.describe.serial('admin: date-of-birth correction (UI)', () => {
     await guardianDeclineViaApi(a);
     expect((await me(a)).user.nextStep).toBe('restricted_pending');
 
-    const page = await adminPage(browser);
-    await correctDobViaUi(page, a.userId, dobForAge(25).iso, 'Support corrected the year after ID check');
-    await page.getByRole('button', { name: 'Confirm correction' }).click();
-    await expect(page.getByRole('heading', { name: 'Correction applied' })).toBeVisible();
-    await expect(page.getByText(/under 16 → adult/)).toBeVisible();
-    await page.context().close();
+    await expectUnvettedRefused(a.userId, dobForAge(25).iso, 'Support corrected the year after ID check');
 
-    const user = await userByEmail(a.email);
+    await askForCorrection(browser, asker, a.userId, dobForAge(25).iso, 'Support corrected the year after ID check');
+    // Still a minor with a declined request while it waits.
+    let user = await userByEmail(a.email);
+    expect(user.isMinor).toBe(true);
+    expect(user.guardian.consentStatus).toBe('declined');
+    expect((await me(a)).user.nextStep).toBe('restricted_pending');
+
+    await approveInUi(browser, approver, a.userId, asker);
+
+    user = await userByEmail(a.email);
     expect(user.isMinor).toBe(false);
     expect(user.isUnder16).toBe(false);
     expect((await me(a)).user.nextStep).toBe('create_profile');
+    const request = await db().dobCorrectionRequest.findFirst({ where: { userId: a.userId } });
+    expect([request.ageTierBefore, request.ageTierAfter, request.status]).toEqual(['under_16', 'adult', 'applied']);
   });
 
-  test('minor with 2 declines moved to a different age tier (under 16 -> under 18): request restarts and the decline counter resets', async ({
+  test('minor with 2 declines moved to a different age tier (under 16 -> under 18): unvetted is refused; after the second vetted approver the request restarts and the decline counter resets', async ({
     browser,
   }) => {
     const a = await registerViaApi({ age: 14, label: 'dob5' });
@@ -308,41 +543,49 @@ test.describe.serial('admin: date-of-birth correction (UI)', () => {
     await guardianDeclineViaApi(a, 2);
     expect((await userByEmail(a.email)).guardian.declineCount).toBe(2);
 
-    const page = await adminPage(browser);
-    await correctDobViaUi(page, a.userId, dobForAge(17).iso, 'Support corrected the year after ID check');
-    await page.getByRole('button', { name: 'Confirm correction' }).click();
-    await expect(page.getByRole('heading', { name: 'Correction applied' })).toBeVisible();
-    await expect(page.getByText(/guardian request was restarted/i)).toBeVisible();
-    await page.context().close();
+    await expectUnvettedRefused(a.userId, dobForAge(17).iso, 'Support corrected the year after ID check');
+
+    await askForCorrection(browser, asker, a.userId, dobForAge(17).iso, 'Support corrected the year after ID check');
+    // Waiting: the counter and the declined request are as they were.
+    expect((await userByEmail(a.email)).guardian.declineCount).toBe(2);
+
+    await approveInUi(browser, approver, a.userId, asker);
 
     const g = (await userByEmail(a.email)).guardian;
     expect(g.declineCount).toBe(0);
     expect(g.consentStatus).toBe('pending');
     await waitForEmail(a.guardianEmail!, 'guardian-consent', 3);
+    const request = await db().dobCorrectionRequest.findFirst({ where: { userId: a.userId } });
+    expect([request.ageTierBefore, request.ageTierAfter]).toEqual(['under_16', 'under_18']);
   });
 
-  test('same tier (under 16 -> under 16): the guardian request and the decline counter are left alone', async ({ browser }) => {
+  test('same tier (under 16 -> under 16): needs a vetted admin but no second approver; applied at once, and the guardian request and decline counter are left alone', async ({
+    browser,
+  }) => {
     const a = await registerViaApi({ age: 14, label: 'dob5b' });
     await guardianDeclineViaApi(a, 1);
-    const page = await adminPage(browser);
+
+    // Unvetted: refused, nothing changes (even though no age line is crossed).
+    await expectUnvettedRefused(a.userId, dobForAge(15).iso, 'Support corrected the year after ID check');
+
+    const page = await adminPageFor(browser, asker);
     await correctDobViaUi(page, a.userId, dobForAge(15).iso, 'Support corrected the year after ID check');
     await page.getByRole('button', { name: 'Confirm correction' }).click();
+    await expect(page.getByRole('heading', { name: 'Correction applied' })).toBeVisible();
     await expect(page.getByText('No change to the guardian request')).toBeVisible();
     await page.context().close();
     const g = (await userByEmail(a.email)).guardian;
     expect(g.declineCount).toBe(1);
     expect(g.consentStatus).toBe('declined');
+    expect(await db().dobCorrectionRequest.count({ where: { userId: a.userId } })).toBe(0);
   });
 
   test('the corrected user, logged in in a browser, lands on the right page', async ({ page, browser }) => {
     const a = await registerViaApi({ age: 30, label: 'dob6' });
     await verifyEmailViaApi(a);
     const guardian = { name: 'Late Guardian', email: uniqueEmail('lg'), relationship: 'Parent' };
-    const ap = await adminPage(browser);
-    await correctDobViaUi(ap, a.userId, dobForAge(16).iso, 'Support corrected the year after ID check', guardian);
-    await ap.getByRole('button', { name: 'Confirm correction' }).click();
-    await expect(ap.getByRole('heading', { name: 'Correction applied' })).toBeVisible();
-    await ap.context().close();
+    await askForCorrection(browser, asker, a.userId, dobForAge(16).iso, 'Support corrected the year after ID check', guardian);
+    await approveInUi(browser, approver, a.userId, asker);
 
     await loginViaUi(page, a.email);
     await expect(page).toHaveURL(/\/guardian-consent$/);

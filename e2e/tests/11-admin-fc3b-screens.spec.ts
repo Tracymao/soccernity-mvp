@@ -92,7 +92,7 @@ test('capture: incorrect-details reports', async ({ browser }) => {
     route.fulfill({ status: 403, contentType: 'application/json', body: '{"message":"Forbidden resource"}' }),
   );
   await page.reload();
-  await page.getByRole('button', { name: 'Retry' }).waitFor();
+  await page.getByRole('button', { name: 'Try again' }).waitFor();
   await shot(page, '09-reports-load-error');
   await page.context().close();
 });

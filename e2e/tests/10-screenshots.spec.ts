@@ -295,7 +295,7 @@ for (const vp of [
       await continued;
       await page.unroute('**/clubs?*cursor=*');
 
-      await page.getByLabel('Filter clubs by name').fill('zzzz no such club');
+      await page.getByLabel('Search clubs by name').fill('zzzz no such club');
       await page.getByText('No clubs match that filter.').waitFor();
       await w9shot(page, `club-${vp.name}-4-filter-empty`);
       await box(page, 'statusCard', '.club-picker__status');
