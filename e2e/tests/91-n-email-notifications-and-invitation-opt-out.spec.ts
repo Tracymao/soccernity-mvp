@@ -137,7 +137,7 @@ test.describe('email notifications page', () => {
     const switches = page.getByRole('switch');
     for (let i = 0; i < 4; i += 1) {
       await switches.nth(i).click({ force: true });
-      await switches.nth(i).press('Space').catch(() => undefined); // a disabled button cannot take focus
+      await page.keyboard.press('Space'); // a disabled button cannot take focus, so the key goes to the page
       await expect(switches.nth(i)).toHaveAttribute('aria-checked', 'false');
     }
     for (let i = 0; i < 30; i += 1) {
@@ -289,7 +289,8 @@ test.describe('invitation opt-out page', () => {
       await expect(tab.getByRole('button', { name: BUTTON })).toBeVisible();
       await tab.close();
     }
-    expect(seen.filter((s) => s.startsWith('POST')), 'opening the link only checks it').toEqual([]);
+    // (the quiet session restore every page load makes, POST /auth/refresh, is not a write)
+    expect(seen.filter((s) => s.startsWith('POST') && s !== 'POST /auth/refresh'), 'opening the link only checks it').toEqual([]);
     expect(seen.some((s) => s === 'GET /auth/invitations/opt-out')).toBe(true);
     expect(await optOutRow(email)).toBeNull();
     expect(await invitationStatus(mine.id)).toBe('pending');
@@ -317,7 +318,7 @@ test.describe('invitation opt-out page', () => {
     await expect(page.getByRole('button', { name: 'Saving...' })).toBeDisabled();
     await expect(page.getByRole('heading', { name: H_DONE, level: 1 })).toBeVisible();
     await expect(page.getByText("We won't send invitation emails to this address any more.")).toBeVisible();
-    await expect(page.getByRole('button')).toHaveCount(0);
+    await expect(page.locator('.verify-card').getByRole('button')).toHaveCount(0); // the site header has buttons of its own
     await expect(page.getByRole('alert')).toHaveCount(0);
 
     expect((await optOutRow(email))?.email).toBe(email);
@@ -518,7 +519,7 @@ test.describe('invitation opt-out page', () => {
     await page.goto(optOutPath(email));
     const button = page.getByRole('button', { name: BUTTON });
     await expect(button).toBeVisible();
-    for (let i = 0; i < 30; i += 1) {
+    for (let i = 0; i < 60; i += 1) {
       await page.keyboard.press('Tab');
       if (await button.evaluate((el) => el === document.activeElement)) break;
     }
@@ -527,7 +528,7 @@ test.describe('invitation opt-out page', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: H_DONE, level: 1 })).toBeVisible();
     expect((await optOutRow(email))?.email).toBe(email);
-    await expect(page.getByRole('button')).toHaveCount(0);
+    await expect(page.locator('.verify-card').getByRole('button')).toHaveCount(0); // the site header has buttons of its own
     await page.context().close();
   });
 

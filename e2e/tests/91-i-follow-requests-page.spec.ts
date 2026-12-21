@@ -76,16 +76,18 @@ test.describe('follow requests: the page', () => {
     const { adult, minor } = await pair('err');
     await followAsk(adult.token, adult.userId, minor.userId);
     const page = await signedInPage(browser, minor);
-    const broken = await followStubApi(page, /\/users\/me\/follow-requests$/, { methods: ['GET'], status: 500, body: {}, times: 1 });
+    // Every list call fails until the stub is lifted: the dev server's StrictMode runs the page's first load twice.
+    const broken = await followStubApi(page, /\/users\/me\/follow-requests$/, { methods: ['GET'], status: 500, body: {} });
     await page.goto('/follow-requests');
     const alert = page.getByRole('alert').filter({ hasText: 'Couldn’t load your follow requests.' });
     await expect(alert).toBeVisible();
     await expect(page.getByText(NONE_WAITING)).toHaveCount(0);
     await expect(rowOf(page, adult.username)).toHaveCount(0);
+    expect(broken.hits()).toBeGreaterThanOrEqual(1);
+    await broken.stop();
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(rowOf(page, adult.username)).toBeVisible();
     await expect(alert).toHaveCount(0);
-    expect(broken.hits()).toBe(1);
     await page.context().close();
   });
 

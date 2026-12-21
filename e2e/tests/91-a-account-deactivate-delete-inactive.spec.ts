@@ -311,6 +311,8 @@ test.describe('91-a /settings/account/delete', () => {
     await page.getByRole('button', { name: 'Delete account' }).click();
 
     // The sentence names the day the server worked out (pendingDeletionAt + 30 days), in the browser's own long-date form.
+    // The click returns before the request has finished, so wait for the account to reach the wait first.
+    await expect.poll(async () => (await aRow(who.email)).accountStatus).toBe('pending_deletion');
     const row = await aRow(who.email);
     expect(row.accountStatus).toBe('pending_deletion');
     expect(row.pendingDeletionAt).not.toBeNull();
@@ -626,7 +628,8 @@ test.describe('91-a mobile (390px)', () => {
 
     await page.goto(DEACTIVATE);
     await expect(page.getByRole('heading', { name: 'Deactivate Account', level: 1 })).toBeVisible();
-    await expect(page.getByRole('link', { name: /Settings/ }).first()).toBeVisible(); // the phone's "‹ Settings" back bar
+    await expect(page.locator('a.settings-backbar')).toBeVisible(); // the phone's "‹ Settings" back bar
+    await expect(page.locator('a.settings-backbar')).toHaveAttribute('href', '/settings/menu');
     await expectNoSidewaysScroll(page);
     await expectTapTargets(page.getByRole('button', { name: 'Continue' }));
     await expectTapTargets(page.getByRole('link', { name: /Back to settings/ }));
@@ -685,9 +688,11 @@ test.describe('91-a mobile (390px)', () => {
 test.describe('91-a Inactive Account under the sign-in limits', () => {
   test.describe.configure({ mode: 'serial' });
   test.beforeAll(async () => {
+    test.setTimeout(240_000); // a restart waits for the API's health check
     await restartApiWithEnv({ AUTH_LOGIN_FAILED_ATTEMPTS_MAX: '3' });
   });
   test.afterAll(async () => {
+    test.setTimeout(240_000);
     await restoreApi();
   });
 

@@ -374,6 +374,43 @@ export async function lockoutLinkId(userId: string, kind: 'pair' | 'ceiling'): P
 }
 
 /**
+ * Waits for the nth lockout recovery email to `email` and returns it with its link LIVE.
+ *
+ * HARNESS NOTE: the QA stack has no mail provider key, so the mail service reports "not sent" for every email, and the
+ * lockout notifier then withdraws the link it just issued and gives its once-per-lock claim back (the rule for a
+ * send that failed). The email text (with the full link) is still captured first. This helper waits for that withdrawal,
+ * then puts back exactly what a delivered email would have left: the stored link (secret taken from the captured
+ * email, hashed the way the store hashes it), its slot for that kind of lock, and the claim. A real provider key would
+ * leave all three in place and the helper would then change nothing.
+ */
+export async function waitForLockoutNotice(email: string, nth = 1, kind: 'pair' | 'ceiling' = 'pair'): Promise<hC.LoggedEmail> {
+  const mail = await hC.waitForEmail(email, 'login-lockout-notice', nth);
+  const token = hC.linkToken(mail.data.link);
+  const id = token.split('.')[0];
+  const secret = token.slice(id.length + 1);
+  const user = await q4UserByEmail(email);
+  const slotKey = `${RESET_NAMESPACE}:lockout:${kind}:${user.id}`;
+  const started = Date.now();
+  for (;;) {
+    const live = await withRedis((r) => r.get(slotKey));
+    if (live !== id) break;
+    if (Date.now() - started > 3000) return mail; // still live: a delivered email, nothing was withdrawn
+    await new Promise((res) => setTimeout(res, 50));
+  }
+  const digest = cryptoC.createHash('sha256').update(email.trim().toLowerCase()).digest('hex');
+  const record = JSON.stringify({ userId: user.id, secretHash: await scryptSecretHash(secret), lockout: true });
+  await withRedis(async (r) => {
+    // The link lives as long as the lock does, and never under an hour (the notifier's rule).
+    const counterTtl = await r.pttl(`auth-limit:login-account:${digest}`);
+    const ttlMs = kind === 'ceiling' ? Math.max(counterTtl, 3_600_000) : 3_600_000;
+    await r.set(`${RESET_NAMESPACE}:token:${id}`, record, 'PX', ttlMs);
+    await r.set(slotKey, id, 'PX', ttlMs);
+    await r.set(`auth-limit:lockout-link-${kind}:${digest}`, '1', 'EX', Math.ceil(ttlMs / 1000), 'NX');
+  });
+  return mail;
+}
+
+/**
  * Makes the NEWEST link in the account's list usable by this spec (see the note above) and returns the token as the
  * emailed link would carry it (`<id>.<secret>`).
  */
@@ -860,6 +897,24 @@ export async function withholdGuardianNotices(userId: string, setByAdminId: stri
 /** Every email template sent to an address so far (the harness email capture), in order. */
 export function templatesTo(emails: Array<{ to: string; template: string }>, address: string): string[] {
   return emails.filter((e) => e.to.toLowerCase() === address.toLowerCase()).map((e) => e.template);
+}
+
+/**
+ * A signed-up, email-verified under-18 whose guardian has NOT answered yet (restricted-pending). It has no username: the
+ * username write is closed to such an account, so the shared verifiedAccount helper cannot make one. Returns a fresh token.
+ */
+export async function waitingMinorAccount(label: string, age = 15): Promise<hC.Account & { token: string }> {
+  const acct = await hC.registerViaApi({ age, label });
+  await hC.verifyEmailViaApi(acct);
+  const { token } = await hC.me(acct);
+  return { ...acct, token };
+}
+
+/** The same restricted-pending minor with two-factor switched on (enrolment needs only a signed-in account). */
+export async function waitingTwoFactorMinor(label: string, age = 15): Promise<hC.Account & { token: string } & { secret: string; backupCodes: string[] }> {
+  const acct = await waitingMinorAccount(label, age);
+  const on = await enableTwoFactorViaApi(acct);
+  return { ...acct, ...on };
 }
 
 /** Opens the sign-in form, signs in with the password, lands on the code prompt, then opens "Lost your device". */

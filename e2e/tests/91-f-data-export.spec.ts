@@ -10,6 +10,7 @@ import {
   latestExportRow,
   setExportStatus,
   turnOnAuthenticator,
+  waitingMinorAccount,
 } from '../support/q4-account';
 
 // Q4: "Download my data" end to end (B-060, Decision Log #472 (g); the data-export module README; the December rows: pending
@@ -310,6 +311,10 @@ test.describe('Download my data (Q4)', () => {
     await setExportStatus(id, 'preparing'); // DATABASE WORKAROUND: a build that never finishes
     await signIn(page, who.email);
     await page.clock.install(); // the page's own two-minute wait is moved on by Playwright's clock
+    // While the clock is moved on, the page's own 5-second checks would find the (real) answer and put the screen back to
+    // "preparing" a moment after "still preparing" shows; they are refused here, and let through again for "Check again".
+    let holdChecks = false;
+    await page.route('**/users/me/data-export/latest', (route) => (holdChecks ? route.abort() : route.continue()));
     await page.goto(PAGE);
     await expect(page.getByRole('heading', { name: 'Preparing your file' })).toBeVisible();
     await expect(page.getByText('This can take a few minutes.')).toBeVisible();
@@ -318,16 +323,20 @@ test.describe('Download my data (Q4)', () => {
     await expect(page.getByRole('link', { name: 'Back to Privacy' })).toHaveAttribute('href', '/settings/privacy');
     await expect(page.getByRole('button', { name: 'Check again' })).toHaveCount(0);
 
+    holdChecks = true;
     await page.clock.fastForward(125_000);
     await expect(page.getByText('Your file is still being prepared. It can take a few minutes. You can check again, or come back later.')).toBeVisible();
     await expect(page.getByRole('progressbar')).toHaveCount(0);
     // Check again while it is still preparing: back to the preparing screen.
+    holdChecks = false;
     await page.getByRole('button', { name: 'Check again' }).click();
     await expect(page.getByRole('progressbar', { name: 'Preparing your file' })).toBeVisible();
     // It fails meanwhile: the next check shows the failed screen.
     await setExportStatus(id, 'failed');
+    holdChecks = true;
     await page.clock.fastForward(125_000);
     await expect(page.getByRole('button', { name: 'Check again' })).toBeVisible();
+    holdChecks = false;
     await page.getByRole('button', { name: 'Check again' }).click();
     await expect(page.getByRole('heading', { name: 'We couldn’t prepare your file' })).toBeVisible();
   });
@@ -425,7 +434,7 @@ test.describe('Download my data (Q4)', () => {
     expect(allEmails().filter((e) => e.to.toLowerCase() === kid.guardianEmail!.toLowerCase()).length).toBe(guardianBefore);
 
     // Still waiting for the guardian: the same route is open (it is the person's own data).
-    const waiting = await verifiedAccount('f13w', 15, { guardianConfirms: false });
+    const waiting = await waitingMinorAccount('f13w', 15);
     const id = await exportReady(waiting.token, waiting.userId);
     const mine = await exportFile(waiting.token, id);
     expect(mine.status).toBe(200);

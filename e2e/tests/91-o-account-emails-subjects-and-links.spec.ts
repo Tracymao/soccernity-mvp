@@ -16,6 +16,7 @@ import {
   signupGapPassed,
   twoFactorAccount,
   waitForCaptured,
+  waitForLockoutNotice,
 } from '../support/q4-account';
 import { USER_PASSWORD } from '../support/stack';
 
@@ -29,9 +30,11 @@ import { USER_PASSWORD } from '../support/stack';
 // Subject strings are the ones in services/api/src/modules/auth/registration/email/registration-email.service.ts.
 test.describe.serial('91-o account emails: recipient, subject and link', () => {
   test.beforeAll(async () => {
+    test.setTimeout(240_000); // stopping and starting the API takes longer than the default 90 s hook limit allows for
     await restartApiWithMailCapture(SIGN_IN_LIMITS_ENV);
   });
   test.afterAll(async () => {
+    test.setTimeout(240_000);
     await restoreApi();
   });
 
@@ -95,7 +98,7 @@ test.describe.serial('91-o account emails: recipient, subject and link', () => {
     const again = await api('POST', '/auth/reset-password', {
       body: { token: new URL(link).searchParams.get('token'), newPassword: 'Another-new-pass-91' },
     });
-    expect(again.status).toBe(400);
+    expect(again.status).toBe(401); // a used reset link is refused with 401 (password-reset.service.ts: InvalidResetTokenError)
     expect((await userLogin(acct.email, 'Another-new-pass-91')).status).toBe(401);
   });
 
@@ -121,6 +124,8 @@ test.describe.serial('91-o account emails: recipient, subject and link', () => {
     const ip = clientIp(95, 1);
     for (let i = 0; i < 5; i += 1) await failedSignIn(acct.email, ip);
     const mail = await waitForCaptured(acct.email, 'login-lockout-notice');
+    // The QA stack has no mail provider, so the notifier withdraws the link it issued; this puts back what a delivered mail leaves (SECTION 3).
+    await waitForLockoutNotice(acct.email);
     expect(mail.subject).toBe('Your Soccernity account is temporarily locked');
     const [link] = mailLinks(mail);
     expect(new URL(link).pathname).toBe('/reset-password');
@@ -133,7 +138,7 @@ test.describe.serial('91-o account emails: recipient, subject and link', () => {
     const open = await api('POST', '/auth/login', { body: { email: acct.email, password: 'A-brand-new-pass-91' }, headers: { 'x-forwarded-for': ip } });
     expect(open.status).toBeLessThan(300);
     const again = await api('POST', '/auth/reset-password', { body: { token, newPassword: 'Yet-another-pass-91' } });
-    expect(again.status).toBe(400);
+    expect(again.status).toBe(401); // a used reset link is refused with 401
   });
 
   test('o6: deleting and signing back in: the requested mail and the cancelled mail, subjects and links', async () => {

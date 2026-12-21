@@ -321,7 +321,8 @@ test.describe('accessibility', () => {
         const html = document.documentElement;
         if (seen.attr === null && html.hasAttribute('data-motion') && html.hasAttribute('data-contrast')) seen.attr = performance.now();
         const root = document.getElementById('root');
-        if (seen.draw === null && root && root.childElementCount > 0) seen.draw = performance.now();
+        // index.html already holds a boot loader (.sn-boot) inside #root: the app has drawn once anything else is there.
+        if (seen.draw === null && root && Array.from(root.children).some((c) => !c.classList.contains('sn-boot'))) seen.draw = performance.now();
       }).observe(document, { attributes: true, childList: true, subtree: true });
     });
     await page.goto(ACCESS);

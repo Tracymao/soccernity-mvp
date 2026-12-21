@@ -49,6 +49,9 @@ import {
 // daily caps on emails to a guardian. The reinstatement pages are throttled to 5 a quarter hour per address, so that
 // part of the file runs against an API restarted with a high limit (and one test with a low one).
 
+// Several tests here make a refused child through the API (three declines, three emails) or several accounts.
+test.describe.configure({ timeout: 180_000 });
+
 const WRONG_PASSWORD = 'Not-the-right-pass-1';
 const MISMATCH = "That email and password don't match.";
 const WELCOME_BACK = 'Welcome back. Your account deletion is cancelled and everything is as you left it.';
@@ -488,10 +491,12 @@ test.describe('91-b three guardian declines', () => {
 // ============================================================================================================
 test.describe.serial('91-b the guardian reinstates the account (/guardian-consent/reinstate)', () => {
   test.beforeAll(async () => {
+    test.setTimeout(240_000); // a restart waits for the API's health check
     // The two reinstatement routes allow 5 calls per quarter hour per address; this file makes many.
     await restartApiWithEnv({ GUARDIAN_WITHDRAWAL_RATE_LIMIT_MAX: '100000' });
   });
   test.afterAll(async () => {
+    test.setTimeout(240_000);
     await restoreApi();
   });
 
@@ -499,7 +504,7 @@ test.describe.serial('91-b the guardian reinstates the account (/guardian-consen
     const unknown = `nobody-b15-${Date.now()}@soccernity.test`;
     const seen: string[] = [];
     page.on('request', (r) => {
-      if (r.url().includes('/guardian-consent/reinstate/request')) seen.push(r.method());
+      if (r.url().includes('/guardian-consent/reinstate/request') && r.method() === 'POST') seen.push(r.method());
     });
     await page.goto(REINSTATE);
     await expect(page.getByRole('heading', { name: 'Reinstate an account' })).toBeVisible();
@@ -774,10 +779,12 @@ test.describe.serial('91-b the guardian reinstates the account (/guardian-consen
 // ============================================================================================================
 test.describe.serial('91-b the reinstatement pages are throttled', () => {
   test.beforeAll(async () => {
+    test.setTimeout(240_000);
     // Two calls per quarter hour per address, counted for each of the two routes.
     await restartApiWithEnv({ GUARDIAN_WITHDRAWAL_RATE_LIMIT_MAX: '2' });
   });
   test.afterAll(async () => {
+    test.setTimeout(240_000);
     await restoreApi();
   });
 

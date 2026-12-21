@@ -10,6 +10,7 @@ import {
   signedInPage,
   steerApi,
   twoFactorAccount,
+  waitingMinorAccount,
 } from '../support/q4-account';
 import { URLS } from '../support/stack';
 
@@ -122,7 +123,7 @@ test.describe('g: Security & Account Settings', () => {
 
   test('g6: an under-18 confirmed and a restricted-pending minor can both open the page and the row', async ({ browser }) => {
     const confirmed = await verifiedAccount('g6c', 15);
-    const pending = await verifiedAccount('g6p', 15, { guardianConfirms: false });
+    const pending = await waitingMinorAccount('g6p', 15);
     for (const who of [confirmed, pending]) {
       const page = await signedInPage(browser, who, { path: HUB });
       await expect(heading(page)).toBeVisible();

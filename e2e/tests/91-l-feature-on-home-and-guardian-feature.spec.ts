@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
-import { api, createQaAdmin, db, emailsFor, me, userByEmail, verifiedAccount, type Verified } from '../support/helpers';
+import { api, createQaAdmin, db, emailsFor, me, registerViaApi, userByEmail, verifiedAccount, type Verified } from '../support/helpers';
 import {
   DESKTOP,
   FEATURE_MEDIA_HOST,
@@ -47,20 +47,40 @@ async function askGuardian(author: Verified, postId: string) {
   expect(res.status, JSON.stringify(res.body)).toBe(200);
   return featureGuardianLink(author.guardianEmail!, before + 1);
 }
+// The guardian link routes allow 20 calls a minute from one address (a fixed limit on the routes), and the page reads the
+// link twice in the dev server. This keeps a count of the calls made here and waits when the next ones would go past it.
+const guardianCalls: number[] = [];
+async function guardianBudget(calls: number): Promise<void> {
+  for (;;) {
+    const now = Date.now();
+    while (guardianCalls.length > 0 && now - guardianCalls[0] > 75_000) guardianCalls.shift();
+    if (guardianCalls.length + calls <= 18) break;
+    await new Promise((resolve) => setTimeout(resolve, Math.max(500, guardianCalls[0] + 75_000 - now)));
+  }
+  const at = Date.now();
+  for (let i = 0; i < calls; i += 1) guardianCalls.push(at);
+}
 async function guardianPage(browser: Browser, linkPath: string, viewport: { width: number; height: number } = DESKTOP): Promise<Page> {
+  await guardianBudget(2);
   const page = await (await browser.newContext({ viewport })).newPage();
   await featureServeVideo(page);
   await page.goto(linkPath);
   return page;
 }
-const guardianView = (token: string) => api('GET', '/public/talents/guardian-feature', { headers: { 'x-consent-token': token } });
-const guardianDecide = (token: string, decision: 'approve' | 'decline') =>
-  api('POST', '/public/talents/guardian-feature', { body: { token, decision } });
+const guardianView = async (token: string) => {
+  await guardianBudget(1);
+  return api('GET', '/public/talents/guardian-feature', { headers: { 'x-consent-token': token } });
+};
+const guardianDecide = async (token: string, decision: 'approve' | 'decline') => {
+  await guardianBudget(1);
+  return api('POST', '/public/talents/guardian-feature', { body: { token, decision } });
+};
 
 let adult: Verified;
 let other: Verified;
 
 test.describe.serial('Q4 l: Feature on Home and the guardian page', () => {
+  test.describe.configure({ timeout: 240_000 });
   test.beforeAll(async () => {
     test.setTimeout(120_000);
     adult = await verifiedAccount('ladult', 30);
@@ -117,6 +137,9 @@ test.describe.serial('Q4 l: Feature on Home and the guardian page', () => {
     await expect(sw2).not.toBeChecked();
     expect((await featureConsentRow(postId)).withdrawnAt).toBeTruthy();
     expect((await featureApiState(await fresh(adult), postId)).body.enabled).toBe(false);
+    // The switch is off-limits while a save runs; put the focus back on it before the second key press.
+    await expect(sw2).toBeEnabled();
+    await sw2.focus();
     await page.keyboard.press('Space');
     await expect(sw2).toBeChecked();
     expect((await featureConsentRow(postId)).withdrawnAt).toBeNull();
@@ -178,7 +201,9 @@ test.describe.serial('Q4 l: Feature on Home and the guardian page', () => {
   });
 
   test('l6: a restricted-pending under-18 account may read the state and withdraw, but is refused turning it on; nothing is written, nobody is emailed', async ({ browser }) => {
-    const pending = await verifiedAccount('lpend', 15, { guardianConfirms: false });
+    // Still waiting for the guardian: the account cannot set a username yet, so it is made without one.
+    const restricted = await registerViaApi({ age: 15, label: 'lpend' });
+    const pending = { ...restricted, token: restricted.accessToken, username: '' } as Verified;
     const postId = await featurePost(pending);
     const p = await fresh(pending);
     expect((await featureApiState(p, postId)).status).toBe(200);
@@ -269,6 +294,7 @@ test.describe.serial('Q4 l: Feature on Home and the guardian page', () => {
     expect(page.url(), 'the token is taken out of the address bar').not.toContain('token');
     expect((await featureConsentRow(m14Post)).guardianStatus, 'opening changes nothing').toBe('pending');
 
+    await guardianBudget(1);
     await page.getByRole('button', { name: 'Allow this clip' }).click();
     await expect(page.getByRole('heading', { name: 'Thank you. This clip can be featured' })).toBeVisible();
     await expect(page.getByText('You can withdraw approval at any time using the link in our email.')).toBeVisible();
@@ -294,6 +320,7 @@ test.describe.serial('Q4 l: Feature on Home and the guardian page', () => {
 
   test('l10: the guardian takes the approval back: the clip is not featured, the author sees it and cannot ask again for this clip', async ({ browser }) => {
     const page = await guardianPage(browser, m14Link.path);
+    await guardianBudget(1);
     await page.getByRole('button', { name: 'Withdraw approval' }).click();
     await expect(page.getByRole('heading', { name: 'This clip will not be featured' })).toBeVisible();
     await expect(page.getByText('Nothing else changes on the account.')).toBeVisible();
@@ -321,6 +348,7 @@ test.describe.serial('Q4 l: Feature on Home and the guardian page', () => {
     const postId = await featurePost(m);
     const link = await askGuardian(m, postId);
     const page = await guardianPage(browser, link.path);
+    await guardianBudget(1);
     await page.getByRole('button', { name: 'Do not allow' }).click();
     await expect(page.getByRole('heading', { name: 'This clip will not be featured' })).toBeVisible();
     expect((await featureConsentRow(postId)).guardianStatus).toBe('declined');
@@ -357,6 +385,7 @@ test.describe.serial('Q4 l: Feature on Home and the guardian page', () => {
     await expect(legacy.getByText('You did not allow this clip.')).toBeVisible();
     expect(legacy.url()).not.toContain('token');
     await legacy.context().close();
+    await guardianBudget(1);
     const res = await fetch(`${URLS.api}/public/talents/guardian-feature`, { headers: { 'x-consent-token': m14Link.token } });
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toMatch(/no-store/);
@@ -478,6 +507,7 @@ test.describe.serial('Q4 l: Feature on Home and the guardian page', () => {
     const page = await (await browser.newContext()).newPage();
     await featureServeVideo(page);
     await featureStub(page, `${URLS.api}/public/talents/guardian-feature`, (method) => (method === 'POST' ? { status: 500 } : null));
+    await guardianBudget(2);
     await page.goto(link.path);
     await page.getByRole('button', { name: 'Allow this clip' }).click();
     await expect(page.getByRole('alert')).toHaveText("Couldn't save your answer.");
@@ -588,6 +618,7 @@ test.describe.serial('Q4 l: Feature on Home and the guardian page', () => {
 
     // 2. The guardian takes the approval back: the under-16 clip leaves.
     const g = await guardianPage(browser, link.path);
+    await guardianBudget(1);
     await g.getByRole('button', { name: 'Withdraw approval' }).click();
     await expect(g.getByRole('heading', { name: 'This clip will not be featured' })).toBeVisible();
     await g.context().close();

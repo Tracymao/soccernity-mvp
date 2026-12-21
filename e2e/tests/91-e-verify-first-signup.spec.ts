@@ -551,13 +551,23 @@ test.describe('verify-first sign-up (Q4)', () => {
     await signUpViaUi(page, { email, age: 30, expectUrl: /\/verify-email\/prompt$/ });
     const resend = page.getByRole('button', { name: 'Resend verification email' });
     await page.route('**/auth/resend-verification-email', (route) =>
-      route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ statusCode: 429, message: 'ThrottlerException' }) }),
+      route.fulfill({
+        status: 429,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' }, // the page is on another origin than the API; without this the browser drops the answer
+        body: JSON.stringify({ statusCode: 429, message: 'ThrottlerException' }),
+      }),
     );
     await resend.click();
     await expect(page.getByRole('alert')).toHaveText('Too many requests. Please try again in a little while.');
     await page.unroute('**/auth/resend-verification-email');
     await page.route('**/auth/resend-verification-email', (route) =>
-      route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ statusCode: 500, message: 'x' }) }),
+      route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ statusCode: 500, message: 'x' }),
+      }),
     );
     await resend.click();
     await expect(page.getByRole('alert')).toHaveText('Couldn’t send that just now. Please try again shortly.');

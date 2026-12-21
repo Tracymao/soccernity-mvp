@@ -27,6 +27,7 @@ import {
   totpCode,
   totpOn,
   twoFactorAccount,
+  waitingTwoFactorMinor,
   withholdGuardianNotices,
 } from '../support/q4-account';
 import { USER_PASSWORD, URLS } from '../support/stack';
@@ -58,6 +59,15 @@ const API_RECOVERY = `${URLS.api}/auth/two-factor/recovery`;
 async function freshPage(browser: Browser, viewport: { width: number; height: number } = DESKTOP): Promise<Page> {
   const ctx = await browser.newContext({ viewport });
   return ctx.newPage();
+}
+
+/**
+ * Opens a URL as a full page load. The three recovery pages read the #token and then take it out of the address, so a
+ * second goto to the same path with a new #token is only a same-document hash change and the page would never read it.
+ */
+async function go(page: Page, url: string): Promise<void> {
+  await page.goto('about:blank');
+  await page.goto(url);
 }
 
 /** An adult with two-factor on and a pending recovery link (requested through the API). */
@@ -291,7 +301,7 @@ test.describe('h: adult confirm page (/two-factor-recovery/confirm)', () => {
   test('h6: opening the link only reads it: the token leaves the address, nothing changes, a reload has no token', async ({ browser }) => {
     const { acct, path, row } = await adultWithLink('h6');
     const page = await freshPage(browser);
-    await page.goto(path);
+    await go(page, path);
     await expect(page.getByRole('heading', { name: 'Remove two-factor from your account?' })).toBeVisible();
     await expect(recoveryCard(page)).toHaveAttribute('data-state', 'confirm');
     await expect(page.getByText('If you confirm, we’ll wait 24 hours, then turn off two-factor and sign you out everywhere.')).toBeVisible();
@@ -302,7 +312,7 @@ test.describe('h: adult confirm page (/two-factor-recovery/confirm)', () => {
     await expect(page.getByRole('button', { name: 'This wasn’t me' })).toBeEnabled();
     // The address no longer carries the token (not in history, not in a bookmark).
     await expect(page).toHaveURL(new RegExp(`${CONFIRM}$`));
-    expect(page.url()).not.toContain('token');
+    await expect(page).not.toHaveURL(/token/);
     // Nothing changed: still pending, two-factor still on, no notice email, no session.
     const after = await latestRecovery(acct.userId);
     expect(after.state).toBe('pending');
@@ -319,10 +329,10 @@ test.describe('h: adult confirm page (/two-factor-recovery/confirm)', () => {
     await expect(page).toHaveURL(/\/login$/);
 
     // The link was only read, so it still works when opened again (a mail scanner opening it first does no harm).
-    await page.goto(path);
+    await go(page, path);
     await expect(page.getByRole('heading', { name: 'Remove two-factor from your account?' })).toBeVisible();
     // An older "?token=" link is read and removed from the address too.
-    await page.goto(`${CONFIRM}?token=${encodeURIComponent(recoveryToken(`${URLS.web}${path}`))}`);
+    await go(page, `${CONFIRM}?token=${encodeURIComponent(recoveryToken(`${URLS.web}${path}`))}`);
     await expect(page.getByRole('heading', { name: 'Remove two-factor from your account?' })).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`${CONFIRM}$`));
     await page.context().close();
@@ -331,7 +341,7 @@ test.describe('h: adult confirm page (/two-factor-recovery/confirm)', () => {
   test('h7: Confirm starts the 24-hour wait: the page, the database, the notice email and the sign-in banner', async ({ browser }) => {
     const { acct, path, token } = await adultWithLink('h7');
     const page = await freshPage(browser);
-    await page.goto(path);
+    await go(page, path);
     await page.getByRole('button', { name: 'Confirm' }).click();
 
     await expect(page.getByRole('heading', { name: 'Your request has started' })).toBeVisible();
@@ -383,7 +393,7 @@ test.describe('h: adult confirm page (/two-factor-recovery/confirm)', () => {
 
     // The confirm link works once: used from here on, in the page and in the API.
     const reopen = await freshPage(browser);
-    await reopen.goto(path);
+    await go(reopen, path);
     await expect(reopen.getByRole('heading', { name: problemTitle.used })).toBeVisible();
     await expect(reopen.getByText('Each link works once. If you didn’t use it yourself, sign in and change your password.')).toBeVisible();
     await expect(recoveryCard(reopen)).toHaveAttribute('data-state', 'problem-used');
@@ -396,7 +406,7 @@ test.describe('h: adult confirm page (/two-factor-recovery/confirm)', () => {
   test('h8: from the waiting screen: Cancel this request asks first, Go back keeps the wait, Cancel the request ends it; the emailed cancel link is then spent', async ({ browser }) => {
     const b = await adultWithLink('h8');
     const page = await freshPage(browser);
-    await page.goto(b.path);
+    await go(page, b.path);
     await page.getByRole('button', { name: 'Confirm' }).click();
     await expect(page.getByRole('heading', { name: 'Your request has started' })).toBeVisible();
     const notice = await waitForEmail(b.acct.email, 'two-factor-recovery-waiting');
@@ -424,7 +434,7 @@ test.describe('h: adult confirm page (/two-factor-recovery/confirm)', () => {
     await expect(page).toHaveURL(/\/forgot-password$/);
 
     // The cancel link in the notice email now says it has been used.
-    await page.goto(cancelPath);
+    await go(page, cancelPath);
     await page.getByRole('button', { name: 'Cancel the request' }).click();
     await expect(page.getByRole('heading', { name: problemTitle.used })).toBeVisible();
     await page.context().close();
@@ -433,7 +443,7 @@ test.describe('h: adult confirm page (/two-factor-recovery/confirm)', () => {
   test('h9: "This wasn’t me" before confirming makes no request: nothing changes and the link stays unused', async ({ browser }) => {
     const { acct, path, token } = await adultWithLink('h9');
     const page = await freshPage(browser);
-    await page.goto(path);
+    await go(page, path);
     await page.getByRole('button', { name: 'This wasn’t me' }).click();
     await expect(page.getByRole('heading', { name: 'Request cancelled' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Change my password' })).toHaveAttribute('href', '/forgot-password');
@@ -451,13 +461,13 @@ test.describe('h: adult confirm page (/two-factor-recovery/confirm)', () => {
 
     // Unknown but well formed, malformed, and empty fragment.
     for (const tail of ['#token=00000000-0000-0000-0000-000000000000.abcdefgh', '#token=nodot', '#token=', '']) {
-      await page.goto(`${CONFIRM}${tail}`);
+      await go(page, `${CONFIRM}${tail}`);
       await expect(page.getByRole('heading', { name: problemTitle.invalid })).toBeVisible();
     }
 
     // Expired (the 24 hours are up).
     await expireRecoveryLink(a.row.id);
-    await page.goto(a.path);
+    await go(page, a.path);
     await expect(page.getByRole('heading', { name: problemTitle.expired })).toBeVisible();
     await expect(page.getByText('Start again from sign-in to get a new link.')).toBeVisible();
     await expect(recoveryCard(page)).toHaveAttribute('data-state', 'problem-expired');
@@ -471,14 +481,14 @@ test.describe('h: adult confirm page (/two-factor-recovery/confirm)', () => {
     await clearRecoveryLimits(b.acct.email, 'gap');
     await requestRecoveryViaApi(b.acct.email);
     const newer = await waitForEmail(b.acct.email, 'two-factor-recovery-link', 2);
-    await page.goto(b.path);
+    await go(page, b.path);
     await expect(page.getByRole('heading', { name: problemTitle.expired })).toBeVisible();
-    await page.goto(recoveryPath(newer.data.link));
+    await go(page, recoveryPath(newer.data.link));
     await expect(page.getByRole('heading', { name: 'Remove two-factor from your account?' })).toBeVisible();
 
     // A link that expires while the page is open: pressing Confirm shows the expired screen and changes nothing.
     const c = await adultWithLink('h10c');
-    await page.goto(c.path);
+    await go(page, c.path);
     await expect(page.getByRole('heading', { name: 'Remove two-factor from your account?' })).toBeVisible();
     await expireRecoveryLink(c.row.id);
     await page.getByRole('button', { name: 'Confirm' }).click();
@@ -488,7 +498,7 @@ test.describe('h: adult confirm page (/two-factor-recovery/confirm)', () => {
 
     // A link for the other kind of page is not valid here (a guardian link on the adult page).
     const m = await minorWithGuardianLink('h10m');
-    await page.goto(`${CONFIRM}#token=${m.token}`);
+    await go(page, `${CONFIRM}#token=${m.token}`);
     await expect(page.getByRole('heading', { name: problemTitle.invalid })).toBeVisible();
     expect((await confirmRecoveryViaApi(m.token)).status).toBe(400);
     expect((await latestRecovery(m.acct.userId)).state).toBe('pending');
@@ -513,7 +523,7 @@ test.describe('h: adult confirm page (/two-factor-recovery/confirm)', () => {
     await signInWithAuthenticator(page, a.acct);
     expect((await latestRecovery(a.acct.userId)).state).toBe('cancelled');
     expect(await totpOn(a.acct.userId)).toBe(true);
-    await page.goto(a.cancelPath);
+    await go(page, a.cancelPath);
     await page.getByRole('button', { name: 'Cancel the request' }).click();
     await expect(page.getByRole('heading', { name: problemTitle.used })).toBeVisible();
     await page.context().close();
@@ -543,7 +553,7 @@ test.describe('h: adult confirm page (/two-factor-recovery/confirm)', () => {
     // TIME WORKAROUND: the wait ended five minutes ago. The job that removes two-factor runs on the hour and is not started by tests.
     await endRecoveryWait(w.row.id, 5);
     const page = await freshPage(browser);
-    await page.goto(w.cancelPath);
+    await go(page, w.cancelPath);
     await page.getByRole('button', { name: 'Cancel the request' }).click();
     await expect(page.getByRole('heading', { name: 'Request cancelled' })).toBeVisible();
     expect((await latestRecovery(w.acct.userId)).state).toBe('cancelled');
@@ -559,10 +569,10 @@ test.describe('h: adult cancel page (/two-factor-recovery/cancel)', () => {
   test('h14: opening the cancel link changes nothing; Go back leaves for log in; Cancel the request cancels once', async ({ browser }) => {
     const w = await adultWaiting('h14');
     const page = await freshPage(browser);
-    await page.goto(w.cancelPath);
+    await go(page, w.cancelPath);
     await expect(page.getByRole('heading', { name: 'Cancel this recovery request?' })).toBeVisible();
     await expect(recoveryCard(page)).toHaveAttribute('data-state', 'ask');
-    expect(page.url()).not.toContain('token');
+    await expect(page).not.toHaveURL(/token/);
     // A scanner opening the link cancels nothing.
     expect((await latestRecovery(w.acct.userId)).state).toBe('waiting');
     await expect(page.getByRole('link', { name: 'Go back' })).toHaveAttribute('href', '/login');
@@ -570,7 +580,7 @@ test.describe('h: adult cancel page (/two-factor-recovery/cancel)', () => {
     await expect(page).toHaveURL(/\/login$/);
     expect((await latestRecovery(w.acct.userId)).state).toBe('waiting');
 
-    await page.goto(w.cancelPath);
+    await go(page, w.cancelPath);
     await page.getByRole('button', { name: 'Cancel the request' }).click();
     await expect(page.getByRole('heading', { name: 'Request cancelled' })).toBeFocused();
     await expect(recoveryCard(page)).toHaveAttribute('data-state', 'done');
@@ -580,7 +590,7 @@ test.describe('h: adult cancel page (/two-factor-recovery/cancel)', () => {
     expect(emailsFor(w.acct.email, 'two-factor-recovery-completed')).toHaveLength(0);
 
     // Second use: spent.
-    await page.goto(w.cancelPath);
+    await go(page, w.cancelPath);
     await page.getByRole('button', { name: 'Cancel the request' }).click();
     await expect(page.getByRole('heading', { name: problemTitle.used })).toBeVisible();
     expect((await cancelRecoveryViaApi(w.cancelToken)).status).toBe(400);
@@ -590,23 +600,23 @@ test.describe('h: adult cancel page (/two-factor-recovery/cancel)', () => {
   test('h15: the cancel page with no token, an unknown token or a confirm-link token says the link is not valid; a cancel token is not a confirm token', async ({ browser }) => {
     const w = await adultWaiting('h15');
     const page = await freshPage(browser);
-    await page.goto(CANCEL);
+    await go(page, CANCEL);
     await expect(page.getByRole('heading', { name: problemTitle.invalid })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Back to log in' })).toHaveAttribute('href', '/login');
 
-    await page.goto(`${CANCEL}#token=11111111-1111-1111-1111-111111111111.zzzzzzzz`);
+    await go(page, `${CANCEL}#token=11111111-1111-1111-1111-111111111111.zzzzzzzz`);
     await expect(page.getByRole('heading', { name: 'Cancel this recovery request?' })).toBeVisible();
     await page.getByRole('button', { name: 'Cancel the request' }).click();
     await expect(page.getByRole('heading', { name: problemTitle.invalid })).toBeVisible();
 
     // The confirm-link token is not a cancel token.
-    await page.goto(`${CANCEL}#token=${w.token}`);
+    await go(page, `${CANCEL}#token=${w.token}`);
     await page.getByRole('button', { name: 'Cancel the request' }).click();
     await expect(page.getByRole('heading', { name: problemTitle.invalid })).toBeVisible();
     expect((await latestRecovery(w.acct.userId)).state).toBe('waiting');
 
     // A cancel token on the confirm page is not a confirm token either.
-    await page.goto(`${CONFIRM}#token=${w.cancelToken}`);
+    await go(page, `${CONFIRM}#token=${w.cancelToken}`);
     await expect(page.getByRole('heading', { name: problemTitle.invalid })).toBeVisible();
     await page.context().close();
   });
@@ -631,7 +641,7 @@ test.describe('h: loading, error and refusal states', () => {
     // Loading: the read of the link is held.
     const slow = await freshPage(browser);
     const steer = await steerApi(slow, `${API_RECOVERY}/link`, 'slow', 2500);
-    await slow.goto(path);
+    await go(slow, path);
     await expect(recoveryCard(slow)).toHaveAttribute('data-state', 'loading');
     await expect(recoveryCard(slow)).toHaveAttribute('data-state', 'confirm');
     expect(steer.calls()).toBeGreaterThanOrEqual(1);
@@ -640,14 +650,14 @@ test.describe('h: loading, error and refusal states', () => {
     // Error: the link cannot be read. The page says so in one line (it has no button of its own: the person reloads).
     const broken = await freshPage(browser);
     await steerApi(broken, `${API_RECOVERY}/link`, 'fail');
-    await broken.goto(path);
+    await go(broken, path);
     await expect(recoveryCard(broken)).toHaveAttribute('data-state', 'error');
     await expect(broken.getByRole('alert')).toHaveText('Couldn’t load this page. Check the connection and try again.');
     await broken.context().close();
 
     // Errors on the button: a server error, then Redis down, then it works.
     const page = await freshPage(browser);
-    await page.goto(path);
+    await go(page, path);
     await expect(page.getByRole('heading', { name: 'Remove two-factor from your account?' })).toBeVisible();
     await stubApi(page, `${API_RECOVERY}/confirm`, 500, { message: 'boom' });
     await page.getByRole('button', { name: 'Confirm' }).click();
@@ -666,7 +676,7 @@ test.describe('h: loading, error and refusal states', () => {
   test('h18: adult cancel page and guardian page: the same error lines on a failed press', async ({ browser }) => {
     const w = await adultWaiting('h18a');
     const page = await freshPage(browser);
-    await page.goto(w.cancelPath);
+    await go(page, w.cancelPath);
     await stubApi(page, `${API_RECOVERY}/cancel`, 500, { message: 'boom' });
     await page.getByRole('button', { name: 'Cancel the request' }).click();
     await expect(page.getByRole('alert')).toHaveText('Something went wrong. Please try again.');
@@ -680,15 +690,15 @@ test.describe('h: loading, error and refusal states', () => {
     const g = await minorWithGuardianLink('h18b');
     const gp = await freshPage(browser);
     const loadFail = await steerApi(gp, `${API_RECOVERY}/link`, 'slow', 2000);
-    await gp.goto(g.path);
+    await go(gp, g.path);
     await expect(recoveryCard(gp)).toHaveAttribute('data-state', 'loading');
     await expect(recoveryCard(gp)).toHaveAttribute('data-state', 'summary');
     loadFail.set('fail');
-    await gp.goto(g.path);
+    await go(gp, g.path);
     await expect(recoveryCard(gp)).toHaveAttribute('data-state', 'error');
     await expect(gp.getByRole('alert')).toHaveText('Couldn’t load this page. Check the connection and try again.');
     await gp.unroute(`${API_RECOVERY}/link`);
-    await gp.goto(g.path);
+    await go(gp, g.path);
     await expect(gp.getByRole('heading', { name: 'Approve removing two-factor?' })).toBeVisible();
     await stubApi(gp, `${API_RECOVERY}/guardian/approve`, 503, { statusCode: 503, code: 'two_factor_recovery_unavailable' });
     await gp.getByRole('button', { name: 'Approve' }).click();
@@ -753,7 +763,7 @@ test.describe('h: a minor’s recovery goes to the guardian', () => {
   test('h20: the guardian page: summary with the public name only, nothing changes on open, Approve removes two-factor at once', async ({ browser }) => {
     const m = await minorWithGuardianLink('h20');
     const page = await freshPage(browser);
-    await page.goto(m.path);
+    await go(page, m.path);
     await expect(page.getByRole('heading', { name: 'Approve removing two-factor?' })).toBeVisible();
     await expect(recoveryCard(page)).toHaveAttribute('data-state', 'summary');
     await expect(page.getByText('The young person whose Soccernity account you gave consent for says they’ve lost their device and backup codes.')).toBeVisible();
@@ -765,7 +775,7 @@ test.describe('h: a minor’s recovery goes to the guardian', () => {
     await expect(page.locator('body')).not.toContainText(m.acct.email);
     await expect(page.getByText('If you approve')).toBeVisible();
     await expect(page.getByText('Two-factor is removed from the account.')).toBeVisible();
-    expect(page.url()).not.toContain('token');
+    await expect(page).not.toHaveURL(/token/);
     // Nothing changed on open.
     expect((await latestRecovery(m.acct.userId)).state).toBe('pending');
     expect(await totpOn(m.acct.userId)).toBe(true);
@@ -800,7 +810,7 @@ test.describe('h: a minor’s recovery goes to the guardian', () => {
 
     // The link is spent; the guardian page says the request was answered and has no way back to log in (a guardian has no account).
     const again = await freshPage(browser);
-    await again.goto(m.path);
+    await go(again, m.path);
     await expect(again.getByRole('heading', { name: problemTitle.used })).toBeVisible();
     await expect(again.getByText('This request has already been answered, so there is nothing more to do.')).toBeVisible();
     await expect(again.getByRole('link', { name: 'Back to log in' })).toHaveCount(0);
@@ -812,7 +822,7 @@ test.describe('h: a minor’s recovery goes to the guardian', () => {
   test('h21: the guardian declines: two-factor stays on, the minor is told, the link is spent and the minor can ask again', async ({ browser }) => {
     const m = await minorWithGuardianLink('h21');
     const page = await freshPage(browser);
-    await page.goto(m.path);
+    await go(page, m.path);
     await page.getByRole('button', { name: 'I didn’t expect this' }).click();
     await expect(page.getByRole('heading', { name: 'Request declined' })).toBeFocused();
     await expect(page.getByText('We’ve cancelled the request. Two-factor stays on.')).toBeVisible();
@@ -828,7 +838,7 @@ test.describe('h: a minor’s recovery goes to the guardian', () => {
     expect((await api('GET', '/auth/two-factor/status', { token: m.acct.token })).status).toBe(200);
 
     // Spent: the page and the approve route both refuse it now.
-    await page.goto(m.path);
+    await go(page, m.path);
     await expect(page.getByRole('heading', { name: problemTitle.used })).toBeVisible();
     expect((await api('POST', '/auth/two-factor/recovery/guardian/approve', { body: { token: m.token } })).status).toBe(400);
     expect(await totpOn(m.acct.userId)).toBe(true);
@@ -843,17 +853,17 @@ test.describe('h: a minor’s recovery goes to the guardian', () => {
   test('h22: guardian link refusals: no token, unknown, expired after 72 hours, replaced, and an adult link on the guardian page', async ({ browser }) => {
     const m = await minorWithGuardianLink('h22');
     const page = await freshPage(browser);
-    await page.goto(GUARDIAN);
+    await go(page, GUARDIAN);
     await expect(page.getByRole('heading', { name: problemTitle.invalid })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Back to log in' })).toHaveAttribute('href', '/login');
-    await page.goto(`${GUARDIAN}#token=22222222-2222-2222-2222-222222222222.yyyyyyyy`);
+    await go(page, `${GUARDIAN}#token=22222222-2222-2222-2222-222222222222.yyyyyyyy`);
     await expect(page.getByRole('heading', { name: problemTitle.invalid })).toBeVisible();
 
     // Replaced by a newer request: the first link reads as expired, with the guardian's words (no way back to log in).
     await clearRecoveryLimits(m.acct.email, 'gap');
     await requestRecoveryViaApi(m.acct.email);
     const newer = await waitForEmail(m.acct.guardianEmail!, 'two-factor-recovery-guardian-link', 2);
-    await page.goto(m.path);
+    await go(page, m.path);
     await expect(page.getByRole('heading', { name: problemTitle.expired })).toBeVisible();
     await expect(page.getByText('The request can no longer be approved. The young person can ask again from sign-in.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Back to log in' })).toHaveCount(0);
@@ -862,19 +872,19 @@ test.describe('h: a minor’s recovery goes to the guardian', () => {
 
     // Expired by age (72 hours up): the page says so; pressing Approve on an open page that then expires does nothing.
     const newerPath = recoveryPath(newer.data.link);
-    await page.goto(newerPath);
+    await go(page, newerPath);
     await expect(page.getByRole('heading', { name: 'Approve removing two-factor?' })).toBeVisible();
     const row = await latestRecovery(m.acct.userId);
     await expireRecoveryLink(row.id);
     await page.getByRole('button', { name: 'Approve' }).click();
     await expect(page.getByRole('heading', { name: problemTitle.expired })).toBeVisible();
     expect(await totpOn(m.acct.userId)).toBe(true);
-    await page.goto(newerPath);
+    await go(page, newerPath);
     await expect(page.getByRole('heading', { name: problemTitle.expired })).toBeVisible();
 
     // An adult link on the guardian page is not valid there, and the adult request is untouched.
     const a = await adultWithLink('h22a');
-    await page.goto(`${GUARDIAN}#token=${a.token}`);
+    await go(page, `${GUARDIAN}#token=${a.token}`);
     await expect(page.getByRole('heading', { name: problemTitle.invalid })).toBeVisible();
     expect((await api('POST', '/auth/two-factor/recovery/guardian/approve', { body: { token: a.token } })).status).toBe(400);
     expect((await latestRecovery(a.acct.userId)).state).toBe('pending');
@@ -882,7 +892,7 @@ test.describe('h: a minor’s recovery goes to the guardian', () => {
   });
 
   test('h23: a minor with no confirmed guardian is told to contact us; nothing is created or sent', async ({ browser }) => {
-    const acct = await twoFactorAccount('h23', 15, false);
+    const acct = await waitingTwoFactorMinor('h23', 15);
     const page = await freshPage(browser);
     await openRecoveryRequestForm(page, acct.email);
     await page.getByLabel('Password').fill(USER_PASSWORD);
@@ -919,7 +929,7 @@ test.describe('h: a minor’s recovery goes to the guardian', () => {
     expect(emailsFor(acct.email, 'two-factor-recovery-minor-notice')).toHaveLength(0);
     // The adult confirm page works for this minor and starts the 24-hour wait.
     const page = await freshPage(browser);
-    await page.goto(recoveryPath(mail.data.link));
+    await go(page, recoveryPath(mail.data.link));
     await expect(page.getByRole('heading', { name: 'Remove two-factor from your account?' })).toBeVisible();
     await page.getByRole('button', { name: 'Confirm' }).click();
     await expect(page.getByRole('heading', { name: 'Your request has started' })).toBeVisible();
@@ -935,7 +945,7 @@ test.describe('h: mobile (390px)', () => {
   test('h25: the adult confirm, waiting, cancel-ask and problem screens fit; buttons are full width and at least 44px high', async ({ browser }) => {
     const { path, acct } = await adultWithLink('h25');
     const page = await freshPage(browser, MOBILE);
-    await page.goto(path);
+    await go(page, path);
     await expect(page.getByRole('heading', { name: 'Remove two-factor from your account?' })).toBeVisible();
     const buttons = () => page.locator('.gw__actions .gw__button');
     await expectNoSidewaysScroll(page);
@@ -959,7 +969,7 @@ test.describe('h: mobile (390px)', () => {
     await expectTapTargets(buttons(), 44);
     expect((await latestRecovery(acct.userId)).state).toBe('cancelled');
 
-    await page.goto(CONFIRM);
+    await go(page, CONFIRM);
     await expect(page.getByRole('heading', { name: problemTitle.invalid })).toBeVisible();
     await expectNoSidewaysScroll(page);
     await expectTapTargets(buttons(), 44);
@@ -969,7 +979,7 @@ test.describe('h: mobile (390px)', () => {
   test('h26: the guardian page and the sign-in request form fit at 390px', async ({ browser }) => {
     const m = await minorWithGuardianLink('h26');
     const page = await freshPage(browser, MOBILE);
-    await page.goto(m.path);
+    await go(page, m.path);
     await expect(page.getByRole('heading', { name: 'Approve removing two-factor?' })).toBeVisible();
     await expectNoSidewaysScroll(page);
     await expectInsideViewport(page, page.locator('.gw__actions .gw__button'));
@@ -1001,7 +1011,7 @@ test.describe('h: keyboard', () => {
   test('h27: Tab reaches Confirm and Enter confirms; the buttons of the waiting screen are reachable', async ({ browser }) => {
     const { path, acct } = await adultWithLink('h27');
     const page = await freshPage(browser);
-    await page.goto(path);
+    await go(page, path);
     await expect(page.getByRole('heading', { name: 'Remove two-factor from your account?' })).toBeVisible();
     const confirm = page.getByRole('button', { name: 'Confirm' });
     let reached = false;
