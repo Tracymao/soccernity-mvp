@@ -1307,3 +1307,97 @@ export async function invitationStatus(id: string): Promise<string | null> {
 
 // ---- end of fork F helpers ----
 // ===========================================================================================================
+
+// ===========================================================================================================
+// SECTION 8: a second mail capture that also keeps the subject line (and sees the forgot-password and invitation mail)
+// ===========================================================================================================
+//
+// The harness's own capture (support/email-capture.js) wraps one method and logs the template, the recipient and the data.
+// It does not log the subject, and it does not see the forgot-password mail or the invitation mail (they leave through two
+// other methods). This section adds a second capture, switched on only where a spec asks for it: the spec restarts the API
+// with a small preload script (written into .run/ by `writeMailCaptureScript`, passed through NODE_OPTIONS), which wraps the
+// three methods and appends one JSON line per message to `.run/q4-emails.jsonl`. Nothing in the product changes; the API
+// still sends nothing (no provider key). The subject of the forgot-password mail is the one string in the product's code
+// for that message; the script writes the same string, and the link the way the service builds it.
+import { RUN_DIR as Q4_RUN_DIR } from './stack';
+
+export const Q4_MAIL_LOG = path.join(Q4_RUN_DIR, 'q4-emails.jsonl');
+const Q4_MAIL_SCRIPT = path.join(Q4_RUN_DIR, 'q4-email-capture.js');
+
+const Q4_MAIL_SCRIPT_SOURCE = `
+const fs = require('fs');
+const path = require('path');
+const target = process.env.Q4_MAIL_LOG;
+if (target) {
+  const dist = (...p) => path.join(process.cwd(), 'dist', 'modules', ...p);
+  const log = (m) => fs.appendFileSync(target, JSON.stringify(m) + '\\n');
+  const regModule = require(dist('auth', 'registration', 'email', 'registration-email.service.js'));
+  const reg = regModule.RegistrationEmailService.prototype;
+  const dispatch = reg.dispatch;
+  reg.dispatch = function (email) {
+    log({ template: email.template, to: email.to, subject: email.subject, data: email.data });
+    return dispatch.call(this, email);
+  };
+  const batch = reg.sendInvitationBatch;
+  reg.sendInvitationBatch = function (items) {
+    for (const i of items) log({ template: 'member-invitation', to: i.to, subject: regModule.INVITATION_SUBJECT, data: { link: i.link, optOutLink: i.optOutLink } });
+    return batch.call(this, items);
+  };
+  const pr = require(dist('auth', 'password-reset', 'email', 'password-reset-email.service.js')).PasswordResetEmailService.prototype;
+  const send = pr.sendPasswordResetEmail;
+  pr.sendPasswordResetEmail = function (email, token) {
+    const base = process.env.WEB_APP_BASE_URL || '';
+    const url = new URL('/reset-password', base);
+    url.searchParams.set('token', token);
+    log({ template: 'password-reset', to: email, subject: 'Reset your Soccernity password', data: { link: url.toString() } });
+    return send.call(this, email, token);
+  };
+}
+`;
+
+export interface CapturedMail {
+  template: string;
+  to: string;
+  subject: string;
+  data: Record<string, string>;
+}
+
+/** Restarts the API with the second capture on (and any other settings); undo with `restoreApi()` in an afterAll. */
+export async function restartApiWithMailCapture(extra: Record<string, string> = {}): Promise<void> {
+  fs.mkdirSync(Q4_RUN_DIR, { recursive: true });
+  fs.writeFileSync(Q4_MAIL_SCRIPT, Q4_MAIL_SCRIPT_SOURCE);
+  fs.writeFileSync(Q4_MAIL_LOG, '');
+  const existing = process.env.NODE_OPTIONS ? `${process.env.NODE_OPTIONS} ` : '';
+  await restartApiWithEnv({ ...extra, NODE_OPTIONS: `${existing}--require ${Q4_MAIL_SCRIPT}`, Q4_MAIL_LOG });
+}
+
+export function capturedMails(to: string, template?: string): CapturedMail[] {
+  if (!fs.existsSync(Q4_MAIL_LOG)) return [];
+  const out: CapturedMail[] = [];
+  for (const line of fs.readFileSync(Q4_MAIL_LOG, 'utf8').split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      const m = JSON.parse(line) as CapturedMail;
+      if (m.to.toLowerCase() === to.toLowerCase() && (!template || m.template === template)) out.push(m);
+    } catch {
+      /* a half-written line */
+    }
+  }
+  return out;
+}
+
+/** Waits for the nth (1-based) captured message of this kind to this address. */
+export async function waitForCaptured(to: string, template: string, nth = 1, timeoutMs = 20_000): Promise<CapturedMail> {
+  const start = Date.now();
+  for (;;) {
+    const found = capturedMails(to, template);
+    if (found.length >= nth) return found[nth - 1];
+    if (Date.now() - start > timeoutMs) throw new Error(`No ${nth}x "${template}" mail to ${to} in the second capture after ${timeoutMs}ms (saw ${found.length})`);
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
+
+/** The one link a captured message carries, whichever key the template uses (link, resetLink, reinstateLink, ...). */
+export function mailLinks(mail: CapturedMail): string[] {
+  return Object.values(mail.data).filter((v) => /^https?:\/\//.test(v));
+}
