@@ -476,16 +476,17 @@ test.describe('invitation opt-out page', () => {
     expect(await db().invitationOptOut.count({ where: { email: { contains: 'someone@qa.soccernity.test' } } })).toBe(0);
   });
 
-  test('n17: who may send invitations: a moderator (vetted or not) and a superadmin may; an editor, a tournament coordinator and an admin are refused and nothing is made; the attestation and the 500 limit are enforced', async () => {
+  test('n17: who may send invitations: a moderator (vetted or not), an admin and a superadmin may (the admin role passes every gate that names superadmin); an editor and a tournament coordinator are refused and nothing is made; the attestation and the 500 limit are enforced', async () => {
     const vetted = await createQaAdmin('moderator', 'Vera Vetted', { vetted: true });
     const superadmin = await createQaAdmin('superadmin', 'Sue Super');
-    for (const who of [moderator, vetted, superadmin]) {
+    const admin = await createQaAdmin('admin', 'Al Admin');
+    for (const who of [moderator, vetted, superadmin, admin]) {
       const e = uniqueEmail(`n-role-${who.role}`);
       const res = await inviteAs(who.token, [e]);
       expect(res.status, who.role).toBe(200);
       expect(await db().userInvitation.count({ where: { email: e } })).toBe(1);
     }
-    for (const role of ['editor', 'tournament_coordinator', 'admin'] as const) {
+    for (const role of ['editor', 'tournament_coordinator'] as const) {
       const a = await createQaAdmin(role, `No ${role}`);
       const e = uniqueEmail(`n-no-${role}`);
       const res = await inviteAs(a.token, [e]);

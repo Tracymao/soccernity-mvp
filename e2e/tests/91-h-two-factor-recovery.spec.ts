@@ -29,6 +29,10 @@ import {
   twoFactorAccount,
   waitingTwoFactorMinor,
   withholdGuardianNotices,
+  RECOVERY_CLIENTS_ENV,
+  nextRecoveryClient,
+  restartApiWithEnv,
+  restoreApi,
 } from '../support/q4-account';
 import { USER_PASSWORD, URLS } from '../support/stack';
 
@@ -119,6 +123,17 @@ async function quiet(address: string): Promise<void> {
     await new Promise((r) => setTimeout(r, 1200));
   }
 }
+
+// The request route allows 20 per 15 minutes per client address (a fixed number). This file asks far more often, so the API runs with
+// TRUST_PROXY_HOPS=1 and every API call names its own client address (the page's own calls come from the browser's real address).
+test.beforeAll(async () => {
+  test.setTimeout(240_000);
+  await restartApiWithEnv(RECOVERY_CLIENTS_ENV);
+});
+test.afterAll(async () => {
+  test.setTimeout(240_000);
+  await restoreApi();
+});
 
 const problemTitle = {
   invalid: 'This link isn’t valid',
@@ -215,7 +230,7 @@ test.describe('h: the "Lost your device and backup codes?" form', () => {
     await expect(again).toBeDisabled();
     await expect(again).toHaveText(/Send again in 1:00|Send again in 0:5\d/);
     // The page's own countdown ends after 60 seconds of page time.
-    await page.clock.fastForward(61_000);
+    await page.clock.runFor(61_000);
     await expect(again).toHaveText('Send again');
     await expect(again).toBeEnabled();
 
@@ -227,7 +242,7 @@ test.describe('h: the "Lost your device and backup codes?" form', () => {
 
     // Once the gap is over (cleared here, as 60 real seconds would), Send again sends a second email and replaces the first link.
     await clearRecoveryLimits(acct.email, 'gap');
-    await page.clock.fastForward(61_000);
+    await page.clock.runFor(61_000);
     await expect(again).toHaveText('Send again');
     await again.click();
     await expect(again).toHaveText(/Send again in/);
@@ -258,7 +273,7 @@ test.describe('h: the "Lost your device and backup codes?" form', () => {
     expect(emailsFor(acct.email, 'two-factor-recovery-link')).toHaveLength(3);
     // Request 4 from the page: the hourly count is spent.
     await clearRecoveryLimits(acct.email, 'gap');
-    await page.clock.fastForward(61_000);
+    await page.clock.runFor(61_000);
     const again = page.getByRole('button', { name: 'Send again' });
     await again.click();
     const banner = page.getByRole('alert').filter({ hasText: 'You’ve asked for too many emails' });
@@ -289,7 +304,7 @@ test.describe('h: the "Lost your device and backup codes?" form', () => {
     expect(await recoveryRows(without.userId)).toHaveLength(0);
     // Validation: a malformed address and a missing password are 400.
     expect((await requestRecoveryViaApi('not-an-email', USER_PASSWORD)).status).toBe(400);
-    const noPw = await api('POST', '/auth/two-factor/recovery/request', { body: { email: withTf.email } });
+    const noPw = await api('POST', '/auth/two-factor/recovery/request', { body: { email: withTf.email }, headers: { 'x-forwarded-for': nextRecoveryClient() } });
     expect(noPw.status).toBe(400);
   });
 });

@@ -296,6 +296,7 @@ test.describe('follow pacing', () => {
     await followFillCounters(who.userId, { hour: 10 });
     const page = await signedInPage(browser, who, { viewport: MOBILE, path: `/users/${target.userId}` });
     const follow = page.getByRole('button', { name: 'Follow', exact: true });
+    await expect(follow).toBeVisible();
     await expectTapTargets(follow, 44);
     await follow.click();
     const alert = page.getByRole('alert').filter({ hasText: FOLLOW_TOO_QUICKLY });

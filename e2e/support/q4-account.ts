@@ -741,8 +741,16 @@ export async function twoFactorAccount(label: string, age = 30, guardianConfirms
 }
 
 /** POST /auth/two-factor/recovery/request exactly as the sign-in "Lost your device" form sends it. */
+let recoveryClientCounter = 0;
+/** A fresh client address for each call: the request route allows 20 per 15 minutes per address (a fixed number, not an environment setting).
+ *  Only counted as separate callers when the API runs with TRUST_PROXY_HOPS=1 (see `RECOVERY_CLIENTS_ENV`). */
+export function nextRecoveryClient(): string {
+  recoveryClientCounter += 1;
+  return `10.93.${Math.floor(recoveryClientCounter / 250) % 250}.${recoveryClientCounter % 250}`;
+}
+export const RECOVERY_CLIENTS_ENV = { TRUST_PROXY_HOPS: '1' } as const;
 export async function requestRecoveryViaApi(email: string, password = USER_PASSWORD) {
-  return api('POST', '/auth/two-factor/recovery/request', { body: { email, password } });
+  return api('POST', '/auth/two-factor/recovery/request', { body: { email, password }, headers: { 'x-forwarded-for': nextRecoveryClient() } });
 }
 /** POST /auth/two-factor/recovery/link: reads a link, changes nothing. */
 export async function readRecoveryLink(token: string) {
