@@ -294,15 +294,15 @@ describe("Leaderboard Competition tab", () => {
     expect(getLeaderboardCompetitionResults).not.toHaveBeenCalled();
   });
 
-  it("offers Retry when the list fails, and when the rows fail", async () => {
+  it("offers Try again when the list fails, and when the rows fail", async () => {
     vi.mocked(listLeaderboardCompetitions).mockRejectedValueOnce(new Error("down"));
     vi.mocked(getLeaderboardCompetitionResults).mockRejectedValueOnce(new Error("down"));
     await openTab();
     expect((await screen.findByRole("alert")).textContent).toContain("Couldn’t load competition results");
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     // The list now loads and the rows fail.
     await waitFor(() => expect(getLeaderboardCompetitionResults).toHaveBeenCalledTimes(1));
-    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Ada")).toBeTruthy();
   });
 
