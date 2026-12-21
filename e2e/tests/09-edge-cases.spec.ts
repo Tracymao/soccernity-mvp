@@ -20,6 +20,7 @@ import {
   verifyEmailViaApi,
   waitForEmail,
   linkToken,
+  assignUsername,
 } from '../support/helpers';
 
 async function guardianPage(browser: Browser): Promise<Page> {
@@ -210,11 +211,22 @@ test.describe('public profile of a minor', () => {
     const viewer = await registerViaApi({ age: 30, label: 'pubv' });
     await verifyEmailViaApi(viewer);
     const vt = (await me(viewer)).token;
+    // A second adult who is verified but has no username yet: the guardian contact is shown only to a signed-in viewer whose
+    // email is verified AND whose profile is complete (status log 2026-12-17 search-and-guardian-contact; 2026-12-20 "Member
+    // lists are for members"; users/guardian-contact-gate.service.ts). The rest of the body is unchanged and nothing says why.
+    const incomplete = await registerViaApi({ age: 30, label: 'pubi' });
+    await verifyEmailViaApi(incomplete);
+    const it = (await me(incomplete)).token;
 
     const pending = await api('GET', `/users/${minor.userId}/public-profile`, { token: vt });
     expect(pending.status).toBe(404);
 
     await guardianConfirmViaApi(minor);
+    const unfinished = await api('GET', `/users/${minor.userId}/public-profile`, { token: it });
+    expect(unfinished.status).toBe(200);
+    expect(unfinished.body.guardianContact).toBeNull();
+    // The viewer finishes their profile (a username): now the contact is shown.
+    await assignUsername(viewer, vt, 'pubv');
     const approved = await api('GET', `/users/${minor.userId}/public-profile`, { token: vt });
     expect(approved.status).toBe(200);
     expect(approved.body.guardianContact.email).toBe(minor.guardianEmail!.toLowerCase());
