@@ -1,12 +1,13 @@
 # Pre-launch QA, Q4: account, safety and settings lifecycle
 
 Branch `qa/q4-account-lifecycle`, cut from `origin/main` at `5ecf86994e36f004fcc9578ac11547a8540a3b12`.
-Spec prefix `91-`, support file `e2e/support/q4-account.ts`. 15 spec files, 280 tests.
+Spec prefix `91-`, support file `e2e/support/q4-account.ts`. 15 spec files, 281 tests.
+Last full run (all 15 files together, run 50899084038): 277 passed, 4 failed, 0 flaky. Three failures are product defects (section 5); the fourth is the held result.
 No application code, no existing spec and no existing support file was changed.
 
 > Status-log and register entries deferred to the Q7 roll-up (CLAUDE.md rule on deferred records).
 
-One result is held for the founder.
+Results are held for the founder; the details were given to the founder directly and are not written here.
 
 ## 1. Route names
 
@@ -45,7 +46,7 @@ Viewports: D = 1280 desktop, M = 390 mobile. Roles: SO signed out, AD adult, U18
 | Adult deletion wait, sign-in cancels it | UI and API cancel, "Welcome back" banner with Close, reload, wrong password, day 29.9 against 30.05, suspended and lifted, admin Active 409, two-factor (UI, API, late code) | AD | D | account-deletion-cancelled (first name, link) | 91-b b1–b9 |
 | Under-18 deletion wait | confirmed child cancels; restricted-pending child cannot | U18, RP | D | account-deletion-cancelled (child only) | 91-b b10, b11 |
 | Three guardian declines | 1 and 2 recorded, 3 closes the account and starts the wait, database, mail to child, session ended, hint to reinstate, sign-in and reactivate refused, old consent link, admin Active 409 | U18, G | D | guardian-consent-declined (once) | 91-b b12–b14 |
-| `/guardian-consent/reinstate` | request form (validation, busy, Enter), same answer for seven kinds of address, full reinstate, decline on the link, expired link, window closed at 30.05 days, unknown token, check fails (500), "Too many attempts" | G | D; M (b23) | guardian-reinstatement-link, guardian-reinstatement-confirmed, account-reinstated-by-guardian | 91-b b15–b24 |
+| `/guardian-consent/reinstate` | request form (validation, busy, Enter), same answer for seven kinds of address, full reinstate, decline on the link, expired link, window closed at 30.05 days, unknown token and the way back from a dead link (b25), check fails (500), "Too many attempts" | G | D; M (b23) | guardian-reinstatement-link, guardian-reinstatement-confirmed, account-reinstated-by-guardian | 91-b b15–b25 |
 
 ### 3.2 Password reset, sign-in limits, lockout recovery (91-c, 91-d)
 
@@ -109,7 +110,7 @@ Viewports: D = 1280 desktop, M = 390 mobile. Roles: SO signed out, AD adult, U18
 | All Display pages, minors | same pages and live switches | U18, RP | D | none | 91-m m20, m21 |
 | `/settings/notifications/email` | signed out, four switches permanently off and disabled, no press changes anything, reload same, no API write, API keys refused | SO, AD, U18, RP | D, M (n7) | password-changed, guardian-security-notice (still sent) | 91-n n1–n7 |
 | `/invitations/opt-out` | not valid (no, empty, made-up, tampered or other-address link), open does nothing, three tabs, Saving…, done, again, check fails, save fails, keyboard, layout | SO, AD | D, M | none | 91-n n8–n14, n18, n19 |
-| After opting out | admin invite skipped, any letter case, resend refused, one 404 for every wrong link, admin invite roles (moderator vetted or not and superadmin allowed; editor, tournament_coordinator, admin refused) | staff | API | invitation mail in 91-o o10 | 91-n n15–n17, 91-o o10 |
+| After opting out | admin invite skipped, any letter case, resend refused, one 404 for every wrong link, admin invite roles (moderator vetted or not, admin and superadmin allowed; editor and tournament_coordinator refused) | staff | API | invitation mail in 91-o o10 | 91-n n15–n17, 91-o o10 |
 
 ### 3.7 Account emails, subjects and links (91-o)
 
@@ -144,13 +145,15 @@ Second capture with subjects (see section 2). Each test reads the mail from the 
 
 ## 5. Product defects
 
-None is confirmed by a run yet (section 7). The entries below are the defects the specs were written to expose, from reading the code.
+Three failures in the last full run are product defects. Each test is written to the behaviour the code and the decisions describe and is left failing.
 
-| # | Spec:line | Expected | Suspected code |
+| # | Spec:line | Error text (last run) | Suspected code |
 |---|---|---|---|
-| 1 | 91-f f11 | An account with two-factor on can start a data export (the page asks for its current code) | `apps/web/src/pages/settings/DataExportPage.tsx` and `apps/web/src/api/dataExport.ts` `requestDataExport` send only the password; the API answers 403 `two_factor_required`, so the page only says "We couldn't start your data export. Try again." |
-| 2 | 91-a a24 | Edit Profile "Manage Account" panels are a dialog: focus moves in, Escape closes, focus returns | `EditProfileModal.tsx` has no dialog role, initial focus, Escape handling or focus return |
-| 3 | 91-b b21 | "Request a new link" on an unusable `/guardian-consent/reinstate` link leaves the dead-link state | `useLinkToken` keeps the token in state, so the page stays on "This link can't be used" |
+| 1 | 91-f f11 (page step, about line 395) | `the page offers no way to type the two-factor code`; `getByLabel(/code/i)` not found within 5 s. The API half of the test passes: it answers 403 `two_factor_required` for a missing code and `two_factor_invalid` for a wrong one. | `apps/web/src/pages/settings/DataExportPage.tsx` and `apps/web/src/api/dataExport.ts` (`requestDataExport`) send only the password; an account with two-factor on can never start an export from the page. The data-export README and the API controller say such an account must also send its current code. |
+| 2 | 91-a a24 (about line 605) | `Expected: true  Received: false … Timeout 15000ms exceeded while waiting on the predicate` (focus does not move into the Edit Profile panel, Escape does not close it, focus does not return to the opening button) | `EditProfileModal.tsx`: no dialog role, no initial focus, no Escape handling, no focus return. Against the shared rule "keyboard for every dialog". |
+| 3 | 91-b b25 (line 785) | `getByRole('heading', { name: 'Reinstate an account' })` not visible after pressing "Request a new link"; the page stays on "This link can’t be used" (the accessibility snapshot shows the link with href `/guardian-consent/reinstate`) | `apps/web/src/pages/guardian-consent/GuardianReinstatementPage.tsx` with `useLinkToken`: the token stays in state, so following the page's own way back to the request form does not clear the dead link. |
+
+The fourth failing test in the last run is the held result; it is not described here.
 
 Observations, not written as failing tests:
 
@@ -163,7 +166,7 @@ Observations, not written as failing tests:
 - Existing specs 02 and 09 still describe the flow before verify-first sign-up; the comment in 09 that the notice email is not sent in the harness is wrong.
 - After an ordinary forgot-password reset the pair counters stay until their 15 minutes end (code and README say they expire on their own).
 
-One result is held for the founder.
+Results are held for the founder.
 
 ## 6. Harness notes for Q1
 
@@ -174,11 +177,23 @@ One result is held for the founder.
 
 ## 7. Dispatches
 
-No Playwright run of these specs has executed yet. The workflow queue is blocked: run 50849241389 (Q1, branch `qa/q1-spec-repair`, started 16:43 UTC) was still "in progress" past 19:29 UTC, far beyond its 80-minute step limit and 100-minute job limit, and run 50851629983 (Q2) waits behind it. Only one run may be pending per concurrency group, so a dispatch from this branch would cancel Q2's. A dispatcher that waits for a free queue is armed with two filters, in this order:
+All on branch `qa/q4-account-lifecycle`, through the "E2E Playwright (on demand)" workflow; no `test_clock_iso`, no `admin_2fa_enforced`. "Test step" is the Playwright duration from `results.json`; "Run" is the time from dispatch to completion (it includes waiting for other branches' runs). Times are UTC, 2026-12-21.
 
-1. `91-a 91-b 91-c 91-d 91-e 91-f 91-g 91-o`
-2. `91-h 91-i 91-j 91-k 91-l 91-m 91-n`
+| Run | Filter | Passed / failed / skipped / flaky | Test step | Run | What the failures were |
+|---|---|---|---|---|---|
+| [50882035193](https://github.com/Tracymao/soccernity-mvp/actions/runs/50882035193) | `91-a 91-b 91-c 91-d 91-e 91-f 91-g 91-o` | 135 / 6 / 2 / 0 | 14.3 min | 26 min (19:35–20:01) | a5 and a9 (my wrong count of requests), b21 (defect 3, which also skipped b22 and b23), f11 (my sign-in order, then defect 1), the held result, a24 (defect 2) |
+| [50887160663](https://github.com/Tracymao/soccernity-mvp/actions/runs/50887160663) | `91-h 91-i 91-j 91-k 91-l 91-m 91-n` | 116 / 21 / 0 / 0 | 12.7 min | 32 min (20:03–20:35, queued behind another run) | 91-h: the recovery request route allows 20 per 15 minutes per client address, and the countdown tests used `fastForward` instead of `runFor`; j9 measured before the button had drawn; n17 expected the admin role to be refused, but the admin role passes every gate that names superadmin |
+| [50893580565](https://github.com/Tracymao/soccernity-mvp/actions/runs/50893580565) | `91-a 91-b 91-f 91-h 91-j 91-n` | 119 / 5 / 1 / 0 | 11.3 min | 14 min (20:37–20:51) | the held result, a24 (defect 2), b23 (a same-path hash change is not re-read), b25 skipped after it, f11 (defect 1), h24 (two-factor enrol throttled by client address) |
+| [50896570215](https://github.com/Tracymao/soccernity-mvp/actions/runs/50896570215) | `91-b 91-h` | 51 / 1 / 0 / 0 | 6.1 min | 12 min (20:53–21:05) | b25 only (defect 3); all 27 tests of 91-h pass |
+| [50899084038](https://github.com/Tracymao/soccernity-mvp/actions/runs/50899084038) | `91-` (all 15 files) | 277 / 4 / 0 / 0 | 22.1 min | 27 min (21:06–21:33) | the held result, a24, b25, f11 (defects 2, 3, 1) |
 
-To run them by hand: Actions, "E2E Playwright (on demand)", Run workflow, branch `qa/q4-account-lifecycle`, `spec_filter` as above, no `test_clock_iso`, no `admin_2fa_enforced`.
+No test was flaky in any run, so no file was dispatched alone a second time. A probe dispatch earlier in the session (run 50848252748, filter `91-none-yet`) only checked that `gh workflow run` is allowed; it was cancelled and it is not counted above.
 
-Until those runs are in, every statement in section 5 comes from reading the code, not from a failing run, and some tests may still need a selector or timing fix.
+### Test-side fixes made after the runs (none changed a decision or application code)
+
+- 91-a a5, a9: the page may send a wrong-password request more than once; the count is recorded, not asserted.
+- 91-b b21 split: the dead-link way back moved into b25 in its own group, so one product failure no longer skips b22 and b23. b23 now leaves the page before opening the link (a link that only changes the `#` part of the same path is not read again).
+- 91-f f11: sign in on the page before turning two-factor on (the sign-in screen asks for a code afterwards).
+- 91-h: file-level API restart with `TRUST_PROXY_HOPS=1` and one client address per API call; `clock.runFor` for countdowns.
+- 91-j j9: wait for the Follow button before measuring it.
+- 91-n n17: the admin role may invite.

@@ -147,7 +147,7 @@ test.describe('91-a /settings/account/deactivate', () => {
     await page.getByLabel('Password').fill('not-my-password');
     await page.getByLabel('Password').press('Enter');
     await expect(page.getByRole('alert')).toHaveText('That password is incorrect.');
-    // The page's refresh-and-replay may send a wrong-password answer twice; the count is recorded, not asserted.
+    // How many times the page sends the request is recorded, not asserted.
     test.info().annotations.push({ type: 'wrong-password POSTs', description: String(calls) });
     expect(calls).toBeGreaterThanOrEqual(1);
     expect((await aRow(who.email)).accountStatus).toBe('active');
@@ -266,7 +266,7 @@ test.describe('91-a /settings/account/delete', () => {
     await page.getByLabel('Enter your password to confirm').fill('not-my-password');
     await page.getByLabel('Enter your password to confirm').press('Enter');
     await expect(page.getByRole('alert')).toHaveText('That password is incorrect.');
-    // The page's refresh-and-replay may send a wrong-password answer twice; the count is recorded, not asserted.
+    // How many times the page sends the request is recorded, not asserted.
     test.info().annotations.push({ type: 'wrong-password POSTs', description: String(calls) });
     expect(calls).toBeGreaterThanOrEqual(1);
 
