@@ -459,3 +459,60 @@ export async function expireStaffResetLinks(): Promise<number> {
     await redis.quit();
   }
 }
+
+// ---------------------------------------------------------------------------
+// Invitations.
+// ---------------------------------------------------------------------------
+
+/** One invitation row written straight into Postgres (the harness has no mail provider, so the real send path cannot make a "pending" one). */
+export async function seedInvitation(
+  adminId: string,
+  email: string,
+  opts: { status?: string; sentHoursAgo?: number; expiresInDays?: number; sendError?: string | null } = {},
+): Promise<{ id: string; email: string }> {
+  const { randomBytes, randomUUID } = await import('crypto');
+  const ago = (opts.sentHoursAgo ?? 1) * 3_600_000;
+  const row = await db().userInvitation.create({
+    data: {
+      email,
+      tokenHash: randomBytes(32).toString('hex'),
+      invitedByAdminId: adminId,
+      batchId: randomUUID(),
+      status: opts.status ?? 'pending',
+      sendError: opts.sendError ?? null,
+      createdAt: new Date(Date.now() - ago),
+      lastSentAt: new Date(Date.now() - ago),
+      expiresAt: new Date(Date.now() + (opts.expiresInDays ?? 14) * 86_400_000),
+    },
+  });
+  return { id: row.id, email };
+}
+
+/** A minimal .xlsx (one sheet of text cells) built with the zip library the Admin app already depends on. */
+export function makeXlsx(rows: string[][]): Buffer {
+  const { zipSync, strToU8 } = createRequire(path.join(REPO, 'apps', 'admin', 'package.json'))('fflate') as {
+    zipSync: (files: Record<string, Uint8Array>) => Uint8Array;
+    strToU8: (text: string) => Uint8Array;
+  };
+  const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const col = (i: number) => String.fromCharCode(65 + i);
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows
+    .map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => `<c r="${col(ci)}${ri + 1}" t="inlineStr"><is><t>${esc(v)}</t></is></c>`).join('')}</row>`)
+    .join('')}</sheetData></worksheet>`;
+  const files = {
+    '[Content_Types].xml': strToU8(
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+    ),
+    '_rels/.rels': strToU8(
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    ),
+    'xl/workbook.xml': strToU8(
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    ),
+    'xl/_rels/workbook.xml.rels': strToU8(
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+    ),
+    'xl/worksheets/sheet1.xml': strToU8(sheet),
+  };
+  return Buffer.from(zipSync(files));
+}
