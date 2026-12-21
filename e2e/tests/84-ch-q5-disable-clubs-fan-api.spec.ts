@@ -127,6 +127,10 @@ test('before: the club is in every list', async () => {
   minorBefore = await memberView(minor);
   expect(adultBefore).toMatchObject({ preferred: club.id, represented: club.id, joined: true, memberCount: 2, roster: 2 });
   expect(adultBefore.board).toHaveLength(2);
+  // Decision Log #954 / register Section 495 A: a club's member list is for members. The outsider is refused, a member is not.
+  const closed = await api('GET', `/clubs/${club.id}/members?limit=50`, { token: outsider.token });
+  expect(closed.status, JSON.stringify(closed.body)).toBe(403);
+  expect(closed.body.code).toBe('club_members_only');
 });
 
 test('disabled: gone for a newcomer, everywhere it could be picked or browsed, and it cannot be joined or chosen', async () => {
@@ -165,6 +169,7 @@ test('enabled again: back in every list and joinable', async () => {
   const joinRes = await join(outsider, club.id);
   expect(joinRes.status).toBe(200);
   expect(joinRes.body.memberCount).toBe(3);
+  expect((await api('GET', `/clubs/${club.id}/members?limit=50`, { token: outsider.token })).status).toBe(200);
   expect((await api('PATCH', `/users/${outsider.userId}`, { token: outsider.token, body: { preferredClubId: club.id } })).status).toBe(200);
 });
 

@@ -206,7 +206,7 @@ test.describe('Club Picker after Create Profile', () => {
 
 // Decision Log #363 / #371: a minor's public profile card and the guardian contact.
 test.describe('public profile of a minor', () => {
-  test('approved minor: another member sees publicName + guardian contact, never email/DOB; pending minor is invisible (404)', async () => {
+  test('approved minor: a verified, profile-complete viewer sees publicName + guardian contact, never email/DOB; pending minor is invisible (404); an incomplete viewer gets guardianContact null', async () => {
     const minor = await registerViaApi({ age: 15, label: 'pubm', displayName: 'Riley Winger' });
     const viewer = await registerViaApi({ age: 30, label: 'pubv' });
     await verifyEmailViaApi(viewer);
@@ -229,7 +229,7 @@ test.describe('public profile of a minor', () => {
     await assignUsername(viewer, vt, 'pubv');
     const approved = await api('GET', `/users/${minor.userId}/public-profile`, { token: vt });
     expect(approved.status).toBe(200);
-    expect(approved.body.guardianContact.email).toBe(minor.guardianEmail!.toLowerCase());
+    expect(approved.body.guardianContact).toEqual({ label: 'Guardian contact', email: minor.guardianEmail!.toLowerCase() });
     const text = JSON.stringify(approved.body);
     expect(text).not.toContain(minor.email);
     expect(text).not.toContain(dobForAge(15).year);
