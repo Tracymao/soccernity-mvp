@@ -737,9 +737,10 @@ test.describe.serial('91-b the guardian reinstates the account (/guardian-consen
   test('b21: a link made up of nothing real: an unknown token reads as "can’t be used"; no token opens the request form', async ({ page }) => {
     await page.goto(`${REINSTATE}#token=not-a-real-token-b21`);
     await expect(page.getByRole('heading', { name: 'This link can’t be used' })).toBeVisible();
-    await page.getByRole('link', { name: 'Request a new link' }).click();
+    await expect(page.getByRole('link', { name: 'Request a new link' })).toHaveAttribute('href', '/guardian-consent/reinstate');
+    // No token at all: the request form.
+    await page.goto(REINSTATE);
     await expect(page.getByRole('heading', { name: 'Reinstate an account' })).toBeVisible();
-    await expect(page).toHaveURL(/\/guardian-consent\/reinstate$/);
   });
 
   test('b22: a check that fails on the way shows its own message, not a blank page', async ({ page }) => {
@@ -773,6 +774,14 @@ test.describe.serial('91-b the guardian reinstates the account (/guardian-consen
     await expect(gp.getByRole('heading', { name: 'Account reinstated' })).toBeVisible();
     await expectNoSidewaysScroll(gp);
     await gp.context().close();
+  });
+  // Kept last in this group: a failure here must not hide b22 and b23 (the group runs in order and skips what follows a failure).
+  test('b25: "Request a new link" on a dead link leads to the request form (the way back the page itself offers)', async ({ page }) => {
+    await page.goto(`${REINSTATE}#token=not-a-real-token-b25`);
+    await expect(page.getByRole('heading', { name: 'This link can’t be used' })).toBeVisible();
+    await page.getByRole('link', { name: 'Request a new link' }).click();
+    await expect(page.getByRole('heading', { name: 'Reinstate an account' })).toBeVisible();
+    await expect(page).toHaveURL(/\/guardian-consent\/reinstate$/);
   });
 });
 

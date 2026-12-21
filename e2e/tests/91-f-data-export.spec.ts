@@ -383,6 +383,8 @@ test.describe('Download my data (Q4)', () => {
 
   test('f11: an account with two-factor on: the API wants the code (missing and wrong are refused, nothing is started); the page asks for it', async ({ page }) => {
     const who = await verifiedAccount('f11', 30);
+    // Sign in on the page first (an account with two-factor on is asked for a code at the sign-in screen), then turn it on.
+    await signIn(page, who.email);
     const { secret } = await turnOnAuthenticator(who.token);
 
     const missing = await api('POST', '/users/me/data-export', { token: who.token, body: { password: USER_PASSWORD } });
@@ -398,7 +400,7 @@ test.describe('Download my data (Q4)', () => {
 
     // The page: after the password, a person with two-factor on has to be able to give the code. The page has to ask for it,
     // because the file is only made when the API gets it.
-    await openPage(page, who);
+    await page.goto(PAGE);
     await fillAndPrepare(page);
     const codeBox = page.getByLabel(/code/i);
     await expect(codeBox, 'the page offers no way to type the two-factor code').toBeVisible({ timeout: 5_000 });
