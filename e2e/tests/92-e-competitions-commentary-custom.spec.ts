@@ -124,6 +124,8 @@ async function seedVote(competitionId: string, voter: Verified, entryId: string,
   return db().competitionVote.create({ data: { competitionId, voterId: voter.userId, entryId, createdAt } });
 }
 
+/** The votes of a competition as [voter, entry] pairs. The page changes at once and the server answers a moment later, so a test polls this. */
+const votesOf = (competitionId: string) => async () => (await db().competitionVote.findMany({ where: { competitionId } })).map((v: any) => [v.voterId, v.entryId]);
 const entryRows = (competitionId: string) => db().competitionEntry.findMany({ where: { competitionId }, orderBy: { sequence: 'asc' } });
 const voteRows = (competitionId: string) => db().competitionVote.findMany({ where: { competitionId } });
 
@@ -515,7 +517,7 @@ test.describe('Who may enter or vote in a Commentary competition', () => {
     await page.goto(`/competitions/${voteId}/vote`);
     await voteButton(page, a.who).click();
     await expect(unvoteButton(page, a.who)).toHaveAttribute('aria-pressed', 'true');
-    expect((await voteRows(voteId)).map((v: any) => [v.voterId, v.entryId])).toEqual([[minor.userId, a.entry.id]]);
+    await expect.poll(votesOf(voteId)).toEqual([[minor.userId, a.entry.id]]);
   });
 
   test('a restricted-pending minor is told why, on the enter screen, the vote screen and the API, and nothing is written', async ({ page }) => {
@@ -586,7 +588,7 @@ test.describe('Who may enter or vote in a Commentary competition', () => {
     await page.goto(`/competitions/${voteId}/vote`);
     await voteButton(page, a.who).click();
     await expect(unvoteButton(page, a.who)).toBeVisible();
-    expect(await voteRows(voteId)).toHaveLength(1);
+    await expect.poll(votesOf(voteId)).toHaveLength(1);
   });
 
   test('every state of /enter: not open yet, closed, results out, not available, and a detail that fails to load', async ({ page }) => {
@@ -734,7 +736,7 @@ test.describe('Commentary: voting at /vote', () => {
     await expect(unvoteButton(page, b.who)).toHaveText('Voted');
     await expect(tile(page, b.who)).toContainText('Your vote');
     await expect(yourVote(page)).toHaveCount(1);
-    expect((await voteRows(id)).map((v: any) => [v.voterId, v.entryId])).toEqual([[voter.userId, b.entry.id]]);
+    await expect.poll(votesOf(id)).toEqual([[voter.userId, b.entry.id]]);
     await page.reload();
     await expect(unvoteButton(page, b.who)).toBeVisible();
 
@@ -746,7 +748,7 @@ test.describe('Commentary: voting at /vote', () => {
     await offer.getByRole('button', { name: 'Keep my vote' }).click();
     await expect(offer).toHaveCount(0);
     await expect(unvoteButton(page, b.who)).toBeVisible();
-    expect((await voteRows(id)).map((v: any) => v.entryId)).toEqual([b.entry.id]);
+    await expect.poll(votesOf(id)).toEqual([[voter.userId, b.entry.id]]);
 
     // Move it to c.
     await voteButton(page, c.who).click();
@@ -754,15 +756,16 @@ test.describe('Commentary: voting at /vote', () => {
     await expect(unvoteButton(page, c.who)).toBeVisible();
     await expect(voteButton(page, b.who)).toHaveAttribute('aria-pressed', 'false');
     await expect(yourVote(page)).toHaveCount(1);
-    expect((await voteRows(id)).map((v: any) => v.entryId)).toEqual([c.entry.id]);
-    const events = await db().competitionVoteEvent.findMany({ where: { competitionId: id, voterId: voter.userId }, orderBy: { occurredAt: 'asc' } });
-    expect(events.map((e: any) => [e.action, e.entryId])).toEqual([['cast', b.entry.id], ['retract', b.entry.id], ['cast', c.entry.id]]);
+    await expect.poll(votesOf(id)).toEqual([[voter.userId, c.entry.id]]);
+    const events = async () =>
+      (await db().competitionVoteEvent.findMany({ where: { competitionId: id, voterId: voter.userId }, orderBy: { occurredAt: 'asc' } })).map((e: any) => [e.action, e.entryId]);
+    await expect.poll(events).toEqual([['cast', b.entry.id], ['retract', b.entry.id], ['cast', c.entry.id]]);
 
     // Take it back.
     await unvoteButton(page, c.who).click();
     await expect(voteButton(page, c.who)).toHaveAttribute('aria-pressed', 'false');
     await expect(yourVote(page)).toHaveCount(0);
-    expect(await voteRows(id)).toHaveLength(0);
+    await expect.poll(votesOf(id)).toHaveLength(0);
   });
 
   test('an author may vote for their own entry', async ({ page }) => {
@@ -773,7 +776,7 @@ test.describe('Commentary: voting at /vote', () => {
     await page.goto(`/competitions/${id}/vote`);
     await voteButton(page, mine.who).click();
     await expect(unvoteButton(page, mine.who)).toBeVisible();
-    expect((await voteRows(id)).map((v: any) => [v.voterId, v.entryId])).toEqual([[mine.who.userId, mine.entry.id]]);
+    await expect.poll(votesOf(id)).toEqual([[mine.who.userId, mine.entry.id]]);
   });
 
   test('every state of /vote: not opened, over, no entries, results out, not available', async ({ page }) => {
@@ -1034,6 +1037,7 @@ test.describe('Commentary: from Open to Results with the real scheduler', () => 
     await expect(voter1.page.locator('ul.voting-entries > li')).toHaveCount(4);
     await voteButton(voter1.page, p2).click();
     await expect(unvoteButton(voter1.page, p2)).toBeVisible();
+    await expect.poll(votesOf(id)).toHaveLength(1);
     await voter1.close();
     const vote = async (who: Verified, target: Verified) => ok(await api('POST', `/competitions/${id}/votes`, { token: await freshToken(who), body: { entryId: entryOf(target) } }));
     await vote(v2, p2);

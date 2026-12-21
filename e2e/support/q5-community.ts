@@ -31,9 +31,15 @@ export function adult(label: string): Promise<Verified> {
 export function confirmedMinor(label: string, age = 15): Promise<Verified> {
   return verifiedAccount(label, age);
 }
-/** An under-18 whose guardian has NOT confirmed: the restricted-pending state. */
-export function pendingMinor(label: string, age = 15): Promise<Verified> {
-  return verifiedAccount(label, age, { guardianConfirms: false });
+/**
+ * An under-18 whose guardian has NOT confirmed: the restricted-pending state. A minor with unconfirmed consent cannot set
+ * a username (the API refuses it), so the account is made confirmed, with its username, and the guardian row is then put
+ * back to "pending", which is the state a minor is in until the emailed link is opened. Sign in AFTER this call.
+ */
+export async function pendingMinor(label: string, age = 15): Promise<Verified> {
+  const minor = await verifiedAccount(label, age);
+  await db().guardian.update({ where: { minorUserId: minor.userId }, data: { consentStatus: 'pending', consentTimestamp: null } });
+  return minor;
 }
 
 /** Signs in through the real login form and waits until the browser has left /login. */
