@@ -8,9 +8,9 @@ Figma only. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. Branch `claude/inspiring-
 
 ## Numbers seen
 
-- `main` at `06b0c52` (PR #1389, A32-J) when I started, fetched first.
-- Highest on `main`: **Decision Log #975, register Section 516** (A32-J).
-- Numbers taken: **Decision Log #976, register Section 517, no B-number.**
+- `main` at `06b0c52` (PR #1389, A32-J) when I started, fetched first. I took #976 / Section 517 then. PR #1390 (Log Book fifth correction) merged first and took those, so I merged `main` (`2c8ac67`) and renumbered.
+- Highest on `main` now: **Decision Log #976, register Section 517** (Log Book fifth correction). Before that #975 / Section 516 (A32-J).
+- Numbers taken: **Decision Log #977, register Section 518, no B-number.**
 
 ## Re-check of `7827:174795` (before archiving)
 
