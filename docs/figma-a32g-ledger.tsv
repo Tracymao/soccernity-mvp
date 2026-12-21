@@ -243,11 +243,11 @@ admin-result-enter-played-after-1280.png	9	drawn	8378:267767	A32-E: Admin — To
 admin-result-enter-scorers-after-1280.png	9	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
 admin-result-enter-walkover-after-1280.png	9	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
 admin-result-entered-view-after-1280.png	9	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
-admin-result-error-drawn-needs-penalties-after-1280.png	9	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
-admin-result-error-goal-minute-after-1280.png	9	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
-admin-result-error-goals-away-after-1280.png	9	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
+admin-result-error-drawn-needs-penalties-after-1280.png	9	drawn	8475:283594	A32-G run 3: opened both; measured (every band within 2 px; knockout facts, penalties row with red outline and error; hint 2 px high before a padding fix, not re-measured); frame 1539 high like the shot	
+admin-result-error-goal-minute-after-1280.png	9	drawn	8474:283469	A32-G run 3: opened both; measured (every band within 1 px); frame 1559 high like the shot; the error wraps in two lines at 290 wide as the shot does	
+admin-result-error-goals-away-after-1280.png	9	drawn	8473:283344	A32-G run 3: opened both; measured (every band within 2 px); frame 1733 high like the shot	
 admin-result-error-goals-home-after-1280.png	9	drawn	8378:268162	A32-E: Admin — Tournaments — Match result — Error, goals exceed score (A32-E)	
-admin-result-error-penalties-level-after-1280.png	9	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
-admin-result-error-penalties-not-a-number-after-1280.png	9	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
+admin-result-error-penalties-level-after-1280.png	9	drawn	8475:283857	A32-G run 3: opened both; measured (bands within 2 px; field and error bands merge at 1 px in the crop); frame 1539 high like the shot	
+admin-result-error-penalties-not-a-number-after-1280.png	9	drawn	8475:284117	A32-G run 3: opened both; measured (every band within 2 px); frame 1539 high like the shot	
 admin-result-error-scores-empty-after-1280.png	9	drawn	8469:283094	A32-G run 3: opened both; measured (every band within 1 px; frame 1459 high like the shot)	
 admin-result-error-walkover-no-winner-after-1280.png	9	drawn	8469:283335	A32-G run 3: opened both; measured (every band within 1 px; frame 1429 high like the shot); radios drawn as plain 20 px circles	
