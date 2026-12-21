@@ -193,20 +193,20 @@ admin-age-proof-review-document-error-after-1280.png	8	drawn	8465:282245	A32-G r
 admin-age-proof-review-document-loading-after-1280.png	8	drawn	8492:287618	A32-G run 4: opened both; rule only (compared side by side; text bands not measured); Approve in the disabled style, Reject and Suspected illegal imagery normal, as the shot shows	
 admin-age-proof-review-editor-no-access-after-1280.png	8	skipped		reason 3 byte-identical copy (sha256) of admin-age-proofs-queue-editor-no-access-after-1280.png; the twin shot is "not reached" in this ledger, so the copy stays skipped only once the twin is drawn	
 admin-age-proof-review-forbidden-after-1280.png	8	skipped		reason 3 byte-identical copy (sha256) of admin-age-proofs-queue-forbidden-after-1280.png; the twin shot is "not reached" in this ledger, so the copy stays skipped only once the twin is drawn	
-admin-age-proof-review-legacy-pdf-after-1280.png	8	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
+admin-age-proof-review-legacy-pdf-after-1280.png	8	drawn	8533:293750	A32-G run 6: opened both; rule only (Review page with the PDF message in the document panel, Approve disabled; heights equal 1108)	
 admin-age-proof-review-load-error-after-1280.png	8	drawn	8465:282444	A32-G run 3: opened both; measured (back link and callout bands equal the shot; the Try again line sits in the 1440 frame at x 821, not in the window measured)	
 admin-age-proof-review-loading-after-1280.png	8	drawn	8492:287797	A32-G run 4: opened both; measured (within 2 px)	
-admin-age-proof-review-no-account-details-after-1280.png	8	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
+admin-age-proof-review-no-account-details-after-1280.png	8	drawn	8533:293950	A32-G run 6: opened both; rule only (Unnamed player, Not on record, Not set; heights equal 1108)	
 admin-age-proof-review-not-found-after-1280.png	8	drawn	8465:282646	A32-G run 3: opened both; measured (bands equal the shot)	
 admin-age-proof-review-not-vetted-after-1280.png	8	drawn	8465:282846	A32-G run 3: opened both; measured (card 2 px taller than the shot)	
 admin-age-proof-review-opened-after-1280.png	8	drawn	8371:267267	A32-E: Admin — Tournaments — Age proof review — Opened (A32-E)	
 admin-age-proof-review-reject-busy-after-1280.png	8	drawn	8492:287977	A32-G run 4: opened both; rule only (reject panel built from clones of the Schedule fields and compared side by side with the shot at 2/3 scale: heading, labels, select, note, counter and buttons within about 3 px of the shot spacing); Rejecting… and Cancel in the file disabled style; frame 1346 against 1368 high, the shot wraps the card title	
-admin-age-proof-review-reject-panel-after-1280.png	8	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
-admin-age-proof-review-reject-reason-note-after-1280.png	8	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
+admin-age-proof-review-reject-panel-after-1280.png	8	drawn	8533:294146	A32-G run 6: opened both; rule only (Reject panel open, reason Document is unreadable, empty note, 0 / 200; 1346 high against the shot 1368, card title wraps in the shot)	
+admin-age-proof-review-reject-reason-note-after-1280.png	8	drawn	8533:294356	A32-G run 6: opened both; rule only (reason Other, note typed, 46 / 200; 1346 high against the shot 1368)	
 admin-age-proof-set-aside-already-decided-after-1280.png	8	drawn	8418:273937	A32-G run 1: measured; Confirm drawn in the file disabled style; dialog card height, title, effect lines, field, counter, help and buttons y measured against the shot (585/562/622/642 high, same as the shot); the page behind the dimmer is the A32-E Age proof review Opened frame and differs from the shot	
 admin-age-proof-set-aside-busy-after-1280.png	8	drawn	8418:274096	A32-G run 1: measured; both buttons in the file disabled style, not the shot 75%-opacity fill; dialog card height, title, effect lines, field, counter, help and buttons y measured against the shot (585/562/622/642 high, same as the shot); the page behind the dimmer is the A32-E Age proof review Opened frame and differs from the shot	
 admin-age-proof-set-aside-dialog-after-1280.png	8	drawn	8418:274249	A32-G run 1: opened both; measured; dialog card height, title, effect lines, field, counter, help and buttons y measured against the shot (585/562/622/642 high, same as the shot); the page behind the dimmer is the A32-E Age proof review Opened frame and differs from the shot	
-admin-age-proof-set-aside-done-after-1280.png	8	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
+admin-age-proof-set-aside-done-after-1280.png	8	drawn	8533:294566	A32-G run 6: opened both; rule only (notice after the heading, document gone, no decision actions; 1108 against the shot 1051, shell template)	
 admin-age-proof-set-aside-empty-error-after-1280.png	8	drawn	8418:274779	A32-G run 1: opened both; measured; the shot shows Confirm in a pointer-hover shade, drawn in the normal shade; dialog card height, title, effect lines, field, counter, help and buttons y measured against the shot (585/562/622/642 high, same as the shot); the page behind the dimmer is the A32-E Age proof review Opened frame and differs from the shot	
 admin-age-proof-set-aside-error-after-1280.png	8	drawn	8418:274934	A32-G run 1: opened both; measured; dialog card height, title, effect lines, field, counter, help and buttons y measured against the shot (585/562/622/642 high, same as the shot); the page behind the dimmer is the A32-E Age proof review Opened frame and differs from the shot	
 admin-age-proof-set-aside-not-vetted-after-1280.png	8	skipped		reason 3 byte-identical copy (sha256) of admin-age-proof-review-not-vetted-after-1280.png; the twin shot is "not reached" in this ledger, so the copy stays skipped only once the twin is drawn	
@@ -214,9 +214,9 @@ admin-age-proof-set-aside-typed-after-1280.png	8	drawn	8418:275093	A32-G run 1: 
 admin-age-proofs-queue-editor-no-access-after-1280.png	8	same as	8464:281497	A32-G run 3: same text, same card and same shell as admin-age-proofs-queue-forbidden (frame 8464:281497); only the page height of the shot differs (986 against 1040), which is not a state difference	
 admin-age-proofs-queue-empty-after-1280.png	8	drawn	8379:268017	A32-E: Admin — Tournaments — Age proofs queue — Empty (A32-E)	
 admin-age-proofs-queue-error-after-1280.png	8	drawn	8464:281344	A32-G run 3: opened both; measured (callout with centred words and an outline Try again button, within 1 px); older frame, stale (grey page, Team filter, white callout with an icon)	7827:174795
-admin-age-proofs-queue-filtered-after-1280.png	8	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
+admin-age-proofs-queue-filtered-after-1280.png	8	drawn	8534:294375	A32-G run 6: opened both; measured (all 10 ink bands equal, 0 to 1 px; 1184 against the shot 1040, shell template)	
 admin-age-proofs-queue-forbidden-after-1280.png	8	drawn	8464:281497	A32-G run 3: opened both; measured (card title band same; note was 4 px low and was fixed by removing its margin; not re-measured after the fix)	
-admin-age-proofs-queue-load-more-after-1280.png	8	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
+admin-age-proofs-queue-load-more-after-1280.png	8	drawn	8534:294602	A32-G run 6: opened both; measured (all 19 ink bands equal, 0 to 1 px; 1184 against the shot 1074, shell template)	
 admin-age-proofs-queue-load-more-busy-after-1280.png	8	drawn	8492:288194	A32-G run 4: opened both; measured (rows within 2 px; Loading age proofs… 988 against 987)	
 admin-age-proofs-queue-load-more-error-after-1280.png	8	drawn	8464:281805	A32-G run 3: opened both; measured (callout above "6 waiting so far", rows below as in the Populated frame)	
 admin-age-proofs-queue-loading-after-1280.png	8	drawn	8492:288428	A32-G run 4: opened both; measured (within 1 px)	
@@ -224,25 +224,25 @@ admin-age-proofs-queue-not-vetted-after-1280.png	8	drawn	8464:281651	A32-G run 3
 admin-age-proofs-queue-populated-after-1280.png	8	drawn	8370:267142	A32-E: Admin — Tournaments — Age proofs queue — Populated (A32-E)	
 admin-match-add-empty-after-1280.png	9	drawn	8494:287969	A32-G run 4: opened both; measured (within 2 px); Area Choose…, Home and Away Not set, date mm/dd/yyyy, --:-- --, other fields empty	
 admin-match-add-filled-after-1280.png	9	drawn	8375:267392	A32-E: Admin — Tournaments — Match add — Form filled (A32-E)	
-admin-match-add-finished-after-1280.png	9	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
-admin-match-add-knockout-slots-after-1280.png	9	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
+admin-match-add-finished-after-1280.png	9	drawn	8535:294625	A32-G run 6: opened both; rule only (Finished pill and banner, all fields disabled, Cancel enabled; 1104 against the shot 1108)	
+admin-match-add-knockout-slots-after-1280.png	9	drawn	8535:294848	A32-G run 6: opened both; measured (all 12 ink bands equal, 0 to 2 px; 1096 against the shot 1100)	
 admin-match-add-problems-after-1280.png	9	drawn	8375:267767	A32-E: Admin — Tournaments — Match add — Problems (A32-E)	
 admin-match-add-refused-after-1280.png	9	drawn	8467:282594	A32-G run 3: opened both; measured (every band within 1 px)	
 admin-match-add-role-no-access-after-1280.png	9	drawn	8467:282815	A32-G run 3: opened both; measured (every band within 1 px)	
 admin-match-add-saving-after-1280.png	9	drawn	8494:288186	A32-G run 4: opened both; measured (within 2 px); Saving… in the disabled style	
-admin-match-edit-has-result-after-1280.png	9	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
+admin-match-edit-has-result-after-1280.png	9	drawn	8535:295072	A32-G run 6: opened both; measured (all 13 ink bands equal; 1040 equals the shot)	
 admin-match-edit-loading-after-1280.png	9	drawn	8494:288403	A32-G run 4: opened both; measured (within 1 px)	
 admin-match-edit-not-found-after-1280.png	9	drawn	8467:283036	A32-G run 3: opened both; measured (every band within 1 px)	
 admin-match-edit-populated-after-1280.png	9	drawn	8377:267642	A32-E: Admin — Tournaments — Match edit — Populated (A32-E)	
 admin-match-edit-refused-after-1280.png	9	drawn	8467:283244	A32-G run 3: opened both; measured (every band within 1 px)	
 admin-match-edit-saving-after-1280.png	9	drawn	8494:288609	A32-G run 4: opened both; measured (within 2 px); Saving… in the disabled style	
-admin-match-edit-slots-after-1280.png	9	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
+admin-match-edit-slots-after-1280.png	9	drawn	8535:295277	A32-G run 6: opened both; measured (all 12 ink bands equal, 0 to 2 px; 1044 against the shot 1048)	
 admin-result-enter-empty-after-1280.png	9	drawn	8494:288813	A32-G run 4: opened both; measured (every band within 1 px); score fields empty, no red stroke, frame 1435 high like the shot	
-admin-result-enter-penalties-after-1280.png	9	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
+admin-result-enter-penalties-after-1280.png	9	drawn	8537:295125	A32-G run 6: opened both; rule only (Knockout match, penalties 4 and 3, hint; 1515 equals the shot)	
 admin-result-enter-played-after-1280.png	9	drawn	8378:267767	A32-E: Admin — Tournaments — Match result — Enter, played (A32-E)	
-admin-result-enter-scorers-after-1280.png	9	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
-admin-result-enter-walkover-after-1280.png	9	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
-admin-result-entered-view-after-1280.png	9	not reached		not reached: A32-G run 1 stopped after the dialogs and confirms step (all nine families); next run starts at the error and validation step, family 1	
+admin-result-enter-scorers-after-1280.png	9	drawn	8537:295375	A32-G run 6: opened both; rule only (five scorer rows, one own goal; 1859 equals the shot)	
+admin-result-enter-walkover-after-1280.png	9	drawn	8537:295725	A32-G run 6: opened both; rule only (Walkover pressed, Millside United selected; 1405 equals the shot)	
+admin-result-entered-view-after-1280.png	9	drawn	8537:295963	A32-G run 6: opened both; rule only (Result in pill, Result row, four actions, third History row; 1196 equals the shot)	
 admin-result-error-drawn-needs-penalties-after-1280.png	9	drawn	8475:283594	A32-G run 3: opened both; measured (every band within 2 px; knockout facts, penalties row with red outline and error; hint 2 px high before a padding fix, not re-measured); frame 1539 high like the shot	
 admin-result-error-goal-minute-after-1280.png	9	drawn	8474:283469	A32-G run 3: opened both; measured (every band within 1 px); frame 1559 high like the shot; the error wraps in two lines at 290 wide as the shot does	
 admin-result-error-goals-away-after-1280.png	9	drawn	8473:283344	A32-G run 3: opened both; measured (every band within 2 px); frame 1733 high like the shot	
