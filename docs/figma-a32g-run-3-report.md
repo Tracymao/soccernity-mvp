@@ -1,6 +1,6 @@
 # A32-G run 3: admin states drawn, error and validation step done in families 7, 8 and 9 (Figma report)
 
-Date: 2026-12-21. Decision Log #964, register Section 505. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. No code changed. One builder; no open pull request when the run started. Branch note: the brief names `figma/a32g-close-out-admin-states-3`; this session's harness requires `claude/happy-albattani-qd4vlf`, the same call as runs 1 and 2. Pull request into `main`, not merged by the agent.
+Date: 2026-12-21. Decision Log #965, register Section 506. Figma file `weZWWqggy9j13eX8bhFgs6`, page `0:1`. No code changed. One builder; no open pull request when the run started. Branch note: the brief names `figma/a32g-close-out-admin-states-3`; this session's harness requires `claude/happy-albattani-qd4vlf`, the same call as runs 1 and 2. Pull request into `main`, not merged by the agent.
 
 ## Summary line
 
@@ -14,7 +14,7 @@ The run order is dialogs and confirms (run 1), then error and validation, then e
 
 ## Dev numbers seen
 
-Fetched `main` at the start and again before this report: `main` was `688455e` (merge of PR #1377, A32-G run 2). Highest Decision Log number on `main` **#963**, highest register section **504**. This run took **#964 / Section 505 / no B-number**. No open pull request had reserved a number. Run 2's pull request had to merge `main` over a number clash at the end of the register and status log; if `main` moves again before this one merges, the two appended sections will conflict at the end of both files and must be kept in number order.
+Fetched `main` at the start (`688455e`, merge of PR #1377, A32-G run 2: highest Decision Log number **#963**, highest register section **504**) and again after the first push. While this pull request was open, pull request #1378 (duplicate Decision Log numbers #860, #878 and #906 settled, docs only) merged and took **#964 / Section 505**; it also added Section 7 rows for #963 and #964 and noted that #965 was reserved and left unused. This run therefore took **#965 / Section 506 / no B-number** (first drafted as #964 / Section 505), and the register and status log conflicts at the end of both files were resolved by keeping #1378's text first and this run's text after it, in number order (merge of `main` at `d55680b`). A #965 row was added to register Section 7; the Word Decision Log table is not edited here.
 
 ## Job 0
 
