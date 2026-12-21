@@ -164,7 +164,7 @@ export function aTotp(secret: string, stepOffset = 0): string {
 /** Turns the authenticator on for an account through the API (the screens are covered by spec 23). Returns the ten single-use backup codes. */
 export async function aEnableTwoFactor(who: { email: string }): Promise<{ secret: string; backupCodes: string[] }> {
   const { token } = await helpersA.me(who);
-  const start = await api('POST', '/auth/two-factor/enrol/start', { token, body: { password: USER_PASSWORD } });
+  const start = await api('POST', '/auth/two-factor/enrol/start', { token, body: { password: USER_PASSWORD }, headers: { 'x-forwarded-for': nextRecoveryClient() } });
   expect(start.status, JSON.stringify(start.body)).toBe(200);
   const secret = start.body.secret as string;
   const done = await api('POST', '/auth/two-factor/enrol/confirm', { token, body: { code: aTotp(secret) } });
@@ -725,10 +725,10 @@ export async function enableTwoFactorViaApi(who: { email: string }): Promise<{ s
   const login = await api('POST', '/auth/login', { body: { email: who.email, password: USER_PASSWORD } });
   if (login.status !== 200 && login.status !== 201) throw new Error(`login failed ${login.status} ${JSON.stringify(login.body)}`);
   const token = login.body.accessToken as string;
-  const start = await api('POST', '/auth/two-factor/enrol/start', { token, body: { password: USER_PASSWORD } });
+  const start = await api('POST', '/auth/two-factor/enrol/start', { token, body: { password: USER_PASSWORD }, headers: { 'x-forwarded-for': nextRecoveryClient() } });
   if (start.status !== 200) throw new Error(`enrol/start failed ${start.status} ${JSON.stringify(start.body)}`);
   const secret = start.body.secret as string;
-  const done = await api('POST', '/auth/two-factor/enrol/confirm', { token, body: { code: totpCode(secret) } });
+  const done = await api('POST', '/auth/two-factor/enrol/confirm', { token, body: { code: totpCode(secret) }, headers: { 'x-forwarded-for': nextRecoveryClient() } });
   if (done.status !== 200) throw new Error(`enrol/confirm failed ${done.status} ${JSON.stringify(done.body)}`);
   return { secret, backupCodes: done.body.backupCodes as string[] };
 }

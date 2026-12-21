@@ -764,6 +764,8 @@ test.describe.serial('91-b the guardian reinstates the account (/guardian-consen
     await expectNoSidewaysScroll(gp);
 
     const mail = await waitForEmail(child.guardianEmail!, 'guardian-reinstatement-link');
+    // Leave the page first: the same path with a new #token is only a hash change, which the page does not read again.
+    await gp.goto('about:blank');
     await gp.goto(linkPath(mail.data.link));
     await expect(gp.getByTestId('reinstatement-notice')).toBeVisible();
     await expectNoSidewaysScroll(gp);
@@ -775,7 +777,11 @@ test.describe.serial('91-b the guardian reinstates the account (/guardian-consen
     await expectNoSidewaysScroll(gp);
     await gp.context().close();
   });
-  // Kept last in this group: a failure here must not hide b22 and b23 (the group runs in order and skips what follows a failure).
+});
+
+// ============================================================================================================
+// Its own group: the groups around it run in order and skip what follows a failure, and this one must always run.
+test.describe('91-b the dead-link way back', () => {
   test('b25: "Request a new link" on a dead link leads to the request form (the way back the page itself offers)', async ({ page }) => {
     await page.goto(`${REINSTATE}#token=not-a-real-token-b25`);
     await expect(page.getByRole('heading', { name: 'This link can’t be used' })).toBeVisible();
