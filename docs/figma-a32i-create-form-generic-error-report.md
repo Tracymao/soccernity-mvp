@@ -8,9 +8,9 @@ New frame drawn and `7565:115489` archived. Everything passed, with one note on 
 
 ## Numbers seen
 
-- `main` at `8647f0f` (PR #1384, A32-H); fetched at the start and again before taking numbers, no change.
-- Highest on `main`: **Decision Log #970, register Section 511** (A32-H). Before that #969 / Section 510.
-- Numbers taken: **Decision Log #971, register Section 512, no B-number.**
+- `main` was at `8647f0f` (PR #1384, A32-H) when I took #971 / Section 512; PR #1385 then took them, so I merged `main` (`2a52785`) and renumbered to #972 / Section 513.
+- Highest on `main`: **Decision Log #971, register Section 512** (Log Book v2.14 second correction, PR #1385). Before that #970 / Section 511 (A32-H).
+- Numbers taken: **Decision Log #972, register Section 513, no B-number.**
 
 ## What I confirmed in the code
 
