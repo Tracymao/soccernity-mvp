@@ -14,7 +14,7 @@ The run order is dialogs and confirms (run 1), then error and validation, then e
 
 ## Dev numbers seen
 
-Fetched `main` at the start and again before this report: `main` is `94c411a` (merge of PR #1374, A32-G run 1). Highest Decision Log number on `main` **#961**, highest register section **502**. One open pull request, **#1376** (docs: Decision Log docx catch-up), has reserved **#962 / Section 503** and is not merged. Numbers taken here: **#963 / Section 504 / no B-number**, so the two pull requests do not collide on numbers. Both append at the end of `docs/build-register.md` and `docs/project-status-log.md`, so whichever merges second will need a small text merge in those two files (the numbers themselves do not clash).
+Fetched `main` at the start and again before this report: `main` was `94c411a` (merge of PR #1374, A32-G run 1). Highest Decision Log number on `main` **#961**, highest register section **502**. One open pull request, **#1376** (docs: Decision Log docx catch-up), had reserved **#962 / Section 503**; this run took **#963 / Section 504 / no B-number** so the numbers do not clash. While this pull request was open, #1376 merged (`main` is now `1022021`, highest #962 / Section 503); both pull requests had appended at the end of `docs/build-register.md` and `docs/project-status-log.md`, so those two files conflicted and were merged keeping both sides in number order. No other file conflicted.
 
 ## Frames drawn
 
