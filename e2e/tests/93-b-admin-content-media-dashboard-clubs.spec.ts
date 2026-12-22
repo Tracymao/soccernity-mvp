@@ -439,12 +439,11 @@ test.describe('Dashboard', () => {
     const after = await api('GET', '/admin/dashboard/stats', { token });
     const num = async (label: string) => Number((await tile(page, label).locator('.admin-dashboard__stat-value').innerText()).replace(/[^\d]/g, ''));
     // Visits are counted as the Console is used, so the tile may sit between the number before and the number after loading the page.
-    const visits = await num('Total Visits');
-    expect(visits).toBeGreaterThanOrEqual(before.body.totalVisits);
-    expect(visits).toBeLessThanOrEqual(after.body.totalVisits);
-    expect(await num('Total Articles')).toBe(after.body.totalArticlesPublished);
-    expect(await num('Community Users')).toBe(after.body.communityUsersTotal);
-    expect(await num('New This Month')).toBe(after.body.newUsersThisMonth);
+    await expect.poll(() => num('Total Visits'), { message: 'the Total Visits tile shows the API number' }).toBeGreaterThanOrEqual(before.body.totalVisits);
+    expect(await num('Total Visits')).toBeLessThanOrEqual(after.body.totalVisits);
+    await expect.poll(() => num('Total Articles')).toBe(after.body.totalArticlesPublished);
+    await expect.poll(() => num('Community Users')).toBe(after.body.communityUsersTotal);
+    await expect.poll(() => num('New This Month')).toBe(after.body.newUsersThisMonth);
     await page.context().close();
   });
 
