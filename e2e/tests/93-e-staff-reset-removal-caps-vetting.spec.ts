@@ -36,6 +36,15 @@ const staff = async (role: Parameters<typeof createPasswordAdmin>[0], name: stri
   return a;
 };
 
+/** A link is only checked when the new password is sent: the page shows the form first, and a dead link gets the one "can't be used" answer then. */
+async function refusedOnSubmit(p: Page): Promise<void> {
+  await expect(p.getByRole('heading', { name: 'Set a new password' })).toBeVisible();
+  await p.getByLabel('New password', { exact: true }).fill('A-much-longer-password-1');
+  await p.getByLabel('Confirm new password').fill('A-much-longer-password-1');
+  await p.getByRole('button', { name: 'Update password' }).click();
+  await expect(p.getByText("This link can't be used.")).toBeVisible();
+}
+
 let token: string;
 let capsBefore: { given: number; received: number };
 
@@ -152,7 +161,7 @@ test.describe('Staff password reset', () => {
     const c = await newAdminContext(browser);
     const p = await c.newPage();
     await p.goto(mail.data.link);
-    await expect(p.getByText("This link can't be used.")).toBeVisible();
+    await refusedOnSubmit(p);
     expect((await api('POST', '/admin/auth/login', { body: { email: target.email, password: target.password } })).status).toBeLessThan(300);
     await c.close();
     await page.context().close();
@@ -195,7 +204,7 @@ test.describe('Staff password reset', () => {
 
     // Used: the same link again.
     await p.goto(mail.data.link);
-    await expect(p.getByText("This link can't be used.")).toBeVisible();
+    await refusedOnSubmit(p);
     await expect(p.getByText('It may have expired or been used already.')).toBeVisible();
     await expect(p.getByText('Ask a superadmin to send you a new link.')).toBeVisible();
     await expect(p.getByRole('link', { name: 'Back to sign in' })).toBeVisible();
@@ -214,7 +223,7 @@ test.describe('Staff password reset', () => {
     const p = await c.newPage();
     // The older link was replaced when the newer one was sent.
     await p.goto(first.data.link);
-    await expect(p.getByText("This link can't be used.")).toBeVisible();
+    await refusedOnSubmit(p);
     // The API gives the same single answer for every unusable token.
     const bad = await api('POST', '/admin/auth/reset-password', { body: { token: 'made-up-token', newPassword: 'A-much-longer-password-1' } });
     expect(bad.status).toBe(401);
@@ -222,12 +231,12 @@ test.describe('Staff password reset', () => {
     await p.goto(`${URLS.admin}/reset-password`);
     await expect(p.getByText("This link can't be used.")).toBeVisible();
     await p.goto(`${URLS.admin}/reset-password?token=made-up-token`);
-    await expect(p.getByText("This link can't be used.")).toBeVisible();
+    await refusedOnSubmit(p);
 
     // The newer link expires (Redis lets it go, as time would).
     expect(await expireStaffResetLinks()).toBeGreaterThan(0);
     await p.goto(second.data.link);
-    await expect(p.getByText("This link can't be used.")).toBeVisible();
+    await refusedOnSubmit(p);
     // Nothing changed: the old password still works.
     expect((await api('POST', '/admin/auth/login', { body: { email: target.email, password: target.password } })).status).toBeLessThan(300);
     await c.close();
@@ -259,7 +268,7 @@ test.describe('Staff password reset', () => {
     await expect(p.getByRole('heading', { name: 'Set a new password' })).toBeVisible();
     expect(await sidewaysOverflow(p)).toBe(0);
     await p.goto(`${URLS.admin}/reset-password?token=nope`);
-    await expect(p.getByText("This link can't be used.")).toBeVisible();
+    await refusedOnSubmit(p);
     expect(await sidewaysOverflow(p)).toBe(0);
     await c.close();
   });

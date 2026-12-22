@@ -238,7 +238,8 @@ test('slots: edit the headline and slot type with Save, move up and down, Sponso
 });
 
 test('the API refuses what the rules refuse, in words, and changes nothing', async () => {
-  await buildWeek(next1, 3);
+  // Two clips fill positions 1 and 2, so the next clip would sit in position 3, where Sponsored is not allowed.
+  await buildWeek(next1, 2);
   const before = (await getWeek(next1)).items.length;
   const dupe = await add(next1, clips[1], 'Again');
   expect(dupe.status).toBe(409);
@@ -294,8 +295,10 @@ test('Discard draft: the dialog asks first; Cancel changes nothing; confirming d
   expect((await getWeek(next1)).items.length).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'Discard draft' }).click();
   await dialog.getByRole('button', { name: /Discard/ }).last().click();
-  await expect(page.getByText('0 of 10 slots filled')).toBeVisible();
+  // The draft is gone and the page goes back to the list.
+  await expect(page).toHaveURL(/\/talents$/);
   expect((await getWeek(next1)).items).toHaveLength(0);
+  expect((await getWeek(next1)).status).toBe('draft');
   await page.context().close();
 });
 
@@ -430,7 +433,7 @@ test('the dialogs are keyboard-safe: focus moves into the dialog, Tab stays insi
   await page.context().close();
 });
 
-test('End week: the page says Ended, the clips leave the public page, nothing can be edited, and ending twice is refused', async ({ browser }) => {
+test('End week: the page says Ended, the clips stay on the homepage until the next week is published, nothing can be edited, and ending twice is refused', async ({ browser }) => {
   await buildWeek(cur, 2, { live: true, headlines: LIVE });
   const page = await openWeek(browser, cur);
   await page.getByRole('button', { name: 'End week' }).click();
@@ -443,7 +446,8 @@ test('End week: the page says Ended, the clips leave the public page, nothing ca
   await expect(page.getByRole('button', { name: 'End week' })).toHaveCount(0);
   await expect(page.getByLabel('Source')).toBeDisabled();
   await expect(page.getByRole('heading', { name: 'Shortlist' })).toHaveCount(0);
-  expect((await publicClips()).items.map((i) => i.headline)).not.toContain('Live headline one');
+  // The dialog says so: "It stays on the homepage until the next week is published."
+  expect((await publicClips()).items.map((i) => i.headline)).toContain('Live headline one');
   const again = await api('POST', `/admin/talents/weeks/${cur}/end`, { token });
   expect(again.status).toBe(409);
   expect(again.body.message).toBe('Only a published week can be ended.');
