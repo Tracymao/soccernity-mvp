@@ -1313,7 +1313,7 @@ test.describe('F: cancel a tournament', () => {
     // Final: every further change is a 409.
     const final: Array<[string, Promise<{ status: number; body: any }>, string | null]> = [
       ['edit', admin(sup, 'PATCH', `/tournaments/${t.id}`, { name: 'Renamed after the cancel' }), 'tournament_not_editable'],
-      ['edit a stage', admin(sup, 'PATCH', `/tournaments/${t.id}/stages/${t.stageIds[0]}`, { name: 'Renamed stage' }), 'tournament_not_editable'],
+      ['edit a stage', admin(sup, 'PATCH', `/tournaments/${t.id}/stages/${t.stageIds[0]}`, { name: 'Renamed stage' }), 'tournament_stages_locked'],
       ['open', admin(sup, 'POST', `/tournaments/${t.id}/open`), 'tournament_not_draft'],
       ['start', admin(sup, 'POST', `/tournaments/${t.id}/start`), 'tournament_not_open'],
       ['close registration', admin(sup, 'POST', `/tournaments/${t.id}/close-registration`), 'tournament_not_open'],
