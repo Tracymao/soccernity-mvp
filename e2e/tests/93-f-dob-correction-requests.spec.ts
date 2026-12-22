@@ -4,6 +4,7 @@ import {
   DOB_REASON,
   DESKTOP,
   MOBILE,
+  failLoads,
   failRequests,
   fulfillJson,
   isoForAge,
@@ -19,7 +20,6 @@ import {
 // withdraws. Unvetted admins are refused. Code: apps/admin/src/pages/users/{DobCorrectionRequestsPage,CorrectDobPage}.tsx,
 // services/api/src/modules/admin-users/admin-user-dob-correction.service.ts.
 
-test.describe.configure({ mode: 'serial' });
 test.use({ viewport: DESKTOP });
 
 const letters = () => Array.from({ length: 6 }, () => 'bcdfghjklmnpqrstvwxz'[Math.floor(Math.random() * 20)]).join('');
@@ -122,11 +122,16 @@ test('the asker sees their own request marked "You" with only Withdraw; Withdraw
 
 test('the asker cannot approve their own request (the server says a different admin must), and a vetted moderator who is not a superadmin cannot approve either', async () => {
   const child = await minorWithConfirmedGuardian('dobq4', someone('Ned Child'));
-  expect((await ask(child)).status).toBe(200);
+  // A superadmin who asked is a role that may approve, so the only thing left to refuse is "the same person".
+  expect((await ask(child, approver)).status).toBe(200);
   const [req] = await requestsOf(child.userId);
-  const self = await api('POST', `/admin/users/dob-correction-requests/${req.id}/approve`, { token: asker.token });
+  const self = await api('POST', `/admin/users/dob-correction-requests/${req.id}/approve`, { token: approver.token });
   expect(self.status).toBe(403);
   expect(self.body.message).toBe('A different admin must approve this correction.');
+  // A moderator who asked is refused on the role first: only a superadmin approves.
+  const own = await api('POST', `/admin/users/dob-correction-requests/${req.id}/approve`, { token: asker.token });
+  expect(own.status).toBe(403);
+  expect(own.body.message).toBe('Only a superadmin can approve this correction.');
   const mod = await api('POST', `/admin/users/dob-correction-requests/${req.id}/approve`, { token: secondVetted.token });
   expect(mod.status).toBe(403);
   expect(mod.body.message).toBe('Only a superadmin can approve this correction.');
@@ -233,11 +238,12 @@ test('a failed load shows the message, and "Try again" gets the list', async ({ 
   const child = await minorWithConfirmedGuardian('dobq8', someone('Rae Child'));
   expect((await ask(child)).status).toBe(200);
   const page = await adminPageAs(browser, approver.token);
-  const fault = await failRequests(page, /\/admin\/users\/dob-correction-requests(\?|$)/, { times: 1, status: 500 });
+  const fault = await failLoads(page, /\/admin\/users\/dob-correction-requests(\?|$)/);
   await page.goto('/users/dob-correction-requests');
   await settled(page);
   await expect(page.getByRole('alert')).toBeVisible();
-  expect(fault.failed()).toBe(1);
+  expect(fault.failed()).toBeGreaterThan(0);
+  await fault.stop();
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(rowFor(page, child.name)).toBeVisible();
   await page.context().close();

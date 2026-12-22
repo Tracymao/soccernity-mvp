@@ -4,6 +4,7 @@ import {
   DESKTOP,
   MOBILE,
   dropTalentWeeks,
+  failLoads,
   failRequests,
   focusIsInside,
   hasFocus,
@@ -25,7 +26,6 @@ import {
 // public-talents.service.ts (Decision Log #649). Clips are real posts (inputs seeded in Postgres: an adult with a username, an approved
 // 20-second video, the author's "Feature on Home" opt-in); every decision (shortlist, caps, publish, public read) is the API's own.
 
-test.describe.configure({ mode: 'serial' });
 test.use({ viewport: DESKTOP });
 
 let token: string;
@@ -88,7 +88,8 @@ test('the list shows this week and the next three with their source rotation, st
     const row = page.locator('.tl-weeks-row').filter({ hasText: new RegExp(`^Week ${wk.weekNumber} ·`) }).filter({ hasText: label });
     await expect(row.first()).toBeVisible();
   }
-  const first = rows.first();
+  // The list is newest week first, so the current week is not the first row: pick its row by its Open link.
+  const first = rows.filter({ has: page.locator(`a[href$="/talents/${cur}"]`) });
   await expect(first.locator('.ac-pill')).toHaveText(/Draft|Scheduled|Live|Ended/);
   await expect(first).toContainText(/\d+ of 10/);
   await first.getByRole('link', { name: 'Open' }).click();
@@ -100,11 +101,12 @@ test('the list shows this week and the next three with their source rotation, st
 
 test('the list: a server fault shows the message with Try again; Try again loads the weeks', async ({ browser }) => {
   const page = await adminPageAs(browser, token);
-  const fault = await failRequests(page, /\/admin\/talents\/weeks$/, { times: 1, status: 500 });
+  const fault = await failLoads(page, /\/admin\/talents\/weeks$/);
   await page.goto('/talents');
   await settled(page);
   await expect(page.getByRole('alert')).toContainText('Couldn’t load this right now. Please try again.');
-  expect(fault.failed()).toBe(1);
+  expect(fault.failed()).toBeGreaterThan(0);
+  await fault.stop();
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.locator('.tl-weeks-row').nth(1)).toBeVisible();
   await page.context().close();
@@ -112,12 +114,13 @@ test('the list: a server fault shows the message with Try again; Try again loads
 
 test('the week page: a week that fails to load keeps the back link and offers Try again; an unknown week start is a plain error', async ({ browser }) => {
   const page = await adminPageAs(browser, token);
-  const fault = await failRequests(page, new RegExp(`/admin/talents/weeks/${next1}$`), { times: 1, status: 500 });
+  const fault = await failLoads(page, new RegExp(`/admin/talents/weeks/${next1}$`));
   await page.goto(`/talents/${next1}`);
   await settled(page);
   await expect(page.getByRole('link', { name: '← Talents' })).toBeVisible();
   await expect(page.getByRole('alert')).toContainText('Couldn’t load this right now. Please try again.');
-  expect(fault.failed()).toBe(1);
+  expect(fault.failed()).toBeGreaterThan(0);
+  await fault.stop();
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByLabel('Source')).toBeVisible();
   await page.goto('/talents/2026-01-09');

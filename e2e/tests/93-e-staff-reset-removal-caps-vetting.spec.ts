@@ -8,6 +8,7 @@ import {
   createPasswordAdmin,
   deleteAdmins,
   expireStaffResetLinks,
+  failLoads,
   failRequests,
   focusIsInside,
   hasFocus,
@@ -23,7 +24,6 @@ import {
 // (2) removing a staff account (/settings/roles/delete/:id); (3) /settings/points-caps; (4) the child-safety vetting card.
 // Code: apps/admin/src/pages/{ResetPasswordPage,settings/*}.tsx, services/api/src/modules/admin-staff-roles, admin-platform-settings.
 
-test.describe.configure({ mode: 'serial' });
 test.use({ viewport: DESKTOP });
 
 const made: string[] = [];
@@ -77,11 +77,12 @@ test.describe('Roles list', () => {
 
   test('a failed load shows the message with Try again; at 390px the list is not cut off', async ({ browser }) => {
     const page = await adminPageAs(browser, token);
-    const fault = await failRequests(page, /\/admin\/staff(\?|$)/, { times: 1, status: 500 });
+    const fault = await failLoads(page, /\/admin\/staff(\?|$)/);
     await page.goto('/settings');
     await settled(page);
     await expect(page.getByRole('alert')).toBeVisible();
-    expect(fault.failed()).toBe(1);
+    expect(fault.failed()).toBeGreaterThan(0);
+    await fault.stop();
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.locator('.rl-table__row').nth(1)).toBeVisible();
     await page.setViewportSize(MOBILE);
@@ -341,11 +342,12 @@ test.describe('Remove a staff account', () => {
   test('a load error on the delete page says so, and a failed removal shows the message with Try again that removes on the second go', async ({ browser }) => {
     const target = await staff('moderator', `Retry Remove ${Date.now()}`);
     const page = await adminPageAs(browser, token);
-    const load = await failRequests(page, /\/admin\/staff(\?|$)/, { times: 1, status: 500 });
+    const load = await failLoads(page, /\/admin\/staff(\?|$)/);
     await page.goto(`/settings/roles/delete/${target.id}`);
     await settled(page);
     await expect(page.getByText("Couldn't load this account.")).toBeVisible();
-    expect(load.failed()).toBe(1);
+    expect(load.failed()).toBeGreaterThan(0);
+    await load.stop();
 
     await page.goto(`/settings/roles/delete/${target.id}`);
     await settled(page);
@@ -575,11 +577,12 @@ test.describe('Daily point caps', () => {
 
   test('a failed load shows the message and "Try again" brings the form back', async ({ browser }) => {
     const page = await adminPageAs(browser, token);
-    const fault = await failRequests(page, /\/admin\/settings\/points-caps$/, { times: 1, method: 'GET', status: 500 });
+    const fault = await failLoads(page, /\/admin\/settings\/points-caps$/);
     await page.goto('/settings/points-caps');
     await settled(page);
     await expect(page.getByRole('alert')).toBeVisible();
-    expect(fault.failed()).toBe(1);
+    expect(fault.failed()).toBeGreaterThan(0);
+    await fault.stop();
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(given(page)).toBeVisible();
     await page.context().close();

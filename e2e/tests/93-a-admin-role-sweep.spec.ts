@@ -20,7 +20,6 @@ import {
 // "no access" page. The API's answer for the page's own request is read with that role's token and the page must agree.
 // Code: apps/admin/src/layout/adminNav.ts, auth/coordinatorFence.ts, auth/RequireRoleAccess.tsx, pages/NoAccessPage.tsx.
 
-test.describe.configure({ mode: 'serial' });
 
 type Key = 'editor' | 'moderator' | 'vetted' | 'coordinator' | 'admin' | 'superadmin';
 const ALL: Key[] = ['editor', 'moderator', 'vetted', 'coordinator', 'admin', 'superadmin'];
@@ -83,7 +82,8 @@ const ROUTES: Route[] = [
   { label: '/moderation/suspected-illegal', path: () => '/moderation/suspected-illegal', probe: () => '/admin/suspected-illegal-media', allowed: MOD, h1: 'Suspected illegal imagery' },
   { label: '/moderation/suspected-illegal/:id', path: () => `/moderation/suspected-illegal/${FAKE}`, probe: () => `/admin/suspected-illegal-media/${FAKE}`, allowed: MOD },
   { label: '/username-reviews', path: () => '/username-reviews', probe: () => '/admin/username-reviews', allowed: MOD, h1: 'Username reviews' },
-  { label: '/username-reviews/:id', path: () => `/username-reviews/${FAKE}`, probe: () => `/admin/username-reviews/${FAKE}`, allowed: MOD },
+  // There is no GET by id: the detail screen re-lists, so its own request is the list.
+  { label: '/username-reviews/:id', path: () => `/username-reviews/${FAKE}`, probe: () => '/admin/username-reviews', allowed: MOD },
   { label: '/categories', path: () => '/categories', probe: () => '/admin/categories', allowed: EDI, h1: 'Categories' },
   { label: '/categories/new', path: () => '/categories/new', probe: () => '/admin/categories', allowed: EDI, h1: 'Add a new category', form: true },
   { label: '/contest', path: () => '/contest', probe: () => '/admin/contest/cycles', allowed: EST, h1: 'Contest' },

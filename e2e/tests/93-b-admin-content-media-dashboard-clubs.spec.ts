@@ -6,6 +6,7 @@ import {
   MOBILE,
   RUN,
   delayRequests,
+  failLoads,
   failRequests,
   fulfillJson,
   makeCategory,
@@ -22,7 +23,6 @@ import { URLS } from '../support/stack';
 // content, the Clubs Refresh button, and "Try again" on the load errors of these pages.
 // Code: apps/admin/src/pages/{categories,articles,media,DashboardPage,clubs}.
 
-test.describe.configure({ mode: 'serial' });
 
 /** The name the Console shows for a file is the last part of its address (the server puts a random prefix in front of the uploaded name). */
 const leafOf = (asset: { url: string }) => asset.url.split('/').pop() as string;
@@ -64,7 +64,7 @@ test.describe('Add a new category', () => {
     await expect(page).toHaveURL(/\/categories$/);
     await expect(rowOf(page, title)).toBeVisible();
     await expect(rowOf(page, title)).toContainText(/active/i);
-    const list = await api('GET', '/admin/categories?limit=100', { token: await superToken() });
+    const list = await api('GET', '/admin/categories?limit=50', { token: await superToken() });
     const made = (list.body.items ?? list.body).find((c: { name: string }) => c.name === title);
     expect(made?.status).toBe('active');
     await page.context().close();
@@ -146,13 +146,14 @@ test.describe('Add a new category', () => {
     expect((await db().category.findFirst({ where: { name: title } })).status).toBe('active');
 
     // Try again after a failed load.
-    const fault = await failRequests(page, /\/admin\/categories(\?|$)/, { times: 1, status: 500 });
+    const fault = await failLoads(page, /\/admin\/categories(\?|$)/);
     await page.reload();
     await settled(page);
     await expect(page.getByRole('alert')).toBeVisible();
+    expect(fault.failed()).toBeGreaterThan(0);
+    await fault.stop();
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(rowOf(page, title)).toBeVisible();
-    expect(fault.failed()).toBe(1);
     await page.context().close();
   });
 
@@ -319,13 +320,14 @@ test.describe('Articles', () => {
     const page = await asSuper(browser);
     await page.goto('/articles');
     await settled(page);
-    const fault = await failRequests(page, /\/admin\/articles(\?|$)/, { times: 1, status: 500 });
+    const fault = await failLoads(page, /\/admin\/articles(\?|$)/);
     await page.reload();
     await settled(page);
     await expect(page.getByRole('alert')).toBeVisible();
+    expect(fault.failed()).toBeGreaterThan(0);
+    await fault.stop();
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByRole('alert')).toHaveCount(0);
-    expect(fault.failed()).toBe(1);
     const stop = await fulfillJson(page, /\/admin\/articles(\?|$)/, { items: [], nextCursor: null });
     await page.reload();
     await settled(page);
@@ -384,11 +386,12 @@ test.describe('Media preview', () => {
   test('a server fault on the file shows the plain message AND a "Try again" that loads the file once the server is back', async ({ browser }) => {
     const asset = await uploadPng(await superToken(), `q6-fault-${RUN}.png`);
     const page = await asSuper(browser);
-    const fault = await failRequests(page, new RegExp(`/admin/media/${asset.id}$`), { times: 1, status: 500 });
+    const fault = await failLoads(page, new RegExp(`/admin/media/${asset.id}$`));
     await page.goto(`/media/preview/${asset.id}`);
     await settled(page);
     await expect(page.getByText('Couldn’t load this file. Please try again from the library.')).toBeVisible();
-    expect(fault.failed()).toBe(1);
+    expect(fault.failed()).toBeGreaterThan(0);
+    await fault.stop();
     // The brief's rule: every admin load error has Try again.
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.locator(`img[alt="${leafOf(asset)}"]`)).toBeVisible();
@@ -469,17 +472,19 @@ test.describe('Dashboard', () => {
 
   test('both load errors say what failed and Try again brings the numbers back', async ({ browser }) => {
     const page = await asSuper(browser);
-    const f1 = await failRequests(page, /\/admin\/dashboard\/stats/, { times: 1, status: 500 });
-    const f2 = await failRequests(page, /\/admin\/dashboard\/latest-posts/, { times: 1, status: 500 });
+    const f1 = await failLoads(page, /\/admin\/dashboard\/stats/);
+    const f2 = await failLoads(page, /\/admin\/dashboard\/latest-posts/);
     await page.goto('/dashboard');
     await settled(page);
     await expect(page.getByRole('alert').filter({ hasText: /dashboard stats|load/i }).first()).toBeVisible();
     await expect(page.getByText('Couldn’t load the latest posts')).toBeVisible();
+    expect(f1.failed()).toBeGreaterThan(0);
+    expect(f2.failed()).toBeGreaterThan(0);
+    await f1.stop();
+    await f2.stop();
     await page.getByRole('button', { name: 'Try again' }).first().click();
     await page.getByRole('button', { name: 'Try again' }).first().click().catch(() => undefined);
     await expect(page.getByRole('alert')).toHaveCount(0);
-    expect(f1.failed()).toBe(1);
-    expect(f2.failed()).toBe(1);
     await page.context().close();
   });
 
@@ -542,13 +547,14 @@ test.describe('Clubs Refresh', () => {
 
   test('the first load failing shows the error with Try again, and Try again loads the clubs', async ({ browser }) => {
     const page = await asSuper(browser);
-    const fault = await failRequests(page, /\/admin\/clubs(\?|$)/, { times: 1, status: 500 });
+    const fault = await failLoads(page, /\/admin\/clubs(\?|$)/);
     await page.goto('/clubs');
     await settled(page);
     await expect(page.getByRole('alert')).toContainText(LOAD_ERROR);
+    expect(fault.failed()).toBeGreaterThan(0);
+    await fault.stop();
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByRole('alert')).toHaveCount(0);
-    expect(fault.failed()).toBe(1);
     await page.context().close();
   });
 

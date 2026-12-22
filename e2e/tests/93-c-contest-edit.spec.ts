@@ -1,14 +1,13 @@
 import { test, expect, type Page } from '@playwright/test';
 import { adminPageAs, api, createQaAdmin, db } from '../support/helpers';
 import { createContestCycle, scheduleFor } from '../support/contest-clock';
-import { DESKTOP, MOBILE, failRequests, monthKeyOf, monthKeyPlus, serverNow, settled, sidewaysOverflow, superToken } from '../support/q6-admin';
+import { DESKTOP, MOBILE, failLoads, failRequests, monthKeyOf, monthKeyPlus, serverNow, settled, sidewaysOverflow, superToken } from '../support/q6-admin';
 
 // Q6 part c: /contest/cycles/:id/edit. What an admin may change before the contest starts and after it has started, and what
 // the server refuses. Code: apps/admin/src/pages/contest/ContestFormPage.tsx, services/api/src/modules/contest/contest-editability.util.ts
 // (docs/contest-spec.md section 4a, Decision Log #399 E4 and #402). The flags the API sends are checked against the
 // calendar (the spec's own rules) and the screen is checked against the flags.
 
-test.describe.configure({ mode: 'serial' });
 test.use({ viewport: DESKTOP });
 
 const LOCKED_NOTE = 'This contest has started. Some fields are locked and cannot be changed now; they are shown but disabled.';
@@ -69,7 +68,7 @@ async function open(browser: import('@playwright/test').Browser, id: string, siz
 
 const field = {
   title: (p: Page) => p.getByLabel('Contest title (required)'),
-  month: (p: Page) => p.getByLabel('Contest month'),
+  month: (p: Page) => p.getByLabel('Contest month', { exact: true }),
   description: (p: Page) => p.getByLabel('Contest description'),
   tally: (p: Page) => p.getByLabel('Minimum tally (required)'),
   points: (p: Page, kind: 'Weekly' | 'Monthly', place: '1st' | '2nd' | '3rd') => p.getByLabel(`${kind} placement points, ${place}`),
@@ -293,11 +292,12 @@ test('a contest id that does not exist shows a plain message, no form and the wa
 
 test('a server fault while loading shows the error with "Try again", and Try again opens the form', async ({ browser }) => {
   const page = await adminPageAs(browser, token);
-  const fault = await failRequests(page, new RegExp(`/admin/contest/cycles/${futureId}$`), { times: 1, status: 500 });
+  const fault = await failLoads(page, new RegExp(`/admin/contest/cycles/${futureId}$`));
   await page.goto(`/contest/cycles/${futureId}/edit`);
   await settled(page);
   await expect(page.getByRole('alert')).toBeVisible();
-  expect(fault.failed()).toBe(1);
+  expect(fault.failed()).toBeGreaterThan(0);
+  await fault.stop();
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(field.title(page)).toBeVisible();
   await page.context().close();

@@ -4,6 +4,7 @@ import {
   DESKTOP,
   MOBILE,
   RUN,
+  failLoads,
   failRequests,
   fulfillJson,
   makeXlsx,
@@ -25,7 +26,6 @@ import {
 // harness has no mail provider, so every address comes back "Could not be sent". What this spec checks instead is everything on this
 // side of the send: the form, the preview, the skips, the caps, the audit rows, the stored rows and the list.
 
-test.describe.configure({ mode: 'serial' });
 test.use({ viewport: DESKTOP });
 
 const ATTEST = 'These people have asked to hear from Soccernity or are expecting this invitation.';
@@ -135,7 +135,9 @@ test('many people, pasted: the preview counts ready, unusable and repeated; the 
   await expect(summary).toContainText('1 · Already invited (resend it from the list)');
   await expect(summary).toContainText('1 · Asked not to be invited');
   await expect(summary).toContainText('1 · Left out before sending (not an email address)');
-  await expect(summary).toContainText('1 · Repeated addresses removed');
+  // The repeat was removed before sending (the preview said "1 repeated, removed"), so the server saw none and the summary has no such line.
+  await expect(summary).not.toContainText('Repeated addresses removed');
+  expect(body.duplicatesRemoved).toBe(0);
   expect(body.counts.skipped_existing_user).toBe(1);
   expect(body.counts.skipped_already_invited).toBe(1);
   expect(body.counts.skipped_opted_out).toBe(1);
@@ -378,11 +380,12 @@ test.describe('Invitations list', () => {
     await expect(page.getByTestId('empty')).toHaveText('No invitations yet. Invite members to see them here.');
     await stop();
 
-    const fault = await failRequests(page, /\/admin\/user-invitations(\?|$)/, { times: 1, status: 500 });
+    const fault = await failLoads(page, /\/admin\/user-invitations(\?|$)/);
     await page.reload();
     await settled(page);
     await expect(page.getByRole('alert')).toBeVisible();
-    expect(fault.failed()).toBe(1);
+    expect(fault.failed()).toBeGreaterThan(0);
+    await fault.stop();
 
     const { randomBytes, randomUUID } = await import('crypto');
     const batchId = randomUUID();

@@ -166,6 +166,14 @@ export async function failRequests(
   return { failed: () => n, stop: () => page.unroute(url, handler) };
 }
 
+/**
+ * Fails every matching GET until `stop()` is called. The admin runs on a Vite dev server with React.StrictMode, which
+ * runs a screen's load effect twice, so a fault that fires once is answered by the second load before the error shows.
+ */
+export async function failLoads(page: Page, url: string | RegExp, status = 500): Promise<FailHandle> {
+  return failRequests(page, url, { times: 1_000_000, method: 'GET', status });
+}
+
 /** Answers matching requests with a fixed 200 JSON body (preflights too). For the empty and "no sample content" states. */
 export async function fulfillJson(page: Page, url: string | RegExp, body: unknown, status = 200): Promise<() => Promise<void>> {
   const handler = async (route: Route) => {
