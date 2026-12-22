@@ -133,12 +133,13 @@ test('A52: public list as a signed-out visitor: open, registration closed, runni
   await expect(page.getByText('See each tournament, its areas and the teams taking part.')).toBeVisible();
   await expect(page.getByRole('link', { name: '← Grassroots' })).toHaveAttribute('href', '/grassroots');
   await expect(cardFor(page, `${tag} Open`)).toBeVisible();
-  const text = async (name: string) => (await cardFor(page, name).innerText()).replace(/\s+/g, ' ').trim();
-  expect(await text(`${tag} Open`)).toBe(`${tag} Open Open Oyo State, Nigeria Starts ${fmtDay(open.detail.startDate)}`);
-  expect(await text(`${tag} Closed`)).toBe(`${tag} Closed Registration closed Ashanti, Ghana Starts ${fmtDay(closed.detail.startDate)}`);
+  // The status pill is drawn in capitals by the stylesheet, so innerText reads "OPEN" for the code's "Open": compare without case.
+  const text = async (name: string) => (await cardFor(page, name).innerText()).replace(/\s+/g, ' ').trim().toLowerCase();
+  expect(await text(`${tag} Open`)).toBe(`${tag} Open Open Oyo State, Nigeria Starts ${fmtDay(open.detail.startDate)}`.toLowerCase());
+  expect(await text(`${tag} Closed`)).toBe(`${tag} Closed Registration closed Ashanti, Ghana Starts ${fmtDay(closed.detail.startDate)}`.toLowerCase());
   // A running or finished tournament whose planned start is still ahead says only "Started" (the list read has no real start day).
-  expect(await text(`${tag} Running`)).toBe(`${tag} Running Running Lagos State, Nigeria Started`);
-  expect(await text(`${tag} Finished`)).toBe(`${tag} Finished Finished Lagos State, Nigeria Started ${fmtDay(longAgo)}`);
+  expect(await text(`${tag} Running`)).toBe(`${tag} Running Running Lagos State, Nigeria Started`.toLowerCase());
+  expect(await text(`${tag} Finished`)).toBe(`${tag} Finished Finished Lagos State, Nigeria Started ${fmtDay(longAgo)}`.toLowerCase());
   await expect(cardFor(page, `${tag} Open`).getByRole('link')).toHaveAttribute('href', tournamentUrl(open.id));
   await expect(page.getByText(`${tag} Draft`)).toHaveCount(0);
   await expect(page.getByText(`${tag} Cancelled`)).toHaveCount(0);
@@ -645,7 +646,7 @@ test('A69: public pages at 1280 and 390: no sideways scroll and 44px targets (ba
     await page.goto(tournamentUrl(t.id));
     await expect(page.getByRole('heading', { name: t.name, level: 1 })).toBeVisible();
     await expectNoSidewaysScroll(page);
-    await expect(page.getByRole('searchbox')).toBeVisible();
+    await expect(page.locator('.tn-search').getByRole('searchbox')).toBeVisible();
     if (width === 390) {
       expect(await smallestTapHeight(page, '.tn-area')).toBeGreaterThanOrEqual(44);
       expect(await smallestTapHeight(page, '.tn-search input')).toBeGreaterThanOrEqual(44);
@@ -757,16 +758,6 @@ test.describe('player names', () => {
     await expect(page.locator('.tp-squad')).toHaveCount(0);
   });
 
-  test('A73: names on, signed in in the browser: "Show squad" lists the cleared players’ usernames and not the one still waiting', async ({ page }) => {
-    await webSignIn(page, viewer);
-    await page.goto(area());
-    await page.getByRole('button', { name: 'Show squad' }).click();
-    const want = [adult.account.username, minor.account.username].sort((a, b) => a.localeCompare(b));
-    await expect(page.locator('.tp-squad__list li')).toHaveText(want);
-    await expect(page.getByText(waiting.account.username)).toHaveCount(0);
-    await expect(page.locator('.tp-squad__label')).toHaveText('Squad');
-  });
-
   test('A74: names on at 390: the squad button is 44px high and the page does not scroll sideways', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto(area());
@@ -800,6 +791,18 @@ test.describe('player names', () => {
     const after = await pub(`/public/tournaments/${c.id}/teams/${te.team.id}/players`, viewer.token);
     expect(after.body).toEqual({ players: [] });
     expect((await pub(`/public/tournaments/${c.id}`)).status).toBe(404);
+  });
+
+  test('A73: names on, signed in in the browser: "Show squad" lists the cleared players’ usernames and not the one still waiting', async ({ page }) => {
+    // Names are switched on again here: A75 switched them off, and this test is last so that its failure skips nothing.
+    expect((await setPlayerNames(t.id, true)).status).toBe(200);
+    await webSignIn(page, viewer);
+    await page.goto(area());
+    await page.getByRole('button', { name: 'Show squad' }).click();
+    const want = [adult.account.username, minor.account.username].sort((a, b) => a.localeCompare(b));
+    await expect(page.locator('.tp-squad__list li')).toHaveText(want);
+    await expect(page.getByText(waiting.account.username)).toHaveCount(0);
+    await expect(page.locator('.tp-squad__label')).toHaveText('Squad');
   });
 });
 
