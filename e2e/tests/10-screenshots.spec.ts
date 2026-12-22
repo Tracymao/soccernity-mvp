@@ -7,7 +7,7 @@ import {
   db,
   fillAgeGate,
   dobForAge,
-  guardianConfirmViaApi,
+  registerUnverifiedViaApi,
   linkPath,
   loginViaUi,
   me,
@@ -58,8 +58,8 @@ test('capture: minor pending, verify prompt, guardian page, declined, approved, 
   await gp.context().close();
   await page.reload();
   await shot(page, '08-minor-declined-view');
-  await api('POST', '/auth/guardian-consent/resend', { body: { email: m.email } });
-  await guardianConfirmViaApi({ ...m } as any).catch(() => undefined);
+  // W1-C: the signed-in minor reopens a declined request (the anonymous resend no longer does).
+  await api('POST', '/auth/guardian-consent/reopen', { token: (await me(m)).token });
   const second = await waitForEmail(m.guardianEmail!, 'guardian-consent', 2);
   const g2 = await guardianPage(browser);
   await g2.goto(linkPath(second.data.link));
@@ -79,8 +79,9 @@ test('capture: minor pending, verify prompt, guardian page, declined, approved, 
   await shot(page, '12-club-picker');
 });
 
+// An unverified adult is a legacy account since #1327 (a sign-up always ends verified), made by registerUnverifiedViaApi.
 test('capture: verify prompt and verified screens', async ({ page }) => {
-  const a = await registerViaApi({ age: 30, label: 'shot2' });
+  const a = await registerUnverifiedViaApi({ age: 30, label: 'shot2' });
   await loginViaUi(page, a.email);
   await page.waitForURL(/verify-email\/prompt/);
   await shot(page, '13-verify-email-prompt');
@@ -119,7 +120,7 @@ test.describe('capture: 390px', () => {
     await shot(gp, 'm06-guardian-confirm-page');
     await gp.context().close();
 
-    const a = await registerViaApi({ age: 30, label: 'mshot2' });
+    const a = await registerUnverifiedViaApi({ age: 30, label: 'mshot2' });
     await clearBrowserSession(page);
     await loginViaUi(page, a.email);
     await page.waitForURL(/verify-email\/prompt/);
@@ -166,7 +167,7 @@ test.describe('w9 capture: verify prompt 390px', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('default, resent, rate limited', async ({ page }) => {
-    const a = await registerViaApi({ age: 30, label: 'w9v' });
+    const a = await registerUnverifiedViaApi({ age: 30, label: 'w9v' });
     await loginViaUi(page, a.email);
     await page.waitForURL(/verify-email\/prompt/);
     await page.getByRole('button', { name: /Resend verification email/ }).waitFor();
@@ -295,7 +296,7 @@ for (const vp of [
       await continued;
       await page.unroute('**/clubs?*cursor=*');
 
-      await page.getByLabel('Filter clubs by name').fill('zzzz no such club');
+      await page.getByLabel('Search clubs by name').fill('zzzz no such club');
       await page.getByText('No clubs match that filter.').waitFor();
       await w9shot(page, `club-${vp.name}-4-filter-empty`);
       await box(page, 'statusCard', '.club-picker__status');

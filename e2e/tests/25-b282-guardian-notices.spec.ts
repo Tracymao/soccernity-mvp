@@ -57,10 +57,11 @@ test.describe.serial('guardian notices: the vetted-admin section on a minor', ()
     });
     await page.goto(`${URLS.admin}/users/${minor.userId}`);
     await expect(page.getByRole('heading', { name: 'Tolu Adeyemi' })).toBeVisible();
-    // The Account card still shows the two facts to every admin.
+    // The Account card shows the age band to every admin; the Guardian row is for a vetted admin only (W3-B).
     const account = page.getByRole('region', { name: 'Account' });
     await expect(account).toContainText('Under 18');
-    await expect(account).toContainText('Confirmed');
+    await expect(account).toContainText('Needs child-safety vetting');
+    await expect(account).not.toContainText('Confirmed');
     await expect(page.getByRole('region', { name: 'Guardian notices' })).toHaveCount(0);
     await page.waitForTimeout(500);
     expect(noticeRequests).toEqual([]);
