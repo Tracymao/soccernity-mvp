@@ -10,7 +10,8 @@ import { REPO } from '../support/stack';
 
 const SHOTS = path.join(REPO, 'docs', 'r118-screens');
 const RUN = Date.now().toString(36);
-const LEAGUE = `qa-r118-${RUN}`;
+// A league id is 1 to 9 digits (sports-params.ts LEAGUE_ID_PATTERN, PR #1334): a number unique to this run.
+const LEAGUE = String(100_000_000 + (Date.now() % 899_999_999));
 const NAME = `Matchday Predictions ${RUN}`;
 const DRAFT_NAME = `Commentary draft ${RUN}`;
 

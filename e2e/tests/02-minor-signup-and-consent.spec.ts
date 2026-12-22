@@ -5,6 +5,7 @@ import {
   clearBrowserSession,
   dobForAge,
   linkPath,
+  linkToken,
   loginViaUi,
   signUpViaUi,
   uniqueEmail,
@@ -12,7 +13,9 @@ import {
   userLogin,
   waitForEmail,
   emailsFor,
-  expectVerifyScreen,
+  confirmSignupViaApi,
+  registerUnverifiedViaApi,
+  guardianConfirmViaApi,
 } from '../support/helpers';
 
 async function guardianPage(browser: Browser): Promise<Page> {
@@ -32,11 +35,18 @@ for (const band of [
     const guardian = GUARDIAN(`g${band.age}`);
     let consentLink = '';
 
-    test('Age Gate -> Guardian details -> Register lands on the restricted-pending view', async ({ page }) => {
-      await signUpViaUi(page, { email, age: band.age, guardian, expectUrl: /\/guardian-consent$/ });
+    test('Age Gate -> Guardian details -> Register ends on "Check your email"; confirming the link then lands on the restricted-pending view', async ({ page }) => {
+      // Since #1327 the sign-up creates nothing until the emailed link is opened: no account, and the guardian is not emailed yet.
+      await signUpViaUi(page, { email, age: band.age, guardian, expectUrl: /\/verify-email\/prompt$/ });
+      expect(await userByEmail(email)).toBeNull();
+      expect(emailsFor(guardian.email, 'guardian-consent')).toHaveLength(0);
+      await confirmSignupViaApi(email);
+      await loginViaUi(page, email);
+      await expect(page).toHaveURL(/\/guardian-consent$/);
       await expect(page.getByTestId('guardian-consent-pending')).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Your account is waiting for approval' })).toBeVisible();
       await expect(page.getByText(`We emailed ${guardian.email}`)).toBeVisible();
+      await clearBrowserSession(page);
     });
 
     test('database: minor flags, guardian row, no card step below 13', async () => {
@@ -52,21 +62,21 @@ for (const band of [
       expect(String(user.dateOfBirth)).toMatch(/^v1:/);
     });
 
-    test('a verify-email mail goes to the minor and a consent mail to the guardian, both with web links', async () => {
-      const verify = await waitForEmail(email, 'verify-email');
-      expect(verify.data.link).toMatch(/\/verify-email\?token=/);
+    test('a sign-up confirmation mail went to the minor and a consent mail to the guardian, both with web links (token after #)', async () => {
+      const confirm = await waitForEmail(email, 'signup-confirm');
+      expect(confirm.data.link).toMatch(/\/verify-email#token=/);
       const consent = await waitForEmail(guardian.email, 'guardian-consent');
-      expect(consent.data.link).toMatch(/\/guardian-consent\/confirm\?token=/);
+      expect(consent.data.link).toMatch(/\/guardian-consent\/confirm#token=/);
       consentLink = consent.data.link;
-      // Nothing about the guardian request may be sent to the minor's own inbox.
+      // Nothing about the guardian request may be sent to the minor's own inbox, and no separate verify-email mail is sent.
       expect(emailsFor(email, 'guardian-consent')).toHaveLength(0);
+      expect(emailsFor(email, 'verify-email')).toHaveLength(0);
     });
 
-    test('verifying email while consent is pending shows the "approval still pending" state (D-16: verified screen, every time)', async ({ page }, testInfo) => {
-      const verify = await waitForEmail(email, 'verify-email');
-      await page.goto(linkPath(verify.data.link));
-      await expectVerifyScreen(page, /Email verified.*approval still pending/, testInfo);
-      expect((await userByEmail(email)).verificationStatus).toBe('verified');
+    test('the account was created already verified by opening the sign-up link, consent still pending', async () => {
+      const user = await userByEmail(email);
+      expect(user.verificationStatus).toBe('verified');
+      expect(user.guardian.consentStatus).toBe('pending');
     });
 
     test('logging in while pending always routes to the restricted-pending view', async ({ page }) => {
@@ -119,16 +129,20 @@ for (const band of [
       expect(approved.data.link).toMatch(/\/login$/);
     });
 
-    test('re-using the consent link is an idempotent no-op: same screen, no second approval email, evidence kept', async ({
+    test('re-using the consent link: the page says it cannot be used; the server answers the same call as a no-op, with no second approval email and the evidence kept', async ({
       browser,
     }) => {
       const before = (await userByEmail(email)).guardian;
+      // A used request is not shown again (guardian-consent-summary.service.ts: only a pending request gets a summary), so
+      // the page offers no form.
       const page = await guardianPage(browser);
       await page.goto(linkPath(consentLink));
-      await page.getByLabel(/I confirm I am this account holder/).check();
-      await page.getByRole('button', { name: 'I consent' }).click();
-      await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'This approval link can’t be used' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'I consent' })).toHaveCount(0);
       await page.context().close();
+      // The API still treats a second approval with the same link as already done (guardian-consent.service.ts, confirmed -> return).
+      const again = await api('POST', '/auth/guardian-consent', { body: { consentToken: linkToken(consentLink) } });
+      expect(again.status).toBeLessThan(300);
       const after = (await userByEmail(email)).guardian;
       expect(after.consentTimestamp.getTime()).toBe(before.consentTimestamp.getTime());
       expect(emailsFor(email, 'guardian-approved-minor')).toHaveLength(1);
@@ -153,24 +167,14 @@ for (const band of [
   });
 }
 
-test.describe.serial('minor who has not verified email, after approval', () => {
-  const email = uniqueEmail('minor15-noverify');
-  const guardian = GUARDIAN('gnv');
-
-  test('approved-but-unverified minor is routed to verify-email, not Create Profile', async ({ page, browser }) => {
-    await signUpViaUi(page, { email, age: 15, guardian, expectUrl: /\/guardian-consent$/ });
-    const consent = await waitForEmail(guardian.email, 'guardian-consent');
-    const gp = await guardianPage(browser);
-    await gp.goto(linkPath(consent.data.link));
-    await gp.getByLabel(/I confirm I am this account holder/).check();
-    await gp.getByRole('button', { name: 'I consent' }).click();
-    await expect(gp.getByRole('heading', { name: 'Thank you' })).toBeVisible();
-    await gp.context().close();
-
-    await clearBrowserSession(page);
-    await loginViaUi(page, email);
+// Since #1327 a sign-up cannot end with an unverified email, so this state is a legacy account (made before #1327).
+test.describe.serial('minor who has not verified email, after approval (legacy account)', () => {
+  test('approved-but-unverified minor is routed to verify-email, not Create Profile', async ({ page }) => {
+    const a = await registerUnverifiedViaApi({ age: 15, label: 'minor15-noverify' });
+    await guardianConfirmViaApi(a);
+    await loginViaUi(page, a.email);
     await expect(page).toHaveURL(/\/verify-email\/prompt$/);
-    const login = await userLogin(email);
+    const login = await userLogin(a.email);
     expect(login.body.user.nextStep).toBe('verify_email');
   });
 });

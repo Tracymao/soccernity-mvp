@@ -13,6 +13,7 @@ import {
   loginViaUi,
   me,
   registerViaApi,
+  registerUnverifiedViaApi,
   signUpViaUi,
   uniqueEmail,
   uniqueUsername,
@@ -20,6 +21,7 @@ import {
   verifyEmailViaApi,
   waitForEmail,
   linkToken,
+  assignUsername,
 } from '../support/helpers';
 
 async function guardianPage(browser: Browser): Promise<Page> {
@@ -39,7 +41,8 @@ test.describe('email verification edge cases', () => {
   });
 
   test('an expired verification link is refused', async ({ page }) => {
-    const a = await registerViaApi({ age: 30, label: 'vexp' });
+    // An unverified account is a legacy one since #1327 (a sign-up always ends verified).
+    const a = await registerUnverifiedViaApi({ age: 30, label: 'vexp' });
     const mail = await waitForEmail(a.email, 'verify-email');
     await expireEmailVerifyToken(linkToken(mail.data.link));
     await page.goto(linkPath(mail.data.link));
@@ -48,7 +51,7 @@ test.describe('email verification edge cases', () => {
   });
 
   test('POST /auth/resend-verification-email answers identically for known, unknown and verified addresses and sends a working link', async () => {
-    const unverified = await registerViaApi({ age: 30, label: 'rsv1' });
+    const unverified = await registerUnverifiedViaApi({ age: 30, label: 'rsv1' });
     const verified = await registerViaApi({ age: 30, label: 'rsv2' });
     await verifyEmailViaApi(verified);
     const known = await api('POST', '/auth/resend-verification-email', { body: { email: unverified.email } });
@@ -58,13 +61,15 @@ test.describe('email verification edge cases', () => {
     expect(known.status).toBe(already.status);
     expect(JSON.stringify(known.body)).toBe(JSON.stringify(unknown.body));
     expect(JSON.stringify(known.body)).toBe(JSON.stringify(already.body));
+    // The helper's own resend made the first mail; this answer made the second. A verified account gets none: its sign-up
+    // mail is a signup-confirm one, and the resend route sends nothing for it.
     await waitForEmail(unverified.email, 'verify-email', 2);
-    expect(emailsFor(verified.email, 'verify-email')).toHaveLength(1);
+    expect(emailsFor(verified.email, 'verify-email')).toHaveLength(0);
   });
 
   // D-08 (fixed, FC3a): the prompt page now has a "Resend verification email" control.
   test('D-08: the verify-email prompt page has a "resend the email" action and it mails a new working link', async ({ page }) => {
-    const a = await registerViaApi({ age: 30, label: 'rsv3' });
+    const a = await registerUnverifiedViaApi({ age: 30, label: 'rsv3' });
     await waitForEmail(a.email, 'verify-email', 1);
     await loginViaUi(page, a.email);
     await expect(page).toHaveURL(/\/verify-email\/prompt$/);
@@ -205,19 +210,30 @@ test.describe('Club Picker after Create Profile', () => {
 
 // Decision Log #363 / #371: a minor's public profile card and the guardian contact.
 test.describe('public profile of a minor', () => {
-  test('approved minor: another member sees publicName + guardian contact, never email/DOB; pending minor is invisible (404)', async () => {
+  test('approved minor: a verified, profile-complete viewer sees publicName + guardian contact, never email/DOB; pending minor is invisible (404); an incomplete viewer gets guardianContact null', async () => {
     const minor = await registerViaApi({ age: 15, label: 'pubm', displayName: 'Riley Winger' });
     const viewer = await registerViaApi({ age: 30, label: 'pubv' });
     await verifyEmailViaApi(viewer);
     const vt = (await me(viewer)).token;
+    // A second adult who is verified but has no username yet: the guardian contact is shown only to a signed-in viewer whose
+    // email is verified AND whose profile is complete (status log 2026-12-17 search-and-guardian-contact; 2026-12-20 "Member
+    // lists are for members"; users/guardian-contact-gate.service.ts). The rest of the body is unchanged and nothing says why.
+    const incomplete = await registerViaApi({ age: 30, label: 'pubi' });
+    await verifyEmailViaApi(incomplete);
+    const it = (await me(incomplete)).token;
 
     const pending = await api('GET', `/users/${minor.userId}/public-profile`, { token: vt });
     expect(pending.status).toBe(404);
 
     await guardianConfirmViaApi(minor);
+    const unfinished = await api('GET', `/users/${minor.userId}/public-profile`, { token: it });
+    expect(unfinished.status).toBe(200);
+    expect(unfinished.body.guardianContact).toBeNull();
+    // The viewer finishes their profile (a username): now the contact is shown.
+    await assignUsername(viewer, vt, 'pubv');
     const approved = await api('GET', `/users/${minor.userId}/public-profile`, { token: vt });
     expect(approved.status).toBe(200);
-    expect(approved.body.guardianContact.email).toBe(minor.guardianEmail!.toLowerCase());
+    expect(approved.body.guardianContact).toEqual({ label: 'Guardian contact', email: minor.guardianEmail!.toLowerCase() });
     const text = JSON.stringify(approved.body);
     expect(text).not.toContain(minor.email);
     expect(text).not.toContain(dobForAge(15).year);
@@ -251,7 +267,7 @@ test.describe('390px mobile: no horizontal scroll on onboarding pages', () => {
   }
 
   test('D-12: signed-in onboarding pages (verify prompt, create profile, guardian status) fit 390px', async ({ page }) => {
-    const a = await registerViaApi({ age: 30, label: 'mob' });
+    const a = await registerUnverifiedViaApi({ age: 30, label: 'mob' });
     await loginViaUi(page, a.email);
     await expect(page).toHaveURL(/\/verify-email\/prompt$/);
     const measure = () =>
@@ -312,9 +328,10 @@ test.describe.serial('under 13 end to end (card requirement lifted by SQL workar
     expect(g.consentVerificationMethod).toBe('email_link');
   });
 
-  test('the approved 9-year-old continues to verify email and Create Profile like any other minor', async ({ page }) => {
+  test('the approved 9-year-old continues to Create Profile like any other minor (email already verified by the sign-up link)', async ({ page }) => {
+    // The email was verified by opening the sign-up link (#1327), so the approved child goes straight to Create Profile.
     await loginViaUi(page, email);
-    await expect(page).toHaveURL(/\/verify-email\/prompt$/);
+    await expect(page).toHaveURL(/\/create-profile$/);
     const user = await userByEmail(email);
     expect(user.isUnder16).toBe(true);
   });

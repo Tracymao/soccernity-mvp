@@ -103,7 +103,7 @@ test.describe.serial('session revocation: an access token issued before a suspen
     await dialog.getByRole('radio', { name: 'Harassment or bullying' }).check();
     await dialog.getByRole('button', { name: 'Suspend account' }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(row.locator('.us-pill')).toHaveText('suspended');
+    await expect(row.locator('.us-pill')).toHaveText('Suspended');
     await page.context().close();
 
     expect((await api('GET', `/users/${target.userId}`, { token })).status).toBe(401);
@@ -126,12 +126,13 @@ test.describe.serial('session revocation: an access token issued before a suspen
     for (const a of [doomed, bystander]) expect((await api('GET', '/admin/profile', { token: a.token })).status).toBe(200);
     await pastTheSecond();
 
-    // The QA superadmin removes the account in the Roles list (Settings), through the dialog.
+    // The QA superadmin deactivates the account in the Roles list (Settings), through the dialog ("Remove account" was renamed
+    // "Deactivate account" by Decision Log #876; the permanent removal is a separate Delete page).
     const page = await adminPage(browser);
     await page.goto(`${URLS.admin}/settings`);
-    await page.getByRole('button', { name: `Remove account: ${doomed.fullName}` }).click();
-    await page.getByRole('button', { name: 'Remove account', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('Account removed');
+    await page.getByRole('button', { name: `Deactivate account: ${doomed.fullName}` }).click();
+    await page.getByRole('button', { name: 'Deactivate account', exact: true }).click();
+    await expect(page.getByRole('status')).toContainText('Account deactivated');
     await page.context().close();
     expect((await db().adminUser.findUnique({ where: { id: doomed.id } })).accountStatus).toBe('deactivated');
 
