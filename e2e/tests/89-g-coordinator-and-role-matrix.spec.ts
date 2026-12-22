@@ -348,8 +348,8 @@ async function snapshot(w: Rich): Promise<string> {
     d.tournamentMatchPlayer.findMany({ where: { matchId: { in: matchIds } }, orderBy: { id: 'asc' } }),
     d.tournamentMatchGoal.findMany({ where: { matchId: { in: matchIds } }, orderBy: { id: 'asc' } }),
     d.tournamentPlayer.findMany({ where: { tournamentId: t }, orderBy: { id: 'asc' } }),
-    d.tournamentStageAdvance.findMany({ where: { tournamentId: t }, orderBy: { id: 'asc' } }),
-    d.tournamentStandingOrder.findMany({ where: { tournamentId: t }, orderBy: { id: 'asc' } }),
+    d.tournamentStageAdvance.findMany({ where: { stage: { tournamentId: t } }, orderBy: { id: 'asc' } }),
+    d.tournamentStandingOrder.findMany({ where: { stage: { tournamentId: t } }, orderBy: { id: 'asc' } }),
     d.adminActionLog.count({ where: { targetId: { in: [t, ...matchIds, ...entryIds, w.player.id] } } }),
   ]);
   return JSON.stringify({ trow, areas, stages, entries, matches, sheets, goals, players, advances, orders, logs });
@@ -591,7 +591,7 @@ test.describe('G: the tournament coordinator in the console', () => {
       await expect(h1(page, 'Add a match')).toBeVisible();
       const home = page.getByLabel('Home team or waiting slot');
       await expect(home.locator('option', { hasText: a.team.name })).toHaveCount(1);
-      await page.getByLabel('Area', { exact: true }).selectOption(t.areaIds[0]);
+      await page.getByRole('combobox', { name: 'Area', exact: true }).selectOption(t.areaIds[0]);
       await home.selectOption(a.entryId);
       await page.getByLabel('Away team or waiting slot').selectOption(b.entryId);
       await page.getByLabel(/^Date and time/).fill(when);
@@ -719,7 +719,7 @@ test.describe('G: the tournament coordinator in the console', () => {
     await withAdminPage(browser, coord, async (page) => {
       await page.goto(`/tournaments/${t.id}/generate`);
       await expect(h1(page, 'Generate fixtures')).toBeVisible();
-      await page.getByLabel('Area', { exact: true }).selectOption(t.areaIds[0]);
+      await page.getByRole('combobox', { name: 'Area', exact: true }).selectOption(t.areaIds[0]);
       const apply = page.getByRole('button', { name: 'Generate fixtures', exact: true });
       await expect(apply).toBeDisabled();
       await page.getByRole('button', { name: 'Preview', exact: true }).click();
@@ -737,7 +737,7 @@ test.describe('G: the tournament coordinator in the console', () => {
       // Schedule them.
       await page.goto(`/tournaments/${t.id}/schedule`);
       await expect(h1(page, 'Schedule matches')).toBeVisible();
-      await page.getByLabel('Area', { exact: true }).selectOption(t.areaIds[0]);
+      await page.getByRole('combobox', { name: 'Area', exact: true }).selectOption(t.areaIds[0]);
       await page.getByLabel(/^First kick-off/).fill(`${dayFromNow(45)}T09:00`);
       const applySchedule = page.getByRole('button', { name: 'Apply schedule' });
       await expect(applySchedule).toBeDisabled();
@@ -754,7 +754,7 @@ test.describe('G: the tournament coordinator in the console', () => {
       // The table.
       await page.goto(`/tournaments/${t.id}/standings`);
       await expect(h1(page, 'Standings')).toBeVisible();
-      await page.getByLabel('Area', { exact: true }).selectOption(t.areaIds[0]);
+      await page.getByRole('combobox', { name: 'Area', exact: true }).selectOption(t.areaIds[0]);
       const table = page.getByRole('table', { name: 'League table' });
       for (const te of teams) await expect(table.getByRole('row').filter({ hasText: te.team.name })).toHaveCount(1);
       // Progression is blocked while the matches are not confirmed: the page says so and writes nothing.

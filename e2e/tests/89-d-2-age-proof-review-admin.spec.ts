@@ -192,7 +192,7 @@ test.describe('89-d-2 the reviewer: the queue and the review page', () => {
 
     // The tournament filter: the dropdown lists tournaments, choosing one narrows the queue and puts it in the address.
     await page.goto('/tournaments/age-proofs');
-    const select = page.getByLabel('Tournament', { exact: true });
+    const select = page.getByRole('combobox', { name: 'Tournament', exact: true });
     await expect(select.locator('option').first()).toHaveText('All tournaments');
     await expect(select.locator('option', { hasText: b.t.name })).toHaveCount(1);
     const asked: string[] = [];
