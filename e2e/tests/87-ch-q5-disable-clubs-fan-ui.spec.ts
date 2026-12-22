@@ -124,7 +124,7 @@ async function lists(page: Page, tag: string, shown: boolean, own: boolean) {
 }
 
 /** The member's profile and the club page reached by its direct link. */
-async function direct(page: Page, tag: string, own: boolean) {
+async function direct(page: Page, tag: string, own: boolean, unavailable = false) {
   if (own) {
     await page.goto('/profile');
     await expect(page.getByText(club.name, { exact: true }).first()).toBeVisible();
@@ -132,7 +132,13 @@ async function direct(page: Page, tag: string, own: boolean) {
   }
   await page.goto(`/clubs/${club.id}`);
   await expect(page.getByRole('heading', { name: club.name })).toBeVisible();
-  await expect(page.getByRole('button', { name: own ? 'Leave' : 'Join', exact: true })).toBeVisible();
+  if (unavailable) {
+    // CH-H58 (Decision Log #940): a non-member of a disabled club sees a line in place of Join.
+    await expect(page.getByRole('status').filter({ hasText: 'This club isn’t available right now.' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Join', exact: true })).toHaveCount(0);
+  } else {
+    await expect(page.getByRole('button', { name: own ? 'Leave' : 'Join', exact: true })).toBeVisible();
+  }
   await look(page, tag, '7-club-page');
 }
 
@@ -143,7 +149,7 @@ async function everyone(phase: 'before' | 'disabled' | 'enabled') {
       const page = pages.get(`${who}-${width}`)!;
       const tag = `${phase}-${who}-${width}`;
       await lists(page, tag, shown, who === 'member');
-      await direct(page, tag, who === 'member');
+      await direct(page, tag, who === 'member', !shown && who === 'outsider');
     }
   }
 }
@@ -180,15 +186,9 @@ test('disabled: gone from the lists, kept by the member, direct link still opens
   await disable(club.id);
   await everyone('disabled');
 
-  // The page of a disabled club still draws Join for a non-member; the server refuses it. Recorded, not changed.
-  for (const { width } of WIDTHS) {
-    const page = pages.get(`outsider-${width}`)!;
-    await page.goto(`/clubs/${club.id}`);
-    await page.getByRole('button', { name: 'Join', exact: true }).click();
-    await expect(page.locator('.clubs-join__error')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Join', exact: true })).toBeVisible();
-    await look(page, `disabled-outsider-${width}`, '8-join-refused');
-  }
+  // The page of a disabled club draws no Join for a non-member (CH-H58, #940), and the server still refuses a join.
+  const refused = await api('POST', `/clubs/${club.id}/join`, { token: outsider.token });
+  expect(refused.status, JSON.stringify(refused.body)).toBeGreaterThanOrEqual(400);
 });
 
 test('enabled again: back everywhere', async () => {

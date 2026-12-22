@@ -10,8 +10,10 @@ import {
   emailsFor,
   type Account,
   linkToken,
+  createQaAdmin,
+  type QaAdmin,
 } from '../support/helpers';
-import { adminPage } from '../support/admin-ui';
+import { adminPageFor } from '../support/admin-ui';
 import { URLS } from '../support/stack';
 
 async function guardianPage(browser: Browser): Promise<Page> {
@@ -24,8 +26,11 @@ test.describe.serial('guardian reports incorrect details', () => {
   let acct: Account;
   let link = '';
   let token = '';
+  // W3-B / W3-L: the incorrect-details routes need a child-safety-vetted admin; the harness superadmin is deliberately not vetted.
+  let vetted: QaAdmin;
 
-  test('set-up: a 15-year-old with a guardian', async () => {
+  test('set-up: a 15-year-old with a guardian, and a vetted moderator', async () => {
+    vetted = await createQaAdmin('moderator', `Incorrect-details QA ${Date.now().toString(36)}`, { vetted: true });
     acct = await registerViaApi({ age: 15, label: 'incorrect' });
     const consent = await waitForEmail(acct.guardianEmail!, 'guardian-consent');
     link = consent.data.link;
@@ -78,13 +83,12 @@ test.describe.serial('guardian reports incorrect details', () => {
   test('support sees the report in the API and on the admin screen (B-120); no date of birth anywhere', async ({
     browser,
   }) => {
-    const admin = await getAdminToken();
-    const list = await api('GET', '/admin/users/incorrect-details-reports', { token: admin });
+    const list = await api('GET', '/admin/users/incorrect-details-reports', { token: vetted.token });
     expect(list.status).toBe(200);
     const rows: any[] = list.body.items ?? list.body;
     expect(rows.some((r) => r.userId === acct.userId || r.id === acct.userId || r.minorUserId === acct.userId)).toBe(true);
 
-    const page = await adminPage(browser);
+    const page = await adminPageFor(browser, vetted);
     // Reached from the Users list (sidebar host: Users).
     await page.goto(`${URLS.admin}/users`);
     await page.getByRole('link', { name: 'Incorrect-details reports' }).click();
@@ -99,6 +103,17 @@ test.describe.serial('guardian reports incorrect details', () => {
     await page.context().close();
   });
 
+  test('an admin who is not child-safety vetted gets the coded 403 on the list and on resolve (W3-B)', async () => {
+    const admin = await getAdminToken();
+    const list = await api('GET', '/admin/users/incorrect-details-reports', { token: admin });
+    expect(list.status).toBe(403);
+    expect(JSON.stringify(list.body)).toContain('child_safety_vetting_required');
+    const resolve = await api('POST', `/admin/users/${acct.userId}/incorrect-details-report/resolve`, { token: admin });
+    expect(resolve.status).toBe(403);
+    expect(JSON.stringify(resolve.body)).toContain('child_safety_vetting_required');
+    expect((await userByEmail(acct.email)).guardian.incorrectDetailsReportedAt).not.toBeNull(); // nothing changed
+  });
+
   test('a non-admin token cannot reach the admin endpoints', async () => {
     const res = await api('GET', '/admin/users/incorrect-details-reports', { token: acct.accessToken });
     expect(res.status).toBe(401);
@@ -107,7 +122,7 @@ test.describe.serial('guardian reports incorrect details', () => {
   test('support resolves the report in the admin UI; the hold is lifted and the guardian can approve', async ({
     browser,
   }) => {
-    const ap = await adminPage(browser);
+    const ap = await adminPageFor(browser, vetted);
     await ap.goto(`${URLS.admin}/users/incorrect-details-reports`);
     const row = ap.getByRole('row').filter({ hasText: acct.guardianEmail!.toLowerCase() });
     await row.getByRole('button', { name: 'Resolve' }).click();
@@ -141,13 +156,12 @@ test.describe.serial('guardian reports incorrect details', () => {
     });
     expect(reported.status).toBeLessThan(300);
 
-    const ap = await adminPage(browser);
+    const ap = await adminPageFor(browser, vetted);
     await ap.goto(`${URLS.admin}/users/incorrect-details-reports`);
     const row = ap.getByRole('row').filter({ hasText: other.guardianEmail!.toLowerCase() });
     await expect(row).toHaveCount(1);
     await row.getByRole('button', { name: 'Resolve' }).click();
-    const admin = await getAdminToken();
-    const raced = await api('POST', `/admin/users/${other.userId}/incorrect-details-report/resolve`, { token: admin });
+    const raced = await api('POST', `/admin/users/${other.userId}/incorrect-details-report/resolve`, { token: vetted.token });
     expect(raced.status).toBeLessThan(300);
     await ap.getByRole('dialog').getByRole('button', { name: 'Resolve report' }).click();
     await expect(
@@ -158,8 +172,7 @@ test.describe.serial('guardian reports incorrect details', () => {
   });
 
   test('resolving a report that is not open is a clean 404/409, not a 500', async () => {
-    const admin = await getAdminToken();
-    const res = await api('POST', `/admin/users/${acct.userId}/incorrect-details-report/resolve`, { token: admin });
+    const res = await api('POST', `/admin/users/${acct.userId}/incorrect-details-report/resolve`, { token: vetted.token });
     expect([404, 409]).toContain(res.status);
   });
 });

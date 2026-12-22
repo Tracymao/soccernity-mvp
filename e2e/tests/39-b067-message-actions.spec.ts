@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect, type Page } from '@playwright/test';
-import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account, textMatching, assignUsername } from '../support/helpers';
+import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account, textMatching, assignUsername, openMessagesWindow } from '../support/helpers';
 
 // B-067 (Decision Log #472 (b)): edit a message, delete for me, delete for everyone, delete chat, and the
 // conversation actions menu, on the Community pop-up and on the mobile conversation page, in real Chrome against
@@ -80,7 +80,7 @@ test.describe.serial('Message actions', () => {
     await loginViaUi(page, a.email);
     await page.waitForURL((url) => !/\/login$/.test(url.pathname));
     await page.goto('/community');
-    const panel = page.getByRole('complementary', { name: 'Messages' });
+    const panel = await openMessagesWindow(page);
     await panel.getByRole('button', { name: new RegExp(who.username) }).click();
     return { panel, chat: page.getByRole('region', { name: `Chat with ${who.username}`, exact: true }) };
   }
@@ -192,7 +192,7 @@ test.describe.serial('Message actions', () => {
 
     // Still gone after a reload: the server omits it.
     await page.reload();
-    await page.getByRole('complementary', { name: 'Messages' }).getByRole('button', { name: new RegExp(b.username) }).click();
+    await (await openMessagesWindow(page)).getByRole('button', { name: new RegExp(b.username) }).click();
     await expect(page.getByRole('region', { name: `Chat with ${b.username}`, exact: true }).getByText('A says: yes, half seven at Rowe Park')).toBeVisible();
     await expect(page.getByText('B says: are we still on for Saturday')).toHaveCount(0);
   });
@@ -273,7 +273,7 @@ test.describe.serial('Message actions', () => {
 
     await send(d, convD, 'D says: are you there');
     await page.reload();
-    const sidebar = page.getByRole('complementary', { name: 'Messages' });
+    const sidebar = await openMessagesWindow(page);
     await expect(sidebar.getByText(d.username)).toBeVisible();
     await sidebar.getByRole('button', { name: new RegExp(d.username) }).click();
     const reopened = page.getByRole('region', { name: `Chat with ${d.username}`, exact: true });

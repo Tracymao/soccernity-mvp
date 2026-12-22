@@ -10,8 +10,9 @@ import {
   verifyEmailViaApi,
   waitForEmail,
   linkToken,
+  createQaAdmin,
 } from '../support/helpers';
-import { adminPage } from '../support/admin-ui';
+import { adminPage, adminPageFor } from '../support/admin-ui';
 import { URLS } from '../support/stack';
 
 // Evidence capture only (no assertions): the FC3b admin screens at the Figma frame size (1440 wide),
@@ -71,7 +72,10 @@ test('capture: incorrect-details reports', async ({ browser }) => {
   await mk('fc3b-r1', false);
   await mk('fc3b-r2', true);
 
-  const page = await adminPage(browser);
+  // The incorrect-details routes answer a coded 403 to staff who are not child-safety vetted (W3-B / W3-L), and the
+  // harness superadmin is deliberately not vetted, so this screen is opened as a vetted moderator.
+  const vetted = await createQaAdmin('moderator', `FC3b Vetted ${Date.now().toString(36)}`, { vetted: true });
+  const page = await adminPageFor(browser, vetted);
   await page.goto(`${URLS.admin}/users/incorrect-details-reports`);
   await page.getByRole('button', { name: 'Resolve' }).first().waitFor();
   await shot(page, '06-reports-list');
@@ -92,7 +96,7 @@ test('capture: incorrect-details reports', async ({ browser }) => {
     route.fulfill({ status: 403, contentType: 'application/json', body: '{"message":"Forbidden resource"}' }),
   );
   await page.reload();
-  await page.getByRole('button', { name: 'Retry' }).waitFor();
+  await page.getByRole('button', { name: 'Try again' }).waitFor();
   await shot(page, '09-reports-load-error');
   await page.context().close();
 });
