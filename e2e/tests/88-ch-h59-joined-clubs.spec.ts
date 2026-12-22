@@ -108,7 +108,7 @@ test.describe('CH-H59 joined clubs', () => {
     await expect(clubSelect.locator('option', { hasText: elsewhere.name })).toHaveCount(0);
   });
 
-  test('the club page roster drops the person on Leave and shows them again on Join, without a reload', async ({ page }) => {
+  test('the club page roster is replaced by the members-only line on Leave and returns on Join, without a reload', async ({ page }) => {
     await loginViaUi(page, fan.email);
     await page.waitForURL((url) => !/\/login$/.test(url.pathname));
     await page.goto(`/clubs/${late.id}`);
@@ -121,8 +121,12 @@ test.describe('CH-H59 joined clubs', () => {
     await gone;
     await expect(page.getByRole('button', { name: 'Join' })).toBeVisible();
     await expect(page.locator('.clubs-roster').getByText(fan.username, { exact: true })).toHaveCount(0);
+    // Decision Log #954 / register Section 495 A: the member list is for members, so after Leave the page shows one quiet line.
+    await expect(page.getByText('Join this club to see its members.')).toBeVisible();
+    await expect(page.locator('.clubs-roster')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Join' }).click();
+    await expect(page.getByText('Join this club to see its members.')).toHaveCount(0);
     await expect(page.locator('.clubs-roster').getByText(fan.username, { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Leave' })).toBeVisible();
   });

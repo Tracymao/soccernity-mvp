@@ -9,7 +9,7 @@ import {
   registerViaApi,
   uniqueUsername,
   verifyEmailViaApi,
-  type Account, assignUsername,
+  type Account, assignUsername, openMessagesWindow,
 } from '../support/helpers';
 
 // B-289 (Decision Log #483): content a moderator removed, on the web, in real Chrome against the real API,
@@ -70,7 +70,7 @@ async function openPopUp(page: Page, viewer: Verified, other: Verified) {
   await loginViaUi(page, viewer.email);
   await page.waitForURL((url) => !/\/login$/.test(url.pathname));
   await page.goto('/community');
-  const panel = page.getByRole('complementary', { name: 'Messages' });
+  const panel = await openMessagesWindow(page);
   await panel.getByRole('button', { name: new RegExp(other.username) }).click();
   return { panel, chat: page.getByRole('region', { name: `Chat with ${other.username}`, exact: true }) };
 }
