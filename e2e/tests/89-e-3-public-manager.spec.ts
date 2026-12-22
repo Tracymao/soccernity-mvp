@@ -652,11 +652,11 @@ test.describe('E: the manager side', () => {
     await section.getByLabel(`Shirt number for ${p2.account.username}`).fill('9');
     await section.getByRole('button', { name: 'Save team sheet' }).click();
     await expect(section.getByRole('alert')).toContainText('Two players have shirt number 9. Each number can be used once.');
-    expect(await db().tournamentMatchTeamSheet.count({ where: { matchId: m.id } }), 'a refusal saves nothing').toBe(0);
+    expect(await db().tournamentMatchPlayer.count({ where: { matchId: m.id } }), 'a refusal saves nothing').toBe(0);
     await section.getByLabel(`Shirt number for ${p2.account.username}`).fill('10');
     await section.getByRole('button', { name: 'Save team sheet' }).click();
     await expect(section.getByRole('status').filter({ hasText: 'Team sheet saved.' })).toBeVisible();
-    expect(await db().tournamentMatchTeamSheet.count({ where: { matchId: m.id } })).toBe(2);
+    expect(await db().tournamentMatchPlayer.count({ where: { matchId: m.id } })).toBe(2);
     expect(await logCount('tournament.match_team_sheet_set', m.id), 'the manager\'s save is not an admin action').toBe(0);
     // Cancel goes back to the list
     await section.getByRole('button', { name: 'Cancel' }).click();
