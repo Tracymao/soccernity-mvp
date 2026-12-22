@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { expect, type Page, type Route } from '@playwright/test';
 import {
   SAFE_LETTERS,
@@ -19,7 +20,7 @@ import { URLS } from './stack';
 // Every name is invented. RUN keeps the names of one run apart from any other run's, and `next()` keeps every name in
 // one run apart, so no test depends on another test's data.
 
-export const RUN = Array.from({ length: 4 }, () => SAFE_LETTERS[Math.floor(Math.random() * SAFE_LETTERS.length)]).join('');
+export const RUN = Array.from(randomBytes(4), (byte) => SAFE_LETTERS[byte % SAFE_LETTERS.length]).join('');
 let counter = 0;
 const next = (): number => (counter += 1);
 
