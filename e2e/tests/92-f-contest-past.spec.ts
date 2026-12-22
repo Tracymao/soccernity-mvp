@@ -372,7 +372,10 @@ test.describe('Past contests: /contest/past', () => {
     const olderPage = await api('GET', `/contest/cycles?limit=24&cursor=${k1}`, { token });
     const olderKeys = (olderPage.body.items as Array<{ monthKey: string }>).map((i) => i.monthKey);
     expect(olderKeys.every((k) => k < k1)).toBe(true);
-    expect(olderKeys[0]).toBe(k2);
+    // Other tests' months can sit between these three, so this checks the order of ours, not their position in the list.
+    expect(olderKeys).toContain(k2);
+    expect(olderKeys).toContain(k3);
+    expect(olderKeys.indexOf(k2)).toBeLessThan(olderKeys.indexOf(k3));
     expect(olderKeys).not.toContain(k1);
 
     // The limits and the cursor shape are checked.

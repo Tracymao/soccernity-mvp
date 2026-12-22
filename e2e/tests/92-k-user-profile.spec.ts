@@ -209,6 +209,7 @@ test.describe('a person who is not there', () => {
     const alert = page.getByRole('alert').filter({ hasText: 'Couldn’t load this profile. Please try again shortly.' });
     await expect(alert).toBeVisible();
     // Founder rule (pre-launch QA, 2026-12-21): a web load error says "Try again" and the button reads the page again.
+    await expect(alert.getByRole('button', { name: 'Try again' })).toBeVisible();
     await alert.getByRole('button', { name: 'Try again' }).click();
     await expect(profileHeading(page, owner.username)).toBeVisible();
   });

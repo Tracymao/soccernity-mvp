@@ -332,7 +332,7 @@ test.describe('the room page: reading and posting', () => {
     await page.getByRole('button', { name: 'Post', exact: true }).click();
     await expect(page.getByText(text)).toBeVisible();
     await expect(page.locator('.banter-room-composer__error')).toHaveCount(0);
-    expect(await db().post.count({ where: { banterRoomId: room.id } })).toBe(1);
+    await expect.poll(() => db().post.count({ where: { banterRoomId: room.id } })).toBe(1);
   });
 });
 

@@ -193,7 +193,7 @@ export function answer(route: Route, status = 500, body: unknown = { message: 'Q
 export async function failOnce(page: Page, url: RegExp, status = 500, recoverOn: RegExp = /try again/i): Promise<void> {
   let failed = 0;
   let recovered = false;
-  await page.addInitScript((source) => {
+  const install = (source: string) => {
     const pattern = new RegExp(source, 'i');
     document.addEventListener(
       'click',
@@ -203,9 +203,13 @@ export async function failOnce(page: Page, url: RegExp, status = 500, recoverOn:
       },
       true,
     );
-  }, recoverOn.source);
-  page.on('framenavigated', (frame) => {
-    if (frame === page.mainFrame() && failed > 0) recovered = true;
+  };
+  // For pages opened after this call, and (when the stub is set after the page was opened) for the page that is open now.
+  await page.addInitScript(install, recoverOn.source);
+  await page.evaluate(install, recoverOn.source).catch(() => undefined);
+  // A reload or a new address (a document request) counts as the person trying again; the app's own in-page route changes do not.
+  page.on('request', (req) => {
+    if (req.isNavigationRequest() && req.frame() === page.mainFrame() && failed > 0) recovered = true;
   });
   await page.route(url, async (route) => {
     const req = route.request();

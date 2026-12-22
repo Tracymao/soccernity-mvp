@@ -143,6 +143,7 @@ test.describe('People search on /search', () => {
     await searchBox(page).fill(`${viewer.username}`);
     await expect(page.getByRole('alert').first()).toBeVisible();
     // Founder rule (pre-launch QA, 2026-12-21): a web load error says "Try again" and the button searches again.
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.locator('li.search-page__user-row', { hasText: viewer.username })).toBeVisible();
   });
@@ -282,7 +283,7 @@ test.describe('Suggested rows', () => {
     await failReadOnce(page, /localhost:3100\/users\/suggested/, 500, /refresh suggestions/i);
     await page.goto('/search');
     const panel = suggested(page);
-    await expect(panel.getByRole('alert')).toHaveText('Couldn’t load suggestions (500).');
+    await expect(panel.getByRole('alert')).toHaveText("Couldn't load suggestions (500).");
     await panel.getByRole('button', { name: 'Refresh suggestions' }).click();
     await expect(panel.locator('li.suggested-card__row').first()).toBeVisible();
     await expect(panel.getByRole('alert')).toHaveCount(0);

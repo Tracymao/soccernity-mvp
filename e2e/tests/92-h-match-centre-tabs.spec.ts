@@ -772,7 +772,8 @@ test.describe('Standings', () => {
 
     const noLeague = await seedMatch('tabsnoleague', `Noleaguehome ${RUN}`, `Noleagueaway ${RUN}`, new Date(Date.now() + 3 * HOUR), { leagueId: null, leagueName: null });
     await page.goto(url(noLeague, '?tab=standings'));
-    await expect(page.getByRole('alert')).toContainText(/Standings aren.t available for this match: no league information\./);
+    await expect(page.getByRole('alert').filter({ hasText: /Standings aren.t available for this match/ })).toContainText(/no league information\./);
+    await expect(page.getByRole('alert').filter({ hasText: /Top scorers aren.t available for this match/ })).toBeVisible();
   });
 
   test('a failed read offers Try again and recovers', async ({ page }) => {
