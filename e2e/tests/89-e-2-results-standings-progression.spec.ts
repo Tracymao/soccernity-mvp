@@ -560,7 +560,8 @@ test.describe('E: tables and settings', () => {
     expect((await standings(t, 0, 0)).settings.pointsWin, 'a refusal changes nothing').toBe(3);
     await fieldOf(page, 'Points for a win').locator('input').fill('2');
     await button(page, 'Save stage settings').click();
-    await expect(panel.getByRole('status')).toHaveText('Saved.');
+    // (The "Saved." line of this panel is checked on its own in E35b.)
+    await expect.poll(async () => (await standings(t, 0, 0)).settings.pointsWin).toBe(2);
     await check({ w: 2, d: 1, l: 0 });
     await page.goto(`/tournaments/${t.id}/standings`);
     await fieldOf(page, 'Area').locator('select').selectOption({ label: t.areaNames[0] });
@@ -581,6 +582,20 @@ test.describe('E: tables and settings', () => {
     expect(ws[0]).toMatchObject({ goalsFor: 5, goalsAgainst: 0 });
     expect((await sa('PATCH', `/tournaments/${w.t.id}/stages/${w.t.stageIds[0]}`, { walkoverScore: 21 })).status, 'walkoverScore stops at 20').toBe(400);
     expect((await sa('PATCH', `/tournaments/${w.t.id}/stages/${w.t.stageIds[0]}`, { walkoverScore: 0 })).status, 'walkoverScore starts at 1').toBe(400);
+  });
+
+  test('E35b: saving the stage settings says "Saved." (the line must still be there after the page has the new settings)', async ({ browser }) => {
+    test.setTimeout(300_000);
+    const { t } = await world({ counts: [2], stages: [RR] });
+    const page = await adminPage(browser);
+    await page.goto(`/tournaments/${t.id}`);
+    const panel = page.getByTestId(`stage-settings-${t.stageIds[0]}`);
+    await expect(panel.getByRole('heading', { name: 'League: match settings' })).toBeVisible();
+    await fieldOf(page, 'Points for a win').locator('input').fill('2');
+    await button(page, 'Save stage settings').click();
+    await expect.poll(async () => (await standings(t, 0, 0)).settings.pointsWin, 'the setting is stored').toBe(2);
+    await expect(panel.getByRole('status')).toHaveText('Saved.');
+    await page.context().close();
   });
 
   test('E36: tie-break order: the default (goal difference first) and "Goals scored" first set in the console change who is first; only played, not scheduled or disputed matches count; the settings are locked once fixtures exist where the API says', async ({ browser }) => {
@@ -610,7 +625,7 @@ test.describe('E: tables and settings', () => {
     await order.getByRole('button', { name: 'Move Goals scored up' }).click();
     await expect(order.locator('li').first()).toContainText('Goals scored');
     await panel.getByRole('button', { name: 'Save stage settings' }).click();
-    await expect(panel.getByRole('status')).toHaveText('Saved.');
+    await expect.poll(async () => ((await db().tournamentStage.findUniqueOrThrow({ where: { id: t.stageIds[0] } })) as any).tieBreakers?.[0]).toBe('goals_for');
     const saved = await db().tournamentStage.findUniqueOrThrow({ where: { id: t.stageIds[0] } });
     expect((saved as any).tieBreakers?.[0]).toBe('goals_for');
     const gf = (await standings(t, 0, 0)).tables[0].rows as any[];
@@ -700,7 +715,7 @@ test.describe('E: tables and settings', () => {
     expect(progression.status).toBe(409);
     expect(progression.body.code).toBe('progression_tie_unresolved');
     expect(progression.body.message).toBe('Teams are still level in a place that decides who goes through. Record a manual order for them first.');
-    expect(progression.body.blockers).toEqual([{ groupLabel: null, fromPosition: 1 }]);
+    expect(progression.body.blockers).toEqual([{ code: 'tie_unresolved', groupLabel: null, fromPosition: 1 }]);
 
     const page = await adminPage(browser);
     await page.goto(`/tournaments/${t.id}/progression`);
@@ -865,6 +880,9 @@ test.describe('E: tables and settings', () => {
     expect(feed.status).toBe(200);
     const mine = (feed.body.items as any[]).filter((i) => i.type === 'tournament_match_result');
     expect(mine).toHaveLength(2);
-    expect(JSON.stringify(mine[0].data)).toContain(m.id);
+    // The notice's data holds the tournament, the two team names and the score (not the match id).
+    const seen = mine.map((i) => i.data.tournamentMatch).map((d: any) => `${d.homeScore}-${d.awayScore}`).sort();
+    expect(seen).toEqual(['2-1', '2-2']);
+    for (const i of mine) expect(i.data.tournamentMatch).toMatchObject({ tournamentName: t.name, homeTeamName: a.team.name, awayTeamName: b.team.name });
   });
 });
