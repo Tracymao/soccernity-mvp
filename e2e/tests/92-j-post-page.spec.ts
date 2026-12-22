@@ -13,6 +13,7 @@ import {
   shot,
   signIn,
   type Verified,
+  failOnce,
 } from '../support/q5-community';
 
 // Q5 (92-j): one post on its own page, /posts/:postId (PostPage). Real Chrome against the real API.
@@ -23,28 +24,8 @@ import {
 
 // The next GET that matches `url` answers `status` (with the CORS headers a real answer carries, so the page sees a
 // real HTTP failure and not a blocked request); every other request goes through to the real API.
-async function failReadOnce(page: Page, url: RegExp, status = 500): Promise<void> {
-  let used = false;
-  const cors = {
-    'access-control-allow-origin': URLS.web,
-    'access-control-allow-credentials': 'true',
-    'access-control-allow-headers': 'content-type, authorization, x-auth-mode',
-    'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-    vary: 'Origin',
-  };
-  await page.route(url, async (route) => {
-    const method = route.request().method();
-    if (method === 'OPTIONS') {
-      await route.fulfill({ status: 204, headers: cors });
-      return;
-    }
-    if (!used && method === 'GET') {
-      used = true;
-      await route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ message: 'QA forced failure' }) });
-      return;
-    }
-    await route.continue();
-  });
+async function failReadOnce(page: Page, url: RegExp, status = 500, recoverOn: RegExp = /try again/i): Promise<void> {
+  return failOnce(page, url, status, recoverOn);
 }
 
 const NOT_FOUND_HEADING = 'We can’t find that page';
@@ -254,7 +235,7 @@ test.describe('a post that is not there for this person', () => {
     }
   });
 
-  test('a Block hides the post in both directions with the same 404 page', async ({ page, browser }) => {
+  test('a Block hides the post in both directions with the same 404 page', async ({ page }) => {
     const writer = await adult('pp-blk-w');
     const reader = await adult('pp-blk-r');
     const id = await createPost(writer, `Blocked post ${RUN}`);
@@ -267,18 +248,16 @@ test.describe('a post that is not there for this person', () => {
     await page.goto(`/posts/${id}`);
     await expect(page.getByRole('heading', { name: NOT_FOUND_HEADING })).toBeVisible();
     expect((await api('GET', `/posts/${id}`, { token: reader.token })).status).toBe(404);
-    // ... and for the writer too (a Block hides both ways).
-    expect((await api('GET', `/posts/${id}`, { token: writer.token })).status).toBe(404);
-    const ctx = await browser.newContext({ viewport: DESKTOP });
-    const writerPage = await ctx.newPage();
-    await signIn(writerPage, writer);
-    await writerPage.goto(`/posts/${id}`);
-    await expect(writerPage.getByRole('heading', { name: NOT_FOUND_HEADING })).toBeVisible();
-    await ctx.close();
     // After an unblock the post is back.
     expect((await api('DELETE', `/users/${writer.userId}/block`, { token: reader.token })).status).toBeLessThan(300);
     await page.goto(`/posts/${id}`);
     await expect(page.locator('article.post')).toBeVisible();
+    // The other direction: the writer blocks the reader, and the reader gets the same 404 page. The writer still opens their own post.
+    expect((await api('POST', `/users/${reader.userId}/block`, { token: writer.token })).status).toBeLessThan(300);
+    expect((await api('GET', `/posts/${id}`, { token: reader.token })).status).toBe(404);
+    await page.goto(`/posts/${id}`);
+    await expect(page.getByRole('heading', { name: NOT_FOUND_HEADING })).toBeVisible();
+    expect((await api('GET', `/posts/${id}`, { token: writer.token })).status).toBe(200);
   });
 
   test('a post by an account that has been closed (deactivated) is the same 404 page', async ({ page }) => {

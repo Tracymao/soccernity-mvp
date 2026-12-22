@@ -14,6 +14,7 @@ import {
   shot,
   signIn,
   type Verified,
+  failOnce,
 } from '../support/q5-community';
 
 // Q5 (92-n): one Bants room on its own page, /banter/:roomId (BanterRoomPage). Real Chrome against the real API.
@@ -33,28 +34,8 @@ const UNDER_16 = "This isn't available for your account yet.";
 
 // The next GET that matches `url` answers `status`, with the CORS headers a real answer carries so the page sees a real
 // HTTP failure; every other request goes through to the real API.
-async function failReadOnce(page: Page, url: RegExp, status = 500): Promise<void> {
-  let used = false;
-  const cors = {
-    'access-control-allow-origin': URLS.web,
-    'access-control-allow-credentials': 'true',
-    'access-control-allow-headers': 'content-type, authorization, x-auth-mode',
-    'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-    vary: 'Origin',
-  };
-  await page.route(url, async (route) => {
-    const method = route.request().method();
-    if (method === 'OPTIONS') {
-      await route.fulfill({ status: 204, headers: cors });
-      return;
-    }
-    if (!used && method === 'GET') {
-      used = true;
-      await route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ message: 'QA forced failure' }) });
-      return;
-    }
-    await route.continue();
-  });
+async function failReadOnce(page: Page, url: RegExp, status = 500, recoverOn: RegExp = /try again/i): Promise<void> {
+  return failOnce(page, url, status, recoverOn);
 }
 
 async function makeRoom(by: Verified, label: string, extra: Record<string, unknown> = {}): Promise<{ id: string; name: string }> {
@@ -246,7 +227,9 @@ test.describe('the room page: reading and posting', () => {
     await expect(cards.nth(0)).toContainText(second);
     await expect(cards.nth(1)).toContainText(first);
     await expect(cards.nth(0)).toContainText('Posted in a Banter Room');
-    await expect(cards.nth(0).getByRole('link', { name: reader.username })).toHaveAttribute('href', `/users/${reader.userId}`);
+    // The reader's own post: the author's name is plain text, not a link (a link is for somebody else's post).
+    await expect(cards.nth(0).locator('.post__author')).toBeVisible();
+    await expect(cards.nth(0).locator('a.post__author--link')).toHaveCount(0);
 
     // Data effects: both posts belong to the room and to this person; the room feed from the API agrees.
     const rows = await db().post.findMany({ where: { banterRoomId: room.id }, orderBy: { sequence: 'desc' } });
@@ -371,7 +354,8 @@ test.describe('an inactive room', () => {
     await page.getByPlaceholder(/say something to/i).fill(text);
     await page.getByRole('button', { name: 'Post', exact: true }).click();
     await expect(page.locator('.banter-room-composer__error')).toHaveText(INACTIVE_SENTENCE);
-    await expect(page.getByText(text, { exact: true })).toHaveCount(0);
+    // The words stay in the box, so look for a post (an article) with them, not for the text anywhere.
+    await expect(page.locator('article.post').filter({ hasText: text })).toHaveCount(0);
     expect(await db().post.count({ where: { banterRoomId: room.id, contentText: text } })).toBe(0);
 
     await page.getByRole('button', { name: 'Add to My Bants' }).click();

@@ -13,6 +13,7 @@ import {
   shot,
   signIn,
   type Verified,
+  failOnce,
 } from '../support/q5-community';
 
 // Q5 (92-o): one conversation on its own page, /messages/:conversationId (ConversationPage), the pages that lead to it
@@ -33,28 +34,8 @@ const noSuchId = '00000000-0000-4000-8000-0000000000cc';
 
 // The next GET that matches `url` answers `status`, with the CORS headers a real answer carries so the page sees a real
 // HTTP failure; every other request goes through to the real API.
-async function failReadOnce(page: Page, url: RegExp, status = 500): Promise<void> {
-  let used = false;
-  const cors = {
-    'access-control-allow-origin': URLS.web,
-    'access-control-allow-credentials': 'true',
-    'access-control-allow-headers': 'content-type, authorization, x-auth-mode',
-    'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-    vary: 'Origin',
-  };
-  await page.route(url, async (route) => {
-    const method = route.request().method();
-    if (method === 'OPTIONS') {
-      await route.fulfill({ status: 204, headers: cors });
-      return;
-    }
-    if (!used && method === 'GET') {
-      used = true;
-      await route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ message: 'QA forced failure' }) });
-      return;
-    }
-    await route.continue();
-  });
+async function failReadOnce(page: Page, url: RegExp, status = 500, recoverOn: RegExp = /try again/i): Promise<void> {
+  return failOnce(page, url, status, recoverOn);
 }
 
 async function startConv(from: Verified, to: Verified): Promise<string> {
@@ -222,7 +203,7 @@ test.describe('a conversation: reading, sending, receiving', () => {
     await expect(bubbleWith(page, `Question ${RUN}`)).toBeVisible();
     await say(b, id, `Answer ${RUN}`);
     await page.reload();
-    expect(await thread(page).locator('.conversation-bubble__text').allTextContents()).toEqual([`Question ${RUN}`, `Answer ${RUN}`]);
+    await expect(thread(page).locator('.conversation-bubble__text')).toHaveText([`Question ${RUN}`, `Answer ${RUN}`]);
   });
 
   test('a long thread shows the newest messages and "Load earlier messages" brings the older ones, in order', async ({ page }) => {
@@ -645,7 +626,7 @@ test.describe('the floating Messages window on Community', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await signIn(page, a);
     await page.goto('/community');
-    const bar = page.getByRole('button', { name: 'Messages', exact: true });
+    const bar = page.locator('button.msg-bar');
     await expect(bar).toBeVisible();
     await expect(bar).toHaveAttribute('aria-expanded', 'false');
     await expect(bar).toHaveAttribute('aria-controls', 'community-messages-window');
@@ -654,7 +635,9 @@ test.describe('the floating Messages window on Community', () => {
     await bar.click();
     const panel = page.getByRole('complementary', { name: 'Messages' });
     await expect(panel).toBeVisible();
+    // While the window is open the bar is hidden (visibility: hidden), but it still reports that it is expanded.
     await expect(bar).toHaveAttribute('aria-expanded', 'true');
+    await expect(bar).toBeHidden();
     await expect(panel.getByRole('heading', { name: 'Messages' })).toBeVisible();
     await expect(panel.getByRole('searchbox', { name: 'Search messages' })).toBeFocused();
     await expect(panel.getByRole('link', { name: 'New message' })).toHaveAttribute('href', '/messages/new');
@@ -740,7 +723,7 @@ test.describe('the floating Messages window on Community', () => {
     for (const width of [1440, 1280, 1000, 830]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/community');
-      const bar = page.getByRole('button', { name: 'Messages', exact: true });
+      const bar = page.locator('button.msg-bar');
       await expect(bar).toBeVisible();
       await expectInsideWidth(bar, width);
       await bar.click();

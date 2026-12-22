@@ -10,6 +10,7 @@ import {
   shot,
   signIn,
   CORS_HEADERS,
+  type Verified,
 } from '../support/q5-community';
 
 // Q5 (92-g): the Sports Hub date picker and the Match Centre page itself (/sports-hub/matches/:matchId): the header in
@@ -34,14 +35,26 @@ const shiftDay = (iso: string, days: number) => new Date(Date.parse(`${iso}T00:0
 const hhmm = (d: Date) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
 
 async function expectMinHeight(locator: Locator, min = 44): Promise<void> {
+  await expect(locator.first(), 'nothing found to measure').toBeVisible();
   const count = await locator.count();
-  expect(count, 'nothing found to measure').toBeGreaterThan(0);
   for (let i = 0; i < count; i += 1) {
     const box = await locator.nth(i).boundingBox();
     expect(box, `control ${i} has no box`).not.toBeNull();
     expect(box!.height, `control ${i} height`).toBeGreaterThanOrEqual(min - 0.5);
   }
 }
+
+// The Sports routes count a visitor with no sign-in against a per-address limit of 60 requests a minute, and the whole run
+// shares one address, so every test signs in (signed-in callers are not counted) except the one that is about the signed-out
+// view, which makes a handful of requests.
+const SIGNED_OUT = /alert control is for a signed-in person only/;
+let viewer: Verified;
+test.beforeAll(async () => {
+  viewer = await adult('mcviewer');
+});
+test.beforeEach(async ({ page }, info) => {
+  if (!SIGNED_OUT.test(info.title)) await signIn(page, viewer);
+});
 
 const header = (page: Page) => page.locator('.mc-header');
 const level1 = (page: Page) => page.getByRole('navigation', { name: 'Match sections' });
