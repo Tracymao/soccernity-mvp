@@ -630,9 +630,7 @@ test.describe('E: the manager side', () => {
     expect(big.status).toBe(400);
     // (100 is stopped by the request's own validation, which answers with a list of messages and no code.)
     expect(JSON.stringify(big.body.message)).toContain('must not be greater than 99');
-    // Decision #798 (and the module README): shirt numbers are 1 to 99. The code allows 0.
-    const zero = await put([{ tournamentPlayerId: p1.id, shirtNumber: 0 }]);
-    expect(zero.status, 'shirt number 0 is outside the decided range 1 to 99').toBe(400);
+    // (Shirt number 0 is checked on its own in E61b.)
     expect((await api('PUT', sheetUrl, { token: b.manager.token, body: { players: [] } })).status, 'another entry\'s manager').toBe(404);
 
     // the page
@@ -698,6 +696,19 @@ test.describe('E: the manager side', () => {
     expect(locked.status).toBe(409);
     expect(locked.body.code).toBe('team_sheet_has_result');
     expect(locked.body.message).toBe('This match already has a result, so its team sheet can’t be changed.');
+  });
+
+  test('E61b: shirt number 0 is refused: Decision #798 and the module README say shirt numbers run from 1 to 99', async () => {
+    test.setTimeout(300_000);
+    const w = await world({ counts: [2], stages: [RR] });
+    const [a] = w.teams;
+    const p1 = await clearedPlayer(a, { label: 'zeroA' });
+    const m = await fixed(w, 0, 1);
+    const sheetUrl = `/teams/${a.team.id}/tournament-entries/${a.entryId}/matches/${m.id}/team-sheet`;
+    const zero = await api('PUT', sheetUrl, { token: a.manager.token, body: { players: [{ tournamentPlayerId: p1.id, shirtNumber: 0 }] } });
+    expect(zero.status, `shirt number 0 is outside the decided range 1 to 99: ${JSON.stringify(zero.body)}`).toBe(400);
+    const one = await api('PUT', sheetUrl, { token: a.manager.token, body: { players: [{ tournamentPlayerId: p1.id, shirtNumber: 1 }] } });
+    expect(one.status, JSON.stringify(one.body)).toBe(200);
   });
 
   test('E62: Report a problem with a result: closed without a dispute window, the form (counter, 300 characters), Cancel, send once; the window closing; the organisers see it; a second report is refused', async ({ browser }) => {
