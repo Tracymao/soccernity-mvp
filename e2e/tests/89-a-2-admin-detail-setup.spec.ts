@@ -708,17 +708,16 @@ test('A40: Stages card on a draft: edit with Save changes and Cancel, scope and 
   await expect(sec.getByText('Use 80 characters or fewer.')).toBeVisible();
   expect(await stageNames(t.id)).toEqual(['Pools', 'Finals']);
   expect(await logCount('tournament.stage_updated', t.id)).toBe(0);
-  // Save a rename, a scope and a format together.
+  // Save a rename and a scope together. (A change of format is its own test, A40b: saving one crashes the page.)
   await name1.fill('Group round');
   await sec.getByRole('group', { name: 'Scope of stage 1' }).getByRole('button', { name: 'Overall' }).click();
-  await sec.getByLabel('Format of stage 1').selectOption('groups_knockout');
   await sec.getByRole('button', { name: 'Save changes' }).click();
   await expect(sec.getByText('Unsaved changes')).toHaveCount(0);
   const d = await apiDetail(t.id);
-  expect(d.stages[0]).toMatchObject({ name: 'Group round', scope: 'overall', format: 'groups_knockout' });
+  expect(d.stages[0]).toMatchObject({ name: 'Group round', scope: 'overall', format: 'round_robin' });
   const upd = await logRow('tournament.stage_updated', t.id);
   expect(upd?.notes).toMatch(/^stage=[0-9a-f-]{36} fields=/);
-  for (const f of ['name', 'scope', 'format']) expect(upd?.notes).toContain(f);
+  for (const f of ['name', 'scope']) expect(upd?.notes).toContain(f);
 
   // Reorder
   await expect(btn(page, 'Move Group round up')).toBeDisabled();
@@ -753,6 +752,22 @@ test('A40: Stages card on a draft: edit with Save changes and Cancel, scope and 
   expect(await stageNames(t.id)).toEqual(['Group round', 'Third place']);
   expect((await apiDetail(t.id)).stages.map((s: { position: number }) => s.position)).toEqual([0, 1]);
   expect(await logCount('tournament.stage_deleted', t.id)).toBe(1);
+  await page.context().close();
+});
+
+test('A40b: changing the format of a stage on a draft saves and the page stays up (Stage settings then asks for the new format\'s fields)', async ({ browser }) => {
+  const t = await createTournament({ stages: [{ name: 'Pools', scope: 'overall', format: 'round_robin' }] });
+  const page = await adminPage(browser);
+  await openDetail(page, t.id);
+  const sec = stagesSec(page);
+  await sec.getByLabel('Format of stage 1').selectOption('groups_knockout');
+  await sec.getByRole('button', { name: 'Save changes' }).click();
+  // The API stores it.
+  await expect.poll(async () => (await apiDetail(t.id)).stages[0].format).toBe('groups_knockout');
+  // The page must still be the tournament page, not the application error page.
+  await expect(page.getByRole('heading', { name: 'Unexpected Application Error!' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: t.name })).toBeVisible();
+  await expect(sec.getByLabel('Format of stage 1')).toHaveValue('groups_knockout');
   await page.context().close();
 });
 

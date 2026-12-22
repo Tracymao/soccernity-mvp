@@ -398,7 +398,7 @@ export async function smallestTapHeight(page: Page, selector: string): Promise<n
   return page.evaluate((sel) => {
     const heights = Array.from(document.querySelectorAll<HTMLElement>(sel))
       .filter((el) => el.offsetParent !== null)
-      .map((el) => el.getBoundingClientRect().height);
+      .map((el) => Math.round(el.getBoundingClientRect().height * 100) / 100); // 44px lays out as 43.99999 in the browser
     return heights.length ? Math.min(...heights) : Number.POSITIVE_INFINITY;
   }, selector);
 }
