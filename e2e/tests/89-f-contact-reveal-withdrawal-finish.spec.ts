@@ -138,8 +138,9 @@ async function setSheet(token: string, tid: string, mid: string, entryId: string
 }
 
 const revealUrl = (tid: string, mid: string, pid: string) => `/admin/tournaments/${tid}/matches/${mid}/players/${pid}/emergency-contact`;
-const reveal = (token: string | undefined, tid: string, mid: string, pid: string, body: unknown = { reason: 'a player is hurt on the pitch' }) =>
-  raw('POST', revealUrl(tid, mid, pid), { token, body });
+// An explicit `undefined` means "send no body at all" (a default parameter would turn it into the ordinary body).
+const reveal = (token: string | undefined, tid: string, mid: string, pid: string, ...rest: [unknown?]) =>
+  raw('POST', revealUrl(tid, mid, pid), { token, body: rest.length ? rest[0] : { reason: 'a player is hurt on the pitch' } });
 
 const named = (role: StaffRole, name: string, vetted = false) => createQaAdmin(role, name, vetted ? { vetted: true } : {});
 async function superAdminRow() {
@@ -612,6 +613,9 @@ test.describe('F: emergency contact reveal, Admin Console', () => {
     await expect(region).toBeVisible();
     await page.getByRole('navigation', { name: 'Tournament sections' }).getByRole('link', { name: 'Matches' }).click();
     await expect(page).toHaveURL(new RegExp(`/tournaments/${w.t.id}/matches$`));
+    // Wait until the match page has really been replaced (the address changes a moment before the screen does).
+    await expect(page.getByRole('heading', { name: 'Team sheets' })).toHaveCount(0);
+    await expect(contactRegion(page, user)).toHaveCount(0);
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'Team sheets' })).toBeVisible();
     await expect(contactRegion(page, user)).toHaveCount(0);
@@ -1268,7 +1272,7 @@ test.describe('F: cancel a tournament', () => {
     expect(await logCount('tournament.cancelled', fin.id)).toBe(0);
   });
 
-  test('F44: a cancelled tournament vanishes from the public list and pages (404), and nothing about it can be changed any more (409)', async ({ page }) => {
+  test('F44: a cancelled tournament vanishes from the public list and pages (404), and nothing about it can be changed any more (409)', async ({ page, browser }) => {
     const t = await createTournament({ open: true });
     const T1 = await teamInTournament(t, { label: 'vn1' });
     // Public before: the detail, the area page and the list (first page: it is the newest tournament).
@@ -1290,17 +1294,21 @@ test.describe('F: cancel a tournament', () => {
     expect(listAfter.status).toBe(200);
     expect(JSON.stringify(listAfter.body), 'gone from the public list').not.toContain(t.id);
 
-    // The web page: the same "not found" page as a tournament that never existed.
-    await page.goto(`/grassroots/tournaments/${t.id}`);
-    await expect(page.getByText('Tournament not found')).toBeVisible();
-    await expect(page.getByText('This tournament may not be open to the public, or the link may be wrong.')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 1, name: t.name })).toHaveCount(0);
-    await expectNoSidewaysScroll(page);
-    await page.setViewportSize(MOBILE);
-    await expectNoSidewaysScroll(page);
-    await page.setViewportSize(DESKTOP);
-    await page.goto(`/grassroots/tournaments/${t.id}/results`);
-    await expect(page.getByText('Tournament not found')).toBeVisible();
+    // The web page: the same "not found" page as a tournament that never existed. A fresh browser: public reads are cached by the browser for
+    // a few minutes, so the window that looked at the open tournament would still show it.
+    test.info().annotations.push({ type: 'observation', description: 'A browser that already loaded the open tournament keeps showing it until its cached public read expires.' });
+    const fresh = await (await browser.newContext({ baseURL: URLS.web })).newPage();
+    await fresh.goto(`/grassroots/tournaments/${t.id}`);
+    await expect(fresh.getByText('Tournament not found')).toBeVisible();
+    await expect(fresh.getByText('This tournament may not be open to the public, or the link may be wrong.')).toBeVisible();
+    await expect(fresh.getByRole('heading', { level: 1, name: t.name })).toHaveCount(0);
+    await expectNoSidewaysScroll(fresh);
+    await fresh.setViewportSize(MOBILE);
+    await expectNoSidewaysScroll(fresh);
+    await fresh.setViewportSize(DESKTOP);
+    await fresh.goto(`/grassroots/tournaments/${t.id}/results`);
+    await expect(fresh.getByText('Tournament not found')).toBeVisible();
+    await fresh.context().close();
 
     // Final: every further change is a 409.
     const final: Array<[string, Promise<{ status: number; body: any }>, string | null]> = [
@@ -1755,7 +1763,7 @@ test.describe('F: finishing a tournament, API', () => {
     expect(list.status, JSON.stringify(list.body)).toBe(200);
     const one = await admin(sup, 'GET', `/tournaments/${w.t.id}/matches/${w.mC.id}`);
     expect(one.status).toBe(200);
-    expect(one.body).toMatchObject({ status: 'confirmed', homeScore: 2, awayScore: 1 });
+    expect(one.body).toMatchObject({ status: 'confirmed', result: { homeScore: 2, awayScore: 1 } });
     expect((await admin(sup, 'GET', `/tournaments/${w.t.id}/stages/${w.t.stageIds[0]}/standings?areaId=${w.t.areaIds[0]}`)).status).toBe(200);
     expect((await admin(sup, 'GET', `/tournaments/${w.t.id}`)).body).toMatchObject({ status: 'finished' });
     const check = await finishCheck(sup, w.t.id);

@@ -765,7 +765,7 @@ test.describe('G: the tournament coordinator in the console', () => {
       await expect(blocked).toBeVisible();
       await expect(blocked).toContainText('Progression is blocked');
       await expect(blocked).toHaveAttribute('data-code', /^progression_/);
-      expect(await db().tournamentStageAdvance.count({ where: { tournamentId: t.id } })).toBe(0);
+      expect(await db().tournamentStageAdvance.count({ where: { stage: { tournamentId: t.id } } })).toBe(0);
     });
   });
 
