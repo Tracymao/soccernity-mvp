@@ -23,10 +23,6 @@ May an under-18 organise a team? The code says no: `createTeam` in `grassroots.s
 
 `90-a` test "a confirmed under-18 is refused with a 403 in the page and the API" asserts what the code does. If the founder decides minors may organise, that test and the `createTeam` guard change together.
 
-## One result held for the founder
-
-One result is held for the founder. Details are in the final chat message, not here.
-
 ## Dispatches
 
 | # | Run | Filter | Result | Tests | Minutes (job / tests) |
