@@ -387,7 +387,10 @@ test.describe('89-d-3 who may review, and suspected illegal imagery', () => {
     await expect(pageReject(page)).toHaveCount(0);
     await expect(aside(page)).toHaveCount(0);
     await expect(image(page, p.account.username)).toHaveCount(0);
-    const made = await page.evaluate(() => (window as unknown as { __made: string[]; __revoked: string[] }));
+    const made = await page.evaluate(() => {
+      const w = window as unknown as { __made: string[]; __revoked: string[] };
+      return { __made: w.__made, __revoked: w.__revoked };
+    });
     for (const u of made.__made) expect(made.__revoked, 'the page let go of its copy of the document').toContain(u);
 
     // The data: the proof, the record, the audit row, the notice, the kept file.

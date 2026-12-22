@@ -172,10 +172,9 @@ test.describe('89-d-1 the player: My tournaments and the age proof page', () => 
     await page.unroute(MINE);
 
     // Error, then Try again.
-    let failed = false;
+    let failing = true; // every GET fails until told otherwise: the dev server asks twice on first render
     await page.route(MINE, async (route: Route) => {
-      if (route.request().method() === 'GET' && !failed) {
-        failed = true;
+      if (route.request().method() === 'GET' && failing) {
         await route.abort('failed');
         return;
       }
@@ -184,6 +183,7 @@ test.describe('89-d-1 the player: My tournaments and the age proof page', () => 
     await page.goto('/grassroots/my-tournaments');
     await expect(page.getByRole('alert').filter({ hasText: 'Couldn’t load your tournaments. Please try again shortly.' })).toBeVisible();
     await expect(page.getByRole('link', { name: '← Tournaments' })).toBeVisible();
+    failing = false;
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByText('No tournaments yet')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);

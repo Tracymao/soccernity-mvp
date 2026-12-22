@@ -644,7 +644,7 @@ test.describe('my entries (web)', () => {
     }
     // Only the approved entry has the Players panel (with its empty state while the tournament is open).
     const panel = myEntry(page, approved.team.name).locator('section.tp-players');
-    await expect(panel.getByRole('heading', { name: 'Players' })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Players', exact: true })).toBeVisible();
     await expect(panel.getByRole('heading', { name: 'No players yet' })).toBeVisible();
     await expect(panel.getByText('Add players from your team’s roster. Each player has to be cleared before they can play.')).toBeVisible();
     await expect(panel.getByRole('link', { name: 'Add players' })).toHaveAttribute('href', addPageUrl(approved.entryId));

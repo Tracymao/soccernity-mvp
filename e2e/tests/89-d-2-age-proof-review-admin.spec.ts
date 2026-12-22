@@ -172,10 +172,9 @@ test.describe('89-d-2 the reviewer: the queue and the review page', () => {
     await expect(page.getByRole('table')).toHaveCount(0);
 
     // Error, then Try again.
-    let failed = false;
+    let failing = true; // every GET fails until told otherwise: the dev server asks twice on first render
     await page.route(LIST, async (route: Route) => {
-      if (route.request().method() === 'GET' && !failed) {
-        failed = true;
+      if (route.request().method() === 'GET' && failing) {
         await route.abort('failed');
         return;
       }
@@ -185,6 +184,7 @@ test.describe('89-d-2 the reviewer: the queue and the review page', () => {
     await expect(page.getByRole('alert').filter({ hasText: 'We couldn’t load the age proofs.' })).toBeVisible();
     await expect(page.getByRole('table')).toHaveCount(0);
     await expect(page.getByText('No age proofs to review')).toHaveCount(0);
+    failing = false;
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.getByText('2 waiting', { exact: true })).toBeVisible();
     await expect(page.getByRole('alert').filter({ hasText: 'We couldn’t load the age proofs.' })).toHaveCount(0);
@@ -332,7 +332,10 @@ test.describe('89-d-2 the reviewer: the queue and the review page', () => {
     // went to the object store.
     await page.getByRole('link', { name: '‹ Back to age proofs' }).click();
     await expect(page.getByRole('heading', { name: 'Age proofs', level: 1 })).toBeVisible();
-    const urls = await page.evaluate(() => (window as unknown as { __made: string[]; __revoked: string[] }));
+    const urls = await page.evaluate(() => {
+      const w = window as unknown as { __made: string[]; __revoked: string[] };
+      return { __made: w.__made, __revoked: w.__revoked };
+    });
     expect(urls.__made.length).toBeGreaterThan(0);
     for (const u of urls.__made) expect(urls.__revoked).toContain(u);
     const stored = await page.evaluate(() => JSON.stringify({ l: { ...localStorage }, s: { ...sessionStorage } }));
@@ -676,10 +679,9 @@ test.describe('89-d-2 the reviewer: the queue and the review page', () => {
 
     // A failed load (not a refusal) says so and offers Try again.
     const live = await submitted(25);
-    let failed = false;
+    let failing = true; // every GET fails until told otherwise: the dev server asks twice on first render
     await page.route(DETAIL, async (route: Route) => {
-      if (route.request().method() === 'GET' && !failed) {
-        failed = true;
+      if (route.request().method() === 'GET' && failing) {
         await route.abort('failed');
         return;
       }
@@ -688,6 +690,7 @@ test.describe('89-d-2 the reviewer: the queue and the review page', () => {
     await page.goto(`/tournaments/age-proofs/${live.p.id}`);
     await expect(page.getByRole('alert').filter({ hasText: 'We couldn’t load this age proof.' })).toBeVisible();
     await expect(page.getByRole('link', { name: '‹ Back to age proofs' })).toBeVisible();
+    failing = false;
     await page.getByRole('button', { name: 'Try again' }).click();
     await shown(page, live.p);
     await page.context().close();
