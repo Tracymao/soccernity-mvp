@@ -7,6 +7,8 @@ import {
   RUN,
   delayRequests,
   failLoads,
+  seedTalentClip,
+  tryAgain,
   failRequests,
   fulfillJson,
   makeCategory,
@@ -152,7 +154,7 @@ test.describe('Add a new category', () => {
     await expect(page.getByRole('alert')).toBeVisible();
     expect(fault.failed()).toBeGreaterThan(0);
     await fault.stop();
-    await page.getByRole('button', { name: 'Try again' }).click();
+    await tryAgain(page);
     await expect(rowOf(page, title)).toBeVisible();
     await page.context().close();
   });
@@ -223,7 +225,9 @@ test.describe('Articles', () => {
     await expect(body).toHaveValue(/\[\[image:1\]\]/);
     await expect(page.locator('.ai-chip').first()).toHaveText('Placed in text');
     await body.press('Control+End');
-    await page.getByRole('button', { name: 'Insert in text' }).first().click();
+    // Image 1 is placed now, so its Insert button is off: use the one on image 2.
+    await expect(page.getByRole('button', { name: 'Insert in text' }).first()).toBeDisabled();
+    await page.getByRole('listitem').filter({ hasText: 'Image 2 of 2' }).getByRole('button', { name: 'Insert in text' }).click();
     await expect(body).toHaveValue(/\[\[image:2\]\]/);
     await expect(page.getByTestId('image-problems')).toHaveCount(0);
     await expect(save).toBeEnabled();
@@ -326,7 +330,7 @@ test.describe('Articles', () => {
     await expect(page.getByRole('alert')).toBeVisible();
     expect(fault.failed()).toBeGreaterThan(0);
     await fault.stop();
-    await page.getByRole('button', { name: 'Try again' }).click();
+    await tryAgain(page);
     await expect(page.getByRole('alert')).toHaveCount(0);
     const stop = await fulfillJson(page, /\/admin\/articles(\?|$)/, { items: [], nextCursor: null });
     await page.reload();
@@ -393,7 +397,7 @@ test.describe('Media preview', () => {
     expect(fault.failed()).toBeGreaterThan(0);
     await fault.stop();
     // The brief's rule: every admin load error has Try again.
-    await page.getByRole('button', { name: 'Try again' }).click();
+    await tryAgain(page);
     await expect(page.locator(`img[alt="${leafOf(asset)}"]`)).toBeVisible();
     await page.context().close();
   });
@@ -427,21 +431,20 @@ test.describe('Dashboard', () => {
 
   test('the four tiles carry the API numbers, not sample figures', async ({ browser }) => {
     const token = await superToken();
-    const stats = await api('GET', '/admin/dashboard/stats', { token });
-    expect(stats.status).toBe(200);
+    const before = await api('GET', '/admin/dashboard/stats', { token });
+    expect(before.status).toBe(200);
     const page = await asSuper(browser);
     await page.goto('/dashboard');
     await settled(page);
-    const nf = (n: number) => n.toLocaleString('en-GB');
-    const expected: Record<string, number> = {
-      'Total Visits': stats.body.totalVisits,
-      'Total Articles': stats.body.totalArticlesPublished,
-      'Community Users': stats.body.communityUsersTotal,
-      'New This Month': stats.body.newUsersThisMonth,
-    };
-    for (const label of TILES) {
-      await expect(tile(page, label).locator('.admin-dashboard__stat-value')).toHaveText(new RegExp(`^(${expected[label]}|${nf(expected[label])})$`));
-    }
+    const after = await api('GET', '/admin/dashboard/stats', { token });
+    const num = async (label: string) => Number((await tile(page, label).locator('.admin-dashboard__stat-value').innerText()).replace(/[^\d]/g, ''));
+    // Visits are counted as the Console is used, so the tile may sit between the number before and the number after loading the page.
+    const visits = await num('Total Visits');
+    expect(visits).toBeGreaterThanOrEqual(before.body.totalVisits);
+    expect(visits).toBeLessThanOrEqual(after.body.totalVisits);
+    expect(await num('Total Articles')).toBe(after.body.totalArticlesPublished);
+    expect(await num('Community Users')).toBe(after.body.communityUsersTotal);
+    expect(await num('New This Month')).toBe(after.body.newUsersThisMonth);
     await page.context().close();
   });
 
@@ -452,7 +455,9 @@ test.describe('Dashboard', () => {
     await page.goto('/dashboard');
     await settled(page);
     for (const label of TILES) await expect(tile(page, label).locator('.admin-dashboard__stat-value')).toHaveText('0');
-    await expect(page.getByText('No data yet.')).toBeVisible();
+    // An empty month list draws an empty chart, not made-up bars ("No data yet." is only for stats that did not arrive).
+    await expect(page.getByRole('img', { name: /^Page views by month:\s*$/ })).toBeVisible();
+    await expect(page.locator('.admin-dashboard__chart-col')).toHaveCount(0);
     await expect(page.getByText('No posts yet')).toBeVisible();
     await expect(page.getByText('Posts that people share will appear here.')).toBeVisible();
     await a();
@@ -482,13 +487,15 @@ test.describe('Dashboard', () => {
     expect(f2.failed()).toBeGreaterThan(0);
     await f1.stop();
     await f2.stop();
-    await page.getByRole('button', { name: 'Try again' }).first().click();
-    await page.getByRole('button', { name: 'Try again' }).first().click().catch(() => undefined);
+    await tryAgain(page);
+    // Two panels failed, so there are two Try again buttons: press the one that is left.
+    if (await page.getByRole('button', { name: 'Try again' }).count()) await page.getByRole('button', { name: 'Try again' }).first().click();
     await expect(page.getByRole('alert')).toHaveCount(0);
     await page.context().close();
   });
 
   test('"Latest posts": every column is readable at 1280px; at 390px the posts table is not cut off', async ({ browser }) => {
+    await seedTalentClip(`dash${RUN}`);
     const page = await asSuper(browser);
     await page.goto('/dashboard');
     await settled(page);
@@ -553,7 +560,7 @@ test.describe('Clubs Refresh', () => {
     await expect(page.getByRole('alert')).toContainText(LOAD_ERROR);
     expect(fault.failed()).toBeGreaterThan(0);
     await fault.stop();
-    await page.getByRole('button', { name: 'Try again' }).click();
+    await tryAgain(page);
     await expect(page.getByRole('alert')).toHaveCount(0);
     await page.context().close();
   });

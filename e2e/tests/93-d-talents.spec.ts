@@ -5,6 +5,7 @@ import {
   MOBILE,
   dropTalentWeeks,
   failLoads,
+  tryAgain,
   failRequests,
   focusIsInside,
   hasFocus,
@@ -61,6 +62,22 @@ const add = (week: string, clip: Clip, headline: string, extra: Record<string, u
 const getWeek = async (week: string) => (await api('GET', `/admin/talents/weeks/${week}`, { token })).body;
 const publicClips = async () => (await api('GET', '/public/talents/weekend-clips')).body as { source: string | null; items: Array<{ headline: string; username: string; position: number }> };
 
+/**
+ * Every test builds the week it needs from scratch (the shared state is only the five seeded clips), so the tests do not depend on
+ * each other or on their order. `live` publishes it through the API; the headlines are the ones the tests look for.
+ */
+async function buildWeek(week: string, count: number, opts: { live?: boolean; source?: 'community' | 'contest'; headlines?: string[] } = {}): Promise<void> {
+  await dropTalentWeeks([week]);
+  const source = opts.source ?? 'community';
+  expect((await put(week, source)).status).toBe(200);
+  for (let i = 0; i < count; i += 1) {
+    const res = await add(week, clips[i], opts.headlines?.[i] ?? `Headline ${i + 1}`);
+    expect(res.status, `adding clip ${i + 1} to ${week}`).toBe(201);
+  }
+  if (opts.live) expect((await api('POST', `/admin/talents/weeks/${week}/publish`, { token, body: { checked: true } })).status).toBe(200);
+}
+const LIVE = ['Live headline one', 'Live headline two', 'Live headline three'];
+
 async function openWeek(browser: Browser, week: string, t = token, size = DESKTOP): Promise<Page> {
   const page = await adminPageAs(browser, t);
   await page.setViewportSize(size);
@@ -107,7 +124,7 @@ test('the list: a server fault shows the message with Try again; Try again loads
   await expect(page.getByRole('alert')).toContainText('Couldn’t load this right now. Please try again.');
   expect(fault.failed()).toBeGreaterThan(0);
   await fault.stop();
-  await page.getByRole('button', { name: 'Try again' }).click();
+  await tryAgain(page);
   await expect(page.locator('.tl-weeks-row').nth(1)).toBeVisible();
   await page.context().close();
 });
@@ -118,10 +135,10 @@ test('the week page: a week that fails to load keeps the back link and offers Tr
   await page.goto(`/talents/${next1}`);
   await settled(page);
   await expect(page.getByRole('link', { name: '← Talents' })).toBeVisible();
-  await expect(page.getByRole('alert')).toContainText('Couldn’t load this right now. Please try again.');
+  await expect(page.getByRole('alert')).toContainText("Couldn't load this right now. Please try again.");
   expect(fault.failed()).toBeGreaterThan(0);
   await fault.stop();
-  await page.getByRole('button', { name: 'Try again' }).click();
+  await tryAgain(page);
   await expect(page.getByLabel('Source')).toBeVisible();
   await page.goto('/talents/2026-01-09');
   await settled(page);
@@ -145,6 +162,7 @@ test('at 390px the list is not cut off and the page does not scroll sideways', a
 // Building a week (a week ahead, so nothing is public yet)
 // ---------------------------------------------------------------------------
 test('an empty week ahead: Draft, 0 of 10 slots, Publish week is off; the shortlist offers the qualifying clips and Add needs a headline', async ({ browser }) => {
+  await dropTalentWeeks([next1]);
   expect((await put(next1, 'community')).status).toBe(200);
   const page = await openWeek(browser, next1);
   await expect(page.getByLabel('Source')).toHaveValue('community');
@@ -182,8 +200,7 @@ test('an empty week ahead: Draft, 0 of 10 slots, Publish week is off; the shortl
 });
 
 test('slots: edit the headline and slot type with Save, move up and down, Sponsored is off for positions 1 to 3, Remove takes the clip out', async ({ browser }) => {
-  expect((await add(next1, clips[1], 'Second clip headline')).status).toBe(200);
-  expect((await add(next1, clips[2], 'Third clip headline')).status).toBe(200);
+  await buildWeek(next1, 3, { headlines: ['Top bins from distance', 'Second clip headline', 'Third clip headline'] });
   const page = await openWeek(browser, next1);
   const slot = (c: Clip) => page.locator('.tl-slot').filter({ hasText: `@${c.username}` });
   await expect(page.getByText('3 of 10 slots filled')).toBeVisible();
@@ -221,6 +238,7 @@ test('slots: edit the headline and slot type with Save, move up and down, Sponso
 });
 
 test('the API refuses what the rules refuse, in words, and changes nothing', async () => {
+  await buildWeek(next1, 3);
   const before = (await getWeek(next1)).items.length;
   const dupe = await add(next1, clips[1], 'Again');
   expect(dupe.status).toBe(409);
@@ -244,6 +262,7 @@ test('the API refuses what the rules refuse, in words, and changes nothing', asy
 });
 
 test('a week in the past has ended: it cannot be edited, and nothing is created for it', async () => {
+  await dropTalentWeeks([past]);
   const res = await add(past, clips[3], 'Too late');
   expect(res.status).toBe(409);
   expect(res.body.message).toBe('This week has ended.');
@@ -253,6 +272,8 @@ test('a week in the past has ended: it cannot be edited, and nothing is created 
 });
 
 test('publishing needs a clip and the checked box: an empty week and an unchecked publish are refused', async () => {
+  await dropTalentWeeks([next2]);
+  await buildWeek(next1, 2);
   const empty = await api('POST', `/admin/talents/weeks/${next2}/publish`, { token, body: { checked: true } });
   expect(empty.status).toBe(409);
   expect(empty.body.message).toBe('Add at least one clip before publishing.');
@@ -263,6 +284,7 @@ test('publishing needs a clip and the checked box: an empty week and an unchecke
 });
 
 test('Discard draft: the dialog asks first; Cancel changes nothing; confirming deletes the draft and the clips go back to the shortlist', async ({ browser }) => {
+  await buildWeek(next1, 2);
   const page = await openWeek(browser, next1);
   await page.getByRole('button', { name: 'Discard draft' }).click();
   const dialog = page.getByRole('dialog', { name: 'Discard this draft?' });
@@ -281,9 +303,10 @@ test('Discard draft: the dialog asks first; Cancel changes nothing; confirming d
 // The live week: publish, pull, end, and what the public Home page reads
 // ---------------------------------------------------------------------------
 test('publish the current week: the dialog lists the headlines, needs the checkbox, then the week is Live and the public Home reads it', async ({ browser }) => {
+  await dropTalentWeeks([cur]);
   expect((await put(cur, 'community')).status).toBe(200);
-  expect((await add(cur, clips[0], 'Live headline one')).status).toBe(200);
-  expect((await add(cur, clips[1], 'Live headline two')).status).toBe(200);
+  expect((await add(cur, clips[0], 'Live headline one')).status).toBe(201);
+  expect((await add(cur, clips[1], 'Live headline two')).status).toBe(201);
   const week = await getWeek(cur);
   const page = await openWeek(browser, cur);
   const opener = page.getByRole('button', { name: 'Publish week', exact: true });
@@ -316,6 +339,7 @@ test('publish the current week: the dialog lists the headlines, needs the checkb
 });
 
 test('Pull clip: the dialog explains, Cancel keeps the clip; confirming takes it off the public page within the request and cannot be undone', async ({ browser }) => {
+  await buildWeek(cur, 2, { live: true, headlines: LIVE });
   const page = await openWeek(browser, cur);
   const slot = page.locator('.tl-slot').filter({ hasText: `@${clips[1].username}` });
   await slot.getByRole('button', { name: 'Pull clip' }).click();
@@ -335,6 +359,7 @@ test('Pull clip: the dialog explains, Cancel keeps the clip; confirming takes it
 });
 
 test('on a published week a new clip needs the "I have checked this clip" confirmation; Cancel adds nothing', async ({ browser }) => {
+  await buildWeek(cur, 2, { live: true, headlines: LIVE });
   const page = await openWeek(browser, cur);
   const mine = page.locator('.tl-suggestion').filter({ hasText: `@${clips[2].username}` });
   await expect(mine).toBeVisible();
@@ -355,6 +380,7 @@ test('on a published week a new clip needs the "I have checked this clip" confir
 });
 
 test('a moderator can open the week and pull a clip or end the week, but has no editing controls and the API refuses edits', async ({ browser }) => {
+  await buildWeek(cur, 2, { live: true, headlines: LIVE });
   const moderator = await createQaAdmin('moderator', 'Mo Talents');
   const page = await openWeek(browser, cur, moderator.token);
   await expect(page.getByLabel('Source')).toBeDisabled();
@@ -385,6 +411,7 @@ test('a tournament coordinator gets the no-access page for both Talents screens'
 });
 
 test('the dialogs are keyboard-safe: focus moves into the dialog, Tab stays inside, Escape closes it and changes nothing, focus returns to the button that opened it', async ({ browser }) => {
+  await buildWeek(cur, 1, { live: true, headlines: LIVE });
   const page = await openWeek(browser, cur);
   const opener = page.getByRole('button', { name: 'End week' });
   await opener.focus();
@@ -404,6 +431,7 @@ test('the dialogs are keyboard-safe: focus moves into the dialog, Tab stays insi
 });
 
 test('End week: the page says Ended, the clips leave the public page, nothing can be edited, and ending twice is refused', async ({ browser }) => {
+  await buildWeek(cur, 2, { live: true, headlines: LIVE });
   const page = await openWeek(browser, cur);
   await page.getByRole('button', { name: 'End week' }).click();
   const dialog = page.getByRole('dialog', { name: 'End this week?' });
@@ -426,6 +454,7 @@ test('End week: the page says Ended, the clips leave the public page, nothing ca
 });
 
 test('at 390px the week page fits: nothing sticks out sideways', async ({ browser }) => {
+  await buildWeek(cur, 2, { live: true, headlines: LIVE });
   const page = await openWeek(browser, cur, token, MOBILE);
   expect(await sidewaysOverflow(page)).toBe(0);
   await page.context().close();

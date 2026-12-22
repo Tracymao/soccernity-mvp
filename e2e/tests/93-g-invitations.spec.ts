@@ -5,6 +5,7 @@ import {
   MOBILE,
   RUN,
   failLoads,
+  tryAgain,
   failRequests,
   fulfillJson,
   makeXlsx,
@@ -233,7 +234,8 @@ test.describe('files', () => {
     await page.getByRole('tab', { name: 'Many people' }).click();
     await pick(page, { name: 'many.csv', mimeType: 'text/csv', buffer: Buffer.from(rows.join('\n')) });
     await expect(page.getByText('We read the first 5,000 rows of that file.')).toBeVisible();
-    await expect(page.getByTestId('preview')).toContainText('5000 ready');
+    // The header row counts as one of the 5,000 rows that are read, so 4,999 addresses are ready.
+    await expect(page.getByTestId('preview')).toContainText('4999 ready');
     await expect(page.getByTestId('preview')).toContainText('Showing the first 20.');
     await expect(page.getByTestId('too-many')).toHaveText("That's more than 500 addresses. Split it into files of up to 500.");
     await attest(page).check();
@@ -318,6 +320,16 @@ test.describe('caps', () => {
 // ---------------------------------------------------------------------------
 test.describe('Invitations list', () => {
   const rowFor = (page: Page, email: string) => page.locator('.inv-row').filter({ hasText: email });
+  /** The list is newest first and 50 at a time, and earlier tests in this file sent hundreds: press Load more until the row is on screen. */
+  async function reveal(page: Page, email: string): Promise<void> {
+    for (let i = 0; i < 40; i += 1) {
+      if (await rowFor(page, email).count()) return;
+      const more = page.getByRole('button', { name: 'Load more' });
+      if (!(await more.isVisible().catch(() => false))) return;
+      await more.click();
+      await page.waitForTimeout(300);
+    }
+  }
   async function openList(browser: Browser, t = sender.token, size = DESKTOP): Promise<Page> {
     const page = await adminPageAs(browser, t);
     await page.setViewportSize(size);
@@ -335,6 +347,8 @@ test.describe('Invitations list', () => {
     const page = await openList(browser);
     await expect(page.getByRole('link', { name: 'Invite members' })).toBeVisible();
     for (const head of ['Email', 'Invited on', 'Expires', 'Status', 'Actions']) await expect(page.locator('.inv-row--head').getByText(head, { exact: true })).toBeVisible();
+    await reveal(page, young);
+    await reveal(page, old);
     const y = rowFor(page, young);
     await expect(y).toContainText('pending');
     await expect(y.getByRole('button', { name: 'Resend' })).toBeDisabled();
@@ -401,7 +415,7 @@ test.describe('Invitations list', () => {
         expiresAt: new Date(Date.now() + 14 * 86_400_000),
       })),
     });
-    await page.getByRole('button', { name: 'Try again' }).click();
+    await tryAgain(page);
     await expect(page.locator('.inv-row').nth(1)).toBeVisible();
     const before = await page.locator('.inv-row:not(.inv-row--head)').count();
     await page.getByRole('button', { name: 'Load more' }).click();

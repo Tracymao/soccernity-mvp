@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { adminPageAs, api, createQaAdmin, db } from '../support/helpers';
 import { createContestCycle, scheduleFor } from '../support/contest-clock';
-import { DESKTOP, MOBILE, failLoads, failRequests, monthKeyOf, monthKeyPlus, serverNow, settled, sidewaysOverflow, superToken } from '../support/q6-admin';
+import { DESKTOP, MOBILE, failLoads, failRequests, tryAgain, monthKeyOf, monthKeyPlus, serverNow, settled, sidewaysOverflow, superToken } from '../support/q6-admin';
 
 // Q6 part c: /contest/cycles/:id/edit. What an admin may change before the contest starts and after it has started, and what
 // the server refuses. Code: apps/admin/src/pages/contest/ContestFormPage.tsx, services/api/src/modules/contest/contest-editability.util.ts
@@ -298,7 +298,7 @@ test('a server fault while loading shows the error with "Try again", and Try aga
   await expect(page.getByRole('alert')).toBeVisible();
   expect(fault.failed()).toBeGreaterThan(0);
   await fault.stop();
-  await page.getByRole('button', { name: 'Try again' }).click();
+  await tryAgain(page);
   await expect(field.title(page)).toBeVisible();
   await page.context().close();
 });

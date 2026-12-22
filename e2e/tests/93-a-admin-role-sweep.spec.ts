@@ -25,6 +25,8 @@ type Key = 'editor' | 'moderator' | 'vetted' | 'coordinator' | 'admin' | 'supera
 const ALL: Key[] = ['editor', 'moderator', 'vetted', 'coordinator', 'admin', 'superadmin'];
 const EST: Key[] = ['editor', 'moderator', 'vetted', 'admin', 'superadmin'];
 const MOD: Key[] = ['moderator', 'vetted', 'admin', 'superadmin'];
+/** Routes behind child-safety vetting: the server refuses an admin with no vetting record, whatever their role (only the vetted moderator of this sweep is let in). */
+const VETTED: Key[] = ['vetted'];
 const EDI: Key[] = ['editor', 'admin', 'superadmin'];
 const SU: Key[] = ['admin', 'superadmin'];
 
@@ -68,7 +70,7 @@ const ROUTES: Route[] = [
   { label: '/users', path: () => '/users', probe: () => '/admin/users', allowed: MOD, h1: 'Users' },
   { label: '/users/invite', path: () => '/users/invite', probe: () => '/admin/user-invitations', allowed: MOD, h1: 'Invite members', form: true },
   { label: '/users/invitations', path: () => '/users/invitations', probe: () => '/admin/user-invitations', allowed: MOD, h1: 'Invitations' },
-  { label: '/users/incorrect-details-reports', path: () => '/users/incorrect-details-reports', probe: () => '/admin/users/incorrect-details-reports', allowed: MOD, h1: 'Incorrect-details reports' },
+  { label: '/users/incorrect-details-reports', path: () => '/users/incorrect-details-reports', probe: () => '/admin/users/incorrect-details-reports', allowed: VETTED, h1: 'Incorrect-details reports' },
   { label: '/users/:id', path: (c) => `/users/${c.userId}`, probe: (c) => `/admin/users/${c.userId}`, allowed: MOD },
   { label: '/users/:id/dob-correction', path: (c) => `/users/${c.userId}/dob-correction`, probe: (c) => `/admin/users/${c.userId}`, allowed: MOD },
   { label: '/moderation', path: () => '/moderation', probe: () => '/admin/moderation/reports', allowed: MOD, h1: 'Moderation Queue' },
@@ -79,8 +81,8 @@ const ROUTES: Route[] = [
   { label: '/moderation/contact-enquiries/:id', path: () => `/moderation/contact-enquiries/${FAKE}`, probe: () => `/admin/contact-enquiries/${FAKE}`, allowed: MOD },
   { label: '/moderation/media', path: () => '/moderation/media', probe: () => '/admin/media-review', allowed: MOD, h1: 'Media review' },
   { label: '/moderation/media/:id', path: () => `/moderation/media/${FAKE}`, probe: () => `/admin/media-review/${FAKE}`, allowed: MOD },
-  { label: '/moderation/suspected-illegal', path: () => '/moderation/suspected-illegal', probe: () => '/admin/suspected-illegal-media', allowed: MOD, h1: 'Suspected illegal imagery' },
-  { label: '/moderation/suspected-illegal/:id', path: () => `/moderation/suspected-illegal/${FAKE}`, probe: () => `/admin/suspected-illegal-media/${FAKE}`, allowed: MOD },
+  { label: '/moderation/suspected-illegal', path: () => '/moderation/suspected-illegal', probe: () => '/admin/suspected-illegal-media', allowed: VETTED, h1: 'Suspected illegal imagery' },
+  { label: '/moderation/suspected-illegal/:id', path: () => `/moderation/suspected-illegal/${FAKE}`, probe: () => `/admin/suspected-illegal-media/${FAKE}`, allowed: VETTED },
   { label: '/username-reviews', path: () => '/username-reviews', probe: () => '/admin/username-reviews', allowed: MOD, h1: 'Username reviews' },
   // There is no GET by id: the detail screen re-lists, so its own request is the list.
   { label: '/username-reviews/:id', path: () => `/username-reviews/${FAKE}`, probe: () => '/admin/username-reviews', allowed: MOD },
@@ -211,7 +213,7 @@ for (const key of ALL) {
           if (!(r.label === '/dashboard' && /\/tournaments$/.test(page.url()))) problems.push(`${r.label}: coordinator saw no "no access" page (${page.url()})`);
         } else {
           await expect(noAccess.getByRole('heading', { level: 2 })).toHaveText('You don’t have access to this page');
-          await expect(noAccess.getByRole('link', { name: 'Go to Tournaments' })).toBeVisible();
+          await expect(page.getByRole('link', { name: 'Go to Tournaments' })).toBeVisible();
         }
         continue;
       }
@@ -231,7 +233,7 @@ for (const key of ALL) {
         const refusal = page.getByRole('alert').first();
         const sawAlert = await refusal.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true, () => false);
         const text = (await page.locator('main').innerText()).replace(/\n/g, ' | ');
-        if (!sawAlert && !/couldn.t load|can.t be|not available|forbidden|don.t have access|try again|permission|only a /i.test(text)) {
+        if (!sawAlert && !/couldn.t load|can.t be|not available|vetting|forbidden|don.t have access|try again|permission|only a /i.test(text)) {
           problems.push(`${r.label}: ${key} was refused by the API but the page shows no refusal (page text: ${text.slice(0, 160)})`);
         }
       }

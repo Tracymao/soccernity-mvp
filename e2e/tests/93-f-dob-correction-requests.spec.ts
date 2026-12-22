@@ -5,6 +5,7 @@ import {
   DESKTOP,
   MOBILE,
   failLoads,
+  tryAgain,
   failRequests,
   fulfillJson,
   isoForAge,
@@ -220,7 +221,8 @@ test('editors and tournament coordinators: the API refuses, and the coordinator 
   await page.context().close();
   const ep = await openList(browser, editor);
   await expect(ep.getByRole('alert')).toBeVisible();
-  await expect(ep.getByRole('table', { name: 'Pending date-of-birth corrections' })).toHaveCount(0);
+  // The server's refusal shows in an alert; the table has no rows under its headings.
+  await expect(ep.getByRole('row')).toHaveCount(1);
   await ep.context().close();
 });
 
@@ -244,7 +246,7 @@ test('a failed load shows the message, and "Try again" gets the list', async ({ 
   await expect(page.getByRole('alert')).toBeVisible();
   expect(fault.failed()).toBeGreaterThan(0);
   await fault.stop();
-  await page.getByRole('button', { name: 'Try again' }).click();
+  await tryAgain(page);
   await expect(rowFor(page, child.name)).toBeVisible();
   await page.context().close();
 });

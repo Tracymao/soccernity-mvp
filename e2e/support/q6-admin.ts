@@ -468,6 +468,45 @@ export async function expireStaffResetLinks(): Promise<number> {
   }
 }
 
+/**
+ * Makes a staff "set a new password" link the way the API's own store does (Redis, namespace `admin:password-reset`, one live
+ * link per account, a newer one replaces the older). The harness has no mail provider, so the real "Send link" answers 503 and
+ * withdraws its token (the product's own rule); a link that opens needs a token made here. Returns the raw token.
+ */
+export async function mintStaffResetToken(adminId: string, ttlMinutes = 60): Promise<string> {
+  const { randomBytes, randomUUID, scryptSync } = await import('crypto');
+  const Redis = requireFromApi('ioredis');
+  let raw = process.env.QA_BASE_REDIS_URL;
+  if (!raw) {
+    const text = fs.existsSync(path.join(REPO, '.env')) ? fs.readFileSync(path.join(REPO, '.env'), 'utf8') : '';
+    const line = text.split(/\r?\n/).find((l) => l.startsWith('REDIS_URL='));
+    raw = line ? line.slice('REDIS_URL='.length).replace(/^"|"$/g, '') : 'redis://localhost:6379';
+  }
+  const redis = new Redis(`${raw.replace(/\/\d+$/, '')}/${QA_REDIS_DB}`);
+  try {
+    const id = randomUUID();
+    const secret = randomBytes(32).toString('base64url');
+    const salt = randomBytes(16);
+    const secretHash = `scrypt$${salt.toString('hex')}$${scryptSync(secret, salt, 32).toString('hex')}`;
+    const ttlMs = ttlMinutes * 60_000;
+    const links = `admin:password-reset:links:${adminId}`;
+    await redis.set(`admin:password-reset:token:${id}`, JSON.stringify({ userId: adminId, secretHash }), 'PX', ttlMs);
+    await redis.zadd(links, Date.now(), id);
+    await redis.pexpire(links, ttlMs);
+    // One live link per staff account: the older ones are withdrawn.
+    for (;;) {
+      if ((await redis.zcard(links)) <= 1) break;
+      const popped: string[] = await redis.zpopmin(links);
+      if (popped.length === 0) break;
+      await redis.del(`admin:password-reset:token:${popped[0]}`);
+    }
+    return `${id}.${secret}`;
+  } finally {
+    await redis.quit();
+  }
+}
+export const staffResetLink = (token: string): string => `${URLS.admin}/reset-password?token=${token}`;
+
 // ---------------------------------------------------------------------------
 // Invitations.
 // ---------------------------------------------------------------------------
@@ -523,4 +562,11 @@ export function makeXlsx(rows: string[][]): Buffer {
     'xl/worksheets/sheet1.xml': strToU8(sheet),
   };
   return Buffer.from(zipSync(files));
+}
+
+/** Presses "Try again" on a load error. If the screen draws none the test fails at once with a plain message instead of waiting out the test timeout. */
+export async function tryAgain(page: Page): Promise<void> {
+  const button = page.getByRole('button', { name: 'Try again' }).first();
+  await expect(button, 'the load error offers a "Try again" button').toBeVisible({ timeout: 5_000 });
+  await button.click();
 }
