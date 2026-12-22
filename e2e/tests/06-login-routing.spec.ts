@@ -11,6 +11,7 @@ import {
   guardianDeclineViaApi,
   loginViaUi,
   registerViaApi,
+  registerUnverifiedViaApi,
   uniqueUsername,
   userByEmail,
   userLogin,
@@ -30,9 +31,11 @@ async function setUsername(acct: Account, username: string): Promise<void> {
   expect(res.status).toBe(200);
 }
 
+// Since #1327 a sign-up always ends verified, so an unverified account is a legacy one (made before it): the cases that
+// need that state use registerUnverifiedViaApi, and the session/case tests below expect Create Profile instead.
 test.describe('login routes on nextStep', () => {
   test('adult, email not verified -> verify-email prompt', async ({ page }) => {
-    const a = await registerViaApi({ age: 30, label: 'rt-a-unv' });
+    const a = await registerUnverifiedViaApi({ age: 30, label: 'rt-a-unv' });
     expect((await me(a)).user.nextStep).toBe('verify_email');
     await loginViaUi(page, a.email);
     await expect(page).toHaveURL(/\/verify-email\/prompt$/);
@@ -80,7 +83,7 @@ test.describe('login routes on nextStep', () => {
   });
 
   test('minor, approved but email not verified -> verify-email prompt', async ({ page }) => {
-    const a = await registerViaApi({ age: 15, label: 'rt-m-unv' });
+    const a = await registerUnverifiedViaApi({ age: 15, label: 'rt-m-unv' });
     await guardianConfirmViaApi(a);
     expect((await me(a)).user.nextStep).toBe('verify_email');
     await loginViaUi(page, a.email);
@@ -109,7 +112,7 @@ test.describe('login routes on nextStep', () => {
 
 test.describe('/continue and deep links', () => {
   test('/continue asks the server and follows nextStep', async ({ page }) => {
-    const a = await registerViaApi({ age: 30, label: 'cont' });
+    const a = await registerUnverifiedViaApi({ age: 30, label: 'cont' });
     await loginViaUi(page, a.email);
     await expect(page).toHaveURL(/\/verify-email\/prompt$/);
     await verifyEmailViaApi(a);
@@ -118,7 +121,7 @@ test.describe('/continue and deep links', () => {
   });
 
   test('"I\'ve verified — continue" on the verify prompt moves on once verified', async ({ page }) => {
-    const a = await registerViaApi({ age: 30, label: 'cont2' });
+    const a = await registerUnverifiedViaApi({ age: 30, label: 'cont2' });
     await loginViaUi(page, a.email);
     await expect(page).toHaveURL(/\/verify-email\/prompt$/);
     // The prompt reads the account once on mount and, by design, redirects an already-verified account
@@ -126,7 +129,7 @@ test.describe('/continue and deep links', () => {
     // after that read has answered, so wait for it BEFORE flipping the state through the API; otherwise
     // the read can land after the flip, the page redirects itself and the link this test clicks is gone
     // (measured: 5 of 40 repeats failed that way, every one ending on /create-profile).
-    await expect(page.getByText(`We sent a verification link to ${a.email}`)).toBeVisible();
+    await expect(page.getByText(`We sent a link to ${a.email}`)).toBeVisible();
     await verifyEmailViaApi(a);
     await page.getByRole('link', { name: /I.ve verified/ }).click();
     await expect(page).toHaveURL(/\/create-profile$/);
@@ -154,7 +157,7 @@ test.describe('/continue and deep links', () => {
   test('an unverified adult can open /community by URL but the server still refuses social writes', async ({
     page,
   }) => {
-    const a = await registerViaApi({ age: 30, label: 'rd' });
+    const a = await registerUnverifiedViaApi({ age: 30, label: 'rd' });
     await loginViaUi(page, a.email);
     await expect(page).toHaveURL(/\/verify-email\/prompt$/);
     const token = (await me(a)).token;
@@ -180,7 +183,7 @@ test.describe('login form and session', () => {
   test('login is case-insensitive on the email address', async ({ page }) => {
     const a = await registerViaApi({ age: 30, label: 'Case' });
     await loginViaUi(page, a.email.toUpperCase());
-    await expect(page).toHaveURL(/\/verify-email\/prompt$/);
+    await expect(page).toHaveURL(/\/create-profile$/);
   });
 
   test('empty form shows a message and does not call the server', async ({ page }) => {
@@ -194,7 +197,7 @@ test.describe('login form and session', () => {
   test('the session is in memory + an httpOnly cookie: no token in either storage; "Stay signed in" makes the cookie persistent', async ({ page }) => {
     const a = await registerViaApi({ age: 30, label: 'stay' });
     await loginViaUi(page, a.email);
-    await expect(page).toHaveURL(/\/verify-email\/prompt$/);
+    await expect(page).toHaveURL(/\/create-profile$/);
 
     const held = await heldAccessToken(page);
     expect(held).toBeTruthy();
@@ -217,7 +220,7 @@ test.describe('login form and session', () => {
     await page.getByLabel('Password', { exact: true }).fill(USER_PASSWORD);
     await page.getByLabel('Stay signed in.').check();
     await page.getByRole('button', { name: 'Log in' }).click();
-    await expect(page).toHaveURL(/\/verify-email\/prompt$/);
+    await expect(page).toHaveURL(/\/create-profile$/);
     // With it: a PERSISTENT cookie (the 30-day refresh lifetime), still httpOnly + Strict.
     const persistent = await refreshCookie(page);
     expect(persistent).toBeDefined();

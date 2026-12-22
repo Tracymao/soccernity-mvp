@@ -3,7 +3,7 @@ name: E2E Playwright (on demand)
 # ON DEMAND ONLY. This workflow runs when somebody presses "Run workflow" in the Actions tab, and at no other time.
 #
 # WHY there is no pull_request, push or schedule trigger (founder decision 2026-11-14, build-register B-134):
-# the suite is about 40 minutes with one worker and no retries, it drives real Chrome against the real API, and the
+# the suite is about 40 minutes (now about three hours, see the timeouts below) with one worker and no retries, it drives real Chrome against the real API, and the
 # unit and API e2e checks in ci.yml already gate every pull request. A 40-minute browser run on every pull request
 # would slow every merge for a suite that is run by hand before a launch, so it is started by a person when they want
 # it. It is deliberately NOT a required check and ci.yml is not touched by it.
@@ -23,7 +23,7 @@ on:
       spec_filter:
         description: >-
           Optional. One or more Playwright file names or patterns separated by spaces, for example "06-login-routing"
-          or "52 53". Empty runs the whole suite (about 40 minutes). The filter is a substring match on the file path.
+          or "52 53". Empty runs the whole suite (about three hours). The filter is a substring match on the file path.
         required: false
         default: ''
         type: string
@@ -35,6 +35,15 @@ on:
         required: false
         default: ''
         type: string
+      admin_2fa_enforced:
+        description: >-
+          Optional. Tick it to start the stack with ADMIN_2FA_ENFORCED=true, so the one test in spec 24
+          (b271-admin-two-factor) that enrols an admin at sign-in runs instead of skipping. It applies to the WHOLE run and
+          the test that turns two-factor off skips under it, so use it together with spec_filter (24-b271-admin-two-factor).
+          Unticked, the stack runs with enforcement off, which is the default.
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -48,9 +57,10 @@ concurrency:
 jobs:
   playwright:
     runs-on: ubuntu-latest
-    # The suite takes about 40 minutes (docs/qa-full-run-after-b310-report.md: 38.4 and 38.6 minutes). 100 leaves room for
-    # setup and a slow runner; the test step has its own, tighter limit so the artifact upload below still runs.
-    timeout-minutes: 100
+    # The suite took about 40 minutes when it was last measured (docs/qa-full-run-after-b310-report.md: 38.4 and 38.6 minutes)
+    # and is growing by roughly a third (pre-launch QA, Q2 to Q6), so a whole run now takes about three hours (the first whole run, 2026-12-21, was still going at 170 minutes with 46 of 678 tests not yet reached). 330 leaves room for
+    # setup and a slow runner; the test step has its own, tighter limit (300) so the artifact upload below still runs.
+    timeout-minutes: 330
     env:
       # The harness takes the host and credentials from these and always uses its own database name (soccernity_qa)
       # and Redis logical database 5 (e2e/support/stack.ts).
@@ -138,13 +148,17 @@ jobs:
 
       - name: Run the Playwright suite
         working-directory: e2e
-        # About 40 minutes for the whole suite. A tighter limit than the job's, so a hang is cut off with the logs intact.
-        timeout-minutes: 80
+        # About three hours for the whole suite once the pre-launch QA specs are in. A tighter limit than the job's (330), so a
+        # hang is cut off with the logs and the upload step still runs.
+        timeout-minutes: 300
         env:
           SPEC_FILTER: ${{ inputs.spec_filter }}
           QA_TEST_CLOCK_ISO: ${{ inputs.test_clock_iso }}
           # Only meaningful with a pin: lets the pinned clock run on from that instant (e2e/README.md, "Spec 16").
           QA_TEST_CLOCK_ADVANCE: ${{ inputs.test_clock_iso != '' && '1' || '' }}
+          # 'true' only when the box is ticked, otherwise empty. The API treats only the exact string "true" as on, and the
+          # stack inherits this variable (spec 24 reads it too).
+          ADMIN_2FA_ENFORCED: ${{ inputs.admin_2fa_enforced && 'true' || '' }}
         run: |
           if [ -n "$QA_TEST_CLOCK_ISO" ] && [ -z "$SPEC_FILTER" ]; then
             echo "::warning::The API clock is pinned to $QA_TEST_CLOCK_ISO for the WHOLE suite and spec 17 skips under a pin. Set spec_filter (for example 16-fc8-final-week) to run only the spec that needs the pin."
