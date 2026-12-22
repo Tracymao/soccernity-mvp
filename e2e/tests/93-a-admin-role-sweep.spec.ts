@@ -6,7 +6,9 @@ import {
   createPasswordAdmin,
   deleteAdmins,
   newAdminContext,
+  probeTableFrames,
   settled,
+  sidewaysOverflow,
   sidebarLabels,
   signInThroughUi,
   smallTargets,
@@ -288,6 +290,28 @@ for (const key of ['editor', 'moderator', 'coordinator', 'superadmin'] as Key[])
     if ((await menu.getAttribute('aria-expanded')) === 'true') await menu.click();
     await expect(menu).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByRole('button', { name: 'Log Out' })).toBeVisible();
+    await page.context().close();
+  });
+}
+
+// Every admin screen a super admin can open, at both widths: no table is cut off with no way to scroll to the rest, and the page itself does not
+// scroll sideways. Tables are only drawn when there are rows, so the screens that list people, articles and media are checked with the data the
+// other specs of this run made. One failing test names every screen and frame that is cut off.
+for (const size of [DESKTOP, MOBILE]) {
+  test(`superadmin at ${size.width}px: no admin screen has a table that is cut off or a page that scrolls sideways`, async ({ browser }) => {
+    test.setTimeout(600_000);
+    const page = await adminPageAs(browser, await tokenFor(who('superadmin')));
+    await page.setViewportSize(size);
+    const problems: string[] = [];
+    for (const r of ROUTES) {
+      if (!r.allowed.includes('superadmin') || r.form || r.path(ctx).includes(FAKE)) continue;
+      await visit(page, r.path(ctx));
+      await page.waitForTimeout(400);
+      const wide = await sidewaysOverflow(page);
+      if (wide > 0) problems.push(`${r.label}: the page scrolls sideways by ${wide}px`);
+      for (const f of (await probeTableFrames(page)).filter((x) => x.cutOff)) problems.push(`${r.label}: ${f.selector} is cut off (${f.scrollWidth}px of content in ${f.clientWidth}px, overflow ${f.overflowX})`);
+    }
+    expect(problems, problems.join('\n')).toEqual([]);
     await page.context().close();
   });
 }

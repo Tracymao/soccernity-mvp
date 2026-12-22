@@ -226,6 +226,8 @@ const TABLE_FRAMES = [
   '.tl-slots',
   '.mod-table',
   '.al-table',
+  '.ct-table',
+  '.media-table',
 ].join(',');
 
 export interface FrameProbe {
