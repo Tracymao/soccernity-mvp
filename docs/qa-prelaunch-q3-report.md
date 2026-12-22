@@ -30,13 +30,14 @@ May an under-18 organise a team? The code says no: `createTeam` in `grassroots.s
 | 1 | [50849672256](https://github.com/Tracymao/soccernity-mvp/actions/runs/50849672256) | `90-a-register-team` | Cancelled before it started: another branch's dispatch replaced it in the one waiting slot | 0 | 0.6 |
 | 2 | [51067130879](https://github.com/Tracymao/soccernity-mvp/actions/runs/51067130879) | `90-a 90-b 90-c 90-d 90-e` | 2 failed, both mistakes in my specs | 128 passed, 2 failed | 15.1 / 12.8 |
 | 3 | [51070495279](https://github.com/Tracymao/soccernity-mvp/actions/runs/51070495279) | `90-b 90-e` (the two files with a fix) | Passed | 67 passed (15 + 52) | 8.2 / 5.9 |
+| 4 | [51073114779](https://github.com/Tracymao/soccernity-mvp/actions/runs/51073114779) | `90-a 90-b 90-c 90-d 90-e` (final code, after the run tag was moved to `node:crypto` to satisfy the code scanner) | Passed | 130 passed, 0 failed, 0 flaky | 13.5 / 11.8 |
 
 The two spec mistakes from dispatch 2, both fixed in the spec:
 
 - `90-b` "Load more" (line 146): the unfiltered list also has a full first page, so the card count was satisfied before the city filter's answer arrived, and "Load more" paged the wrong list. The test now waits for the filtered response first.
 - `90-e` E6 (line 471): `post(base, undefined)` picked up the helper's default token, so the "signed out" call was signed in (201). It now calls `api` without a token.
 
-Files 90-a, 90-c and 90-d passed in dispatch 2 and were not changed afterwards. Final state: every file has a passing run on the pushed code or on a file unchanged since its passing run.
+Dispatch 4 is the final check: all five files, 130 passed, on the code as pushed.
 
 Dispatches 2 and 3 used no `test_clock_iso` and no `admin_2fa_enforced`; no spec needs them. The harness raises every rate limit to a million, so the many-creates tests (22 teams, 21 teams, 21 fixtures) are not slowed by the global write limit. The product limits themselves (20 invitation attempts an hour, 20 waiting requests, 10 teams) are tested against the real limits.
 
