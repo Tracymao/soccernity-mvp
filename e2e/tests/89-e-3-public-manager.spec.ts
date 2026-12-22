@@ -685,7 +685,7 @@ test.describe('E: the manager side', () => {
     expect(await logCount('tournament.match_team_sheet_set', soon.id)).toBe(1);
     const closed = await managerPage(browser, a);
     await sub(closed, 'Team sheet').click();
-    await closed.locator('#my-entries li.tm-mrow', { hasText: b.team.name }).last().getByRole('button', { name: 'Team sheet' }).click();
+    await closed.locator('#my-entries li.tm-mrow', { hasText: b.team.name }).first().getByRole('button', { name: 'Team sheet' }).click(); // the soonest match is listed first
     await expect(closed.locator('#my-entries').getByText('The team sheet is closed.')).toBeVisible();
     await expect(closed.locator('#my-entries').getByRole('button', { name: 'Save team sheet' })).toHaveCount(0);
     await closed.context().close();
