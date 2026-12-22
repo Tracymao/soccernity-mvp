@@ -627,7 +627,7 @@ test.describe('E: tables and settings', () => {
     expect((await matchAction(token, t.id, ps.id, 'publish')).status).toBe(200);
     expect((await matchAction(token, t.id, ps.id, 'result', score(ps, 0, 1, 0))).status).toBe(200);
     expect(((await standings(t, 0, 0)).tables[0].rows as any[]).find((r) => r.entryId === teams[0].entryId).played, 'a result that is in counts').toBe(2);
-    const dispute = await api('POST', `/teams/${teams[0].team.id}/tournament-entries/${teams[0].entryId}/matches/${ps.id}/dispute`, { token: teams[0].manager.token, body: {} });
+    const dispute = await api('POST', `/teams/${teams[0].team.id}/tournament-entries/${teams[0].entryId}/matches/${ps.id}/dispute`, { token: teams[0].manager.token, body: { note: 'The score is wrong.' } });
     expect(dispute.status, JSON.stringify(dispute.body)).toBe(200);
     expect(((await standings(t, 0, 0)).tables[0].rows as any[]).find((r) => r.entryId === teams[0].entryId).played, 'a disputed result is left out of the table').toBe(1);
     await page.context().close();

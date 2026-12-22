@@ -855,7 +855,7 @@ test.describe('E: matches list', () => {
     const m = await scheduledMatch(t, a.entryId, b.entryId);
     expect((await sa('PATCH', `/tournaments/${t.id}`, { disputeWindowHours: 24 })).status).toBe(200);
     expect((await matchAction(token, t.id, m.id, 'result', played(2, 0))).status).toBe(200);
-    expect((await api('POST', `/teams/${a.team.id}/tournament-entries/${a.entryId}/matches/${m.id}/dispute`, { token: a.manager.token, body: {} })).status).toBe(200);
+    expect((await api('POST', `/teams/${a.team.id}/tournament-entries/${a.entryId}/matches/${m.id}/dispute`, { token: a.manager.token, body: { note: 'The score is wrong.' } })).status).toBe(200);
     const page = await adminPage(browser);
     await page.goto(`/tournaments/${t.id}/matches/${m.id}`);
     await page.getByLabel('Match actions').getByRole('button', { name: 'Correct the result' }).click();
@@ -1357,6 +1357,8 @@ test.describe('E: roles and viewports', () => {
         await expect(page.getByText(words), `${role} ${path}`).toBeVisible();
       }
       await page.goto(`/tournaments/${t.id}/standings`);
+      // A per-area stage asks for nothing until an area is chosen; the refusal comes with the first read.
+      await page.getByRole('combobox', { name: 'Area', exact: true }).selectOption({ index: 1 });
       await expect(page.getByText('You do not have permission to access this resource')).toBeVisible();
       await expect(page.getByRole('link', { name: 'Progression' })).toHaveCount(0);
       await page.goto(`/tournaments/${t.id}/matches/${m.id}`);
