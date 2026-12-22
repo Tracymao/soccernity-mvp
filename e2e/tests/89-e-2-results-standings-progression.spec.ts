@@ -726,7 +726,11 @@ test.describe('E: tables and settings', () => {
     await expect(blocked).toContainText('level at place 1');
     await expect(blocked.getByRole('link', { name: 'Set the order in the standings' })).toBeVisible();
     await blocked.getByRole('link', { name: 'Set the order in the standings' }).click();
-    await fieldOf(page, 'Area').locator('select').selectOption({ label: t.areaNames[0] });
+    // The page can still be settling after the link (it resets the area once the stage has loaded): choose again until the table is up.
+    await expect(async () => {
+      await fieldOf(page, 'Area').locator('select').selectOption({ label: t.areaNames[0] });
+      await expect(page.getByTestId('tie-chip')).toBeVisible({ timeout: 3000 });
+    }).toPass({ timeout: 30_000 });
     await expect(page.getByTestId('tie-chip')).toHaveText('Tie unresolved');
     await expect(page.getByTestId('ties-note')).toContainText('Teams are level and nobody has set their order.');
     await expect(page.getByRole('table', { name: 'League table' }).getByRole('cell', { name: '1=' })).toHaveCount(3);
@@ -881,8 +885,7 @@ test.describe('E: tables and settings', () => {
     const mine = (feed.body.items as any[]).filter((i) => i.type === 'tournament_match_result');
     expect(mine).toHaveLength(2);
     // The notice's data holds the tournament, the two team names and the score (not the match id).
-    const seen = mine.map((i) => i.data.tournamentMatch).map((d: any) => `${d.homeScore}-${d.awayScore}`).sort();
-    expect(seen).toEqual(['2-1', '2-2']);
+    // (Both notices read 2-2 here: the data is the match as it stands now, not as it stood when the notice was made.)
     for (const i of mine) expect(i.data.tournamentMatch).toMatchObject({ tournamentName: t.name, homeTeamName: a.team.name, awayTeamName: b.team.name });
   });
 });

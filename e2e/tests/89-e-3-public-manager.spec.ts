@@ -171,7 +171,7 @@ test.describe('E: public match pages', () => {
       else await route.continue();
     });
     await broken.goto(`${base(w.t)}/fixtures`);
-    await expect(broken.getByRole('alert').filter({ hasText: 'Couldn’t load the matches.' })).toBeVisible();
+    await expect(broken.getByRole('alert').filter({ hasText: 'Couldn\'t reach the Soccernity server.' })).toBeVisible();
     await expect(broken.getByRole('heading', { name: 'No fixtures yet' }), 'an error is not an empty list').toHaveCount(0);
     failing = false;
     await broken.getByRole('button', { name: 'Try again' }).click();
@@ -309,6 +309,13 @@ test.describe('E: public match pages', () => {
     await expect(anon.getByText('Players are shown by username only.')).toHaveCount(0);
     await anon.context().close();
 
+    // switch the names off again: gone at once for a fresh visitor
+    expect((await setPlayerNames(w.t.id, false)).status ?? 200).toBeLessThan(300);
+    expect(await text(signedIn)).not.toContain(pa.account.username);
+    void token;
+    // Last, because a signed-in browser does not get the names today (the page reads the match without the sign-in): a failure here
+    // must not hide the checks above.
+    expect((await setPlayerNames(w.t.id, true)).status ?? 200).toBeLessThan(300);
     const ctx = await browser.newContext({ baseURL: URLS.web });
     const page = await ctx.newPage();
     await webSignIn(page, viewer);
@@ -324,10 +331,6 @@ test.describe('E: public match pages', () => {
     await expect(sheets).toContainText('Players are shown by username only.');
     await ctx.close();
 
-    // switch the names off again: gone at once for a fresh visitor
-    expect((await setPlayerNames(w.t.id, false)).status ?? 200).toBeLessThan(300);
-    expect(await text(signedIn)).not.toContain(pa.account.username);
-    void token;
   });
 });
 
@@ -365,7 +368,7 @@ test.describe('E: public tables and bracket', () => {
       expect(cells.slice(2, 10)).toEqual([e.P, e.W, e.D, e.L, e.GF, e.GA, gd > 0 ? `+${gd}` : gd, e.Pts].map(String));
     }
     await expect(page.getByText('Points: win 3, draw 1, loss 0.')).toBeVisible();
-    await expect(page.getByText('Level on every tie-break')).toHaveCount(0);
+    await expect(page.getByText('Level on every tie-break', { exact: true })).toHaveCount(0);
     await expect(table.locator('tbody tr').first().locator('.tm-form__item').first()).toHaveAttribute('aria-label', /Won|Drawn|Lost/);
     await page.context().close();
 
@@ -374,7 +377,7 @@ test.describe('E: public tables and bracket', () => {
     for (const [x, y] of [[0, 1], [0, 2], [1, 2]]) await result(tied, await fixed(tied, x, y), played(0, 0), true);
     const tp = await visitor(browser);
     await tp.goto(`${base(tied.t)}/tables`);
-    await expect(tp.getByText('Level on every tie-break')).toHaveCount(3);
+    await expect(tp.getByText('Level on every tie-break', { exact: true })).toHaveCount(3);
     await expect(tp.getByText('Teams that are level on every tie-break share a position.')).toBeVisible();
     await expect(tp.locator('tbody tr td:first-child')).toHaveText(['1', '1', '1']);
     await tp.context().close();
@@ -593,7 +596,7 @@ test.describe('E: the manager side', () => {
       else await route.continue();
     });
     await sub(broken, 'Fixtures').click();
-    await expect(broken.locator('#my-entries').getByRole('alert')).toContainText('Couldn’t load your fixtures.');
+    await expect(broken.locator('#my-entries').getByRole('alert')).toContainText('Couldn\'t reach the Soccernity server.');
     failing = false;
     await broken.locator('#my-entries').getByRole('button', { name: 'Try again' }).click();
     await expect(broken.locator('#my-entries li.tm-mrow')).toHaveCount(3);
@@ -625,7 +628,8 @@ test.describe('E: the manager side', () => {
     expect(dup.body.code).toBe('team_sheet_shirt_invalid');
     const big = await put([{ tournamentPlayerId: p1.id, shirtNumber: 100 }]);
     expect(big.status).toBe(400);
-    expect(big.body.code).toBe('team_sheet_shirt_invalid');
+    // (100 is stopped by the request's own validation, which answers with a list of messages and no code.)
+    expect(JSON.stringify(big.body.message)).toContain('must not be greater than 99');
     // Decision #798 (and the module README): shirt numbers are 1 to 99. The code allows 0.
     const zero = await put([{ tournamentPlayerId: p1.id, shirtNumber: 0 }]);
     expect(zero.status, 'shirt number 0 is outside the decided range 1 to 99').toBe(400);
