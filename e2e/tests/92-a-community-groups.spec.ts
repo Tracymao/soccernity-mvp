@@ -43,7 +43,7 @@ test.describe('Community Groups: signed out', () => {
   test('every groups route asks a signed-out visitor to log in and never calls the groups API', async ({ page }) => {
     const calls: string[] = [];
     page.on('request', (r) => {
-      if (/\/community-groups/.test(r.url())) calls.push(r.url());
+      if (r.url().startsWith('http://localhost:3100') && /\/community-groups/.test(r.url())) calls.push(r.url());
     });
 
     await page.goto('/groups');
@@ -456,7 +456,7 @@ test.describe('The groups list (the way into a group)', () => {
 
     // One dimension: 21 groups in the city -> 20 cards and "Load more" -> 21 and no button.
     await page.getByLabel('1 · City').fill(unique);
-    await expect(page.locator('.groups-chip', { hasText: `City · ${unique}` })).toBeVisible();
+    await expect(page.locator('.groups-filterbar__chips .groups-chip', { hasText: `City · ${unique}` })).toBeVisible();
     const cards = page.locator('a.groups-card');
     await expect(cards).toHaveCount(20);
     await page.getByRole('button', { name: 'Load more' }).click();

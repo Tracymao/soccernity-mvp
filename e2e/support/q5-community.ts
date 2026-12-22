@@ -1,8 +1,9 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page, type Route } from '@playwright/test';
 import { api, db, loginViaUi, verifiedAccount, type Verified } from './helpers';
+import { URLS } from './stack';
 import { SAFE_LETTERS } from './username';
 
 // QA Q5 (pre-launch QA, specs 92-*): shared helpers for the community, content, Sports Hub and player-side Contest and
@@ -108,8 +109,8 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
 
 /** Every box of `locator` is at least `min` px high and wide (mobile tap targets where the code sets them). */
 export async function expectTapTargets(locator: Locator, min = 44): Promise<void> {
+  await expect(locator.first(), 'no controls found to measure').toBeVisible();
   const count = await locator.count();
-  expect(count, 'no controls found to measure').toBeGreaterThan(0);
   for (let i = 0; i < count; i += 1) {
     const box = await locator.nth(i).boundingBox();
     expect(box, `control ${i} has no box`).not.toBeNull();
@@ -135,16 +136,35 @@ export async function focusedName(page: Page): Promise<string> {
   });
 }
 
-/** Makes every request of the browser that matches `url` answer `status` once, to show a load error. */
+/**
+ * The headers the real API sends on a cross-origin call from the web app. A stubbed answer MUST carry them: without
+ * them the browser blocks the response and the page never sees the status the test meant to show.
+ */
+export const CORS_HEADERS = {
+  'access-control-allow-origin': URLS.web,
+  'access-control-allow-credentials': 'true',
+  'access-control-allow-headers': 'content-type, authorization, x-auth-mode',
+  'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+  vary: 'Origin',
+};
+
+/** Answers a routed request with `status` and a JSON body, readable by the web app (CORS headers included). */
+export function answer(route: Route, status = 500, body: unknown = { message: 'QA forced failure' }): Promise<void> {
+  if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS_HEADERS });
+  return route.fulfill({ status, headers: { ...CORS_HEADERS, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+}
+
+/** Makes the first GET of the browser that matches `url` (an API address) answer `status`; later ones go through. */
 export async function failOnce(page: Page, url: RegExp, status = 500): Promise<void> {
   let used = false;
   await page.route(url, async (route) => {
-    if (!used && route.request().method() === 'GET') {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS_HEADERS });
+    if (!used && req.method() === 'GET' && req.url().startsWith(URLS.api)) {
       used = true;
-      await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ message: 'QA forced failure' }) });
-      return;
+      return answer(route, status);
     }
-    await route.continue();
+    return route.fallback();
   });
 }
 

@@ -26,6 +26,7 @@ import {
   shot,
   signIn,
   type Verified,
+  CORS_HEADERS,
 } from '../support/q5-community';
 
 const PIC_HOST = 'https://media.q5-pastcontest.test';
@@ -231,7 +232,7 @@ test.describe('Past contests: /contest/past', () => {
   test('an empty list says there are no past contests yet, and the way back to the Contest is there', async ({ page }) => {
     const who = await adult('pce');
     await signIn(page, who);
-    const empty = (route: Route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) });
+    const empty = (route: Route) => route.fulfill({ status: 200, headers: CORS_HEADERS, contentType: 'application/json', body: JSON.stringify({ items: [], nextCursor: null }) });
     await page.route(/localhost:3100\/contest\/cycles(\?.*)?$/, empty);
     await openList(page);
     await expect(page.getByText('No past contests yet.')).toBeVisible();
@@ -323,7 +324,7 @@ test.describe('Past contests: /contest/past', () => {
     await page.unroute(list, oneAtATime);
 
     // A page that cannot be read: the line says so, the months already shown stay, the button stays.
-    const refuse = (route: Route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
+    const refuse = (route: Route) => route.fulfill({ status: 500, headers: CORS_HEADERS, contentType: 'application/json', body: '{}' });
     const next = /localhost:3100\/contest\/cycles\?.*cursor=/;
     await page.route(next, refuse);
     await page.getByRole('button', { name: 'Show earlier months' }).click();

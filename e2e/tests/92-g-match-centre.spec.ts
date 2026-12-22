@@ -9,6 +9,7 @@ import {
   seedMatch,
   shot,
   signIn,
+  CORS_HEADERS,
 } from '../support/q5-community';
 
 // Q5 (92-g): the Sports Hub date picker and the Match Centre page itself (/sports-hub/matches/:matchId): the header in
@@ -367,7 +368,7 @@ test.describe('Match Centre load states', () => {
       statusDetail: 'Finished',
     });
     await page.route(new RegExp(`/sports/matches/${ref}$`), (route) =>
-      route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'boom' }) }),
+      route.fulfill({ status: 500, headers: CORS_HEADERS, contentType: 'application/json', body: JSON.stringify({ message: 'boom' }) }),
     );
     await page.goto(`/sports-hub/matches/${ref}`);
     await expect(page.getByRole('alert')).toHaveText(LOAD_ERROR);

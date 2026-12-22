@@ -25,6 +25,7 @@ import {
   shot,
   signIn,
   type Verified,
+  CORS_HEADERS,
 } from '../support/q5-community';
 
 const HOUR = 3_600_000;
@@ -376,7 +377,7 @@ test.describe('Commentary: choosing a post at /enter', () => {
     await page.getByRole('button', { name: 'Show older posts' }).click();
     await expect(page.locator('label.competition-pick')).toHaveCount(2);
     await page.unroute(myPosts, oneAtATime);
-    const refuse = (route: Route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
+    const refuse = (route: Route) => route.fulfill({ status: 500, headers: CORS_HEADERS, contentType: 'application/json', body: '{}' });
     await page.route(/localhost:3100\/competitions\/my-posts\?.*cursor=/, refuse);
     await page.getByRole('button', { name: 'Show older posts' }).click();
     await expect(page.getByRole('alert')).toHaveText('Couldn’t load more posts. Please try again.');
@@ -450,7 +451,7 @@ test.describe('Commentary: choosing a post at /enter', () => {
       await page.route(new RegExp(`localhost:3100/competitions/${id}/entries$`), (route) => {
         if (route.request().method() !== 'POST') return route.continue();
         calls += 1;
-        return calls === 1 ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.continue();
+        return calls === 1 ? route.fulfill({ status: 500, headers: CORS_HEADERS, contentType: 'application/json', body: '{}' }) : route.continue();
       });
       await page.getByRole('button', { name: 'Enter this post' }).click();
       await expect(page.getByRole('alert')).toHaveText('That didn’t work. Please try again.');
@@ -893,7 +894,7 @@ test.describe('Commentary: voting at /vote', () => {
     await page.getByRole('button', { name: 'Show more' }).click();
     await expect(page.locator('ul.voting-entries > li')).toHaveCount(2);
     await page.unroute(entriesUrl, oneAtATime);
-    const refuse = (route: Route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
+    const refuse = (route: Route) => route.fulfill({ status: 500, headers: CORS_HEADERS, contentType: 'application/json', body: '{}' });
     const moreUrl = new RegExp(`localhost:3100/competitions/${id}/entries\\?.*cursor=`);
     await page.route(moreUrl, refuse);
     await page.getByRole('button', { name: 'Show more' }).click();
@@ -915,7 +916,7 @@ test.describe('Commentary: voting at /vote', () => {
     let calls = 0;
     await page.route(new RegExp(`localhost:3100/competitions/${id}/votes$`), (route) => {
       calls += 1;
-      return calls === 1 ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.continue();
+      return calls === 1 ? route.fulfill({ status: 500, headers: CORS_HEADERS, contentType: 'application/json', body: '{}' }) : route.continue();
     });
     await voteButton(page, a.who).click();
     await expect(tile(page, a.who).getByRole('alert')).toHaveText('Couldn’t update your vote. Please try again.');
@@ -945,7 +946,7 @@ test.describe('Commentary: voting at /vote', () => {
     await page.route(new RegExp(`localhost:3100/competitions/${id}/votes$`), (route) => {
       if (route.request().method() !== 'POST') return route.continue();
       posts += 1;
-      return posts === 1 ? route.continue() : route.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
+      return posts === 1 ? route.continue() : route.fulfill({ status: 500, headers: CORS_HEADERS, contentType: 'application/json', body: '{}' });
     });
     await voteButton(page, b.who).click();
     await tile(page, b.who).getByRole('button', { name: 'Move my vote here' }).click();
