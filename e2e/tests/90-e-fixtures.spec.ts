@@ -496,7 +496,8 @@ test.describe('E6 POST /fixtures refusals', () => {
     expect(notMine.status).toBe(403);
     expect(notMine.body.message).toBe('You may only create fixtures for a team you registered');
 
-    expect((await post(base, undefined)).status).toBe(401);
+    // Not through `post`: its default token would be used for an undefined argument.
+    expect((await api('POST', '/fixtures', { body: base })).status).toBe(401);
     expect(await fixtureCount(teamA.id)).toBe(0);
   });
 

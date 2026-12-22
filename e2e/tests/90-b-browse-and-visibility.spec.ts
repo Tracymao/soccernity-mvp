@@ -151,7 +151,11 @@ test.describe('Q3-1 browse /grassroots', () => {
 
     await signIn(page, who);
     await page.goto('/grassroots');
+    // The list is filtered after a short pause, so wait for the filtered answer before counting cards (the unfiltered
+    // list also has a full first page and would satisfy the count too early).
+    const filtered = page.waitForResponse((r) => r.url().includes('/teams?') && r.url().includes(`city=${city}`));
     await page.getByRole('searchbox', { name: 'Search teams by city' }).fill(city);
+    await filtered;
     await expect(page.locator('.grassroots-card')).toHaveCount(20);
     const more = page.getByRole('button', { name: 'Load more' });
     await expect(more).toBeVisible();
