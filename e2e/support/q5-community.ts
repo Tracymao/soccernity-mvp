@@ -199,7 +199,7 @@ export async function failOnce(page: Page, url: RegExp, status = 500, recoverOn:
       'click',
       (event) => {
         const button = (event.target as HTMLElement | null)?.closest?.('button, a');
-        if (button && pattern.test(button.textContent ?? '')) (window as unknown as { __qaRecover?: boolean }).__qaRecover = true;
+        if (button && pattern.test(`${button.textContent ?? ''} ${button.getAttribute('aria-label') ?? ''}`)) (window as unknown as { __qaRecover?: boolean }).__qaRecover = true;
       },
       true,
     );
