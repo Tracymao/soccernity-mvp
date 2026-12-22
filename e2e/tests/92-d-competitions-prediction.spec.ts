@@ -23,6 +23,7 @@ import {
   shot,
   signIn,
   type Verified,
+  CORS_HEADERS,
 } from '../support/q5-community';
 
 const HOUR = 3_600_000;
@@ -243,7 +244,7 @@ test.describe('Competitions list /competitions', () => {
     const emptyAnswer = (route: import('@playwright/test').Route) =>
       route.fulfill({
         status: 200,
-        contentType: 'application/json',
+        headers: CORS_HEADERS, contentType: 'application/json',
         body: JSON.stringify(Object.fromEntries(['open', 'voting', 'closed', 'past'].map((k) => [k, { items: [], nextCursor: null }]))),
       });
     await page.route(listUrl, emptyAnswer);
@@ -285,7 +286,7 @@ test.describe('Competitions list /competitions', () => {
 
     // A failed "Show more" keeps the rows and names the failure.
     await page.unroute(anyList, withLimit);
-    const refuse = (route: import('@playwright/test').Route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
+    const refuse = (route: import('@playwright/test').Route) => route.fulfill({ status: 500, headers: CORS_HEADERS, contentType: 'application/json', body: '{}' });
     await page.route(/localhost:3100\/competitions\?.*cursor=/, refuse);
     await open.getByRole('button', { name: 'Show more' }).click();
     await expect(open.getByRole('alert')).toHaveText('Couldn’t load more. Please try again.');
@@ -511,7 +512,7 @@ test.describe('Predict /competitions/:id/predict and /entries/:entryId', () => {
     await page.route(/localhost:3100\/competitions\/.*\/predictions\//, (route) => {
       if (!failed && route.request().method() === 'PUT') {
         failed = true;
-        return route.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
+        return route.fulfill({ status: 500, headers: CORS_HEADERS, contentType: 'application/json', body: '{}' });
       }
       return route.continue();
     });
@@ -975,7 +976,7 @@ test.describe('Published results of a Prediction competition', () => {
       json.results.hasMore = true;
       await route.fulfill({ response: res, json });
     });
-    await page.route(/localhost:3100\/leaderboard\/competition-results/, (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }));
+    await page.route(/localhost:3100\/leaderboard\/competition-results/, (route) => route.fulfill({ status: 500, headers: CORS_HEADERS, contentType: 'application/json', body: '{}' }));
     await page.goto(`/competitions/${id}`);
     await page.getByRole('button', { name: 'Show more' }).click();
     await expect(page.getByRole('alert')).toHaveText('Couldn’t load more. Please try again.');

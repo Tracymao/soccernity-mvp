@@ -593,7 +593,23 @@ test.describe('Hero live-scores card', () => {
     await page.goto('/');
     await expect(card(page)).toBeVisible();
     await expectInsideWidth(card(page), MOBILE.width);
-    await expectInsideWidth(card(page).getByRole('tablist'), MOBILE.width);
+    // The tab row may scroll sideways inside its own strip (the tabs are cut at the strip's edge by design); the strip
+    // itself, the nearest ancestor that scrolls, must fit the screen.
+    const strip = await card(page).getByRole('tablist').evaluate((el) => {
+      let node: HTMLElement | null = el as HTMLElement;
+      while (node && node !== document.body) {
+        const overflowX = getComputedStyle(node).overflowX;
+        if (overflowX === 'auto' || overflowX === 'scroll' || overflowX === 'hidden') {
+          const box = node.getBoundingClientRect();
+          return { left: box.left, right: box.right };
+        }
+        node = node.parentElement;
+      }
+      const own = (el as HTMLElement).getBoundingClientRect();
+      return { left: own.left, right: own.right };
+    });
+    expect(strip.left).toBeGreaterThanOrEqual(-1);
+    expect(strip.right).toBeLessThanOrEqual(MOBILE.width + 1);
     // Four leagues: three tabs and the "More" link, all inside the screen.
     await expect(card(page).getByRole('tab')).toHaveCount(3);
     await expectInsideWidth(card(page).getByRole('link', { name: 'More' }), MOBILE.width);
@@ -1100,8 +1116,11 @@ async function clipPost(authorId: string, tag: string, opts: { seconds?: number;
           declaredSize: 1_000_000,
           uploadState: 'ready',
           status: 'approved',
+          decisionSource: 'auto',
+          decidedAt: now,
           publishedAt: now,
           publicUrl: `https://clips.example.test/qa-q5i-${RUN}/${tag}.mp4`,
+          publicKey: `post-media/${authorId}/qa-q5i-${RUN}-${tag}.mp4`,
           byteSize: 1_000_000,
           contentType: 'video/mp4',
           durationSeconds: opts.seconds ?? 20,

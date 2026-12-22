@@ -28,6 +28,7 @@ interface Made {
   id: string;
   title: string;
   publishedAt: string;
+  body: string;
 }
 
 async function publish(
@@ -36,9 +37,9 @@ async function publish(
   extra: Record<string, unknown> = {},
   status: 'published' | 'draft' = 'published',
 ): Promise<Made> {
-  const res = await api('POST', '/admin/articles', { token: editor.token, body: { title: heading, body, categoryId, status, ...extra } });
+  const res = await api('POST', '/admin/articles', { token: editor.token, body: { title: heading, body: body.replace(/\[\[image:\d+\]\]\n?/g, '') || 'Body.', categoryId, status, ...extra } });
   expect(res.status, JSON.stringify(res.body)).toBe(201);
-  return { id: res.body.id as string, title: heading, publishedAt: res.body.publishedAt as string };
+  return { id: res.body.id as string, title: heading, publishedAt: res.body.publishedAt as string, body };
 }
 
 async function mediaAsset(url: string, type = 'image'): Promise<string> {
@@ -48,6 +49,11 @@ async function mediaAsset(url: string, type = 'image'): Promise<string> {
 async function addPicture(articleId: string, position: number, url: string, extra: { alt: string; caption?: string; width?: number; height?: number }) {
   const mediaAssetId = await mediaAsset(url);
   await db().articleImage.create({ data: { articleId, mediaAssetId, position, alt: extra.alt, caption: extra.caption ?? null, width: extra.width ?? null, height: extra.height ?? null } });
+}
+
+/** Puts the [[image:n]] marker lines into the stored text, after the picture rows exist (the create route refuses a marker with no picture, so the marker lines go in last). */
+async function placeMarkers(made: Made): Promise<void> {
+  await db().article.update({ where: { id: made.id }, data: { body: made.body } });
 }
 
 const dateText = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -129,6 +135,7 @@ test.describe('Pictures: the cover and the pictures inside the text', () => {
     const made = await publish(title('pictures'), body, { coverImageId: cover });
     await addPicture(made.id, 1, PIXEL, { alt: 'Players warming up', caption: 'Warm-up before kickoff', width: 800, height: 600 });
     await addPicture(made.id, 2, PIXEL, { alt: 'The final whistle', width: 1200, height: 600 });
+    await placeMarkers(made);
 
     await page.goto(`/blog/${made.id}`);
     await expect(page.getByRole('heading', { level: 1, name: made.title })).toBeVisible();
@@ -166,6 +173,7 @@ test.describe('Pictures: the cover and the pictures inside the text', () => {
     // 3: a marker whose picture row does not exist (the last marker has no row at all).
     await addPicture(made.id, 1, 'https://pictures.qa-example.test/outside.png', { alt: 'Outside picture' });
     await addPicture(made.id, 2, `/qa-missing-${RUN}.png`, { alt: 'Missing picture' });
+    await placeMarkers(made);
 
     await page.goto(`/blog/${made.id}`);
     await expect(page.getByRole('heading', { level: 1, name: made.title })).toBeVisible();
@@ -336,6 +344,7 @@ test.describe('Mobile (390px)', () => {
     const body = ['A long opening line that has to wrap on a narrow phone screen without making the page scroll sideways at all.', '[[image:1]]', 'Closing line.'].join('\n');
     const made = await publish(`${title('mobile')} with a rather long headline that must wrap`, body, { coverImageId: await mediaAsset(PIXEL) });
     await addPicture(made.id, 1, PIXEL, { alt: 'Wide picture', caption: 'A caption under the picture', width: 1600, height: 400 });
+    await placeMarkers(made);
 
     await page.goto(`/blog/${made.id}`);
     await expect(page.getByRole('heading', { level: 1, name: made.title })).toBeVisible();

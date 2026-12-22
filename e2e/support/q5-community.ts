@@ -1,8 +1,9 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page, type Route } from '@playwright/test';
 import { api, db, loginViaUi, verifiedAccount, type Verified } from './helpers';
+import { URLS } from './stack';
 import { SAFE_LETTERS } from './username';
 
 // QA Q5 (pre-launch QA, specs 92-*): shared helpers for the community, content, Sports Hub and player-side Contest and
@@ -106,15 +107,45 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
   expect(await scrollsSideways(page), 'the page scrolls sideways').toBe(false);
 }
 
-/** Every box of `locator` is at least `min` px high and wide (mobile tap targets where the code sets them). */
+/**
+ * Every control of `locator` is at least `min` px high and wide where a thumb can press it: its own box, or (where the
+ * code draws a 44 px hit area with a pseudo-element around a smaller box) the area that answers a press. The second
+ * case is checked by pressing-position, not by reading CSS: the point just inside the 44 px area must reach the control.
+ */
 export async function expectTapTargets(locator: Locator, min = 44): Promise<void> {
+  await expect(locator.first(), 'no controls found to measure').toBeVisible();
   const count = await locator.count();
-  expect(count, 'no controls found to measure').toBeGreaterThan(0);
   for (let i = 0; i < count; i += 1) {
-    const box = await locator.nth(i).boundingBox();
+    const control = locator.nth(i);
+    await control.scrollIntoViewIfNeeded();
+    const box = await control.boundingBox();
     expect(box, `control ${i} has no box`).not.toBeNull();
-    expect(box!.height, `control ${i} height`).toBeGreaterThanOrEqual(min - 0.5);
-    expect(box!.width, `control ${i} width`).toBeGreaterThanOrEqual(min - 0.5);
+    const reaches = await control.evaluate(
+      (el, args) => {
+        const reach = (dim: number) => Math.max(0, (args.min - dim) / 2);
+        const reachAt = (x: number, y: number) => {
+          const hit = document.elementFromPoint(x, y);
+          return hit !== null && (hit === el || el.contains(hit));
+        };
+        const rx = reach(args.w);
+        const ry = reach(args.h);
+        const cx = args.x + args.w / 2;
+        const cy = args.y + args.h / 2;
+        return {
+          up: ry === 0 || reachAt(cx, args.y - ry + 1),
+          down: ry === 0 || reachAt(cx, args.y + args.h + ry - 1),
+          left: rx === 0 || reachAt(args.x - rx + 1, cy),
+          right: rx === 0 || reachAt(args.x + args.w + rx - 1, cy),
+        };
+      },
+      { x: box!.x, y: box!.y, w: box!.width, h: box!.height, min },
+    );
+    expect(reaches, `control ${i} (${Math.round(box!.width)}x${Math.round(box!.height)} px) is under ${min} px and its hit area does not reach ${min} px`).toEqual({
+      up: true,
+      down: true,
+      left: true,
+      right: true,
+    });
   }
 }
 
@@ -135,16 +166,62 @@ export async function focusedName(page: Page): Promise<string> {
   });
 }
 
-/** Makes every request of the browser that matches `url` answer `status` once, to show a load error. */
-export async function failOnce(page: Page, url: RegExp, status = 500): Promise<void> {
-  let used = false;
+/**
+ * The headers the real API sends on a cross-origin call from the web app. A stubbed answer MUST carry them: without
+ * them the browser blocks the response and the page never sees the status the test meant to show.
+ */
+export const CORS_HEADERS = {
+  'access-control-allow-origin': URLS.web,
+  'access-control-allow-credentials': 'true',
+  'access-control-allow-headers': 'content-type, authorization, x-auth-mode',
+  'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+  vary: 'Origin',
+};
+
+/** Answers a routed request with `status` and a JSON body, readable by the web app (CORS headers included). */
+export function answer(route: Route, status = 500, body: unknown = { message: 'QA forced failure' }): Promise<void> {
+  if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS_HEADERS });
+  return route.fulfill({ status, headers: { ...CORS_HEADERS, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+}
+
+/**
+ * Makes the page's reads that match `url` (an API address) answer `status` until the person recovers: pressing a button
+ * whose text matches `recoverOn` ("Try again" by default), or loading the page again. Why not "the first read only":
+ * the dev servers run React StrictMode, which runs each load effect twice, so a stub that fails one read leaves the
+ * second, duplicate read to succeed and the page never shows its error. Every other request goes through to the real API.
+ */
+export async function failOnce(page: Page, url: RegExp, status = 500, recoverOn: RegExp = /try again/i): Promise<void> {
+  let failed = 0;
+  let recovered = false;
+  const install = (source: string) => {
+    const pattern = new RegExp(source, 'i');
+    document.addEventListener(
+      'click',
+      (event) => {
+        const button = (event.target as HTMLElement | null)?.closest?.('button, a');
+        if (button && pattern.test(`${button.textContent ?? ''} ${button.getAttribute('aria-label') ?? ''}`)) (window as unknown as { __qaRecover?: boolean }).__qaRecover = true;
+      },
+      true,
+    );
+  };
+  // For pages opened after this call, and (when the stub is set after the page was opened) for the page that is open now.
+  await page.addInitScript(install, recoverOn.source);
+  await page.evaluate(install, recoverOn.source).catch(() => undefined);
+  // A reload or a new address (a document request) counts as the person trying again; the app's own in-page route changes do not.
+  page.on('request', (req) => {
+    if (req.isNavigationRequest() && req.frame() === page.mainFrame() && failed > 0) recovered = true;
+  });
   await page.route(url, async (route) => {
-    if (!used && route.request().method() === 'GET') {
-      used = true;
-      await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ message: 'QA forced failure' }) });
-      return;
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS_HEADERS });
+    if (req.method() !== 'GET' || !req.url().startsWith(URLS.api) || recovered) return route.fallback();
+    const pressed = await page.evaluate(() => Boolean((window as unknown as { __qaRecover?: boolean }).__qaRecover)).catch(() => false);
+    if (pressed) {
+      recovered = true;
+      return route.fallback();
     }
-    await route.continue();
+    failed += 1;
+    return answer(route, status);
   });
 }
 

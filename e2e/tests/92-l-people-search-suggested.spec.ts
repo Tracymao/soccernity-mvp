@@ -12,6 +12,7 @@ import {
   pendingMinor,
   shot,
   signIn,
+  failOnce,
 } from '../support/q5-community';
 
 // Q5 (92-l): People search rows and Suggested rows, which link to /users/:id (Decision Log #936), on the Search page and
@@ -32,21 +33,8 @@ const CORS = {
 };
 
 // The next GET that matches `url` answers `status`; every other request goes through to the real API.
-async function failReadOnce(page: Page, url: RegExp, status = 500): Promise<void> {
-  let used = false;
-  await page.route(url, async (route) => {
-    const method = route.request().method();
-    if (method === 'OPTIONS') {
-      await route.fulfill({ status: 204, headers: CORS });
-      return;
-    }
-    if (!used && method === 'GET') {
-      used = true;
-      await route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify({ message: 'QA forced failure' }) });
-      return;
-    }
-    await route.continue();
-  });
+async function failReadOnce(page: Page, url: RegExp, status = 500, recoverOn: RegExp = /try again/i): Promise<void> {
+  return failOnce(page, url, status, recoverOn);
 }
 
 async function approvePicture(who: { userId: string }, name: string): Promise<string> {
@@ -155,6 +143,7 @@ test.describe('People search on /search', () => {
     await searchBox(page).fill(`${viewer.username}`);
     await expect(page.getByRole('alert').first()).toBeVisible();
     // Founder rule (pre-launch QA, 2026-12-21): a web load error says "Try again" and the button searches again.
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(page.locator('li.search-page__user-row', { hasText: viewer.username })).toBeVisible();
   });
@@ -291,10 +280,10 @@ test.describe('Suggested rows', () => {
     const viewer = await adult('sg-err-v');
     await adult('sg-err-a');
     await signIn(page, viewer);
-    await failReadOnce(page, /localhost:3100\/users\/suggested/, 500);
+    await failReadOnce(page, /localhost:3100\/users\/suggested/, 500, /refresh suggestions/i);
     await page.goto('/search');
     const panel = suggested(page);
-    await expect(panel.getByRole('alert')).toHaveText('Couldn’t load suggestions (500).');
+    await expect(panel.getByRole('alert')).toHaveText("Couldn't load suggestions (500).");
     await panel.getByRole('button', { name: 'Refresh suggestions' }).click();
     await expect(panel.locator('li.suggested-card__row').first()).toBeVisible();
     await expect(panel.getByRole('alert')).toHaveCount(0);

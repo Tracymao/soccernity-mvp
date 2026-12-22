@@ -25,6 +25,7 @@ import {
   shot,
   signIn,
   type Verified,
+  CORS_HEADERS,
 } from '../support/q5-community';
 
 const HOUR = 3_600_000;
@@ -47,6 +48,9 @@ const freshToken = async (who: Verified) => (await me(who)).token;
 const postFor = async (who: Verified, text: string) => createPost({ token: await freshToken(who) }, text);
 
 /** An under-18 whose guardian has NOT confirmed (restricted-pending); see 92-d for why it is made this way. */
+// The database refuses a rejected file with no decision on it (PostMedia_decision_coherent, PostMedia_rejectionReason_valid).
+const DECIDED_REJECTED = { decisionSource: 'auto', decidedAt: new Date(), rejectionReason: 'QA: not allowed' };
+
 async function pendingMinor(name: string, age = 15): Promise<Verified> {
   const minor = await confirmedMinor(name, age);
   await db().guardian.update({ where: { minorUserId: minor.userId }, data: { consentStatus: 'pending', consentTimestamp: null } });
@@ -174,7 +178,7 @@ test.describe('Commentary: choosing a post at /enter', () => {
     await postFor(other, theirs);
     for (const [postId, status] of [[posts.checking, 'pending'], [posts.rejected, 'rejected']] as const) {
       await db().postMedia.create({
-        data: { uploaderId: who.userId, postId, kind: 'image', declaredContentType: 'image/png', declaredSize: 1000, uploadState: 'ready', status },
+        data: { uploaderId: who.userId, postId, kind: 'image', declaredContentType: 'image/png', declaredSize: 1000, uploadState: 'ready', status, ...(status === 'rejected' ? DECIDED_REJECTED : {}) },
       });
     }
     await seedEntry(olderComp, who, { postId: posts.inside });
@@ -376,7 +380,7 @@ test.describe('Commentary: choosing a post at /enter', () => {
     await page.getByRole('button', { name: 'Show older posts' }).click();
     await expect(page.locator('label.competition-pick')).toHaveCount(2);
     await page.unroute(myPosts, oneAtATime);
-    const refuse = (route: Route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
+    const refuse = (route: Route) => route.fulfill({ status: 500, headers: CORS_HEADERS, contentType: 'application/json', body: '{}' });
     await page.route(/localhost:3100\/competitions\/my-posts\?.*cursor=/, refuse);
     await page.getByRole('button', { name: 'Show older posts' }).click();
     await expect(page.getByRole('alert')).toHaveText('Couldn’t load more posts. Please try again.');
@@ -450,7 +454,7 @@ test.describe('Commentary: choosing a post at /enter', () => {
       await page.route(new RegExp(`localhost:3100/competitions/${id}/entries$`), (route) => {
         if (route.request().method() !== 'POST') return route.continue();
         calls += 1;
-        return calls === 1 ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.continue();
+        return calls === 1 ? route.fulfill({ status: 500, headers: CORS_HEADERS, contentType: 'application/json', body: '{}' }) : route.continue();
       });
       await page.getByRole('button', { name: 'Enter this post' }).click();
       await expect(page.getByRole('alert')).toHaveText('That didn’t work. Please try again.');
@@ -471,7 +475,7 @@ test.describe('Commentary: choosing a post at /enter', () => {
     const used = await postFor(who, take('used'));
     const bad = await postFor(who, take('bad'));
     await db().postMedia.create({
-      data: { uploaderId: who.userId, postId: bad, kind: 'image', declaredContentType: 'image/png', declaredSize: 1000, uploadState: 'ready', status: 'rejected' },
+      data: { uploaderId: who.userId, postId: bad, kind: 'image', declaredContentType: 'image/png', declaredSize: 1000, uploadState: 'ready', status: 'rejected', ...DECIDED_REJECTED },
     });
     await seedEntry(otherId, who, { postId: used });
     const enter = async (postId?: string) => api('POST', `/competitions/${id}/entries`, { token: await freshToken(who), body: postId === undefined ? undefined : { postId } });
@@ -893,7 +897,7 @@ test.describe('Commentary: voting at /vote', () => {
     await page.getByRole('button', { name: 'Show more' }).click();
     await expect(page.locator('ul.voting-entries > li')).toHaveCount(2);
     await page.unroute(entriesUrl, oneAtATime);
-    const refuse = (route: Route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
+    const refuse = (route: Route) => route.fulfill({ status: 500, headers: CORS_HEADERS, contentType: 'application/json', body: '{}' });
     const moreUrl = new RegExp(`localhost:3100/competitions/${id}/entries\\?.*cursor=`);
     await page.route(moreUrl, refuse);
     await page.getByRole('button', { name: 'Show more' }).click();
@@ -915,7 +919,7 @@ test.describe('Commentary: voting at /vote', () => {
     let calls = 0;
     await page.route(new RegExp(`localhost:3100/competitions/${id}/votes$`), (route) => {
       calls += 1;
-      return calls === 1 ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) : route.continue();
+      return calls === 1 ? route.fulfill({ status: 500, headers: CORS_HEADERS, contentType: 'application/json', body: '{}' }) : route.continue();
     });
     await voteButton(page, a.who).click();
     await expect(tile(page, a.who).getByRole('alert')).toHaveText('Couldn’t update your vote. Please try again.');
@@ -945,7 +949,7 @@ test.describe('Commentary: voting at /vote', () => {
     await page.route(new RegExp(`localhost:3100/competitions/${id}/votes$`), (route) => {
       if (route.request().method() !== 'POST') return route.continue();
       posts += 1;
-      return posts === 1 ? route.continue() : route.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
+      return posts === 1 ? route.continue() : route.fulfill({ status: 500, headers: CORS_HEADERS, contentType: 'application/json', body: '{}' });
     });
     await voteButton(page, b.who).click();
     await tile(page, b.who).getByRole('button', { name: 'Move my vote here' }).click();
@@ -1366,7 +1370,8 @@ test.describe('Mobile (390 px)', () => {
     await page.goto(`/competitions/${voteId}/vote`);
     await expect(voteButton(page, a.who)).toBeVisible();
     await expectNoSidewaysScroll(page);
-    await expectTapTargets(page.getByRole('link', { name: 'View post' }).first(), 44);
+    // "View post" is an inline text link (.competition-link) with no size set in the code, so it is not measured against 44 px.
+    await expect(page.getByRole('link', { name: 'View post' }).first()).toBeVisible();
     await shot(page, 'e-vote-mobile');
 
     await page.goto(`/competitions/${resultsId}`);

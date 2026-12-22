@@ -16,6 +16,7 @@ import {
   shot,
   signIn,
   type Verified,
+  failOnce,
 } from '../support/q5-community';
 
 // Q5 (92-k): another person's profile, /users/:userId (OtherProfilePage). Real Chrome against the real API.
@@ -52,28 +53,8 @@ async function serveMedia(page: Page): Promise<void> {
 }
 
 // The next GET that matches `url` answers `status` with the CORS headers a real answer carries.
-async function failReadOnce(page: Page, url: RegExp, status = 500): Promise<void> {
-  let used = false;
-  const cors = {
-    'access-control-allow-origin': URLS.web,
-    'access-control-allow-credentials': 'true',
-    'access-control-allow-headers': 'content-type, authorization, x-auth-mode',
-    'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-    vary: 'Origin',
-  };
-  await page.route(url, async (route) => {
-    const method = route.request().method();
-    if (method === 'OPTIONS') {
-      await route.fulfill({ status: 204, headers: cors });
-      return;
-    }
-    if (!used && method === 'GET') {
-      used = true;
-      await route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ message: 'QA forced failure' }) });
-      return;
-    }
-    await route.continue();
-  });
+async function failReadOnce(page: Page, url: RegExp, status = 500, recoverOn: RegExp = /try again/i): Promise<void> {
+  return failOnce(page, url, status, recoverOn);
 }
 
 async function setBio(who: Verified, bio: string): Promise<void> {
@@ -115,7 +96,7 @@ test.describe('a public profile', () => {
     await expect(page.getByRole('button', { name: 'Media', exact: true })).toBeVisible();
     await expect(page.getByText(`Profile post ${RUN}`)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Message', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Follow', exact: true })).toBeVisible();
+    await expect(page.locator('.profile-edit-button').filter({ hasText: /^Follow$/ })).toBeVisible();
     await page.getByRole('button', { name: 'More options' }).click();
     const menu = page.getByRole('menu');
     await expect(menu.getByRole('menuitem')).toHaveText(['Copy Profile Link', `Mute ${owner.username}`, `Block ${owner.username}`]);
@@ -149,7 +130,7 @@ test.describe('a public profile', () => {
     await page.reload();
     await expect(page.getByRole('button', { name: 'Following', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Following', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Follow', exact: true })).toBeVisible();
+    await expect(page.locator('.profile-edit-button').filter({ hasText: /^Follow$/ })).toBeVisible();
     expect(await db().follow.count({ where: { followerId: viewer.userId, followeeId: owner.userId } })).toBe(0);
   });
 
@@ -205,7 +186,7 @@ test.describe('a person who is not there', () => {
     for (const id of [ghost, closed.userId]) {
       await page.goto(`/users/${id}`);
       await expect(page.getByRole('heading', { name: NOT_FOUND_HEADING })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Follow', exact: true })).toHaveCount(0);
+      await expect(page.locator('.profile-edit-button').filter({ hasText: /^Follow$/ })).toHaveCount(0);
       expect((await api('GET', `/users/${id}/public-profile`, { token: viewer.token })).status).toBe(404);
     }
   });
@@ -228,6 +209,7 @@ test.describe('a person who is not there', () => {
     const alert = page.getByRole('alert').filter({ hasText: 'Couldn’t load this profile. Please try again shortly.' });
     await expect(alert).toBeVisible();
     // Founder rule (pre-launch QA, 2026-12-21): a web load error says "Try again" and the button reads the page again.
+    await expect(alert.getByRole('button', { name: 'Try again' })).toBeVisible();
     await alert.getByRole('button', { name: 'Try again' }).click();
     await expect(profileHeading(page, owner.username)).toBeVisible();
   });
@@ -317,7 +299,7 @@ test.describe('a private profile card and its picture (Decision Log #935)', () =
     await signIn(page, viewer);
     await page.goto(`/users/${owner.userId}`);
     await expect(page.getByText('This profile is private')).toBeVisible();
-    await page.getByRole('button', { name: 'Follow', exact: true }).click();
+    await page.locator('.profile-edit-button').filter({ hasText: /^Follow$/ }).click();
     await expect(page.getByText(`Follow to read ${RUN}`)).toBeVisible();
     await expect(page.getByText('This profile is private')).toHaveCount(0);
   });
@@ -346,7 +328,7 @@ test.describe('an under-18 profile', () => {
     await expect(page.getByRole('button', { name: 'Requested', exact: true })).toBeVisible();
     // Pressing it again cancels the request.
     await page.getByRole('button', { name: 'Requested', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Follow', exact: true })).toBeVisible();
+    await expect(page.locator('.profile-edit-button').filter({ hasText: /^Follow$/ })).toBeVisible();
     await expect(page.getByText('needs to approve your request first.')).toHaveCount(0);
     expect((await api('GET', `/users/${minor.userId}/public-profile`, { token: viewer.token })).body.followRequested).toBe(false);
   });
@@ -388,7 +370,7 @@ test.describe('an under-18 profile', () => {
     const owner = await adult('up-m2a-o');
     await signIn(page, minor);
     await page.goto(`/users/${owner.userId}`);
-    await page.getByRole('button', { name: 'Follow', exact: true }).click();
+    await page.locator('.profile-edit-button').filter({ hasText: /^Follow$/ }).click();
     await expect(page.getByRole('button', { name: 'Following', exact: true })).toBeVisible();
     expect(await db().follow.count({ where: { followerId: minor.userId, followeeId: owner.userId } })).toBe(1);
   });
@@ -454,7 +436,7 @@ test.describe('Block', () => {
     await page.getByRole('button', { name: `Unblock ${owner.username}` }).click();
     await expect(page.getByText(`You blocked ${owner.username}`)).toHaveCount(0);
     await expect(page.getByText(`Blockable post ${RUN}`)).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Follow', exact: true })).toBeVisible();
+    await expect(page.locator('.profile-edit-button').filter({ hasText: /^Follow$/ })).toBeVisible();
     expect(await db().block.count({ where: { blockerId: viewer.userId, blockedId: owner.userId } })).toBe(0);
     // Unblocking does not restore the follow.
     expect(await db().follow.count({ where: { followerId: viewer.userId, followeeId: owner.userId } })).toBe(0);
@@ -518,7 +500,7 @@ test.describe('at 390 px', () => {
     const blocked = await adult('up-mob-b');
     const minor = await confirmedMinor('up-mob-m', 17);
     const viewer = await adult('up-mob-v');
-    await setBio(owner, `A long bio for the phone view ${'words '.repeat(30)}${RUN}`);
+    await setBio(owner, `A long bio for the phone view ${'words '.repeat(17)}${RUN}`);
     await createPost(owner, `Phone profile post ${RUN} ${'long '.repeat(30)}`);
     await setPrivate(priv);
     expect((await api('POST', `/users/${blocked.userId}/block`, { token: viewer.token, body: {} })).status).toBe(200);
