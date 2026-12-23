@@ -68,6 +68,8 @@ Each item was confirmed in the code before it was changed.
 - 89-f F10: expects 3 reveal buttons, not 5.
 - 89-f F13: used a withdrawn player's button. It now takes a cleared player off the sheet after the page has loaded, so a server refusal is still shown in the form.
 - 89-g G17: its "nothing is written" count leaves out `tournament.match_contact_refused` only.
+- 89-a-2 A31: a running tournament now expects `['Cancel tournament']`.
+- `e2e/support/q2-tournaments.ts` `qn()`: the name suffix is three letters, not two, so names do not repeat within a run.
 
 The titles and messages of F6 and F24 still say a refusal writes no row. Their counts are of "shown" rows, so they pass; they were left as they are.
 
@@ -77,12 +79,25 @@ Jest (`--runInBand`) on the changed and neighbouring API spec files, Vitest one 
 
 ## Dispatches
 
-Filter for both: `89-a-2-admin-detail-setup 89-a-3-public-pages-names-and-age-band 89-e-draw-schedule-matches 89-e-2-results-standings-progression 89-e-3-public-manager 89-f-contact-reveal-withdrawal-finish 89-g-coordinator-and-role-matrix`.
+Filter for every dispatch: `89-a-2-admin-detail-setup 89-a-3-public-pages-names-and-age-band 89-e-draw-schedule-matches 89-e-2-results-standings-progression 89-e-3-public-manager 89-f-contact-reveal-withdrawal-finish 89-g-coordinator-and-role-matrix`.
 
 | Run | Commit | Result |
 |---|---|---|
 | [51313425860](https://github.com/Tracymao/soccernity-mvp/actions/runs/51313425860) | `f1dff41` | Cancelled by me after about 9 minutes: the approved spec changes were not in it. No totals. |
-| [51315095731](https://github.com/Tracymao/soccernity-mvp/actions/runs/51315095731) | `58a6910` | RESULT PENDING |
+| [51315095731](https://github.com/Tracymao/soccernity-mvp/actions/runs/51315095731) | `58a6910` | 210 passed, 2 failed, 0 skipped, 0 flaky; job 17m31s. Failures: 89-a-2 A31 and 89-f F54 (a repeated team name), both fixed by the two spec changes above. |
+| [51321076820](https://github.com/Tracymao/soccernity-mvp/actions/runs/51321076820) | `a32f8a3` | **212 passed, 0 failed, 0 skipped, 0 flaky**; job 14m15s. |
+
+The last run is the one that shows every item's specs passing:
+
+| Spec file | Passed |
+|---|---|
+| 89-a-2-admin-detail-setup | 31 |
+| 89-a-3-public-pages-names-and-age-band | 31 |
+| 89-e-draw-schedule-matches | 23 |
+| 89-e-2-results-standings-progression | 13 |
+| 89-e-3-public-manager | 12 |
+| 89-f-contact-reveal-withdrawal-finish | 57 |
+| 89-g-coordinator-and-role-matrix | 45 |
 
 ## Not run
 
