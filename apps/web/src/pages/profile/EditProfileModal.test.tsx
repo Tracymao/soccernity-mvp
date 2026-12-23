@@ -12,6 +12,7 @@
 // timeout is slower but reliable -- this file's own tests take a few
 // real seconds each, not milliseconds.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import { StrictMode, useState } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import EditProfileModal from "./EditProfileModal";
@@ -321,5 +322,86 @@ describe("EditProfileModal -- bio, country, preferred club, images (B-081, B-194
     const body = vi.mocked(updateUser).mock.calls[0][2];
     expect(body).toMatchObject({ profileCountry: null });
     expect(body).not.toHaveProperty("bio");
+  });
+});
+
+describe("EditProfileModal keyboard focus", () => {
+  function openFromButton(onClose = vi.fn()) {
+    function Host() {
+      const [open, setOpen] = useState(false);
+      return (
+        <MemoryRouter>
+          <button type="button" onClick={() => setOpen(true)}>
+            Edit Profile
+          </button>
+          {open && (
+            <EditProfileModal
+              accessToken="token-abc"
+              user={USER}
+              onClose={() => {
+                onClose();
+                setOpen(false);
+              }}
+              onSaved={vi.fn()}
+            />
+          )}
+        </MemoryRouter>
+      );
+    }
+    render(
+      <StrictMode>
+        <Host />
+      </StrictMode>,
+    );
+    const opener = screen.getByRole("button", { name: "Edit Profile" });
+    opener.focus();
+    fireEvent.click(opener);
+    return { opener, onClose };
+  }
+
+  const pressEscape = () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+
+  it("moves focus to Close on opening", () => {
+    openFromButton();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
+  });
+
+  it("Escape closes it, saves nothing and returns focus to the opener", () => {
+    const { opener, onClose } = openFromButton();
+    fireEvent.change(screen.getByLabelText(/Bio/), { target: { value: "not to be saved" } });
+    pressEscape();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(updateUser).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("the Close button returns focus to the opener too", () => {
+    const { opener } = openFromButton();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("Escape does nothing while a save is being sent", () => {
+    vi.mocked(updateUser).mockReturnValueOnce(new Promise<UserProfile>(() => {}));
+    const { onClose } = openFromButton();
+    fireEvent.click(screen.getByRole("button", { name: "Update Profile" }));
+    pressEscape();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("Escape in the cover crop step closes that step only", () => {
+    const { onClose } = openFromButton();
+    fireEvent.change(screen.getByTestId("profile-image-cover-input"), {
+      target: { files: [new File(["x"], "cover.png", { type: "image/png" })] },
+    });
+    expect(screen.getByTestId("cover-crop-dialog")).not.toBeNull();
+
+    pressEscape();
+    expect(screen.queryByTestId("cover-crop-dialog")).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+
+    pressEscape();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
