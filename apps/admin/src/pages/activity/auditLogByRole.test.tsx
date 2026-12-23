@@ -60,4 +60,27 @@ describe("match actions in the log", () => {
     expect(targetTypeLabel("tournament_match")).toBe("Tournament match");
     expect(within(table).getAllByText("Tournament match", { selector: "span[role=cell]" }).length).toBe(actions.length);
   });
+
+  it("a refused contact reveal says why in plain words, read from the code at the start of the note", async () => {
+    as("admin");
+    const note = (code: string, reason = "a player is hurt") => `player=p-1 refused=${code} reason=${reason}`;
+    const cases = [
+      [note("tournament_match_player_not_found"), "Emergency contact not shown (player not on the team sheet)"],
+      [note("tournament_match_player_not_cleared"), "Emergency contact not shown (player not cleared)"],
+      [note("tournament_match_not_found"), "Emergency contact not shown (match not found or cancelled)"],
+      [note("tournament_not_found"), "Emergency contact not shown (tournament not found)"],
+      [note("tournament_matches_closed"), "Emergency contact not shown (tournament not open or running)"],
+      [note("tournament_match_contact_not_held"), "Emergency contact not shown (no contact held)"],
+      [note("something_new", "refused=tournament_not_found reason=x"), "Emergency contact not shown"],
+    ];
+    vi.mocked(listActionLog).mockResolvedValue({
+      items: cases.map(([notes], i) => ({ ...item("tournament.match_contact_refused"), id: `r${i}`, notes })),
+      nextCursor: null,
+    });
+    open();
+    const table = await screen.findByRole("table");
+    for (const [, words] of cases) expect(within(table).getByText(words, { selector: "span[role=cell]" })).not.toBeNull();
+    expect(within(table).queryByText("tournament.match_contact_refused")).toBeNull();
+    expect(actionLabel("tournament.match_contact_refused")).toBe("Tournament player emergency contact not shown");
+  });
 });

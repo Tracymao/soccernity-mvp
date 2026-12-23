@@ -68,11 +68,11 @@ async function actionsBy(adminId: string): Promise<string[]> {
   return rows.map((r: { action: string }) => r.action);
 }
 /** Tournament writes (not the two "viewed" reads) an admin made. */
-async function tournamentWritesBy(adminIds: string[]): Promise<number> {
+async function tournamentWritesBy(adminIds: string[], alsoLeftOut: string[] = []): Promise<number> {
   return db().adminActionLog.count({
     where: {
       adminId: { in: adminIds },
-      action: { startsWith: 'tournament.', notIn: ['tournament.age_proof_viewed', 'tournament.age_proof_file_viewed'] },
+      action: { startsWith: 'tournament.', notIn: ['tournament.age_proof_viewed', 'tournament.age_proof_file_viewed', ...alsoLeftOut] },
     },
   });
 }
@@ -1454,8 +1454,9 @@ test.describe('G: the role matrix, one test for each group of routes', () => {
         }
       }
       expect(bad).toEqual([]);
-      // Calls with ids that exist nowhere write nothing, whatever the role.
-      expect(await tournamentWritesBy(crewIds(crew))).toBe(0);
+      // Calls with ids that exist nowhere write nothing, whatever the role. The one exception is a refused emergency-contact
+      // reveal: every attempt the reveal refuses is logged (founder-decided 2026-12-23).
+      expect(await tournamentWritesBy(crewIds(crew), ['tournament.match_contact_refused'])).toBe(0);
     });
   });
 

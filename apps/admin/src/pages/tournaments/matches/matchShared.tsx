@@ -63,12 +63,16 @@ export function scoreText(match: Pick<StaffMatch, "result">): string {
 
 export const matchTitle = (m: Pick<StaffMatch, "home" | "away">) => `${sideText(m.home)} v ${sideText(m.away)}`;
 
+/** Something the page itself found missing before sending anything. Its message is shown as written. */
+export class FormProblem extends Error {}
+
 /**
  * A refusal in words. The API's own message is shown as it comes; the one code the Console words itself is `superadmin_only`
  * (an admin acting on an admin or super admin account), so the page says the same thing wherever it appears.
  */
 export function refusalText(err: unknown, fallback = "Something went wrong. Please try again."): string {
   if (errorCode(err) === "superadmin_only") return SUPERADMIN_ONLY_MESSAGE;
+  if (err instanceof FormProblem) return err.message;
   return err instanceof AdminApiError ? err.message : fallback;
 }
 

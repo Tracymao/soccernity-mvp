@@ -14,6 +14,8 @@ import {
   withdrawGuardianConsent,
 } from "./tournamentPlayers";
 import { getPublicAreaTeams, TournamentsApiError } from "./tournaments";
+import { storeSession } from "../lib/session";
+import { clearSession } from "../test/session";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const fetchMock = vi.fn();
@@ -22,7 +24,10 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  clearSession();
+});
 
 const PERSON_FIELDS = { realName: "Dana Whitfield", email: "dana@example.com", dateOfBirth: "2011-05-02", age: 14, phone: "+44 7700 900123" };
 
@@ -138,6 +143,16 @@ describe("public squad and area teams", () => {
     fetchMock.mockResolvedValue(json({ players: [{ publicName: "kai_9", ...PERSON_FIELDS, id: "p1" }, { publicName: "" }, { ...PERSON_FIELDS }] }));
     const squad = await getPublicSquad("t1", "team-1");
     expect(squad).toEqual([{ publicName: "kai_9" }]);
+  });
+
+  it("sends the signed-in session when there is one, and nothing when signed out", async () => {
+    const authorization = () => (fetchMock.mock.calls.at(-1)?.[1]?.headers as Record<string, string> | undefined)?.Authorization;
+    fetchMock.mockResolvedValueOnce(json({ players: [] })).mockResolvedValueOnce(json({ players: [] }));
+    await getPublicSquad("t1", "team-1");
+    expect(authorization()).toBeUndefined();
+    storeSession({ accessToken: "session-token" });
+    await getPublicSquad("t1", "team-1");
+    expect(authorization()).toBe("Bearer session-token");
   });
 
   it("keeps a team's id and players-shown flag and nothing else about a team", async () => {

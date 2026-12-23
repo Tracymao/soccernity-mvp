@@ -33,6 +33,14 @@ export function guardianAddressKey(email: string): string {
   return createHash('sha256').update(email.trim().toLowerCase()).digest('hex');
 }
 
+/**
+ * Whether the registration still holds what a consent came with. The emergency contact is released when a place is lost (the
+ * person is then asked again) and when a tournament is finished (nobody is asked then, TRN-4F1).
+ */
+export function hasContactOnFile(tournamentStatus: string, player: { emergencyName: string | null; emergencyPhone: string | null }): boolean {
+  return tournamentStatus === 'finished' || (filled(player.emergencyName) && filled(player.emergencyPhone));
+}
+
 /** Exactly what the evaluator reads. `dateOfBirth` is the ENCRYPTED stored value; it is never returned by any route. */
 export const CLEARANCE_SELECT = {
   id: true,
@@ -94,7 +102,7 @@ export function evaluateClearance(player: ClearancePlayer, dob: Date | null): Cl
   // tournament only"), so on a finished tournament the contact is no longer a condition: without this every player of a
   // finished tournament would drop off the public squad, the public team sheets and the scorers. Everything else above and
   // below still has to hold (consent given and not withdrawn, an approved age proof, age, the roster place, the account).
-  const contactOnFile = tournament.status === 'finished' || (filled(player.emergencyName) && filled(player.emergencyPhone));
+  const contactOnFile = hasContactOnFile(tournament.status, player);
 
   if (user.isMinor) {
     const guardian = user.guardian;

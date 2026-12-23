@@ -307,6 +307,17 @@ describe("correct, confirm, resolve, reopen and the other actions", () => {
     await waitFor(() => expect(api.resolveDispute).toHaveBeenCalledWith("t1", "m1", { resolutionNote: "Away goal was offside.", result: expect.objectContaining({ homeScore: 1, awayScore: 1 }) }));
   });
 
+  it("says to write the decision first when a corrected result is saved with an empty note, and sends nothing", async () => {
+    show({ status: "disputed", result: RESULT, dispute: { disputedAt: "2027-03-14T14:00:00.000Z", note: null, resolvedAt: null, resolutionNote: null } });
+    open();
+    await screen.findByTestId("dispute");
+    fireEvent.click(button("Correct the result")!);
+    await screen.findByLabelText("Team 1 score");
+    fireEvent.click(button("Save and resolve")!);
+    expect((await screen.findByTestId("result-refusal")).textContent).toContain("Write what you decided first.");
+    expect(api.resolveDispute).not.toHaveBeenCalled();
+  });
+
   it("reopens a confirmed result for an admin, and shows the API's refusal when a later match depends on it", async () => {
     as("admin");
     show({ status: "confirmed", result: RESULT });
@@ -445,6 +456,27 @@ describe("TRN-4J2: History wording and the closed tournament", () => {
     expect(screen.getAllByRole("button", { name: /Show emergency contact/ }).length).toBeGreaterThan(0);
     cleanup();
     vi.mocked(getTournament).mockResolvedValue({ ...running(), status: "finished" });
+    open();
+    await screen.findByRole("heading", { name: "Team 1 v Team 2" });
+    expect(screen.queryByRole("button", { name: /Show emergency contact/ })).toBeNull();
+  });
+
+  it("draws the reveal button only for players on the sheet who are cleared", async () => {
+    open();
+    await screen.findByRole("heading", { name: "Team 1 v Team 2" });
+    const names = screen.getAllByRole("button", { name: /Show emergency contact/ }).map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    expect(names).toEqual(["Show emergency contact for Skipper_9", "Show emergency contact for Wing_Back", "Show emergency contact for Keeper_1"]);
+    expect(button("Show emergency contact for Late_Joiner")).toBeNull();
+  });
+
+  it.each([
+    ["a cancelled match", "cancelled", "running"],
+    ["a draft tournament", "scheduled", "draft"],
+    ["a cancelled tournament", "scheduled", "cancelled"],
+    ["a finished tournament", "confirmed", "finished"],
+  ] as const)("draws no reveal button on %s", async (_name, matchStatus, tournamentStatus) => {
+    vi.mocked(getTournament).mockResolvedValue({ ...running(), status: tournamentStatus });
+    show({ status: matchStatus });
     open();
     await screen.findByRole("heading", { name: "Team 1 v Team 2" });
     expect(screen.queryByRole("button", { name: /Show emergency contact/ })).toBeNull();

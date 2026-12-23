@@ -26,6 +26,7 @@ import {
   MAX_MATCH_NUMBER,
   MAX_MATCH_ROUND,
   MAX_SHIRT_NUMBER,
+  MIN_SHIRT_NUMBER,
   TOURNAMENT_MATCH_RESULT_TYPES,
   TOURNAMENT_MATCH_STATUSES,
   TournamentMatchResultType,
@@ -53,7 +54,7 @@ export class TeamSheetPlayerDto {
 
   @Nullable()
   @IsInt()
-  @Min(0)
+  @Min(MIN_SHIRT_NUMBER)
   @Max(MAX_SHIRT_NUMBER)
   shirtNumber?: number | null;
 }
