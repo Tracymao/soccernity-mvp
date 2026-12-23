@@ -560,9 +560,10 @@ test.describe('F: emergency contact reveal, Admin Console', () => {
     const page = await asStaff(browser, w.coord);
     await openMatch(page, w);
     await expectNoSidewaysScroll(page);
-    // One control for every player named on a sheet (4 on A, 1 on B), the withdrawn ones included (their sheet row is still there).
-    await expect(page.getByRole('button', { name: /^Show emergency contact for / })).toHaveCount(5);
-    await expect(page.getByRole('button', { name: 'Emergency contact' })).toHaveCount(5);
+    // One control for every cleared player named on a sheet (2 on A, 1 on B). The two withdrawn players still stand on A's sheet,
+    // with no control.
+    await expect(page.getByRole('button', { name: /^Show emergency contact for / })).toHaveCount(3);
+    await expect(page.getByRole('button', { name: 'Emergency contact' })).toHaveCount(3);
 
     const user = w.pA.account.username;
     const urlBefore = page.url();
@@ -732,7 +733,7 @@ test.describe('F: emergency contact reveal, Admin Console', () => {
     await page.context().close();
   });
 
-  test('F13: a refusal from the server is shown in the form with the API’s words; nothing is revealed or logged; Cancel clears it', async ({ browser }) => {
+  test('F13: a refusal from the server is shown in the form with the API’s words; nothing is revealed; Cancel clears it', async ({ browser }) => {
     const w = await revealWorld();
     const page = await asStaff(browser, w.coord);
     await openMatch(page, w);
@@ -740,22 +741,31 @@ test.describe('F: emergency contact reveal, Admin Console', () => {
     const withdrawn = page.locator('.tm-player').filter({ hasText: 'Player withdrawn' });
     await expect(withdrawn).toHaveCount(2);
     await expect(withdrawn.first()).toContainText('(Consent withdrawn)');
-    const user = w.pW.account.username;
+    const user = w.pB.account.username;
     const before = await revealCount(w);
+    const refusedBefore = await logCount(REFUSED, w.m1.id);
     await opener(page, user).click();
     const form = askForm(page, user);
     const reason = `${qn('Refused')} but asked`;
     await form.getByLabel('Reason').fill(reason);
-    await form.getByRole('button', { name: 'Show contact' }).click();
-    await expect(form.getByRole('alert')).toContainText(NOT_ON_SHEET);
-    await expect(contactRegion(page, user)).toHaveCount(0);
-    await expect(form.getByLabel('Reason')).toHaveValue(reason);
-    expect((await page.locator('body').innerText()).replace(/\s+/g, ' ')).not.toContain(w.pW.contact.emergencyPhone);
-    expect(await revealCount(w), 'a refusal writes no row').toBe(before);
-    await form.getByRole('button', { name: 'Cancel' }).click();
-    await expect(form).toHaveCount(0);
-    await expect(page.getByRole('alert')).toHaveCount(0);
-    await expect(opener(page, user)).toBeVisible();
+    // The page is open with the control drawn; the player then leaves the team sheet, so the server refuses.
+    await setSheet(w.sup.token, w.t.id, w.m1.id, w.B.entryId, []);
+    try {
+      await form.getByRole('button', { name: 'Show contact' }).click();
+      await expect(form.getByRole('alert')).toContainText(NOT_ON_SHEET);
+      await expect(contactRegion(page, user)).toHaveCount(0);
+      await expect(form.getByLabel('Reason')).toHaveValue(reason);
+      expect((await page.locator('body').innerText()).replace(/\s+/g, ' ')).not.toContain(w.pB.contact.emergencyPhone);
+      expect(await revealCount(w), 'a refusal writes no "shown" row').toBe(before);
+      expect(await logCount(REFUSED, w.m1.id), 'and one "refused" row').toBe(refusedBefore + 1);
+      await form.getByRole('button', { name: 'Cancel' }).click();
+      await expect(form).toHaveCount(0);
+      await expect(page.getByRole('alert')).toHaveCount(0);
+      await expect(opener(page, user)).toBeVisible();
+    } finally {
+      // The other tests of this file share the match, so the player goes back on the sheet.
+      await setSheet(w.sup.token, w.t.id, w.m1.id, w.B.entryId, [w.pB.id]);
+    }
     await page.context().close();
   });
 
@@ -952,7 +962,7 @@ test.describe('F: emergency contact reveal, the Activity log', () => {
     await page.context().close();
   });
 
-  test('F24: the reveal filter lists reveals only; a refused request adds no "shown" entry (the coordinator’s count is unchanged by a refusal)', async () => {
+  test('F24: the reveal filter lists reveals only; a refused request leaves no entry (the coordinator’s count is unchanged by a refusal)', async () => {
     const w = await revealWorld();
     const mine = () => db().adminActionLog.count({ where: { action: REVEALED, adminId: w.coord.id } });
     const before = await mine();
