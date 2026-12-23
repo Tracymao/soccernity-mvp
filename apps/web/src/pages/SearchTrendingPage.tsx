@@ -132,7 +132,9 @@ export default function SearchTrendingPage() {
     posts: false,
   });
 
-  const runSearch = useCallback(async (raw: string) => {
+  // `retry` is a "Try again" press on the search error: the same search with no loading state, so the error
+  // stays until it succeeds.
+  const runSearch = useCallback(async (raw: string, retry = false) => {
     const trimmed = raw.trim();
     lastRunRef.current = trimmed;
     setActiveQuery(trimmed);
@@ -157,11 +159,14 @@ export default function SearchTrendingPage() {
       setSearchError(null);
       return;
     }
-    setSearchState("loading");
-    setSearchError(null);
+    if (!retry) {
+      setSearchState("loading");
+      setSearchError(null);
+    }
     try {
       const page = await searchAll(trimmed);
       setResults(page);
+      setSearchError(null);
       setSearchState("loaded");
     } catch (err) {
       setSearchError(err instanceof SearchApiError ? err.message : "Couldn't search right now.");
@@ -194,6 +199,17 @@ export default function SearchTrendingPage() {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
   }, [queryInput, activeQuery, runSearch, signedIn]);
+
+  const [retrying, setRetrying] = useState(false);
+  async function retrySearch() {
+    if (retrying) return;
+    setRetrying(true);
+    try {
+      await runSearch(activeQuery, true);
+    } finally {
+      setRetrying(false);
+    }
+  }
 
   async function loadMoreUsers() {
     if (!results?.users.nextCursor || loadingMore.users) return;
@@ -299,6 +315,9 @@ export default function SearchTrendingPage() {
           {searchState === "error" && (
             <p className="search-page__status search-page__status--error" role="alert">
               {searchError}
+              <button type="button" className="search-page__retry" onClick={retrySearch} disabled={retrying}>
+                Try again
+              </button>
             </p>
           )}
 
