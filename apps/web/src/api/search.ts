@@ -2,11 +2,10 @@
 // (services/api/src/modules/search/), the endpoint that closes Decision
 // Log #139's parked people-search need.
 //
-// Genuinely public -- NO Authorization header, same category as
-// api/blog.ts (GET /articles, GET /categories): SearchController carries
-// no guard at all (search.controller.ts's own header comment). Follows
-// blog.ts's plain-fetch convention rather than clubs.ts/grassroots.ts's
-// authedFetch, since there is no access token to attach.
+// GET /search is open to everyone and takes a sign-in when there is one. A
+// signed-in search sends the session's access token, so the API applies that
+// person's own rules to the results (their blocks, and which people they may
+// be shown). A signed-out search sends no Authorization header.
 //
 // Response shapes mirror services/api/src/modules/search/search.service.ts's
 // SearchUserResult / SearchClubResult / SearchPostResult / SearchResultPage /
@@ -15,6 +14,8 @@
 // under 2 characters after trimming is a 400 there, so callers here debounce
 // and skip the call rather than let every keystroke round-trip a guaranteed
 // failure.
+import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
+
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://localhost:3000";
 
 export type SearchScope = "users" | "clubs" | "posts";
@@ -29,8 +30,7 @@ export interface SearchUserResult {
 }
 
 // Same field set GET /clubs itself returns, minus the per-caller `joined`
-// boolean (Decision Log #154) -- GET /search carries no auth, so there is
-// no calling user to compute that against.
+// boolean (Decision Log #154), which GET /search does not work out.
 export interface SearchClubResult {
   id: string;
   name: string;
@@ -75,10 +75,39 @@ export class SearchApiError extends Error {
   }
 }
 
+// The access token's own expiry time (`exp`, in seconds), read without
+// verifying it. Only used to decide whether to renew before a search.
+function hasExpired(token: string): boolean {
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))) as { exp?: unknown };
+    return typeof payload.exp === "number" && payload.exp * 1000 <= Date.now();
+  } catch {
+    return false;
+  }
+}
+
+// The token to search with, or null when signed out. GET /search does not
+// answer 401, so the session refresh (lib/silentRefresh.ts) is never triggered
+// by a search itself. When the held token has expired, one read of the
+// caller's own account is made first: its 401 renews the token.
+async function searchToken(): Promise<string | null> {
+  const token = getStoredAccessToken();
+  if (!token || !hasExpired(token)) return token;
+  const userId = decodeAccessToken(token)?.sub;
+  if (userId) {
+    await fetch(`${API_BASE_URL}/users/${userId}`, { headers: { Authorization: `Bearer ${token}` } }).catch(
+      () => undefined,
+    );
+  }
+  return getStoredAccessToken();
+}
+
 async function get<T>(path: string): Promise<T> {
+  const token = await searchToken();
+  const url = `${API_BASE_URL}${path}`;
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`);
+    response = token ? await fetch(url, { headers: { Authorization: `Bearer ${token}` } }) : await fetch(url);
   } catch {
     throw new SearchApiError("Couldn't reach the Soccernity server.");
   }

@@ -1,12 +1,14 @@
 // InactiveAccountPage (/account/inactive) — the login-time interstitial
 // for a deactivated account. Conventions match the other page tests;
-// react-router's location.state carries the { email, password } that
-// LoginPage would have passed. POST /auth/reactivate-account and
+// the email arrives in react-router's location.state and the password in
+// ./inactiveSignIn, as LoginPage passes them. POST /auth/reactivate-account and
 // /auth/delete-inactive-account are real merged endpoints.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { MemoryRouter, Routes, Route } from "react-router";
+import { StrictMode } from "react";
+import { MemoryRouter, Routes, Route, useLocation } from "react-router";
 import InactiveAccountPage from "./InactiveAccountPage";
+import { dropSignInPassword, holdSignInPassword, readSignInPassword } from "./inactiveSignIn";
 import { AuthApiError, type LoginResponse } from "../api/auth";
 
 const navigateMock = vi.fn();
@@ -51,24 +53,72 @@ beforeEach(() => {
   navigateMock.mockReset();
   vi.mocked(reactivateAccount).mockReset();
   vi.mocked(deleteInactiveAccount).mockReset();
+  dropSignInPassword();
 });
 
-function renderWithCreds(state: unknown = { email: "sam@example.com", password: "hunter2" }) {
-  render(
-    <MemoryRouter initialEntries={[{ pathname: "/account/inactive", state }]}>
-      <Routes>
-        <Route path="/account/inactive" element={<InactiveAccountPage />} />
-        <Route path="/login" element={<p>login page</p>} />
-      </Routes>
-    </MemoryRouter>,
+function LoginStub() {
+  return <p>login page {JSON.stringify(useLocation().state)}</p>;
+}
+
+// Arrives as LoginPage sends a person here. `password: null` is a visit with no sign-in behind it.
+function renderWithCreds(
+  state: unknown = { email: "sam@example.com" },
+  password: string | null = "hunter2",
+) {
+  if (password !== null) holdSignInPassword(password);
+  return render(
+    <StrictMode>
+      <MemoryRouter initialEntries={[{ pathname: "/account/inactive", state }]}>
+        <Routes>
+          <Route path="/account/inactive" element={<InactiveAccountPage />} />
+          <Route path="/login" element={<LoginStub />} />
+        </Routes>
+      </MemoryRouter>
+    </StrictMode>,
   );
 }
 
 describe("InactiveAccountPage", () => {
-  it("redirects to /login when there are no carried credentials", () => {
-    renderWithCreds(null);
-    expect(screen.getByText("login page")).not.toBeNull();
+  it.each([
+    ["opened directly", null, null],
+    ["reloaded (the email is still in history, the password is gone)", { email: "sam@example.com" }, null],
+    ["a password with no email", null, "hunter2"],
+  ])("%s: goes to /login, asking to sign in again", (_name, state, password) => {
+    renderWithCreds(state, password);
+    expect(screen.getByText(/login page/).textContent).toContain('{"signInToReactivate":true}');
     expect(screen.queryByRole("heading", { name: "Hello!" })).toBeNull();
+    expect(reactivateAccount).not.toHaveBeenCalled();
+  });
+
+  it("a password in history state alone is not used", () => {
+    renderWithCreds({ email: "sam@example.com", password: "hunter2" }, null);
+    expect(screen.queryByRole("heading", { name: "Hello!" })).toBeNull();
+    expect(screen.getByText(/login page/)).not.toBeNull();
+  });
+
+  it("empties the held password on arrival, and leaving the page leaves nothing to act with", () => {
+    const first = renderWithCreds();
+    expect(screen.getByRole("heading", { name: "Hello!" })).not.toBeNull();
+    expect(readSignInPassword()).toBe("");
+
+    first.unmount();
+    renderWithCreds({ email: "sam@example.com" }, null);
+    expect(screen.queryByRole("heading", { name: "Hello!" })).toBeNull();
+  });
+
+  it("a failed activation can be tried again with the same sign-in", async () => {
+    vi.mocked(reactivateAccount).mockRejectedValueOnce(new AuthApiError("Try later.")).mockResolvedValueOnce(TOKENS);
+    renderWithCreds();
+
+    fireEvent.click(screen.getByRole("button", { name: "Activate account" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Try later.");
+    fireEvent.click(screen.getByRole("button", { name: "Activate account" }));
+
+    await waitFor(() => expect(heldAccessToken()).toBe("new-access"));
+    expect(vi.mocked(reactivateAccount).mock.calls).toEqual([
+      ["sam@example.com", "hunter2"],
+      ["sam@example.com", "hunter2"],
+    ]);
   });
 
   it("renders the Activate / Delete choice for a carried-in inactive account", () => {

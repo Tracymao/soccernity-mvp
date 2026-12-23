@@ -463,6 +463,16 @@ describe('SearchService', () => {
       expect(JSON.stringify((prisma.post.findMany as jest.Mock).mock.calls[0][0])).not.toContain('blockedBy');
     });
 
+    it('GET /search?scope=posts and the unscoped call both apply the block filter to post results', async () => {
+      const prisma = buildPrismaMock();
+      const service = new SearchService(prisma);
+      await service.search({ q: 'chelsea', scope: 'posts' }, 'viewer-1');
+      await service.search({ q: 'chelsea' }, 'viewer-1');
+      const calls = (prisma.post.findMany as jest.Mock).mock.calls;
+      expect(calls).toHaveLength(2);
+      for (const [args] of calls) expect(args.where.AND).toContainEqual({ author: { is: notBlocked } });
+    });
+
     it('search() passes the viewer to users and posts but clubs have no per-user rule', async () => {
       const prisma = buildPrismaMock();
       await new SearchService(prisma).search({ q: 'chelsea' }, 'viewer-1');

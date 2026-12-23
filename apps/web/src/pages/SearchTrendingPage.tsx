@@ -27,10 +27,9 @@
 // pillar. Both Figma frames confirm this: the mobile frame is built
 // against `header 4 — mobile` (the logged-in Navbar variant) exclusively,
 // with no logged-out counterpart anywhere in the file. GET /search itself
-// carries no guard at all (it's a genuinely public endpoint,
-// search.controller.ts), so the search call below never sends an
-// Authorization header — the gate here is about which SCREEN a
-// logged-out visitor may reach, not what the API requires.
+// is open to everyone (search.controller.ts) — the gate here is about which
+// SCREEN a logged-out visitor may reach, not what the API requires. The
+// search calls below carry the signed-in session (api/search.ts).
 //
 // Filter chips (mobile: For you/Trending/News; desktop: For you/Trending/
 // News/Sport) GENUINELY DIFFER between the two frames — not reconciled
