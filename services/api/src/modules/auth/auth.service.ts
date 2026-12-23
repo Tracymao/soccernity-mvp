@@ -399,8 +399,8 @@ export class AuthService implements OnModuleInit {
   // startPendingDeletion() below — this handler is only the
   // authenticated-caller gate (a valid JWT + a re-entered password).
   // A33-A: answers with the day the account is permanently deleted unless the person signs back in (pendingDeletionAt +
-  // GRACE_PERIOD_DAYS, worked out here so no client counts 30 days itself).
-  async deleteAccount(userId: string, password: string): Promise<{ deletesOn: string }> {
+  // GRACE_PERIOD_DAYS, worked out here so no client counts 30 days itself) and with whether signing in would cancel it.
+  async deleteAccount(userId: string, password: string): Promise<{ deletesOn: string; cancelBySignIn: boolean }> {
     const user = await this.assertPasswordCorrect(userId, password);
     // sprint-5/admin-users-dashboard-backend: same reasoning as
     // deactivateAccount's own 'suspended' guard immediately above — a
@@ -410,10 +410,24 @@ export class AuthService implements OnModuleInit {
     if (user.accountStatus === 'suspended') {
       throw new UnauthorizedException('Invalid credentials');
     }
+    const { pendingDeletionAt, cancelBySignIn } = await this.startRequestedDeletion(user);
+    return { deletesOn: reinstatementDeadline(pendingDeletionAt).toISOString(), cancelBySignIn };
+  }
+
+  // A deletion the person asked for, from any of the three entry points: start the wait, work out by sign-in's own rule
+  // (deletionMayBeCancelled) whether signing in would cancel it, and send the email that says so. The wait has already
+  // started by then, so a failed lookup never fails the request: it answers false, which promises nothing.
+  private async startRequestedDeletion(
+    user: Pick<User, 'id' | 'isMinor'>,
+  ): Promise<{ pendingDeletionAt: Date; cancelBySignIn: boolean }> {
     const pendingDeletionAt = await this.startPendingDeletion(user.id);
-    // B-069: a self-service request, so the person is told what happens next (Figma 5439:7074).
-    this.accountEmails?.deletionRequestedInBackground(user.id);
-    return { deletesOn: reinstatementDeadline(pendingDeletionAt).toISOString() };
+    const cancelBySignIn = await this.deletionMayBeCancelled(
+      { id: user.id, isMinor: user.isMinor, accountStatus: 'pending_deletion', pendingDeletionAt },
+      new Date(),
+    ).catch(() => false);
+    // B-069: the person is told what happens next (Figma 5439:7074).
+    this.accountEmails?.deletionRequestedInBackground(user.id, cancelBySignIn);
+    return { pendingDeletionAt, cancelBySignIn };
   }
 
   // POST /auth/delete-inactive-account (sprint-2/account-deactivation-backend).
@@ -453,7 +467,7 @@ export class AuthService implements OnModuleInit {
   // POST /auth/delete-inactive-account/two-factor starts the deletion once a code is accepted (completeInactiveDeletion).
   // The password step sits on the sign-in failed-attempt budget (AuthLimit('login') on the route: same counters, same
   // lock, same generic 401); the code step is bounded like sign-in's own (per-account code lock plus a per-IP limit).
-  async deleteInactiveAccount(email: string, password: string): Promise<void | TwoFactorChallenge> {
+  async deleteInactiveAccount(email: string, password: string): Promise<{ cancelBySignIn: boolean } | TwoFactorChallenge> {
     const user = await this.prisma.user.findUnique({ where: { email: email.toLowerCase() } });
     const hashToCheck = user?.passwordHash ?? this.dummyPasswordHash;
     const passwordValid = await this.passwordService.verify(hashToCheck, password);
@@ -466,23 +480,23 @@ export class AuthService implements OnModuleInit {
       return this.challengeWithRecoveryState(user.id, false, 'delete-inactive');
     }
 
-    await this.startPendingDeletion(user.id);
-    // B-069: the other self-service entry point (Inactive Account screen); same email as deleteAccount().
-    this.accountEmails?.deletionRequestedInBackground(user.id);
+    // The other self-service entry point (Inactive Account screen); same answer and email as deleteAccount().
+    const { cancelBySignIn } = await this.startRequestedDeletion(user);
+    return { cancelBySignIn };
   }
 
   // POST /auth/delete-inactive-account/two-factor -- the second step of deleteInactiveAccount() for an account with
   // two-factor on. Only a challenge made for this purpose is accepted (see TwoFactorService.completeChallenge), the
   // account must still be "deactivated" (re-checked here on the full row), and the deletion is the same
   // startPendingDeletion() every other entry point uses. No session is issued.
-  async completeInactiveDeletion(challengeToken: string, code: string): Promise<void> {
+  async completeInactiveDeletion(challengeToken: string, code: string): Promise<{ cancelBySignIn: boolean }> {
     const done = await this.twoFactor.completeChallenge('user', challengeToken, code, ['delete-inactive']);
     // B-276: a correct code proves the person still has a factor, so a recovery request waiting out its 24 hours is cancelled.
     await this.recovery.cancelWaitingOnSignIn(done.subjectId);
     const user = await this.prisma.user.findUnique({ where: { id: done.subjectId } });
     if (!user || user.accountStatus !== 'deactivated') throw new UnauthorizedException('Invalid credentials');
-    await this.startPendingDeletion(user.id);
-    this.accountEmails?.deletionRequestedInBackground(user.id);
+    const { cancelBySignIn } = await this.startRequestedDeletion(user);
+    return { cancelBySignIn };
   }
 
   // The single place accountStatus flips to "pending_deletion". Sets

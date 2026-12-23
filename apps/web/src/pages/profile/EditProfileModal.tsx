@@ -52,6 +52,7 @@ import {
 } from "../../api/users";
 import { profileCountryOptions } from "../../lib/countries";
 import { clearStoredSession, replaceAccessToken } from "../../lib/session";
+import { deletionNoteState } from "../../lib/deletionNotice";
 import ProfileImageControl from "./ProfileImageControl";
 import { NOT_FLAGGED, RephraseNote, flaggedFieldsFrom, type FlaggedFields } from "./rephrase";
 import {
@@ -133,12 +134,17 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved, 
   // token is removed from storage as soon as possible, not held onto for
   // the sake of the read-the-message delay.
   const [redirectPending, setRedirectPending] = useState(false);
+  // Set by a successful delete request: what the sign-in page's note is told (lib/deletionNotice.ts).
+  const [signInNote, setSignInNote] = useState<ReturnType<typeof deletionNoteState> | null>(null);
 
   useEffect(() => {
     if (!redirectPending) return;
-    const timer = window.setTimeout(() => navigate("/login"), POST_ACTION_REDIRECT_DELAY_MS);
+    const timer = window.setTimeout(() => {
+      if (signInNote) navigate("/login", { state: signInNote });
+      else navigate("/login");
+    }, POST_ACTION_REDIRECT_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [redirectPending, navigate]);
+  }, [redirectPending, signInNote, navigate]);
 
   // Focus moves to Close on opening, stays inside while open and goes back to the opener on closing.
   const modalRef = useRef<HTMLDivElement>(null);
@@ -296,7 +302,7 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved, 
     }
     setActionBusy(true);
     try {
-      await deleteAccount(accessToken, confirmActionPassword);
+      const { cancelBySignIn } = await deleteAccount(accessToken, confirmActionPassword);
       // sprint-1/f5-f6-bugfixes -- Bug 2 fix. Confirmed deleteAccount()'s
       // handler had the exact same stale-session gap as
       // handleDeactivate() above (same missing clearStoredSession()/
@@ -308,6 +314,7 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved, 
         text: "Your request has been received. Your account will be processed for deletion.",
       });
       setConfirmActionPassword("");
+      setSignInNote(deletionNoteState(cancelBySignIn === true));
       setRedirectPending(true);
     } catch (error) {
       setActionMessage({

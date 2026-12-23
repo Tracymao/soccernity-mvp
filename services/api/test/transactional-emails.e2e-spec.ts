@@ -230,7 +230,7 @@ describe('Transactional account emails (B-069) -- real Postgres', () => {
     await http().post('/auth/delete-account').set(u.auth).send({ password: PASSWORD }).expect(200);
     await settle();
     expect(calls('sendAccountDeletionRequestedEmail')).toHaveLength(1);
-    expect(calls('sendAccountDeletionRequestedEmail')[0].args).toEqual([u.email, 'Ada', 30]);
+    expect(calls('sendAccountDeletionRequestedEmail')[0].args).toEqual([u.email, 'Ada', 30, true]);
     const row = await prisma().user.findUnique({ where: { id: u.id }, select: { accountStatus: true } });
     expect(row?.accountStatus).toBe('pending_deletion');
   });
@@ -245,9 +245,18 @@ describe('Transactional account emails (B-069) -- real Postgres', () => {
   it('POST /auth/delete-inactive-account (from a deactivated account) sends the same email once', async () => {
     const u = await seedUser();
     await prisma().user.update({ where: { id: u.id }, data: { accountStatus: 'deactivated' } });
-    await http().post('/auth/delete-inactive-account').send({ email: u.email, password: PASSWORD }).expect(204);
+    const res = await http().post('/auth/delete-inactive-account').send({ email: u.email, password: PASSWORD }).expect(200);
+    expect(res.body).toEqual({ cancelBySignIn: true });
     await settle();
     expect(calls('sendAccountDeletionRequestedEmail')).toHaveLength(1);
+  });
+
+  it('a child awaiting a guardian is answered and emailed as unable to cancel by signing in', async () => {
+    const m = await seedUser({ isMinor: true, consent: 'pending' });
+    const res = await http().post('/auth/delete-account').set(m.auth).send({ password: PASSWORD }).expect(200);
+    expect(res.body.cancelBySignIn).toBe(false);
+    await settle();
+    expect(calls('sendAccountDeletionRequestedEmail')[0].args[3]).toBe(false);
   });
 
   it('a deletion that starts because a guardian DECLINED sends no "you asked to delete" email', async () => {

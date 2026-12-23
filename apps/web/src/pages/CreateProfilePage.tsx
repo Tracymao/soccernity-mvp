@@ -34,6 +34,9 @@
 // "Ask for a review" card above the form (components in pages/profile/UsernameReviewCard.tsx; every
 // state and rule comes from GET /users/me/username-review). They can still choose a new username below.
 //
+// SIGN OUT: a "Sign out" button above the heading, so a person who cannot or does not want to finish can
+// leave. It ends this device's session only.
+//
 // Nothing here asks for a position, a school team or any other field no endpoint
 // stores.
 import { useEffect, useRef, useState } from "react";
@@ -53,6 +56,7 @@ import {
 import { ONBOARDING_ROUTES, routeForNextStep } from "../lib/onboarding";
 import { profileCountryOptions } from "../lib/countries";
 import { decodeAccessToken, getStoredAccessToken } from "../lib/session";
+import { useAuth } from "../lib/AuthContext";
 import ProfileImageControl from "./profile/ProfileImageControl";
 import UsernameReviewCard from "./profile/UsernameReviewCard";
 import PreferredClubField from "./profile/PreferredClubField";
@@ -65,6 +69,24 @@ import {
 } from "./profile/profileFields";
 import "./signup/SignupSplitScreen.css";
 import "./profile/CreateProfilePage.css";
+
+// A component of its own so that only the button, not the whole page, listens to the session.
+function SignOutButton() {
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      className="create-profile__signout"
+      onClick={() => {
+        signOut();
+        navigate("/");
+      }}
+    >
+      Sign out
+    </button>
+  );
+}
 
 export default function CreateProfilePage() {
   const navigate = useNavigate();
@@ -203,6 +225,7 @@ export default function CreateProfilePage() {
       themeVars={lightAuthThemeVars}
       rightPanel={<img src={illustration} alt="" className="signup-split__illustration" />}
     >
+      <SignOutButton />
       <h1 className="signup-split__heading">Create your profile</h1>
       <p className="signup-split__subheading">Add a few details to finish setting up your profile.</p>
 

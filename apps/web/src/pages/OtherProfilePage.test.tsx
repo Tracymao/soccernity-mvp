@@ -348,3 +348,28 @@ describe("OtherProfilePage", () => {
     expect(await screen.findByRole("link", { name: "parent@example.com" })).not.toBeNull();
   });
 });
+
+describe("OtherProfilePage: the Block dialog and a failed read", () => {
+  it("closing the Block dialog with Escape returns focus to More options", async () => {
+    vi.mocked(getPublicProfile).mockResolvedValue(profile());
+    renderAt();
+    const more = await screen.findByRole("button", { name: "More options" });
+    fireEvent.click(more);
+    fireEvent.click(screen.getByRole("menuitem", { name: /^Block / }));
+    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(blockUser).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "More options" }));
+  });
+
+  it('a failed read offers "Try again", which reads the profile again', async () => {
+    vi.mocked(getPublicProfile)
+      .mockRejectedValueOnce(new UsersApiError("boom", { status: 500 }))
+      .mockResolvedValueOnce(profile({ bio: "Read on the second try" }));
+    renderAt();
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Read on the second try")).not.toBeNull();
+    expect(getPublicProfile).toHaveBeenCalledTimes(2);
+  });
+});

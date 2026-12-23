@@ -101,6 +101,9 @@ type Loadable<T> =
   | { status: "loaded"; data: T }
   | { status: "error"; message: string };
 
+// A match that does not exist is not a failed read, so it offers no "Try again".
+const MATCH_NOT_FOUND = "Match not found.";
+
 function errorMessage(err: unknown, fallback: string): string {
   return err instanceof SportsApiError ? err.message : fallback;
 }
@@ -190,13 +193,24 @@ function MatchHeaderAlert({ match }: { match: MatchListItem }) {
   );
 }
 
-function MatchSummaryTab({ match, events }: { match: MatchSummary; events: Loadable<MatchEvents> }) {
+function MatchSummaryTab({
+  match,
+  events,
+  onRetry,
+}: {
+  match: MatchSummary;
+  events: Loadable<MatchEvents>;
+  onRetry: () => void;
+}) {
   return (
     <Section title="Match summary">
       {events.status === "idle" || events.status === "loading" ? (
         <LoadingState variant="section" className="mc-status" label="Loading match events…" />
       ) : events.status === "error" ? (
-        <StatusMessage tone="error">{SPORTS_LOAD_ERROR}</StatusMessage>
+        <div>
+          <StatusMessage tone="error">{SPORTS_LOAD_ERROR}</StatusMessage>
+          <RetryButton onRetry={onRetry} />
+        </div>
       ) : (
         <SummaryTimeline items={events.data.items} match={match} />
       )}
@@ -794,7 +808,7 @@ export default function MatchCentrePage() {
       .catch((err) =>
         setMatchState({
           status: "error",
-          message: err instanceof SportsApiError && err.status === 404 ? "Match not found." : errorMessage(err, SPORTS_LOAD_ERROR),
+          message: err instanceof SportsApiError && err.status === 404 ? MATCH_NOT_FOUND : errorMessage(err, SPORTS_LOAD_ERROR),
         }),
       );
     // `signedIn`: the read only fills in this person's `kickoffAlert` when it carries their token (B-070).
@@ -874,7 +888,10 @@ export default function MatchCentrePage() {
     return (
       <div className="mc-page">
         <BackLinks />
-        <StatusMessage tone="error">{matchState.message}</StatusMessage>
+        <div>
+          <StatusMessage tone="error">{matchState.message}</StatusMessage>
+          {matchState.message !== MATCH_NOT_FOUND && <RetryButton onRetry={loadMatch} />}
+        </div>
       </div>
     );
   }
@@ -942,7 +959,7 @@ export default function MatchCentrePage() {
       )}
 
       <div className="mc-content">
-        {summaryActive && <MatchSummaryTab match={match} events={events} />}
+        {summaryActive && <MatchSummaryTab match={match} events={events} onRetry={retryEvents} />}
         {statsActive && (
           <StatisticsTab stats={stats} onRetry={retryStats} boxScore={boxScore} onRetryBoxScore={retryBoxScore} />
         )}

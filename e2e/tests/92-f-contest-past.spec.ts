@@ -707,6 +707,9 @@ test.describe('Mobile (390 px)', () => {
     await signIn(page, viewer);
     await openList(page);
     const item = await monthItem(page, month.id);
-    await expectHitArea(item.getByRole('link', { name: `See ${month.label}` }));
+    const link = item.getByRole('link', { name: `See ${month.label}` });
+    // The hit test only sees what is on screen, and the month can be far down the list.
+    await link.scrollIntoViewIfNeeded();
+    await expectHitArea(link);
   });
 });

@@ -550,3 +550,50 @@ describe('AuthService.reactivateAccount is unchanged', () => {
     expect(h.world.row).toMatchObject({ accountStatus: 'pending_deletion' });
   });
 });
+
+// The delete answers and the deletion email promise "sign in to cancel" by the same rule sign-in applies.
+describe('AuthService: a requested deletion says whether signing in would cancel it', () => {
+  const who = [
+    ['an adult', false, null, true],
+    ['a child whose guardian has confirmed', true, { consentStatus: 'confirmed', refusalDeletionAt: null }, true],
+    ['a child awaiting a guardian', true, { consentStatus: 'pending', refusalDeletionAt: null }, false],
+    ['a child whose guardian declined', true, { consentStatus: 'declined', refusalDeletionAt: null }, false],
+    ['a child with no guardian row', true, null, false],
+  ] as const;
+
+  const routes = [
+    ['delete-account', 'active', (s: AuthService) => s.deleteAccount('user-1', 'correct-password')],
+    ['delete-inactive-account', 'deactivated', (s: AuthService) => s.deleteInactiveAccount('ada@example.com', 'correct-password')],
+    ['delete-inactive-account/two-factor', 'deactivated', (s: AuthService) => s.completeInactiveDeletion('id.secret', '123456')],
+  ] as const;
+
+  async function start(isMinor: boolean, guardian: GuardianRow, accountStatus: string) {
+    const h = build(userRow({ isMinor, accountStatus, pendingDeletionAt: null }), guardian);
+    h.twoFactor.completeChallenge.mockResolvedValue({ subjectId: 'user-1' });
+    h.prisma.user.update.mockImplementation(async ({ data }: { data: Partial<Row> }) => Object.assign(h.world.row!, data));
+    await h.service.onModuleInit();
+    return h;
+  }
+
+  describe.each(routes)('%s', (_route, accountStatus, remove) => {
+    it.each(who)('%s: the answer, the email and a following sign-in agree', async (_who, isMinor, guardian, cancels) => {
+      const h = await start(isMinor, guardian, accountStatus);
+
+      const answer = await remove(h.service);
+
+      expect(answer).toMatchObject({ cancelBySignIn: cancels });
+      expect(h.accountEmails.deletionRequestedInBackground).toHaveBeenCalledWith('user-1', cancels);
+      if (cancels) await expect(login(h.service)).resolves.toMatchObject({ deletionCancelled: true });
+      else await expect(login(h.service)).rejects.toThrow('Invalid credentials');
+    });
+  });
+
+  it('answers false, and still succeeds, when the guardian row cannot be read after the wait has started', async () => {
+    const h = await start(true, { consentStatus: 'confirmed', refusalDeletionAt: null }, 'active');
+    h.prisma.guardian.findUnique.mockRejectedValueOnce(new Error('database away'));
+
+    await expect(h.service.deleteAccount('user-1', 'correct-password')).resolves.toMatchObject({ cancelBySignIn: false });
+    expect(h.world.row).toMatchObject({ accountStatus: 'pending_deletion' });
+    expect(h.accountEmails.deletionRequestedInBackground).toHaveBeenCalledWith('user-1', false);
+  });
+});

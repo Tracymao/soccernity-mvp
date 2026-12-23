@@ -775,9 +775,13 @@ export async function deactivateAccount(accessToken: string, password: string): 
 // the account to a pending_deletion status (see auth.controller.ts's own
 // comment). Callers must present copy that reflects that ("your request
 // has been received"), never "your account has been deleted".
-// A33-A: the server answers 200 with `{ deletesOn }` (ISO), the day the account is permanently deleted unless the person signs
-// back in. `deletesOn` is null if an answer carries no usable body. The browser never works out the 30 days itself.
-export async function deleteAccount(accessToken: string, password: string): Promise<{ deletesOn: string | null }> {
+// A33-A: the server answers 200 with `{ deletesOn, cancelBySignIn }`: the day (ISO) the account is permanently deleted, and
+// whether signing in before then would cancel that. Either is null if the answer carries no usable value. The browser never
+// works out the 30 days itself.
+export async function deleteAccount(
+  accessToken: string,
+  password: string,
+): Promise<{ deletesOn: string | null; cancelBySignIn: boolean | null }> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}/auth/delete-account`, {
@@ -796,8 +800,11 @@ export async function deleteAccount(accessToken: string, password: string): Prom
     throw new AuthApiError(message, { status: response.status });
   }
 
-  const body = (await response.json().catch(() => null)) as { deletesOn?: unknown } | null;
-  return { deletesOn: typeof body?.deletesOn === "string" ? body.deletesOn : null };
+  const body = (await response.json().catch(() => null)) as { deletesOn?: unknown; cancelBySignIn?: unknown } | null;
+  return {
+    deletesOn: typeof body?.deletesOn === "string" ? body.deletesOn : null,
+    cancelBySignIn: typeof body?.cancelBySignIn === "boolean" ? body.cancelBySignIn : null,
+  };
 }
 
 // POST /auth/reactivate-account -- UNAUTHENTICATED, { email, password }
@@ -900,15 +907,27 @@ export async function completeTwoFactorLogin(challengeToken: string, code: strin
 // itself. It does NOT hard-delete -- it sets accountStatus =
 // "pending_deletion" + pendingDeletionAt (the exact same server path as
 // deleteAccount()), starting the 30-day grace clock
-// (AccountDeletionSweepService, Decision Log #42/#44). 204 on success;
+// (AccountDeletionSweepService, Decision Log #42/#44). 200 { cancelBySignIn } on success;
 // any failure (wrong password, account not actually "deactivated",
 // account already "pending_deletion") gets a generic 401. Callers MUST
 // present 30-day-grace copy, never "your account has been deleted".
 //
-// W1-D: for an account with two-factor ON the API answers 200 with a challenge instead (like
+// W1-D: for an account with two-factor ON the API answers with a challenge instead (like
 // reactivate-account); the deletion starts only when completeInactiveDeletion() below is accepted.
-// Callers get the challenge back and ask for a code; every other success is `undefined`.
-export async function deleteInactiveAccount(email: string, password: string): Promise<TwoFactorChallenge | undefined> {
+// Callers get the challenge back and ask for a code; every other success says whether signing in would cancel.
+export interface InactiveDeletionAnswer {
+  cancelBySignIn: boolean;
+}
+
+// Anything but an explicit true counts as "no": the page then promises nothing.
+function inactiveDeletionAnswer(body: unknown): InactiveDeletionAnswer {
+  return { cancelBySignIn: (body as { cancelBySignIn?: unknown } | null)?.cancelBySignIn === true };
+}
+
+export async function deleteInactiveAccount(
+  email: string,
+  password: string,
+): Promise<TwoFactorChallenge | InactiveDeletionAnswer> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}/auth/delete-inactive-account`, {
@@ -928,17 +947,14 @@ export async function deleteInactiveAccount(email: string, password: string): Pr
     throw new AuthApiError(message, { status: response.status });
   }
 
-  if (response.status === 200) {
-    const body: unknown = await response.json().catch(() => null);
-    if (isTwoFactorChallenge(body)) return body;
-  }
-  return undefined;
+  const body: unknown = await response.json().catch(() => null);
+  return isTwoFactorChallenge(body) ? body : inactiveDeletionAnswer(body);
 }
 
 // POST /auth/delete-inactive-account/two-factor -- the second step of deleteInactiveAccount() for an account with
-// two-factor on: the challenge from the password step plus a 6-digit code or a backup code. 204 on success (no
+// two-factor on: the challenge from the password step plus a 6-digit code or a backup code. 200 on success (no
 // session is issued). Errors carry the same codes as completeTwoFactorLogin.
-export async function completeInactiveDeletion(challengeToken: string, code: string): Promise<void> {
+export async function completeInactiveDeletion(challengeToken: string, code: string): Promise<InactiveDeletionAnswer> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}/auth/delete-inactive-account/two-factor`, {
@@ -952,6 +968,7 @@ export async function completeInactiveDeletion(challengeToken: string, code: str
     });
   }
   if (!response.ok) throw await twoFactorStepError(response, "Couldn't process that request.");
+  return inactiveDeletionAnswer(await response.json().catch(() => null));
 }
 
 export async function registerUser(payload: RegisterRequest): Promise<RegisterResponse> {

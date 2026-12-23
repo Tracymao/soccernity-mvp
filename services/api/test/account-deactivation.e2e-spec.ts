@@ -115,7 +115,7 @@ describe('Account deactivation e2e: full deactivate -> reactivate -> deactivate 
     await request(app.getHttpServer())
       .post('/auth/delete-inactive-account')
       .send({ email, password })
-      .expect(204);
+      .expect(200);
     const after = Date.now();
 
     const afterDelete = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
