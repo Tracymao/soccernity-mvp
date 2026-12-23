@@ -35,6 +35,8 @@
 // signing in inside the grace window would cancel the deletion (A33-A;
 // not for a child whose guardian has not approved). This page shows the
 // matching message, then redirects to /login, which shows the same case.
+// The confirm step says nothing about signing in: before the request the
+// page cannot know whether that would cancel.
 import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import {
@@ -239,9 +241,8 @@ export default function InactiveAccountPage() {
           <>
             <h1 className="acct-heading">Delete your account?</h1>
             <p className="acct-lead">
-              Deleting starts a 30-day grace period. Sign back in within 30 days to cancel and keep
-              your account. After 30 days, your account and everything in it are permanently deleted
-              and can&rsquo;t be recovered.
+              Deleting starts a 30-day grace period. After 30 days, your account and everything in it
+              are permanently deleted and can&rsquo;t be recovered.
             </p>
             <form className="acct-field" onSubmit={handleDelete}>
               <label className="acct-label" htmlFor="inactive-delete-password">

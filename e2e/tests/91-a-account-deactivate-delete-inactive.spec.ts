@@ -495,8 +495,10 @@ test.describe('91-a /account/inactive', () => {
     await page.getByRole('button', { name: 'Delete account' }).click();
     await expect(page.getByRole('heading', { name: 'Delete your account?' })).toBeVisible();
     await expect(
-      page.getByText(/Deleting starts a 30-day grace period\. Sign back in within 30 days to cancel and keep your account\./),
+      page.getByText(/Deleting starts a 30-day grace period\. After 30 days, your account and everything in it are permanently deleted/),
     ).toBeVisible();
+    // Signing in is not promised before the request: this page cannot know yet whether it would cancel.
+    await expect(page.getByText(/sign back in/i)).toHaveCount(0);
     // Cancel goes back to the two choices and nothing is written.
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(page.getByRole('heading', { name: 'Hello!' })).toBeVisible();

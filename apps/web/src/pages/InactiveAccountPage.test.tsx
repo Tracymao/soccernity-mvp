@@ -160,7 +160,9 @@ describe("InactiveAccountPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
 
     expect(screen.getByRole("heading", { name: "Delete your account?" })).not.toBeNull();
-    expect(screen.getByText(/30-day grace period/i)).not.toBeNull();
+    expect(screen.getByText(/30-day grace period/i).textContent).toBe(
+      "Deleting starts a 30-day grace period. After 30 days, your account and everything in it are permanently deleted and can’t be recovered.",
+    );
 
     // Empty password → validation, no call.
     fireEvent.click(screen.getByRole("button", { name: "Delete account" }));

@@ -84,6 +84,7 @@ Branch `fix/fx3-web`, from `origin/main` at `12566c02e84c45c75c9e3f296a38a3005d2
 - **Child waiting for a guardian, before the request:** `settings/DeleteAccountPage.tsx` says "Your guardian has not approved your account yet, so you can only cancel by signing back in if they approve it within those 30 days." The guardian's link still works after the request, so approval within the 30 days does let them cancel. Until the profile is read, or if the read fails, the page makes no claim about signing in.
 - **Tests (API):** `auth.service.cancel-deletion.spec.ts` (each of the three routes, for an adult and four kinds of child, checked against a following sign-in), both email specs, the controller specs, and `services/api/test` (`transactional-emails`, `account-deactivation`).
 - **Tests (web):** `LoginPage`, `InactiveAccountPage` (both files), `DeleteAccountPage`, `EditProfileModal` and `api/auth`.
+- **Inactive Account confirm step (founder, 2026-12-23):** the sign-back-in sentence is removed for everyone, because the page cannot know the case before the request. Unit test and spec `91-a` a20 updated. See dispatch 5.
 - **Specs:** `91-a` a29 (adult, Settings), a30 (child, Settings), a31 (adult, Inactive Account), a32 (child, Inactive Account). See dispatch 4.
 
 ### 10. The team age line
@@ -131,7 +132,6 @@ With the founder's agreement the test now calls `scrollIntoViewIfNeeded()` on th
 
 ### Questions and notes
 
-- The Inactive Account page's confirm step, before the delete, still says "Sign back in within 30 days to cancel and keep your account" to everyone. That page is not signed in, so it cannot know the case until the delete answers. A child awaiting a guardian can reach it (spec `91-a` a15). Not changed.
 - The new button says "Sign out", as asked. The header menu says "Log out".
 - Seen in the run 2 screenshot and not changed: on Past contests at 390px, a long username runs into the "Monthly winner" label beside it.
 
@@ -148,6 +148,7 @@ With the founder's agreement the test now calls `scrollIntoViewIfNeeded()` on th
 | Reinstate (dead link) | "Request a new link" now opens the existing request form. |
 | Create Profile | New "Sign out" text button, top right of the form column. |
 | Sign in, account that cannot cancel by signing in | The note reads: "Your account is scheduled for deletion in 30 days." |
+| Inactive Account, confirm step before delete (everyone) | "Sign back in within 30 days to cancel and keep your account." is removed. It now reads: "Deleting starts a 30-day grace period. After 30 days, your account and everything in it are permanently deleted and can't be recovered." |
 | Inactive Account, after delete, can cancel | Message unchanged. The sign-in page that follows now shows the full note. |
 | Inactive Account, after delete, cannot cancel | The message reads only: "Your account is scheduled for deletion in 30 days." ("Taking you to the login page…" is gone too.) |
 | Deletion email, cannot cancel | The sentence "If you change your mind, sign back in with your password within 30 days and the deletion is cancelled." is left out. |
