@@ -1,41 +1,34 @@
 # FX2: search uses the signed-in session; sign-in details are not kept in browser history
 
 Branch `fix/fx2-search-and-inactive`, from `origin/main` at `5bccd6837945eb979a270ad3e41f7b52b4a464e9`.
+The final code commit is `7e65de5`. Its dispatch is run 3 below: 68 passed, 0 failed.
 
 ## 1. People search uses the signed-in session
 
-**What was wrong (confirmed in code).** `apps/web/src/api/search.ts` called `GET /search` with a plain `fetch` and no
-`Authorization` header, so the API treated every web search as signed out. The person's blocks were not applied, and a
-signed-in adult could not find a confirmed minor the rules allow them to see.
+**What was wrong (confirmed in code).** `apps/web/src/api/search.ts` did not send the sign-in with `GET /search`, so
+web searches got the signed-out results, not the signed-in person's own.
 
 **What changed.**
 
 - `apps/web/src/api/search.ts`, `get()`: sends `Authorization: Bearer <access token>` when the session holds a token.
   Signed out, the call is the same plain `fetch` as before.
-- `apps/web/src/api/search.ts`, `searchToken()` (new): `GET /search` is open to everyone and does not answer 401, so
-  the app's session refresh is never triggered by a search. When the held token has expired (it lasts 15 minutes), one
-  read of the caller's own account (`GET /users/:id`) is made first. Its 401 renews the token, and the search carries
-  the new one.
-- Comments in `SearchTrendingPage.tsx` and `messages/NewConversationPage.tsx` that said no header is sent.
+- `apps/web/src/api/search.ts`, `searchToken()` (new): `GET /search` does not answer 401, so a search alone does not
+  trigger the session refresh. When the held token has expired, one read of the caller's own account
+  (`GET /users/:id`) is made first, which renews it.
+- Comments in `SearchTrendingPage.tsx` and `messages/NewConversationPage.tsx`.
 
 **API check.** `SearchService.searchPosts` (`services/api/src/modules/search/search.service.ts`) already applies the
-same both-directions block filter as people search for a signed-in caller. No API code change. No search rule changed:
-signed-out search returns adults only, Suggested is untouched, and the daily count of under-18s still applies to people
-search.
+same block filter as people search for a signed-in caller. No API code change and no search rule changed.
 
-**Tests added.**
+**Tests added.** `apps/web/src/api/search.test.ts` (new, 10 tests). `search.service.spec.ts`: one test that the posts
+scope and the unscoped search both apply the block filter to posts.
 
-- `apps/web/src/api/search.test.ts` (new, 10 tests): signed in and signed out for all four calls; an expired token is
-  renewed first; a session that cannot be renewed searches as signed out.
-- `services/api/src/modules/search/search.service.spec.ts`: one test that the posts scope and the unscoped search both
-  apply the block filter to posts.
-
-**Dispatch:** [run 51339384280](https://github.com/Tracymao/soccernity-mvp/actions/runs/51339384280), result not yet recorded.
+**Passing dispatch:** run 3 (`92-l`, 17 passed, including lines 107 and 130).
 
 ## 2. The inactive-account page
 
-**What was wrong (confirmed in code).** `LoginPage.tsx` passed the email and password to `/account/inactive` in router
-state. Router state is kept in the browser's history and survives a reload.
+**What was wrong (confirmed in code).** `LoginPage.tsx` handed the sign-in details to `/account/inactive` in router
+state, which outlasts a reload. Its own comment said they are kept in memory only.
 
 **What changed.**
 
@@ -43,45 +36,59 @@ state. Router state is kept in the browser's history and survives a reload.
 - `LoginPage.tsx`, `handleSubmit`: holds the password there and puts only the email in router state.
 - `LoginPage.tsx` and `LoginPage.css`: shows "Sign in again to reactivate your account." when the inactive page sent
   the person back.
-- `InactiveAccountPage.tsx`: takes the password into component state on arrival and empties the module variable. It
-  goes when the page is left. Without it (reload, direct visit, return through history) the page goes to `/login`.
-  A failed activation can still be tried again without signing in again.
+- `InactiveAccountPage.tsx`: takes the password into component state on arrival and empties the module variable.
+  Without it (reload, direct visit) the page goes to `/login`. A failed activation can still be tried again.
 
-**Tests added.** `InactiveAccountPage.test.tsx` (direct visit, reload, password in history state not used, emptied on
-arrival, retry after a failure; the page is rendered in StrictMode), `LoginPage.test.tsx` (email only in router state,
-the new line shown and not shown). `InactiveAccountPage.twoFactor.test.tsx` updated for the new hand-over.
+**Tests added.** `InactiveAccountPage.test.tsx` and `LoginPage.test.tsx`. `InactiveAccountPage.twoFactor.test.tsx`
+updated for the new hand-over.
 
-**Dispatch:** [run 51339384280](https://github.com/Tracymao/soccernity-mvp/actions/runs/51339384280), result not yet recorded.
+**Passing dispatch:** run 3 (`91-a`, 27 passed, including a17 at line 430).
 
-## Effects for the founder to know about
+## 3. Search page load error (found by the first dispatch)
 
-Web search is now signed in, so the API's existing signed-in rules apply to it. Two other pages use the same people
-search and were not changed:
+**What was wrong (confirmed in code).** The search page's load error had no "Try again" button, so `92-l` line 138
+failed. It was not on the FX2 list; it is in a web search page and the shared wording rule covers it.
 
-- **Team roster, "Invite a player".** An adult organiser can now see a confirmed under-18 in these results (before,
-  only adults appeared). Pressing Invite is refused by the server with the same answer as for an unknown name, so
-  nobody is added. These results also count towards the daily under-18 count. The panel text still says "You can invite
-  adults by username."
-- **New message.** A confirmed under-18 can now appear for an adult. Starting the conversation is refused ("User not
-  found"). An under-18 can now find another under-18 here.
-- **Post results.** A signed-in person now sees what the API already allows them: for example posts by confirmed
-  under-18s, and by private accounts they follow.
+**What changed.** `SearchTrendingPage.tsx`, `runSearch` and `retrySearch`, the same pattern as the New message page,
+with a `.search-page__retry` style (44px high, existing tokens). Test added in `SearchTrendingPage.test.tsx`.
 
-Whether the roster invite list should leave under-18s out is a product decision. It has not been made here.
+**Passing dispatch:** run 3.
+
+## 4. Edit Profile keyboard focus (found by the first dispatch, approved by the founder)
+
+**What was wrong (confirmed in code).** `EditProfileModal.tsx` did not move focus into the window or handle Escape, so
+`91-a` a24 failed. The file was outside the FX2 list; the founder approved fixing it here.
+
+**What changed.** `EditProfileModal.tsx` uses the existing `useFocusTrap`: focus goes to Close on opening, Escape
+closes without saving, focus returns to the Edit Profile button. Escape is ignored while something is being sent, and
+in the cover crop step it closes that step only. Five tests added in `EditProfileModal.test.tsx`.
+
+**Not changed.** The window has no `role="dialog"`: `14-fc6` line 215 looks up the only dialog on the page while the
+crop step is open. Tab is not confined to the crop step inside the window. Both are possible follow-ups.
+
+**Passing dispatch:** run 3 (`91-a`, and `14-fc6` 12 passed).
+
+## Other pages that use people search
+
+The Team roster "Invite a player" form and the New message page use the same people search, so the signed-in search
+rules now apply to them too. Neither page's code or the server's invite and message rules changed.
 
 ## Dispatches
 
 | Run | Filter | Commit | Totals | Minutes |
 | --- | --- | --- | --- | --- |
-| [51339384280](https://github.com/Tracymao/soccernity-mvp/actions/runs/51339384280) | `92-l-people-search-suggested 91-a-account-deactivate-delete-inactive 26-b114-admin-search 36-b066-community-messages 90-c-roster 92-m-avatars-everywhere 92-o-messages-and-rails` | `73a4daa` | in progress | |
+| 1: [51339384280](https://github.com/Tracymao/soccernity-mvp/actions/runs/51339384280) | `92-l-people-search-suggested 91-a-account-deactivate-delete-inactive 26-b114-admin-search 36-b066-community-messages 90-c-roster 92-m-avatars-everywhere 92-o-messages-and-rails` | `73a4daa` | 136 passed, 2 failed (items 3 and 4) | 15 |
+| 2: [51342833810](https://github.com/Tracymao/soccernity-mvp/actions/runs/51342833810) | `92-l-people-search-suggested 91-a-account-deactivate-delete-inactive 26-b114-admin-search 36-b066-community-messages 87-ch-q5-disable-clubs-fan-ui` | `49237ed` | 59 passed, 1 failed (item 4) | 7 |
+| 3: [51344260105](https://github.com/Tracymao/soccernity-mvp/actions/runs/51344260105) | `92-l-people-search-suggested 91-a-account-deactivate-delete-inactive 26-b114-admin-search 36-b066-community-messages 14-fc6-withdrawal-crop-notification` | `7e65de5` | 68 passed, 0 failed | 6 |
 
-`90-c-roster`, `92-m-avatars-everywhere` and `92-o-messages-and-rails` are extra to the named files: they also use the web search.
+`90-c`, `92-m`, `92-o` and `87-ch-q5` are extra to the named files because they use the web search. They passed on
+the commit they ran on and were not run again on the final commit.
 
 ## Checks run in the container
 
 - Vitest, one file at a time: the new and changed test files, plus `LoginPage.twoFactor`, `accountLifecycle`,
-  `SearchTrendingPage`, `NewConversationPage`, `grassroots/Roster` and the three `pagesSweep` files
-  (`pagesSweepStates` skips itself).
+  `NewConversationPage`, `grassroots/Roster`, `PreferredClubField`, `ProfilePage`, `ProfilePage.images`,
+  `w9CompareStyles` and the `pagesSweep` files (`pagesSweepStates` skips itself).
 - Jest, `--runInBand`: `search.service.spec.ts` (60 passed).
 - `npx tsc --noEmit` in `apps/web` and `services/api`; eslint on the changed TypeScript files.
 
@@ -92,9 +99,12 @@ Whether the roster invite list should leave under-18s out is a product decision.
 
 ## For the UI/UX session (Figma)
 
-- **Login page (desktop and mobile), new state:** a notice "Sign in again to reactivate your account." between the
-  subtitle and the Email field. It uses the same box as the form error (green tint, existing tokens). It shows after a
-  reload or a direct visit to the inactive-account page.
+- **Login page (desktop and mobile), new state:** the notice "Sign in again to reactivate your account." between the
+  subtitle and the Email field, in the same box style as the form error. It shows after a reload or a direct visit to
+  the inactive-account page.
+- **Search page (desktop and mobile), error state:** a new centred "Try again" button under the error line, pill
+  shape, 44px high.
+- **Edit Profile window:** opens with the keyboard focus ring on the close button (when opened by keyboard), and
+  closes on Escape. No layout or wording change.
 - **Inactive Account page:** no visual change. A reload now leaves it for the Login page.
-- **Search, New message, Team roster invite:** no layout or wording change. Which people and posts appear changes, as
-  described above.
+- **Search, New message, Team roster invite:** no layout or wording change. Results follow the signed-in rules.
