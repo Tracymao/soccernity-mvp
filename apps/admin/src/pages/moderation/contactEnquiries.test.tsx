@@ -681,7 +681,9 @@ describe("Escalate to a report dialog", () => {
       fireEvent.click(within(dialog).getByRole("button", { name: "Escalate to a report" }));
       const restricted = await screen.findByText("Restricted: child-safety vetting required");
       const box = restricted.closest("[role=dialog]") as HTMLElement;
-      expect(box.contains(document.activeElement)).toBe(true);
+      // The notice comes from a rejected request, so its text can be on screen before the effect that moves focus
+      // (and listens for Escape) has run.
+      await waitFor(() => expect(box.contains(document.activeElement)).toBe(true));
       fireEvent.keyDown(document, { key: "Escape" });
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
