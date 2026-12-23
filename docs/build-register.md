@@ -9640,3 +9640,14 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Archived: `7827:174795`, now `ARCHIVED — Admin Tournaments / Age proofs — Queue, error (superseded by Admin — Tournaments — Age proofs queue — Load error (A32-G))` and hidden. Superseded by `8464:281344` "Admin — Tournaments — Age proofs queue — Load error (A32-G)". Checked live first: plain frame (child of the section `7820:169720`, index 145), no prototype link out, no link in from any of the 5,146 top-level nodes (0 hits, 0 errors in the final run; two first-try chunks failed with an opaque error and were split and re-run, never counted as passes), no component inside, no reference in `apps`, `services` or `packages`, and the new frame exists, is visible and shows the same error callout. Same id, size, position, children count, parent and place in the parent; nothing deleted, grouped, moved, resized or reordered.
 - Left alone: `8196:4479`, `7564:113245`, `7564:112958` stay visible and untouched; `8464:281344` unchanged.
 - Checks: hash 3527024778 before and after; top-level count 5146 before and after; queue `5794:8710` 1100 x 620 unchanged. Figma version saved: `A32-K archive age proofs queue error`. Figma only, no code changed; no test, build or browser run. Report `docs/figma-a32k-archive-age-proofs-queue-error-report.md`.
+
+## 519. Updates 2026-12-23 (pre-launch QA, Q1 to Q7: specs, new end-to-end coverage and the counting run; test and docs only; no application code; no B-ID; no Decision Log number; counter: none, no B-ID added)
+
+- Q1 (PR #1395): specs matched to `main`; the on-demand Playwright workflow can run the whole suite (new `admin_2fa_enforced` input, longer time limits). Report `docs/qa-prelaunch-q1-report.md`.
+- Q2 (PR #1396): tournaments, specs `89-*`, 345 tests. Report `docs/qa-prelaunch-q2-report.md`.
+- Q3 (PR #1397): grassroots teams, specs `90-*`, 130 tests; open founder question on whether an under-18 may organise a team. Report `docs/qa-prelaunch-q3-report.md`.
+- Q4 (PR #1394): account, safety and settings, specs `91-*`, 281 tests. Report `docs/qa-prelaunch-q4-report.md`.
+- Q5 (PRs #1393, #1398): community, content, Sports Hub, contest and competition, specs `92-*`, 355 tests. Report `docs/qa-prelaunch-q5-report.md`.
+- Q6 (PR #1399): the rest of the Admin Console, specs `93-*`, 136 tests. Report `docs/qa-prelaunch-q6-report.md`.
+- Q7 (the counting run, `main` at `dc0f4c7`): CI passed; the whole Playwright suite finished with 1,870 passed, 43 failed, 0 flaky, 13 skipped in 249.4 minutes; spec 16 (clock pinned) 9 of 9; spec 24 (two-factor enforced) 6 passed, 1 skipped by design. Each failing file was run again alone. The run is **not clean**: the failures, their classes and the route coverage table are in `docs/qa-prelaunch-q7-report.md`. One result is held for the founder.
+- Launch gate step 6.10 carries the dated result line and stays open. Nothing was fixed by Q7.
