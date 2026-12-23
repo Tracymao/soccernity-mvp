@@ -72,7 +72,7 @@ describe("DeleteAccountPage", () => {
   it("submits, clears the session, shows grace-period copy, and redirects to /login", async () => {
     seedSession(adultToken);
     vi.mocked(getUser).mockResolvedValue({ nextStep: "none" } as UserProfile);
-    vi.mocked(deleteAccount).mockResolvedValueOnce({ deletesOn: "2027-01-19T10:00:00.000Z" });
+    vi.mocked(deleteAccount).mockResolvedValueOnce({ deletesOn: "2027-01-19T10:00:00.000Z", cancelBySignIn: true });
     renderPage();
 
     fireEvent.change(screen.getByLabelText(/enter your password to confirm/i), {
@@ -89,7 +89,7 @@ describe("DeleteAccountPage", () => {
     );
     expect(status.textContent).toContain("Taking you to the login page");
     await waitFor(
-      () => expect(navigateMock).toHaveBeenCalledWith("/login", { state: { deletionRequested: true } }),
+      () => expect(navigateMock).toHaveBeenCalledWith("/login", { state: { deletionRequested: true, cancelBySignIn: true } }),
       { timeout: 3500 },
     );
   });
@@ -97,7 +97,7 @@ describe("DeleteAccountPage", () => {
   it("leaves the date out (and prints no invalid date) when the answer carries none", async () => {
     seedSession(adultToken);
     vi.mocked(getUser).mockResolvedValue({ nextStep: "none" } as UserProfile);
-    vi.mocked(deleteAccount).mockResolvedValueOnce({ deletesOn: null });
+    vi.mocked(deleteAccount).mockResolvedValueOnce({ deletesOn: null, cancelBySignIn: true });
     renderPage();
 
     fireEvent.change(screen.getByLabelText(/enter your password to confirm/i), { target: { value: "hunter2" } });
@@ -130,29 +130,26 @@ describe("DeleteAccountPage", () => {
   });
 });
 
+// The note follows the delete answer, not the profile read the page makes beforehand.
 describe("DeleteAccountPage: the note on the sign-in page", () => {
-  const token = adultToken;
-
-  async function deleteAs(nextStep: UserProfile["nextStep"] | "read fails") {
-    seedSession(token);
-    if (nextStep === "read fails") vi.mocked(getUser).mockRejectedValueOnce(new Error("offline"));
-    else vi.mocked(getUser).mockResolvedValueOnce({ nextStep } as UserProfile);
-    vi.mocked(deleteAccount).mockResolvedValueOnce({ deletesOn: null });
+  it.each([
+    [true, true],
+    [false, false],
+    [null, false],
+  ])("answer %s asks the sign-in page for cancelBySignIn %s", async (answer, expected) => {
+    seedSession(adultToken);
+    vi.mocked(getUser).mockRejectedValue(new Error("offline"));
+    vi.mocked(deleteAccount).mockResolvedValueOnce({ deletesOn: null, cancelBySignIn: answer });
     renderPage();
     fireEvent.change(screen.getByLabelText(/enter your password to confirm/i), { target: { value: "hunter2" } });
     fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
-    await waitFor(() => expect(navigateMock).toHaveBeenCalled(), { timeout: 3500 });
-  }
-
-  it("asks the sign-in page for the note", async () => {
-    await deleteAs("none");
-    expect(getUser).toHaveBeenCalledWith(token, "u1");
-    expect(navigateMock).toHaveBeenCalledWith("/login", { state: { deletionRequested: true } });
-  });
-
-  it.each(["restricted_pending", "read fails"] as const)("asks for no note: %s", async (nextStep) => {
-    await deleteAs(nextStep);
-    expect(navigateMock).toHaveBeenCalledWith("/login");
+    await waitFor(
+      () =>
+        expect(navigateMock).toHaveBeenCalledWith("/login", {
+          state: { deletionRequested: true, cancelBySignIn: expected },
+        }),
+      { timeout: 3500 },
+    );
   });
 });
 
@@ -160,7 +157,7 @@ describe("DeleteAccountPage: a child whose guardian has not approved", () => {
   it("says signing back in cancels only after approval, before and after the request", async () => {
     seedSession(adultToken);
     vi.mocked(getUser).mockResolvedValue({ nextStep: "restricted_pending" } as UserProfile);
-    vi.mocked(deleteAccount).mockResolvedValueOnce({ deletesOn: "2027-01-19T10:00:00.000Z" });
+    vi.mocked(deleteAccount).mockResolvedValueOnce({ deletesOn: "2027-01-19T10:00:00.000Z", cancelBySignIn: false });
     renderPage();
 
     expect(await screen.findByText(/your guardian has not approved your account yet/i)).not.toBeNull();

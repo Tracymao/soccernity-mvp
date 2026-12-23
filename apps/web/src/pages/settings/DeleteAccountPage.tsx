@@ -24,12 +24,13 @@
 // quoted from the Figma frame (6217:14785).
 //
 // A child whose guardian has not approved reads different text: signing in cancels their wait only if the guardian
-// approves during the 30 days. Until the profile has been read, the page makes no claim about signing in.
-import { useEffect, useRef, useState, type FormEvent } from "react";
+// approves during the 30 days. Before the request the page goes by the profile (and until that has been read makes no
+// claim about signing in); afterwards it goes by the delete answer.
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { AuthApiError, deleteAccount } from "../../api/auth";
 import { formatLongDate } from "../../lib/formatDate";
-import { DELETION_NOTE_STATE, signInCancelsDeletion } from "../../lib/deletionNotice";
+import { deletionNoteState, signInCancelsDeletion } from "../../lib/deletionNotice";
 import { getStoredAccessToken, clearStoredSession } from "../../lib/session";
 import "../../styles/socialControls.css";
 import "../account/accountActions.css";
@@ -37,7 +38,7 @@ import "../account/accountActions.css";
 const REDIRECT_DELAY_MS = 2500; // see DeactivateAccountPage.tsx
 
 // A33-A: the confirmation after "Delete account". The date comes from the server (`deletesOn`), never counted here; with no
-// usable date the sentence says so in words and leaves the date out. `cancels` is signInCancelsDeletion's answer.
+// usable date the sentence says so in words and leaves the date out. `cancels` is the delete answer's cancelBySignIn.
 function deletionConfirmation(deletesOn: string | null, cancels: boolean | null): string {
   const date = formatLongDate(deletesOn);
   if (cancels !== true) {
@@ -61,16 +62,15 @@ export default function DeleteAccountPage() {
   const [done, setDone] = useState(false);
   // The day the server says the account is permanently deleted (ISO), once the request has gone through.
   const [deletesOn, setDeletesOn] = useState<string | null>(null);
-  // Whether signing in would cancel the deletion (lib/deletionNotice.ts). Null until known.
+  // Whether signing in would cancel the deletion, from the profile (before the request) and from the delete answer
+  // (after it). Kept apart so a slow profile read can never replace the answer.
   const [cancels, setCancels] = useState<boolean | null>(null);
-  const cancelsRead = useRef<Promise<boolean | null> | null>(null);
-  const noteOnSignIn = cancels === true;
+  const [answerCancels, setAnswerCancels] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!token) return;
     let live = true;
-    cancelsRead.current = signInCancelsDeletion(token);
-    void cancelsRead.current.then((answer) => {
+    void signInCancelsDeletion(token).then((answer) => {
       if (live) setCancels(answer);
     });
     return () => {
@@ -80,12 +80,12 @@ export default function DeleteAccountPage() {
 
   useEffect(() => {
     if (!done) return;
-    const timer = window.setTimeout(() => {
-      if (noteOnSignIn) navigate("/login", { state: DELETION_NOTE_STATE });
-      else navigate("/login");
-    }, REDIRECT_DELAY_MS);
+    const timer = window.setTimeout(
+      () => navigate("/login", { state: deletionNoteState(answerCancels === true) }),
+      REDIRECT_DELAY_MS,
+    );
     return () => window.clearTimeout(timer);
-  }, [done, noteOnSignIn, navigate]);
+  }, [done, answerCancels, navigate]);
 
   // `done` is checked BEFORE the session guard: a successful request
   // clears the stored token (below), so `token` is null by the time this
@@ -95,7 +95,7 @@ export default function DeleteAccountPage() {
       <div className="acct-flow">
         <p className="acct-success" role="status">
           <span className="acct-success__icon" aria-hidden="true" />
-          {deletionConfirmation(deletesOn, cancels)} Taking you to the login page…
+          {deletionConfirmation(deletesOn, answerCancels)} Taking you to the login page…
           <span className="acct-success__progress" aria-hidden="true" />
         </p>
       </div>
@@ -121,10 +121,8 @@ export default function DeleteAccountPage() {
     }
     setBusy(true);
     try {
-      // The profile can only be read while the session lasts, so wait for it first.
-      const known = await cancelsRead.current;
       const answer = await deleteAccount(token as string, password);
-      setCancels(known);
+      setAnswerCancels(answer.cancelBySignIn);
       setDeletesOn(answer.deletesOn);
       clearStoredSession();
       setPassword("");

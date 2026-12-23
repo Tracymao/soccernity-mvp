@@ -1873,7 +1873,7 @@ consumes and expect exactly one success.
 `@AuthRateLimit()`. Same counters, same lock, same 401 and 429 answers, same answers for a known and an unknown address.
 `POST /auth/delete-inactive-account` now needs the second step for an account with two-factor, exactly as reactivate does:
 the first call answers `200` with the challenge (`TwoFactorChallenge`), and the new `POST /auth/delete-inactive-account/two-factor`
-(`{ challengeToken, code }`, `204`) finishes it. The challenge purpose is `delete-inactive`; a challenge made for sign-in or
+(`{ challengeToken, code }`, `200`) finishes it. The challenge purpose is `delete-inactive`; a challenge made for sign-in or
 reactivate is refused (before its code is checked) and the reverse. An account without two-factor still gets `204` straight away.
 The web page `InactiveAccountPage` shows the code prompt for it.
 
@@ -1989,3 +1989,10 @@ is checked again on the full row before the cancel; a wrong or missing code leav
 Inactive Account pages and their wording, `reactivateAccount()`, the sweep and its holds, and the guardian reinstatement route.
 Specs: `auth.service.cancel-deletion.spec.ts`, `guardian-consent/reinstatement.util.spec.ts`, the `cancel-deletion` cases in
 `two-factor/two-factor.service.spec.ts`, and one real-database case in `test/auth.e2e-spec.ts`.
+
+## Status update -- the delete answers say whether signing in would cancel
+
+`POST /auth/delete-account` answers `{ deletesOn, cancelBySignIn }`. `POST /auth/delete-inactive-account` and its
+`/two-factor` step answer `200 { cancelBySignIn }` (they were `204`). `cancelBySignIn` is `deletionMayBeCancelled`, the
+rule sign-in applies: an adult, or a child whose guardian's consent is confirmed and whose wait was not started by a
+guardian refusal. The "account-deletion-requested" email carries the sign-in-to-cancel sentence only when it is true.

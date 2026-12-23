@@ -21,7 +21,7 @@
 // NOT built from the older choose-method frames (6711:27559, 6711:27646, 6711:27673 and the mobile
 // twins): they describe a superseded flow (choose a method, then email, then password).
 import { useState, type FormEvent } from "react";
-import { AuthApiError, completeTwoFactorLogin, type LoginResponse } from "../../api/auth";
+import { AuthApiError, completeTwoFactorLogin, type InactiveDeletionAnswer, type LoginResponse } from "../../api/auth";
 import {
   TWO_FACTOR_CODE_LOCKED,
   TWO_FACTOR_INVALID_CHALLENGE,
@@ -40,8 +40,8 @@ interface Props {
    * W1-D: another step that ends in a code (deleting an inactive account). When given, it is called instead of
    * completeTwoFactorLogin (same errors), and `onCompleted` runs on success; no session is involved.
    */
-  complete?: (challengeToken: string, code: string) => Promise<void>;
-  onCompleted?: () => void;
+  complete?: (challengeToken: string, code: string) => Promise<InactiveDeletionAnswer>;
+  onCompleted?: (answer: InactiveDeletionAnswer) => void;
   /** The challenge ran out (or the account changed mid-flow): the caller sends the person back. */
   onExpired: () => void;
   /** The email just signed in with; prefills the recovery request. */
@@ -85,10 +85,10 @@ export default function TwoFactorCodePrompt({
     setBusy(true);
     try {
       if (complete) {
-        await complete(challengeToken, value);
+        const answer = await complete(challengeToken, value);
         setCode("");
         setBackup("");
-        onCompleted?.();
+        onCompleted?.(answer);
       } else {
         const result = await completeTwoFactorLogin(challengeToken, value);
         setCode("");

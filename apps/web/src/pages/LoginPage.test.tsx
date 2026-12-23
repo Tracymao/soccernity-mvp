@@ -228,15 +228,19 @@ describe("LoginPage and a deactivated account", () => {
 describe("LoginPage after a delete request", () => {
   const NOTE = "Your account is scheduled for deletion in 30 days. Sign in before then to cancel it.";
 
-  it("shows the note when the delete request sent the person here", () => {
+  it.each([
+    [true, NOTE],
+    [false, "Your account is scheduled for deletion in 30 days."],
+    [undefined, "Your account is scheduled for deletion in 30 days."],
+  ])("shows the note for cancelBySignIn %s", (cancelBySignIn, note) => {
     render(
-      <MemoryRouter initialEntries={[{ pathname: "/login", state: { deletionRequested: true } }]}>
+      <MemoryRouter initialEntries={[{ pathname: "/login", state: { deletionRequested: true, cancelBySignIn } }]}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
         </Routes>
       </MemoryRouter>,
     );
-    expect(screen.getByRole("status").textContent).toBe(NOTE);
+    expect(screen.getByRole("status").textContent).toBe(note);
   });
 
   it("shows no note on an ordinary visit", () => {

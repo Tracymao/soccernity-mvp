@@ -199,7 +199,7 @@ export function emailSamples(base: string): Record<RegistrationEmailTemplate, Em
     },
     'account-deletion-requested': {
       subject: 'Your Soccernity account deletion request',
-      data: { firstName: 'Ada', graceDays: '30' },
+      data: { firstName: 'Ada', graceDays: '30', cancelBySignIn: 'yes' },
     },
     'account-deletion-cancelled': {
       subject: 'Your Soccernity account deletion was cancelled',

@@ -39,7 +39,7 @@ import { storeSession } from "../lib/session";
 import { ONBOARDING_ROUTES, routeForNextStep } from "../lib/onboarding";
 import { safeReturnTo } from "../lib/returnTo";
 import { setDeletionCancelledNotice } from "../lib/deletionCancelledNotice";
-import { DELETION_SCHEDULED_NOTE } from "../lib/deletionNotice";
+import { deletionNote } from "../lib/deletionNotice";
 import TwoFactorCodePrompt from "./twoFactor/TwoFactorCodePrompt";
 import { holdSignInPassword } from "./inactiveSignIn";
 import loginHero from "../assets/illustrations/login-hero.svg";
@@ -50,8 +50,13 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   // signInToReactivate: set by InactiveAccountPage when it was opened without a sign-in attempt behind it (a
-  // reload, a direct visit). deletionRequested: set when a delete request has just signed the person out.
-  const arrival = useLocation().state as { signInToReactivate?: boolean; deletionRequested?: boolean } | null;
+  // reload, a direct visit). deletionRequested: set when a delete request has just been made; cancelBySignIn then
+  // says whether signing in would cancel it.
+  const arrival = useLocation().state as {
+    signInToReactivate?: boolean;
+    deletionRequested?: boolean;
+    cancelBySignIn?: boolean;
+  } | null;
   const signInToReactivate = Boolean(arrival?.signInToReactivate);
   const deletionRequested = Boolean(arrival?.deletionRequested);
   const [email, setEmail] = useState("");
@@ -167,7 +172,7 @@ export default function LoginPage() {
 
         {deletionRequested && (
           <p className="sn-login__notice" role="status">
-            {DELETION_SCHEDULED_NOTE}
+            {deletionNote(arrival?.cancelBySignIn === true)}
           </p>
         )}
 

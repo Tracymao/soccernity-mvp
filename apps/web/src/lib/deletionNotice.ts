@@ -1,22 +1,27 @@
 // The note the sign-in page shows right after a person asks for their account to be deleted.
 //
-// The 30 days and "signing in cancels it" are the API's rules (the deletion sweep's grace period, and sign-in
-// cancelling a wait the person started). One case differs: a child whose guardian has not approved yet cannot
-// cancel by signing in unless the guardian approves during the 30 days, so the note is not shown to them and the
-// Delete Account page says so.
+// The 30 days is the deletion sweep's grace period. Whether signing in would cancel the wait comes from the API's delete
+// answers (cancelBySignIn: the rule sign-in itself applies), and only then does the note say so.
+//
+// signInCancelsDeletion is for the one screen that speaks BEFORE the request: the Delete Account page.
 import { getUser } from "../api/users";
 import { decodeAccessToken } from "./session";
 
-export const DELETION_SCHEDULED_NOTE =
-  "Your account is scheduled for deletion in 30 days. Sign in before then to cancel it.";
+export const DELETION_SCHEDULED_NOTE = "Your account is scheduled for deletion in 30 days.";
+const CANCEL_BY_SIGNING_IN = "Sign in before then to cancel it.";
+
+export function deletionNote(cancelBySignIn: boolean): string {
+  return cancelBySignIn ? `${DELETION_SCHEDULED_NOTE} ${CANCEL_BY_SIGNING_IN}` : DELETION_SCHEDULED_NOTE;
+}
 
 /** Router state for /login that asks for the note. */
-export const DELETION_NOTE_STATE = { deletionRequested: true } as const;
+export function deletionNoteState(cancelBySignIn: boolean) {
+  return { deletionRequested: true, cancelBySignIn };
+}
 
 /**
- * Whether signing in would cancel the deletion this person is about to ask for: true, false (a child whose guardian
- * has not approved) or null when their profile could not be read. Call BEFORE the delete request (the session ends
- * with it). Show the note only on true.
+ * Whether signing in would cancel a deletion this person asked for now: true, false (a child whose guardian has not
+ * approved) or null when their profile could not be read.
  */
 export async function signInCancelsDeletion(accessToken: string): Promise<boolean | null> {
   const userId = decodeAccessToken(accessToken)?.sub;

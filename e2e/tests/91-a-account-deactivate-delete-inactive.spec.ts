@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { api, createQaAdmin, db, emailsFor, heldAccessToken, loginViaUi, registerViaApi, userByEmail, userLogin, waitForEmail } from '../support/helpers';
 import {
   DESKTOP,
@@ -740,7 +740,17 @@ test.describe('91-a Inactive Account under the sign-in limits', () => {
 // ============================================================================================================
 // Pre-launch fixes: signing out from Create Profile, and the note on the sign-in page after a delete request.
 test.describe('91-a signing out and the deletion note', () => {
-  const NOTE = 'Your account is scheduled for deletion in 30 days. Sign in before then to cancel it.';
+  const SHORT_NOTE = 'Your account is scheduled for deletion in 30 days.';
+  const NOTE = `${SHORT_NOTE} Sign in before then to cancel it.`;
+  const signInNote = (page: Page) => page.locator('.sn-login__notice');
+
+  /** The delete steps of the Inactive Account page, for an account that has been deactivated. */
+  async function deleteFromInactivePage(page: Page, email: string) {
+    await aOpenInactive(page, email);
+    await page.getByRole('button', { name: 'Delete account' }).click();
+    await page.getByLabel('Enter your password to confirm').fill(USER_PASSWORD);
+    await page.getByRole('button', { name: 'Delete account' }).click();
+  }
 
   test('a28: /create-profile has a "Sign out" button that signs out this device only (390px)', async ({ page, browser }) => {
     await page.setViewportSize(MOBILE);
@@ -776,15 +786,16 @@ test.describe('91-a signing out and the deletion note', () => {
     await page.getByLabel('Enter your password to confirm').fill(USER_PASSWORD);
     await page.getByRole('button', { name: 'Delete account' }).click();
     await expect(page).toHaveURL(/\/login$/, { timeout: 15_000 });
-    await expect(page.getByRole('status').filter({ hasText: NOTE })).toHaveText(NOTE);
+    await expect(signInNote(page)).toHaveText(NOTE);
     expect((await aRow(who.email)).accountStatus).toBe('pending_deletion');
+    expect((await waitForEmail(who.email, 'account-deletion-requested')).data.cancelBySignIn).toBe('yes');
 
     await loginViaUi(page, who.email);
     await expect(page).toHaveURL(/\/community$/);
     expect((await aRow(who.email)).accountStatus).toBe('active');
   });
 
-  test('a30: a child still waiting for a guardian cannot cancel by signing in, so is not shown that note', async ({ page }) => {
+  test('a30: a child still waiting for a guardian cannot cancel by signing in: the note and the email do not say they can', async ({ page }) => {
     const kid = await aRestrictedMinor('a30', 14);
     await loginViaUi(page, kid.email);
     await expect(page).toHaveURL(/\/guardian-consent$/);
@@ -794,7 +805,35 @@ test.describe('91-a signing out and the deletion note', () => {
     await page.getByLabel('Enter your password to confirm').fill(USER_PASSWORD);
     await page.getByRole('button', { name: 'Delete account' }).click();
     await expect(page).toHaveURL(/\/login$/, { timeout: 15_000 });
-    await expect(page.getByRole('heading', { name: 'Welcome Back' })).toBeVisible();
-    await expect(page.getByText(NOTE)).toHaveCount(0);
+    await expect(signInNote(page)).toHaveText(SHORT_NOTE);
+    expect((await waitForEmail(kid.email, 'account-deletion-requested')).data.cancelBySignIn).toBe('no');
+  });
+
+  test('a31: an adult who deletes from the Inactive Account page is told to sign in to cancel, there and on the sign-in page; it works', async ({ page }) => {
+    const who = await adult('a31');
+    expect((await aDeactivateViaApi(who.token)).status).toBe(204);
+
+    await deleteFromInactivePage(page, who.email);
+    await expect(page.getByRole('status')).toContainText('You have 30 days to sign back in and cancel');
+    await expect(page).toHaveURL(/\/login$/, { timeout: 15_000 });
+    await expect(signInNote(page)).toHaveText(NOTE);
+    expect((await waitForEmail(who.email, 'account-deletion-requested')).data.cancelBySignIn).toBe('yes');
+
+    await loginViaUi(page, who.email);
+    await expect(page).toHaveURL(/\/community$/);
+    expect((await aRow(who.email)).accountStatus).toBe('active');
+  });
+
+  test('a32: a child awaiting a guardian who deletes from the Inactive Account page is told only when the account goes', async ({ page }) => {
+    const kid = await aRestrictedMinor('a32', 14);
+    expect((await aDeactivateViaApi(kid.accessToken)).status).toBe(204);
+
+    await deleteFromInactivePage(page, kid.email);
+    await expect(page.getByRole('status')).toHaveText(SHORT_NOTE);
+    await expect(page).toHaveURL(/\/login$/, { timeout: 15_000 });
+    await expect(signInNote(page)).toHaveText(SHORT_NOTE);
+    expect((await waitForEmail(kid.email, 'account-deletion-requested')).data.cancelBySignIn).toBe('no');
+    expect((await aRow(kid.email)).accountStatus).toBe('pending_deletion');
+    expect((await userLogin(kid.email)).status).toBe(401);
   });
 });
