@@ -33,6 +33,11 @@ afterEach(() => {
 const CALLS: Array<[string, () => Promise<unknown>, string]> = [
   ["all results", () => searchAll("sam"), "/search?q=sam"],
   ["people", () => searchUsers("sam", "c1", 5), "/search?q=sam&scope=users&cursor=c1&limit=5"],
+  [
+    "people, adults only",
+    () => searchUsers("sam", undefined, 5, { adultsOnly: true }),
+    "/search?q=sam&scope=users&limit=5&adultsOnly=true",
+  ],
   ["clubs", () => searchClubs("sam"), "/search?q=sam&scope=clubs"],
   ["posts", () => searchPosts("sam"), "/search?q=sam&scope=posts"],
 ];

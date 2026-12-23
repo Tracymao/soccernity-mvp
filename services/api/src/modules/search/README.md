@@ -20,7 +20,7 @@ codebase before that PR).
 ## Endpoint
 
 ```
-GET /search?q=&scope=&cursor=&limit=
+GET /search?q=&scope=&cursor=&limit=&adultsOnly=
 ```
 
 Genuinely public — no sign-in is required on `SearchController` (it reads
@@ -55,7 +55,10 @@ A request with **no signed-in caller** gets results for adults only:
 - **Trending** — hashtag counts are built from adults' posts only
   (`GET /trending` reads the token optionally for this).
 
-A **signed-in** caller's results are unchanged: the confirmed-consent rule
+A signed-in caller can ask for adults only on the people results with `adultsOnly=true` (the web team roster's invite
+search does, as only adults can be invited). It only narrows the results; blocks still apply.
+
+Otherwise a **signed-in** caller's results are unchanged: the confirmed-consent rule
 (`visibleAuthorWhere`) still decides which minors appear, plus the caller's
 own blocks. `SearchService` decides this from `viewerId`
 (`ADULT_ONLY_USER_FILTER`); there is no other suggestion or trending path a

@@ -395,7 +395,7 @@ export default function TeamRoster({ token, teamId, teamName, myId, isOrganiser,
   );
 }
 
-// Finds people with the existing people search (usernames only).
+// Finds people with the existing people search (usernames only), adults only: under-18s cannot be invited.
 function InviteForm({ busy, onInvite }: { busy: boolean; onInvite: (username: string) => void }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchUserResult[] | null>(null);
@@ -411,7 +411,7 @@ function InviteForm({ busy, onInvite }: { busy: boolean; onInvite: (username: st
       return;
     }
     try {
-      setResults((await searchUsers(q, undefined, 5)).items);
+      setResults((await searchUsers(q, undefined, 5, { adultsOnly: true })).items);
     } catch {
       setSearchError("Couldn't search just now. Please try again.");
     }

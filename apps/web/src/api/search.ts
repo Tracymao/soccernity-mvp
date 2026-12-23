@@ -159,8 +159,15 @@ export function searchAll(q: string): Promise<SearchAllResult> {
 // continues (SearchQueryDto's own header comment), so paging further into
 // one group always means a scoped call like this one, using that group's
 // own `nextCursor`.
-export function searchUsers(q: string, cursor?: string, limit?: number): Promise<SearchResultPage<SearchUserResult>> {
-  const qs = buildQuery({ q, scope: "users", cursor, limit });
+// `adultsOnly` leaves under-18s out of the results, signed in or not (the team
+// roster's invite search, which invites adults only).
+export function searchUsers(
+  q: string,
+  cursor?: string,
+  limit?: number,
+  options?: { adultsOnly?: boolean },
+): Promise<SearchResultPage<SearchUserResult>> {
+  const qs = buildQuery({ q, scope: "users", cursor, limit, adultsOnly: options?.adultsOnly ? "true" : undefined });
   return get(`/search${qs}`);
 }
 

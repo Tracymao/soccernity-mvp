@@ -109,6 +109,16 @@ describe('SearchController (HTTP layer)', () => {
     expect(searchService.search).not.toHaveBeenCalled();
   });
 
+  it('accepts adultsOnly=true and passes it to the service', async () => {
+    await request(app.getHttpServer()).get('/search?q=chelsea&scope=users&adultsOnly=true').expect(200);
+    expect(searchService.search).toHaveBeenCalledWith({ q: 'chelsea', scope: 'users', adultsOnly: 'true' }, undefined);
+  });
+
+  it('rejects any other adultsOnly value with 400', async () => {
+    await request(app.getHttpServer()).get('/search?q=chelsea&adultsOnly=yes').expect(400);
+    expect(searchService.search).not.toHaveBeenCalled();
+  });
+
   it('rejects an unknown query param with 400 (forbidNonWhitelisted)', async () => {
     await request(app.getHttpServer())
       .get('/search')
