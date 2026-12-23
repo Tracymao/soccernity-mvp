@@ -298,6 +298,20 @@ describe('AdminModerationController (HTTP layer)', () => {
         .send({ action: 'delete_everything' })
         .expect(400);
     });
+
+    it('accepts an optional reason of up to 500 characters and passes it on', async () => {
+      moderationService.actionReport.mockResolvedValue({ id: 'report-1', status: 'reviewed' });
+      const reason = 'a'.repeat(500);
+
+      await request(app.getHttpServer()).patch('/admin/moderation/reports/report-1').send({ action: 'dismissed', reason }).expect(200);
+
+      expect(moderationService.actionReport).toHaveBeenCalledWith('report-1', 'admin-1', { action: 'dismissed', reason });
+    });
+
+    it.each([['a'.repeat(501)], [42]])('rejects a reason that is too long or not text', async (reason) => {
+      await request(app.getHttpServer()).patch('/admin/moderation/reports/report-1').send({ action: 'dismissed', reason }).expect(400);
+      expect(moderationService.actionReport).not.toHaveBeenCalled();
+    });
   });
 
   describe('PATCH /admin/moderation/reports/:id/appeal', () => {

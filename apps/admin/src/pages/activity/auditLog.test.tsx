@@ -18,7 +18,7 @@ vi.mock("../../auth/AdminAuthContext", () => ({
   useAdminAuth: vi.fn(),
 }));
 
-import { listActionLog, type ActionLogItem, type ActionLogPage } from "../../api/adminActionLog";
+import { listActionLog, readableNotes, type ActionLogItem, type ActionLogPage } from "../../api/adminActionLog";
 import { listStaff } from "../../api/adminStaff";
 import { useOptionalAdminAuth } from "../../auth/AdminAuthContext";
 import AuditLogPage from "./AuditLogPage";
@@ -496,6 +496,16 @@ describe("rendered with no session at all", () => {
     renderPage();
     expect(await screen.findByText("No activity yet")).not.toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "My activity" })).not.toBeNull();
+  });
+});
+
+describe("readable notes: a dismissed report", () => {
+  it("shows the reason when one was given, and the note as stored when not", () => {
+    expect(readableNotes({ action: "report.actioned", notes: "dismissed; reason=Not against the rules; = fine" })).toBe(
+      "Dismissed. Reason: Not against the rules; = fine",
+    );
+    expect(readableNotes({ action: "report.actioned", notes: "dismissed" })).toBe("dismissed");
+    expect(readableNotes({ action: "report.actioned", notes: "warning_issued" })).toBe("warning_issued");
   });
 });
 

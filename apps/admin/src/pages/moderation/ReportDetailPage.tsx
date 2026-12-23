@@ -68,6 +68,7 @@ import {
   mergeHolds,
 } from "./holdActions";
 import {
+  DismissReasonField,
   EscalateReportCard,
   formatDateTime,
   MinorFlagBadge,
@@ -92,6 +93,7 @@ export default function ReportDetailPage() {
   const [submitting, setSubmitting] = useState<ReportAction | null>(null);
   const [suspendOpen, setSuspendOpen] = useState(false);
   const [appealOpen, setAppealOpen] = useState(false);
+  const [dismissReason, setDismissReason] = useState("");
 
   useEffect(() => {
     // B-045: the active holds come only from the single-report read, and the row the
@@ -185,7 +187,9 @@ export default function ReportDetailPage() {
     setSubmitting(action);
     setActionError(null);
     try {
-      await actionReport(id, action);
+      const reason = action === "dismissed" ? dismissReason.trim() : "";
+      if (reason) await actionReport(id, action, reason);
+      else await actionReport(id, action);
       navigate("/moderation");
     } catch (err) {
       if (isChildSafetyVettingRequiredError(err)) {
@@ -487,6 +491,7 @@ export default function ReportDetailPage() {
                 {actionError}
               </p>
             ) : null}
+            <DismissReasonField value={dismissReason} onChange={setDismissReason} />
             <div className="mod-action-row">
               {actionsForTarget(report.targetType).map((action) => (
                 <button
