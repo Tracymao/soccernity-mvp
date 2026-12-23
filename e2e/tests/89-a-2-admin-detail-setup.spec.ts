@@ -310,7 +310,7 @@ test('A31: Open, Close registration, Reopen registration, Start: each button, th
   await expect(dlg).toBeVisible();
   await dlg.getByRole('button', { name: 'Start tournament' }).click();
   await expect(pill).toHaveText('Running');
-  await expect(headActions(page).getByRole('button')).toHaveCount(0);
+  await expect(headActions(page).getByRole('button')).toHaveText(['Cancel tournament']);
   expect((await tournamentRow(t.id)).status).toBe('running');
   expect(await logCount('tournament.started', t.id)).toBe(1);
   // Nothing goes back: open again, start again, reopen: all 409.
