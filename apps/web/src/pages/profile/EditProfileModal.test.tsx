@@ -126,7 +126,7 @@ describe("EditProfileModal -- Bug 2 fix: stale session after deactivation/deleti
     "applies the identical fix to delete-account: clears the session immediately and redirects to /login",
     async () => {
       seedSession("stale-token");
-      vi.mocked(deleteAccount).mockResolvedValueOnce({ deletesOn: null });
+      vi.mocked(deleteAccount).mockResolvedValueOnce({ deletesOn: null, cancelBySignIn: true });
 
       renderModal();
       fireEvent.click(screen.getByRole("button", { name: "Delete" }));
@@ -139,7 +139,36 @@ describe("EditProfileModal -- Bug 2 fix: stale session after deactivation/deleti
       expect(heldAccessToken()).toBeNull();
       expect(navigateMock).not.toHaveBeenCalled();
 
-      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/login"), { timeout: 4000 });
+      // The sign-in page is asked to show the "scheduled for deletion" note.
+      await waitFor(
+        () =>
+          expect(navigateMock).toHaveBeenCalledWith("/login", {
+            state: { deletionRequested: true, cancelBySignIn: true },
+          }),
+        { timeout: 4000 },
+      );
+    },
+    6000,
+  );
+
+  it(
+    "tells the sign-in page when signing in would not cancel the deletion",
+    async () => {
+      seedSession("stale-token");
+      vi.mocked(deleteAccount).mockResolvedValueOnce({ deletesOn: null, cancelBySignIn: false });
+
+      renderModal();
+      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+      fireEvent.change(screen.getByLabelText("Password to confirm deletion"), { target: { value: "my-password" } });
+      fireEvent.click(screen.getByRole("button", { name: "Confirm account deletion request" }));
+
+      await waitFor(
+        () =>
+          expect(navigateMock).toHaveBeenCalledWith("/login", {
+            state: { deletionRequested: true, cancelBySignIn: false },
+          }),
+        { timeout: 4000 },
+      );
     },
     6000,
   );

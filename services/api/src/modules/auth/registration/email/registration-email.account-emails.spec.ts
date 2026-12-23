@@ -154,7 +154,7 @@ describe('RegistrationEmailService, B-069 account emails', () => {
 
   describe('account deletion requested (Figma 5439:7074)', () => {
     it('says what the code does: closed and signed out, signing back in within the wait cancels it, and the frame\'s erasure claim is not repeated', async () => {
-      await new RegistrationEmailService(buildConfig(LIVE)).sendAccountDeletionRequestedEmail('a@b.com', 'Ada', 30);
+      await new RegistrationEmailService(buildConfig(LIVE)).sendAccountDeletionRequestedEmail('a@b.com', 'Ada', 30, true);
       const m = sent();
       expect(m.Subject).toBe('Your Soccernity account deletion request');
       for (const body of [m.TextBody, m.HtmlBody]) {
@@ -177,13 +177,26 @@ describe('RegistrationEmailService, B-069 account emails', () => {
     });
 
     it('takes the number of days from graceDays in both places, not a fixed 30', async () => {
-      await new RegistrationEmailService(buildConfig(LIVE)).sendAccountDeletionRequestedEmail('a@b.com', 'Ada', 14);
+      await new RegistrationEmailService(buildConfig(LIVE)).sendAccountDeletionRequestedEmail('a@b.com', 'Ada', 14, true);
       const m = sent();
       for (const body of [m.TextBody, m.HtmlBody]) {
         expect(body).toContain('sign back in with your password within 14 days and the deletion is cancelled.');
         expect(body).toContain('After 14 days');
         expect(body).not.toContain('30 days');
       }
+    });
+  });
+
+  describe('account deletion requested by someone who cannot cancel by signing in', () => {
+    it('leaves the sign-in line out and adds nothing in its place', async () => {
+      const service = new RegistrationEmailService(buildConfig(LIVE));
+      await service.sendAccountDeletionRequestedEmail('a@b.com', 'Ada', 30, false);
+      const m = sent();
+      for (const body of [m.TextBody, m.HtmlBody]) {
+        expect(body).not.toMatch(/change your mind|sign back in|cancel/i);
+        expect(body).toContain('After 30 days');
+      }
+      expect(m.TextBody).toContain('you have been signed out everywhere.\n\nAfter 30 days your account is anonymised.');
     });
   });
 

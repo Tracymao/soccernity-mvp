@@ -65,3 +65,11 @@
   cursor: default;
   opacity: 0.7;
 }
+
+/* "See the month" is a line of text: give it a 44px hit area, centred on the line. Nothing visible changes. */
+.past-contests .contest-footnote a::after {
+  inset: auto 0;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+}

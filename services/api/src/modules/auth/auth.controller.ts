@@ -208,8 +208,8 @@ export class AuthController {
   async deleteAccount(
     @CurrentUser() user: AccessTokenPayload,
     @Body() dto: DeactivateAccountDto,
-  ): Promise<{ deletesOn: string }> {
-    // A33-A: 200 with the date the deletion happens (it was 204). The inactive-account delete route is unchanged.
+  ): Promise<{ deletesOn: string; cancelBySignIn: boolean }> {
+    // A33-A: 200 with the date the deletion happens, and whether signing in would cancel it.
     return this.authService.deleteAccount(user.sub, dto.password);
   }
 
@@ -245,37 +245,33 @@ export class AuthController {
   // it verifies credentials, so (W1-D) it is on the same per-account
   // failed-attempt budget as POST /auth/login and reactivate-account
   // (@AuthLimit('login'): same counters, same lock, same generic answer).
-  // 204 No Content, matching the authenticated POST /auth/delete-account.
+  // 200 with { cancelBySignIn }, like the authenticated POST /auth/delete-account.
   // Only a genuinely "deactivated" account is accepted; every other case
   // (active, pending_deletion, unknown email, wrong password) gets the
   // generic "Invalid credentials" — see auth.service.ts.
   //
-  // W1-D: an account with two-factor ON answers 200 with a challenge instead (like reactivate-account does), and the
+  // W1-D: an account with two-factor ON answers with a challenge instead (like reactivate-account does), and the
   // deletion starts only when POST /auth/delete-inactive-account/two-factor accepts a code.
   @SkipGlobalWriteLimit()
   @AuthLimit('login')
   @Post('delete-inactive-account')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.OK)
   async deleteInactiveAccount(
     @Body() dto: DeleteInactiveAccountDto,
-    @Res({ passthrough: true }) res?: Response,
-  ): Promise<TwoFactorChallenge | void> {
-    const result = await this.authService.deleteInactiveAccount(dto.email, dto.password);
-    if (result && 'twoFactorRequired' in result) {
-      res?.status(HttpStatus.OK);
-      return result;
-    }
+  ): Promise<{ cancelBySignIn: boolean } | TwoFactorChallenge> {
+    return this.authService.deleteInactiveAccount(dto.email, dto.password);
   }
 
   // W1-D: the second step of delete-inactive-account for an account with two-factor on. Same protection as
   // POST /auth/login/two-factor (a wrong code is bounded by the per-account lock in TwoFactorService plus this per-IP
-  // limit; a locked account is a 429 with Retry-After). No session is issued: 204 on success, the generic coded 401 otherwise.
+  // limit; a locked account is a 429 with Retry-After). No session is issued: 200 { cancelBySignIn } on success, the
+  // generic coded 401 otherwise.
   @SkipGlobalWriteLimit()
   @AuthRateLimit(USER_CODE_IP_LIMIT)
   @UseInterceptors(TwoFactorLockInterceptor)
   @Post('delete-inactive-account/two-factor')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async deleteInactiveAccountTwoFactor(@Body() dto: TwoFactorLoginDto): Promise<void> {
-    await this.authService.completeInactiveDeletion(dto.challengeToken, dto.code);
+  @HttpCode(HttpStatus.OK)
+  async deleteInactiveAccountTwoFactor(@Body() dto: TwoFactorLoginDto): Promise<{ cancelBySignIn: boolean }> {
+    return this.authService.completeInactiveDeletion(dto.challengeToken, dto.code);
   }
 }

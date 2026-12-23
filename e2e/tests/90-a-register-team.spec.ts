@@ -321,7 +321,7 @@ test.describe('Q3-1 register a team: the sensitive-content screen', () => {
 });
 
 test.describe('Q3-1 register a team: who is refused', () => {
-  test('a confirmed under-18 is refused with a 403 in the page and the API; no team, no organiser flag', async ({ page }) => {
+  test('a confirmed under-18 is told in place of the form, and the API refuses with a 403; no team, no organiser flag', async ({ page }) => {
     // What the code does: createTeam refuses anyone with isMinor, whatever the guardian state ("Teams can only be created
     // by someone aged 18 or over"). The recorded permission matrix (Decision Log #255) says "any consent-confirmed user",
     // and the roster decision (Section 246 / #672) lists "a minor who organises a team" as an open founder question.
@@ -330,11 +330,12 @@ test.describe('Q3-1 register a team: who is refused', () => {
     const name = teamName('Juniors');
     await signIn(page, minor);
     await page.goto('/grassroots/register');
-    await page.getByLabel('Team name').fill(name);
-    await page.getByLabel('City', { exact: true }).fill(cityName());
-    await page.getByRole('button', { name: 'Register team' }).click();
-    await expect(page.getByRole('alert').filter({ hasText: 'Teams can only be created by someone aged 18 or over' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Team registered' })).toHaveCount(0);
+    // The line is there as soon as the page opens; there is no form to fill in first.
+    await expect(page.getByText('Teams can only be created by someone aged 18 or over', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Register your team' })).toBeVisible();
+    await expect(page.getByLabel('Team name')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Register team' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/grassroots');
 
     const res = await api('POST', '/teams', { token: minor.token, body: { name, city: cityName(), leagueType: 'school' } });
     expect(res.status).toBe(403);

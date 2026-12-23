@@ -160,7 +160,9 @@ describe("InactiveAccountPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
 
     expect(screen.getByRole("heading", { name: "Delete your account?" })).not.toBeNull();
-    expect(screen.getByText(/30-day grace period/i)).not.toBeNull();
+    expect(screen.getByText(/30-day grace period/i).textContent).toBe(
+      "Deleting starts a 30-day grace period. After 30 days, your account and everything in it are permanently deleted and can’t be recovered.",
+    );
 
     // Empty password → validation, no call.
     fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
@@ -168,8 +170,14 @@ describe("InactiveAccountPage", () => {
     expect(deleteInactiveAccount).not.toHaveBeenCalled();
   });
 
-  it("submits delete-from-inactive and redirects to /login after the grace message", async () => {
-    vi.mocked(deleteInactiveAccount).mockResolvedValueOnce(undefined);
+  it.each([
+    [
+      true,
+      "Your request has been received. You have 30 days to sign back in and cancel before your account is permanently deleted. Taking you to the login page…",
+    ],
+    [false, "Your account is scheduled for deletion in 30 days."],
+  ])("delete-from-inactive with cancelBySignIn %s: the matching message, then the matching note", async (cancelBySignIn, message) => {
+    vi.mocked(deleteInactiveAccount).mockResolvedValueOnce({ cancelBySignIn });
     renderWithCreds();
 
     fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
@@ -182,8 +190,12 @@ describe("InactiveAccountPage", () => {
       expect(deleteInactiveAccount).toHaveBeenCalledWith("sam@example.com", "hunter2"),
     );
     const status = await screen.findByRole("status");
-    expect(status.textContent).toMatch(/30 days to sign back in and cancel/i);
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/login"), { timeout: 3500 });
+    expect(status.textContent).toBe(message);
+    await waitFor(
+      () =>
+        expect(navigateMock).toHaveBeenCalledWith("/login", { state: { deletionRequested: true, cancelBySignIn } }),
+      { timeout: 3500 },
+    );
   });
 
   it("Cancel on the delete step returns to the Activate / Delete choice", () => {

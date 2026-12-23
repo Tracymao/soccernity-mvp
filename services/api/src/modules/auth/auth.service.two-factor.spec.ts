@@ -275,13 +275,13 @@ describe('AuthService.deleteInactiveAccount with two-factor', () => {
     }
   });
 
-  it('an account WITHOUT two-factor is still deleted straight away (204 path unchanged)', async () => {
+  it('an account WITHOUT two-factor is still deleted straight away', async () => {
     const { service, prisma, twoFactor } = build(userRow({ accountStatus: 'deactivated', totpEnabledAt: null }));
     await service.onModuleInit();
 
     const result = await service.deleteInactiveAccount('kid@example.com', 'correct-password');
 
-    expect(result).toBeUndefined();
+    expect(result).toEqual({ cancelBySignIn: true });
     expect(twoFactor.issueChallenge).not.toHaveBeenCalled();
     expect(prisma.user.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: expect.objectContaining({ accountStatus: 'pending_deletion' }) }),

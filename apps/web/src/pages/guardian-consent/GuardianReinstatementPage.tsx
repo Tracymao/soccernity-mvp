@@ -32,10 +32,16 @@ function errorText(error: unknown): string {
 export default function GuardianReinstatementPage() {
   // W1-C: read once from the fragment (new emails) or ?token= (older ones), then removed from the address bar.
   const token = useLinkToken();
-  return token ? <ReinstatementLink key={token} token={token} /> : <RequestLink />;
+  // The dead link for which "Request a new link" was pressed. That link goes to this same route, so the token
+  // held above stays; this is what opens the request form.
+  const [requestingFor, setRequestingFor] = useState<string | null>(null);
+  if (token && requestingFor !== token) {
+    return <ReinstatementLink key={token} token={token} onRequestNew={() => setRequestingFor(token)} />;
+  }
+  return <RequestLink />;
 }
 
-function ReinstatementLink({ token }: { token: string }) {
+function ReinstatementLink({ token, onRequestNew }: { token: string; onRequestNew: () => void }) {
   const [state, setState] = useState<ReinstatementLinkState | "checking">("checking");
   const [error, setError] = useState<string | null>(null);
 
@@ -87,7 +93,9 @@ function ReinstatementLink({ token }: { token: string }) {
         This link may already have been used or replaced, or it may have expired. If 30 days have passed since the
         account was closed, it has been deleted and can&rsquo;t be reinstated.
       </p>
-      <Link to="/guardian-consent/reinstate">Request a new link</Link>
+      <Link to="/guardian-consent/reinstate" onClick={onRequestNew}>
+        Request a new link
+      </Link>
     </Shell>
   );
 }
