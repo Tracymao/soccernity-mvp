@@ -83,6 +83,8 @@ export const can = {
   reopenMatch: (role: string | undefined | null) => roleMeetsGate(role, SUPERADMIN_GATE),
   /** Finish a running tournament (GET finish-check, POST finish): `admin` and `superadmin` named exactly. Never an editor, moderator or coordinator. */
   finishTournament: (role: string | undefined | null) => roleMeetsGate(role, FINISH_TOURNAMENT_GATE),
+  /** Cancel a tournament (POST cancel): the same two roles as finishing (the API's FINISHERS). Never an editor. */
+  cancelTournament: (role: string | undefined | null) => roleMeetsGate(role, FINISH_TOURNAMENT_GATE),
   /** The full tournament shape (organiser, creator, decision note): everyone but the coordinator. */
   seeFullTournamentShape: (role: string | undefined | null) => !!role && !isCoordinator(role),
   /** Age proofs: moderator and superadmin gates (TRN-3A routes), the admin passes. A vetted check is per person, the server's. */

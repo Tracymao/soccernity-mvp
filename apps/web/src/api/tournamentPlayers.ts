@@ -13,6 +13,7 @@
 //   - The age-proof file is sent once, as multipart `file`, and is never read back: nothing here stores it, caches it
 //     or keeps an object URL.
 import { TournamentsApiError } from "./tournaments";
+import { getStoredAccessToken } from "../lib/session";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://localhost:3000";
 
@@ -352,9 +353,12 @@ export async function requestWithdrawLink(registrationId: string): Promise<void>
 
 // ---------- public ----------
 
-/** GET /public/tournaments/:id/teams/:teamId/players: usernames of cleared players, only when the tournament shows them. */
+/**
+ * GET /public/tournaments/:id/teams/:teamId/players: usernames of cleared players, only when the tournament shows them and the
+ * visitor is signed in, so a signed-in visitor's token is sent. A signed-out visitor sends none.
+ */
 export async function getPublicSquad(tournamentId: string, teamId: string): Promise<SquadMember[]> {
-  const response = await call(`/public/tournaments/${part(tournamentId)}/teams/${part(teamId)}/players`, null);
+  const response = await call(`/public/tournaments/${part(tournamentId)}/teams/${part(teamId)}/players`, getStoredAccessToken());
   return ok(response, `Couldn't load the squad (${response.status}).`, (body) =>
     isObject(body) && Array.isArray(body.players)
       ? body.players.filter(isObject).map((p) => ({ publicName: text(p.publicName) })).filter((p) => p.publicName !== "")

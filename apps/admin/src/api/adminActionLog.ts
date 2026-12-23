@@ -169,6 +169,7 @@ export const ACTION_KINDS: { value: string; label: string }[] = [
   { value: "tournament.match_reopened", label: "Tournament match reopened" },
   { value: "tournament.match_team_sheet_set", label: "Tournament match team sheet set" },
   { value: "tournament.match_contact_revealed", label: "Tournament player emergency contact shown" },
+  { value: "tournament.match_contact_refused", label: "Tournament player emergency contact not shown" },
   { value: "tournament.fixtures_generated", label: "Tournament fixtures generated" },
   { value: "tournament.fixtures_scheduled", label: "Tournament fixtures scheduled" },
   { value: "tournament.standings_order_set", label: "Tournament standings order set" },
@@ -263,6 +264,24 @@ export function profileImageRowText(item: Pick<ActionLogItem, "action" | "notes"
   const reason = colon >= 0 && notes.slice(colon + 1).trim() ? notes.slice(colon + 1).trim() : null;
   const verb = item.action === "media.rejected" ? "rejected" : item.action === "media.approved" ? "approved" : null;
   return { typeLabel, actionText: verb ? `${typeLabel} ${verb}` : actionLabel(item.action), reason };
+}
+
+// A refused emergency-contact reveal says why in the Action column. Its notes are "player=<id> refused=<code> reason=<typed>";
+// the code is read from the start of the note only, so nothing typed as the reason can change the wording.
+const CONTACT_REFUSED_NOTES = /^player=\S* refused=([a-z_]+) reason=/;
+const CONTACT_REFUSED_WHY: Record<string, string> = {
+  tournament_match_player_not_found: "player not on the team sheet",
+  tournament_match_player_not_cleared: "player not cleared",
+  tournament_match_not_found: "match not found or cancelled",
+  tournament_not_found: "tournament not found",
+  tournament_matches_closed: "tournament not open or running",
+  tournament_match_contact_not_held: "no contact held",
+};
+
+export function rowActionText(item: Pick<ActionLogItem, "action" | "notes">): string {
+  if (item.action !== "tournament.match_contact_refused") return actionLabel(item.action);
+  const why = CONTACT_REFUSED_WHY[CONTACT_REFUSED_NOTES.exec(item.notes ?? "")?.[1] ?? ""];
+  return why ? `Emergency contact not shown (${why})` : "Emergency contact not shown";
 }
 
 // B-308 (Decision Log #502 (b)): two kinds of row store their notes as a machine string. These helpers only make

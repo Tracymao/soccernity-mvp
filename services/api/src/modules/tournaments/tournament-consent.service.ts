@@ -6,7 +6,7 @@ import { StorageService } from '../../storage/storage.service';
 import { RegistrationEmailService } from '../auth/registration/email/registration-email.service';
 import { EmergencyContactDto, GuardianApproveDto } from './dto/tournament-player.dto';
 import { ageProofFieldsAfterRelease, RELEASED_PERSONAL_DATA } from './tournament-player-release';
-import { guardianAddressKey } from './tournament-player-clearance.service';
+import { guardianAddressKey, hasContactOnFile } from './tournament-player-clearance.service';
 import {
   CONSENT_NOT_AVAILABLE_MESSAGE,
   DEFAULT_CHILD_NAME,
@@ -59,6 +59,8 @@ const CONSENT_SELECT = {
   removedAt: true,
   consentBy: true,
   consentStatus: true,
+  emergencyName: true,
+  emergencyPhone: true,
   consentTokenHash: true,
   consentTokenExpiresAt: true,
   withdrawTokenHash: true,
@@ -239,9 +241,10 @@ export class TournamentConsentService {
       if (row.removedAt !== null || row.entry.status !== 'approved' || !OPEN_STATUSES.includes(row.entry.tournament.status)) {
         throw new ForbiddenException(CONSENT_NOT_AVAILABLE_MESSAGE);
       }
-      // Already given by this player: nothing to do. A guardian's earlier consent (the person has since become an
+      // Already given by this player and the details are still held: nothing to do. They are asked again when the details were
+      // deleted (a lost place, then the team entered again). A guardian's earlier consent (the person has since become an
       // adult) is NOT the player's own, so they give it again.
-      if (row.consentStatus === 'given' && row.consentBy === 'self') {
+      if (row.consentStatus === 'given' && row.consentBy === 'self' && hasContactOnFile(row.entry.tournament.status, row)) {
         throw new ForbiddenException(CONSENT_NOT_AVAILABLE_MESSAGE);
       }
       const now = this.clock.now();

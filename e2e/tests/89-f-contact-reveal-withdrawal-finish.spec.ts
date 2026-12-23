@@ -50,6 +50,8 @@ import {
 // captured), so the guardian emails are checked by recipient, template and link only.
 
 const REVEALED = 'tournament.match_contact_revealed';
+const REFUSED = 'tournament.match_contact_refused';
+const REFUSED_LABEL = 'Tournament player emergency contact not shown';
 const NOT_ON_SHEET = 'That player isn’t on this match’s team sheet.';
 const NOT_HELD = 'No emergency contact is held for this player.';
 const TOURNAMENT_CLOSED = 'This tournament isn’t taking match changes right now.';
@@ -515,6 +517,36 @@ test.describe('F: emergency contact reveal, API', () => {
     const log = await admin(w.coord.token, 'GET', '/action-log');
     forbidden(log);
   });
+
+  test('F18: a refused reveal writes one row: who, which match and player, the reason, the refusal code, and never the contact', async () => {
+    const w = await revealWorld();
+    const cases: Array<[string, string, string, string, string]> = [
+      ['a player not on the team sheet', w.t.id, w.m1.id, w.pOff.id, 'tournament_match_player_not_found'],
+      ['a player on the sheet who withdrew consent', w.t.id, w.m1.id, w.pW.id, 'tournament_match_player_not_cleared'],
+      ['a cancelled match', w.t.id, w.m2.id, w.pA.id, 'tournament_match_not_found'],
+      ['a draft tournament', w.draft.id, w.m1.id, w.pA.id, 'tournament_matches_closed'],
+    ];
+    for (const [label, tid, mid, pid, code] of cases) {
+      const reason = `${qn('Refused')} ${label}`;
+      const before = await logCount(REFUSED, mid);
+      const shownBefore = await logCount(REVEALED, mid);
+      const res = await reveal(w.coord.token, tid, mid, pid, { reason });
+      expect(res.status, `${label}: ${JSON.stringify(res.body)}`).not.toBe(200);
+      expect(await logCount(REFUSED, mid), `${label}: one row`).toBe(before + 1);
+      expect(await logCount(REVEALED, mid), `${label}: nothing logged as shown`).toBe(shownBefore);
+      const row = await logRow(REFUSED, mid);
+      expect(row, label).toMatchObject({ adminId: w.coord.id, targetType: 'tournament_match', notes: `player=${pid} refused=${code} reason=${reason}` });
+      for (const c of [w.pA.contact, w.pW.contact, w.pOff.contact]) {
+        expect(row!.notes, label).not.toContain(c.emergencyPhone);
+        expect(row!.notes, label).not.toContain(c.emergencyName);
+      }
+    }
+    // Match staff do not read the reason: the match history leaves the refused rows out too.
+    const detail = await admin(w.coord.token, 'GET', `/tournaments/${w.t.id}/matches/${w.m1.id}`);
+    expect(detail.status, JSON.stringify(detail.body)).toBe(200);
+    expect((detail.body.history as Array<{ action: string }>).map((h) => h.action)).not.toContain(REFUSED);
+    expect(JSON.stringify(detail.body)).not.toContain('a player on the sheet who withdrew consent');
+  });
 });
 
 // ===========================================================================
@@ -796,6 +828,24 @@ test.describe('F: emergency contact reveal, Admin Console', () => {
     await expect(region).toHaveCount(0);
     await page.context().close();
   });
+
+  test('F17: the control is drawn only for a player the reveal would serve: none for a withdrawn player, none on a cancelled match', async ({ browser }) => {
+    const w = await revealWorld();
+    const page = await asStaff(browser, w.coord);
+    await openMatch(page, w);
+    for (const p of [w.pA, w.pM, w.pB]) await expect(opener(page, p.account.username)).toBeVisible();
+    // The two withdrawn players still stand on the sheet, with no control.
+    const withdrawn = page.locator('.tm-player').filter({ hasText: 'Player withdrawn' });
+    await expect(withdrawn).toHaveCount(2);
+    await expect(withdrawn.getByRole('button')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Show emergency contact for / })).toHaveCount(3);
+
+    await page.goto(`/tournaments/${w.t.id}/matches/${w.m2.id}`);
+    await expect(page.getByRole('heading', { name: 'Team sheets' })).toBeVisible();
+    await expect(page.locator('.tm-player').filter({ hasText: w.pA.account.username })).toHaveCount(1);
+    await expect(page.getByRole('button', { name: /emergency contact/i })).toHaveCount(0);
+    await page.context().close();
+  });
 });
 
 // ===========================================================================
@@ -804,10 +854,10 @@ test.describe('F: emergency contact reveal, Admin Console', () => {
 const REVEAL_LABEL = 'Tournament player emergency contact shown';
 
 /** Opens /activity, filters to one action kind, and finds the rows that carry `text`, loading more pages until they are found. */
-async function findActivityRows(page: Page, title: 'Audit log' | 'My activity', text: string, expected: number) {
+async function findActivityRows(page: Page, title: 'Audit log' | 'My activity', text: string, expected: number, label = REVEAL_LABEL) {
   await page.goto('/activity');
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-  await page.getByLabel('Action kind').selectOption({ label: REVEAL_LABEL });
+  await page.getByLabel('Action kind').selectOption({ label });
   await page.getByRole('button', { name: 'Apply filter' }).click();
   const rows = page.getByRole('row').filter({ hasText: text });
   for (let i = 0; i < 12; i += 1) {
@@ -902,7 +952,7 @@ test.describe('F: emergency contact reveal, the Activity log', () => {
     await page.context().close();
   });
 
-  test('F24: the reveal filter lists reveals only; a refused request leaves no entry (the coordinator’s count is unchanged by a refusal)', async () => {
+  test('F24: the reveal filter lists reveals only; a refused request adds no "shown" entry (the coordinator’s count is unchanged by a refusal)', async () => {
     const w = await revealWorld();
     const mine = () => db().adminActionLog.count({ where: { action: REVEALED, adminId: w.coord.id } });
     const before = await mine();
@@ -913,6 +963,25 @@ test.describe('F: emergency contact reveal, the Activity log', () => {
     expect(log.status).toBe(200);
     expect((log.body.items as Array<{ action: string }>).every((i) => i.action === REVEALED)).toBe(true);
     expect(JSON.stringify(log.body)).not.toContain('a refused request leaves no row');
+  });
+
+  test('F25: a superadmin sees a refused reveal in the Audit log in plain words, with the reason and never the contact', async ({ browser }) => {
+    const w = await revealWorld();
+    const reason = `${qn('Shown in the log')} refused`;
+    const res = await reveal(w.coord.token, w.t.id, w.m1.id, w.pOff.id, { reason });
+    expect(res.status, JSON.stringify(res.body)).toBe(404);
+    const page = await asStaff(browser, 'super');
+    const rows = await findActivityRows(page, 'Audit log', reason, 1, REFUSED_LABEL);
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText('Emergency contact not shown (player not on the team sheet)');
+    await expect(rows.first()).toContainText('Tournament match');
+    await expect(rows.first()).toContainText(w.coord.fullName);
+    await expect(rows.first()).toContainText(`player=${w.pOff.id} refused=tournament_match_player_not_found reason=${reason}`);
+    const all = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+    expect(all).not.toContain(w.pOff.contact.emergencyPhone);
+    expect(all).not.toContain(w.pOff.contact.emergencyName);
+    await expectNoSidewaysScroll(page);
+    await page.context().close();
   });
 });
 

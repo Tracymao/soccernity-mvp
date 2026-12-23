@@ -5,6 +5,7 @@ import { PUBLIC_NAME_SELECT, resolvePublicName } from '../users/public-name.util
 import {
   MATCH_NOT_FOUND_MESSAGE,
   MAX_SHIRT_NUMBER,
+  MIN_SHIRT_NUMBER,
   OPEN_STATUSES,
   RESULT_STATUSES,
   TEAM_SHEET_CLOSED_MESSAGE,
@@ -96,10 +97,10 @@ export class TournamentTeamSheetService {
     if (new Set(ids).size !== ids.length) throw badRequest('team_sheet_player_not_allowed', TEAM_SHEET_PLAYER_MESSAGE);
     const shirts = args.players.map((p) => p.shirtNumber).filter((n): n is number => n !== null && n !== undefined);
     if (
-      shirts.some((n) => !Number.isInteger(n) || n < 0 || n > MAX_SHIRT_NUMBER) ||
+      shirts.some((n) => !Number.isInteger(n) || n < MIN_SHIRT_NUMBER || n > MAX_SHIRT_NUMBER) ||
       new Set(shirts).size !== shirts.length
     ) {
-      throw badRequest('team_sheet_shirt_invalid', `Shirt numbers must be different whole numbers from 0 to ${MAX_SHIRT_NUMBER}.`);
+      throw badRequest('team_sheet_shirt_invalid', `Shirt numbers must be different whole numbers from ${MIN_SHIRT_NUMBER} to ${MAX_SHIRT_NUMBER}.`);
     }
 
     // Who is cleared right now, on THIS entry. Read before the transaction: the decision is computed on read and a

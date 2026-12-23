@@ -118,6 +118,7 @@ describe("Tournament detail", () => {
   });
 
   it("asks before cancelling, and can be backed out of", async () => {
+    as("admin");
     at("/tournaments/t1");
     fireEvent.click(await screen.findByRole("button", { name: "Cancel tournament" }));
     const dialog = screen.getByRole("dialog", { name: "Cancel this tournament?" });
@@ -127,6 +128,7 @@ describe("Tournament detail", () => {
   });
 
   it("cancels once confirmed, and then offers no further action", async () => {
+    as("admin");
     vi.mocked(transitionTournament).mockResolvedValue({ ...SMALL, status: "cancelled", registrationOpen: false });
     at("/tournaments/t1");
     fireEvent.click(await screen.findByRole("button", { name: "Cancel tournament" }));
@@ -135,6 +137,37 @@ describe("Tournament detail", () => {
     expect(transitionTournament).toHaveBeenCalledWith("t1", "cancel");
     expect(screen.queryByRole("button", { name: "Cancel tournament" })).toBeNull();
     expect(screen.queryByRole("button", { name: /registration/ })).toBeNull();
+  });
+
+  it.each([
+    ["editor", "draft", false],
+    ["editor", "open", false],
+    ["editor", "running", false],
+    ["moderator", "running", false],
+    ["tournament_coordinator", "running", false],
+    ["admin", "draft", true],
+    ["admin", "open", true],
+    ["admin", "running", true],
+    ["superadmin", "running", true],
+    ["admin", "finished", false],
+    ["admin", "cancelled", false],
+  ])("offers Cancel tournament to %s on a %s tournament: %s", async (role, status, offered) => {
+    as(role);
+    detail({ ...SMALL, status: status as TournamentDetail["status"] });
+    at("/tournaments/t1");
+    await screen.findByRole("heading", { name: "Riverside Community Cup" });
+    expect(screen.queryByRole("button", { name: "Cancel tournament" }) !== null).toBe(offered);
+  });
+
+  it("cancels a running tournament through the same confirmation", async () => {
+    as("admin");
+    detail({ ...SMALL, status: "running" });
+    vi.mocked(transitionTournament).mockResolvedValue({ ...SMALL, status: "cancelled", registrationOpen: false });
+    at("/tournaments/t1");
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel tournament" }));
+    expect(transitionTournament).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Cancel this tournament?" })).getByRole("button", { name: "Cancel tournament" }));
+    await waitFor(() => expect(transitionTournament).toHaveBeenCalledWith("t1", "cancel"));
   });
 
   it("saves a changed start date", async () => {

@@ -700,12 +700,12 @@ export class AdminTournamentMatchesService {
         },
       }),
       db.adminActionLog.findMany({
-        // W3-G: the contact reveal rows are never shown here. Their notes carry the free-text reason, which can hold health
-        // details, and match staff must not read it. The rows stay in the admin action log.
+        // W3-G: the contact reveal rows, shown and refused, are never shown here. Their notes carry the free-text reason, which
+        // can hold health details, and match staff must not read it. The rows stay in the admin action log.
         where: {
           targetType: ADMIN_ACTION_LOG_TARGET_TYPES.TOURNAMENT_MATCH,
           targetId: m.id,
-          action: { not: ACTIONS.TOURNAMENT_MATCH_CONTACT_REVEALED },
+          action: { notIn: [ACTIONS.TOURNAMENT_MATCH_CONTACT_REVEALED, ACTIONS.TOURNAMENT_MATCH_CONTACT_REFUSED] },
         },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         select: { action: true, notes: true, createdAt: true },

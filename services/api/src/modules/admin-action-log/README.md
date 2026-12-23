@@ -37,7 +37,8 @@ evidence link issued), `media.minor_media_viewed` (one per signed link to a chil
 `guardian.details_viewed` (one per response, or per guardian listed, that shows a guardian's details). The three are in the
 child-safety list (below), so an admin who is not child-safety vetted never sees them. A row is written before the response
 leaves the server; if it cannot be written the response fails. The existing date-of-birth, age-proof file and emergency-contact
-reveal rows are unchanged.
+reveal rows are unchanged. A refused emergency-contact reveal writes its own row,
+`tournament.match_contact_refused` (see "Emergency contact reveal" in `../tournaments/README.md`).
 
 This is deliberately a **separate concept** from `Report`'s own
 `reviewedByAdminId`/`actionTaken`/`appealStatus`/`appealReviewedByAdminId`/

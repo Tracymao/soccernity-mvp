@@ -62,7 +62,8 @@ function fieldsFor(stage: TournamentStage): NumKey[] {
 function StageForm({ tournament, stage, onUpdated }: { tournament: TournamentDetail; stage: TournamentStage; onUpdated: (t: TournamentDetail) => void }) {
   const saved = stage.settings;
   const resolved = stage.resolvedSettings;
-  const [nums, setNums] = useState<Record<string, string>>(() => Object.fromEntries(fieldsFor(stage).map((k) => [k, saved?.[k] != null ? String(saved[k]) : ""])));
+  const savedNums = (): Record<string, string> => Object.fromEntries(fieldsFor(stage).map((k) => [k, saved?.[k] != null ? String(saved[k]) : ""]));
+  const [nums, setNums] = useState<Record<string, string>>(savedNums);
   const [tie, setTie] = useState<string[] | null>(saved?.tieBreakers ?? null);
   const [seeding, setSeeding] = useState<string>(saved?.seedingMode ?? "");
   const [busy, setBusy] = useState(false);
@@ -70,11 +71,21 @@ function StageForm({ tournament, stage, onUpdated }: { tournament: TournamentDet
   const [locked, setLocked] = useState(false);
   const [ok, setOk] = useState(false);
   const [touched, setTouched] = useState(false);
+  // When the stage's stored settings change (after a save, or a change made elsewhere) the boxes show what is stored. The form is
+  // not remounted for this, so "Saved." stays on screen.
+  const savedKey = JSON.stringify(saved ?? null);
+  const [shown, setShown] = useState(savedKey);
+  if (savedKey !== shown) {
+    setShown(savedKey);
+    setNums(savedNums());
+    setTie(saved?.tieBreakers ?? null);
+    setSeeding(saved?.seedingMode ?? "");
+  }
 
   const fields = fieldsFor(stage);
   const problems: Record<string, string> = {};
   for (const k of fields) {
-    const v = nums[k].trim();
+    const v = (nums[k] ?? "").trim();
     if (v === "") continue;
     if (!/^\d+$/.test(v) || Number(v) < BOUNDS[k].min || Number(v) > BOUNDS[k].max) problems[k] = `Enter a whole number from ${BOUNDS[k].min} to ${BOUNDS[k].max}, or leave it empty for the default.`;
   }
@@ -115,6 +126,7 @@ function StageForm({ tournament, stage, onUpdated }: { tournament: TournamentDet
     const next = [...tie];
     [next[i], next[j]] = [next[j], next[i]];
     setTie(next);
+    setOk(false);
   };
   const usesTable = stage.format !== "knockout";
 
@@ -152,7 +164,7 @@ function StageForm({ tournament, stage, onUpdated }: { tournament: TournamentDet
                   <span className="tm-order__name">{TIE_LABELS[code] ?? code}</span>
                   <button type="button" className="ct-btn ct-btn--outline" aria-label={`Move ${TIE_LABELS[code] ?? code} up`} disabled={i === 0} onClick={() => moveTie(i, -1)}>↑</button>
                   <button type="button" className="ct-btn ct-btn--outline" aria-label={`Move ${TIE_LABELS[code] ?? code} down`} disabled={i === tie.length - 1} onClick={() => moveTie(i, 1)}>↓</button>
-                  <button type="button" className="ct-link ct-link--button" onClick={() => setTie(tie.filter((c) => c !== code))}>Remove</button>
+                  <button type="button" className="ct-link ct-link--button" onClick={() => { setTie(tie.filter((c) => c !== code)); setOk(false); }}>Remove</button>
                 </li>
               ))}
             </ol>
@@ -176,7 +188,8 @@ export default function StageSettingsPanel({ tournament, onUpdated }: { tourname
   return (
     <>
       {tournament.stages.map((s) => (
-        <StageForm key={`${s.id}-${s.status}-${JSON.stringify(s.settings ?? null)}`} tournament={tournament} stage={s} onUpdated={onUpdated} />
+        // A new format or scope asks for different fields, so the form starts again.
+        <StageForm key={`${s.id}-${s.status}-${s.format}-${s.scope}`} tournament={tournament} stage={s} onUpdated={onUpdated} />
       ))}
     </>
   );

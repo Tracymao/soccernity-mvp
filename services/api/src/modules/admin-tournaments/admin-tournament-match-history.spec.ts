@@ -5,7 +5,7 @@ import { AdminTournamentFixturesService } from './admin-tournament-fixtures.serv
 import { AdminTournamentMatchesService } from './admin-tournament-matches.service';
 
 // W3-G. The match history match staff open (GET /admin/tournaments/:id/matches/:matchId, `history`) carries the admin action log rows
-// of the match, but never the emergency-contact reveal rows: their notes hold the free-text reason, which can name a health
+// of the match, but never the emergency-contact reveal rows, shown or refused: their notes hold the free-text reason, which can name a health
 // problem. The rows stay in the action log. `detail()` takes no role, so what it returns is the same for a coordinator, an admin
 // and a superadmin; that is what these specs rely on.
 
@@ -37,6 +37,16 @@ describe('the match history for match staff', () => {
     expect(JSON.stringify(out)).not.toMatch(/asthma|reason=|match_contact_revealed|player=p1/);
     // The row is still in the action log.
     expect(world.logs.filter((r: any) => r.action === 'tournament.match_contact_revealed')).toHaveLength(1);
+  });
+
+  it('leaves out the refused reveal rows too', async () => {
+    const { world, l, match, service, log } = await setup();
+    await log('tournament.match_updated', match.id, 'rescheduled');
+    await log('tournament.match_contact_refused', match.id, `player=p1 refused=tournament_match_player_not_found reason=${REASON}`);
+    const out = await service.detail(l.tournamentId, match.id);
+    expect(out.history.map((h: any) => h.action)).toEqual(['tournament.match_updated']);
+    expect(JSON.stringify(out)).not.toMatch(/asthma|reason=|match_contact_refused|player=p1/);
+    expect(world.logs.filter((r: any) => r.action === 'tournament.match_contact_refused')).toHaveLength(1);
   });
 
   it('shows the history as before when there is no reveal row, and for a match with only reveal rows shows none', async () => {

@@ -62,6 +62,7 @@ describe.each(ROLES)("tournament controls for %s", (role) => {
     expect(screen.queryByTestId("tournament-settings") !== null).toBe(MATCH_SETTINGS.includes(role));
     expect(screen.queryByTestId("stage-settings-s1") !== null).toBe(MATCH_SETTINGS.includes(role));
     expect(screen.queryByText("Show player names") !== null).toBe(PLAYER_NAMES.includes(role));
+    expect(screen.queryByRole("button", { name: "Cancel tournament" }) !== null).toBe(role === "admin" || role === "superadmin");
     // The tab bar is the same for all five: the three read-only views plus Matches for those who work matches.
     expect(screen.queryByRole("link", { name: "Matches" }) !== null).toBe(true);
   });
