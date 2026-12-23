@@ -237,7 +237,7 @@ describe("ReportAction — sending", () => {
     choose("Spam or scam");
     fireEvent.click(submitButton());
     await screen.findByText("Reported, thanks");
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" })));
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();

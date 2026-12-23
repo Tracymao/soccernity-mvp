@@ -225,7 +225,7 @@ describe("PostMedia — as another viewer", () => {
     await reachLimit();
     expect(screen.getByText("If this is urgent or involves a child, report the post or the person instead.")).not.toBeNull();
     const urgent = screen.getByRole("button", { name: "Report the post or person" });
-    expect(document.activeElement).toBe(urgent);
+    await waitFor(() => expect(document.activeElement).toBe(urgent));
     // Close comes first, the new button after it (the Figma order), and neither the sheet nor its message carries a number.
     const names = screen.getAllByRole("button").map((b) => b.textContent);
     expect(names.indexOf("Close")).toBeLessThan(names.indexOf("Report the post or person"));
