@@ -6,8 +6,14 @@
 //
 // The dialog owns its own busy and error state. A failure shows the server's
 // own message inside the dialog and keeps it open.
-import { useState } from "react";
+//
+// Focus: Cancel takes it when the dialog opens, Tab stays inside, Escape closes
+// without calling the API (not while a request runs), and focus returns to the
+// element that had it on open. A caller that opens the dialog from a menu item
+// focuses the menu's button first, because the menu item is gone by then.
+import { useRef, useState } from "react";
 import { UsersApiError, blockUser } from "../../api/users";
+import { useFocusTrap } from "../../lib/useFocusTrap";
 import "../../pages/profile/ProfilePage.css";
 import "../../pages/profile/OtherProfilePage.css";
 
@@ -23,6 +29,16 @@ export default function BlockUserDialog({ accessToken, userId, name, onClose, on
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  useFocusTrap({
+    containerRef: dialogRef,
+    initialFocus: () => cancelRef.current,
+    onEscape: () => {
+      if (!busy) onClose();
+    },
+  });
 
   async function confirm() {
     if (busy) return;
@@ -42,6 +58,8 @@ export default function BlockUserDialog({ accessToken, userId, name, onClose, on
   return (
     <div className="other-profile__scrim" onClick={() => !busy && onClose()}>
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="other-profile__dialog"
         role="dialog"
         aria-modal="true"
@@ -78,7 +96,7 @@ export default function BlockUserDialog({ accessToken, userId, name, onClose, on
           </p>
         )}
         <div className="other-profile__dialog-actions">
-          <button type="button" className="profile-load-more" onClick={onClose} disabled={busy}>
+          <button ref={cancelRef} type="button" className="profile-load-more" onClick={onClose} disabled={busy}>
             Cancel
           </button>
           <button type="button" className="profile-edit-button" onClick={() => void confirm()} disabled={busy}>

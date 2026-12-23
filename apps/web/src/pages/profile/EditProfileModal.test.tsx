@@ -139,7 +139,11 @@ describe("EditProfileModal -- Bug 2 fix: stale session after deactivation/deleti
       expect(heldAccessToken()).toBeNull();
       expect(navigateMock).not.toHaveBeenCalled();
 
-      await waitFor(() => expect(navigateMock).toHaveBeenCalledWith("/login"), { timeout: 4000 });
+      // The sign-in page is asked to show the "scheduled for deletion" note.
+      await waitFor(
+        () => expect(navigateMock).toHaveBeenCalledWith("/login", { state: { deletionRequested: true } }),
+        { timeout: 4000 },
+      );
     },
     6000,
   );

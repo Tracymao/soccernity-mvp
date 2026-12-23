@@ -52,6 +52,7 @@ import {
 } from "../../api/users";
 import { profileCountryOptions } from "../../lib/countries";
 import { clearStoredSession, replaceAccessToken } from "../../lib/session";
+import { DELETION_NOTE_STATE } from "../../lib/deletionNotice";
 import ProfileImageControl from "./ProfileImageControl";
 import { NOT_FLAGGED, RephraseNote, flaggedFieldsFrom, type FlaggedFields } from "./rephrase";
 import {
@@ -133,12 +134,18 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved, 
   // token is removed from storage as soon as possible, not held onto for
   // the sake of the read-the-message delay.
   const [redirectPending, setRedirectPending] = useState(false);
+  // Set by a successful delete request: the sign-in page then says when the account goes and how to stop it.
+  // Not for a child waiting on guardian approval, who cannot cancel by signing in (lib/deletionNotice.ts).
+  const [noteOnSignIn, setNoteOnSignIn] = useState(false);
 
   useEffect(() => {
     if (!redirectPending) return;
-    const timer = window.setTimeout(() => navigate("/login"), POST_ACTION_REDIRECT_DELAY_MS);
+    const timer = window.setTimeout(() => {
+      if (noteOnSignIn) navigate("/login", { state: DELETION_NOTE_STATE });
+      else navigate("/login");
+    }, POST_ACTION_REDIRECT_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [redirectPending, navigate]);
+  }, [redirectPending, noteOnSignIn, navigate]);
 
   // Focus moves to Close on opening, stays inside while open and goes back to the opener on closing.
   const modalRef = useRef<HTMLDivElement>(null);
@@ -308,6 +315,7 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved, 
         text: "Your request has been received. Your account will be processed for deletion.",
       });
       setConfirmActionPassword("");
+      setNoteOnSignIn(user.nextStep !== "restricted_pending");
       setRedirectPending(true);
     } catch (error) {
       setActionMessage({

@@ -26,6 +26,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { AuthApiError, deleteAccount } from "../../api/auth";
 import { formatLongDate } from "../../lib/formatDate";
+import { DELETION_NOTE_STATE, signInCancelsDeletion } from "../../lib/deletionNotice";
 import { getStoredAccessToken, clearStoredSession } from "../../lib/session";
 import "../../styles/socialControls.css";
 import "../account/accountActions.css";
@@ -51,12 +52,17 @@ export default function DeleteAccountPage() {
   const [done, setDone] = useState(false);
   // The day the server says the account is permanently deleted (ISO), once the request has gone through.
   const [deletesOn, setDeletesOn] = useState<string | null>(null);
+  // Whether the sign-in page shows the "scheduled for deletion" note (lib/deletionNotice.ts).
+  const [noteOnSignIn, setNoteOnSignIn] = useState(false);
 
   useEffect(() => {
     if (!done) return;
-    const timer = window.setTimeout(() => navigate("/login"), REDIRECT_DELAY_MS);
+    const timer = window.setTimeout(() => {
+      if (noteOnSignIn) navigate("/login", { state: DELETION_NOTE_STATE });
+      else navigate("/login");
+    }, REDIRECT_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [done, navigate]);
+  }, [done, noteOnSignIn, navigate]);
 
   // `done` is checked BEFORE the session guard: a successful request
   // clears the stored token (below), so `token` is null by the time this
@@ -92,7 +98,9 @@ export default function DeleteAccountPage() {
     }
     setBusy(true);
     try {
+      const cancellable = await signInCancelsDeletion(token as string);
       const answer = await deleteAccount(token as string, password);
+      setNoteOnSignIn(cancellable);
       setDeletesOn(answer.deletesOn);
       clearStoredSession();
       setPassword("");

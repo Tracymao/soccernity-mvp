@@ -18,7 +18,13 @@ vi.mock("../../api/auth", async () => {
   return { ...actual, deleteAccount: vi.fn() };
 });
 
+vi.mock("../../api/users", async () => {
+  const actual = await vi.importActual<typeof import("../../api/users")>("../../api/users");
+  return { ...actual, getUser: vi.fn() };
+});
+
 import { deleteAccount } from "../../api/auth";
+import { getUser, type UserProfile } from "../../api/users";
 import { seedSession, clearSession, heldAccessToken } from "../../test/session";
 
 afterEach(cleanup);
@@ -26,6 +32,7 @@ beforeEach(() => {
   clearSession();
   navigateMock.mockReset();
   vi.mocked(deleteAccount).mockReset();
+  vi.mocked(getUser).mockReset();
 });
 
 function renderPage() {
@@ -110,5 +117,31 @@ describe("DeleteAccountPage", () => {
     seedSession("token-abc");
     renderPage();
     expect(screen.getByRole("link", { name: "Cancel" }).getAttribute("href")).toBe("/settings/account");
+  });
+});
+
+describe("DeleteAccountPage: the note on the sign-in page", () => {
+  const token = `${btoa(JSON.stringify({ alg: "none" }))}.${btoa(JSON.stringify({ sub: "u1", role: "fan" }))}.sig`;
+
+  async function deleteAs(nextStep: UserProfile["nextStep"] | "read fails") {
+    seedSession(token);
+    if (nextStep === "read fails") vi.mocked(getUser).mockRejectedValueOnce(new Error("offline"));
+    else vi.mocked(getUser).mockResolvedValueOnce({ nextStep } as UserProfile);
+    vi.mocked(deleteAccount).mockResolvedValueOnce({ deletesOn: null });
+    renderPage();
+    fireEvent.change(screen.getByLabelText(/enter your password to confirm/i), { target: { value: "hunter2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalled(), { timeout: 3500 });
+  }
+
+  it("asks the sign-in page for the note", async () => {
+    await deleteAs("none");
+    expect(getUser).toHaveBeenCalledWith(token, "u1");
+    expect(navigateMock).toHaveBeenCalledWith("/login", { state: { deletionRequested: true } });
+  });
+
+  it.each(["restricted_pending", "read fails"] as const)("asks for no note: %s", async (nextStep) => {
+    await deleteAs(nextStep);
+    expect(navigateMock).toHaveBeenCalledWith("/login");
   });
 });

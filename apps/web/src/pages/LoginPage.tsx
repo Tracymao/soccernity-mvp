@@ -39,6 +39,7 @@ import { storeSession } from "../lib/session";
 import { ONBOARDING_ROUTES, routeForNextStep } from "../lib/onboarding";
 import { safeReturnTo } from "../lib/returnTo";
 import { setDeletionCancelledNotice } from "../lib/deletionCancelledNotice";
+import { DELETION_SCHEDULED_NOTE } from "../lib/deletionNotice";
 import TwoFactorCodePrompt from "./twoFactor/TwoFactorCodePrompt";
 import { holdSignInPassword } from "./inactiveSignIn";
 import loginHero from "../assets/illustrations/login-hero.svg";
@@ -48,10 +49,11 @@ import "./LoginPage.css";
 export default function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  // Set by InactiveAccountPage when it was opened without a sign-in attempt behind it (a reload, a direct visit).
-  const signInToReactivate = Boolean(
-    (useLocation().state as { signInToReactivate?: boolean } | null)?.signInToReactivate,
-  );
+  // signInToReactivate: set by InactiveAccountPage when it was opened without a sign-in attempt behind it (a
+  // reload, a direct visit). deletionRequested: set when a delete request has just signed the person out.
+  const arrival = useLocation().state as { signInToReactivate?: boolean; deletionRequested?: boolean } | null;
+  const signInToReactivate = Boolean(arrival?.signInToReactivate);
+  const deletionRequested = Boolean(arrival?.deletionRequested);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [staySignedIn, setStaySignedIn] = useState(false);
@@ -162,6 +164,12 @@ export default function LoginPage() {
         <p className="sn-login__subtitle">
           Enter your email address and password to log in to Soccernity.
         </p>
+
+        {deletionRequested && (
+          <p className="sn-login__notice" role="status">
+            {DELETION_SCHEDULED_NOTE}
+          </p>
+        )}
 
         {signInToReactivate && (
           <p className="sn-login__notice" role="status">

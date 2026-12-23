@@ -224,3 +224,23 @@ describe("LoginPage and a deactivated account", () => {
     expect(screen.queryByText(/sign in again to reactivate/i)).toBeNull();
   });
 });
+
+describe("LoginPage after a delete request", () => {
+  const NOTE = "Your account is scheduled for deletion in 30 days. Sign in before then to cancel it.";
+
+  it("shows the note when the delete request sent the person here", () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/login", state: { deletionRequested: true } }]}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("status").textContent).toBe(NOTE);
+  });
+
+  it("shows no note on an ordinary visit", () => {
+    renderLogin();
+    expect(screen.queryByText(NOTE)).toBeNull();
+  });
+});
