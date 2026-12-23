@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import InactiveAccountPage from "./InactiveAccountPage";
+import { holdSignInPassword } from "./inactiveSignIn";
 import { AuthApiError, type LoginResponse } from "../api/auth";
 
 const navigateMock = vi.fn();
@@ -50,9 +51,10 @@ beforeEach(() => {
 afterEach(cleanup);
 
 function renderPage() {
+  holdSignInPassword("hunter2");
   render(
     <MemoryRouter
-      initialEntries={[{ pathname: "/account/inactive", state: { email: "sam@example.com", password: "hunter2" } }]}
+      initialEntries={[{ pathname: "/account/inactive", state: { email: "sam@example.com" } }]}
     >
       <Routes>
         <Route path="/account/inactive" element={<InactiveAccountPage />} />

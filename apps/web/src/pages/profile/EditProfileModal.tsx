@@ -34,7 +34,7 @@
 // built plain, matching [the app's] existing... visual style rather than a
 // divergent one-off look"). Built the same way here: plain, using this
 // page's own existing field/button styling, not invented design language.
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import {
   AuthApiError,
@@ -62,6 +62,7 @@ import {
 } from "./profileFields";
 import PreferredClubField from "./PreferredClubField";
 import "./EditProfileModal.css";
+import { useFocusTrap } from "../../lib/useFocusTrap";
 
 // sprint-1/f5-f6-bugfixes -- Bug 2 fix. How long the success message stays
 // on screen before redirecting to /login, once the account is
@@ -138,6 +139,20 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved, 
     const timer = window.setTimeout(() => navigate("/login"), POST_ACTION_REDIRECT_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [redirectPending, navigate]);
+
+  // Focus moves to Close on opening, stays inside while open and goes back to the opener on closing.
+  const modalRef = useRef<HTMLDivElement>(null);
+  useFocusTrap({
+    containerRef: modalRef,
+    initialFocus: ".edit-profile-modal__close",
+    onEscape: () => {
+      // The cover crop step sits inside this window and closes itself on Escape.
+      if (modalRef.current?.querySelector('[role="dialog"]')) return;
+      // Not while something is being sent, or while the sign-in page is about to open.
+      if (saving || passwordBusy || actionBusy || redirectPending) return;
+      onClose();
+    },
+  });
 
   async function handleSave(event: FormEvent) {
     event.preventDefault();
@@ -306,7 +321,7 @@ export default function EditProfileModal({ accessToken, user, onClose, onSaved, 
 
   return (
     <div className="edit-profile-overlay" onClick={onClose} data-testid="edit-profile-overlay">
-      <div className="edit-profile-modal" onClick={(event) => event.stopPropagation()}>
+      <div className="edit-profile-modal" ref={modalRef} tabIndex={-1} onClick={(event) => event.stopPropagation()}>
         <div className="edit-profile-modal__header">
           <h2 className="edit-profile-modal__title">Edit Profile</h2>
           <button type="button" className="edit-profile-modal__close" onClick={onClose} aria-label="Close">

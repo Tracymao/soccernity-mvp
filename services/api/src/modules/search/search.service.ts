@@ -201,7 +201,7 @@ const SCOPE_CLUBS = 'search:clubs';
 const SCOPE_POSTS = 'search:posts';
 
 // A search with no signed-in caller sees adults only: no minor appears as a person or as the author of a post, whatever
-// their consent state. A signed-in caller's results are unchanged.
+// their consent state. A signed-in caller can ask for the same on the people results (adultsOnly).
 const ADULT_ONLY_USER_FILTER: Prisma.UserWhereInput = { isMinor: false };
 
 @Injectable()
@@ -227,6 +227,7 @@ export class SearchService {
     // narrowing a local const is always preserved, unlike re-narrowing a
     // parameter's property on every access.
     const scope = query.scope;
+    const adultsOnly = query.adultsOnly === 'true';
 
     if (!scope && query.cursor) {
       // See SearchQueryDto's own header comment — a single opaque
@@ -242,7 +243,7 @@ export class SearchService {
     const result = await withStatementTimeout(this.prisma, 'search', async (tx) => {
       if (!scope) {
         const [users, clubs, posts] = await Promise.all([
-          this.readUsersPage(q, undefined, limit, viewerId, tx),
+          this.readUsersPage(q, undefined, limit, viewerId, tx, adultsOnly),
           this.searchClubs(q, undefined, limit, viewerId, tx),
           this.searchPosts(q, undefined, limit, viewerId, tx),
         ]);
@@ -252,7 +253,7 @@ export class SearchService {
 
       switch (scope) {
         case 'users': {
-          const users = await this.readUsersPage(q, query.cursor, limit, viewerId, tx);
+          const users = await this.readUsersPage(q, query.cursor, limit, viewerId, tx, adultsOnly);
           read.users = users;
           return users.page;
         }
@@ -289,12 +290,14 @@ export class SearchService {
     limit: number,
     viewerId?: string,
     db: SearchDb = this.prisma,
+    adultsOnly = false,
   ): Promise<UsersPageRead> {
     const opened = openCursor(cursor, SCOPE_USERS, !!viewerId);
     if (opened.exhausted) return { page: { items: [], nextCursor: null }, rows: [] };
     const filters: Prisma.UserWhereInput[] = [
       VISIBLE_SEARCH_USER_FILTER,
-      ...(viewerId ? [notBlockedWith(viewerId)] : [ADULT_ONLY_USER_FILTER]),
+      ...(viewerId ? [notBlockedWith(viewerId)] : []),
+      ...(!viewerId || adultsOnly ? [ADULT_ONLY_USER_FILTER] : []),
       // Matches the username only (B-027, #369): an account with no username has
       // only the shared placeholder as its public name, and a real name must not
       // be usable to find the account behind it.

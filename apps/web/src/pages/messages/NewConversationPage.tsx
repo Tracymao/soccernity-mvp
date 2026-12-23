@@ -12,10 +12,11 @@
 // exists (services/api/src/modules/search/), so the client-side filter
 // over the caller's own follow list this page used to fall back to is
 // gone -- the search field is a genuine site-wide people search,
-// server-side, debounced (300ms), not a local filter. GET /search is
-// genuinely public (no Authorization header sent) -- the LOGIN REQUIRED
-// gate above is about which screen a logged-out visitor may reach, same
-// distinction SearchTrendingPage.tsx's own header comment draws.
+// server-side, debounced (300ms), not a local filter. GET /search is open
+// to everyone -- the LOGIN REQUIRED gate above is about which screen a
+// logged-out visitor may reach, same distinction SearchTrendingPage.tsx's
+// own header comment draws. The search carries the signed-in session
+// (api/search.ts).
 //
 // There is no default/browse listing any more -- GET /search requires a
 // real `q` (>= 2 trimmed chars, SearchQueryDto), so an empty field shows

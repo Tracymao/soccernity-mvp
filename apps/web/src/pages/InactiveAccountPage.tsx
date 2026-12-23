@@ -13,10 +13,12 @@
 // CORRECT but whose account is "deactivated" (AuthService.login returns a
 // 401 whose message mentions "deactivated", and only AFTER the password
 // verifies -- so the credentials handed here are known-good). LoginPage
-// passes { email, password } via react-router's in-memory
-// location.state -- never written to the URL, never to storage, same
-// lifetime as component state. A direct visit or a refresh loses that
-// state; this page then redirects to /login.
+// passes the email in react-router's location.state and the password
+// through ./inactiveSignIn.ts. The password lives in memory only: this page
+// keeps it in component state while it is open, so it goes when the page is
+// left or reloaded. A direct visit, a refresh or a return through browser
+// history has no password, and this page then redirects to /login, which
+// says to sign in again.
 //
 // "Activate account" -> POST /auth/reactivate-account with the carried
 // credentials -> store the returned tokens (exactly as LoginPage does) ->
@@ -45,14 +47,14 @@ import {
 import { storeSession } from "../lib/session";
 import { routeForNextStep } from "../lib/onboarding";
 import TwoFactorCodePrompt from "./twoFactor/TwoFactorCodePrompt";
+import { dropSignInPassword, readSignInPassword, SIGN_IN_TO_REACTIVATE } from "./inactiveSignIn";
 import "../styles/authForm.css";
 import "./account/accountActions.css";
 
 const REDIRECT_DELAY_MS = 2500; // see settings/DeactivateAccountPage.tsx
 
-interface CarriedCredentials {
+interface CarriedSignIn {
   email?: string;
-  password?: string;
 }
 
 type Step = "choices" | "delete-confirm" | "deleted";
@@ -60,9 +62,11 @@ type Step = "choices" | "delete-confirm" | "deleted";
 export default function InactiveAccountPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const carried = (location.state ?? null) as CarriedCredentials | null;
+  const carried = (location.state ?? null) as CarriedSignIn | null;
   const email = carried?.email ?? "";
-  const loginPassword = carried?.password ?? "";
+  // Taken into this page's state on arrival; the shared holder is emptied straight after.
+  const [loginPassword] = useState(readSignInPassword);
+  useEffect(() => dropSignInPassword(), []);
 
   const [step, setStep] = useState<Step>("choices");
   const [deletePassword, setDeletePassword] = useState("");
@@ -83,9 +87,9 @@ export default function InactiveAccountPage() {
     return () => window.clearTimeout(timer);
   }, [step, navigate]);
 
-  // No carried credentials (direct visit / refresh) -- nothing to act on.
+  // No sign-in behind this visit (direct visit / refresh) -- nothing to act with.
   if (!email || !loginPassword) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" replace state={SIGN_IN_TO_REACTIVATE} />;
   }
 
   function finishActivation(result: LoginResponse) {
