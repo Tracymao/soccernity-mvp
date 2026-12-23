@@ -1,7 +1,7 @@
 # FX2: search uses the signed-in session; sign-in details are not kept in browser history
 
 Branch `fix/fx2-search-and-inactive`, from `origin/main` at `5bccd6837945eb979a270ad3e41f7b52b4a464e9`.
-The final code commit is `7e65de5`. Its dispatch is run 3 below: 68 passed, 0 failed.
+The final code commit is `0c15add`. Its dispatch is run 4 below: 84 passed, 0 failed.
 
 ## 1. People search uses the signed-in session
 
@@ -68,10 +68,25 @@ crop step is open. Tab is not confined to the crop step inside the window. Both 
 
 **Passing dispatch:** run 3 (`91-a`, and `14-fc6` 12 passed).
 
-## Other pages that use people search
+## 5. Team roster invite search lists adults only (founder decision)
 
-The Team roster "Invite a player" form and the New message page use the same people search, so the signed-in search
-rules now apply to them too. Neither page's code or the server's invite and message rules changed.
+**What was wrong (confirmed in code).** The "Invite a player" form uses people search, so after item 1 it followed the
+signed-in rules, which are wider than the form's own rule that only adults can be invited.
+
+**What changed.**
+
+- `services/api/src/modules/search`: `GET /search` takes `adultsOnly=true` (`SearchQueryDto`,
+  `SearchService.readUsersPage`), which narrows the people results to adults for a signed-in caller. Blocks still
+  apply. README updated.
+- `apps/web/src/api/search.ts`, `searchUsers`: an `adultsOnly` option. `TeamRoster.tsx`, `InviteForm` uses it.
+- Release the API and web together: an API without this change refuses the new parameter.
+
+**Tests added.** `search.service.spec.ts`, `search.controller.http.spec.ts`, `api/search.test.ts`, and an assertion in
+`Roster.test.tsx`.
+
+**Passing dispatch:** run 4 (`90-c-roster`, 28 passed).
+
+The New message page also uses people search and follows the signed-in rules; it was not changed.
 
 ## Dispatches
 
@@ -80,16 +95,17 @@ rules now apply to them too. Neither page's code or the server's invite and mess
 | 1: [51339384280](https://github.com/Tracymao/soccernity-mvp/actions/runs/51339384280) | `92-l-people-search-suggested 91-a-account-deactivate-delete-inactive 26-b114-admin-search 36-b066-community-messages 90-c-roster 92-m-avatars-everywhere 92-o-messages-and-rails` | `73a4daa` | 136 passed, 2 failed (items 3 and 4) | 15 |
 | 2: [51342833810](https://github.com/Tracymao/soccernity-mvp/actions/runs/51342833810) | `92-l-people-search-suggested 91-a-account-deactivate-delete-inactive 26-b114-admin-search 36-b066-community-messages 87-ch-q5-disable-clubs-fan-ui` | `49237ed` | 59 passed, 1 failed (item 4) | 7 |
 | 3: [51344260105](https://github.com/Tracymao/soccernity-mvp/actions/runs/51344260105) | `92-l-people-search-suggested 91-a-account-deactivate-delete-inactive 26-b114-admin-search 36-b066-community-messages 14-fc6-withdrawal-crop-notification` | `7e65de5` | 68 passed, 0 failed | 6 |
+| 4: [51359512926](https://github.com/Tracymao/soccernity-mvp/actions/runs/51359512926) | `92-l-people-search-suggested 91-a-account-deactivate-delete-inactive 26-b114-admin-search 36-b066-community-messages 90-c-roster` | `0c15add` | 84 passed, 0 failed | 9 |
 
-`90-c`, `92-m`, `92-o` and `87-ch-q5` are extra to the named files because they use the web search. They passed on
-the commit they ran on and were not run again on the final commit.
+`90-c`, `92-m`, `92-o` and `87-ch-q5` are extra to the named files because they use the web search. `90-c` ran again
+on the final commit; the other three passed on the commit they ran on and were not run again. `14-fc6` last ran in run 3.
 
 ## Checks run in the container
 
 - Vitest, one file at a time: the new and changed test files, plus `LoginPage.twoFactor`, `accountLifecycle`,
   `NewConversationPage`, `grassroots/Roster`, `PreferredClubField`, `ProfilePage`, `ProfilePage.images`,
   `w9CompareStyles` and the `pagesSweep` files (`pagesSweepStates` skips itself).
-- Jest, `--runInBand`: `search.service.spec.ts` (60 passed).
+- Jest, `--runInBand`: `search.service.spec.ts` (62 passed) and `search.controller.http.spec.ts` (14 passed).
 - `npx tsc --noEmit` in `apps/web` and `services/api`; eslint on the changed TypeScript files.
 
 ## Not run
@@ -107,4 +123,5 @@ the commit they ran on and were not run again on the final commit.
 - **Edit Profile window:** opens with the keyboard focus ring on the close button (when opened by keyboard), and
   closes on Escape. No layout or wording change.
 - **Inactive Account page:** no visual change. A reload now leaves it for the Login page.
-- **Search, New message, Team roster invite:** no layout or wording change. Results follow the signed-in rules.
+- **Search, New message:** no layout or wording change. Results follow the signed-in rules.
+- **Team roster invite:** no layout or wording change. Results list adults only.
