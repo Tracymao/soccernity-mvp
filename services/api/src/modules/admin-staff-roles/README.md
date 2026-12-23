@@ -27,6 +27,7 @@ existed (a plain Postgres `String`, not a Prisma/Postgres enum).
 | Method & path | Guards | Purpose |
 |---|---|---|
 | `GET /admin/staff` | `AdminJwtAuthGuard` + `AdminRolesGuard('superadmin')` | List every `AdminUser` (id, email, fullName, role, accountStatus, createdAt, vetting fields, **`twoFactorEnabled`**). Keyset-paginated, optional exact-match `role` filter. `twoFactorEnabled` is derived from `totpEnabledAt` in the same single `findMany` (no per-row query, no secret or backup-code read) and is on every item this controller returns (list, create, role, status). Like the rest of this controller it is superadmin-only. |
+| `GET /admin/staff/:id` | `AdminJwtAuthGuard` + `AdminRolesGuard('superadmin')` | One staff member's display name: `{ id, displayName }` (the email where no name is set). Any account status; `404` for an unknown id. Used for "Recorded ... by name" on the vetting card. |
 | `PATCH /admin/staff/:id/role` | `AdminJwtAuthGuard` + `AdminRolesGuard('superadmin')` | Reassign the TARGET `AdminUser`'s `role` to one of `editor`/`moderator`/`superadmin`/`tournament_coordinator`. |
 | `PATCH /admin/staff/:id/status` | `AdminJwtAuthGuard` + `AdminRolesGuard('superadmin')` | Set the TARGET `AdminUser`'s `accountStatus` to `active`/`deactivated` (Decision Log #193). |
 
@@ -336,7 +337,8 @@ message / PR description for the exact before/after suite counts.
   by direct DB insert. This PR's own task brief scoped strictly to
   "view and assign role," not account lifecycle; `AddRolePage`/
   `DeleteRolePage` in `RoleFormPages.tsx` correctly remain stubs.
-- **No `GET /admin/staff/:id` (single-admin lookup).** `EditRolePage`'s
+- **No whole-row single-admin lookup.** `GET /admin/staff/:id` answers the
+  display name only. `EditRolePage`'s
   own "no dedicated GET, use router state + a bounded fallback listing"
   workaround is disclosed above, matching the same real gap
   `api/moderation.ts`'s `findReportById` and `api/adminMedia.ts`'s

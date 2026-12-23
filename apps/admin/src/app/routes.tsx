@@ -224,7 +224,7 @@ export const adminRoutes: RouteObject[] = [
           // feat/admin-role-management) and PATCH
           // /admin/users/:id/child-safety-vetting
           // (schema/report-severity-escalation-admin-vetting-application).
-          // No GET /admin/staff/:id exists, so Edit is reached via a
+          // GET /admin/staff/:id answers a name only, so Edit is reached via a
           // router `state` handoff from the Roles list's own "Edit"
           // link, with a bounded fallback fetch for a direct visit —
           // see api/adminStaff.ts's own findStaffById comment. "Add

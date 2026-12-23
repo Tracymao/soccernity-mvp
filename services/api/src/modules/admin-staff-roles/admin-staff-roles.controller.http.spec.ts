@@ -21,6 +21,7 @@ describe('AdminStaffRolesController (HTTP layer)', () => {
     resetTwoFactor: jest.fn(),
     removeStaff: jest.fn(),
     sendPasswordResetLink: jest.fn(),
+    getStaffDisplayName: jest.fn(),
   };
 
   let currentAdmin: { sub: string; role: string; aud: string };
@@ -49,6 +50,21 @@ describe('AdminStaffRolesController (HTTP layer)', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  describe('GET /admin/staff/:id (display name)', () => {
+    it.each(['editor', 'moderator', 'tournament_coordinator'])('rejects %s with 403', async (role) => {
+      currentAdmin = { sub: 'admin-1', role, aud: 'admin-console' };
+      await request(app.getHttpServer()).get('/admin/staff/target-1').expect(403);
+      expect(adminStaffRolesService.getStaffDisplayName).not.toHaveBeenCalled();
+    });
+
+    it.each(['superadmin', 'admin'])('answers a %s with the id and the display name', async (role) => {
+      currentAdmin = { sub: 'super-1', role, aud: 'admin-console' };
+      adminStaffRolesService.getStaffDisplayName.mockResolvedValue({ id: 'target-1', displayName: 'Ada Lovelace' });
+      await request(app.getHttpServer()).get('/admin/staff/target-1').expect(200, { id: 'target-1', displayName: 'Ada Lovelace' });
+      expect(adminStaffRolesService.getStaffDisplayName).toHaveBeenCalledWith('target-1');
+    });
+  });
 
   describe('DELETE /admin/staff/:id (Decision Log #864)', () => {
     it.each(['editor', 'moderator', 'tournament_coordinator'])('rejects %s with 403', async (role) => {

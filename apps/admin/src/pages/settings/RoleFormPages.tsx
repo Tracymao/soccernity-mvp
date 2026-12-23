@@ -28,6 +28,7 @@ import {
   ADMIN_ROLE_DETAILS,
   assignableRolesFor,
   findStaffById,
+  getStaffDisplayName,
   removeStaffAccount,
   roleLabel,
   staffErrorMessage,
@@ -73,9 +74,9 @@ export function EditRolePage() {
     setVettedByLabel(null);
     if (!vettedById) return;
     let cancelled = false;
-    findStaffById(vettedById)
+    getStaffDisplayName(vettedById)
       .then((found) => {
-        if (!cancelled && found) setVettedByLabel(found.fullName?.trim() || found.email);
+        if (!cancelled) setVettedByLabel(found.displayName);
       })
       .catch(() => {});
     return () => {

@@ -316,6 +316,13 @@ export class AdminStaffRolesService {
     return { items, nextCursor };
   }
 
+  // GET /admin/staff/:id. The name alone (the email where no name is set), for one account of any status.
+  async getStaffDisplayName(id: string): Promise<{ id: string; displayName: string }> {
+    const row = await this.prisma.adminUser.findUnique({ where: { id }, select: { id: true, fullName: true, email: true } });
+    if (!row) throw new NotFoundException('Staff account not found.');
+    return { id: row.id, displayName: row.fullName.trim() || row.email };
+  }
+
   // -------------------------------------------------------------------
   // PATCH /admin/staff/:id/role. Writes ONLY AdminUser.role — see
   // UpdateAdminRoleDto's own comment for why every other AdminUser field
