@@ -163,7 +163,7 @@
 .admin-dashboard__posts-frame {
   border: 1px solid var(--sn-icon-inactive);
   border-radius: var(--sn-radius-lg);
-  overflow: hidden;
+  overflow-x: auto;
 }
 /* the frame's bottom edge replaces the last row's hairline */
 .admin-dashboard__posts tbody tr:last-child td,
@@ -323,4 +323,13 @@
   font-weight: 500;
   color: var(--sn-text-primary);
   cursor: pointer;
+}
+
+/* Phones and narrow windows (below the 1024px shell break): the frame scrolls sideways and the rows keep a readable width, so no column is cut off and the page itself never scrolls. */
+@media (max-width: 1023px) {
+  .admin-dashboard__posts,
+  .admin-dashboard__posts-head,
+  .admin-dashboard__posts-row {
+    min-width: 720px;
+  }
 }

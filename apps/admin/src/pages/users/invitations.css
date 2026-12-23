@@ -277,7 +277,7 @@
 .inv-table {
   background-color: var(--sn-background-surface);
   border-radius: var(--sn-radius-lg);
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .inv-row {

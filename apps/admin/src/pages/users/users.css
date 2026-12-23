@@ -134,7 +134,7 @@
 .us-table {
   background-color: var(--sn-background-surface);
   border-radius: var(--sn-radius-lg);
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .us-table__row {
@@ -735,4 +735,59 @@ p.ud-callout {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+/* Phones and narrow windows (below the 1024px shell break): the frame scrolls sideways and the rows keep a readable width, so no column is cut off and the page itself never scrolls. */
+@media (max-width: 1023px) {
+  .us-table__row {
+    min-width: 680px;
+  }
+
+  .us-table__row.ir-row {
+    min-width: 960px;
+  }
+}
+
+/* Phone: each pending date-of-birth correction is a card, so Approve and Decline are on screen without scrolling sideways. */
+@media (max-width: 720px) {
+  .us-table__row.dcr-row {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    gap: 4px;
+    padding: 12px 16px;
+    overflow-wrap: anywhere;
+  }
+
+  .us-table__row--head.dcr-row {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .dcr-row .us-cell--truncate {
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .dcr-row > span[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--sn-text-secondary);
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  .dcr-row .us-btn {
+    min-height: 44px;
+  }
+
+  .dcr-row a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }

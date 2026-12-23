@@ -26,6 +26,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
+import TryAgainButton from "../../components/TryAgainButton";
 import { AdminApiError } from "../../api/adminClient";
 import {
   CONTEST_DESCRIPTION_MAX_LENGTH,
@@ -123,6 +124,8 @@ export default function ContestFormPage({ mode }: { mode: "create" | "edit" }) {
   const [detail, setDetail] = useState<AdminContestCycleDetail | null>(null);
   const [loading, setLoading] = useState(editing);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // Raised by "Try again" to run the load once more.
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -135,6 +138,7 @@ export default function ContestFormPage({ mode }: { mode: "create" | "edit" }) {
     if (!editing) return;
     let cancelled = false;
     setLoading(true);
+    setLoadError(null);
     getContestCycle(id)
       .then((d) => {
         if (cancelled) return;
@@ -152,7 +156,7 @@ export default function ContestFormPage({ mode }: { mode: "create" | "edit" }) {
     return () => {
       cancelled = true;
     };
-  }, [editing, id]);
+  }, [editing, id, loadAttempt]);
 
   // CH-H55: the server's clock (offset from this computer's) and the months that already have a contest, from the
   // admin cycles list. If the read fails, the local clock and an empty list are used silently (the server still checks).
@@ -342,9 +346,14 @@ export default function ContestFormPage({ mode }: { mode: "create" | "edit" }) {
 
         {loading ? <p className="ct-loading">Loading the contest…</p> : null}
         {loadError ? (
-          <p className="ct-error" role="alert">
-            {loadError}
-          </p>
+          <>
+            <p className="ct-error" role="alert">
+              {loadError}
+            </p>
+            <div>
+              <TryAgainButton onClick={() => setLoadAttempt((n) => n + 1)} />
+            </div>
+          </>
         ) : null}
 
         {!loading && !loadError ? (

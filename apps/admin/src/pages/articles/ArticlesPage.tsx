@@ -45,7 +45,7 @@ function ArticleRow({
   };
 
   return (
-    <div className="ac-table__row" key={article.id}>
+    <div className="ac-table__row ac-table__row--articles" key={article.id}>
       <span className="ac-cell--secondary">{formatDate(article.createdAt)}</span>
       <span className="ac-cell--primary ac-cell--truncate" title={article.title}>
         {article.title}
@@ -155,7 +155,7 @@ export default function ArticlesPage() {
 
         {items.length > 0 ? (
           <div className="ac-table">
-            <div className="ac-table__row ac-table__row--head">
+            <div className="ac-table__row ac-table__row--articles ac-table__row--head">
               <span>Date</span>
               <span>Title</span>
               <span>Category</span>

@@ -101,8 +101,8 @@ export const adminRoutes: RouteObject[] = [
       {
         element: <AdminShell />,
         children: [
-          // TRN-4D: a tournament coordinator reaches only the Tournaments screens and their own profile. Their home goes to the
-          // Tournaments list; any other URL shows the Console's "no access" page (auth/coordinatorFence.ts).
+          // A role that types the address of a screen it cannot use sees the Console's "no access" page; a tournament
+          // coordinator's home goes to the Tournaments list (auth/routeAccess.ts).
           {
             element: <RequireRoleAccess />,
             children: [
@@ -209,7 +209,7 @@ export const adminRoutes: RouteObject[] = [
           { path: "tournaments/:id/progression", element: <ProgressionPage /> },
           { path: "tournaments/:id/entries/:entryId/players", element: <EntryPlayersPage /> },
           // Clubs (R134): the club catalogue, wired to /admin/clubs*. Editor, admin and superadmin add and edit; a moderator and a
-          // tournament coordinator only view (the coordinator reaches this one exact path, auth/coordinatorFence.ts).
+          // tournament coordinator only view (the coordinator reaches this one exact path, auth/routeAccess.ts).
           { path: "clubs", element: <ClubsPage /> },
           // Real screens (sprint-5/admin-media-storage-frontend) — wired
           // to GET/POST /admin/media*. media/preview gained a real :id
