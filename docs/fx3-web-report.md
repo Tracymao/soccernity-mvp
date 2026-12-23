@@ -1,6 +1,6 @@
 # FX3: web pre-launch fixes
 
-Branch `fix/fx3-web`, from `origin/main` at `12566c02e84c45c75c9e3f296a38a3005d206a16`. Code under test: `c053dd2be7b06b081a18a72b81f12f14c40d11d0` in dispatches 1 and 2, `8c5125457d6f888d5b7af13d51db2c0970d785aa` in dispatch 3.
+Branch `fix/fx3-web`, from `origin/main` at `12566c02e84c45c75c9e3f296a38a3005d206a16`. Code under test: `c053dd2be7b06b081a18a72b81f12f14c40d11d0` in dispatches 1 and 2, `8c5125457d6f888d5b7af13d51db2c0970d785aa` in dispatch 3, `6bbbc42a332a0901a0e9d791495f8a929fcd8151` in dispatch 4.
 
 ## Summary
 
@@ -8,6 +8,7 @@ Branch `fix/fx3-web`, from `origin/main` at `12566c02e84c45c75c9e3f296a38a3005d2
 - Two parts were already fixed on `main` by FX2: the Edit Profile panel's focus (part of item 2) and the search "Try again" (part of item 5).
 - `92-f-contest-past.spec.ts:703` failed because the test did not scroll to the link. The founder agreed to the fix on 2026-12-23. See "For the founder".
 - Founder decision 2026-12-23: the Delete Account page reads differently for a child whose guardian has not approved (item 9).
+- Founder decision 2026-12-23: the Inactive Account page shows the sign-in note too, and "sign in to cancel" is promised only to accounts that can. The delete answers and the deletion email changed for this (item 9).
 
 ## Items
 
@@ -73,12 +74,17 @@ Branch `fix/fx3-web`, from `origin/main` at `12566c02e84c45c75c9e3f296a38a3005d2
 ### 9. The note after asking for deletion
 
 - **Confirmed in the API:** the grace period is 30 days, and a correct sign-in cancels a wait the person started. A child whose guardian has not approved yet cannot cancel that way (decision #944, spec `91-b` b11). A guardian's refusal happens on the guardian's own pages and never passes through these buttons.
-- **Changed:** `lib/deletionNotice.ts` (new), `settings/DeleteAccountPage.tsx`, `profile/EditProfileModal.tsx` and `LoginPage.tsx`. A child waiting for a guardian is not shown the note, and neither is anyone whose profile could not be read just before the request.
-- **LoginPage.tsx** was listed as FX2's. FX2 had already merged, and the note has to be on that page, so I added the one paragraph there.
-- **Child waiting for a guardian:** `settings/DeleteAccountPage.tsx` no longer tells them to sign back in to cancel. It says: "Your guardian has not approved your account yet, so you can only cancel by signing back in if they approve it within those 30 days." The guardian's link still works after the request, so approval within the 30 days does let them cancel. The confirmation after the request says the same. Until the profile is read, or if the read fails, the page makes no claim about signing in.
-- **No API change.**
-- **Tests:** `LoginPage.test.tsx` (2), `DeleteAccountPage.test.tsx` (5, and three older cases now use a readable token), `EditProfileModal.test.tsx` (updated). Specs `91-a` a29 and a30.
-- **Spec:** passes in run 1.
+- **Changed (web):** `lib/deletionNotice.ts` (new), `settings/DeleteAccountPage.tsx`, `profile/EditProfileModal.tsx`, `InactiveAccountPage.tsx`, `twoFactor/TwoFactorCodePrompt.tsx`, `api/auth.ts` and `LoginPage.tsx`.
+- **LoginPage.tsx** was listed as FX2's. FX2 had already merged, and the note has to be on that page.
+- **Who is promised "sign in to cancel":** the API decides, with `deletionMayBeCancelled`, the rule sign-in applies: an adult, or a child whose guardian's consent is confirmed and whose deletion was not started by a guardian refusal. If the guardian row cannot be read after the wait has started, the answer is no.
+- **Changed (API):** `auth.service.ts` (`startRequestedDeletion`), `auth.controller.ts`, `account-email.service.ts` and `registration-email.service.ts`.
+  - `POST /auth/delete-account` answers `{ deletesOn, cancelBySignIn }`.
+  - `POST /auth/delete-inactive-account` and its `/two-factor` step answer `200 { cancelBySignIn }`. They answered `204`.
+  - The deletion email has the sign-in-to-cancel sentence only when the answer is yes, in both its plain and HTML versions.
+- **Child waiting for a guardian, before the request:** `settings/DeleteAccountPage.tsx` says "Your guardian has not approved your account yet, so you can only cancel by signing back in if they approve it within those 30 days." The guardian's link still works after the request, so approval within the 30 days does let them cancel. Until the profile is read, or if the read fails, the page makes no claim about signing in.
+- **Tests (API):** `auth.service.cancel-deletion.spec.ts` (each of the three routes, for an adult and four kinds of child, checked against a following sign-in), both email specs, the controller specs, and `services/api/test` (`transactional-emails`, `account-deactivation`).
+- **Tests (web):** `LoginPage`, `InactiveAccountPage` (both files), `DeleteAccountPage`, `EditProfileModal` and `api/auth`.
+- **Specs:** `91-a` a29 (adult, Settings), a30 (child, Settings), a31 (adult, Inactive Account), a32 (child, Inactive Account). See dispatch 4.
 
 ### 10. The team age line
 
@@ -100,17 +106,19 @@ Branch `fix/fx3-web`, from `origin/main` at `12566c02e84c45c75c9e3f296a38a3005d2
 | 1 | https://github.com/Tracymao/soccernity-mvp/actions/runs/51371501899 | `69-r112-video-player 91-a-account-deactivate-delete-inactive 91-b-deletion-wait-and-guardian-declines 91-f-data-export 92-e-competitions-commentary-custom 92-f-contest-past 92-g-match-centre 92-h-match-centre-tabs 92-i-homepage-signed-out 92-k-user-profile 92-l 90-a-register-team 32-w9-activation-guardian-pages` | 291 passed, 1 failed, 0 flaky, 0 skipped | 29.5 |
 | 2 | https://github.com/Tracymao/soccernity-mvp/actions/runs/51378536783 | `92-f-contest-past` | 14 passed, 1 failed (the same test), 0 flaky, 0 skipped | 2.4 |
 | 3 | https://github.com/Tracymao/soccernity-mvp/actions/runs/51382892582 | `92-f-contest-past 91-a-account-deactivate-delete-inactive 91-b-deletion-wait-and-guardian-declines` | 70 passed, 0 failed, 0 flaky, 0 skipped | 7.5 |
+| 4 | https://github.com/Tracymao/soccernity-mvp/actions/runs/51397721084 | `91-a-account-deactivate-delete-inactive 91-b-deletion-wait-and-guardian-declines 91-d-signin-limits-and-lockout 91-o-account-emails-subjects-and-links 20-held-investigations-holds` | 86 passed, 0 failed, 0 flaky, 0 skipped | 6.8 |
 
 ## Checks in the container
 
 - The Vitest files next to every changed file, one at a time: all pass.
-- `npx tsc --noEmit` in `apps/web` and `e2e`: clean.
+- Jest, one worker, on the auth, account-email and email specs next to the changed API files: 1000 passed.
+- `npx tsc --noEmit` in `apps/web`, `services/api` and `e2e`: clean.
 - `eslint` on the changed web files: clean.
 
 ## Not run
 
 - The full Jest and Vitest suites, a build and the Playwright suite in the container (shared rule).
-- Jest: no API file changed.
+- The database-backed tests in `services/api/test`: CI runs them on the pull request.
 - The other Playwright spec files. None reads a wording that changed.
 
 ## For the founder
@@ -123,8 +131,7 @@ With the founder's agreement the test now calls `scrollIntoViewIfNeeded()` on th
 
 ### Questions and notes
 
-- The deletion email the API sends still tells every account to sign back in to cancel, including a child waiting for a guardian. Not changed.
-- The Inactive Account page also has a delete button. It was FX2's file, so it shows no note after deletion.
+- The Inactive Account page's confirm step, before the delete, still says "Sign back in within 30 days to cancel and keep your account" to everyone. That page is not signed in, so it cannot know the case until the delete answers. A child awaiting a guardian can reach it (spec `91-a` a15). Not changed.
 - The new button says "Sign out", as asked. The header menu says "Log out".
 - Seen in the run 2 screenshot and not changed: on Past contests at 390px, a long username runs into the "Monthly winner" label beside it.
 
@@ -140,7 +147,11 @@ With the founder's agreement the test now calls `scrollIntoViewIfNeeded()` on th
 | Download my data | New "Two-factor code" field, with the hint "Enter the 6-digit code from your authenticator app, or a backup code." The API's errors show under it: "A two-factor code is required." and "That code did not work. Check it and try again." |
 | Reinstate (dead link) | "Request a new link" now opens the existing request form. |
 | Create Profile | New "Sign out" text button, top right of the form column. |
-| Delete account, child awaiting a guardian | The cancel sentence reads: "Your guardian has not approved your account yet, so you can only cancel by signing back in if they approve it within those 30 days." The confirmation ends: "You can only cancel by signing in if your guardian approves your account before then." |
-| Sign in | New note after a delete request: "Your account is scheduled for deletion in 30 days. Sign in before then to cancel it." |
+| Sign in, account that cannot cancel by signing in | The note reads: "Your account is scheduled for deletion in 30 days." |
+| Inactive Account, after delete, can cancel | Message unchanged. The sign-in page that follows now shows the full note. |
+| Inactive Account, after delete, cannot cancel | The message reads only: "Your account is scheduled for deletion in 30 days." ("Taking you to the login page…" is gone too.) |
+| Deletion email, cannot cancel | The sentence "If you change your mind, sign back in with your password within 30 days and the deletion is cancelled." is left out. |
+| Delete account, child awaiting a guardian | The cancel sentence reads: "Your guardian has not approved your account yet, so you can only cancel by signing back in if they approve it within those 30 days." The confirmation after the request ends: "You can only cancel by signing in if your guardian approves your account before then." |
+| Sign in, account that can cancel | New note after a delete request: "Your account is scheduled for deletion in 30 days. Sign in before then to cancel it." |
 | Register your team, under 18 | Heading, then "Teams can only be created by someone aged 18 or over" in a callout, then "Back". No form. |
 | Change guardian email | Notice title: "Sending a new email asks the new guardian to approve. Earlier declines still count." |
