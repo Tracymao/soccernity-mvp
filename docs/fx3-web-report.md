@@ -1,6 +1,6 @@
 # FX3: web pre-launch fixes
 
-Branch `fix/fx3-web`, from `origin/main` at `12566c02e84c45c75c9e3f296a38a3005d206a16`. Code under test in both dispatches: `c053dd2be7b06b081a18a72b81f12f14c40d11d0`.
+Branch `fix/fx3-web`, from `origin/main` at `12566c02e84c45c75c9e3f296a38a3005d206a16`. Code under test: `c053dd2be7b06b081a18a72b81f12f14c40d11d0` in dispatches 1 and 2, `8c5125457d6f888d5b7af13d51db2c0970d785aa` in dispatch 3.
 
 ## Summary
 
@@ -99,6 +99,7 @@ Branch `fix/fx3-web`, from `origin/main` at `12566c02e84c45c75c9e3f296a38a3005d2
 | --- | --- | --- | --- | --- |
 | 1 | https://github.com/Tracymao/soccernity-mvp/actions/runs/51371501899 | `69-r112-video-player 91-a-account-deactivate-delete-inactive 91-b-deletion-wait-and-guardian-declines 91-f-data-export 92-e-competitions-commentary-custom 92-f-contest-past 92-g-match-centre 92-h-match-centre-tabs 92-i-homepage-signed-out 92-k-user-profile 92-l 90-a-register-team 32-w9-activation-guardian-pages` | 291 passed, 1 failed, 0 flaky, 0 skipped | 29.5 |
 | 2 | https://github.com/Tracymao/soccernity-mvp/actions/runs/51378536783 | `92-f-contest-past` | 14 passed, 1 failed (the same test), 0 flaky, 0 skipped | 2.4 |
+| 3 | https://github.com/Tracymao/soccernity-mvp/actions/runs/51382892582 | `92-f-contest-past 91-a-account-deactivate-delete-inactive 91-b-deletion-wait-and-guardian-declines` | 70 passed, 0 failed, 0 flaky, 0 skipped | 7.5 |
 
 ## Checks in the container
 
