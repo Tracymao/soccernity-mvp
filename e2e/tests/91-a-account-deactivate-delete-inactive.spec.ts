@@ -789,6 +789,8 @@ test.describe('91-a signing out and the deletion note', () => {
     await loginViaUi(page, kid.email);
     await expect(page).toHaveURL(/\/guardian-consent$/);
     await page.goto(DELETE);
+    await expect(page.getByText('you can only cancel by signing back in if they approve it')).toBeVisible();
+    await expect(page.getByText('Sign back in within 30 days to cancel')).toHaveCount(0);
     await page.getByLabel('Enter your password to confirm').fill(USER_PASSWORD);
     await page.getByRole('button', { name: 'Delete account' }).click();
     await expect(page).toHaveURL(/\/login$/, { timeout: 15_000 });

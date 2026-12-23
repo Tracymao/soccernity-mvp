@@ -6,7 +6,8 @@ Branch `fix/fx3-web`, from `origin/main` at `12566c02e84c45c75c9e3f296a38a3005d2
 
 - Items 1 to 11 are done. Item 12 (unfollow stays one click) needed no change.
 - Two parts were already fixed on `main` by FX2: the Edit Profile panel's focus (part of item 2) and the search "Try again" (part of item 5).
-- One Playwright test does not pass: `92-f-contest-past.spec.ts:703`. I believe the test is wrong, not the page. It is left unchanged. See "For the founder".
+- `92-f-contest-past.spec.ts:703` failed because the test did not scroll to the link. The founder agreed to the fix on 2026-12-23. See "For the founder".
+- Founder decision 2026-12-23: the Delete Account page reads differently for a child whose guardian has not approved (item 9).
 
 ## Items
 
@@ -74,8 +75,9 @@ Branch `fix/fx3-web`, from `origin/main` at `12566c02e84c45c75c9e3f296a38a3005d2
 - **Confirmed in the API:** the grace period is 30 days, and a correct sign-in cancels a wait the person started. A child whose guardian has not approved yet cannot cancel that way (decision #944, spec `91-b` b11). A guardian's refusal happens on the guardian's own pages and never passes through these buttons.
 - **Changed:** `lib/deletionNotice.ts` (new), `settings/DeleteAccountPage.tsx`, `profile/EditProfileModal.tsx` and `LoginPage.tsx`. A child waiting for a guardian is not shown the note, and neither is anyone whose profile could not be read just before the request.
 - **LoginPage.tsx** was listed as FX2's. FX2 had already merged, and the note has to be on that page, so I added the one paragraph there.
+- **Child waiting for a guardian:** `settings/DeleteAccountPage.tsx` no longer tells them to sign back in to cancel. It says: "Your guardian has not approved your account yet, so you can only cancel by signing back in if they approve it within those 30 days." The guardian's link still works after the request, so approval within the 30 days does let them cancel. The confirmation after the request says the same. Until the profile is read, or if the read fails, the page makes no claim about signing in.
 - **No API change.**
-- **Tests:** `LoginPage.test.tsx` (2), `DeleteAccountPage.test.tsx` (3), `EditProfileModal.test.tsx` (updated). Specs `91-a` a29 and a30.
+- **Tests:** `LoginPage.test.tsx` (2), `DeleteAccountPage.test.tsx` (5, and three older cases now use a readable token), `EditProfileModal.test.tsx` (updated). Specs `91-a` a29 and a30.
 - **Spec:** passes in run 1.
 
 ### 10. The team age line
@@ -112,30 +114,15 @@ Branch `fix/fx3-web`, from `origin/main` at `12566c02e84c45c75c9e3f296a38a3005d2
 
 ## For the founder
 
-### The one failing test
+### The 92-f test
 
-`92-f-contest-past.spec.ts:703`, "See the month ›" can be pressed within 44 px of its text. It finds the month, then measures without scrolling to it (lines 708 to 710, and `expectHitArea` at lines 193 to 209):
+`92-f-contest-past.spec.ts:703`, "See the month ›" can be pressed within 44 px of its text, found the month and then measured it without scrolling to it. `expectHitArea` uses `document.elementFromPoint`, which only sees what is on screen. The month's date is random (`monthKeys`), so where it lands in the list varies. In run 1 it was February 1900 and in run 2 August 1941. Both screenshots show the link was below the screen.
 
-```ts
-const item = await monthItem(page, month.id);
-await expectHitArea(item.getByRole('link', { name: `See ${month.label}` }));
-```
-
-`expectHitArea` uses `boundingBox()` and `document.elementFromPoint`, which only sees what is on screen. The month's date is random (`monthKeys`), so where it lands in the list varies. In run 1 it was February 1900, and the failure screenshot ends at August 1917. In run 2 it was August 1941, and the screenshot shows the page unscrolled, ending at February 1942. Both times the link was below the screen, so both presses found nothing.
-
-The same measurement in a static page with the real stylesheets gives `[false, false]` off screen and `[true, true]` once scrolled into view.
-
-Proposed one line fix, if you agree the test is wrong:
-
-```ts
-const link = item.getByRole('link', { name: `See ${month.label}` });
-await link.scrollIntoViewIfNeeded();
-await expectHitArea(link);
-```
+With the founder's agreement the test now calls `scrollIntoViewIfNeeded()` on the link before measuring. Nothing else in it changed.
 
 ### Questions and notes
 
-- A child waiting for a guardian cannot cancel a deletion by signing in, but the Delete Account page text still says they can ("Sign back in within 30 days to cancel"). Should that text differ for them? Not changed.
+- The deletion email the API sends still tells every account to sign back in to cancel, including a child waiting for a guardian. Not changed.
 - The Inactive Account page also has a delete button. It was FX2's file, so it shows no note after deletion.
 - The new button says "Sign out", as asked. The header menu says "Log out".
 - Seen in the run 2 screenshot and not changed: on Past contests at 390px, a long username runs into the "Monthly winner" label beside it.
@@ -152,6 +139,7 @@ await expectHitArea(link);
 | Download my data | New "Two-factor code" field, with the hint "Enter the 6-digit code from your authenticator app, or a backup code." The API's errors show under it: "A two-factor code is required." and "That code did not work. Check it and try again." |
 | Reinstate (dead link) | "Request a new link" now opens the existing request form. |
 | Create Profile | New "Sign out" text button, top right of the form column. |
+| Delete account, child awaiting a guardian | The cancel sentence reads: "Your guardian has not approved your account yet, so you can only cancel by signing back in if they approve it within those 30 days." The confirmation ends: "You can only cancel by signing in if your guardian approves your account before then." |
 | Sign in | New note after a delete request: "Your account is scheduled for deletion in 30 days. Sign in before then to cancel it." |
 | Register your team, under 18 | Heading, then "Teams can only be created by someone aged 18 or over" in a callout, then "Back". No form. |
 | Change guardian email | Notice title: "Sending a new email asks the new guardian to approve. Earlier declines still count." |
