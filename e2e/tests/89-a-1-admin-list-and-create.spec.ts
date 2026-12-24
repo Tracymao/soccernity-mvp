@@ -659,14 +659,14 @@ for (const role of ['moderator', 'editor', 'admin'] as const) {
     const who = await staff(role);
     const page = await adminPageAs(browser, who.token);
     await page.goto('/tournaments/new');
-    await expect(page.getByRole('heading', { name: 'Create tournament', level: 1 })).toBeVisible();
     if (role === 'moderator') {
-      // No form is drawn at all, only the plain refusal.
-      await expect(page.getByRole('heading', { name: 'You can’t create tournaments' })).toBeVisible();
-      await expect(page.getByText('Only editors and superadmins can create tournaments.')).toBeVisible();
+      // No form is drawn at all, only the no-access page.
+      await expect(page.getByTestId('no-access').getByRole('heading', { name: 'You don’t have access to this page.', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
       await expect(page.getByPlaceholder(L_NAME)).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Create tournament' })).toHaveCount(0);
     } else {
+      await expect(page.getByRole('heading', { name: 'Create tournament', level: 1 })).toBeVisible();
       const name = qn(`Q2 ${role} Cup`);
       await fillBasics(page, { name, country: 'GH', region: 'Greater Accra', tz: 'Africa/Accra', start: dayFromNow(40) });
       await page.getByRole('button', { name: 'Add area' }).click();
