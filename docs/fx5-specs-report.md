@@ -73,4 +73,4 @@ three changed files, so each file ran three times.
 |---|---|---|---|---|
 | 1: [51513131895](https://github.com/Tracymao/soccernity-mvp/actions/runs/51513131895) | 51 / 0 / 0 / 0 | 5 of 5 | 21 of 21 (passed) | 25 of 25 (passed) |
 | 2: [51513896068](https://github.com/Tracymao/soccernity-mvp/actions/runs/51513896068) | 51 / 0 / 0 / 0 | 5 of 5 | 21 of 21 (passed) | 25 of 25 (passed) |
-| 3: [51514847257](https://github.com/Tracymao/soccernity-mvp/actions/runs/51514847257) | pending | | | |
+| 3: [51514847257](https://github.com/Tracymao/soccernity-mvp/actions/runs/51514847257) | 51 / 0 / 0 / 0 | 5 of 5 | 21 of 21 (passed) | 25 of 25 (passed) |
