@@ -60,6 +60,11 @@ async function withAdminPage<T>(browser: Browser, who: { token: string }, fn: (p
 }
 
 const h1 = (page: Page, name: string | RegExp) => page.getByRole('heading', { name, level: 1 });
+/** The one page a role gets for a screen it cannot open: no retry, nothing of that screen. */
+async function expectNoAccess(page: Page, what = ''): Promise<void> {
+  await expect(page.getByTestId('no-access').getByRole('heading', { name: 'You don’t have access to this page.', exact: true }), what).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again' }), what).toHaveCount(0);
+}
 const sideNav = (page: Page) => page.getByRole('navigation', { name: 'Admin sections' });
 
 /** Every action the admin wrote to the action log, oldest first. */
@@ -1620,10 +1625,15 @@ test.describe('G: what each role does through the API, and what it is refused', 
 // ===========================================================================
 type ShellRole = 'editor' | 'moderator' | 'admin' | 'superadmin';
 const ROLE_CHIP: Record<ShellRole, string> = { editor: 'Editor', moderator: 'Moderator', admin: 'Admin', superadmin: 'Super admin' };
-const ESTABLISHED_ROWS = ['Dashboard', 'Articles', 'Users', 'Moderation'];
-const AFTER_REVIEWS = ['Categories', 'Contest', 'Talents', 'Competitions', 'Tournaments', 'Clubs', 'Media', 'Activity'];
-/** The rows of the sidebar in order: "Username reviews" for everybody but the editor, and Settings pinned last. */
-const navRowsFor = (role: ShellRole): string[] => [...ESTABLISHED_ROWS, ...(role === 'editor' ? [] : ['Username reviews']), ...AFTER_REVIEWS, 'Settings'];
+/** The rows of the sidebar in order: each role sees only what it can open; Settings (admin and super admin) is pinned last. */
+const ALL_ROWS = ['Dashboard', 'Articles', 'Users', 'Moderation', 'Username reviews', 'Categories', 'Contest', 'Talents', 'Competitions', 'Tournaments', 'Clubs', 'Media', 'Activity', 'Settings'];
+const NOT_FOR: Record<ShellRole, string[]> = {
+  editor: ['Users', 'Moderation', 'Username reviews', 'Settings'],
+  moderator: ['Articles', 'Categories', 'Media', 'Settings'],
+  admin: [],
+  superadmin: [],
+};
+const navRowsFor = (role: ShellRole): string[] => ALL_ROWS.filter((row) => !NOT_FOR[role].includes(row));
 
 test.describe('G: the console shell for the four other roles', () => {
   for (const [n, role] of (['editor', 'moderator', 'admin', 'superadmin'] as ShellRole[]).entries()) {
@@ -1715,9 +1725,12 @@ test.describe('G: the tournaments screens by role', () => {
 
         // The create page.
         await page.goto('/tournaments/new');
-        await expect(h1(page, 'Create tournament')).toBeVisible();
-        await present(page.getByRole('heading', { name: 'You can’t create tournaments' }), !seen.create, 'the cannot-create card');
-        if (!seen.create) await expect(page.getByText('Only editors and superadmins can create tournaments.')).toBeVisible();
+        if (seen.create) {
+          await expect(h1(page, 'Create tournament')).toBeVisible();
+          await present(page.getByRole('heading', { name: 'You can’t create tournaments' }), false, 'the cannot-create card');
+        } else {
+          await expectNoAccess(page, 'the create page');
+        }
 
         // A draft: Open and Add stage are the managers'.
         await page.goto(`/tournaments/${draft.id}`);
@@ -1749,7 +1762,7 @@ test.describe('G: the tournaments screens by role', () => {
         // The age proofs page.
         await page.goto('/tournaments/age-proofs');
         if (seen.proofs === 'not-allowed') {
-          await expect(page.getByText('You aren’t allowed to review age proofs. Only moderators and superadmins can.')).toBeVisible();
+          await expectNoAccess(page, 'age proofs');
           await expect(page.getByTestId('age-proofs-not-vetted')).toHaveCount(0);
         } else if (seen.proofs === 'not-vetted') {
           await expect(page.getByTestId('age-proofs-not-vetted')).toBeVisible();
@@ -1763,15 +1776,13 @@ test.describe('G: the tournaments screens by role', () => {
 
         // The Matches tab and the four forms on a running tournament.
         await page.goto(`/tournaments/${running.t.id}/matches`);
-        await expect(h1(page, 'Matches')).toBeVisible();
         if (seen.works) {
+          await expect(h1(page, 'Matches')).toBeVisible();
           for (const link of ['Add a match', 'Schedule matches', 'Generate fixtures']) await expect(page.getByRole('link', { name: link })).toBeVisible();
           await present(page.getByTestId('finish-tournament'), seen.finish, 'Finish tournament');
           await expect(page.getByRole('alert')).toHaveCount(0);
         } else {
-          // The API's own refusal is shown, with no retry: asking again would get the same answer.
-          await expect(page.getByRole('alert').filter({ hasText: ROLE_REFUSAL })).toBeVisible();
-          await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+          await expectNoAccess(page, 'matches');
           for (const link of ['Add a match', 'Schedule matches', 'Generate fixtures']) await expect(page.getByRole('link', { name: link })).toHaveCount(0);
           await expect(page.getByTestId('finish-tournament')).toHaveCount(0);
         }
@@ -1787,7 +1798,7 @@ test.describe('G: the tournaments screens by role', () => {
             await expect(h1(page, title), sub).toBeVisible();
             await expect(page.getByText(refusal), sub).toHaveCount(0);
           } else {
-            await expect(page.getByText(refusal), sub).toBeVisible();
+            await expectNoAccess(page, sub);
           }
         }
 
@@ -2044,10 +2055,10 @@ test.describe('G: the Staff screens in the console', () => {
     test.setTimeout(240_000);
     const editor = await staff('editor');
     const coord = await staff('tournament_coordinator');
-    // The editor has a Settings row; the page tells it plainly, and the Add Role form says only a Super Admin can.
+    // An editor has no Settings row, and the Add Role address is the no-access page.
     await withAdminPage(browser, editor, async (page) => {
       await page.goto('/settings/roles/new');
-      await expect(page.getByText('You aren\'t allowed to add accounts. Only a Super Admin can.')).toBeVisible();
+      await expectNoAccess(page);
       await expect(page.getByRole('button', { name: 'Submit' })).toHaveCount(0);
     });
     // The coordinator is stopped by the route fence before either page draws.

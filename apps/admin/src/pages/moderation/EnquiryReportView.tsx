@@ -18,7 +18,7 @@ import { AdminApiError } from "../../api/adminClient";
 import { contactCategoryLabel } from "../../api/contactEnquiries";
 import { actionReport, isChildSafetyVettingRequiredError, type Report } from "../../api/moderation";
 import { KeyValue } from "./contactEnquiryShared";
-import { formatDateTime, MinorFlagBadge, SeverityPill, VettingRestrictedNotice } from "./moderationShared";
+import { DismissReasonField, formatDateTime, MinorFlagBadge, SeverityPill, VettingRestrictedNotice } from "./moderationShared";
 import "./moderation.css";
 
 export default function EnquiryReportView({ report }: { report: Report }) {
@@ -26,6 +26,7 @@ export default function EnquiryReportView({ report }: { report: Report }) {
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [restricted, setRestricted] = useState(false);
+  const [reason, setReason] = useState("");
 
   const enquiry = report.contactEnquiry;
   const alreadyReviewed = report.status !== "open";
@@ -35,7 +36,9 @@ export default function EnquiryReportView({ report }: { report: Report }) {
     setSubmitting(true);
     setActionError(null);
     try {
-      await actionReport(report.id, "dismissed");
+      const why = reason.trim();
+      if (why) await actionReport(report.id, "dismissed", why);
+      else await actionReport(report.id, "dismissed");
       navigate("/moderation");
     } catch (err) {
       if (isChildSafetyVettingRequiredError(err)) {
@@ -110,6 +113,7 @@ export default function EnquiryReportView({ report }: { report: Report }) {
                 {report.reviewedAt ? ` on ${formatDateTime(report.reviewedAt)}` : ""}.
               </p>
             ) : null}
+            {alreadyReviewed ? null : <DismissReasonField value={reason} onChange={setReason} />}
             <div className="mod-action-row">
               {alreadyReviewed ? null : (
                 <button type="button" className="mod-btn mod-btn--primary" onClick={dismiss} disabled={submitting}>

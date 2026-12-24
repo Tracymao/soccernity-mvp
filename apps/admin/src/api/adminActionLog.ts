@@ -284,7 +284,10 @@ export function rowActionText(item: Pick<ActionLogItem, "action" | "notes">): st
   return why ? `Emergency contact not shown (${why})` : "Emergency contact not shown";
 }
 
-// B-308 (Decision Log #502 (b)): two kinds of row store their notes as a machine string. These helpers only make
+// A dismissed report with a reason stores "dismissed; reason=<free text>"; without one, just "dismissed".
+const DISMISS_REASON_NOTES = /^dismissed; reason=([\s\S]*)$/;
+
+// B-308 (Decision Log #502 (b)): some kinds of row store their notes as a machine string. These helpers only make
 // that readable; they add nothing the note does not already say, and a note that does not parse is shown as stored.
 //  * user.username_review_decided: "decision=<reinstate|decline>; username=<handle>; reason=<free text>".
 //  * report.appeal_recorded: "pending".
@@ -306,6 +309,10 @@ export function readableNotes(item: Pick<ActionLogItem, "action" | "notes">): st
     return why ? `${lead} Reason: ${why}` : lead;
   }
   if (item.action === "report.appeal_recorded" && notes === "pending") return "Appeal recorded, decision pending";
+  if (item.action === "report.actioned") {
+    const why = DISMISS_REASON_NOTES.exec(notes)?.[1];
+    if (why) return `Dismissed. Reason: ${why}`;
+  }
   return notes;
 }
 

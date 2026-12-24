@@ -22,6 +22,7 @@ import { formatDate } from "./usersShared";
 import "./users.css";
 import "../moderation/moderation.css";
 import AdminSearchBar from "../../components/search/AdminSearchBar";
+import TryAgainButton from "../../components/TryAgainButton";
 
 const TIER_LABEL: Record<AdminAgeTier, string> = {
   under_13: "Under 13",
@@ -40,6 +41,8 @@ export default function DobCorrectionRequestsPage() {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // A page of the list that failed to load, with the cursor to ask for again.
+  const [loadError, setLoadError] = useState<{ message: string; cursor?: string } | null>(null);
   const [restricted, setRestricted] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -47,13 +50,14 @@ export default function DobCorrectionRequestsPage() {
   const load = useCallback(async (cursor?: string) => {
     setLoading(true);
     setError(null);
+    setLoadError(null);
     try {
       const page = await listDobCorrectionRequests({ cursor, limit: PAGE_SIZE });
       setItems((prev) => (cursor ? [...prev, ...page.items] : page.items));
       setNextCursor(page.nextCursor);
     } catch (err) {
       if (isChildSafetyVettingRequiredError(err)) setRestricted(true);
-      else setError(err instanceof AdminApiError ? err.message : "Couldn’t load the requests. Please try again.");
+      else setLoadError({ message: err instanceof AdminApiError ? err.message : "Couldn’t load the requests. Please try again.", cursor });
     } finally {
       setLoading(false);
     }
@@ -118,9 +122,19 @@ export default function DobCorrectionRequestsPage() {
                 {error}
               </p>
             ) : null}
+            {loadError ? (
+              <>
+                <p className="us-error" role="alert">
+                  {loadError.message}
+                </p>
+                <div>
+                  <TryAgainButton onClick={() => void load(loadError.cursor)} />
+                </div>
+              </>
+            ) : null}
 
             <div className="us-table" role="table" aria-label="Pending date-of-birth corrections">
-              <div className="us-table__row us-table__row--head" role="row">
+              <div className="us-table__row us-table__row--head dcr-row" role="row">
                 <span role="columnheader">User</span>
                 <span role="columnheader">Age group</span>
                 <span role="columnheader">Asked by</span>
@@ -134,29 +148,29 @@ export default function DobCorrectionRequestsPage() {
                   Loading the requests.
                 </p>
               ) : null}
-              {!loading && !error && items.length === 0 ? (
+              {!loading && !error && !loadError && items.length === 0 ? (
                 <p className="us-loading" role="status">
                   No corrections are waiting for approval.
                 </p>
               ) : null}
               {items.map((item) => (
-                <div className="us-table__row" role="row" key={item.id}>
-                  <span className="us-cell--primary us-cell--truncate" role="cell">
+                <div className="us-table__row dcr-row" role="row" key={item.id}>
+                  <span className="us-cell--primary us-cell--truncate" role="cell" data-label="User">
                     <Link to={`/users/${item.userId}`}>{item.userDisplayName}</Link>
                   </span>
-                  <span role="cell">
+                  <span role="cell" data-label="Age group">
                     {TIER_LABEL[item.ageTierBefore]} → {TIER_LABEL[item.ageTierAfter]}
                   </span>
-                  <span className="us-cell--truncate" role="cell">
+                  <span className="us-cell--truncate" role="cell" data-label="Asked by">
                     {item.requestedByYou ? "You" : item.requestedBy.fullName}
                   </span>
-                  <span className="us-cell--secondary" role="cell">
+                  <span className="us-cell--secondary" role="cell" data-label="Asked">
                     {formatDate(item.createdAt)}
                   </span>
-                  <span className="us-cell--secondary" role="cell">
+                  <span className="us-cell--secondary" role="cell" data-label="Closes">
                     {formatDate(item.expiresAt)}
                   </span>
-                  <span className="us-cell--truncate" role="cell" title={item.reason}>
+                  <span className="us-cell--truncate" role="cell" title={item.reason} data-label="Reason">
                     {item.reason}
                   </span>
                   <span role="cell">

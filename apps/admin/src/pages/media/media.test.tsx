@@ -251,8 +251,9 @@ describe("MediaPreviewPage", () => {
     expect(await screen.findByText("File not found")).not.toBeNull();
   });
 
-  it("shows an error state on a non-404 failure", async () => {
-    vi.mocked(getMediaById).mockRejectedValue(new AdminApiError(500, "Server error"));
+  it("shows an error state on a non-404 failure, and Try again loads the file", async () => {
+    vi.mocked(getMediaById).mockReset();
+    vi.mocked(getMediaById).mockRejectedValueOnce(new AdminApiError(500, "Server error")).mockResolvedValue(media());
 
     render(
       <MemoryRouter initialEntries={["/media/preview/media-1"]}>
@@ -263,5 +264,8 @@ describe("MediaPreviewPage", () => {
     );
 
     expect(await screen.findByText("Couldn’t load this file. Please try again from the library.")).not.toBeNull();
+    expect(screen.queryByText("File not found")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(document.querySelector(".med-preview img")).not.toBeNull());
   });
 });

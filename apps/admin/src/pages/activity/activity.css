@@ -71,3 +71,10 @@
   background-color: var(--sn-icon-inactive);
   opacity: 0.8;
 }
+
+/* Phones and narrow windows (below the 1024px shell break): the frame scrolls sideways and the rows keep a readable width, so no column is cut off and the page itself never scrolls. */
+@media (max-width: 1023px) {
+  .al-row {
+    min-width: 800px;
+  }
+}

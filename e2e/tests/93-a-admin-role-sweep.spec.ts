@@ -18,9 +18,11 @@ import {
 
 // Q6 role sweep. Each role signs in ONCE through the real sign-in form and the sidebar is recorded; then every admin route
 // (Tournament pages are Q2's and are left out) is opened directly for each role. A role gets exactly what the code allows:
-// the page, or the server's refusal (shown as an alert with Try again), or for a tournament coordinator the Console's own
-// "no access" page. The API's answer for the page's own request is read with that role's token and the page must agree.
-// Code: apps/admin/src/layout/adminNav.ts, auth/coordinatorFence.ts, auth/RequireRoleAccess.tsx, pages/NoAccessPage.tsx.
+// founder default 2026-12-23: the sidebar shows only what the role can open, and the address of any other screen shows the
+// Console's "You don't have access to this page." page. A screen the role can open shows the page, or, where the server asks
+// for more than the role (child-safety vetting), the server's refusal. The API's answer for the page's own request is read
+// with that role's token too.
+// Code: apps/admin/src/layout/adminNav.ts, auth/routeAccess.ts, auth/RequireRoleAccess.tsx, pages/NoAccessPage.tsx.
 
 
 type Key = 'editor' | 'moderator' | 'vetted' | 'coordinator' | 'admin' | 'superadmin';
@@ -33,10 +35,12 @@ const EDI: Key[] = ['editor', 'admin', 'superadmin'];
 const SU: Key[] = ['admin', 'superadmin'];
 
 const FULL_NAV = ['Dashboard', 'Articles', 'Users', 'Moderation', 'Username reviews', 'Categories', 'Contest', 'Talents', 'Competitions', 'Tournaments', 'Clubs', 'Media', 'Activity', 'Settings'];
+const without = (...names: string[]) => FULL_NAV.filter((n) => !names.includes(n));
+const MODERATOR_NAV = without('Articles', 'Categories', 'Media', 'Settings');
 const NAV: Record<Key, string[]> = {
-  editor: FULL_NAV.filter((n) => n !== 'Username reviews'),
-  moderator: FULL_NAV,
-  vetted: FULL_NAV,
+  editor: without('Users', 'Moderation', 'Username reviews', 'Settings'),
+  moderator: MODERATOR_NAV,
+  vetted: MODERATOR_NAV,
   coordinator: ['Tournaments', 'Clubs'],
   admin: FULL_NAV,
   superadmin: FULL_NAV,
@@ -55,10 +59,13 @@ interface Route {
   path: (ctx: Ctx) => string;
   label: string;
   probe: (ctx: Ctx) => string;
+  /** Who the API answers for the page's own request. */
   allowed: Key[];
+  /** Who may open the screen, where that is not the same list as `allowed`. */
+  opens?: Key[];
   /** The heading the page draws when the role may use it (null: the page has none that is stable to read). */
   h1?: string | RegExp;
-  /** A form page: it loads nothing when it opens, so a role the API will refuse still sees the form and is refused on Save. */
+  /** A form page: it loads nothing when it opens. */
   form?: boolean;
 }
 interface Ctx {
@@ -72,7 +79,7 @@ const ROUTES: Route[] = [
   { label: '/users', path: () => '/users', probe: () => '/admin/users', allowed: MOD, h1: 'Users' },
   { label: '/users/invite', path: () => '/users/invite', probe: () => '/admin/user-invitations', allowed: MOD, h1: 'Invite members', form: true },
   { label: '/users/invitations', path: () => '/users/invitations', probe: () => '/admin/user-invitations', allowed: MOD, h1: 'Invitations' },
-  { label: '/users/incorrect-details-reports', path: () => '/users/incorrect-details-reports', probe: () => '/admin/users/incorrect-details-reports', allowed: VETTED, h1: 'Incorrect-details reports' },
+  { label: '/users/incorrect-details-reports', path: () => '/users/incorrect-details-reports', probe: () => '/admin/users/incorrect-details-reports', allowed: VETTED, opens: MOD, h1: 'Incorrect-details reports' },
   { label: '/users/:id', path: (c) => `/users/${c.userId}`, probe: (c) => `/admin/users/${c.userId}`, allowed: MOD },
   { label: '/users/:id/dob-correction', path: (c) => `/users/${c.userId}/dob-correction`, probe: (c) => `/admin/users/${c.userId}`, allowed: MOD },
   { label: '/moderation', path: () => '/moderation', probe: () => '/admin/moderation/reports', allowed: MOD, h1: 'Moderation Queue' },
@@ -83,8 +90,8 @@ const ROUTES: Route[] = [
   { label: '/moderation/contact-enquiries/:id', path: () => `/moderation/contact-enquiries/${FAKE}`, probe: () => `/admin/contact-enquiries/${FAKE}`, allowed: MOD },
   { label: '/moderation/media', path: () => '/moderation/media', probe: () => '/admin/media-review', allowed: MOD, h1: 'Media review' },
   { label: '/moderation/media/:id', path: () => `/moderation/media/${FAKE}`, probe: () => `/admin/media-review/${FAKE}`, allowed: MOD },
-  { label: '/moderation/suspected-illegal', path: () => '/moderation/suspected-illegal', probe: () => '/admin/suspected-illegal-media', allowed: VETTED, h1: 'Suspected illegal imagery' },
-  { label: '/moderation/suspected-illegal/:id', path: () => `/moderation/suspected-illegal/${FAKE}`, probe: () => `/admin/suspected-illegal-media/${FAKE}`, allowed: VETTED },
+  { label: '/moderation/suspected-illegal', path: () => '/moderation/suspected-illegal', probe: () => '/admin/suspected-illegal-media', allowed: VETTED, opens: MOD, h1: 'Suspected illegal imagery' },
+  { label: '/moderation/suspected-illegal/:id', path: () => `/moderation/suspected-illegal/${FAKE}`, probe: () => `/admin/suspected-illegal-media/${FAKE}`, allowed: VETTED, opens: MOD },
   { label: '/username-reviews', path: () => '/username-reviews', probe: () => '/admin/username-reviews', allowed: MOD, h1: 'Username reviews' },
   // There is no GET by id: the detail screen re-lists, so its own request is the list.
   { label: '/username-reviews/:id', path: () => `/username-reviews/${FAKE}`, probe: () => '/admin/username-reviews', allowed: MOD },
@@ -98,7 +105,7 @@ const ROUTES: Route[] = [
   { label: '/contest/cycles/:id/edit', path: () => `/contest/cycles/${FAKE}/edit`, probe: () => `/admin/contest/cycles/${FAKE}`, allowed: EST },
   { label: '/talents', path: () => '/talents', probe: () => '/admin/talents/weeks', allowed: EST, h1: 'Talents' },
   { label: '/competitions', path: () => '/competitions', probe: () => '/admin/competitions', allowed: EST, h1: 'Competitions' },
-  { label: '/competitions/new', path: () => '/competitions/new', probe: () => '/admin/competitions', allowed: EST, form: true },
+  { label: '/competitions/new', path: () => '/competitions/new', probe: () => '/admin/competitions', allowed: EST, opens: EDI, form: true },
   { label: '/clubs', path: () => '/clubs', probe: () => '/admin/clubs', allowed: ALL, h1: 'Clubs' },
   { label: '/media', path: () => '/media', probe: () => '/admin/media', allowed: EDI, h1: 'Media' },
   { label: '/media/upload', path: () => '/media/upload', probe: () => '/admin/media', allowed: EDI, h1: 'Upload media', form: true },
@@ -159,8 +166,8 @@ for (const key of ALL) {
     }
     // The pinned Settings entry is last, and only roles that may use it have it.
     const labels = await sidebarLabels(page);
-    expect(labels.includes('Settings')).toBe(key !== 'coordinator');
-    if (key !== 'coordinator') expect(labels[labels.length - 1]).toBe('Settings');
+    expect(labels.includes('Settings')).toBe(SU.includes(key));
+    if (SU.includes(key)) expect(labels[labels.length - 1]).toBe('Settings');
     await page.getByRole('button', { name: 'Log Out' }).click();
     await expect(page).toHaveURL(/\/login$/);
     await c.close();
@@ -204,34 +211,33 @@ for (const key of ALL) {
       const path = r.path(ctx);
       await visit(page, path);
       const allowed = r.allowed.includes(key);
+      const opens = (r.opens ?? r.allowed).includes(key);
       const noAccess = page.getByTestId('no-access');
-      if (key === 'coordinator') {
-        // The coordinator fence (auth/coordinatorFence.ts): everything but /clubs and /profile is "no access".
-        const open = r.label === '/clubs' || r.label === '/profile';
-        if (open) {
-          if (await noAccess.count()) problems.push(`${r.label}: coordinator got the no-access page`);
-        } else if (!(await noAccess.count())) {
-          // /dashboard and / go to the landing instead; every other route is the no-access page.
-          if (!(r.label === '/dashboard' && /\/tournaments$/.test(page.url()))) problems.push(`${r.label}: coordinator saw no "no access" page (${page.url()})`);
-        } else {
-          await expect(noAccess.getByRole('heading', { level: 2 })).toHaveText('You don’t have access to this page');
-          await expect(page.getByRole('link', { name: 'Go to Tournaments' })).toBeVisible();
+      if (!opens) {
+        // A coordinator's home goes to the Tournaments list instead.
+        if (key === 'coordinator' && r.label === '/dashboard' && /\/tournaments$/.test(page.url())) continue;
+        if (!(await noAccess.count())) {
+          problems.push(`${r.label}: ${key} saw no "no access" page (${page.url()})`);
+          continue;
         }
+        await expect(noAccess.getByRole('heading', { level: 2 })).toHaveText('You don’t have access to this page.');
+        await expect(page.getByRole('link', { name: key === 'coordinator' ? 'Go to Tournaments' : 'Go to the Dashboard' })).toBeVisible();
+        // One plain page: nothing of the refused screen is drawn and there is nothing to try again.
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('No access');
+        await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
         continue;
       }
       if (await noAccess.count()) {
-        problems.push(`${r.label}: ${key} got the coordinator no-access page`);
+        problems.push(`${r.label}: ${key} got the no-access page at a screen the role can open`);
         continue;
       }
+      if (key === 'coordinator') continue;
       if (allowed && r.h1) {
         const h = page.getByRole('heading', { level: 1, name: r.h1 });
         if (!(await h.first().isVisible().catch(() => false))) problems.push(`${r.label}: heading ${r.h1} not shown to ${key}`);
       }
-      if (!allowed && r.form) {
-        // A form that loads nothing: it is drawn, and the refusal comes when it is saved (covered by each area's own spec).
-        if (r.h1 && !(await page.getByRole('heading', { level: 1, name: r.h1 }).first().isVisible().catch(() => false))) problems.push(`${r.label}: the form is not drawn for ${key}`);
-      } else if (!allowed) {
-        // Refused by the API: the page says so (an alert, or a card that says it could not load / is not available) and shows no data.
+      if (!allowed) {
+        // The role may open it but the server asks for more (child-safety vetting): the page says so and shows no data.
         const refusal = page.getByRole('alert').first();
         const sawAlert = await refusal.waitFor({ state: 'visible', timeout: 5_000 }).then(() => true, () => false);
         const text = (await page.locator('main').innerText()).replace(/\n/g, ' | ');

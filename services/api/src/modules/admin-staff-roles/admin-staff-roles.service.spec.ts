@@ -774,5 +774,28 @@ describe('AdminStaffRolesService: twoFactorEnabled (backend/two-factor-api-codes
     expect(statused.twoFactorEnabled).toBe(true);
     expect(statused).not.toHaveProperty('totpEnabledAt');
   });
-});
 
+  describe('getStaffDisplayName', () => {
+    const build = (prisma: PrismaService) =>
+      new AdminStaffRolesService(prisma, buildAdminActionLogServiceMock() as never, passwordServiceMock as never, adminTokenServiceMock as never, twoFactorMock as never);
+
+    it('answers the name, reading only the id, name and email', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.adminUser.findUnique as jest.Mock).mockResolvedValue({ id: 'admin-9', fullName: 'Ada Lovelace', email: 'ada@example.com' });
+      await expect(build(prisma).getStaffDisplayName('admin-9')).resolves.toEqual({ id: 'admin-9', displayName: 'Ada Lovelace' });
+      expect(prisma.adminUser.findUnique).toHaveBeenCalledWith({ where: { id: 'admin-9' }, select: { id: true, fullName: true, email: true } });
+    });
+
+    it('falls back to the email when the name is blank', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.adminUser.findUnique as jest.Mock).mockResolvedValue({ id: 'admin-9', fullName: '  ', email: 'ada@example.com' });
+      await expect(build(prisma).getStaffDisplayName('admin-9')).resolves.toEqual({ id: 'admin-9', displayName: 'ada@example.com' });
+    });
+
+    it('answers 404 for an id that is no account', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.adminUser.findUnique as jest.Mock).mockResolvedValue(null);
+      await expect(build(prisma).getStaffDisplayName('nobody')).rejects.toThrow(NotFoundException);
+    });
+  });
+});

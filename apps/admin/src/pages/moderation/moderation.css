@@ -24,6 +24,7 @@
 
 .mod-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -112,7 +113,7 @@
 .mod-table {
   background-color: var(--sn-background-surface);
   border-radius: var(--sn-radius-lg);
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .mod-table__row {
@@ -1079,4 +1080,16 @@ a.mod-tab {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+/* Phones and narrow windows (below the 1024px shell break): the frame scrolls sideways and the rows keep a readable width, so no column is cut off and the page itself never scrolls. */
+@media (max-width: 1023px) {
+  .mod-table__row {
+    min-width: 760px;
+  }
+
+  .mod-table .hi-table__row,
+  .mod-table .ce-table__row {
+    min-width: 960px;
+  }
 }

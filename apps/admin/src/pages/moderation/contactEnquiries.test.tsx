@@ -797,6 +797,17 @@ describe("ReportDetailPage for a report made from a Contact Us enquiry", () => {
     expect((await screen.findByTestId("loc")).textContent).toBe("/moderation");
   });
 
+  it("Dismiss Report sends the optional reason with it", async () => {
+    vi.mocked(getReportById).mockResolvedValue(enquiryReport({ contactEnquiry: enquiryView }));
+    vi.mocked(actionReport).mockResolvedValue(enquiryReport({ status: "reviewed", actionTaken: "dismissed" }));
+    renderReport();
+
+    fireEvent.change(await screen.findByLabelText("Reason (optional)"), { target: { value: "Spam enquiry" } });
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss Report" }));
+    await waitFor(() => expect(actionReport).toHaveBeenCalledWith(REPORT_ID, "dismissed", "Spam enquiry"));
+    expect((await screen.findByTestId("loc")).textContent).toBe("/moderation");
+  });
+
   it("shows the server's message when dismissing fails, and the restricted notice on a vetting 403", async () => {
     vi.mocked(getReportById).mockResolvedValue(enquiryReport({ contactEnquiry: enquiryView }));
     vi.mocked(actionReport).mockRejectedValueOnce(new AdminApiError(409, "This report has already been actioned."));

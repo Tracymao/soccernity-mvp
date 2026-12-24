@@ -47,6 +47,15 @@ describe("PointsCapsPage", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("Forbidden resource");
   });
 
+  it("offers Try again when the caps fail to load, and it loads them", async () => {
+    get.mockRejectedValueOnce(new AdminApiError(500, "Server error"));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(givenInput().value).toBe("40"));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
   it.each([["0"], ["1001"], ["2.5"], ["-3"], [""], ["abc"]])("refuses %j without calling the server", async (bad) => {
     renderPage();
     await waitFor(() => expect(givenInput().value).toBe("40"));
@@ -91,6 +100,20 @@ describe("PointsCapsPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
     expect(save).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Save" })).not.toBeNull();
+  });
+
+  it.each([["Escape"], ["Cancel"]])("the confirm step takes focus, and %s saves nothing and gives it back to Save", async (close) => {
+    renderPage();
+    await waitFor(() => expect(givenInput().value).toBe("40"));
+    fireEvent.change(givenInput(), { target: { value: "50" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const confirm = await screen.findByRole("alertdialog");
+    expect(confirm.contains(document.activeElement)).toBe(true);
+    if (close === "Escape") fireEvent.keyDown(document, { key: "Escape" });
+    else fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Save" }));
+    expect(save).not.toHaveBeenCalled();
   });
 
   it("shows the server's error and keeps the form when the save fails", async () => {

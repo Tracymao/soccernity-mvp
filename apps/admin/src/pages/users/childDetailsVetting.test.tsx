@@ -228,6 +228,32 @@ describe("Pending date-of-birth corrections", () => {
     expect(screen.queryByText("Ada Bello")).toBeNull();
   });
 
+  it("offers Try again when the list fails to load, and it loads the list", async () => {
+    vi.mocked(listDobCorrectionRequests)
+      .mockRejectedValueOnce(new AdminApiError(500, "Server error"))
+      .mockResolvedValue({ items: [item()], nextCursor: null });
+    renderAt("/users/dob-correction-requests");
+    expect((await screen.findByRole("alert")).textContent).toBe("Server error");
+    expect(screen.queryByText("No corrections are waiting for approval.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Ada Bello")).not.toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("asks for the same page again when Load more fails", async () => {
+    vi.mocked(listDobCorrectionRequests).mockReset();
+    vi.mocked(listDobCorrectionRequests)
+      .mockResolvedValueOnce({ items: [item()], nextCursor: "next-1" })
+      .mockRejectedValueOnce(new AdminApiError(500, "Server error"))
+      .mockResolvedValue({ items: [item({ id: "req-2", userDisplayName: "Ben Eze" })], nextCursor: null });
+    renderAt("/users/dob-correction-requests");
+    fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Ben Eze")).not.toBeNull();
+    expect(screen.getByText("Ada Bello")).not.toBeNull();
+    expect(listDobCorrectionRequests).toHaveBeenLastCalledWith({ cursor: "next-1", limit: 20 });
+  });
+
   it("offers only Withdraw, not Approve, on a request the admin asked for", async () => {
     vi.mocked(listDobCorrectionRequests).mockResolvedValue({ items: [item({ requestedByYou: true })], nextCursor: null });
     vi.mocked(declineDobCorrectionRequest).mockResolvedValue({ requestId: "req-1", status: "declined" });

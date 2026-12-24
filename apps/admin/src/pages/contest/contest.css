@@ -985,3 +985,25 @@
 .ct-rounds .ct-link--button {
   margin-left: 4px;
 }
+
+/* Phones and narrow windows (below the 1024px shell break): the frame scrolls sideways and the rows keep a readable width, so no column is cut off and the page itself never scrolls. */
+/* Only the Contest's own tables: other screens share .ct-table and set their own rules. */
+.ct-table.ct-history,
+.ct-table.ct-rounds,
+.ct-table.ct-imp {
+  overflow-x: auto;
+}
+
+@media (max-width: 1023px) {
+  .ct-history .ct-table__row {
+    min-width: 820px;
+  }
+
+  .ct-rounds .ct-table__row {
+    min-width: 880px;
+  }
+
+  .ct-imp .ct-table__row {
+    min-width: 780px;
+  }
+}

@@ -1109,6 +1109,35 @@ describe('ModerationService', () => {
       }
     });
 
+    it('keeps the optional dismiss reason, trimmed, in the action-log notes; none or blank is stored as before', async () => {
+      for (const [reason, notes] of [
+        ['  Not against the rules.  ', 'dismissed; reason=Not against the rules.'],
+        ['   ', 'dismissed'],
+        [undefined, 'dismissed'],
+      ] as const) {
+        const prisma = buildPrismaMock();
+        (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'open' }));
+        (prisma.report.update as jest.Mock).mockResolvedValue(report({ status: 'reviewed' }));
+        const adminActionLogService = buildAdminActionLogServiceMock();
+        const service = buildService(prisma, buildEmailServiceMock(), adminActionLogService);
+
+        await service.actionReport('report-1', 'admin-1', { action: 'dismissed', reason });
+
+        expect(adminActionLogService.record).toHaveBeenCalledWith('admin-1', 'report.actioned', 'report', 'report-1', notes, expect.anything());
+      }
+    });
+
+    it('refuses a reason on any action but dismissed, and changes nothing', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'open' }));
+      const service = buildService(prisma);
+
+      await expect(service.actionReport('report-1', 'admin-1', { action: 'warning_issued', reason: 'why' })).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(prisma.report.update).not.toHaveBeenCalled();
+    });
+
     it("409s when the report is not 'open' (already reviewed once)", async () => {
       const prisma = buildPrismaMock();
       (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'actioned' }));

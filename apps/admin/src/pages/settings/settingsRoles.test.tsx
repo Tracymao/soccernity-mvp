@@ -12,6 +12,7 @@ vi.mock("../../api/adminStaff", async (importOriginal) => {
     updateAdminRole: vi.fn(),
     updateAdminStatus: vi.fn(),
     findStaffById: vi.fn(),
+    getStaffDisplayName: vi.fn(),
   };
 });
 
@@ -28,6 +29,7 @@ import {
   updateAdminRole,
   updateAdminStatus,
   findStaffById,
+  getStaffDisplayName,
   type AdminStaffListItem,
 } from "../../api/adminStaff";
 import { setChildSafetyVetting } from "../../api/adminStaffVetting";
@@ -40,6 +42,7 @@ beforeEach(() => {
   vi.mocked(updateAdminRole).mockReset();
   vi.mocked(updateAdminStatus).mockReset();
   vi.mocked(findStaffById).mockReset().mockResolvedValue(null);
+  vi.mocked(getStaffDisplayName).mockReset().mockRejectedValue(new AdminApiError(404, "Staff account not found."));
   vi.mocked(setChildSafetyVetting).mockReset();
 });
 
@@ -361,7 +364,7 @@ describe("EditRolePage", () => {
 
   it('a not-vetted admin shows "Mark as vetted"; clicking it sets childSafetyVetted true', async () => {
     const a = admin({ childSafetyVetted: false });
-    vi.mocked(findStaffById).mockResolvedValue(admin({ id: "superadmin-1", fullName: "Ada Lovelace", role: "superadmin" }));
+    vi.mocked(getStaffDisplayName).mockResolvedValue({ id: "superadmin-1", displayName: "Ada Lovelace" });
     vi.mocked(setChildSafetyVetting).mockResolvedValueOnce({
       id: a.id,
       email: a.email,
@@ -382,8 +385,9 @@ describe("EditRolePage", () => {
     await waitFor(() => expect(setChildSafetyVetting).toHaveBeenCalledWith(a.id, true));
     expect(await screen.findByText("Vetted")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Clear vetting record" })).not.toBeNull();
-    // The record names the person, never the internal id (TRN-4J2).
+    // The record names the person, never the internal id (TRN-4J2). The name is read by id, not looked up in the staff list.
     expect(await screen.findByText(/by Ada Lovelace/)).not.toBeNull();
+    expect(getStaffDisplayName).toHaveBeenCalledWith("superadmin-1");
     expect(document.body.textContent).not.toMatch(/superadmin-1/);
   });
 
