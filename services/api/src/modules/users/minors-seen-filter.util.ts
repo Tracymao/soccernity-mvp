@@ -2,8 +2,8 @@ import { FollowDb, followedAmong } from './follow-request-state.util';
 import { MinorsSeenGate } from './minors-seen-gate.service';
 
 // The one place the daily count of different under-18 people (minors-seen-gate.service.ts) is applied to a LIST of
-// people shown to an adult: the club and Community Group member lists, people search, and other people's follower and
-// following lists. Each caller reads its page first (after every other filter), then asks here which of the page's
+// people shown to an adult: the club and Community Group member lists, and other people's follower and following
+// lists. Each caller reads its page first (after every other filter), then asks here which of the page's
 // under-18 rows to leave out, and removes those rows. The page's nextCursor, counts and shape are not touched.
 //
 // The rules, in order:

@@ -45,7 +45,7 @@ query" line.
   `cursor` is only meaningful when `scope` is also given — see
   "Response shape" below.
 
-### Who sees what: signed-out callers see adults only (W2-D)
+### Who sees what (W2-D; people results changed by founder decision 2026-12-24)
 
 A request with **no signed-in caller** gets results for adults only:
 
@@ -55,17 +55,20 @@ A request with **no signed-in caller** gets results for adults only:
 - **Trending** — hashtag counts are built from adults' posts only
   (`GET /trending` reads the token optionally for this).
 
+A **signed-in** caller:
+
+- **Users, adult viewer** — an account with `isMinor = true` never appears, the same rule `GET /users/suggested` follows.
+  The filter is part of the database query (`ADULT_ONLY_USER_FILTER`), so those accounts are never read, shown or counted
+  in the daily under-18 count (`users/README.md`), and a page is never cut short by it. The viewer's `isMinor` is read
+  fresh from Postgres, never from the token; a viewer who cannot be read is treated as an adult.
+- **Users, under-18 viewer** — adults and minors with confirmed guardian consent (`visibleAuthorWhere`).
+- **Posts, every signed-in viewer** — children's posts appear for everyone the post rules allow (the confirmed-consent
+  rule, profile privacy, media review, removal and the caller's blocks).
+
 A signed-in caller can ask for adults only on the people results with `adultsOnly=true` (the web team roster's invite
 search does, as only adults can be invited). It only narrows the results; blocks still apply.
 
-Otherwise a **signed-in** caller's results are unchanged: the confirmed-consent rule
-(`visibleAuthorWhere`) still decides which minors appear, plus the caller's
-own blocks. `SearchService` decides this from `viewerId`
-(`ADULT_ONLY_USER_FILTER`); there is no other suggestion or trending path a
-signed-out caller can reach (`GET /users/suggested` needs sign-in).
-
-For a signed-in **adult**, the people part of a search is also subject to the daily limit on different under-18 people shown
-(`users/README.md`), applied after the search transaction has finished; the page may come back shorter.
+There is no other suggestion or trending path a signed-out caller can reach (`GET /users/suggested` needs sign-in).
 
 ### Limits on what one caller can ask for (W2-D)
 
@@ -173,6 +176,8 @@ no calling user to compute a per-caller viewer-state boolean against
 already-shipped part of this codebase treats as not publicly findable.
 
 ### Users (`searchUsers`)
+
+An adult viewer (and a signed-out caller) also gets the adults-only filter described in "Who sees what" above.
 
 `VISIBLE_SEARCH_USER_FILTER` — a local copy of the exact same two
 conditions `users.service.ts`'s `ACTIVE_FOLLOW_ENTRY_FILTER` and

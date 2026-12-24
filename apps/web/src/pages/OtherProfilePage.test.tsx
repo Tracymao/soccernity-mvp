@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import OtherProfilePage from "./OtherProfilePage";
 import NotFoundPage from "./NotFoundPage";
@@ -17,6 +17,10 @@ vi.mock("../api/users", async () => {
     muteUser: vi.fn(),
     unmuteUser: vi.fn(),
   };
+});
+vi.mock("../api/moderation", async () => {
+  const actual = await vi.importActual<typeof import("../api/moderation")>("../api/moderation");
+  return { ...actual, createReport: vi.fn() };
 });
 vi.mock("../api/messaging", async () => {
   const actual = await vi.importActual<typeof import("../api/messaging")>("../api/messaging");
@@ -36,6 +40,7 @@ vi.mock("./community/PinnedEntry", () => ({
   ),
 }));
 import { getPublicProfile, followUser, unfollowUser, blockUser, unblockUser, muteUser, unmuteUser } from "../api/users";
+import { createReport } from "../api/moderation";
 import { seedSession, clearSession } from "../test/session";
 
 function b64(value: object): string {
@@ -71,6 +76,7 @@ beforeEach(() => {
   vi.mocked(unfollowUser).mockReset();
   vi.mocked(blockUser).mockReset();
   vi.mocked(unblockUser).mockReset();
+  vi.mocked(createReport).mockReset();
 });
 
 function renderAt(path = "/users/u2") {
@@ -275,6 +281,38 @@ describe("OtherProfilePage", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Couldn't mute that person");
     fireEvent.click(screen.getByRole("button", { name: "More options" }));
     expect(screen.getByRole("menuitem", { name: "Mute tobi_9" })).not.toBeNull();
+  });
+
+  it("report: the menu's Report user opens the dialog for this person, sends a user report, and focus returns", async () => {
+    vi.mocked(getPublicProfile).mockResolvedValue(profile());
+    vi.mocked(createReport).mockResolvedValue({ id: "r1" } as Awaited<ReturnType<typeof createReport>>);
+    renderAt();
+    const more = await screen.findByRole("button", { name: "More options" });
+    fireEvent.click(more);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Report user" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Report this user")).not.toBeNull();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    fireEvent.click(within(dialog).getByRole("radio", { name: /spam/i }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Submit report" }));
+    await waitFor(() => expect(createReport).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(createReport).mock.calls[0][1]).toMatchObject({ targetType: "user", targetId: "u2" });
+    fireEvent.click(await screen.findByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(more);
+  });
+
+  it.each(["Escape", "Cancel"])("report: %s closes the dialog, sends nothing and returns focus to the menu button", async (how) => {
+    vi.mocked(getPublicProfile).mockResolvedValue(profile());
+    renderAt();
+    const more = await screen.findByRole("button", { name: "More options" });
+    fireEvent.click(more);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Report user" }));
+    if (how === "Escape") fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    else fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(createReport).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(more);
   });
 
   it("block: the menu opens a confirmation; only the Block button calls the API; the private note is sent", async () => {

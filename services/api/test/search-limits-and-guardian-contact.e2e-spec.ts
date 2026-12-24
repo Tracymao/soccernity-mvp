@@ -92,7 +92,8 @@ describe('W2-D: search limits, adults-only results for signed-out callers, guard
     getTestPrismaClient().post.create({ data: { authorId, contentText, ...(createdAt ? { createdAt } : {}) } });
 
   describe('a caller with no sign-in sees adults only', () => {
-    it('users: a confirmed minor is found by a signed-in caller and not by a signed-out one', async () => {
+    // Founder decision 2026-12-24: an adult never finds an under-18 in people search.
+    it('users: a confirmed minor is found by an under-18 caller, and not by an adult or a signed-out one', async () => {
       const adult = await seedUser({ label: 'adult', username: 'zq_adult' });
       const minor = await seedUser({ label: 'minor', username: 'zq_minor', isMinor: true, consentStatus: 'confirmed' });
       const viewer = await seedUser({ label: 'viewer' });
@@ -100,8 +101,12 @@ describe('W2-D: search limits, adults-only results for signed-out callers, guard
       const signedOut = await request(http()).get('/search').query({ q: 'zq_', scope: 'users' }).expect(200);
       expect(signedOut.body.items.map((i: { id: string }) => i.id)).toEqual([adult.id]);
 
-      const signedIn = await request(http()).get('/search').query({ q: 'zq_', scope: 'users' }).set(viewer.auth).expect(200);
-      expect(signedIn.body.items.map((i: { id: string }) => i.id).sort()).toEqual([adult.id, minor.id].sort());
+      const asAdult = await request(http()).get('/search').query({ q: 'zq_', scope: 'users' }).set(viewer.auth).expect(200);
+      expect(asAdult.body.items.map((i: { id: string }) => i.id)).toEqual([adult.id]);
+
+      const child = await seedUser({ label: 'child', isMinor: true, consentStatus: 'confirmed' });
+      const asChild = await request(http()).get('/search').query({ q: 'zq_', scope: 'users' }).set(child.auth).expect(200);
+      expect(asChild.body.items.map((i: { id: string }) => i.id).sort()).toEqual([adult.id, minor.id].sort());
     });
 
     it('posts: a confirmed minor\'s post is found by a signed-in caller and not by a signed-out one', async () => {
@@ -343,43 +348,41 @@ describe('W2-D: search limits, adults-only results for signed-out callers, guard
       return club;
     }
 
-    it('people search: at the limit an adult still gets every adult and only the children already counted', async () => {
+    // Founder decision 2026-12-24: people search shows an adult no under-18, so it neither uses nor depends on the count.
+    it('people search: an adult gets every adult and no child, below or at the limit, and nothing is counted', async () => {
       const adult = await seedUser({ label: 'adult', username: 'lim_adult' });
-      const kidA = await seedUser({ label: 'a', username: 'lim_kid_a', isMinor: true });
-      const kidB = await seedUser({ label: 'b', username: 'lim_kid_b', isMinor: true });
+      const kid = await seedUser({ label: 'kid', username: 'lim_kid', isMinor: true });
       const viewer = await seedUser({ label: 'viewer' });
-      await fillCount(viewer.id, 49);
 
       const res = await request(http()).get('/search').query({ q: 'lim_', scope: 'users' }).set(viewer.auth).expect(200);
-      // alphabetical: lim_adult, lim_kid_a (the 50th, allowed), lim_kid_b (over the limit, left out)
-      expect(res.body.items.map((i: { id: string }) => i.id)).toEqual([adult.id, kidA.id]);
-      expect(JSON.stringify(res.body)).not.toContain(kidB.id);
-      expect(JSON.stringify(res.body)).not.toMatch(/isMinor|limit|ceiling/i);
+      expect(ids(res.body)).toEqual([adult.id]);
+      expect(JSON.stringify(res.body)).not.toContain(kid.id);
+      expect(await redis.zcard(`guardian-contact:viewed:${viewer.id}`)).toBe(0);
 
-      // the same child again is still shown; a different one still is not
-      const again = await request(http()).get('/search').query({ q: 'lim_', scope: 'users' }).set(viewer.auth).expect(200);
-      expect(ids(again.body)).toEqual([adult.id, kidA.id].sort());
+      await fillCount(viewer.id, 50);
+      const atLimit = await request(http()).get('/search').query({ q: 'lim_', scope: 'users' }).set(viewer.auth).expect(200);
+      expect(ids(atLimit.body)).toEqual([adult.id]);
     });
 
-    it('the combined search limits its people part the same way and leaves clubs and posts alone', async () => {
+    it('the combined search: no child in an adult\'s people results, and a child\'s post is still found', async () => {
       const kid = await seedUser({ label: 'kid', username: 'cmb_kid', isMinor: true });
       const viewer = await seedUser({ label: 'viewer' });
-      await fillCount(viewer.id, 50);
-      await seedPost(viewer.id, 'cmb post by the viewer');
+      const post = await seedPost(kid.id, 'cmb post by the child');
       const res = await request(http()).get('/search').query({ q: 'cmb' }).set(viewer.auth).expect(200);
-      expect(res.body.users.items.map((i: { id: string }) => i.id)).not.toContain(kid.id);
-      expect(res.body.posts.items).toHaveLength(1);
+      expect(res.body.users.items).toEqual([]);
+      expect(res.body.posts.items.map((i: { id: string }) => i.id)).toEqual([post.id]);
     });
 
     it('a child the viewer already follows is shown at the limit and does not use up the count', async () => {
       const followed = await seedUser({ label: 'followed', username: 'fol_kid_a', isMinor: true });
       const other = await seedUser({ label: 'other', username: 'fol_kid_b', isMinor: true });
-      const viewer = await seedUser({ label: 'viewer' });
+      const viewer = await seedUser({ label: 'viewer', username: 'fol_viewer' });
       await getTestPrismaClient().follow.create({ data: { followerId: viewer.id, followeeId: followed.id } });
+      const club = await seedClub([followed.id, other.id, viewer.id]);
       await fillCount(viewer.id, 50);
 
-      const res = await request(http()).get('/search').query({ q: 'fol_kid', scope: 'users' }).set(viewer.auth).expect(200);
-      expect(ids(res.body)).toEqual([followed.id]);
+      const res = await request(http()).get(`/clubs/${club.id}/members`).set(viewer.auth).expect(200);
+      expect(ids(res.body)).toEqual([followed.id, viewer.id].sort());
       expect(await redis.zcard(`guardian-contact:viewed:${viewer.id}`)).toBe(50);
       expect(JSON.stringify(res.body)).not.toContain(other.id);
     });
@@ -454,19 +457,21 @@ describe('W2-D: search limits, adults-only results for signed-out callers, guard
       const kidA = await seedUser({ label: 'a', username: 'shr_kid_a', isMinor: true });
       const kidB = await seedUser({ label: 'b', username: 'shr_kid_b', isMinor: true });
       const kidC = await seedUser({ label: 'c', username: 'shr_kid_c', isMinor: true });
-      const viewer = await seedUser({ label: 'viewer' });
+      const viewer = await seedUser({ label: 'viewer', username: 'shr_viewer' });
+      const firstTwo = await seedClub([kidA.id, kidB.id, viewer.id]);
+      const all = await seedClub([kidA.id, kidB.id, kidC.id, viewer.id]);
       await fillCount(viewer.id, 48);
 
       // a contact uses the 49th place ...
       expect((await profile(kidA.id, viewer.auth).expect(200)).body.guardianContact).not.toBeNull();
       // ... a list takes the 50th (alphabetical: kid_a already counted, kid_b new) ...
-      const res = await request(http()).get('/search').query({ q: 'shr_kid', scope: 'users' }).set(viewer.auth).expect(200);
-      expect(ids(res.body)).toEqual([kidA.id, kidB.id].sort());
+      const res = await request(http()).get(`/clubs/${firstTwo.id}/members`).set(viewer.auth).expect(200);
+      expect(ids(res.body)).toEqual([kidA.id, kidB.id, viewer.id].sort());
       // ... so a third child's contact is now withheld, with the same body otherwise, and the third is left out of lists
       expect((await profile(kidC.id, viewer.auth).expect(200)).body.guardianContact).toBeNull();
       expect((await profile(kidB.id, viewer.auth).expect(200)).body.guardianContact).not.toBeNull(); // already counted
-      const later = await request(http()).get('/search').query({ q: 'shr_kid', scope: 'users' }).set(viewer.auth).expect(200);
-      expect(ids(later.body)).toEqual([kidA.id, kidB.id].sort());
+      const later = await request(http()).get(`/clubs/${all.id}/members`).set(viewer.auth).expect(200);
+      expect(ids(later.body)).toEqual([kidA.id, kidB.id, viewer.id].sort());
     });
   });
 });

@@ -24,7 +24,8 @@ import {
 // Covered: signed out, public profile (every control), follow / unfollow, mute, copy link, Message, an under-18's profile
 // (the follow request an adult makes and the minor's answer), a restricted-pending minor, the private card with its
 // approved picture (Decision Log #935), a Block from the page and from the other side, your own id, a missing id, a closed
-// account, the load error, and the 390 px layout.
+// account, the load error, the 390 px layout, "Report user" from the menu, and the links in your own Followers and
+// Following lists.
 
 const NOT_FOUND_HEADING = 'We can’t find that page';
 const ghost = '00000000-0000-4000-8000-0000000000bb';
@@ -99,7 +100,12 @@ test.describe('a public profile', () => {
     await expect(page.locator('.profile-edit-button').filter({ hasText: /^Follow$/ })).toBeVisible();
     await page.getByRole('button', { name: 'More options' }).click();
     const menu = page.getByRole('menu');
-    await expect(menu.getByRole('menuitem')).toHaveText(['Copy Profile Link', `Mute ${owner.username}`, `Block ${owner.username}`]);
+    await expect(menu.getByRole('menuitem')).toHaveText([
+      'Copy Profile Link',
+      `Mute ${owner.username}`,
+      'Report user',
+      `Block ${owner.username}`,
+    ]);
     // The Media tab is empty for someone with no pictures.
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Media', exact: true }).click();
@@ -475,21 +481,110 @@ test.describe('Block', () => {
 });
 
 test.describe('Report on a profile', () => {
-  test('the private card offers Report user (spec 49 files one); a public page offers it on the person’s posts, not in the menu', async ({ page }) => {
+  const reportsAbout = (viewer: Verified, owner: Verified) =>
+    db().report.count({ where: { reporterId: viewer.userId, targetType: 'user', targetId: owner.userId } });
+
+  test('a public profile with no posts offers Report user in the menu; Escape and Cancel change nothing; a report is filed', async ({ page }) => {
     const owner = await adult('up-rep');
     const viewer = await adult('up-rep-v');
-    const postId = await createPost(owner, `Reportable ${RUN}`);
     await signIn(page, viewer);
     await page.goto(`/users/${owner.userId}`);
-    await page.getByRole('button', { name: 'More options' }).click();
-    await expect(page.getByRole('menuitem', { name: /Report/ })).toHaveCount(0);
+    await expect(page.getByText('No posts yet.')).toBeVisible();
+    const more = page.getByRole('button', { name: 'More options' });
+    const dialog = page.getByRole('dialog', { name: 'Report this user' });
+    const open = async () => {
+      await more.click();
+      await page.getByRole('menuitem', { name: 'Report user' }).click();
+      await expect(dialog).toBeVisible();
+      await expect(dialog.locator(':focus')).toHaveCount(1);
+    };
+
+    await open();
     await page.keyboard.press('Escape');
-    // The post under the profile carries the report control with both targets.
+    await expect(dialog).toHaveCount(0);
+    await expect(more).toBeFocused();
+
+    await open();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(more).toBeFocused();
+    expect(await reportsAbout(viewer, owner)).toBe(0);
+
+    await open();
+    await dialog.getByRole('radio').first().check();
+    await dialog.getByRole('button', { name: 'Submit report' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(more).toBeFocused();
+    expect(await reportsAbout(viewer, owner)).toBe(1);
+  });
+
+  test('each post on the profile still carries its own Report control, with both targets', async ({ page }) => {
+    const owner = await adult('up-rpp');
+    const viewer = await adult('up-rpp-v');
+    await createPost(owner, `Reportable ${RUN}`);
+    await signIn(page, viewer);
+    await page.goto(`/users/${owner.userId}`);
     const card = page.locator('article.post', { hasText: `Reportable ${RUN}` });
     await card.getByRole('button', { name: 'Report' }).click();
     await expect(page.getByRole('button', { name: 'Report user' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Report post' })).toBeVisible();
-    expect((await api('GET', `/posts/${postId}`, { token: viewer.token })).status).toBe(200);
+  });
+
+  test('at 390 px every item in the profile menu is at least 44 px tall', async ({ page }) => {
+    const owner = await adult('up-rpm');
+    const viewer = await adult('up-rpm-v');
+    await page.setViewportSize(MOBILE);
+    await signIn(page, viewer);
+    await page.goto(`/users/${owner.userId}`);
+    await page.getByRole('button', { name: 'More options' }).click();
+    const items = page.getByRole('menuitem');
+    await expect(items).toHaveCount(4);
+    for (const item of await items.all()) {
+      expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await expectNoSidewaysScroll(page);
+    await shot(page, 'k-public-menu-mobile');
+  });
+});
+
+test.describe('your own Followers and Following lists', () => {
+  test('each name links to that profile; a blocked or deactivated account is not listed', async ({ page }) => {
+    const owner = await adult('up-lst');
+    const fan = await adult('up-lst-fan');
+    const kid = await confirmedMinor('up-lst-kid', 17);
+    const idol = await adult('up-lst-idol');
+    const gone = await adult('up-lst-gone');
+    const blocked = await adult('up-lst-blk');
+    await follow(fan, owner);
+    await follow(kid, owner);
+    await follow(gone, owner);
+    await follow(blocked, owner);
+    await follow(owner, idol);
+    await db().user.update({ where: { id: gone.userId }, data: { accountStatus: 'deactivated' } });
+    expect((await api('POST', `/users/${blocked.userId}/block`, { token: owner.token, body: {} })).status).toBe(200);
+    await signIn(page, owner);
+
+    const rows = page.locator('ul.profile-follow-list li');
+    await page.goto('/profile?list=followers');
+    await expect(rows).toHaveCount(2);
+    for (const who of [fan, kid]) {
+      await expect(rows.getByRole('link', { name: who.username, exact: true })).toHaveAttribute('href', `/users/${who.userId}`);
+    }
+    await rows.getByRole('link', { name: fan.username, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/users/${fan.userId}$`));
+    await expect(profileHeading(page, fan.username)).toBeVisible();
+
+    await page.setViewportSize(MOBILE);
+    await page.goto('/profile?list=following');
+    await expect(rows).toHaveCount(1);
+    const link = rows.getByRole('link', { name: idol.username, exact: true });
+    await expect(link).toHaveAttribute('href', `/users/${idol.userId}`);
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expectNoSidewaysScroll(page);
+    await shot(page, 'k-following-links-mobile');
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`/users/${idol.userId}$`));
   });
 });
 

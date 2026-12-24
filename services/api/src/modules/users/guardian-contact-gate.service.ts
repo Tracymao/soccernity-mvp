@@ -10,7 +10,7 @@ import { MinorsSeenGate } from './minors-seen-gate.service';
 //       ProfileCompleteGuard (isEmailVerified, isProfileComplete).
 //   (b) The shared daily count of DIFFERENT under-18 people shown to one viewer in a rolling 24 hours (50 for an
 //       account under 28 days old, 200 after). The count is kept by MinorsSeenGate (minors-seen-gate.service.ts) and is
-//       shared with the member lists, people search and follower/following lists, so a viewer who has been shown that
+//       shared with the member lists and follower/following lists, so a viewer who has been shown that
 //       many different under-18 people through lists stops being shown guardian contacts that day, and the other way
 //       round. The same person shown again is not counted twice.
 //

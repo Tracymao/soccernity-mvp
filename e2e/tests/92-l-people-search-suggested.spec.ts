@@ -8,6 +8,7 @@ import {
   RUN,
   adult,
   confirmedMinor,
+  createPost,
   expectNoSidewaysScroll,
   pendingMinor,
   shot,
@@ -19,8 +20,9 @@ import {
 // in the Community right rail. Real Chrome against the real API.
 // Rules under test: a row is one link on the avatar and the name; Follow stays a separate button outside the link; the
 // viewer's own row is plain text; no picture on these lists (Decision Log #934 keeps the default avatar); an adult is never
-// shown an under-18 in Suggested (founder decision 2026-12-19); a blocked person is in neither list; Suggested is the
-// newest accounts the viewer does not follow yet.
+// shown an under-18 in Suggested (founder decision 2026-12-19) or in People search (founder decision 2026-12-24), while a
+// child's posts stay in post results; a blocked person is in neither list; Suggested is the newest accounts the viewer
+// does not follow yet.
 
 const PIC_HOST = 'https://media.q5-people.test';
 
@@ -127,9 +129,28 @@ test.describe('People search on /search', () => {
     expect(((await api('GET', `/search?q=${pending.username}&scope=users`, { token: viewer.token })).body.items as unknown[]).length).toBe(0);
   });
 
-  test('a confirmed minor can be found by an adult and links to their profile', async ({ page }) => {
+  // Founder decision 2026-12-24: an adult never finds an under-18 in people search, the rule Suggested already follows.
+  // Children's posts stay in post results.
+  test('an adult does not find a confirmed minor in People, and still finds the minor’s post', async ({ page }) => {
     const viewer = await adult('ps-min-v');
     const minor = await confirmedMinor('ps-min', 17);
+    const text = `${minor.username} scored twice`;
+    const postId = await createPost(minor, text);
+    await signIn(page, viewer);
+    await page.goto(`/search?q=${minor.username}`);
+    const group = (name: string) => page.locator('section.search-page__group', { has: page.getByRole('heading', { name, exact: true }) });
+    await expect(group('Posts').getByText(text)).toBeVisible();
+    await expect(group('People').getByText('No people found.')).toBeVisible();
+    await expect(page.getByRole('link', { name: minor.username, exact: true })).toHaveCount(0);
+    const res = await api('GET', `/search?q=${minor.username}`, { token: viewer.token });
+    expect(res.body.users.items).toEqual([]);
+    expect((res.body.posts.items as Array<{ id: string }>).map((p) => p.id)).toContain(postId);
+    await shot(page, 'l-search-adult-minor-post-only');
+  });
+
+  test('an under-18 finds a confirmed minor in People, with a link to their profile', async ({ page }) => {
+    const viewer = await confirmedMinor('ps-peer-v', 17);
+    const minor = await confirmedMinor('ps-peer', 17);
     await signIn(page, viewer);
     await page.goto(`/search?q=${minor.username}`);
     await expect(page.getByRole('link', { name: minor.username, exact: true })).toHaveAttribute('href', `/users/${minor.userId}`);
