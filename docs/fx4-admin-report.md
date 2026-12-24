@@ -67,7 +67,42 @@ Jest (`--runInBand`) on the specs beside the changed API files, Vitest one file 
 
 ## Browser test runs
 
-- [Run 51464318248](https://github.com/Tracymao/soccernity-mvp/actions/runs/51464318248), filter `93-a` to `93-f` and `93-h` (the seven named spec files): in progress when this was written. Totals and minutes not yet known.
+Workflow "E2E Playwright (on demand)" on `fix/fx4-admin`. No application code changed between the two runs.
+
+| Run | Filter (spec files) | Passed | Failed | Skipped | Minutes |
+|---|---|---|---|---|---|
+| [51464318248](https://github.com/Tracymao/soccernity-mvp/actions/runs/51464318248) (`a26c997`) | 93-a, 93-b, 93-c, 93-d, 93-e, 93-f, 93-h | 119 | 2 | 0 | 11 |
+| [51467648329](https://github.com/Tracymao/soccernity-mvp/actions/runs/51467648329) (`91ea52d`) | 22-contact-enquiries, 27-b114, 30-b139, 35-b057, 50-b286, 55-b304, 89-b, 89-d-3, 89-e, 89-f, 89-g, 93-g-invitations | 245 | 11 | 8 | 20 |
+
+Passing for the items above: 93-a (27), 93-c (13), 93-d (18), 93-e (23, including the staff name test in a whole run) and 93-h (3).
+
+### Tests that still expect the previous role screens
+
+All 13 failures have one cause. They expect what a role saw before item 4: the page with its own refusal card or message, or the old sidebar rows. The role now gets "You don’t have access to this page." (`auth/RequireRoleAccess.tsx`, rules in `auth/routeAccess.ts`). They are left unchanged until the founder approves.
+
+| Test (file and line) | Expects | Now |
+|---|---|---|
+| `93-b...:117` | a moderator sees the form at `/categories/new` | no-access page |
+| `93-f...:225` | an editor sees an error above an empty corrections table | no-access page |
+| `93-g-invitations:338` | an editor sees the Invitations heading and an alert | no-access page |
+| `30-b139...:160` | an editor sees "Couldn’t load the review requests" | no-access page |
+| `35-b057...:185` | a moderator sees "You aren't allowed to add accounts" | no-access page |
+| `89-d-3...:240` (F5) | an editor sees the Age proofs card | no-access page |
+| `89-e-draw-schedule-matches:1344` (E21) | an editor and a moderator see the match screens with the API's refusal | no-access page |
+| `89-g...:1636` (G9a) | the editor sidebar has every row, with Settings | the rows in item 4 |
+| `89-g...:1636` (G9b) | the moderator sidebar has every row, with Settings | the rows in item 4 |
+| `89-g...:1752` (G20a) | the editor sees the age proofs refusal, then the match screens | no-access page |
+| `89-g...:1718` (G20b) | a moderator sees "You can’t create tournaments", then the match screens | no-access page |
+| `89-g...:1718` (G20c) | the same for a moderator who is not vetted | no-access page |
+| `89-g...:2050` (G23c) | an editor sees "You aren't allowed to add accounts" | no-access page |
+
+A test stops at its first failing line. E21 and G20a to G20c have later lines that expect the old match screens too.
+
+The 8 skipped tests are the rest of `30-b139`, which runs in order and stops after its first failure. They have not been run against this branch.
+
+### Other check
+
+`build-and-test` failed once on `a26c997` in one web app test (`CreateProfilePage`, "renders every field"), in code this branch does not change. It passed on `91ea52d`. The test reads a field before the profile has loaded.
 
 ## Not run
 
