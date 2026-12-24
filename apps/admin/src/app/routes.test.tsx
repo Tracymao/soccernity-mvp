@@ -9,7 +9,7 @@
 // AbortSignal-realm mismatch in this Node version. useRoutes has none of
 // that and renders the identical tree.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useRoutes } from "react-router";
 import { adminRoutes } from "./routes";
 import { AdminAuthProvider } from "../auth/AdminAuthContext";
@@ -203,6 +203,9 @@ describe("adminRoutes (integration)", () => {
     renderAt("/dashboard");
 
     const input = await screen.findByRole("textbox", { name: "Search Soccernity" });
+    // The bar sets its text from the address in an effect after it is first drawn. Let that run before typing, or it can
+    // empty what was typed and the submit then does nothing.
+    await act(async () => {});
     fireEvent.change(input, { target: { value: "nelson" } });
     fireEvent.submit(screen.getByRole("search"));
 
