@@ -140,6 +140,30 @@ describe("ModerationQueuePage", () => {
     expect(screen.getByText("open")).not.toBeNull();
   });
 
+  it("says who is told after a decision and after an appeal", async () => {
+    vi.mocked(listReports).mockResolvedValueOnce({ items: [openReport()], nextCursor: null });
+
+    render(
+      <MemoryRouter>
+        <ModerationQueuePage />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText("Harassment or bullying");
+    const words = (document.body.textContent ?? "").replace(/\s+/g, " ");
+    expect(words).toContain(
+      "The reported person is emailed the outcome of an appeal and gets a notice in the app. If they are under 18, their guardian is emailed too, unless guardian notices are switched off for the account. The person who reported is not told.",
+    );
+    expect(words).toContain(
+      "The person who reported is emailed the outcome and gets a notice in the app. Deactivating a room sends them no email, and someone who reported without an account gets only the email.",
+    );
+    expect(words).toContain(
+      "The reported person gets a notice in the app that does not say what was decided, even when the report is dismissed. When Suspend User suspends their account, they are also emailed. If they are under 18, their guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
+    );
+    expect(words).toContain("Reports made from Contact enquiries tell nobody.");
+    expect(words).not.toMatch(/both parties|Both the reporter/);
+  });
+
   it("switches to the Appeals tab and filters to appealStatus === 'pending' only", async () => {
     const pendingAppeal = actionedReportWithAppeal();
     const decidedAppeal = actionedReportWithAppeal({
