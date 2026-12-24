@@ -227,7 +227,7 @@ test.describe('89-d-3 who may review, and suspected illegal imagery', () => {
     await expectUntouched(fx);
   });
 
-  test('F5: the wrong role, in the console: an editor gets the role card and sends no request; a coordinator gets the no-access page', async ({ browser }) => {
+  test('F5: the wrong role, in the console: an editor gets the no-access page and sends no request; so does a coordinator', async ({ browser }) => {
     const fx = await submitted(25);
     const editor = await staff('editor', { vetted: true });
     const coordinator = await staff('tournament_coordinator');
@@ -237,8 +237,8 @@ test.describe('89-d-3 who may review, and suspected illegal imagery', () => {
     const eSeen = adminRequests(e);
     for (const path of ['/tournaments/age-proofs', `/tournaments/age-proofs/${fx.p.id}`]) {
       await e.goto(path);
-      await expect(e.getByRole('heading', { name: 'Age proofs', level: 2 })).toBeVisible();
-      await expect(e.getByText('You aren’t allowed to review age proofs. Only moderators and superadmins can.')).toBeVisible();
+      await expect(e.getByTestId('no-access').getByRole('heading', { name: 'You don’t have access to this page.', exact: true })).toBeVisible();
+      await expect(e.getByRole('button', { name: 'Try again' })).toHaveCount(0);
       await expect(e.getByRole('table')).toHaveCount(0);
       await expect(e.getByRole('button', { name: /Approve|Reject|Suspected/ })).toHaveCount(0);
       await expect(e.getByTestId('age-proofs-not-vetted')).toHaveCount(0);

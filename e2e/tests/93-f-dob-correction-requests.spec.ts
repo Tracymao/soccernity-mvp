@@ -209,7 +209,7 @@ test('an admin who is not child-safety vetted gets the "Needs child-safety vetti
   expect((await db().user.findUnique({ where: { id: child.userId } })).isMinor).toBe(true);
 });
 
-test('editors and tournament coordinators: the API refuses, and the coordinator sees the no-access page', async ({ browser }) => {
+test('editors and tournament coordinators: the API refuses, and both see the no-access page', async ({ browser }) => {
   const editor = await createQaAdmin('editor', someone('Edd Editor'));
   const coordinator = await createQaAdmin('tournament_coordinator', someone('Cora Coordinator'));
   expect((await api('GET', '/admin/users/dob-correction-requests', { token: editor.token })).status).toBe(403);
@@ -220,9 +220,9 @@ test('editors and tournament coordinators: the API refuses, and the coordinator 
   await expect(page.getByTestId('no-access')).toBeVisible();
   await page.context().close();
   const ep = await openList(browser, editor);
-  await expect(ep.getByRole('alert')).toBeVisible();
-  // The server's refusal shows in an alert; the table has no rows under its headings.
-  await expect(ep.getByRole('row')).toHaveCount(1);
+  await expect(ep.getByTestId('no-access').getByRole('heading', { name: 'You don’t have access to this page.', exact: true })).toBeVisible();
+  await expect(ep.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+  await expect(ep.getByRole('row')).toHaveCount(0);
   await ep.context().close();
 });
 

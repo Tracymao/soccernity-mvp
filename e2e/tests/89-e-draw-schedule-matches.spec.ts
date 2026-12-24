@@ -1333,37 +1333,23 @@ test.describe('E: roles and viewports', () => {
     expect((await api('GET', `/admin/tournaments/${t.id}/matches`)).status, 'signed out').toBe(401);
   });
 
-  test('E21: the match screens for an editor and a moderator: the API refusal is shown as it comes, no Try again, no write control, no Progression link', async ({ browser }) => {
+  test('E21: the match screens for an editor and a moderator: the no-access page, no Try again, no write control, no Progression link', async ({ browser }) => {
     test.setTimeout(300_000);
     const { t, teams } = await world({ counts: [2], stages: [RR] });
     const m = await scheduledMatch(t, teams[0].entryId, teams[1].entryId, { publish: false });
     for (const role of ['editor', 'moderator'] as const) {
       const who = await staff(role);
       const page = await adminPageAs(browser, who.token);
-      await page.goto(`/tournaments/${t.id}/matches`);
-      await expect(page.getByRole('heading', { level: 1, name: 'Matches' })).toBeVisible();
-      await expect(page.getByText('You do not have permission to access this resource')).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Try again' }), `${role}: a refusal has no Try again`).toHaveCount(0);
-      await expect(page.getByRole('link', { name: 'Add a match' })).toHaveCount(0);
-      await expect(page.getByRole('link', { name: 'Generate fixtures' })).toHaveCount(0);
-      await expect(rows(page)).toHaveCount(0);
-      for (const [path, words] of [
-        ['generate', 'Your role cannot generate fixtures.'],
-        ['schedule', 'Your role cannot schedule matches.'],
-        ['matches/new', 'Your role cannot add or change matches.'],
-        ['progression', 'Your role cannot run progression.'],
-      ] as const) {
+      for (const path of ['matches', 'generate', 'schedule', 'matches/new', 'progression', 'standings', `matches/${m.id}`]) {
         await page.goto(`/tournaments/${t.id}/${path}`);
-        await expect(page.getByText(words), `${role} ${path}`).toBeVisible();
+        await expect(page.getByTestId('no-access').getByRole('heading', { name: 'You don’t have access to this page.', exact: true }), `${role} ${path}`).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Try again' }), `${role} ${path}: no Try again`).toHaveCount(0);
+        await expect(page.getByRole('link', { name: /Add a match|Generate fixtures|Progression/ })).toHaveCount(0);
+        await expect(page.getByLabel('Match actions')).toHaveCount(0);
+        await expect(rows(page)).toHaveCount(0);
       }
-      await page.goto(`/tournaments/${t.id}/standings`);
-      // A per-area stage asks for nothing until an area is chosen; the refusal comes with the first read.
-      await page.getByRole('combobox', { name: 'Area', exact: true }).selectOption({ index: 1 });
-      await expect(page.getByText('You do not have permission to access this resource')).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Progression' })).toHaveCount(0);
-      await page.goto(`/tournaments/${t.id}/matches/${m.id}`);
-      await expect(page.getByText('You do not have permission to access this resource')).toBeVisible();
-      await expect(page.getByLabel('Match actions')).toHaveCount(0);
+      // The API refuses the role as well.
+      expect((await admin(who.token, 'GET', `/tournaments/${t.id}/matches`)).status, `${role} list`).toBe(403);
       await page.context().close();
     }
     expect(await statusOf(m.id)).toBe('scheduled');

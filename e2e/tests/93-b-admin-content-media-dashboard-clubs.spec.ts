@@ -107,17 +107,17 @@ test.describe('Add a new category', () => {
     await page.context().close();
   });
 
-  test('a moderator may open the form but the server refuses and nothing is added; an editor may add', async ({ browser }) => {
+  test('a moderator gets the no-access page and the server refuses, so nothing is added; an editor may add', async ({ browser }) => {
     const moderator = await createQaAdmin('moderator', 'Mo Derator');
     const editor = await createQaAdmin('editor', 'Ed Itor');
     const title = uniq('RoleCat');
     const page = await adminPageAs(browser, moderator.token);
     await page.goto('/categories/new');
     await settled(page);
-    await page.getByLabel('Category name').fill(title);
-    await page.getByRole('button', { name: 'Submit' }).click();
-    await expect(page.getByRole('alert')).toBeVisible();
-    await expect(page).toHaveURL(/\/categories\/new$/);
+    await expect(page.getByTestId('no-access').getByRole('heading', { name: 'You don’t have access to this page.', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    await expect(page.getByLabel('Category name')).toHaveCount(0);
+    expect((await api('POST', '/admin/categories', { token: moderator.token, body: { name: title } })).status).toBe(403);
     expect(await db().category.count({ where: { name: title } })).toBe(0);
     await page.context().close();
 

@@ -423,19 +423,20 @@ test.describe('Invitations list', () => {
     await page.context().close();
   });
 
-  test('an editor sees the refusal as an alert and no rows; a coordinator sees the no-access page', async ({ browser }) => {
+  test('an editor and a coordinator see the no-access page; the server refuses the editor the list', async ({ browser }) => {
     const coordinator = await createQaAdmin('tournament_coordinator', 'Co List');
-    const ep = await openList(browser, editor.token);
-    await expect(ep.getByRole('alert')).toBeVisible();
-    await expect(ep.locator('.inv-row:not(.inv-row--head)')).toHaveCount(0);
-    await ep.context().close();
-    const page = await adminPageAs(browser, coordinator.token);
-    for (const p of ['/users/invite', '/users/invitations']) {
-      await page.goto(p);
-      await settled(page);
-      await expect(page.getByTestId('no-access')).toBeVisible();
+    expect((await api('GET', '/admin/user-invitations', { token: editor.token })).status).toBe(403);
+    for (const who of [editor, coordinator]) {
+      const page = await adminPageAs(browser, who.token);
+      for (const p of ['/users/invite', '/users/invitations']) {
+        await page.goto(p);
+        await settled(page);
+        await expect(page.getByTestId('no-access').getByRole('heading', { name: 'You don’t have access to this page.', exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+        await expect(page.locator('.inv-row')).toHaveCount(0);
+      }
+      await page.context().close();
     }
-    await page.context().close();
   });
 
   test('at 390px the invite form, the preview and the list fit without sideways scrolling and nothing is cut off', async ({ browser }) => {
