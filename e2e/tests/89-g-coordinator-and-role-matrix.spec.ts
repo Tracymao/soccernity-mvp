@@ -1737,7 +1737,8 @@ test.describe('G: the tournaments screens by role', () => {
         await expect(page.getByRole('heading', { name: draft.name, level: 2 })).toBeVisible();
         await present(page.getByRole('button', { name: 'Open', exact: true }), seen.manage, 'Open');
         await present(page.getByRole('button', { name: 'Add stage' }), seen.manage, 'Add stage');
-        await expect(page.getByRole('link', { name: 'Matches', exact: true })).toBeVisible();
+        // The tab bar: Matches and Standings only for those who work matches.
+        await expect(page.getByRole('navigation', { name: 'Tournament sections' }).getByRole('link')).toHaveText(seen.works ? ['Details', 'Entries', 'Matches', 'Standings'] : ['Details', 'Entries']);
 
         // An open tournament: Close registration, Start, and the three superadmin-rank settings.
         await page.goto(`/tournaments/${open.t.id}`);
@@ -1825,8 +1826,8 @@ test.describe('G: the tournaments screens by role', () => {
       const shown = await withAdminPage(browser, crew[who], async (page) => {
         await page.goto(`/tournaments/${t.id}`);
         await expect(page.getByRole('heading', { name: t.name, level: 2 })).toBeVisible();
-        // Wait until the page has finished drawing its controls (the Matches tab is always there), then look.
-        await expect(page.getByRole('link', { name: 'Matches', exact: true })).toBeVisible();
+        // Wait until the page has finished drawing its controls (the Entries tab is there for every role), then look.
+        await expect(page.getByRole('navigation', { name: 'Tournament sections' }).getByRole('link', { name: 'Entries' })).toBeVisible();
         return (await page.getByRole('button', { name: 'Cancel tournament' }).count()) > 0;
       });
       if (shown !== want) bad.push(`${who}: Cancel tournament ${shown ? 'is drawn' : 'is not drawn'}, the API ${want ? 'allows' : 'refuses'} it`);
