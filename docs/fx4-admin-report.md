@@ -67,20 +67,21 @@ Jest (`--runInBand`) on the specs beside the changed API files, Vitest one file 
 
 ## Browser test runs
 
-Workflow "E2E Playwright (on demand)" on `fix/fx4-admin`. No application code changed between the two runs.
+Workflow "E2E Playwright (on demand)" on `fix/fx4-admin`. No application code changed between the runs.
 
 | Run | Filter (spec files) | Passed | Failed | Skipped | Minutes |
 |---|---|---|---|---|---|
 | [51464318248](https://github.com/Tracymao/soccernity-mvp/actions/runs/51464318248) (`a26c997`) | 93-a, 93-b, 93-c, 93-d, 93-e, 93-f, 93-h | 119 | 2 | 0 | 11 |
 | [51467648329](https://github.com/Tracymao/soccernity-mvp/actions/runs/51467648329) (`91ea52d`) | 22-contact-enquiries, 27-b114, 30-b139, 35-b057, 50-b286, 55-b304, 89-b, 89-d-3, 89-e, 89-f, 89-g, 93-g-invitations | 245 | 11 | 8 | 20 |
+| [51471516403](https://github.com/Tracymao/soccernity-mvp/actions/runs/51471516403) (`7a0281b`) | 30-b139, 35-b057, 89-d-3, 89-e-draw, 89-g, 93-b, 93-f, 93-g-invitations | 147 | 0 | 0 | 12 |
 
-Passing for the items above: 93-a (27), 93-c (13), 93-d (18), 93-e (23, including the staff name test in a whole run) and 93-h (3).
+Every spec file listed has now passed in full. In the first run: 93-a (27), 93-c (13), 93-d (18), 93-e (23, including the staff name test in a whole run) and 93-h (3). In the third: 93-b (25), 93-f (12), 93-g-invitations (18), 30-b139 (9), 35-b057 (6), 89-d-3 (9), 89-e-draw (23) and 89-g (45). The other files of the second run passed there.
 
-### Tests that still expect the previous role screens
+### Tests updated for the new role screens (founder approved)
 
-All 13 failures have one cause. They expect what a role saw before item 4: the page with its own refusal card or message, or the old sidebar rows. The role now gets "You don’t have access to this page." (`auth/RequireRoleAccess.tsx`, rules in `auth/routeAccess.ts`). They are left unchanged until the founder approves.
+The 13 failures in the first two runs had one cause. The tests expected what a role saw before item 4: the page with its own refusal card or message, or the old sidebar rows. The role now gets "You don’t have access to this page." (`auth/RequireRoleAccess.tsx`, rules in `auth/routeAccess.ts`). The founder approved updating them. Each now expects the no-access page or the new sidebar rows, and the checks that the server refuses the role are kept or added.
 
-| Test (file and line) | Expects | Now |
+| Test (file and old line) | Expected before | Expects now |
 |---|---|---|
 | `93-b...:117` | a moderator sees the form at `/categories/new` | no-access page |
 | `93-f...:225` | an editor sees an error above an empty corrections table | no-access page |
@@ -96,9 +97,7 @@ All 13 failures have one cause. They expect what a role saw before item 4: the p
 | `89-g...:1718` (G20c) | the same for a moderator who is not vetted | no-access page |
 | `89-g...:2050` (G23c) | an editor sees "You aren't allowed to add accounts" | no-access page |
 
-A test stops at its first failing line. E21 and G20a to G20c have later lines that expect the old match screens too.
-
-The 8 skipped tests are the rest of `30-b139`, which runs in order and stops after its first failure. They have not been run against this branch.
+E21 and G20a to G20c also had later lines expecting the old match screens, updated the same way. The 8 tests of `30-b139` skipped in the second run ran and passed in the third.
 
 ### Other check
 
