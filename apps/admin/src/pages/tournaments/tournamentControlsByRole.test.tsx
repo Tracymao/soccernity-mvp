@@ -52,6 +52,12 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
+// The tab bar: Details and Entries for all five; Matches and Standings only for those who work matches.
+function expectTabs(role: Role) {
+  const tabs = within(screen.getByRole("navigation", { name: "Tournament sections" })).getAllByRole("link");
+  expect(tabs.map((t) => t.textContent)).toEqual(WORKS_MATCHES.includes(role) ? ["Details", "Entries", "Matches", "Standings"] : ["Details", "Entries"]);
+}
+
 describe.each(ROLES)("tournament controls for %s", (role) => {
   it("Details: Start, the match settings and the player-names switch", async () => {
     as(role);
@@ -63,8 +69,7 @@ describe.each(ROLES)("tournament controls for %s", (role) => {
     expect(screen.queryByTestId("stage-settings-s1") !== null).toBe(MATCH_SETTINGS.includes(role));
     expect(screen.queryByText("Show player names") !== null).toBe(PLAYER_NAMES.includes(role));
     expect(screen.queryByRole("button", { name: "Cancel tournament" }) !== null).toBe(role === "admin" || role === "superadmin");
-    // The tab bar is the same for all five: the three read-only views plus Matches for those who work matches.
-    expect(screen.queryByRole("link", { name: "Matches" }) !== null).toBe(true);
+    expectTabs(role);
   });
 
   it("Entries: organiser column, decision note and Players link", async () => {
@@ -72,6 +77,7 @@ describe.each(ROLES)("tournament controls for %s", (role) => {
     vi.mocked(getTournament).mockResolvedValue(running());
     at("/tournaments/t1/entries");
     await screen.findByText("Northgate Rovers");
+    expectTabs(role);
     expect(screen.queryByRole("columnheader", { name: "Organiser" }) !== null).toBe(FULL_SHAPE.includes(role));
     expect(screen.queryByText(/Duplicate team/) !== null).toBe(FULL_SHAPE.includes(role));
     expect(screen.queryAllByText("Dana Whitfield").length > 0).toBe(FULL_SHAPE.includes(role));

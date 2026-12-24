@@ -4,7 +4,8 @@
 import { type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import AdminPageHeader from "../../../layout/AdminPageHeader";
-import { can, useCan } from "../../../auth/adminRoles";
+import { can, useCan, useRequiredAdminRole } from "../../../auth/adminRoles";
+import { mayOpenPath } from "../../../auth/routeAccess";
 import { getTournament, type TournamentDetail } from "../../../api/tournaments";
 import { errorCode, type MatchSide, type MatchStatus, type StaffMatch } from "../../../api/tournamentMatches";
 import { AdminApiError } from "../../../api/adminClient";
@@ -88,9 +89,11 @@ export function TournamentTabsBar({ id, active }: { id: string; active: "details
     ["matches", "Matches", `/tournaments/${id}/matches`],
     ["standings", "Standings", `/tournaments/${id}/standings`],
   ];
+  // Only the tabs the signed-in role can open (founder default 2026-12-23): the same route rules as the page guard.
+  const role = useRequiredAdminRole();
   return (
     <nav className="tn-tabs tm-tabs" aria-label="Tournament sections">
-      {tabs.map(([key, label, to]) => (
+      {tabs.filter(([, , to]) => mayOpenPath(role, to)).map(([key, label, to]) => (
         <Link key={key} to={to} className="tn-tab" aria-current={active === key ? "page" : undefined}>
           {label}
         </Link>

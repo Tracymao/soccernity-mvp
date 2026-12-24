@@ -112,7 +112,7 @@ E21 and G20a to G20c also had later lines expecting the old match screens, updat
 
 - **Sidebar:** differs by role, as in the table under item 4.
 - **No-access page:** the sentence is now "You don’t have access to this page." and it appears on every screen a role cannot open. It has no "Try again".
-- **Tournament detail (not changed here):** editors and moderators still see the Matches and Standings tabs, which now lead to the no-access page.
+- **Tournament tabs:** editors and moderators see only Details and Entries (changed in a follow-up to this work); coordinators, admins and superadmins see Details, Entries, Matches and Standings.
 - **Tables below 1024px:** each scrolls sideways inside its card; the page does not. Moderation tabs wrap to a second line. Long Talents usernames wrap.
 - **Date of birth corrections at 720px and below:** stacked cards with "User:", "Age group:", "Asked by:", "Asked:", "Closes:" and "Reason:" labels; 44px buttons and links.
 - **"Try again" button:** new outline button on media preview, contest edit, point caps and date of birth corrections. Media preview's load fault shows "Couldn’t load this file. Please try again from the library." without a "File not found" heading.
