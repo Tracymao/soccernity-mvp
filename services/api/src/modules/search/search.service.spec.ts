@@ -463,6 +463,39 @@ describe('SearchService', () => {
       expect(JSON.stringify((prisma.post.findMany as jest.Mock).mock.calls[0][0])).not.toContain('blockedBy');
     });
 
+    it('GET /search?scope=posts and the unscoped call both apply the block filter to post results', async () => {
+      const prisma = buildPrismaMock();
+      const service = new SearchService(prisma);
+      await service.search({ q: 'chelsea', scope: 'posts' }, 'viewer-1');
+      await service.search({ q: 'chelsea' }, 'viewer-1');
+      const calls = (prisma.post.findMany as jest.Mock).mock.calls;
+      expect(calls).toHaveLength(2);
+      for (const [args] of calls) expect(args.where.AND).toContainEqual({ author: { is: notBlocked } });
+    });
+
+    it('adultsOnly keeps the block filter and lists adults only, scoped or not', async () => {
+      const prisma = buildPrismaMock();
+      const service = new SearchService(prisma);
+      await service.search({ q: 'chelsea', scope: 'users', adultsOnly: 'true' }, 'viewer-1');
+      await service.search({ q: 'chelsea', adultsOnly: 'true' }, 'viewer-1');
+      const calls = (prisma.user.findMany as jest.Mock).mock.calls;
+      expect(calls).toHaveLength(2);
+      for (const [args] of calls) {
+        expect(args.where.AND).toContainEqual(notBlocked);
+        expect(args.where.AND).toContainEqual({ isMinor: false });
+      }
+    });
+
+    it('without adultsOnly, or with it off, a signed-in people search is not limited to adults', async () => {
+      const prisma = buildPrismaMock();
+      const service = new SearchService(prisma);
+      await service.search({ q: 'chelsea', scope: 'users' }, 'viewer-1');
+      await service.search({ q: 'chelsea', scope: 'users', adultsOnly: 'false' }, 'viewer-1');
+      for (const [args] of (prisma.user.findMany as jest.Mock).mock.calls) {
+        expect(args.where.AND).not.toContainEqual({ isMinor: false });
+      }
+    });
+
     it('search() passes the viewer to users and posts but clubs have no per-user rule', async () => {
       const prisma = buildPrismaMock();
       await new SearchService(prisma).search({ q: 'chelsea' }, 'viewer-1');

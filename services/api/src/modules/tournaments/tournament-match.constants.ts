@@ -25,6 +25,7 @@ export const MATCH_WRITE_TOURNAMENT_STATUSES = ['open', 'running'] as const;
 // Typo guards (DEFAULT, founder-veto-able).
 export const MAX_MATCH_SCORE = 99; // a goal count or a penalty count
 export const MAX_GOAL_MINUTE = 200;
+export const MIN_SHIRT_NUMBER = 1;
 export const MAX_SHIRT_NUMBER = 99;
 export const MAX_MATCH_ROUND = 99;
 export const MAX_MATCH_NUMBER = 99_999;

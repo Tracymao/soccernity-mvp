@@ -177,7 +177,7 @@ describe('AuthController two-factor sign-in (HTTP layer)', () => {
 
   // W1-D: delete-inactive-account for an account with two-factor on is a challenge, like reactivate-account.
   describe('POST /auth/delete-inactive-account for an account with two-factor on', () => {
-    it('answers the challenge with 200 (not 204), no tokens and no cookie', async () => {
+    it('answers the challenge with 200, no tokens and no cookie', async () => {
       authService.deleteInactiveAccount.mockResolvedValue(CHALLENGE);
       const res = await request(app.getHttpServer())
         .post('/auth/delete-inactive-account')
@@ -188,23 +188,25 @@ describe('AuthController two-factor sign-in (HTTP layer)', () => {
       expect(res.headers['set-cookie']).toBeUndefined();
     });
 
-    it('an account without two-factor is still 204 with an empty body', async () => {
-      authService.deleteInactiveAccount.mockResolvedValue(undefined);
+    it('an account without two-factor is 200 with only whether signing in would cancel', async () => {
+      authService.deleteInactiveAccount.mockResolvedValue({ cancelBySignIn: false });
       const res = await request(app.getHttpServer())
         .post('/auth/delete-inactive-account')
         .send({ email: 'kid@example.com', password: 'pw' })
-        .expect(204);
-      expect(res.text).toBe('');
+        .expect(200);
+      expect(res.body).toEqual({ cancelBySignIn: false });
+      expect(res.headers['set-cookie']).toBeUndefined();
     });
   });
 
   describe('POST /auth/delete-inactive-account/two-factor', () => {
-    it('is public (the challenge is the credential); 204 on success and no cookie, no session', async () => {
-      authService.completeInactiveDeletion.mockResolvedValue(undefined);
+    it('is public (the challenge is the credential); 200 on success and no cookie, no session', async () => {
+      authService.completeInactiveDeletion.mockResolvedValue({ cancelBySignIn: true });
       const res = await request(app.getHttpServer())
         .post('/auth/delete-inactive-account/two-factor')
         .send({ challengeToken: 'id.secret', code: '123456' })
-        .expect(204);
+        .expect(200);
+      expect(res.body).toEqual({ cancelBySignIn: true });
       expect(res.headers['set-cookie']).toBeUndefined();
       expect(authService.completeInactiveDeletion).toHaveBeenCalledWith('id.secret', '123456');
     });

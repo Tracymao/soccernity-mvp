@@ -13,10 +13,15 @@ import {
   saveManagerTeamSheet,
 } from "./tournamentMatches";
 import { TournamentsApiError } from "./tournaments";
+import { storeSession } from "../lib/session";
+import { clearSession } from "../test/session";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
-afterEach(() => fetchMock.mockReset());
+afterEach(() => {
+  fetchMock.mockReset();
+  clearSession();
+});
 
 const reply = (body: unknown, status = 200) => fetchMock.mockResolvedValue(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
 const lastCall = () => {
@@ -41,6 +46,16 @@ describe("public reads", () => {
     expect(url).toContain("limit=25");
     expect(url).toContain("cursor=c9");
     expect(headers.Authorization).toBeUndefined();
+  });
+
+  it("a single match sends the signed-in session when there is one, and nothing when signed out", async () => {
+    reply({ id: "m-1", timezone: "UTC", status: "scheduled", home: { teamName: "A" }, away: { teamName: "B" } });
+    await getPublicMatch("t-1", "m-1");
+    expect(lastCall().headers.Authorization).toBeUndefined();
+    storeSession({ accessToken: "session-token" });
+    reply({ id: "m-1", timezone: "UTC", status: "scheduled", home: { teamName: "A" }, away: { teamName: "B" } });
+    await getPublicMatch("t-1", "m-1");
+    expect(lastCall().headers.Authorization).toBe("Bearer session-token");
   });
 
   it("the match parser drops every person field it does not name", async () => {

@@ -107,7 +107,8 @@ describe("SignupFlow", () => {
     expect((screen.getByLabelText(/relationship to you/i) as HTMLSelectElement).value).toBe("Other");
     expect(box.value).toBe("family friend");
     expect(box.getAttribute("aria-invalid")).toBe("true");
-    expect(document.activeElement).toBe(box);
+    // The step comes back after a rejected request, so the box can be on screen before the effect that focuses it.
+    await waitFor(() => expect(document.activeElement).toBe(box));
     expect(screen.getByRole("alert").textContent).toBe(NOT_ALLOWED);
 
     // Editing the box clears only the error and the invalid mark.

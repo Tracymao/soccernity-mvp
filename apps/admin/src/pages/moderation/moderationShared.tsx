@@ -7,6 +7,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { AdminApiError } from "../../api/adminClient";
 import {
+  DISMISS_REASON_MAX_LENGTH,
   escalateReport,
   isChildSafetyVettingRequiredError,
   type Report,
@@ -172,6 +173,27 @@ export function VettingRestrictedNotice() {
 // regardless — see moderation.ts's own escalateReport comment), so this
 // renders on every report this app shows, not just ones flagged as
 // concerning a minor.
+// The optional reason that goes with Dismiss Report. It is read only when the report is dismissed.
+export function DismissReasonField({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+  return (
+    <div>
+      <label className="mod-field">
+        <span className="mod-field__label">Reason (optional)</span>
+        <textarea
+          className="mod-textarea"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          maxLength={DISMISS_REASON_MAX_LENGTH}
+          aria-describedby="dismiss-reason-help"
+        />
+      </label>
+      <p className="mod-helper" id="dismiss-reason-help">
+        Saved only when you dismiss the report.
+      </p>
+    </div>
+  );
+}
+
 export function EscalateReportCard({
   report,
   onEscalated,

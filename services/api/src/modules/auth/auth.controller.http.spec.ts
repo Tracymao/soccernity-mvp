@@ -392,14 +392,14 @@ describe('AuthController (HTTP layer)', () => {
 
   describe('POST /auth/delete-account', () => {
     it('returns 200 with the deletion date and delegates to authService with the caller-from-JWT id and the re-entered password', async () => {
-      authService.deleteAccount.mockResolvedValueOnce({ deletesOn: '2027-01-19T10:00:00.000Z' });
+      authService.deleteAccount.mockResolvedValueOnce({ deletesOn: '2027-01-19T10:00:00.000Z', cancelBySignIn: false });
 
       const res = await request(app.getHttpServer())
         .post('/auth/delete-account')
         .send({ password: 'the-real-password' })
         .expect(200);
 
-      expect(res.body).toEqual({ deletesOn: '2027-01-19T10:00:00.000Z' });
+      expect(res.body).toEqual({ deletesOn: '2027-01-19T10:00:00.000Z', cancelBySignIn: false });
 
       expect(authService.deleteAccount).toHaveBeenCalledWith(AUTHENTICATED_USER.sub, 'the-real-password');
     });
@@ -446,13 +446,14 @@ describe('AuthController (HTTP layer)', () => {
   // sprint-2/account-deactivation-backend (Decision Log #221) — the
   // unauthenticated Delete path from the "Inactive Account" screen.
   describe('POST /auth/delete-inactive-account', () => {
-    it('returns 204 and delegates to authService with { email, password }', async () => {
-      authService.deleteInactiveAccount.mockResolvedValueOnce(undefined);
+    it('returns 200 with whether signing in would cancel, and delegates to authService with { email, password }', async () => {
+      authService.deleteInactiveAccount.mockResolvedValueOnce({ cancelBySignIn: true });
 
-      await request(app.getHttpServer())
+      const res = await request(app.getHttpServer())
         .post('/auth/delete-inactive-account')
         .send({ email: 'player@example.com', password: 'the-real-password' })
-        .expect(204);
+        .expect(200);
+      expect(res.body).toEqual({ cancelBySignIn: true });
 
       expect(authService.deleteInactiveAccount).toHaveBeenCalledWith(
         'player@example.com',

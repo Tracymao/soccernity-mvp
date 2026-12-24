@@ -114,6 +114,7 @@ describe("TeamRoster", () => {
     fireEvent.change(screen.getByLabelText("Username"), { target: { value: "new" } });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     const invite = (await screen.findByRole("button", { name: "Invite new_one" })) as HTMLButtonElement;
+    expect(searchUsers).toHaveBeenCalledWith("new", undefined, 5, { adultsOnly: true });
     await waitFor(() => expect(invite.disabled).toBe(false));
     fireEvent.click(invite);
     await waitFor(() => expect(api.invitePlayer).toHaveBeenCalledWith("t", "team-1", "new_one"));

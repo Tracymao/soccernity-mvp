@@ -36,7 +36,7 @@ import { ErrorCallout } from "../tournamentShared";
 import { formatZoned, zoneName, zonedInputToIso } from "../zonedTime";
 import EmergencyContactReveal from "./EmergencyContactReveal";
 import ResultForm from "./ResultForm";
-import { FinishedNotice, MatchStatusPill, TournamentFrame, WriteLink, isTournamentFinished, matchTitle, refusalText, roundText, scoreText, sideText, useWorksMatches } from "./matchShared";
+import { FinishedNotice, FormProblem, MatchStatusPill, TournamentFrame, WriteLink, isTournamentFinished, matchTitle, refusalText, roundText, scoreText, sideText, useWorksMatches } from "./matchShared";
 
 type Dialog = null | "postpone" | "cancel" | "reschedule" | "confirm" | "reopen";
 type Mode = "view" | "enter" | "correct" | "resolve-keep" | "resolve-correct";
@@ -132,6 +132,9 @@ function MatchBody({ t }: { t: TournamentDetail }) {
   const bothSides = !!m.home.entryId && !!m.away.entryId;
   const status = m.status;
   const canEnter = works && status === "scheduled" && bothSides;
+  // The reveal serves only a cleared player on this match's sheet, in a match that is not cancelled, in an open or running
+  // tournament. Anyone else gets no control.
+  const revealServed = (t.status === "open" || t.status === "running") && status !== "cancelled";
   const resultFor = (input: ResultInput) => async () => {
     const saved = await enterResult(t.id, m.id, input);
     done(saved);
@@ -217,7 +220,7 @@ function MatchBody({ t }: { t: TournamentDetail }) {
               </button>
             </div>
           ) : (
-            <ResultForm match={m} startFromSaved submitLabel="Save and resolve" onSubmit={async (input) => { if (!noteOk) throw new Error("Write what you decided first."); await resolveWith(input)(); }} onReload={reloadMatch} onCancel={() => setMode("view")} />
+            <ResultForm match={m} startFromSaved submitLabel="Save and resolve" onSubmit={async (input) => { if (!noteOk) throw new FormProblem("Write what you decided first."); await resolveWith(input)(); }} onReload={reloadMatch} onCancel={() => setMode("view")} />
           )}
         </section>
       ) : null}
@@ -259,8 +262,7 @@ function MatchBody({ t }: { t: TournamentDetail }) {
                     {p.shirtNumber !== null ? ` · ${p.shirtNumber}` : ""}
                     {p.clearance !== "cleared" ? <span className="ct-cell--secondary"> ({CLEARANCE_LABELS[p.clearance]})</span> : null}
                   </span>
-                  {/* A finished tournament holds no contacts (finishing deletes them), so the control is not offered. */}
-                  {closed ? null : <EmergencyContactReveal tournamentId={t.id} matchId={m.id} playerId={p.tournamentPlayerId} playerLabel={p.publicName} />}
+                  {revealServed && p.clearance === "cleared" ? <EmergencyContactReveal tournamentId={t.id} matchId={m.id} playerId={p.tournamentPlayerId} playerLabel={p.publicName} /> : null}
                 </div>
               ))}
             </div>

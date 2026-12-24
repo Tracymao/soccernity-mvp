@@ -16,7 +16,7 @@ vi.mock("../api/clubs", async () => {
 });
 import { getUser, updateUser } from "../api/users";
 import { listClubs, ClubsApiError } from "../api/clubs";
-import { seedSession, clearSession } from "../test/session";
+import { seedSession, clearSession, heldAccessToken } from "../test/session";
 
 function b64(value: object): string {
   return btoa(JSON.stringify(value)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -44,6 +44,7 @@ function renderPage() {
         <Route path="/guardian-consent" element={<p>restricted pending page</p>} />
         <Route path="/verify-email/prompt" element={<p>verify prompt page</p>} />
         <Route path="/login" element={<p>login page</p>} />
+        <Route path="/" element={<p>home page</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -72,12 +73,17 @@ describe("CreateProfilePage", () => {
     return screen.getByRole("button", { name: "Continue" });
   }
 
+  // The form is drawn empty at once and filled when the profile read returns: wait for that before reading or typing.
+  async function formFilled() {
+    await waitFor(() => expect((screen.getByLabelText("First name") as HTMLInputElement).value).toBe("Ade"));
+  }
+
   it("renders every field: picture, cover, name, username, read-only date of birth, blank optional country, bio and club", async () => {
     seedSession(fakeToken("user-1"));
     vi.mocked(getUser).mockResolvedValue(PROFILE);
     renderPage();
 
-    expect(((await screen.findByLabelText("First name")) as HTMLInputElement).value).toBe("Ade");
+    await formFilled();
     expect((screen.getByLabelText("Last name") as HTMLInputElement).value).toBe("Bello");
     const dob = screen.getByLabelText("Date of Birth") as HTMLInputElement;
     expect(dob.readOnly).toBe(true);
@@ -124,7 +130,8 @@ describe("CreateProfilePage", () => {
     vi.mocked(listClubs).mockResolvedValue({ items: [IKOYI], nextCursor: null });
     renderPage();
 
-    fireEvent.change(await screen.findByLabelText(/^Username/), { target: { value: "tobi_9" } });
+    await formFilled();
+    fireEvent.change(screen.getByLabelText(/^Username/), { target: { value: "tobi_9" } });
     fireEvent.change(screen.getByLabelText(/Country/), { target: { value: "NG" } });
     fireEvent.change(screen.getByLabelText(/Bio/), { target: { value: "Winger from Lagos" } });
     fireEvent.click(screen.getByRole("button", { name: "Choose a club" }));
@@ -155,7 +162,8 @@ describe("CreateProfilePage", () => {
     vi.mocked(updateUser).mockResolvedValue({} as Awaited<ReturnType<typeof updateUser>>);
     renderPage();
 
-    fireEvent.change(await screen.findByLabelText(/^Username/), { target: { value: "tobi_9" } });
+    await formFilled();
+    fireEvent.change(screen.getByLabelText(/^Username/), { target: { value: "tobi_9" } });
     fireEvent.click(continueButton());
 
     await waitFor(() => expect(updateUser).toHaveBeenCalledTimes(1));
@@ -173,7 +181,8 @@ describe("CreateProfilePage", () => {
     vi.mocked(listClubs).mockRejectedValue(new ClubsApiError("Couldn't load clubs.", { status: 500 }));
     renderPage();
 
-    fireEvent.change(await screen.findByLabelText(/^Username/), { target: { value: "tobi_9" } });
+    await formFilled();
+    fireEvent.change(screen.getByLabelText(/^Username/), { target: { value: "tobi_9" } });
     fireEvent.click(screen.getByRole("button", { name: "Choose a club" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Couldn't load clubs.");
     expect(screen.getByRole("button", { name: "Try again" })).not.toBeNull();
@@ -223,7 +232,8 @@ describe("CreateProfilePage", () => {
     vi.mocked(getUser).mockResolvedValue(PROFILE);
     renderPage();
 
-    fireEvent.change(await screen.findByLabelText(/^Username/), { target: { value: "no spaces!" } });
+    await formFilled();
+    fireEvent.change(screen.getByLabelText(/^Username/), { target: { value: "no spaces!" } });
     fireEvent.click(continueButton());
 
     expect((await screen.findByRole("alert")).textContent).toMatch(/3-30 characters/i);
@@ -236,7 +246,8 @@ describe("CreateProfilePage", () => {
     vi.mocked(updateUser).mockRejectedValue(new UsersApiError("That username isn't available.", { status: 409 }));
     renderPage();
 
-    fireEvent.change(await screen.findByLabelText(/^Username/), { target: { value: "taken_name" } });
+    await formFilled();
+    fireEvent.change(screen.getByLabelText(/^Username/), { target: { value: "taken_name" } });
     fireEvent.click(continueButton());
 
     expect((await screen.findByRole("alert")).textContent).toBe("That username isn't available.");
@@ -255,7 +266,8 @@ describe("CreateProfilePage", () => {
     );
     renderPage();
 
-    fireEvent.change(await screen.findByLabelText(/^Username/), { target: { value: "tobi_9" } });
+    await formFilled();
+    fireEvent.change(screen.getByLabelText(/^Username/), { target: { value: "tobi_9" } });
     fireEvent.change(screen.getByLabelText(/Bio/), { target: { value: "my typed bio" } });
     fireEvent.click(continueButton());
 
@@ -288,5 +300,16 @@ describe("CreateProfilePage", () => {
     vi.mocked(getUser).mockResolvedValue({ nextStep: "none" } as Awaited<ReturnType<typeof getUser>>);
     renderPage();
     expect(await screen.findByText("club picker page")).not.toBeNull();
+  });
+});
+
+describe("CreateProfilePage: Sign out", () => {
+  it("ends this session and goes to the homepage", async () => {
+    seedSession(fakeToken("user-1"));
+    vi.mocked(getUser).mockReturnValue(new Promise(() => {}));
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(await screen.findByText("home page")).not.toBeNull();
+    expect(heldAccessToken()).toBeNull();
   });
 });

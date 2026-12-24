@@ -340,6 +340,25 @@ describe("SearchTrendingPage", () => {
     expect(await screen.findByRole("alert")).not.toBeNull();
     expect(screen.getByRole("alert").textContent).toMatch(/q must be at least 2 characters/i);
   });
+
+  it('a failed search offers "Try again", which runs the same search and shows the results', async () => {
+    seedSession(fakeAccessToken());
+    vi.mocked(searchAll)
+      .mockRejectedValueOnce(new SearchApiError("Couldn't search (500).", { status: 500 }))
+      .mockResolvedValueOnce({
+        users: { items: [{ id: "u9", publicName: "Ada Obi" }], nextCursor: null },
+        clubs: { items: [], nextCursor: null },
+        posts: { items: [], nextCursor: null },
+      });
+
+    renderPage();
+    fireEvent.change(screen.getByLabelText(/search players, clubs, posts/i), { target: { value: "ada" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Ada Obi")).not.toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(vi.mocked(searchAll).mock.calls.slice(-2)).toEqual([["ada"], ["ada"]]);
+  });
 });
 
 // Decision Log #568 (code-only): the page reads the q URL parameter.

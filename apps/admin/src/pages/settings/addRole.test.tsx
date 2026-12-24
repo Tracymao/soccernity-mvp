@@ -353,7 +353,7 @@ describe("AddRolePage — server errors", () => {
     expect(email().value).toBe("new.admin@soccernity.com");
     expect(nameField().value).toBe("New Admin");
     expect(password().value).toBe("set-by-admin-1");
-    expect(document.activeElement).toBe(email());
+    await waitFor(() => expect(document.activeElement).toBe(email()));
     expect(submit().disabled).toBe(false);
   });
 

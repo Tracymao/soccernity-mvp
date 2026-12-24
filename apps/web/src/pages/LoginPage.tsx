@@ -33,13 +33,15 @@
 // two-column layout that sizes itself against the 90px Top Bar; it does
 // not repeat the Top Bar's wordmark.
 import { FormEvent, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { AuthApiError, isTwoFactorChallenge, login, type LoginResponse } from "../api/auth";
 import { storeSession } from "../lib/session";
 import { ONBOARDING_ROUTES, routeForNextStep } from "../lib/onboarding";
 import { safeReturnTo } from "../lib/returnTo";
 import { setDeletionCancelledNotice } from "../lib/deletionCancelledNotice";
+import { deletionNote } from "../lib/deletionNotice";
 import TwoFactorCodePrompt from "./twoFactor/TwoFactorCodePrompt";
+import { holdSignInPassword } from "./inactiveSignIn";
 import loginHero from "../assets/illustrations/login-hero.svg";
 import "../styles/authForm.css";
 import "./LoginPage.css";
@@ -47,6 +49,16 @@ import "./LoginPage.css";
 export default function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  // signInToReactivate: set by InactiveAccountPage when it was opened without a sign-in attempt behind it (a
+  // reload, a direct visit). deletionRequested: set when a delete request has just been made; cancelBySignIn then
+  // says whether signing in would cancel it.
+  const arrival = useLocation().state as {
+    signInToReactivate?: boolean;
+    deletionRequested?: boolean;
+    cancelBySignIn?: boolean;
+  } | null;
+  const signInToReactivate = Boolean(arrival?.signInToReactivate);
+  const deletionRequested = Boolean(arrival?.deletionRequested);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [staySignedIn, setStaySignedIn] = useState(false);
@@ -112,11 +124,13 @@ export default function LoginPage() {
     } catch (error) {
       // A deactivated account (credentials were correct -- see
       // src/api/auth.ts's login()). Hand the known-good email + password
-      // to the Inactive Account interstitial via in-memory router state
-      // (never persisted, never in the URL) so "Activate account" there
-      // can call POST /auth/reactivate-account without re-prompting.
+      // to the Inactive Account interstitial so "Activate account" there
+      // can call POST /auth/reactivate-account without re-prompting. The
+      // email travels in router state; the password never does (see
+      // ./inactiveSignIn.ts).
       if (error instanceof AuthApiError && error.code === "account_deactivated") {
-        navigate("/account/inactive", { state: { email: email.trim(), password } });
+        holdSignInPassword(password);
+        navigate("/account/inactive", { state: { email: email.trim() } });
         return;
       }
       setFormError(
@@ -155,6 +169,18 @@ export default function LoginPage() {
         <p className="sn-login__subtitle">
           Enter your email address and password to log in to Soccernity.
         </p>
+
+        {deletionRequested && (
+          <p className="sn-login__notice" role="status">
+            {deletionNote(arrival?.cancelBySignIn === true)}
+          </p>
+        )}
+
+        {signInToReactivate && (
+          <p className="sn-login__notice" role="status">
+            Sign in again to reactivate your account.
+          </p>
+        )}
 
         <form className="sn-login__form" onSubmit={handleSubmit} noValidate>
           <div className="sn-login__group">

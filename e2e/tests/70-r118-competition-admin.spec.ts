@@ -1,16 +1,17 @@
 // R118 (B-100 / B-052): the Competition admin screens against the real API and database. An editor creates
 // a Prediction competition, attaches fixtures, opens it, extends the closing date and closes it; a
-// moderator sees the same pages with no write control. The two matches are seeded rows, so the Sports Hub
+// moderator sees the same pages with no write control, and the create page is the no-access page. The two matches are seeded rows, so the Sports Hub
 // provider is not needed. Screenshots go to docs/r118-screens/.
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { adminPageAs, createQaAdmin, db, type QaAdmin } from '../support/helpers';
+import { adminPageAs, api, createQaAdmin, db, type QaAdmin } from '../support/helpers';
 import { REPO } from '../support/stack';
 
 const SHOTS = path.join(REPO, 'docs', 'r118-screens');
 const RUN = Date.now().toString(36);
-const LEAGUE = `qa-r118-${RUN}`;
+// A league id is 1 to 9 digits (sports-params.ts LEAGUE_ID_PATTERN, PR #1334): a number unique to this run.
+const LEAGUE = String(100_000_000 + (Date.now() % 899_999_999));
 const NAME = `Matchday Predictions ${RUN}`;
 const DRAFT_NAME = `Commentary draft ${RUN}`;
 
@@ -159,7 +160,10 @@ test('a moderator sees the same pages with no write control', async ({ browser }
   }
 
   await page.goto('/competitions/new');
-  await expect(page.getByRole('heading', { name: 'You can’t create competitions' })).toBeVisible();
+  await expect(page.getByTestId('no-access').getByRole('heading', { name: 'You don’t have access to this page.', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Create Competition' })).toHaveCount(0);
+  // The API refuses the role as well.
+  expect((await api('POST', '/admin/competitions', { token: moderator.token, body: {} })).status).toBe(403);
   await page.context().close();
 });

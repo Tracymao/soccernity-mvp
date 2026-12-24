@@ -13,10 +13,12 @@
 // CORRECT but whose account is "deactivated" (AuthService.login returns a
 // 401 whose message mentions "deactivated", and only AFTER the password
 // verifies -- so the credentials handed here are known-good). LoginPage
-// passes { email, password } via react-router's in-memory
-// location.state -- never written to the URL, never to storage, same
-// lifetime as component state. A direct visit or a refresh loses that
-// state; this page then redirects to /login.
+// passes the email in react-router's location.state and the password
+// through ./inactiveSignIn.ts. The password lives in memory only: this page
+// keeps it in component state while it is open, so it goes when the page is
+// left or reloaded. A direct visit, a refresh or a return through browser
+// history has no password, and this page then redirects to /login, which
+// says to sign in again.
 //
 // "Activate account" -> POST /auth/reactivate-account with the carried
 // credentials -> store the returned tokens (exactly as LoginPage does) ->
@@ -29,9 +31,12 @@
 // destructive action, then POST /auth/delete-inactive-account
 // (unauthenticated; sets pending_deletion + starts the 30-day grace
 // clock, the same server path as POST /auth/delete-account). On success
-// the account cannot be reactivated from here; signing in with the
-// password inside the grace window cancels the deletion (A33-A). This
-// page shows a received-your-request message and redirects to /login.
+// the account cannot be reactivated from here. The answer says whether
+// signing in inside the grace window would cancel the deletion (A33-A;
+// not for a child whose guardian has not approved). This page shows the
+// matching message, then redirects to /login, which shows the same case.
+// The confirm step says nothing about signing in: before the request the
+// page cannot know whether that would cancel.
 import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import {
@@ -44,15 +49,16 @@ import {
 } from "../api/auth";
 import { storeSession } from "../lib/session";
 import { routeForNextStep } from "../lib/onboarding";
+import { DELETION_SCHEDULED_NOTE, deletionNoteState } from "../lib/deletionNotice";
 import TwoFactorCodePrompt from "./twoFactor/TwoFactorCodePrompt";
+import { dropSignInPassword, readSignInPassword, SIGN_IN_TO_REACTIVATE } from "./inactiveSignIn";
 import "../styles/authForm.css";
 import "./account/accountActions.css";
 
 const REDIRECT_DELAY_MS = 2500; // see settings/DeactivateAccountPage.tsx
 
-interface CarriedCredentials {
+interface CarriedSignIn {
   email?: string;
-  password?: string;
 }
 
 type Step = "choices" | "delete-confirm" | "deleted";
@@ -60,14 +66,18 @@ type Step = "choices" | "delete-confirm" | "deleted";
 export default function InactiveAccountPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const carried = (location.state ?? null) as CarriedCredentials | null;
+  const carried = (location.state ?? null) as CarriedSignIn | null;
   const email = carried?.email ?? "";
-  const loginPassword = carried?.password ?? "";
+  // Taken into this page's state on arrival; the shared holder is emptied straight after.
+  const [loginPassword] = useState(readSignInPassword);
+  useEffect(() => dropSignInPassword(), []);
 
   const [step, setStep] = useState<Step>("choices");
   const [deletePassword, setDeletePassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // From the delete answer: whether signing in would cancel the deletion just asked for.
+  const [cancelBySignIn, setCancelBySignIn] = useState(false);
   // B-111: with two-factor on, "Activate account" is answered with a challenge, and the
   // account is only reactivated once POST /auth/login/two-factor accepts a code.
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
@@ -79,13 +89,16 @@ export default function InactiveAccountPage() {
 
   useEffect(() => {
     if (step !== "deleted") return;
-    const timer = window.setTimeout(() => navigate("/login"), REDIRECT_DELAY_MS);
+    const timer = window.setTimeout(
+      () => navigate("/login", { state: deletionNoteState(cancelBySignIn) }),
+      REDIRECT_DELAY_MS,
+    );
     return () => window.clearTimeout(timer);
-  }, [step, navigate]);
+  }, [step, cancelBySignIn, navigate]);
 
-  // No carried credentials (direct visit / refresh) -- nothing to act on.
+  // No sign-in behind this visit (direct visit / refresh) -- nothing to act with.
   if (!email || !loginPassword) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" replace state={SIGN_IN_TO_REACTIVATE} />;
   }
 
   function finishActivation(result: LoginResponse) {
@@ -125,13 +138,14 @@ export default function InactiveAccountPage() {
     }
     setBusy(true);
     try {
-      const challenge = await deleteInactiveAccount(email, deletePassword);
+      const answer = await deleteInactiveAccount(email, deletePassword);
       setDeletePassword("");
-      if (challenge) {
-        setDeleteChallengeToken(challenge.challengeToken);
-        setRecoveryPending(challenge.recoveryPending === true);
+      if (isTwoFactorChallenge(answer)) {
+        setDeleteChallengeToken(answer.challengeToken);
+        setRecoveryPending(answer.recoveryPending === true);
         return;
       }
+      setCancelBySignIn(answer.cancelBySignIn);
       setStep("deleted");
     } catch (err) {
       setError(err instanceof AuthApiError ? err.message : "Couldn't process that request.");
@@ -147,8 +161,9 @@ export default function InactiveAccountPage() {
         email={email}
         recoveryPending={recoveryPending}
         complete={completeInactiveDeletion}
-        onCompleted={() => {
+        onCompleted={(answer) => {
           setDeleteChallengeToken(null);
+          setCancelBySignIn(answer.cancelBySignIn);
           setStep("deleted");
         }}
         onBackToLogin={() => {
@@ -226,9 +241,8 @@ export default function InactiveAccountPage() {
           <>
             <h1 className="acct-heading">Delete your account?</h1>
             <p className="acct-lead">
-              Deleting starts a 30-day grace period. Sign back in within 30 days to cancel and keep
-              your account. After 30 days, your account and everything in it are permanently deleted
-              and can&rsquo;t be recovered.
+              Deleting starts a 30-day grace period. After 30 days, your account and everything in it
+              are permanently deleted and can&rsquo;t be recovered.
             </p>
             <form className="acct-field" onSubmit={handleDelete}>
               <label className="acct-label" htmlFor="inactive-delete-password">
@@ -271,8 +285,9 @@ export default function InactiveAccountPage() {
 
         {step === "deleted" && (
           <p className="acct-success" role="status">
-            Your request has been received. You have 30 days to sign back in and cancel before your
-            account is permanently deleted. Taking you to the login page…
+            {cancelBySignIn
+              ? "Your request has been received. You have 30 days to sign back in and cancel before your account is permanently deleted. Taking you to the login page…"
+              : DELETION_SCHEDULED_NOTE}
           </p>
         )}
       </div>

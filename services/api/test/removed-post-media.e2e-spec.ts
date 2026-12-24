@@ -285,8 +285,13 @@ describe('Removed post media e2e (B-290)', () => {
       const u = await seedUser('a');
       const m = await seedPublishedPost(u);
       storage.failCopy = true;
+      const withdrawal = jest.spyOn(objects(), 'withdrawForPost');
       await removeContent(m.postId, await seedAdmin('m'));
-      expect(await objects().withdrawForPost(m.postId)).toMatchObject({ withdrawn: 0, failed: 1 });
+      // The PATCH started a withdrawal in the background. It must have finished (and failed) before the copy works again,
+      // or it could succeed late and leave the reconciler nothing to repair.
+      expect(withdrawal).toHaveBeenCalledTimes(1);
+      expect(await withdrawal.mock.results[0].value).toMatchObject({ withdrawn: 0, failed: 1 });
+      withdrawal.mockRestore();
       expect(storage.has(m.pub)).toBe(true);
       expect(await row(m.mediaId)).toMatchObject({ publishedAt: expect.any(Date) });
 

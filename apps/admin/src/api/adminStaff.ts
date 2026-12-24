@@ -191,7 +191,12 @@ export function staffErrorCode(err: unknown): string | null {
   return typeof code === "string" ? code : null;
 }
 
-// There is no GET /admin/staff/:id anywhere in services/api —
+// GET /admin/staff/:id — one staff member's display name and nothing else, however many staff there are.
+export function getStaffDisplayName(id: string): Promise<{ id: string; displayName: string }> {
+  return adminFetch<{ id: string; displayName: string }>(`/admin/staff/${id}`);
+}
+
+// GET /admin/staff/:id answers a name only, not a whole row —
 // EditRolePage is reached from SettingsRolesPage's own row "Edit" link,
 // which passes the row's already-fetched AdminStaffListItem via router
 // `state` (see ReportDetailPage.tsx / api/moderation.ts's own identical
@@ -204,8 +209,7 @@ export function staffErrorCode(err: unknown): string | null {
 // found within that bound, the page shows an honest "open it from the
 // Roles list instead" state rather than fabricating one.
 //
-// A real GET /admin/staff/:id would remove this workaround entirely and
-// is the more correct long-term fix; recorded as a Decision Log
+// A by-id read of the whole row would remove this workaround entirely; recorded as a Decision Log
 // candidate in admin-staff-roles/README.md's own "Not built" section.
 const FIND_BY_ID_MAX_PAGES = 5;
 

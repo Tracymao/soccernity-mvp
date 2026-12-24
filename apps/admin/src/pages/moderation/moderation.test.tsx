@@ -282,6 +282,31 @@ describe("ReportDetailPage", () => {
     await waitFor(() => expect(screen.getByTestId("loc").textContent).toBe("/moderation"));
   });
 
+  it("sends the optional reason, trimmed, with Dismiss Report", async () => {
+    const report = openReport();
+    vi.mocked(actionReport).mockResolvedValueOnce({ ...report, status: "reviewed", actionTaken: "dismissed" });
+    renderAt(<ReportDetailPage />, "/moderation/reports/:id", { pathname: `/moderation/reports/${report.id}`, state: { report } });
+
+    const box = (await screen.findByLabelText("Reason (optional)")) as HTMLTextAreaElement;
+    expect(box.maxLength).toBe(500);
+    fireEvent.change(box, { target: { value: "  Not against the rules.  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss Report" }));
+
+    await waitFor(() => expect(actionReport).toHaveBeenCalledWith(report.id, "dismissed", "Not against the rules."));
+  });
+
+  it("does not send the dismiss reason with any other action", async () => {
+    const report = openReport();
+    vi.mocked(actionReport).mockResolvedValueOnce({ ...report, status: "actioned", actionTaken: "warning_issued" });
+    renderAt(<ReportDetailPage />, "/moderation/reports/:id", { pathname: `/moderation/reports/${report.id}`, state: { report } });
+
+    fireEvent.change(await screen.findByLabelText("Reason (optional)"), { target: { value: "Typed then changed mind" } });
+    fireEvent.click(screen.getByRole("button", { name: "Warn User" }));
+
+    await waitFor(() => expect(actionReport).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(actionReport).mock.calls[0]).toHaveLength(2);
+  });
+
   it("surfaces a real backend error inline without navigating away", async () => {
     const report = openReport();
     vi.mocked(actionReport).mockRejectedValueOnce(new AdminApiError(409, "This report has already been reviewed"));

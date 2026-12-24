@@ -42,8 +42,8 @@ describe("AdminShell", () => {
   beforeEach(() => logout.mockReset());
   afterEach(cleanup);
 
-  it("renders all 14 nav items for a moderator, and the routed outlet", () => {
-    renderShell({ fullName: "Ada Lovelace", role: "moderator" });
+  it("renders all 14 nav items for a superadmin, and the routed outlet", () => {
+    renderShell({ fullName: "Ada Lovelace", role: "superadmin" });
     for (const item of ADMIN_NAV_ALL) {
       expect(screen.getByRole("link", { name: new RegExp(item.label) })).not.toBeNull();
     }
@@ -61,8 +61,9 @@ describe("AdminShell", () => {
   it("does not show the Username reviews row to an editor, or before the profile has hydrated", () => {
     renderShell({ fullName: "Ada Lovelace", role: "editor" });
     expect(screen.queryByRole("link", { name: "Username reviews" })).toBeNull();
-    // The rest of the nav is unchanged for an editor.
-    expect(screen.getByRole("link", { name: "Moderation" })).not.toBeNull();
+    // An editor has the content rows and none of the moderation or staff rows.
+    expect(screen.getByRole("link", { name: "Articles" })).not.toBeNull();
+    for (const name of ["Users", "Moderation", "Settings"]) expect(screen.queryByRole("link", { name })).toBeNull();
     expect(screen.getByRole("link", { name: "Activity" })).not.toBeNull();
     cleanup();
     renderShell(null);
@@ -81,7 +82,7 @@ describe("AdminShell", () => {
   });
 
   it("puts the Username reviews row directly after Moderation, as the Figma shell does", () => {
-    renderShell({ fullName: "Ada Lovelace", role: "moderator" });
+    renderShell({ fullName: "Ada Lovelace", role: "superadmin" });
     const labels = screen
       .getAllByRole("link")
       .map((link) => link.textContent)
@@ -90,7 +91,7 @@ describe("AdminShell", () => {
   });
 
   // TRN-2C: the Tournaments row sits directly after Competitions, for every admin role, and has the decision-tree glyph (TRN-2D2).
-  it.each(["editor", "moderator", "superadmin"])("shows the Tournaments row to a %s, after Competitions", (role) => {
+  it.each(["editor", "superadmin"])("shows the Tournaments row to a %s, after Competitions and before Media", (role) => {
     renderShell({ fullName: "Ada Lovelace", role });
     const labels = screen
       .getAllByRole("link")
@@ -103,7 +104,16 @@ describe("AdminShell", () => {
   });
 
   // R134: the Clubs row sits after Tournaments and before Media, with the carbon:badge glyph (R132).
-  it.each(["editor", "moderator", "superadmin", "admin"])("shows the Clubs row to a %s, after Tournaments and before Media", (role) => {
+  it("shows a moderator the Tournaments and Clubs rows after Competitions, and no Media row", () => {
+    renderShell({ fullName: "Ada Lovelace", role: "moderator" });
+    const labels = screen
+      .getAllByRole("link")
+      .map((link) => link.textContent)
+      .filter((text) => ["Competitions", "Tournaments", "Clubs", "Media"].includes(text ?? ""));
+    expect(labels).toEqual(["Competitions", "Tournaments", "Clubs"]);
+  });
+
+  it.each(["editor", "superadmin", "admin"])("shows the Clubs row to a %s, after Tournaments and before Media", (role) => {
     renderShell({ fullName: "Ada Lovelace", role });
     const labels = screen
       .getAllByRole("link")

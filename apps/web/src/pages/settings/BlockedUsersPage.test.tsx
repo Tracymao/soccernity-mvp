@@ -247,7 +247,7 @@ describe("BlockedUsersPage: the Unblock dialog keeps focus (Decision Log #776)",
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const heading = screen.getByRole("heading", { name: "Blocked users" });
     expect(heading.getAttribute("tabindex")).toBe("-1");
-    expect(document.activeElement).toBe(heading);
+    await waitFor(() => expect(document.activeElement).toBe(heading));
     expect(screen.queryByText("tobi_9")).toBeNull();
     expect(screen.getByText("kai_t")).not.toBeNull();
   });

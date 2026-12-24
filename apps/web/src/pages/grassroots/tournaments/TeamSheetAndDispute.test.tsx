@@ -120,6 +120,17 @@ describe("Team sheet editor", () => {
     expect(saveManagerTeamSheet).not.toHaveBeenCalled();
   });
 
+  it.each(["0", "100"])("refuses shirt number %s with the API's sentence and sends nothing", async (value) => {
+    vi.mocked(getManagerTeamSheet).mockResolvedValue({ matchId: "mm-1", open: true, players: [] });
+    editor();
+    await screen.findByText("keeper_kai");
+    fireEvent.click(screen.getByLabelText("keeper_kai on the team sheet"));
+    fireEvent.change(screen.getByLabelText("Shirt number for keeper_kai"), { target: { value } });
+    fireEvent.click(screen.getByRole("button", { name: "Save team sheet" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Shirt numbers must be different whole numbers from 1 to 99.");
+    expect(saveManagerTeamSheet).not.toHaveBeenCalled();
+  });
+
   it("shows the server's refusal as it words it (a sheet over its limit)", async () => {
     vi.mocked(getManagerTeamSheet).mockResolvedValue({ matchId: "mm-1", open: true, players: [] });
     vi.mocked(saveManagerTeamSheet).mockRejectedValue(new TournamentsApiError("A team sheet can name at most 3 players.", { status: 400 }));

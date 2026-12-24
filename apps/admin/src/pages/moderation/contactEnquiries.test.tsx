@@ -681,7 +681,9 @@ describe("Escalate to a report dialog", () => {
       fireEvent.click(within(dialog).getByRole("button", { name: "Escalate to a report" }));
       const restricted = await screen.findByText("Restricted: child-safety vetting required");
       const box = restricted.closest("[role=dialog]") as HTMLElement;
-      expect(box.contains(document.activeElement)).toBe(true);
+      // The notice comes from a rejected request, so its text can be on screen before the effect that moves focus
+      // (and listens for Escape) has run.
+      await waitFor(() => expect(box.contains(document.activeElement)).toBe(true));
       fireEvent.keyDown(document, { key: "Escape" });
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     });
@@ -792,6 +794,17 @@ describe("ReportDetailPage for a report made from a Contact Us enquiry", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Dismiss Report" }));
     await waitFor(() => expect(actionReport).toHaveBeenCalledWith(REPORT_ID, "dismissed"));
+    expect((await screen.findByTestId("loc")).textContent).toBe("/moderation");
+  });
+
+  it("Dismiss Report sends the optional reason with it", async () => {
+    vi.mocked(getReportById).mockResolvedValue(enquiryReport({ contactEnquiry: enquiryView }));
+    vi.mocked(actionReport).mockResolvedValue(enquiryReport({ status: "reviewed", actionTaken: "dismissed" }));
+    renderReport();
+
+    fireEvent.change(await screen.findByLabelText("Reason (optional)"), { target: { value: "Spam enquiry" } });
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss Report" }));
+    await waitFor(() => expect(actionReport).toHaveBeenCalledWith(REPORT_ID, "dismissed", "Spam enquiry"));
     expect((await screen.findByTestId("loc")).textContent).toBe("/moderation");
   });
 

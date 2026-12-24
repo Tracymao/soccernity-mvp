@@ -12,6 +12,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import AdminPageHeader from "../../layout/AdminPageHeader";
+import TryAgainButton from "../../components/TryAgainButton";
 import { AdminApiError } from "../../api/adminClient";
 import { getMediaById, type MediaAsset } from "../../api/adminMedia";
 import { displayNameFromUrl, formatBytes, formatDate } from "./mediaShared";
@@ -26,6 +27,8 @@ export default function MediaPreviewPage() {
 
   const [media, setMedia] = useState<MediaAsset | null>(location.state?.media ?? null);
   const [loadState, setLoadState] = useState<LoadState>(media ? "loaded" : "loading");
+  // Raised by "Try again" to run the load once more.
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (media) return;
@@ -47,8 +50,13 @@ export default function MediaPreviewPage() {
     return () => {
       cancelled = true;
     };
-    // Only re-runs if `id` changes — `media` is intentionally excluded.
-  }, [id]);
+    // Only re-runs if `id` changes or "Try again" is pressed — `media` is intentionally excluded.
+  }, [id, attempt]);
+
+  function retry() {
+    setLoadState("loading");
+    setAttempt((n) => n + 1);
+  }
 
   const backLink = (
     <div className="med-back">
@@ -75,13 +83,20 @@ export default function MediaPreviewPage() {
         <div className="med-page">
           {backLink}
           <div className="med-card">
-            <h2 className="med-card__title">File not found</h2>
-            <p className="med-note">
-              {loadState === "error"
-                ? "Couldn’t load this file. Please try again from the library."
-                : "No file exists with this id. Open it directly from the Media library instead of a bookmarked link."}
-            </p>
+            {loadState === "error" ? (
+              <p className="med-note" role="alert">
+                Couldn’t load this file. Please try again from the library.
+              </p>
+            ) : (
+              <>
+                <h2 className="med-card__title">File not found</h2>
+                <p className="med-note">
+                  No file exists with this id. Open it directly from the Media library instead of a bookmarked link.
+                </p>
+              </>
+            )}
             <div className="med-action-row">
+              {loadState === "error" ? <TryAgainButton onClick={retry} /> : null}
               <button type="button" className="med-btn med-btn--primary" onClick={() => navigate("/media")}>
                 Back to Media
               </button>

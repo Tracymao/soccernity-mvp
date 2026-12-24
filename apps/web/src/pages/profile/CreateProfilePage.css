@@ -1,5 +1,28 @@
 /* Create Profile additions on top of the shared signup form (SignupSplitScreen.css).
  * Figma 1498:2303. Colours come from the flow's own --signup-* variables. */
+/* "Sign out", above the heading: a plain text button with the green underline, 44px high. */
+.create-profile__signout {
+  display: block;
+  min-height: 44px;
+  margin: 0 -4px 8px auto;
+  padding: 0 4px;
+  background: none;
+  border: none;
+  border-radius: var(--sn-radius-sm);
+  font: 600 var(--sn-text-body-size) var(--sn-font-ui);
+  color: var(--signup-text-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--sn-brand-green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.create-profile__signout:focus-visible {
+  outline: 2px solid var(--sn-brand-navy);
+  outline-offset: 2px;
+}
+
 .create-profile__required {
   color: var(--sn-brand-navy);
   margin-left: 2px;

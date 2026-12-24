@@ -126,13 +126,13 @@ describe('login, reactivate-account and delete-inactive-account share one failed
 
     // Another address (the owner) is not locked, on any route: the budget is per account AND IP.
     await call('reactivate-account', '10.70.0.2', body('right')).expect(200);
-    await call('delete-inactive-account', '10.70.0.2', body('right')).expect(204);
+    await call('delete-inactive-account', '10.70.0.2', body('right')).expect(200);
   });
 
   it('is no longer the shared 5-per-minute-per-IP limit: another account from the same IP is not refused', async () => {
     for (let i = 0; i < 5; i++) await call('reactivate-account', '10.71.0.1', { email: `a${i}@x.com`, password: 'wrong' }).expect(401);
     await call('reactivate-account', '10.71.0.1', { email: 'fresh@x.com', password: 'right' }).expect(200);
-    await call('delete-inactive-account', '10.71.0.1', { email: 'fresh2@x.com', password: 'right' }).expect(204);
+    await call('delete-inactive-account', '10.71.0.1', { email: 'fresh2@x.com', password: 'right' }).expect(200);
   });
 
   it('the account-wide ceiling of 20 failures counts all three routes, from any IPs', async () => {

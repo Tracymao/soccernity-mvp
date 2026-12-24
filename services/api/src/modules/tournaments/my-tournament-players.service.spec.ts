@@ -72,6 +72,20 @@ describe('MyTournamentPlayersService.list', () => {
     expect(after).not.toHaveProperty('consentStatements');
   });
 
+  it('asks an adult for consent again once the details behind an earlier consent have been deleted', async () => {
+    const s = setup();
+    const adult = await s.players.add('org', 'team-1', s.e30, { userId: 'ad' });
+    await s.consent.selfConsent('ad', adult.id, CONTACT);
+    expect((await s.mine.list('ad')).items[0]).toMatchObject({ consentNeeded: false });
+    Object.assign(s.world.players[0], { ageProofStatus: 'approved', emergencyName: null, emergencyRelationship: null, emergencyPhone: null });
+    expect((await s.mine.list('ad')).items[0]).toMatchObject({
+      consentNeeded: true,
+      consentFrom: 'self',
+      clearance: 'awaiting_player_consent',
+      consentStatements: SELF_APPROVAL_STATEMENTS,
+    });
+  });
+
   it('shows nobody else’s registration and not a removed one', async () => {
     const s = setup();
     const kid = await s.players.add('org', 'team-1', s.e17, { userId: 'kid' });

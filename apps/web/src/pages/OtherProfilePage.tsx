@@ -44,7 +44,7 @@
 //     the two.
 //   - A 403 `you_blocked_this_user` (follow or message while blocked, only ever
 //     received by the blocker) shows the server's own message.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import {
   UsersApiError,
@@ -94,6 +94,8 @@ export default function OtherProfilePage() {
   const [tab, setTab] = useState<"posts" | "media">("posts");
   const [menuOpen, setMenuOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
+  // The "More options" button: focused before the Block dialog opens, so closing the dialog returns focus to it.
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -145,7 +147,10 @@ export default function OtherProfilePage() {
   if (state === "error" || !profile || !userId) {
     return (
       <div className="profile-status-message profile-status-message--error" role="alert">
-        Couldn&rsquo;t load this profile. Please try again shortly.
+        <p>Couldn&rsquo;t load this profile. Please try again shortly.</p>
+        <button type="button" className="profile-load-more" onClick={() => void load()}>
+          Try again
+        </button>
       </div>
     );
   }
@@ -267,6 +272,7 @@ export default function OtherProfilePage() {
                   {/* ONLY Report user and Block: see the header comment (override of the frame). */}
                   <div className="other-profile__menu-wrap">
                     <button
+                      ref={menuButton}
                       type="button"
                       className="other-profile__icon-button"
                       onClick={() => setMenuOpen((open) => !open)}
@@ -298,6 +304,7 @@ export default function OtherProfilePage() {
                             onClick={() => {
                               setMenuOpen(false);
                               setActionError(null);
+                              menuButton.current?.focus();
                               setBlockOpen(true);
                             }}
                           >
@@ -416,6 +423,7 @@ export default function OtherProfilePage() {
                 </button>
                 <div className="other-profile__menu-wrap">
                   <button
+                    ref={menuButton}
                     type="button"
                     className="other-profile__icon-button"
                     onClick={() => setMenuOpen((open) => !open)}
@@ -445,6 +453,7 @@ export default function OtherProfilePage() {
                           onClick={() => {
                             setMenuOpen(false);
                             setActionError(null);
+                            menuButton.current?.focus();
                             setBlockOpen(true);
                           }}
                         >

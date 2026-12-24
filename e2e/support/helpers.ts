@@ -226,6 +226,19 @@ export async function signUpViaUi(page: Page, input: SignUpInput): Promise<Dob> 
   return dob;
 }
 
+/**
+ * Opens the Community Messages window. Since Decision Log #886 (refined by #892 and #894) it is a floating window that
+ * starts collapsed to a bar at the bottom right on every Community visit, so the `Messages` complementary region exists
+ * only after the bar is clicked (CommunityMessages.tsx, `aria-expanded`). Returns the panel.
+ */
+export async function openMessagesWindow(page: Page) {
+  const bar = page.getByRole('button', { name: /^Messages/, expanded: false });
+  if (await bar.count()) await bar.click();
+  const panel = page.getByRole('complementary', { name: 'Messages' });
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
 export async function loginViaUi(page: Page, email: string, password = USER_PASSWORD): Promise<void> {
   await page.goto('/login');
   await page.getByLabel('Email').fill(email);
@@ -353,6 +366,23 @@ export async function confirmSignupViaApi(email: string, nth = 1): Promise<any> 
   const done = await api('POST', '/auth/verify-email', { body: { token: linkToken(mail.data.link) } });
   if (done.status !== 200) throw new Error(`sign-up confirm failed ${done.status} ${JSON.stringify(done.body)}`);
   return done.body;
+}
+
+/**
+ * An account whose email is NOT verified: the "legacy account made before #1327" state. A sign-up made through the form
+ * creates nothing until the emailed link is opened and then the account is already verified, so this state cannot be
+ * reached by signing up any more. The signed-in `verify_email` onboarding step, the signed-in /verify-email/prompt page
+ * and the `verify-email` resend email still exist for accounts that are in it, so this helper makes one: it registers and
+ * confirms as `registerViaApi` does, sets the stored status back to `unverified` and asks for the one resend route that
+ * sends the `verify-email` email (POST /auth/resend-verification-email, resend-verification.service.ts). The existing
+ * session stays valid, because the guards read the status from the database on each request.
+ */
+export async function registerUnverifiedViaApi(opts: { age: number; label?: string; displayName?: string; country?: string }): Promise<Account> {
+  const acct = await registerViaApi(opts);
+  await db().user.update({ where: { id: acct.userId }, data: { verificationStatus: 'unverified' } });
+  const res = await api('POST', '/auth/resend-verification-email', { body: { email: acct.email } });
+  if (res.status !== 200 && res.status !== 201 && res.status !== 202) throw new Error(`resend failed ${res.status} ${JSON.stringify(res.body)}`);
+  return acct;
 }
 
 export async function verifyEmailViaApi(acct: Account): Promise<void> {

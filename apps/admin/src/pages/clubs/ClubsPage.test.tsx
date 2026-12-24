@@ -287,7 +287,7 @@ describe("ClubsPage Edit club", () => {
     screen.getByText("Enyimba FC");
     expect(api.listClubs).toHaveBeenCalledTimes(1);
     expect(api.getClubFilters).toHaveBeenCalledTimes(2);
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit Enyimba FC" }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit Enyimba FC" })));
   });
 
   it("shows the 409 sentence and the generic error inline", async () => {
@@ -371,7 +371,7 @@ describe("ClubsPage Disable and Enable (CH-H57)", () => {
     const button = screen.getByRole("button", { name: "Enable Enyimba" });
     expect(button.textContent).toBe("Enable");
     expect(button).toBe(trigger); // the same button, so keyboard focus stays on it
-    expect(document.activeElement).toBe(button);
+    await waitFor(() => expect(document.activeElement).toBe(button));
     screen.getByText("1,284"); // Members is unchanged
     expect(screen.getByRole("button", { name: "Disable Arsenal" })).not.toBeNull();
     expect(api.listClubs).toHaveBeenCalledTimes(1); // no reload

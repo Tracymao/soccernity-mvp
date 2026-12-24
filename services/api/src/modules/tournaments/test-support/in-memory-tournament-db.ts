@@ -40,6 +40,7 @@ export function matches(row: any, where: any): boolean {
     if (cond instanceof Date || typeof cond !== 'object') return same(value, cond);
     if ('is' in cond) return cond.is === null ? value == null : !!value && matches(value, cond.is);
     if ('in' in cond) return cond.in.includes(value);
+    if ('notIn' in cond) return !cond.notIn.includes(value);
     if ('none' in cond) return !((value ?? []) as any[]).some((v) => matches(v, cond.none));
     if ('some' in cond) return ((value ?? []) as any[]).some((v) => matches(v, cond.some));
     if ('not' in cond) return cond.not === null ? value != null : !same(value, cond.not);

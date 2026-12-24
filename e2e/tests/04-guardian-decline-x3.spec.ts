@@ -11,6 +11,7 @@ import {
   userLogin,
   waitForEmail,
   linkToken,
+  confirmSignupViaApi,
 } from '../support/helpers';
 
 async function guardianPage(browser: Browser): Promise<Page> {
@@ -37,7 +38,9 @@ test.describe.serial('guardian declines three times', () => {
   test('set-up: a 14-year-old registers and signs in via the API to hold a long-lived access token', async ({
     page,
   }) => {
-    await signUpViaUi(page, { email, age: 14, guardian: guardian1, expectUrl: /\/guardian-consent$/ });
+    // CH-H58 (#1327): the form ends on "Check your email"; the account and the guardian's email come once the link is opened.
+    await signUpViaUi(page, { email, age: 14, guardian: guardian1, expectUrl: /\/verify-email\/prompt$/ });
+    await confirmSignupViaApi(email);
     const login = await userLogin(email);
     userId = login.body.user.id;
     accessToken = login.body.accessToken;

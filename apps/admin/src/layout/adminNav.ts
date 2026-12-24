@@ -25,9 +25,10 @@ import navActivity from "../assets/icons/nav-activity.svg";
 import navSettings from "../assets/icons/nav-settings.svg";
 import {
   CLUB_VIEWER_GATE,
+  CONTENT_GATE,
   ESTABLISHED_ROLES,
-  MODERATOR_ROLE,
-  SUPERADMIN_ROLE,
+  MODERATION_GATE,
+  STAFF_GATE,
   TOURNAMENT_VIEWER_GATE,
   roleMeetsGate,
 } from "../auth/adminRoles";
@@ -40,8 +41,8 @@ export interface AdminNavItem {
   /**
    * The role list the API names on the routes behind this row. The row is shown to a role that passes this gate by the ONE
    * rule in auth/adminRoles.ts (`roleMeetsGate`: the admin passes a gate that names `superadmin`, the coordinator passes only
-   * a gate that names it). A display rule only: the server enforces the role on every route behind the row, and
-   * adminNav.test.ts fails if a row is shown to a role the API would refuse.
+   * a gate that names it). A display rule only: the server enforces the role on every route behind the row. The same
+   * gates decide which screens a typed address opens (auth/routeAccess.ts); routeAccess.test.tsx fails if they disagree.
    */
   gate: readonly string[];
   /** The API routes the row's own screen calls first, for the spec that checks the coordinator cannot reach a refused one. */
@@ -56,9 +57,9 @@ export const COMPETITIONS_KEY = "competitions";
 
 export const ADMIN_NAV_PRIMARY: AdminNavItem[] = [
   { key: "dashboard", label: "Dashboard", path: "/dashboard", icon: navDashboard, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/dashboard/stats"] },
-  { key: "articles", label: "Articles", path: "/articles", icon: navArticles, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/articles"] },
-  { key: "users", label: "Users", path: "/users", icon: navUsers, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/users"] },
-  { key: "moderation", label: "Moderation", path: "/moderation", icon: navModeration, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/moderation/reports"] },
+  { key: "articles", label: "Articles", path: "/articles", icon: navArticles, gate: CONTENT_GATE, apiRoutes: ["GET admin/articles"] },
+  { key: "users", label: "Users", path: "/users", icon: navUsers, gate: MODERATION_GATE, apiRoutes: ["GET admin/users"] },
+  { key: "moderation", label: "Moderation", path: "/moderation", icon: navModeration, gate: MODERATION_GATE, apiRoutes: ["GET admin/moderation/reports"] },
   // Username reviews (B-139 part (c), Decision Log #467): the review route for a removed username. Moderator and
   // superadmin only, like the routes behind it (GET and POST /admin/username-reviews* answer an editor with a 403).
   {
@@ -66,10 +67,10 @@ export const ADMIN_NAV_PRIMARY: AdminNavItem[] = [
     label: "Username reviews",
     path: "/username-reviews",
     icon: navUsernameReviews,
-    gate: [MODERATOR_ROLE, SUPERADMIN_ROLE],
+    gate: MODERATION_GATE,
     apiRoutes: ["GET admin/username-reviews"],
   },
-  { key: "categories", label: "Categories", path: "/categories", icon: navCategories, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/categories"] },
+  { key: "categories", label: "Categories", path: "/categories", icon: navCategories, gate: CONTENT_GATE, apiRoutes: ["GET admin/categories"] },
   { key: "contest", label: "Contest", path: "/contest", icon: navContest, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/contest/cycles"] },
   // Talents weekly slate (Decision Log #649).
   { key: "talents", label: "Talents", path: "/talents", icon: navTalents, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/talents/weeks"] },
@@ -88,7 +89,7 @@ export const ADMIN_NAV_PRIMARY: AdminNavItem[] = [
   // Clubs (R132 Figma, R134): after Tournaments, before Media. Its own carbon:badge glyph. Every role sees it (the coordinator
   // reads only); the Add and Edit buttons are the page's, gated by can.manageClubs.
   { key: "clubs", label: "Clubs", path: "/clubs", icon: navClubs, gate: CLUB_VIEWER_GATE, apiRoutes: ["GET admin/clubs"] },
-  { key: "media", label: "Media", path: "/media", icon: navMedia, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/media"] },
+  { key: "media", label: "Media", path: "/media", icon: navMedia, gate: CONTENT_GATE, apiRoutes: ["GET admin/media"] },
   // Audit log / My activity (Decision Log #464): in the nav for EVERY role. One label because the shell has no role
   // variants; the page title differs by role.
   { key: "activity", label: "Activity", path: "/activity", icon: navActivity, gate: ESTABLISHED_ROLES, apiRoutes: ["GET admin/action-log"] },
@@ -99,11 +100,8 @@ export const ADMIN_NAV_SETTINGS: AdminNavItem = {
   label: "Settings",
   path: "/settings",
   icon: navSettings,
-  // The pinned Settings row is the one every established role has always seen (its Roles page tells an editor or a moderator
-  // plainly that it is not for them), so its gate stays the three established roles plus the admin, who passes `superadmin`.
-  // The routes behind it (GET admin/staff) name `superadmin`, which a tournament coordinator does not pass, so the coordinator
-  // is the one role the row is hidden from (TRN-4C frame 1a draws no Settings row).
-  gate: ESTABLISHED_ROLES,
+  // The routes behind it (GET admin/staff, admin/settings) name `superadmin`, so the row is shown to a superadmin and an admin.
+  gate: STAFF_GATE,
   apiRoutes: ["GET admin/staff"],
 };
 

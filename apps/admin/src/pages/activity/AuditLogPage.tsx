@@ -31,12 +31,12 @@ import {
   ACTION_LOG_DATE_INVALID_CODE,
   ACTION_LOG_RANGE_INVALID_CODE,
   CHILD_SAFETY_ACTION_KINDS,
-  actionLabel,
   actionLogErrorCode,
   listActionLog,
   targetPath,
   profileImageRowText,
   readableNotes,
+  rowActionText,
   targetTypeLabel,
   type ActionLogItem,
   type ActionLogPage,
@@ -77,7 +77,7 @@ function ActivityRow({ item, showActor }: { item: ActionLogItem; showActor: bool
           {item.actor.displayName}
         </span>
       ) : null}
-      <span role="cell">{profileImage ? profileImage.actionText : actionLabel(item.action)}</span>
+      <span role="cell">{profileImage ? profileImage.actionText : rowActionText(item)}</span>
       <span role="cell">{profileImage ? profileImage.typeLabel : targetTypeLabel(item.targetType)}</span>
       <span role="cell">
         {path ? (

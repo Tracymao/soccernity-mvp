@@ -96,20 +96,26 @@ describe('AccountEmailService', () => {
       const { svc, email } = build({ email: 'ada@x.com', displayName: 'Ada Lovelace', accountStatus: 'active' });
       await svc.passwordChanged('u1');
       await svc.passwordResetCompleted('u1');
-      await svc.deletionRequested('u1');
+      await svc.deletionRequested('u1', true);
       expect(email.sendPasswordChangedEmail).toHaveBeenCalledWith('ada@x.com', 'Ada');
       expect(email.sendPasswordResetCompletedEmail).toHaveBeenCalledWith('ada@x.com', 'Ada');
-      expect(email.sendAccountDeletionRequestedEmail).toHaveBeenCalledWith('ada@x.com', 'Ada', 30);
+      expect(email.sendAccountDeletionRequestedEmail).toHaveBeenCalledWith('ada@x.com', 'Ada', 30, true);
       expect(email.sendPasswordChangedEmail).toHaveBeenCalledTimes(1);
       expect(email.sendPasswordResetCompletedEmail).toHaveBeenCalledTimes(1);
       expect(email.sendAccountDeletionRequestedEmail).toHaveBeenCalledTimes(1);
+    });
+
+    it('passes on that signing in would not cancel the deletion', async () => {
+      const { svc, email } = build({ email: 'ada@x.com', displayName: 'Ada Lovelace', accountStatus: 'active' });
+      await svc.deletionRequested('u1', false);
+      expect(email.sendAccountDeletionRequestedEmail).toHaveBeenCalledWith('ada@x.com', 'Ada', 30, false);
     });
 
     it('an anonymised account (made-up address) is never emailed', async () => {
       const { svc, email } = build({ email: 'deleted-x@deleted.soccernity.internal', displayName: '[deleted user]', accountStatus: 'deleted' });
       await svc.passwordChanged('u1');
       await svc.passwordResetCompleted('u1');
-      await svc.deletionRequested('u1');
+      await svc.deletionRequested('u1', true);
       expect(email.sendPasswordChangedEmail).not.toHaveBeenCalled();
       expect(email.sendPasswordResetCompletedEmail).not.toHaveBeenCalled();
       expect(email.sendAccountDeletionRequestedEmail).not.toHaveBeenCalled();
@@ -221,9 +227,9 @@ describe('B-069 send points', () => {
       const { svc, accountEmails, prisma } = buildAuth(ACTIVE);
       const answer = await svc.deleteAccount('u1', 'pw');
       const written = (prisma.user.update.mock.calls[0][0] as { data: { pendingDeletionAt: Date } }).data.pendingDeletionAt;
-      expect(answer).toEqual({ deletesOn: new Date(written.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString() });
+      expect(answer).toEqual({ deletesOn: new Date(written.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString(), cancelBySignIn: true });
       expect(accountEmails.deletionRequestedInBackground).toHaveBeenCalledTimes(1);
-      expect(accountEmails.deletionRequestedInBackground).toHaveBeenCalledWith('u1');
+      expect(accountEmails.deletionRequestedInBackground).toHaveBeenCalledWith('u1', true);
     });
 
     it('deleteAccount with a wrong password, or for a suspended account, sends nothing', async () => {

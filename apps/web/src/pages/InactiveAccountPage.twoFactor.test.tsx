@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import InactiveAccountPage from "./InactiveAccountPage";
+import { holdSignInPassword } from "./inactiveSignIn";
 import { AuthApiError, type LoginResponse } from "../api/auth";
 
 const navigateMock = vi.fn();
@@ -50,9 +51,10 @@ beforeEach(() => {
 afterEach(cleanup);
 
 function renderPage() {
+  holdSignInPassword("hunter2");
   render(
     <MemoryRouter
-      initialEntries={[{ pathname: "/account/inactive", state: { email: "sam@example.com", password: "hunter2" } }]}
+      initialEntries={[{ pathname: "/account/inactive", state: { email: "sam@example.com" } }]}
     >
       <Routes>
         <Route path="/account/inactive" element={<InactiveAccountPage />} />
@@ -165,8 +167,23 @@ describe("Inactive Account, delete with two-factor on", () => {
     expect(screen.queryByText(/your request has been received/i)).toBeNull();
   });
 
+  it("after a right code, someone who cannot cancel by signing in reads only when the account goes", async () => {
+    vi.mocked(completeInactiveDeletion).mockResolvedValue({ cancelBySignIn: false });
+    await toCodePrompt();
+    fireEvent.change(screen.getByLabelText("Digit 1 of 6"), { target: { value: "482017" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect((await screen.findByRole("status")).textContent).toBe("Your account is scheduled for deletion in 30 days.");
+    await waitFor(
+      () =>
+        expect(navigateMock).toHaveBeenCalledWith("/login", {
+          state: { deletionRequested: true, cancelBySignIn: false },
+        }),
+      { timeout: 3500 },
+    );
+  });
+
   it("a right code finishes the deletion request: the received message shows, no session is stored", async () => {
-    vi.mocked(completeInactiveDeletion).mockResolvedValue(undefined);
+    vi.mocked(completeInactiveDeletion).mockResolvedValue({ cancelBySignIn: true });
     await toCodePrompt();
     fireEvent.change(screen.getByLabelText("Digit 1 of 6"), { target: { value: "482017" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));

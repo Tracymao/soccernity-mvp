@@ -40,6 +40,13 @@ export class AdminStaffRolesController {
     return this.adminStaffRolesService.listStaff(query, { id: admin.sub, role: admin.role });
   }
 
+  // GET /admin/staff/:id — one staff member's display name, for a screen that holds only their id (who recorded a
+  // child-safety vetting). Superadmin (and the admin), like the list. A removed account answers with its "former staff" name.
+  @Get(':id')
+  async displayName(@Param('id') id: string) {
+    return this.adminStaffRolesService.getStaffDisplayName(id);
+  }
+
   // POST /admin/staff � provision a new AdminUser (Decision Log #191).
   @Post()
   async create(@CurrentAdmin() admin: AdminAccessTokenPayload, @Body() dto: CreateAdminStaffDto) {

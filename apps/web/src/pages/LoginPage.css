@@ -64,7 +64,8 @@
   color: var(--sn-text-primary);
 }
 
-.sn-login__error {
+.sn-login__error,
+.sn-login__notice {
   margin: 0;
   padding: 12px 16px;
   border-radius: 6px;

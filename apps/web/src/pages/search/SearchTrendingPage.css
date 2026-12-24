@@ -164,6 +164,26 @@
   color: var(--sn-brand-navy);
 }
 
+.search-page__retry {
+  display: block;
+  min-height: 44px;
+  margin: 16px auto 0;
+  padding: 0 24px;
+  border: 1px solid var(--sn-icon-inactive);
+  border-radius: var(--sn-radius-full);
+  background: var(--sn-background-surface);
+  color: var(--sn-text-primary);
+  font: 600 var(--sn-text-body-sm-size)/var(--sn-text-body-sm-line) var(--sn-font-ui);
+  cursor: pointer;
+}
+
+.search-page__retry:disabled {
+  background: var(--sn-icon-inactive);
+  border-color: transparent;
+  color: var(--sn-brand-navy);
+  cursor: default;
+}
+
 .search-page__results {
   display: flex;
   flex-direction: column;
@@ -355,6 +375,7 @@
    (styles/global.css and socialControls.css carry none for these classes). */
 .search-page__chip:focus-visible,
 .search-page__load-more:focus-visible,
+.search-page__retry:focus-visible,
 .search-page-status a:focus-visible,
 .search-page__club-row:focus-visible,
 .search-page__user-link:focus-visible,
