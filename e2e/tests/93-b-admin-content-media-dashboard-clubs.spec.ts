@@ -517,11 +517,16 @@ test.describe('Dashboard', () => {
 // ---------------------------------------------------------------------------
 test.describe('Clubs Refresh', () => {
   const LOAD_ERROR = "Couldn't load this right now. Please try again.";
+  /** The list has answered: a club row (the first row is the header) or the empty line. settled() waits for the shell only. */
+  const clubsLoaded = (page: Page) =>
+    expect(page.locator('.cb-table [role="row"]').nth(1).or(page.getByText('No clubs yet. Add the first club.'))).toBeVisible({
+      timeout: 20_000,
+    });
   test('Refresh shows Refreshing…, ignores a second press, keeps the rows and then says "Updated."', async ({ browser }) => {
     const page = await asSuper(browser);
     await page.goto('/clubs');
     await settled(page);
-    await expect(page.locator('.cb-table [role="row"]').nth(1)).toBeVisible({ timeout: 20_000 }).catch(() => undefined);
+    await clubsLoaded(page);
     const rowsBefore = await page.locator('.cb-table [role="row"]').count();
     const slow = await delayRequests(page, /\/admin\/clubs(\?|$)/, 1500);
     const button = page.locator('.cb-refresh');
@@ -542,6 +547,7 @@ test.describe('Clubs Refresh', () => {
     const page = await asSuper(browser);
     await page.goto('/clubs');
     await settled(page);
+    await clubsLoaded(page);
     const rowsBefore = await page.locator('.cb-table [role="row"]').count();
     const fault = await failRequests(page, /\/admin\/clubs(\?|$)/, { times: 1, status: 500 });
     await page.locator('.cb-refresh').click();

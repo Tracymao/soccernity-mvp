@@ -418,10 +418,14 @@ test.describe('accessibility', () => {
   test('m13: the 44px target: a press just above the 24px switch still turns it, one well outside does not', async ({ browser }) => {
     const page = await signedInPage(browser, adult);
     const { motion } = await openAccessibility(page);
+    // The page area slides up into place when it arrives (usePageArrival, the .sn-page-arrive class). Measure only once
+    // it has stopped: a box read during the slide sits a few pixels low, which puts the lower press outside the hit area.
+    await expect(page.locator('.sn-page-arrive')).toHaveCount(0);
     const box = (await motion.boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(43.5);
     expect(box.height).toBeGreaterThanOrEqual(23.5);
     const cx = box.x + box.width / 2;
+    // The hit area reaches 10px above and 10px below the 24px track (SettingToggle.css), so 8px is inside it.
     await page.mouse.click(cx, box.y - 8); // inside the 44px hit area, outside the 24px track
     await expect(motion).toHaveAttribute('aria-checked', 'true');
     await page.mouse.click(cx, box.y + box.height + 8);
