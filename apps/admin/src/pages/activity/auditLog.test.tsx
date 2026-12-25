@@ -500,12 +500,67 @@ describe("rendered with no session at all", () => {
 });
 
 describe("readable notes: a dismissed report", () => {
-  it("shows the reason when one was given, and the note as stored when not", () => {
+  it("shows the reason when one was given, and 'Dismissed.' when not", () => {
     expect(readableNotes({ action: "report.actioned", notes: "dismissed; reason=Not against the rules; = fine" })).toBe(
       "Dismissed. Reason: Not against the rules; = fine",
     );
-    expect(readableNotes({ action: "report.actioned", notes: "dismissed" })).toBe("dismissed");
-    expect(readableNotes({ action: "report.actioned", notes: "warning_issued" })).toBe("warning_issued");
+    expect(readableNotes({ action: "report.actioned", notes: "dismissed" })).toBe("Dismissed.");
+  });
+});
+
+describe("readable notes: the other moderation decisions read the same way", () => {
+  it.each([
+    ["report.actioned", "content_removed", "Content removed."],
+    ["report.actioned", "warning_issued", "Warning issued."],
+    ["report.actioned", "user_suspended", "Account suspended."],
+    ["report.actioned", "room_deactivated", "Room deactivated."],
+    ["report.appeal_decided", "upheld", "Appeal upheld."],
+    ["report.appeal_decided", "overturned", "Appeal overturned."],
+    ["report.escalated", "escalatedToAuthority=true: Rang the lead: done", "An external authority was contacted. Notes: Rang the lead: done"],
+    ["report.escalated", "escalatedToAuthority=false: Told the lead", "Not yet reported to an external authority. Notes: Told the lead"],
+  ])("%s %s", (action, notes, words) => {
+    expect(readableNotes({ action, notes })).toBe(words);
+  });
+
+  it("shows a note that is not one of these as stored", () => {
+    expect(readableNotes({ action: "report.actioned", notes: "constructor" })).toBe("constructor");
+    expect(readableNotes({ action: "report.appeal_decided", notes: "something else" })).toBe("something else");
+    expect(readableNotes({ action: "report.escalated", notes: "something else" })).toBe("something else");
+  });
+});
+
+describe("readable notes: a refused emergency contact", () => {
+  const REFUSED = "tournament.match_contact_refused";
+  const read = (notes: string) => readableNotes({ action: REFUSED, notes });
+
+  it.each([
+    ["tournament_match_player_not_found", "Player not on the team sheet."],
+    ["tournament_match_player_not_cleared", "Player not cleared."],
+    ["tournament_match_not_found", "Match not found or cancelled."],
+    ["tournament_not_found", "Tournament not found."],
+    ["tournament_matches_closed", "Tournament not open or running."],
+    ["tournament_match_contact_not_held", "No contact held."],
+    ["a_code_added_later", "Emergency contact not shown."],
+  ])("%s reads as words, with no code", (code, lead) => {
+    const words = read(`player=p-1 refused=${code} reason=A player is hurt; reason=again`);
+    expect(words).toBe(`${lead} Player: p-1. Reason given: A player is hurt; reason=again`);
+    expect(words).not.toContain(code);
+  });
+
+  it("leaves the player out when the row has none, and prints no code from a note in another shape", () => {
+    expect(read("player= refused=tournament_not_found reason=x")).toBe("Tournament not found. Reason given: x");
+    expect(read("refused=tournament_not_found")).toBe("Emergency contact not shown.");
+  });
+});
+
+describe("each value is labelled for the narrow-screen cards", () => {
+  it("puts the column name on every cell, the same words as its heading", async () => {
+    list.mockResolvedValue(page([row({ notes: "dismissed" })]));
+    renderPage();
+    const table = await screen.findByRole("table");
+    const headings = within(table).getAllByRole("columnheader").map((h) => h.textContent);
+    const cells = within(within(table).getAllByRole("row")[1]).getAllByRole("cell");
+    expect(cells.map((c) => c.getAttribute("data-label"))).toEqual(headings);
   });
 });
 

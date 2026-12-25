@@ -308,6 +308,20 @@ describe("CreateArticlePage", () => {
     expect((screen.getByRole("button", { name: "Upload image" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it("says to add a category first when there are none, with a link to the category form", async () => {
+    vi.mocked(listCategories).mockResolvedValue({ items: [], nextCursor: null });
+
+    render(
+      <MemoryRouter>
+        <CreateArticlePage />
+      </MemoryRouter>,
+    );
+
+    const link = await screen.findByRole("link", { name: "Add one first" });
+    expect(link.getAttribute("href")).toBe("/categories/new");
+    expect(link.parentElement?.textContent).toBe("No active categories exist yet. Add one first.");
+  });
+
   // Decision Log #334, resolved — the cover image picker.
   describe("cover image picker", () => {
     it("renders collapsed by default — no GET /admin/media call until opened", async () => {

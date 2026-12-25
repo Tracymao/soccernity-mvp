@@ -266,9 +266,10 @@ export function profileImageRowText(item: Pick<ActionLogItem, "action" | "notes"
   return { typeLabel, actionText: verb ? `${typeLabel} ${verb}` : actionLabel(item.action), reason };
 }
 
-// A refused emergency-contact reveal says why in the Action column. Its notes are "player=<id> refused=<code> reason=<typed>";
-// the code is read from the start of the note only, so nothing typed as the reason can change the wording.
-const CONTACT_REFUSED_NOTES = /^player=\S* refused=([a-z_]+) reason=/;
+// A refused emergency-contact reveal says why, in the Action column and at the start of the Notes. Its stored notes are
+// "player=<id> refused=<code> reason=<typed>"; the code stays in the stored row and is never printed. It is read from the
+// start of the note only, so nothing typed as the reason can change the wording.
+const CONTACT_REFUSED_NOTES = /^player=(\S*) refused=([a-z_]+) reason=([\s\S]*)$/;
 const CONTACT_REFUSED_WHY: Record<string, string> = {
   tournament_match_player_not_found: "player not on the team sheet",
   tournament_match_player_not_cleared: "player not cleared",
@@ -280,17 +281,49 @@ const CONTACT_REFUSED_WHY: Record<string, string> = {
 
 export function rowActionText(item: Pick<ActionLogItem, "action" | "notes">): string {
   if (item.action !== "tournament.match_contact_refused") return actionLabel(item.action);
-  const why = CONTACT_REFUSED_WHY[CONTACT_REFUSED_NOTES.exec(item.notes ?? "")?.[1] ?? ""];
+  const why = CONTACT_REFUSED_WHY[CONTACT_REFUSED_NOTES.exec(item.notes ?? "")?.[2] ?? ""];
   return why ? `Emergency contact not shown (${why})` : "Emergency contact not shown";
 }
 
-// A dismissed report with a reason stores "dismissed; reason=<free text>"; without one, just "dismissed".
+// "Player not on the team sheet. Player: <id>. Reason given: <typed>". A code with no phrase here, or a note in another
+// shape, still prints no code.
+function refusedContactNotes(notes: string): string {
+  const match = CONTACT_REFUSED_NOTES.exec(notes);
+  if (!match) return "Emergency contact not shown.";
+  const [, playerId, code, typed] = match;
+  const why = CONTACT_REFUSED_WHY[code];
+  const lead = why ? `${why[0].toUpperCase()}${why.slice(1)}.` : "Emergency contact not shown.";
+  const player = playerId ? ` Player: ${playerId}.` : "";
+  return `${lead}${player} Reason given: ${typed}`;
+}
+
+// A dismissed report with a reason stores "dismissed; reason=<free text>"; without one, just "dismissed". Every other
+// decision stores its own key ("warning_issued", "upheld"). They are all read out as sentences.
 const DISMISS_REASON_NOTES = /^dismissed; reason=([\s\S]*)$/;
+const REPORT_ACTION_NOTES: Record<string, string> = {
+  dismissed: "Dismissed.",
+  content_removed: "Content removed.",
+  warning_issued: "Warning issued.",
+  user_suspended: "Account suspended.",
+  room_deactivated: "Room deactivated.",
+};
+const APPEAL_DECISION_NOTES: Record<string, string> = {
+  upheld: "Appeal upheld.",
+  overturned: "Appeal overturned.",
+};
+// report.escalated: "escalatedToAuthority=<true|false>: <free text>".
+const ESCALATION_NOTES = /^escalatedToAuthority=(true|false): ([\s\S]*)$/;
+
+// Only a note that IS one of the keys is replaced: "constructor" and the like are not keys of the maps above.
+function phraseFor(map: Record<string, string>, notes: string): string {
+  return Object.prototype.hasOwnProperty.call(map, notes) ? map[notes] : notes;
+}
 
 // B-308 (Decision Log #502 (b)): some kinds of row store their notes as a machine string. These helpers only make
 // that readable; they add nothing the note does not already say, and a note that does not parse is shown as stored.
 //  * user.username_review_decided: "decision=<reinstate|decline>; username=<handle>; reason=<free text>".
 //  * report.appeal_recorded: "pending".
+//  * report.actioned, report.appeal_decided, report.escalated and tournament.match_contact_refused: see above.
 // The reason is the admin's own free text and may contain "; " or "=", so it is everything after "reason=".
 const USERNAME_REVIEW_NOTES = /^decision=(reinstate|decline); username=([^;]*); reason=([\s\S]*)$/;
 
@@ -312,7 +345,16 @@ export function readableNotes(item: Pick<ActionLogItem, "action" | "notes">): st
   if (item.action === "report.actioned") {
     const why = DISMISS_REASON_NOTES.exec(notes)?.[1];
     if (why) return `Dismissed. Reason: ${why}`;
+    return phraseFor(REPORT_ACTION_NOTES, notes);
   }
+  if (item.action === "report.appeal_decided") return phraseFor(APPEAL_DECISION_NOTES, notes);
+  if (item.action === "report.escalated") {
+    const match = ESCALATION_NOTES.exec(notes);
+    if (!match) return notes;
+    const lead = match[1] === "true" ? "An external authority was contacted." : "Not yet reported to an external authority.";
+    return `${lead} Notes: ${match[2]}`;
+  }
+  if (item.action === "tournament.match_contact_refused") return refusedContactNotes(notes);
   return notes;
 }
 

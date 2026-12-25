@@ -986,7 +986,9 @@ test.describe('F: emergency contact reveal, the Activity log', () => {
     await expect(rows.first()).toContainText('Emergency contact not shown (player not on the team sheet)');
     await expect(rows.first()).toContainText('Tournament match');
     await expect(rows.first()).toContainText(w.coord.fullName);
-    await expect(rows.first()).toContainText(`player=${w.pOff.id} refused=tournament_match_player_not_found reason=${reason}`);
+    // FX9: the Notes say why in words; the stored code (checked in F18) is not printed.
+    await expect(rows.first()).toContainText(`Player not on the team sheet. Player: ${w.pOff.id}. Reason given: ${reason}`);
+    await expect(rows.first()).not.toContainText('tournament_match_player_not_found');
     const all = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
     expect(all).not.toContain(w.pOff.contact.emergencyPhone);
     expect(all).not.toContain(w.pOff.contact.emergencyName);

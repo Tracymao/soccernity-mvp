@@ -1,5 +1,5 @@
 /* Audit log / My activity (Decision Log #464; Figma 6939:39109 and 6939:39539). Tokens only. Rows are a grid:
- * TIME, ACTOR (superadmin only), ACTION, TARGET TYPE, TARGET, NOTES. */
+ * TIME, ACTOR (superadmin only), ACTION, TARGET TYPE, TARGET, NOTES. Below 1024px each row is a card. */
 
 .al-field {
   width: 220px;
@@ -7,23 +7,26 @@
 
 .al-row {
   display: grid;
-  gap: 16px;
+  gap: 12px;
   align-items: center;
   box-sizing: border-box;
   min-height: 52px;
-  padding: 8px 20px;
+  padding: 8px 16px;
   font-size: 14px;
   line-height: 22px;
-  min-width: 0;
-  grid-template-columns: 170px 170px minmax(0, 1fr) 130px 170px minmax(0, 1fr);
+  grid-template-columns: 150px 130px minmax(140px, 1fr) 100px 140px minmax(220px, 1.5fr);
+  /* The columns' least widths, the gaps and the side padding: a narrower frame scrolls, and no column is squeezed. */
+  min-width: 972px;
 }
 
 .al-table[data-actor="false"] .al-row {
-  grid-template-columns: 170px minmax(0, 1fr) 130px 170px minmax(0, 1fr);
+  grid-template-columns: 150px minmax(160px, 1fr) 100px 140px minmax(260px, 1.5fr);
+  min-width: 890px;
 }
 
 .al-row > span {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .al-row.mod-table__row--head {
@@ -39,10 +42,6 @@
 
 .al-row + .al-row:not(.mod-table__row--head) {
   border-top: 1px solid var(--sn-icon-inactive);
-}
-
-.al-notes {
-  overflow-wrap: anywhere;
 }
 
 .al-target {
@@ -72,9 +71,45 @@
   opacity: 0.8;
 }
 
-/* Phones and narrow windows (below the 1024px shell break): the frame scrolls sideways and the rows keep a readable width, so no column is cut off and the page itself never scrolls. */
+/* Phones and narrow windows (below the 1024px shell break): every row is a card with a label on each value, so all of
+ * it is on screen and nothing scrolls sideways. The column headings stay for screen readers. */
 @media (max-width: 1023px) {
-  .al-row {
-    min-width: 800px;
+  .al-row,
+  .al-table[data-actor="false"] .al-row {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    gap: 4px;
+    padding: 12px 16px;
+  }
+
+  .al-row.mod-table__row--head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .al-row > span[data-label] {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    column-gap: 8px;
+    align-items: baseline;
+  }
+
+  .al-row > span[data-label]::before {
+    content: attr(data-label);
+    color: var(--sn-text-secondary);
+    font-size: 12px;
+  }
+
+  .al-row a.al-target {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    min-height: 44px;
   }
 }
