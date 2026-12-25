@@ -1,5 +1,5 @@
-// Small stand-ins for the daily under-18 count, shared by the list specs (club and group rosters, people search,
-// followers and following). The real counting is the Lua script in minors-seen-gate.service.ts.
+// Small stand-ins for the daily under-18 count, shared by the list specs (club and group rosters, followers and
+// following). The real counting is the Lua script in minors-seen-gate.service.ts.
 import type { MinorsSeenGate } from '../minors-seen-gate.service';
 
 /** A gate that allows exactly these ids (an adult at the ceiling), or everything with 'all'. Records every call. */

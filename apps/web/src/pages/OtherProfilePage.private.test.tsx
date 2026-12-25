@@ -176,6 +176,18 @@ describe("a private profile, seen by a non-follower (PV1 / PV5)", () => {
     expect(vi.mocked(createReport).mock.calls[0][1]).toMatchObject({ targetType: "user", targetId: "u2" });
   });
 
+  it("closing the report dialog returns focus to the menu button and sends nothing", async () => {
+    vi.mocked(getPublicProfile).mockResolvedValue(privateCard());
+    renderAt();
+    const more = await screen.findByRole("button", { name: "More options" });
+    fireEvent.click(more);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Report user" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(createReport).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(more);
+  });
+
   it("Block opens the existing confirmation for this user", async () => {
     vi.mocked(getPublicProfile).mockResolvedValue(privateCard());
     renderAt();
@@ -252,7 +264,7 @@ describe("a profile that is not private is unchanged", () => {
     expect(screen.queryByTestId("private-profile")).toBeNull();
     expect(screen.queryByText(PRIVATE_PROFILE_TITLE)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "More options" }));
-    expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual(["Copy Profile Link", "Mute tobi_9", "Block tobi_9"]);
+    expect(screen.getAllByRole("menuitem").map((el) => el.textContent)).toEqual(["Copy Profile Link", "Mute tobi_9", "Report user", "Block tobi_9"]);
   });
 
   it("a follower of a private person sees the normal profile with no extra mark", async () => {

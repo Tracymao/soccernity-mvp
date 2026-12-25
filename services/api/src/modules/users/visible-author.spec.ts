@@ -146,8 +146,18 @@ describe('visible-author rule on every surface', () => {
       },
     },
     {
-      name: 'search people',
+      name: 'search people (child caller)',
       expected: ACTIVE_ONLY_EXPECTED,
+      read: async () => {
+        const { prisma, calls } = recordingPrisma({ user: { findUnique: async () => ({ isMinor: true }) } });
+        await new SearchService(prisma).searchUsers('ab', undefined, 5, 'viewer');
+        return lastWhere(calls, 'user');
+      },
+    },
+    {
+      // Founder decision 2026-12-24: an adult (or an unreadable caller) never finds an under-18.
+      name: 'search people (adult caller)',
+      expected: ['adult'],
       read: async () => {
         const { prisma, calls } = recordingPrisma();
         await new SearchService(prisma).searchUsers('ab', undefined, 5, 'viewer');

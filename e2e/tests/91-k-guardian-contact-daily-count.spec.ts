@@ -25,7 +25,8 @@ import {
 
 // Q4: who is shown a minor's guardian contact, and the one daily count of DIFFERENT under-18 people an adult account is
 // shown (50 for an account under 28 days old, 200 after), shared by the guardian contact, the club and Community Group
-// member lists, people search and other people's follower lists (Decision Log #954, register Section 495).
+// member lists and other people's follower lists (Decision Log #954, register Section 495). People search is not one of
+// them: it shows an adult no under-18 at all (founder decision 2026-12-24).
 //
 // The count is checked with a handful of minors and a short helper that sets the viewer's counter (support/q4-account.ts,
 // contactSetCount): the counter is put one below the ceiling, so the next different person is the last one shown and the
@@ -179,7 +180,7 @@ test.describe.serial('Q4 k: the guardian contact and the daily count of under-18
     expect((await contactProfile(v, m2.userId)).body.guardianContact, 'counted already').not.toBeNull();
   });
 
-  test('k8: one count is shared by the profile, both member lists, people search and someone else’s follower list; the viewer’s own followers and an approved follow are not limited', async () => {
+  test('k8: one count is shared by the profile, both member lists and someone else’s follower list; people search shows an adult no under-18; the viewer’s own followers and an approved follow are not limited', async () => {
     const u = await verifiedAccount('kshare', 30);
     await contactRename(u.userId, name('xj'));
     await contactJoinClub(u, w.clubId);
@@ -206,9 +207,10 @@ test.describe.serial('Q4 k: the guardian contact and the daily count of under-18
     expect(contactIds(group.body).filter((id) => minorIds.includes(id))).toEqual([allowed]);
     for (const id of [w.viewer.userId, w.second.userId, w.x.userId]) expect(contactIds(group.body)).toContain(id);
 
+    // People search: no under-18 for an adult, not even the one already counted (founder decision 2026-12-24).
     const search = await api('GET', `/search?q=${TAG}&scope=users&limit=50`, { token: u.token });
     expect(search.status).toBe(200);
-    expect(contactIds(search.body).filter((id) => minorIds.includes(id))).toEqual([allowed]);
+    expect(contactIds(search.body).filter((id) => minorIds.includes(id))).toEqual([]);
     for (const id of adultIds) expect(contactIds(search.body)).toContain(id);
 
     const xFollowers = await api('GET', `/users/${w.x.userId}/followers?limit=50`, { token: u.token });

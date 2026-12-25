@@ -53,8 +53,8 @@ export class SearchQueryDto {
   @Max(SEARCH_MAX_PAGE_SIZE)
   limit?: number;
 
-  // 'true' lists adults only in the people results, for a signed-in caller too
-  // (the team roster's invite search). It can only narrow what is returned.
+  // 'true' lists adults only in the people results (the team roster's invite search). An adult viewer and a
+  // signed-out caller get adults only anyway; for an under-18 viewer it narrows the results.
   @IsOptional()
   @IsIn(['true', 'false'])
   adultsOnly?: 'true' | 'false';

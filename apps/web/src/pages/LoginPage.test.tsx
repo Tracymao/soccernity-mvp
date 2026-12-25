@@ -3,6 +3,9 @@
 // page on EVERY login -- including one whose guardian has declined -- and
 // never on /community.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import LoginPage from "./LoginPage";
@@ -246,5 +249,20 @@ describe("LoginPage after a delete request", () => {
   it("shows no note on an ordinary visit", () => {
     renderLogin();
     expect(screen.queryByText(NOTE)).toBeNull();
+  });
+});
+
+describe("LoginPage notices", () => {
+  it("the deletion note is above the form and keeps the form's field gap below it", () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: "/login", state: { deletionRequested: true, cancelBySignIn: false } }]}>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+    const note = screen.getByRole("status");
+    expect(note.textContent).toContain("Your account is scheduled for deletion");
+    expect(note.className).toBe("sn-login__notice");
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "LoginPage.css"), "utf8");
+    expect(css).toMatch(/\n\.sn-login__notice \{\n {2}margin-bottom: var\(--auth-field-gap\);\n\}/);
   });
 });
