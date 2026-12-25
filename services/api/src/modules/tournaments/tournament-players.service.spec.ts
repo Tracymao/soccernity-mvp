@@ -27,6 +27,10 @@ const refusal = async (p: Promise<unknown>) => {
   throw new Error('expected a refusal');
 };
 
+// The row ids are random and can spell a birth year ("…2a2009fbd465"), so they are left out of the text that is
+// searched for private data. The toEqual beside each search pins which fields there are.
+const withoutIds = (v: unknown) => JSON.stringify(v, (key, value) => (key === 'id' ? undefined : value));
+
 describe('TournamentPlayersService.add', () => {
   it('adds a minor: guardian asked by an emailed link, nothing returned about age or guardian', async () => {
     const { service, world, email, e17 } = setup();
@@ -46,7 +50,7 @@ describe('TournamentPlayersService.add', () => {
     // A notice for the player, in-app.
     expect(world.notifications).toEqual([expect.objectContaining({ userId: 'kid', actorId: 'org', type: 'tournament_player_added', payloadRefId: row.id })]);
     // The guardian phone is stored and returned by nothing.
-    expect(JSON.stringify(result)).not.toMatch(/111111|Parent|guardian|dateOfBirth|2012|isMinor|"age"|born/i);
+    expect(withoutIds(result)).not.toMatch(/111111|Parent|guardian|dateOfBirth|2012|isMinor|"age"|born/i);
   });
 
   it('adds an adult (self consent) to a tournament with a maximum of 30', async () => {
@@ -170,8 +174,7 @@ describe('TournamentPlayersService.list', () => {
       { id: expect.any(String), publicName: 'kid_one', username: 'kid_one', clearance: 'awaiting_age_proof' },
       { id: expect.any(String), publicName: 'edge_one', username: 'edge_one', clearance: 'awaiting_age_proof' },
     ]);
-    const text = JSON.stringify(items);
-    expect(text).not.toMatch(/Real Kid Name|111111|2012|2009|parent|example|"age|dob|dateOfBirth|isMinor|emergency|Pat Parent/i);
+    expect(withoutIds(items)).not.toMatch(/Real Kid Name|111111|2012|2009|parent|example|"age|dob|dateOfBirth|isMinor|emergency|Pat Parent/i);
   });
 
   it('never lists a removed player or someone the organiser has a block with', async () => {
