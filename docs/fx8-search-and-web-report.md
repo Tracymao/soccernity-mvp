@@ -86,9 +86,17 @@ Filter for the run: `92-l-people-search-suggested 92-k-user-profile 15-second-ru
 | Run | Totals | Minutes | Note |
 |---|---|---|---|
 | [51689236295](https://github.com/Tracymao/soccernity-mvp/actions/runs/51689236295) | none | 0 | Cancelled while pending: a later dispatch for another branch took the workflow's one pending slot. |
+| [51689405021](https://github.com/Tracymao/soccernity-mvp/actions/runs/51689405021) | 233 tests: 232 passed, 1 skipped, 0 failed, 0 flaky | 21 (tests 18.4) | At `3158e92`, the last commit that changes code or specs. |
 
-**No Playwright result yet.** The next dispatch waits for that slot to be free. Until a row above shows totals, the spec
-changes in this PR have only been type checked.
+Per file in run 51689405021: `15` 27 passed and 1 skipped; `26` 6; `27` 6; `36-b066` 6; `90-c` 28; `91-a` 32; `91-j` 13;
+`91-k` 16; `92-k` 26; `92-l` 18; `92-m` 13; `92-o` 41. All passed apart from the one skip.
+
+The skipped test is in `15-second-run-new-work` ("/withdraw: exactly 5 attempts are answered, the 6th is 429"). The
+spec skips it unless `QA_THROTTLE_EXACT` is set, because it needs a fresh API process; the workflow has no input for it.
+It is about guardian withdrawal, which this PR does not touch.
+
+The filter also takes in `27-b114-search-everywhere-audit-log` (it searches for people in the admin console) and
+`91-j` (it opens `/search`).
 
 ## Local checks
 
