@@ -75,6 +75,12 @@
   font-size: 14px;
 }
 
+/* The notices above the form sit outside its flex gap, so they take the same space below as the form's own error
+ * line has before the button. */
+.sn-login__notice {
+  margin-bottom: var(--auth-field-gap);
+}
+
 .sn-login__submit {
   border: none;
   background-color: var(--sn-brand-navy);

@@ -4,8 +4,9 @@ import { RedisService } from '../../redis/redis.service';
 import { guardianContactCeilingFor } from './guardian-contact-ceiling.constants';
 
 // One daily count of how many DIFFERENT under-18 people one adult account is shown, shared by every place that shows
-// people to an adult: the club and Community Group member lists, people search, other people's follower and following
-// lists, and the guardian contact on a profile (guardian-contact-gate.service.ts asks this gate too).
+// people to an adult: the club and Community Group member lists, other people's follower and following lists, and the
+// guardian contact on a profile (guardian-contact-gate.service.ts asks this gate too). People search does not use it:
+// it never shows an adult an under-18 (search/search.service.ts).
 //
 // Kept in a Redis sorted set per viewer (member = the under-18 person's id, score = when first shown): the same person
 // shown again is not counted twice, and old entries drop out as the 24-hour window rolls. The set expires 24 hours

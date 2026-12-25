@@ -687,7 +687,8 @@ section documents — neither constant is exported from its own module):
 - **Adults are never shown an under-18** (founder decision 2026-12-19) — the
   caller's own `isMinor` is read fresh; a caller who is not a minor, or who
   cannot be read, gets `isMinor: false` added to the query. A child caller sees
-  the list as before. Profiles, search and the rosters are unchanged.
+  the list as before. People search follows the same rule (founder decision 2026-12-24, `search/README.md`). Profiles
+  and the rosters are unchanged.
 - **Restricted-pending minors excluded** — a minor with no *confirmed*
   guardian consent is invisible here, the same "hide via absence, never
   a distinct signal" treatment `assertFollowGraphVisible` above and
@@ -967,16 +968,19 @@ Not affected: a person's own profile (a minor still sees their own guardian cont
 ## Daily limit on different under-18 people shown (`minors-seen-gate.service.ts`, Decision Log #954)
 
 One count per adult account of how many DIFFERENT under-18 people it is shown through the club and Community Group member
-lists, people search, other people's follower and following lists, and the guardian contact above (same Redis set
+lists, other people's follower and following lists, and the guardian contact above (same Redis set
 `guardian-contact:viewed:<viewerId>`, one Lua script, 50 for an account under 28 days old and 200 after;
 `guardian-contact-ceiling.constants.ts`). `MinorsSeenGate.allowedAmong(viewer, minorIds)` returns the ids the viewer may be
 shown now. Past the limit those under-18 people are left out of the page for the rest of the rolling 24 hours; adults are
 never affected, a viewer under 18 is never limited, nothing in a response says a limit exists, and `nextCursor`, counts and
 shapes are unchanged (a page may come back shorter).
 
+People search is not one of these places (founder decision 2026-12-24): an adult never finds an under-18 there, so it
+shows no children to adults and adds nothing to the count (`search/README.md`).
+
 - **Where:** after every other filter, once the page is read (`minors-seen-filter.util.ts`): both rosters (after the
-  members-only check), `searchUsers` (after the search transaction), and `getFollowers` / `getFollowing` for someone else's
-  list. The viewer's own lists and signed-out search (adults only already) are not limited. Not covered: profiles by id,
+  members-only check), and `getFollowers` / `getFollowing` for someone else's list. The viewer's own lists are not
+  limited. Not covered: people search (it shows an adult no under-18 at all), profiles by id,
   Suggested, leaderboard, contest entries, feed, comments, the follow request flow, staff and admin routes.
 - **Followed:** an under-18 person the viewer already follows is shown and not counted. A page with no under-18 row makes no
   Redis call. The viewer's `isMinor` and `createdAt` are read fresh from Postgres; an unreadable viewer counts as an adult
