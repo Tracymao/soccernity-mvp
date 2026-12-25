@@ -81,6 +81,11 @@ describe("match actions in the log", () => {
     const table = await screen.findByRole("table");
     for (const [, words] of cases) expect(within(table).getByText(words, { selector: "span[role=cell]" })).not.toBeNull();
     expect(within(table).queryByText("tournament.match_contact_refused")).toBeNull();
+    expect(
+      within(table).getByText("Player not on the team sheet. Player: p-1. Reason given: a player is hurt", { selector: "span[role=cell]" }),
+    ).not.toBeNull();
+    // The stored code is never printed (the typed reason is the person's own words and is shown as typed).
+    expect(table.textContent).not.toContain("refused=tournament_match_player_not_found");
     expect(actionLabel("tournament.match_contact_refused")).toBe("Tournament player emergency contact not shown");
   });
 });
