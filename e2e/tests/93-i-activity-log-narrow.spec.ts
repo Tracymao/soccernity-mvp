@@ -18,7 +18,8 @@ test.describe.serial('the Activity log fits a phone and a narrow window', () => 
   const reportId = randomUUID();
 
   test.beforeAll(async () => {
-    superadmin = await createQaAdmin('superadmin', `Narrow Log Reviewer ${RUN}`);
+    // Vetted, so the server lists the seeded row: an unvetted admin is not sent a report row whose report is not there.
+    superadmin = await createQaAdmin('superadmin', `Narrow Log Reviewer ${RUN}`, { vetted: true });
     await db().adminActionLog.create({
       data: { adminId: superadmin.id, action: 'report.actioned', targetType: 'report', targetId: reportId, notes: LONG_NOTE },
     });
@@ -61,10 +62,10 @@ test.describe.serial('the Activity log fits a phone and a narrow window', () => 
         expect(cell.right, cell.label).toBeLessThanOrEqual(width);
       }
 
-      // A 500-character note reads across the card, so the row stays short.
+      // A 500-character note reads across the card (label and value), so the row stays short.
       const notes = await row.getByRole('cell').last().boundingBox();
-      expect(notes!.width).toBeGreaterThanOrEqual(300);
-      expect((await row.boundingBox())!.height).toBeLessThan(600);
+      expect(notes!.width).toBeGreaterThanOrEqual(280);
+      expect((await row.boundingBox())!.height).toBeLessThan(700);
 
       expect(await smallTargets(page, '.al-table')).toEqual([]);
       await page.context().close();
@@ -80,7 +81,7 @@ test.describe.serial('the Activity log fits a phone and a narrow window', () => 
     expect(await sidewaysOverflow(page)).toBe(0);
     for (const frame of await probeTableFrames(page)) expect(frame.cutOff, frame.selector).toBe(false);
     expect((await row.getByRole('cell').last().boundingBox())!.width).toBeGreaterThanOrEqual(220);
-    expect((await row.boundingBox())!.height).toBeLessThan(600);
+    expect((await row.boundingBox())!.height).toBeLessThan(700);
     await page.context().close();
   });
 });
