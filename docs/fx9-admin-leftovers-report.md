@@ -103,11 +103,13 @@ Workflow "E2E Playwright (on demand)" on `fix/fx9-admin-leftovers`.
 | Run | Filter (spec files) | Passed | Failed | Skipped | Minutes |
 |---|---|---|---|---|---|
 | [51689049119](https://github.com/Tracymao/soccernity-mvp/actions/runs/51689049119) (`6edb1ed`) | 22-contact-enquiries, 27-b114, 34-b037, 47-b284-admin-message-report, 53-b304, 55-b304, 56-b304, 60-b309, 89-d-3, 89-f, 93-a, 93-b, 93-h, 93-i | 171 | 1 | 2 | 13 |
-| [51690832796](https://github.com/Tracymao/soccernity-mvp/actions/runs/51690832796) (`61a97b7`) | 93-i | result not in yet | | | |
+| [51690832796](https://github.com/Tracymao/soccernity-mvp/actions/runs/51690832796) (`61a97b7`) | 93-i | 3 | 0 | 0 | 3 |
 
 Every file except 93-i passed in full in the first run: 22 (7), 27 (6), 34 (7), 47 (5), 53 (5), 55 (9), 56 (3), 60 (8), 89-d-3 (9), 89-f (57), 93-a (27), 93-b (25) and 93-h (3).
 
 The one failure was in the new spec's own setup. It signed in a superadmin who was not child-safety vetted and seeded a row for a report that does not exist, which the server does not list for that admin. The spec now signs in a vetted superadmin (`61a97b7`). No application code changed between the two runs. The 2 skipped tests are the rest of 93-i, which runs in order.
+
+Every spec file dispatched has now passed in full.
 
 ## Not run
 
@@ -124,7 +126,7 @@ The one failure was in the new spec's own setup. It signed in a superadmin who w
 ## For the UI/UX session (Figma)
 
 - **Activity log below 1024px:** each row is a card. Labels down the left: "Time", "Actor" (audit log only), "Action", "Target type", "Target", "Notes". A thin rule between cards, no heading row. Target links are 44px tall.
-- **Activity log from 1024px:** same columns, tighter spacing (12px gaps, 16px sides); scrolls sideways inside its card when narrow.
+- **Activity log from 1024px:** same columns, tighter spacing (12px gaps, 16px sides); scrolls sideways inside its card when narrow. At 1024px the Notes column is off to the right until scrolled, so a row with a long note is taller than what is in view.
 - **Activity log notes:** the sentences in the tables under items 3 and 4.
 - **New article:** hint reads "No active categories exist yet. Add one first."
 - **Moderation queue, note above the list:** "Appeals are reviewed by a **different** admin or moderator than the one who made the original decision. The reported person is emailed the outcome of an appeal and gets a notice in the app. If they are under 18, their guardian is emailed too, unless guardian notices are switched off for the account. The person who reported is not told."
