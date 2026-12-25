@@ -47,6 +47,7 @@ import {
   errorCodeOf,
   CONTENT_REMOVAL_NOT_APPLICABLE_CODE,
   isContentRemoved,
+  isUserSuspensionTarget,
   recordAppeal,
   REPORT_ACTION_LABELS,
   type HoldView,
@@ -516,11 +517,11 @@ export default function ReportDetailPage() {
             {/* B-295 (Figma 7041:60951 to 7041:62132): says where Suspend User applies, or why it is missing. */}
             <p className="mod-helper">{suspendHelperLine(report.targetType)}</p>
             <p className="mod-note">
-              Once actioned, both the reporter and the reported user are notified of the outcome.
               {canRemoveContent(report.targetType)
-                ? " Remove Content hides it from everyone but you and the other moderators; the original is kept as evidence."
-                : " Recording an action does not by itself remove content."}
+                ? "Remove Content hides it from everyone but you and the other moderators; the original is kept as evidence."
+                : "Recording an action does not by itself remove content."}
             </p>
+            <p className="mod-note">{whoIsToldLine(report)}</p>
             {showHoldControls ? <CaseLevelHoldCallout /> : null}
           </div>
         )}
@@ -566,6 +567,22 @@ function suspendLead(targetType: string): string {
           ? "the sender of the reported message"
           : "the reported user";
   return `Suspend the account of ${who}? If you continue:`;
+}
+
+// Who is told once an action is recorded, as the server does it (moderation.service.ts actionReport). Nobody is changed
+// by this text.
+function whoIsToldLine(report: Report): string {
+  const reporter = report.reporterId
+    ? "The person who reported is emailed the outcome and gets a notice in the app."
+    : "The person who reported has no account and is emailed the outcome.";
+  const lines = [reporter];
+  if (report.targetType === "banter_room") lines.push("Deactivating the room sends them no email.");
+  lines.push("The reported person gets a notice in the app that does not say what was decided, even when the report is dismissed.");
+  if (isUserSuspensionTarget(report.targetType)) lines.push("When Suspend User suspends their account, they are also emailed.");
+  lines.push(
+    "If they are under 18, their guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
+  );
+  return lines.join(" ");
 }
 
 // The line under the Take action buttons. Where Suspend User is offered it says whose account it suspends; where it is

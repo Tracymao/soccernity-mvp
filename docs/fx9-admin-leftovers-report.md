@@ -92,9 +92,11 @@ The reported person **is** sent an app notice when a report is dismissed, so the
 
 **Tests.** `moderation.test.tsx`.
 
+**Report page (added after the first five items, asked for by the founder).** The line under the action buttons read "Once actioned, both the reporter and the reported user are notified of the outcome." The reported person's app notice does not state the outcome. `pages/moderation/ReportDetailPage.tsx` (`whoIsToldLine`) now says who is told, for the report on screen: whether the person who reported has an account, whether it is a Banter Room report, and whether Suspend User is offered. The Remove Content sentence is unchanged and now sits in its own paragraph above. Tests: `moderation.test.tsx` (two cases).
+
 ## Checks run in the container
 
-Vitest one file at a time: `auditLog.test.tsx`, `auditLogByRole.test.tsx`, `articlesCategories.test.tsx`, `moderation.test.tsx`, `noDeveloperNotes.test.ts`. All passed. `tsc --noEmit` in `apps/admin` and `e2e`, and the `apps/admin` lint script. All passed.
+Vitest one file at a time: `auditLog.test.tsx`, `auditLogByRole.test.tsx`, `articlesCategories.test.tsx`, `moderation.test.tsx`, `noDeveloperNotes.test.ts`, and for the report page `contentRemoval`, `holds`, `suspensionAppealContext`, `messageReport`, `contextMessages`, `reasonCategory`, `roomReactivation`, `holdControlsRestricted` and `contactEnquiries`. All passed. `tsc --noEmit` in `apps/admin` and `e2e`, and the `apps/admin` lint script. All passed.
 
 ## Browser test runs
 
@@ -119,7 +121,6 @@ Every spec file dispatched has now passed in full.
 
 ## Seen but not changed
 
-- **Report page:** its line still reads "Once actioned, both the reporter and the reported user are notified of the outcome." The reported person's app notice does not state the outcome. Item 5 named the queue only.
 - **Deactivate room:** the person who reported gets no outcome email, because there is no email text for that decision.
 - **Other log notes** still show stored strings: emergency contact **shown** rows (`player=… reason=…`), account holds (`hold=…; report=…`), room reactivation and Contact enquiry escalation.
 
@@ -128,6 +129,7 @@ Every spec file dispatched has now passed in full.
 - **Activity log below 1024px:** each row is a card. Labels down the left: "Time", "Actor" (audit log only), "Action", "Target type", "Target", "Notes". A thin rule between cards, no heading row. Target links are 44px tall.
 - **Activity log from 1024px:** same columns, tighter spacing (12px gaps, 16px sides); scrolls sideways inside its card when narrow. At 1024px the Notes column is off to the right until scrolled, so a row with a long note is taller than what is in view.
 - **Activity log notes:** the sentences in the tables under items 3 and 4.
+- **Report page, under the action buttons:** two paragraphs where there was one. First the unchanged content sentence ("Remove Content hides it from everyone but you and the other moderators; the original is kept as evidence." or "Recording an action does not by itself remove content."). Then who is told. For a post reported by an account holder: "The person who reported is emailed the outcome and gets a notice in the app. The reported person gets a notice in the app that does not say what was decided, even when the report is dismissed. When Suspend User suspends their account, they are also emailed. If they are under 18, their guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account." Without an account the first sentence reads "The person who reported has no account and is emailed the outcome." A Banter Room report adds "Deactivating the room sends them no email." and has no Suspend User sentence; neither do team and fixture reports.
 - **New article:** hint reads "No active categories exist yet. Add one first."
 - **Moderation queue, note above the list:** "Appeals are reviewed by a **different** admin or moderator than the one who made the original decision. The reported person is emailed the outcome of an appeal and gets a notice in the app. If they are under 18, their guardian is emailed too, unless guardian notices are switched off for the account. The person who reported is not told."
 - **Moderation queue, callout below the list,** now four paragraphs:

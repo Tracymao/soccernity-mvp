@@ -290,6 +290,28 @@ describe("ReportDetailPage", () => {
     await waitFor(() => expect(getReportById).toHaveBeenCalledWith(report.id));
   });
 
+  it.each([
+    [
+      "a post reported by an account holder",
+      {},
+      "The person who reported is emailed the outcome and gets a notice in the app. The reported person gets a notice in the app that does not say what was decided, even when the report is dismissed. When Suspend User suspends their account, they are also emailed. If they are under 18, their guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
+    ],
+    [
+      "a Banter Room reported by someone without an account",
+      { targetType: "banter_room", reporterId: null, reporterContactEmail: "someone@example.com" },
+      "The person who reported has no account and is emailed the outcome. Deactivating the room sends them no email. The reported person gets a notice in the app that does not say what was decided, even when the report is dismissed. If they are under 18, their guardian is emailed about every decision except a dismissal, unless guardian notices are switched off for the account.",
+    ],
+  ] as const)("says who is told: %s", async (_name, overrides, words) => {
+    const report = openReport(overrides);
+    renderAt(<ReportDetailPage />, "/moderation/reports/:id", {
+      pathname: `/moderation/reports/${report.id}`,
+      state: { report },
+    });
+
+    expect(await screen.findByText(words)).not.toBeNull();
+    expect(document.body.textContent).not.toMatch(/both the reporter|notified of the outcome/);
+  });
+
   it("actions the report and navigates back to the queue on success", async () => {
     const report = openReport();
     vi.mocked(actionReport).mockResolvedValueOnce({ ...report, status: "reviewed", actionTaken: "dismissed" });
