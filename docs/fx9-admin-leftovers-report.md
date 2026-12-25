@@ -106,12 +106,13 @@ Workflow "E2E Playwright (on demand)" on `fix/fx9-admin-leftovers`.
 |---|---|---|---|---|---|
 | [51689049119](https://github.com/Tracymao/soccernity-mvp/actions/runs/51689049119) (`6edb1ed`) | 22-contact-enquiries, 27-b114, 34-b037, 47-b284-admin-message-report, 53-b304, 55-b304, 56-b304, 60-b309, 89-d-3, 89-f, 93-a, 93-b, 93-h, 93-i | 171 | 1 | 2 | 13 |
 | [51690832796](https://github.com/Tracymao/soccernity-mvp/actions/runs/51690832796) (`61a97b7`) | 93-i | 3 | 0 | 0 | 3 |
+| [51694329998](https://github.com/Tracymao/soccernity-mvp/actions/runs/51694329998) (`5656cdd`, after the report page change) | 20-held, 22-contact-enquiries, 27-b114, 28-b284, 47-b284-admin-message-report, 50-b286, 51-b289, 53-b304, 54-b304, 55-b304, 60-b309, 64-room, 93-a, 93-h | 104 | 0 | 0 | 10 |
 
 Every file except 93-i passed in full in the first run: 22 (7), 27 (6), 34 (7), 47 (5), 53 (5), 55 (9), 56 (3), 60 (8), 89-d-3 (9), 89-f (57), 93-a (27), 93-b (25) and 93-h (3).
 
 The one failure was in the new spec's own setup. It signed in a superadmin who was not child-safety vetted and seeded a row for a report that does not exist, which the server does not list for that admin. The spec now signs in a vetted superadmin (`61a97b7`). No application code changed between the two runs. The 2 skipped tests are the rest of 93-i, which runs in order.
 
-Every spec file dispatched has now passed in full.
+Every spec file dispatched has now passed in full. The third run repeats the specs that open the report page, on the last application code change.
 
 ## Not run
 
