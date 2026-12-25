@@ -1,8 +1,6 @@
 import { escapeLike } from '../../db/escape-like';
 import { postMediaVisibleTo } from '../post-media/post-media-visibility.util';
 import { BadRequestException, Inject, Injectable, Optional } from '@nestjs/common';
-import { MinorsSeenGate } from '../users/minors-seen-gate.service';
-import { under18IdsToHide } from '../users/minors-seen-filter.util';
 import { visibleAuthorWhere, visiblePostAuthorWhere } from '../users/visible-author';
 import { Prisma } from '@prisma/client';
 import { withStatementTimeout } from '../../db/statement-timeout';
@@ -61,17 +59,6 @@ const SEARCH_USER_SELECT = {
 } as const;
 
 type SearchUserRow = Prisma.UserGetPayload<{ select: typeof SEARCH_USER_SELECT }>;
-
-// The people-search page also reads isMinor, only so the daily count of different under-18 people shown to one adult can
-// be applied after the page is read (see limitUsersPage). It is never returned: toSearchUserResult keeps id and
-// publicName only.
-const SEARCH_USER_PAGE_SELECT = { ...SEARCH_USER_SELECT, isMinor: true } as const;
-
-// A people-search page as read from the database, before the daily under-18 count is applied.
-interface UsersPageRead {
-  page: SearchResultPage<SearchUserResult>;
-  rows: Array<{ id: string; isMinor: boolean }>;
-}
 
 export interface SearchUserResult {
   id: string;
@@ -200,8 +187,10 @@ const SCOPE_USERS = 'search:users';
 const SCOPE_CLUBS = 'search:clubs';
 const SCOPE_POSTS = 'search:posts';
 
-// A search with no signed-in caller sees adults only: no minor appears as a person or as the author of a post, whatever
-// their consent state. A signed-in caller can ask for the same on the people results (adultsOnly).
+// Adults only. People results use it for every caller except an under-18 (founder decision 2026-12-24: an adult never
+// finds an under-18 in people search, the same rule Suggested follows), so those accounts are never read, shown or
+// counted. A signed-out post search uses it for authors. A signed-in post search does not: children's posts are visible
+// to everyone the post rules allow.
 const ADULT_ONLY_USER_FILTER: Prisma.UserWhereInput = { isMinor: false };
 
 @Injectable()
@@ -210,10 +199,6 @@ export class SearchService {
     private readonly prisma: PrismaService,
     // backend/w7-contest: the clock decides whether a final contest entry has been revealed yet.
     @Optional() @Inject(APP_CLOCK) private readonly clock: Clock = systemClock,
-    // The daily count of different under-18 people one adult is shown (users/minors-seen-gate.service.ts). Optional so a
-    // spec that builds this service without it keeps its shape; the module always provides it. Without it no under-18
-    // person is listed to a signed-in adult (fail closed).
-    @Optional() private readonly minorsSeenGate?: MinorsSeenGate,
   ) {}
 
   async search(
@@ -237,36 +222,25 @@ export class SearchService {
     }
 
     // One short transaction with a statement time limit around everything the search reads (db/statement-timeout.ts).
-    // The daily under-18 count (Redis) is applied AFTER the transaction has finished, never inside it, so a slow Redis
-    // cannot hold the transaction open.
-    const read: { users?: UsersPageRead } = {};
-    const result = await withStatementTimeout(this.prisma, 'search', async (tx) => {
+    return withStatementTimeout(this.prisma, 'search', async (tx) => {
       if (!scope) {
         const [users, clubs, posts] = await Promise.all([
-          this.readUsersPage(q, undefined, limit, viewerId, tx, adultsOnly),
+          this.searchUsers(q, undefined, limit, viewerId, tx, adultsOnly),
           this.searchClubs(q, undefined, limit, viewerId, tx),
           this.searchPosts(q, undefined, limit, viewerId, tx),
         ]);
-        read.users = users;
-        return { users: users.page, clubs, posts };
+        return { users, clubs, posts };
       }
 
       switch (scope) {
-        case 'users': {
-          const users = await this.readUsersPage(q, query.cursor, limit, viewerId, tx, adultsOnly);
-          read.users = users;
-          return users.page;
-        }
+        case 'users':
+          return this.searchUsers(q, query.cursor, limit, viewerId, tx, adultsOnly);
         case 'clubs':
           return this.searchClubs(q, query.cursor, limit, viewerId, tx);
         case 'posts':
           return this.searchPosts(q, query.cursor, limit, viewerId, tx);
       }
     });
-
-    if (!read.users) return result;
-    const users = await this.limitUsersPage(read.users, viewerId);
-    return scope ? users : { ...(result as SearchAllResult), users };
   }
 
   // Alphabetical by PUBLIC name (username asc, no-username last, id; B-034,
@@ -279,25 +253,15 @@ export class SearchService {
     limit: number,
     viewerId?: string,
     db: SearchDb = this.prisma,
-  ): Promise<SearchResultPage<SearchUserResult>> {
-    return this.limitUsersPage(await this.readUsersPage(q, cursor, limit, viewerId, db), viewerId);
-  }
-
-  // The database half of people search: the page exactly as before, plus isMinor for each row (internal only).
-  private async readUsersPage(
-    q: string,
-    cursor: string | undefined,
-    limit: number,
-    viewerId?: string,
-    db: SearchDb = this.prisma,
     adultsOnly = false,
-  ): Promise<UsersPageRead> {
+  ): Promise<SearchResultPage<SearchUserResult>> {
     const opened = openCursor(cursor, SCOPE_USERS, !!viewerId);
-    if (opened.exhausted) return { page: { items: [], nextCursor: null }, rows: [] };
+    if (opened.exhausted) return { items: [], nextCursor: null };
+    const includeUnder18 = !adultsOnly && (await this.isUnder18(viewerId, db));
     const filters: Prisma.UserWhereInput[] = [
       VISIBLE_SEARCH_USER_FILTER,
       ...(viewerId ? [notBlockedWith(viewerId)] : []),
-      ...(!viewerId || adultsOnly ? [ADULT_ONLY_USER_FILTER] : []),
+      ...(includeUnder18 ? [] : [ADULT_ONLY_USER_FILTER]),
       // Matches the username only (B-027, #369): an account with no username has
       // only the shared placeholder as its public name, and a real name must not
       // be usable to find the account behind it.
@@ -307,7 +271,7 @@ export class SearchService {
 
     const rows = await db.user.findMany({
       where: { AND: filters },
-      select: SEARCH_USER_PAGE_SELECT,
+      select: SEARCH_USER_SELECT,
       orderBy: USER_NAME_ORDER_BY,
       take: limit + 1,
     });
@@ -318,16 +282,15 @@ export class SearchService {
     const last = pageRows[pageRows.length - 1];
     const nextCursor = hasMore && last ? sealCursor(userNameCursorOf(last), SCOPE_USERS, opened.pages + 1) : null;
 
-    return { page: { items, nextCursor }, rows: pageRows.map((row) => ({ id: row.id, isMinor: row.isMinor === true })) };
+    return { items, nextCursor };
   }
 
-  // The other half: for a signed-in adult, under-18 people on the page the daily count does not allow are left out
-  // (users/minors-seen-gate.service.ts). nextCursor is the one the full page had, so a page may come back shorter.
-  // Signed-out search already returns adults only, so nothing is applied there. Runs outside the search transaction.
-  private async limitUsersPage(read: UsersPageRead, viewerId?: string): Promise<SearchResultPage<SearchUserResult>> {
-    const hidden = await under18IdsToHide({ prisma: this.prisma, gate: this.minorsSeenGate }, viewerId, read.rows);
-    if (hidden.size === 0) return read.page;
-    return { items: read.page.items.filter((item) => !hidden.has(item.id)), nextCursor: read.page.nextCursor };
+  // Read fresh, never from the token. A signed-out caller is not under 18 here, and neither is a caller who cannot be
+  // read: both get adults only.
+  private async isUnder18(viewerId: string | undefined, db: SearchDb): Promise<boolean> {
+    if (!viewerId) return false;
+    const viewer = await db.user.findUnique({ where: { id: viewerId }, select: { isMinor: true } });
+    return viewer?.isMinor === true;
   }
 
   // Alphabetical by name (name asc, id asc) — matches GET /clubs's own

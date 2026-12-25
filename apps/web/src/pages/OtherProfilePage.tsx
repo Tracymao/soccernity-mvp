@@ -30,9 +30,12 @@
 // The private card's menu stays ONLY Report user and Block (pinned by OtherProfilePage.private.test.tsx); Mute / Unmute
 // is offered in the full profile menu only.
 //
+// REPORT: "Report user" is in both menus and opens the same report dialog (community/ReportAction). Closing it puts
+// focus back on the "..." button. (Each post on the profile also has its own "Report" control.)
+//
 // BLOCK (all of it server-enforced; this page only offers it):
 //   - "..." menu: Copy Profile Link, Mute / Unmute {name} (immediate; notifications only, not a block; not drawn in
-//     Figma, added in code by sprint-6/muted-accounts-list), Block {name}. Block opens a confirmation
+//     Figma, added in code by sprint-6/muted-accounts-list), Report user, Block {name}. Block opens a confirmation
 //     with an optional private note ("Reason (optional)", kept for the blocker
 //     only); only "Block" calls the API. The dialog states what blocking does and
 //     that the other person is not told.
@@ -245,6 +248,27 @@ export default function OtherProfilePage() {
     }
   }
 
+  function openReport() {
+    setMenuOpen(false);
+    menuButton.current?.focus();
+    setReportOpen(true);
+  }
+
+  function closeReport() {
+    setReportOpen(false);
+    menuButton.current?.focus();
+  }
+
+  const reportDialog = reportOpen && (
+    <ReportAction
+      accessToken={accessToken}
+      targets={[{ label: "Report user", targetType: "user", targetId }]}
+      startOpen
+      onCancel={closeReport}
+      onFinished={closeReport}
+    />
+  );
+
   // The private card (B-060, Figma PV1 / PV5): the minimal view for a non-follower. Only what the server
   // returned for it is drawn; the cover photo is replaced by the neutral tinted band, and nothing about
   // the profile itself (bio, country, guardian contact, pinned entry, counts, posts) is rendered.
@@ -285,14 +309,7 @@ export default function OtherProfilePage() {
                     {menuOpen && (
                       <ul className="other-profile__menu" role="menu">
                         <li role="none">
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              setMenuOpen(false);
-                              setReportOpen(true);
-                            }}
-                          >
+                          <button type="button" role="menuitem" onClick={openReport}>
                             Report user
                           </button>
                         </li>
@@ -361,15 +378,7 @@ export default function OtherProfilePage() {
           </p>
         )}
 
-        {reportOpen && (
-          <ReportAction
-            accessToken={accessToken}
-            targets={[{ label: "Report user", targetType: "user", targetId }]}
-            startOpen
-            onCancel={() => setReportOpen(false)}
-            onFinished={() => setReportOpen(false)}
-          />
-        )}
+        {reportDialog}
 
         {blockOpen && (
           <BlockUserDialog
@@ -443,6 +452,11 @@ export default function OtherProfilePage() {
                       <li role="none">
                         <button type="button" role="menuitem" onClick={() => void toggleMute()}>
                           {muted ? "Unmute" : "Mute"} {person.publicName}
+                        </button>
+                      </li>
+                      <li role="none">
+                        <button type="button" role="menuitem" onClick={openReport}>
+                          Report user
                         </button>
                       </li>
                       <li role="none">
@@ -542,6 +556,8 @@ export default function OtherProfilePage() {
           />
         </div>
       )}
+
+      {reportDialog}
 
       {blockOpen && token && (
         <BlockUserDialog

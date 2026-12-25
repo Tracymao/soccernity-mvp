@@ -288,6 +288,28 @@ describe("ProfilePage", () => {
     expect(getFollowers).toHaveBeenLastCalledWith(expect.any(String), "user-1", "cursor-1");
   });
 
+  it.each(["followers", "following"] as const)(
+    "links each name in the %s list to that person's profile, and the viewer's own row is plain text",
+    async (list) => {
+      seedSession(fakeAccessToken("user-1"));
+      vi.mocked(getUser).mockResolvedValueOnce(BASE_PROFILE);
+      vi.mocked(list === "followers" ? getFollowers : getFollowing).mockResolvedValueOnce({
+        items: [
+          { id: "f1", publicName: "emeka_j" },
+          { id: "user-1", publicName: "myself" },
+        ],
+        nextCursor: null,
+      });
+
+      renderProfilePage(`/profile?list=${list}`);
+
+      const link = await screen.findByRole("link", { name: "emeka_j" });
+      expect(link.getAttribute("href")).toBe("/users/f1");
+      expect(screen.queryByRole("link", { name: "myself" })).toBeNull();
+      expect(screen.getByText("myself")).not.toBeNull();
+    },
+  );
+
   it("renders Followers and Following as links to /profile?list=..., with no \"(view)\" text", async () => {
     seedSession(fakeAccessToken("user-1"));
     vi.mocked(getUser).mockResolvedValueOnce(BASE_PROFILE);
