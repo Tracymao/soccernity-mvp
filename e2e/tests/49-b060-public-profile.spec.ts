@@ -203,7 +203,8 @@ test.describe.serial('Public profile', () => {
     await expect(page.getByText(BIO)).toBeVisible();
     await expect(page.getByTestId('private-profile')).toHaveCount(0);
     await page.getByRole('button', { name: 'More options' }).click();
-    await expect(page.getByRole('menuitem')).toHaveText(['Copy Profile Link', `Mute ${owner.username}`, `Block ${owner.username}`]); // Mute / Unmute joined the menu with Decision Log #905
+    // Mute / Unmute joined the menu with Decision Log #905, Report user with #987.
+    await expect(page.getByRole('menuitem')).toHaveText(['Copy Profile Link', `Mute ${owner.username}`, 'Report user', `Block ${owner.username}`]);
   });
 
   test('Settings: a failed save puts the switch back and shows the banner above the row (stubbed 500)', async ({ page }) => {

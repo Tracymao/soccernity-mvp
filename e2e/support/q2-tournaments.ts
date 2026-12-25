@@ -33,9 +33,13 @@ let counter = 0;
 /** A name that is unique to this run and this call: letters and spaces only ("Zeta Q2 abcd 7" would carry digits, so digits are spelled). */
 export function qn(label: string): string {
   counter += 1;
-  // Three letters, so 17576 calls before a suffix comes round again. Two letters came round after 676,
-  // which one worker passes in a run of several files, so two teams could be given one name.
-  const suffix = [counter, Math.floor(counter / 26), Math.floor(counter / 676)].map((n) => String.fromCharCode(97 + (n % 26))).join('');
+  // The counter written in SAFE_LETTERS, so a suffix cannot spell a word the API screens names for (from all 26
+  // letters, call 341 spelled one). Four letters give 10000 calls; a fifth is added after that, so none comes round.
+  const suffix = String(counter)
+    .padStart(4, '0')
+    .split('')
+    .map((d) => SAFE_LETTERS[Number(d)])
+    .join('');
   return `${label} ${RUN} ${suffix}`;
 }
 
