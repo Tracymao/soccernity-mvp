@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { api, db } from '../support/helpers';
+import { api, db, registerViaApi } from '../support/helpers';
 import { pngOfWidth } from '../support/media-fixtures';
 import { URLS } from '../support/stack';
 import {
@@ -22,7 +22,7 @@ import {
 // viewer's own row is plain text; no picture on these lists (Decision Log #934 keeps the default avatar); an adult is never
 // shown an under-18 in Suggested (founder decision 2026-12-19) or in People search (founder decision 2026-12-24), while a
 // child's posts stay in post results; a blocked person is in neither list; Suggested is the newest accounts the viewer
-// does not follow yet.
+// does not follow yet and that have chosen a username (founder decision 2026-12-26).
 
 const PIC_HOST = 'https://media.q5-people.test';
 
@@ -282,6 +282,33 @@ test.describe('Suggested rows', () => {
     const asMinor = await api('GET', '/users/suggested?limit=10', { token: otherMinor.token });
     expect(asMinor.status).toBe(200);
     expect((asMinor.body.items as Array<{ id: string }>).map((u) => u.id)).toContain(minorNewest.userId);
+  });
+
+  // Founder decision 2026-12-26: only finished profiles are suggested. An account with no username would show as
+  // "Soccernity member", so it is left out in the query and the list still fills up to its limit with named people.
+  test('an account with no username is suggested to nobody, and the list still fills up with named people', async ({ page }) => {
+    const viewer = await adult('sg-nn-v');
+    const named = [await adult('sg-nn-a'), await adult('sg-nn-b'), await adult('sg-nn-c')];
+    // Three newer accounts that never chose a username: the newest accounts there are.
+    const unnamed: string[] = [];
+    for (let i = 0; i < 3; i += 1) unnamed.push((await registerViaApi({ age: 30, label: 'sg-nn-blank' })).userId);
+    const minorViewer = await confirmedMinor('sg-nn-m', 17);
+
+    for (const who of [viewer, minorViewer]) {
+      const res = await api('GET', '/users/suggested?limit=3', { token: who.token });
+      expect(res.status).toBe(200);
+      const items = res.body.items as Array<{ id: string; publicName: string }>;
+      expect(items).toHaveLength(3);
+      for (const id of unnamed) expect(items.map((u) => u.id)).not.toContain(id);
+      expect(items.map((u) => u.publicName)).not.toContain('Soccernity member');
+    }
+
+    await signIn(page, viewer);
+    await page.goto('/search');
+    const rows = suggested(page).locator('li.suggested-card__row');
+    await expect(rows).toHaveCount(3);
+    for (const who of named) await expect(suggested(page).getByRole('link', { name: who.username, exact: true })).toBeVisible();
+    await expect(suggested(page).getByText('Soccernity member')).toHaveCount(0);
   });
 
   test('an adult’s Follow on a Suggested row that is not an under-18 is instant; the label has no request state', async ({ page }) => {

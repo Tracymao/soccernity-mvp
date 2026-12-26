@@ -297,6 +297,17 @@ function refusedContactNotes(notes: string): string {
   return `${lead}${player} Reason given: ${typed}`;
 }
 
+// A shown emergency contact is stored as "player=<id> reason=<typed>" and read out the way the refused row reads. The
+// note never holds the contact itself. A note in another shape is shown as stored.
+const CONTACT_SHOWN_NOTES = /^player=(\S+) reason=([\s\S]*)$/;
+
+function shownContactNotes(notes: string): string {
+  const match = CONTACT_SHOWN_NOTES.exec(notes);
+  if (!match) return notes;
+  const [, playerId, typed] = match;
+  return `Player: ${playerId}. Reason given: ${typed}`;
+}
+
 // A dismissed report with a reason stores "dismissed; reason=<free text>"; without one, just "dismissed". Every other
 // decision stores its own key ("warning_issued", "upheld"). They are all read out as sentences.
 const DISMISS_REASON_NOTES = /^dismissed; reason=([\s\S]*)$/;
@@ -323,7 +334,8 @@ function phraseFor(map: Record<string, string>, notes: string): string {
 // that readable; they add nothing the note does not already say, and a note that does not parse is shown as stored.
 //  * user.username_review_decided: "decision=<reinstate|decline>; username=<handle>; reason=<free text>".
 //  * report.appeal_recorded: "pending".
-//  * report.actioned, report.appeal_decided, report.escalated and tournament.match_contact_refused: see above.
+//  * report.actioned, report.appeal_decided, report.escalated, tournament.match_contact_revealed and
+//    tournament.match_contact_refused: see above.
 // The reason is the admin's own free text and may contain "; " or "=", so it is everything after "reason=".
 const USERNAME_REVIEW_NOTES = /^decision=(reinstate|decline); username=([^;]*); reason=([\s\S]*)$/;
 
@@ -354,6 +366,7 @@ export function readableNotes(item: Pick<ActionLogItem, "action" | "notes">): st
     const lead = match[1] === "true" ? "An external authority was contacted." : "Not yet reported to an external authority.";
     return `${lead} Notes: ${match[2]}`;
   }
+  if (item.action === "tournament.match_contact_revealed") return shownContactNotes(notes);
   if (item.action === "tournament.match_contact_refused") return refusedContactNotes(notes);
   return notes;
 }

@@ -246,12 +246,16 @@ test('A30: the start date on screen: saves a later day, refuses today with the A
   expect(await logCount('tournament.updated', t.id)).toBe(0);
   const later = dayFromNow(75);
   await date.fill(later);
-  await save.click();
+  // The error clears, the field holds the new date and Save is off (busy) as soon as it is pressed, so none of those says
+  // the save has been answered. Wait for the answer to the PATCH itself before reading what is stored.
+  const [saved] = await Promise.all([
+    page.waitForResponse((r) => new URL(r.url()).pathname.endsWith(`/admin/tournaments/${t.id}`) && r.request().method() === 'PATCH'),
+    save.click(),
+  ]);
+  expect(saved.status()).toBe(200);
   await expect(page.getByRole('alert').filter({ hasText: 'The start date must be in the future' })).toHaveCount(0);
   await expect(date).toHaveValue(later);
   await expect(save).toBeDisabled();
-  // Both of the above are already true while the save is in flight; the other head buttons are disabled until it ends.
-  await expect(btn(page, 'Cancel tournament')).toBeEnabled();
   expect((await apiDetail(t.id)).startDate).toBe(later);
   expect((await logRow('tournament.updated', t.id))?.notes).toBe('fields=startDate');
   // Running: the date is text, formatted as a day, with no input.

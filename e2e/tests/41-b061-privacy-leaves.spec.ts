@@ -14,11 +14,6 @@ const OUT = path.resolve(__dirname, '..', '..', 'docs', 'b061-settings-screens')
 fs.mkdirSync(OUT, { recursive: true });
 const shot = (page: Page, name: string) => page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: true });
 
-// A choice or switch changes before its save is answered and stays enabled while saving (Decision Log #776); the
-// group or switch is aria-busy until the answer. Wait for that to clear before reading what was stored.
-const dmSaved = (page: Page) => expect(page.getByRole('group', { name: 'Who can message me' })).toHaveAttribute('aria-busy', 'false');
-const saved = (toggle: Locator) => expect(toggle).not.toHaveAttribute('aria-busy', 'true');
-
 async function signIn(page: Page, email: string): Promise<void> {
   await loginViaUi(page, email);
   await expect(page).not.toHaveURL(/\/login/);
@@ -32,6 +27,16 @@ const settingsOf = async (acct: Account) => {
   const { token } = await me(acct);
   return (await api('GET', '/users/me/settings', { token })).body;
 };
+
+// The page shows the new choice before the save is answered (the radio and the switch stay usable while saving), so a
+// read of the stored value has to wait for the PATCH itself.
+async function pressAndSave(page: Page, target: Locator): Promise<void> {
+  const [saved] = await Promise.all([
+    page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/users/me/settings') && r.request().method() === 'PATCH'),
+    target.click(),
+  ]);
+  expect(saved.status()).toBe(200);
+}
 
 test.describe.serial('Privacy leaves: Direct Messages and Your Posts', () => {
   let owner: Account;
@@ -69,9 +74,9 @@ test.describe.serial('Privacy leaves: Direct Messages and Your Posts', () => {
     await expect(page.getByText(/This can only make messaging stricter/)).toBeVisible();
     await shot(page, '01-direct-messages-default-desktop');
 
-    await page.getByText('No one', { exact: true }).click();
+    await pressAndSave(page, page.getByText('No one', { exact: true }));
     await expect(page.getByRole('radio', { name: /no one/i })).toBeChecked();
-    await dmSaved(page);
+    await expect(page.getByRole('radio', { name: /no one/i })).toBeEnabled();
     expect((await settingsOf(owner)).dmPermission).toBe('none');
     expect((await db().user.findUnique({ where: { id: owner.userId } })).dmPermission).toBe('none');
     await shot(page, '02-direct-messages-no-one-desktop');
@@ -84,9 +89,9 @@ test.describe.serial('Privacy leaves: Direct Messages and Your Posts', () => {
     const refused = await api('POST', '/conversations', { token, body: { recipientId: owner.userId } });
     expect(refused.status).toBe(404);
 
-    await page.getByText('Everyone the rules allow', { exact: true }).click();
+    await pressAndSave(page, page.getByText('Everyone the rules allow', { exact: true }));
     await expect(page.getByRole('radio', { name: /everyone the rules allow/i })).toBeChecked();
-    await dmSaved(page);
+    await expect(page.getByRole('radio', { name: /everyone the rules allow/i })).toBeEnabled();
     expect((await settingsOf(owner)).dmPermission).toBe('everyone');
     const allowed = await api('POST', '/conversations', { token, body: { recipientId: owner.userId } });
     expect([200, 201]).toContain(allowed.status);
@@ -118,9 +123,9 @@ test.describe.serial('Privacy leaves: Direct Messages and Your Posts', () => {
     await expect(sw).toHaveAttribute('aria-checked', 'false');
     await shot(page, '04-your-posts-off-desktop');
 
-    await sw.click();
+    await pressAndSave(page, sw);
     await expect(sw).toHaveAttribute('aria-checked', 'true');
-    await saved(sw);
+    await expect(sw).toBeEnabled();
     expect((await settingsOf(owner)).mediaSensitive).toBe(true);
     expect((await db().user.findUnique({ where: { id: owner.userId } })).mediaSensitive).toBe(true);
     await shot(page, '05-your-posts-on-desktop');
@@ -130,9 +135,9 @@ test.describe.serial('Privacy leaves: Direct Messages and Your Posts', () => {
     // The other setting is untouched by this one.
     expect((await settingsOf(owner)).dmPermission).toBe('everyone');
 
-    await sw.click();
+    await pressAndSave(page, sw);
     await expect(sw).toHaveAttribute('aria-checked', 'false');
-    await saved(sw);
+    await expect(sw).toBeEnabled();
     expect((await settingsOf(owner)).mediaSensitive).toBe(false);
   });
 

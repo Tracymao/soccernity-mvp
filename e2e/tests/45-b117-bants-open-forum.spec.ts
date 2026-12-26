@@ -39,6 +39,19 @@ async function openRoom(page: Page, who: Verified, roomId: string) {
   await page.goto(`/banter/${roomId}`);
 }
 
+// The server's sentence for posting in a room that is not active (services/api banter README, "Inactive rooms").
+const INACTIVE_SENTENCE = 'This Banter Room is not active right now. You can still read it, but posting, joining and changing topics are closed.';
+
+// The typed text is in the composer (and so matches a text locator) before the post is answered, so the reads of the
+// feed and the database wait for the POST itself.
+async function pressPost(page: Page, status = 201): Promise<void> {
+  const [posted] = await Promise.all([
+    page.waitForResponse((r) => /\/banter-rooms\/[^/]+\/posts$/.test(new URL(r.url()).pathname) && r.request().method() === 'POST'),
+    page.getByRole('button', { name: 'Post', exact: true }).click(),
+  ]);
+  expect(posted.status()).toBe(status);
+}
+
 test.describe.serial('Bants open forum: room page', () => {
   let creator: Verified;
   let outsider: Verified;
@@ -84,9 +97,7 @@ test.describe.serial('Bants open forum: room page', () => {
 
     const text = `Open forum post ${Date.now()}`;
     await composer.fill(text);
-    await page.getByRole('button', { name: 'Post', exact: true }).click();
-    // The composer keeps the text until the post is saved, and getByText matches it there too.
-    await expect(composer).toHaveValue('');
+    await pressPost(page);
     await expect(page.getByText(text)).toBeVisible();
 
     // Real server state: the post is in the room feed, written by the outsider, and no membership row exists.
@@ -129,10 +140,10 @@ test.describe.serial('Bants open forum: room page', () => {
 
     const text = `Still talking ${Date.now()}`;
     await composer.fill(text);
-    await page.getByRole('button', { name: 'Post', exact: true }).click();
-    // An inactive room is read-only: the post is refused, the text stays in the box and nothing is saved.
-    await expect(page.getByText('This Banter Room is not active right now.')).toBeVisible();
-    await expect(composer).toHaveValue(text);
+    await pressPost(page, 403);
+    await expect(page.locator('.banter-room-composer__error')).toHaveText(INACTIVE_SENTENCE);
+    // The words stay in the composer, so look for a post with them, not for the text anywhere.
+    await expect(page.locator('article.post').filter({ hasText: text })).toHaveCount(0);
     expect(await db().post.count({ where: { banterRoomId: inactiveRoomId } })).toBe(0);
     expect(await memberRows(inactiveRoomId, outsider.userId)).toBe(0);
 

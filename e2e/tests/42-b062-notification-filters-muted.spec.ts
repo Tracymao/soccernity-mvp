@@ -19,15 +19,21 @@ async function signIn(page: Page, email: string): Promise<void> {
   await expect(page).not.toHaveURL(/\/login/);
 }
 
+// The switch shows its new state at once and stays enabled while it saves (Decision Log #776), so nothing on screen
+// says the save has been answered. Press it and wait for the answer to the PATCH itself before reading what is stored.
+async function pressAndSave(page: Page, toggle: Locator): Promise<void> {
+  const [saved] = await Promise.all([
+    page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/notification-settings') && r.request().method() === 'PATCH'),
+    toggle.click(),
+  ]);
+  expect(saved.status()).toBe(200);
+}
+
 async function stored(token: string) {
   const res = await api('GET', '/notification-settings', { token });
   expect(res.status).toBe(200);
   return res.body;
 }
-
-// A switch flips before its save is answered and stays enabled while saving (Decision Log #776); it is aria-busy
-// until the answer. Wait for that to clear before reading what was stored, or before leaving the page.
-const saved = (toggle: Locator) => expect(toggle).not.toHaveAttribute('aria-busy', 'true');
 
 const QUALITY = 'Quality filter';
 const NOT_FOLLOWING = 'People you don’t follow';
@@ -63,9 +69,9 @@ test.describe.serial('Notification Preferences: Filters and Muted accounts', () 
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
     await shot(page, '01-filters-off-desktop');
 
-    await toggle.click();
+    await pressAndSave(page, toggle);
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
-    await saved(toggle);
+    await expect(toggle).toBeEnabled();
     expect((await stored(ownerToken)).qualityFilter).toBe(true);
     await shot(page, '02-filters-on-desktop');
 
@@ -89,12 +95,12 @@ test.describe.serial('Notification Preferences: Filters and Muted accounts', () 
     for (let i = 0; i < 3; i += 1) await expect(rows.nth(i)).toHaveAttribute('aria-checked', 'false');
     await shot(page, '03-muted-all-off-desktop');
 
-    await rows.nth(0).click();
+    await pressAndSave(page, rows.nth(0));
     await expect(rows.nth(0)).toHaveAttribute('aria-checked', 'true');
-    await saved(rows.nth(0));
-    await rows.nth(2).click();
+    await expect(rows.nth(0)).toBeEnabled();
+    await pressAndSave(page, rows.nth(2));
     await expect(rows.nth(2)).toHaveAttribute('aria-checked', 'true');
-    await saved(rows.nth(2));
+    await expect(rows.nth(2)).toBeEnabled();
 
     const now = await stored(ownerToken);
     expect(now).toEqual({
@@ -111,9 +117,9 @@ test.describe.serial('Notification Preferences: Filters and Muted accounts', () 
     await expect(page.getByRole('switch', { name: NEW_ACCOUNTS })).toHaveAttribute('aria-checked', 'true');
 
     // Turning one back off saves false.
-    await page.getByRole('switch', { name: NOT_FOLLOWING }).click();
+    await pressAndSave(page, page.getByRole('switch', { name: NOT_FOLLOWING }));
     await expect(page.getByRole('switch', { name: NOT_FOLLOWING })).toHaveAttribute('aria-checked', 'false');
-    await saved(page.getByRole('switch', { name: NOT_FOLLOWING }));
+    await expect(page.getByRole('switch', { name: NOT_FOLLOWING })).toBeEnabled();
     expect((await stored(ownerToken)).muteNonFollowing).toBe(false);
   });
 
@@ -135,20 +141,19 @@ test.describe.serial('Notification Preferences: Filters and Muted accounts', () 
     await toggle.click();
     await expect(page.getByRole('alert')).toContainText('Couldn’t save that change');
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
-    await saved(toggle);
+    await expect(toggle).toBeEnabled();
     expect((await stored(ownerToken)).muteNonFollowers).toBe(false);
     await shot(page, '05-failed-save-desktop');
 
     // The next attempt goes through and clears the message.
-    await toggle.click();
+    await pressAndSave(page, toggle);
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByRole('alert')).toHaveCount(0);
-    await saved(toggle);
     expect((await stored(ownerToken)).muteNonFollowers).toBe(true);
     // Leave this one off for the next test.
-    await toggle.click();
+    await pressAndSave(page, toggle);
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
-    await saved(toggle);
+    await expect(toggle).toBeEnabled();
   });
 
   test('the setting really works: with "people you don’t follow" on, a stranger’s follow makes no notification', async () => {
