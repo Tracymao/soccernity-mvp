@@ -39,14 +39,17 @@ async function openRoom(page: Page, who: Verified, roomId: string) {
   await page.goto(`/banter/${roomId}`);
 }
 
+// The server's sentence for posting in a room that is not active (services/api banter README, "Inactive rooms").
+const INACTIVE_SENTENCE = 'This Banter Room is not active right now. You can still read it, but posting, joining and changing topics are closed.';
+
 // The typed text is in the composer (and so matches a text locator) before the post is answered, so the reads of the
 // feed and the database wait for the POST itself.
-async function pressPost(page: Page): Promise<void> {
+async function pressPost(page: Page, status = 201): Promise<void> {
   const [posted] = await Promise.all([
     page.waitForResponse((r) => /\/banter-rooms\/[^/]+\/posts$/.test(new URL(r.url()).pathname) && r.request().method() === 'POST'),
     page.getByRole('button', { name: 'Post', exact: true }).click(),
   ]);
-  expect(posted.status()).toBe(201);
+  expect(posted.status()).toBe(status);
 }
 
 test.describe.serial('Bants open forum: room page', () => {
@@ -124,7 +127,7 @@ test.describe.serial('Bants open forum: room page', () => {
     await expect(page.getByText(text)).toBeVisible();
   });
 
-  test('an inactive room shows the grey dot and the Inactive pill, and can still be posted in', async ({ page }) => {
+  test('an inactive room shows the grey dot and the Inactive pill, and refuses a new post', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 780 });
     await openRoom(page, outsider, inactiveRoomId);
 
@@ -137,8 +140,11 @@ test.describe.serial('Bants open forum: room page', () => {
 
     const text = `Still talking ${Date.now()}`;
     await composer.fill(text);
-    await pressPost(page);
-    await expect(page.getByText(text)).toBeVisible();
+    await pressPost(page, 403);
+    await expect(page.locator('.banter-room-composer__error')).toHaveText(INACTIVE_SENTENCE);
+    // The words stay in the composer, so look for a post with them, not for the text anywhere.
+    await expect(page.locator('article.post').filter({ hasText: text })).toHaveCount(0);
+    expect(await db().post.count({ where: { banterRoomId: inactiveRoomId } })).toBe(0);
     expect(await memberRows(inactiveRoomId, outsider.userId)).toBe(0);
 
     // 390 px: no sideways scroll.
