@@ -8,7 +8,8 @@ Every run below was made on `main` at that commit, one at a time, through the "E
 
 The whole suite ran to the end in three parts: **1938 passed, 2 failed, 0 flaky, 4 skipped** (1,944 tests).
 **It is not clean**, so launch gate step 6.10 stays open. Both failures are timing problems in the specs (class b). No
-product defect and no environment failure was found. The three FX11 failures now pass.
+environment failure was found. The second failure raises one product question for the founder (below). The three FX11
+failures now pass.
 
 ## CI on the same commit
 
@@ -55,11 +56,17 @@ artifact `e2e-playwright-51863060990-part-N-of-3`. Nothing was fixed.
 - **89-d-2 E2.** A race in the spec. It checks the list of recorded requests as soon as the address changes. In the
   trace, the address check returned at 00:50:28.591 and the unfiltered list request was sent at 00:50:28.595. FX10 saw
   the same test fail once and called it a probable race; this confirms it.
-- **92-h.** The test is signed out and loads match views one after another in a few seconds (the development server
-  sends each read twice). Signed-out visitors may make 60 sports requests a minute from one address, by design, and this
-  file's earlier tests use part of the same minute. In the trace the highlights read on the Video tab answered 429 with
-  `retry-after: 11`, so the page showed "Couldn't load this right now" and there were no chips to measure. Whether it
-  happens depends on how much of the minute is already used.
+- **92-h.** The test loads match views one after another in a few seconds (the development server sends each read
+  twice). It signs in, but the web app sends the sign-in token only on the match, fixtures, live-score and recent-result
+  reads (`apps/web/src/api/sports.ts`). The tab reads go without it, so the server counts them against its limit for
+  requests with no sign-in: 60 a minute from one address. This file's earlier tests use part of the same minute. In the
+  trace the highlights read on the Video tab answered 429 with `retry-after: 11`, so the page showed "Couldn't load this
+  right now" and there were no chips to measure. Whether it happens depends on how much of the minute is already used.
+  A first version of this report said the test was signed out; that was wrong.
+
+**Product question for the founder.** The note at `services/api/src/modules/sports/sports.constants.ts:51-53` says
+signed-in callers are not counted against this limit. For the Match Centre tab reads they are counted, because no token
+is sent. People who share one address therefore share the 60 a minute, signed in or not. Nothing was changed.
 
 The run crossed midnight UTC. Neither failure is caused by the date change.
 
