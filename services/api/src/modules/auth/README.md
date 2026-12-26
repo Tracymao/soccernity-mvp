@@ -1599,8 +1599,9 @@ behaved exactly as before (tokens in the body, no `Set-Cookie`).
   `refreshToken` is ignored), rotate, set the new cookie, and never return the token in the body. No
   cookie -> 401. A 401 from the store (invalid or reuse detected) also clears the dead cookie.
 - `POST /auth/logout` (and `/admin/auth/logout`) clear the cookie (same attributes, `Max-Age=0`) and
-  revoke as before, including `allSessions` (needs a bearer access token, otherwise 401 -- the cookie is
-  still cleared). With no cookie the call still clears and returns 204.
+  end the whole sign-in the token belongs to (every token rotated from that login, Decision Log #990);
+  other sign-ins stay unless `allSessions` is asked for (needs a bearer access token, otherwise 401 --
+  the cookie is still cleared). With no cookie the call still clears and returns 204.
 - **Origin check:** in cookie mode on refresh and logout a missing `Origin`, or one outside the CORS
   allowlist (`WEB_APP_BASE_URL`, `ADMIN_APP_BASE_URL`, plus localhost outside production), is a **403**
   before anything is read or revoked -- the browser attaches the cookie on its own, so this is the CSRF

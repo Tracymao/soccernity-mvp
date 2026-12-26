@@ -55,6 +55,8 @@ export interface ConsumedRefreshToken {
 const tokenKey = (id: string) => `auth:refresh:token:${id}`;
 const usedTombstoneKey = (id: string) => `auth:refresh:used:${id}`;
 const familyKey = (familyId: string) => `auth:refresh:family:${familyId}`;
+// Set when a sign-in is signed out, so a rotation still in flight cannot add a token to it (see issue()).
+const endedFamilyKey = (familyId: string) => `auth:refresh:ended-family:${familyId}`;
 const userSessionsKey = (userId: string) => `auth:refresh:user:${userId}`;
 // B-305: per-user "sessions revoked at" marker (whole seconds). See session-revocation.ts.
 const userRevokedAtKey = (userId: string) => `auth:revoked-at:user:${userId}`;
@@ -110,6 +112,8 @@ export class RefreshTokenStore {
     await this.redis.expire(familyKey(resolvedFamilyId), ttlSeconds);
     await this.redis.sadd(userSessionsKey(userId), id);
     await this.redis.expire(userSessionsKey(userId), ttlSeconds);
+    // A rotation that overlapped a sign-out gets a token that is already dead.
+    if (familyId && (await this.redis.get(endedFamilyKey(familyId)))) await this.redis.del(tokenKey(id));
 
     return {
       token: `${id}.${secret}`,
@@ -185,11 +189,20 @@ export class RefreshTokenStore {
     return record.persistent === true;
   }
 
-  // Single-session logout.
+  // Single-session logout: ends the whole sign-in the token belongs to, that is every token rotated from the same
+  // login. The token may already have been rotated away (its tombstone still names the sign-in). The secret is
+  // checked first, as in verifyAndConsume. Other sign-ins of the same account are not touched.
   async revokeToken(rawToken: string): Promise<void> {
     const parsed = parseRawToken(rawToken);
     if (!parsed) return;
-    await this.redis.del(tokenKey(parsed.id));
+    // Live record first: a rotation writes the tombstone BEFORE it removes the live record.
+    const raw = (await this.redis.get(tokenKey(parsed.id))) ?? (await this.redis.get(usedTombstoneKey(parsed.id)));
+    if (!raw) return;
+    const record = JSON.parse(raw) as StoredRefreshToken;
+    if (!secretMatchesHash(parsed.secret, record.secretHash)) return;
+    // Marker BEFORE the family is read, so a token issued at the same moment is caught by one side or the other.
+    await this.redis.set(endedFamilyKey(record.familyId), '1', 'PX', REFRESH_TOKEN_REUSE_DETECTION_WINDOW_MS);
+    await this.revokeFamily(record.familyId);
   }
 
   // Revokes every token descended from one login (used on detected reuse,

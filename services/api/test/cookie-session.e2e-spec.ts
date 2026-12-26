@@ -304,6 +304,22 @@ describe('Cookie session mode e2e (B-245, B-248): user audience', () => {
       .expect(401);
   });
 
+  it('cookie logout with the cookie from before a renewal ends the renewed session too; another sign-in stays', async () => {
+    const { email } = await seedUser();
+    const server = app.getHttpServer();
+    const login = await cookieLogin(email).expect(200);
+    const elsewhere = await cookieLogin(email).expect(200);
+    const first = valueOf(cookieNamed(login, 'sn_rt')!);
+    const post = (path: string, token: string) =>
+      request(server).post(path).set(COOKIE_MODE).set('Origin', WEB).set('Cookie', `sn_rt=${token}`).send({});
+
+    const renewed = await post('/auth/refresh', first).expect(200);
+    await post('/auth/logout', first).expect(204);
+
+    await post('/auth/refresh', valueOf(cookieNamed(renewed, 'sn_rt')!)).expect(401);
+    await post('/auth/refresh', valueOf(cookieNamed(elsewhere, 'sn_rt')!)).expect(200);
+  });
+
   it('cookie logout with allSessions revokes every other session; with no cookie it still clears and (with a token) revokes all', async () => {
     const { user, email } = await seedUser();
     const login = await cookieLogin(email).expect(200);

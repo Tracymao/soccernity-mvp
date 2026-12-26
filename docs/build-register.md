@@ -1332,6 +1332,8 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #987 | none (no B-ID added) | Yes (2026-12-24); default accepted by the founder: a public profile has "Report user". Built in FX8 (PR #1412). |
 | #988 | none (no B-ID added) | Yes (2026-12-24); default accepted by the founder: the moderation queue text matches who is actually notified. Built in FX9 (PR #1411), with the same on the report page. |
 | #989 | none (no B-ID added) | Yes (2026-12-24); default accepted by the founder: refused emergency-contact reveals and dismissals show plain notes in the Activity log. Built in FX9 (PR #1411). |
+| #990 | none (no B-ID added) | Yes (2026-12-26); founder-approved: signing out (user web and Admin Console) ends the whole sign-in, that is every refresh token rotated from the same login, not only the one sent; other sign-ins of the account are unchanged. Both sign-out requests use `keepalive`. On a browser with push, sign-out waits only for the browser's own subscription removal (still first, founder rule of 2026-11-07; at most half a second), not for the server to delete the row. |
+| #991 | none (no B-ID added) | Yes (2026-12-26); founder-approved: the web app remembers a sign-out until the server answers it (one `localStorage` key, `sn_signout_pending`, holding no token and nothing about the person). While it is set the browser does not renew a session and sends the sign-out again on the next page load. A new sign-in clears it. The legal draft names no storage keys, so no legal copy changed; include this key in the cookie and storage audit that draft calls for (Part C row 15). |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9693,3 +9695,9 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Whole Playwright suite: 1,936 passed, 1 failed, 0 flaky, 7 skipped (4 by design, 3 not run after the failure in the same file). Spec 16 (clock pinned) and spec 24 (two-factor enforced) passed alone. The two failures of the last run (Section 522) pass.
 - **Not clean**: one timing problem in a spec (`42-b062-notification-filters-muted`, the test reads the stored settings before the save is answered), so launch gate step 6.10 stays open. The file passed when run alone. Nothing was fixed.
 - Report: `docs/qa-prelaunch-610-run-35f077a-report.md`.
+
+## 524. Updates 2026-12-26 (sign-out, founder-approved; no B-ID; Decision Log #990; counter: register size unchanged)
+
+- Built as Decision Log #990 and #991 (rows in the Section 7 table). No schema, endpoint or legal-copy change.
+- Launch gate step 6.10 is unchanged: it stays open until a whole run is clean.
+- The Build Plan Decision Log table (docx) is not edited here; this register is the record.

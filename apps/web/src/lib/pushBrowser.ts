@@ -79,25 +79,24 @@ export async function unsubscribeThisBrowser(): Promise<string | null> {
   return endpoint;
 }
 
-const SIGN_OUT_SERVER_WAIT_MS = 3000;
+const SIGN_OUT_LOCAL_WAIT_MS = 500;
 
 // PRIVACY RULE (founder, 2026-11-07): when a person's session ends, THIS browser's push
 // subscription is removed first so the next person to sign in here does not receive the previous
 // person's alerts. Best effort, never throws:
 //   1. unsubscribe locally -- the guarantee: the browser stops delivering at once, whatever the
 //      network does next;
-//   2. DELETE the server row with the token the session just ended with (capped wait), so the row
-//      goes now instead of waiting for the push service to answer 404/410 on the next send.
+//   2. DELETE the server row with the token the session just ended with, so the row goes now
+//      instead of waiting for the push service to answer 404/410 on the next send.
+// The returned promise settles after step 1 (capped wait). Step 2 carries on by itself: sign-out
+// must not wait on the network.
 // Called from lib/session.ts clearStoredSession(), so it covers every way a session ends.
 export async function removeThisBrowserPush(accessToken: string): Promise<void> {
-  try {
-    const endpoint = await unsubscribeThisBrowser();
-    if (!endpoint) return;
-    await Promise.race([
-      deletePushSubscription(accessToken, endpoint).catch(() => undefined),
-      new Promise<void>((resolve) => setTimeout(resolve, SIGN_OUT_SERVER_WAIT_MS)),
-    ]);
-  } catch {
+  const removal = unsubscribeThisBrowser()
+    .then((endpoint) => {
+      if (endpoint) void deletePushSubscription(accessToken, endpoint).catch(() => undefined);
+    })
     /* sign-out must never fail because of push cleanup */
-  }
+    .catch(() => undefined);
+  await Promise.race([removal, new Promise<void>((resolve) => setTimeout(resolve, SIGN_OUT_LOCAL_WAIT_MS))]);
 }
