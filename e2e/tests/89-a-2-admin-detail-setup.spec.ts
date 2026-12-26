@@ -250,6 +250,8 @@ test('A30: the start date on screen: saves a later day, refuses today with the A
   await expect(page.getByRole('alert').filter({ hasText: 'The start date must be in the future' })).toHaveCount(0);
   await expect(date).toHaveValue(later);
   await expect(save).toBeDisabled();
+  // Both of the above are already true while the save is in flight; the other head buttons are disabled until it ends.
+  await expect(btn(page, 'Cancel tournament')).toBeEnabled();
   expect((await apiDetail(t.id)).startDate).toBe(later);
   expect((await logRow('tournament.updated', t.id))?.notes).toBe('fields=startDate');
   // Running: the date is text, formatted as a day, with no input.
