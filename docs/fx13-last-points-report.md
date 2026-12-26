@@ -77,7 +77,8 @@ each place where a page action is followed by a read of stored state with no res
 (10 more in specs 89-e to 90-e were found when reads through a local wrapper were counted too). Each was judged against
 the app code. A screen check counts as waiting only if the app shows that state after the request is answered.
 
-No place turned out to be a product problem. No assertion was weakened, and no fixed sleep or retry was added.
+No place turned out to be a product problem. No assertion was weakened, and no fixed sleep or retry was added. One of
+the new waits showed that a test in spec 45 is out of date (see "Held for the founder" below).
 
 ### Changed
 
@@ -162,9 +163,40 @@ report).
 the local stack sends no other signal). The check is that nothing was added, so timing cannot fail it. It could pass
 before that work has run.
 
+## Held for the founder: spec 45, the inactive room
+
+`e2e/tests/45-b117-bants-open-forum.spec.ts:127`, "an inactive room shows the grey dot and the Inactive pill, and can
+still be posted in". With the wait added for item 6 it fails at line 140: the post is answered **403**, not 201.
+
+```ts
+const text = `Still talking ${Date.now()}`;
+await composer.fill(text);
+await pressPost(page);                              // expects 201, gets 403
+await expect(page.getByText(text)).toBeVisible();   // true of the words still in the composer
+```
+
+The product is following its rule: an inactive room takes no new posts
+(`services/api/src/modules/banter/README.md`, "Inactive rooms"; `banter-room-active.util.ts`,
+`assertBanterRoomActive`), and `92-n` tests the refusal. The spec is out of date (already noted in
+`docs/qa-prelaunch-q5-report.md`). It passed until now only because `getByText(text)` matched the composer before the
+server answered. The test has not been changed to pass. The next test in that serial file did not run.
+
+Proposed, if the founder agrees: keep the dot, pill and 390px checks, and expect the refusal (403 and its sentence, no
+post card, nothing stored).
+
+**Related, not changed.** `92-n` (tests around lines 380, 487 and 537) checks a new post only with `getByText`, which the
+composer satisfies before the answer. No stored-state read follows, so it is outside item 6, and it cannot fail a run.
+
 ## Dispatches
 
-To be filled in as they finish.
+All on the branch through "E2E Playwright (on demand)", at `07b40a04`.
+
+| Run | Filter | Passed | Failed | Skipped or did not run | Test minutes |
+|---|---|---|---|---|---|
+| [51948143391](https://github.com/Tracymao/soccernity-mvp/actions/runs/51948143391) | 41, 42, 45, 59, 62, 89-a-2, 89-f, 91-e, 91-j, 92-k, 92-l, 92-m, 92-o, 93-d | 264 | 1 (spec 45, above) | 1 (after it) | 14.2 |
+
+Per file in that run: 41: 6 passed. 42: 5. 45: 1 passed, 1 failed, 1 did not run. 59: 7. 62: 3. 89-a-2: 31. 89-f: 57.
+91-e: 24. 91-j: 13. 92-k: 26. 92-l: 19. 92-m: 13. 92-o: 41. 93-d: 18.
 
 ## What was not run
 
