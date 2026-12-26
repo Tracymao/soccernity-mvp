@@ -553,6 +553,35 @@ describe("readable notes: a refused emergency contact", () => {
   });
 });
 
+describe("readable notes: an emergency contact that was shown", () => {
+  const SHOWN = "tournament.match_contact_revealed";
+  const read = (notes: string) => readableNotes({ action: SHOWN, notes });
+
+  it("reads the player and the typed reason the way a refused row does", () => {
+    expect(read("player=p-1 reason=A player is hurt; reason=again")).toBe("Player: p-1. Reason given: A player is hurt; reason=again");
+    expect(read("player=p-1 reason=Line one\nline two")).toBe("Player: p-1. Reason given: Line one\nline two");
+  });
+
+  it.each(["reason=no player here", "player=p-1", "player= reason=x", "player=p-1 refused=tournament_not_found reason=x", "something else"])(
+    "shows a note in another shape as stored: %s",
+    (notes) => {
+      expect(read(notes)).toBe(notes);
+    },
+  );
+
+  it("leaves the same words on any other kind of row alone", () => {
+    expect(readableNotes({ action: "tournament.match_created", notes: "player=p-1 reason=x" })).toBe("player=p-1 reason=x");
+  });
+
+  it("shows the sentence in the Notes column", async () => {
+    list.mockResolvedValue(page([row({ action: SHOWN, targetType: "tournament_match", notes: "player=p-1 reason=Ankle injury" })]));
+    renderPage();
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("Player: p-1. Reason given: Ankle injury")).not.toBeNull();
+    expect(within(table).queryByText(/player=/)).toBeNull();
+  });
+});
+
 describe("each value is labelled for the narrow-screen cards", () => {
   it("puts the column name on every cell, the same words as its heading", async () => {
     list.mockResolvedValue(page([row({ notes: "dismissed" })]));

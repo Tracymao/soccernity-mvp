@@ -39,6 +39,16 @@ async function openRoom(page: Page, who: Verified, roomId: string) {
   await page.goto(`/banter/${roomId}`);
 }
 
+// The typed text is in the composer (and so matches a text locator) before the post is answered, so the reads of the
+// feed and the database wait for the POST itself.
+async function pressPost(page: Page): Promise<void> {
+  const [posted] = await Promise.all([
+    page.waitForResponse((r) => /\/banter-rooms\/[^/]+\/posts$/.test(new URL(r.url()).pathname) && r.request().method() === 'POST'),
+    page.getByRole('button', { name: 'Post', exact: true }).click(),
+  ]);
+  expect(posted.status()).toBe(201);
+}
+
 test.describe.serial('Bants open forum: room page', () => {
   let creator: Verified;
   let outsider: Verified;
@@ -84,7 +94,7 @@ test.describe.serial('Bants open forum: room page', () => {
 
     const text = `Open forum post ${Date.now()}`;
     await composer.fill(text);
-    await page.getByRole('button', { name: 'Post', exact: true }).click();
+    await pressPost(page);
     await expect(page.getByText(text)).toBeVisible();
 
     // Real server state: the post is in the room feed, written by the outsider, and no membership row exists.
@@ -127,7 +137,7 @@ test.describe.serial('Bants open forum: room page', () => {
 
     const text = `Still talking ${Date.now()}`;
     await composer.fill(text);
-    await page.getByRole('button', { name: 'Post', exact: true }).click();
+    await pressPost(page);
     await expect(page.getByText(text)).toBeVisible();
     expect(await memberRows(inactiveRoomId, outsider.userId)).toBe(0);
 

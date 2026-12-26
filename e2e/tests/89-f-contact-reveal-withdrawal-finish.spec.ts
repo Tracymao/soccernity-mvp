@@ -901,7 +901,8 @@ test.describe('F: emergency contact reveal, the Activity log', () => {
     await expect(row).toContainText('Tournament match');
     await expect(row).toContainText(`Tournament match #${w.m1.id.slice(0, 8)}`);
     await expect(row).toContainText(w.coord.fullName);
-    await expect(row).toContainText(`player=${w.pA.id} reason=${reason}`);
+    // FX13: the Notes read in words, the way a refused row does; the stored note (checked above) is unchanged.
+    await expect(row).toContainText(`Player: ${w.pA.id}. Reason given: ${reason}`);
     const text = (await row.innerText()).replace(/\s+/g, ' ');
     for (const secret of [w.pA.contact.emergencyName, w.pA.contact.emergencyPhone, w.pA.account.username, w.pA.account.email, w.pA.contact.emergencyRelationship]) {
       expect(text).not.toContain(secret);
