@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { db } from '../support/helpers';
+import { withRedis } from '../support/q4-account';
 import { MOBILE, DESKTOP, RUN, adult, expectNoSidewaysScroll, failOnce, seedMatch, shot, signIn, type Verified } from '../support/q5-community';
 
 // Q5 (92-h): what every Match Centre tab shows (Summary, Statistics, Lineups, Momentum, Commentary, H2H, Standings, Video):
@@ -208,12 +209,21 @@ const standing = (position: number, id: string, name: string, w: number, d: numb
   total: { wins: w, draws: d, games: w + d + l, loses: l, scoredGoals: gf, receivedGoals: ga },
 });
 
-// The Sports routes count a visitor with no sign-in against a per-address limit of 60 requests a minute, and the whole run
-// shares one address, so every test here signs in (signed-in callers are not counted). What a signed-out visitor sees of
-// the Match Centre is covered in 92-g and 92-i, which stay within the limit.
+// The Sports routes count every request with no token against a per-address limit of 60 a minute, and the whole run shares
+// one address. Signing in does not avoid it: the web app sends the token only on the match, fixtures, live-score and
+// recent-result reads, so every tab read here is counted. Each test therefore starts with an empty count (no test here is
+// about the limit; one test on its own stays well under it).
+async function resetSportsIpLimit(): Promise<void> {
+  await withRedis(async (redis) => {
+    const keys: string[] = await redis.keys('anon-ip-limit:sports:*');
+    if (keys.length > 0) await redis.del(...keys);
+  });
+}
+
 let viewer: Verified;
 test.beforeEach(async ({ page }) => {
   await signIn(page, viewer);
+  await resetSportsIpLimit();
 });
 
 test.beforeAll(async () => {
