@@ -636,6 +636,8 @@ describe("Header -- icon name labels (Decision Log #566)", () => {
     const link = screen.getByRole("link", { name: "Blog" });
     act(() => link.focus());
     await expectTip("Blog");
+    // The Escape listener is attached in an effect that can run just after the label appears.
+    await act(async () => {});
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(tipEl()).toBeNull();
   });
