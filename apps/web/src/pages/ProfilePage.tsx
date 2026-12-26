@@ -284,7 +284,17 @@ export default function ProfilePage() {
           )}
           <ul className="profile-follow-list">
             {followItems.map((item) => (
-              <li key={item.id}>{item.publicName}</li>
+              <li key={item.id}>
+                {/* The name links to the profile, as on People search and Suggested rows (#936). The viewer's own row
+                    is plain text; the API leaves out blocked and deactivated accounts. */}
+                {item.id === decoded?.sub ? (
+                  item.publicName
+                ) : (
+                  <Link to={`/users/${item.id}`} className="profile-follow-list__link">
+                    {item.publicName}
+                  </Link>
+                )}
+              </li>
             ))}
           </ul>
           {followLoading && <LoadingState variant="section" className="profile-section__body" label="Loading…" />}

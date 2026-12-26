@@ -143,21 +143,53 @@ button: it has no pull request, push or schedule trigger, it is not a required c
 2. Pick the branch in "Use workflow from". It tests that branch.
 3. Optional inputs:
    - `spec_filter`: file names or patterns separated by spaces, for example `06-login-routing` or `52 53`. Empty runs
-     everything.
+     everything, split into three parts (below). Anything typed here runs as ONE job, not split.
    - `test_clock_iso`: pins the API clock, for example `2026-11-26T10:00:00Z`, so the date-gated spec 16 runs on any day. Use
      it together with `spec_filter` = `16-fc8-final-week` (see the section above: a pin applies to the whole run).
    - `admin_2fa_enforced`: a tick box, off by default. Ticked, the stack starts with `ADMIN_2FA_ENFORCED=true` so the
      enrolment-at-sign-in test in spec 24 runs instead of skipping. It applies to the whole run, and the test that turns
      two-factor off skips under it, so use it together with `spec_filter` = `24-b271-admin-two-factor`.
-4. Expected duration: a run of the whole suite now takes about three hours (it was about 40 minutes before the pre-launch QA
-   specs were added; the contest specs 75 to 80 alone take over an hour and a half), a few minutes for one spec. The test
-   step stops itself at 300 minutes and the job at 330 (GitHub's own limit is 360). If the step is stopped, `results.json`
-   is not written: read the run log instead.
-5. Afterwards open the run: the summary shows passed, failed and skipped counts, and the artifact `e2e-playwright-<run id>`
-   (kept 14 days) holds `results.json`, the API and Vite logs and the failure screenshots, traces and videos.
+4. Expected duration: the whole suite takes about an hour and a half to two hours (three parts side by side); a few
+   minutes for one spec.
+5. Results: see "How a split run looks" below.
+
+### How a split run looks
+
+A whole run (empty `spec_filter`) has four jobs:
+
+- `playwright (part 1 of 3)`, `(part 2 of 3)` and `(part 3 of 3)`: Playwright shards (`--shard=1/3` and so on) running
+  side by side. Each has its own runner, Postgres, Redis, API and web servers, so no data passes between parts. A failing
+  part does not stop the others. Each part's job summary shows its own counts.
+- `combined total`: runs after all three, also when one failed. Its job summary (on the run's Summary page, and printed
+  in its log) has the combined passed, failed, flaky and skipped counts, a line per part, and every failing test with its
+  part. It is marked INCOMPLETE and the job fails if a part left no results or its stack did not start.
+
+Artifacts, one per part, kept 14 days, at the bottom of the run's Summary page:
+`e2e-playwright-<run id>-part-1-of-3`, `-part-2-of-3`, `-part-3-of-3`. Each holds that part's `results.json`, API and Vite
+logs and failure screenshots, traces and videos. There is no combined artifact.
+
+A filtered run is one job, `playwright (part 1 of 1)`, with one artifact `e2e-playwright-<run id>-part-1-of-1`, and the
+`combined total` job repeats its counts.
+
+**Time limits.** In a whole run each part's test step stops itself at 150 minutes and its job at 180. A filtered run has
+300 and 330. A stopped step writes no `results.json`: read that part's log.
+
+**Keeping the parts even.** Playwright splits by test FILE and balances by number of tests, not by time. The contest specs
+75 to 80 are few tests but well over an hour and a half, so equal shares would put about 163 of 274 minutes in part 1.
+The workflow therefore sets Playwright's `PWTEST_SHARD_WEIGHTS` to `16:7:28` (about 620, 270 and 1,050 tests, about 91
+minutes of tests each, measured in `docs/fx10-playwright-shards-report.md`). If new specs leave one part much longer than
+the others, adjust those three numbers. To see which files a part would run, without running anything:
+
+```
+PWTEST_SHARD_WEIGHTS=16:7:28 npx playwright test --list --shard=2/3
+```
+
+**A spec that needs data another file made** would fail only when the two land in different parts. Specs should make their
+own data.
 
 What it does NOT do: it never runs by itself, it gates no merge, it uses no secrets and talks to no real vendor (the suite
-uses local fakes), and it does not retry a failed test. Two runs never overlap: a second dispatch waits in a queue.
+uses local fakes), and it does not retry a failed test. Two runs never overlap: a second dispatch waits in a queue (GitHub
+keeps only one run waiting, so a third dispatch replaces the second).
 
 ### The run guard (one run at a time)
 

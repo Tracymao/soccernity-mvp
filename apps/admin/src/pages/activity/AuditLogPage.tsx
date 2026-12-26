@@ -71,15 +71,21 @@ function ActivityRow({ item, showActor }: { item: ActionLogItem; showActor: bool
   const profileImage = item.targetType === "profile_image" ? profileImageRowText(item) : null;
   return (
     <div className="al-row" role="row">
-      <span role="cell">{formatDateTime(item.createdAt)}</span>
+      <span role="cell" data-label="Time">
+        {formatDateTime(item.createdAt)}
+      </span>
       {showActor ? (
-        <span role="cell" title={item.actor.displayName}>
+        <span role="cell" title={item.actor.displayName} data-label="Actor">
           {item.actor.displayName}
         </span>
       ) : null}
-      <span role="cell">{profileImage ? profileImage.actionText : rowActionText(item)}</span>
-      <span role="cell">{profileImage ? profileImage.typeLabel : targetTypeLabel(item.targetType)}</span>
-      <span role="cell">
+      <span role="cell" data-label="Action">
+        {profileImage ? profileImage.actionText : rowActionText(item)}
+      </span>
+      <span role="cell" data-label="Target type">
+        {profileImage ? profileImage.typeLabel : targetTypeLabel(item.targetType)}
+      </span>
+      <span role="cell" data-label="Target">
         {path ? (
           <Link className="al-target" to={path}>
             {targetText(item)}
@@ -88,7 +94,7 @@ function ActivityRow({ item, showActor }: { item: ActionLogItem; showActor: bool
           <span className="al-target al-target--plain">{targetText(item)}</span>
         )}
       </span>
-      <span className="al-notes" role="cell">
+      <span role="cell" data-label="Notes">
         {profileImage ? (profileImage.reason ? `Reason: ${profileImage.reason}` : "—") : (readableNotes(item) ?? "—")}
       </span>
     </div>

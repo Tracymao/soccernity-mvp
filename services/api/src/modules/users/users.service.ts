@@ -1261,8 +1261,8 @@ export class UsersService {
   //
   // Founder decision 2026-12-19: an adult is never shown an under-18 here. The caller's own `isMinor` is read fresh
   // (not from the token); a caller who is not a minor, or who cannot be read, is treated as an ADULT, so children are
-  // left out. A child (under 18) caller sees the list exactly as before. Profiles, search and the club and group
-  // rosters are unchanged.
+  // left out. A child (under 18) caller sees the list exactly as before. People search follows the same rule
+  // (search/search.service.ts, founder decision 2026-12-24). Profiles and the club and group rosters are unchanged.
   //
   // User-to-user Block (B-039, backend/w5-profile-block) is excluded in both
   // directions via notBlockedWith below. That module's own

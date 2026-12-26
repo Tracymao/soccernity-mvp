@@ -739,7 +739,10 @@ test('A40: Stages card on a draft: edit with Save changes and Cancel, scope and 
   await btn(page, 'Add stage').click();
   await sec.getByLabel('Name of stage 3').fill('Third place');
   await sec.getByLabel('Format of stage 3').selectOption('round_robin');
+  // Wait for the answer: the field already holds the typed name, so it cannot tell us the stage is stored.
+  const added = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith(`/tournaments/${t.id}/stages`));
   await sec.getByRole('button', { name: 'Save changes' }).click();
+  expect((await added).status()).toBe(201);
   await expect(sec.getByLabel('Name of stage 3')).toHaveValue('Third place');
   expect(await stageNames(t.id)).toEqual(['Group round', 'Finals', 'Third place']);
   expect((await apiDetail(t.id)).stages[2]).toMatchObject({ scope: 'per_area', format: 'round_robin' });

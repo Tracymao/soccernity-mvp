@@ -179,7 +179,7 @@ test.describe.serial('Public profile', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await signIn(page, stranger.email);
     await page.goto(`/users/${owner.userId}`);
-    await page.getByRole('button', { name: 'Following' }).click();
+    await page.getByRole('button', { name: 'Following', pressed: true }).click();
     await expect(page.getByText('This profile is private')).toBeVisible();
     await expect(page.getByText(BIO)).toHaveCount(0);
     expect(await db().follow.count({ where: { followerId: stranger.userId, followeeId: owner.userId } })).toBe(0);
@@ -190,7 +190,7 @@ test.describe.serial('Public profile', () => {
     await signIn(page, follower.email);
     await page.goto(`/users/${owner.userId}`);
     await expect(page.getByText(BIO)).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Following' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Following', pressed: true })).toBeVisible();
     await expect(page.getByText(/private/i)).toHaveCount(0);
     await shot(page, '09-follower-desktop');
   });
@@ -203,7 +203,8 @@ test.describe.serial('Public profile', () => {
     await expect(page.getByText(BIO)).toBeVisible();
     await expect(page.getByTestId('private-profile')).toHaveCount(0);
     await page.getByRole('button', { name: 'More options' }).click();
-    await expect(page.getByRole('menuitem')).toHaveText(['Copy Profile Link', `Mute ${owner.username}`, `Block ${owner.username}`]); // Mute / Unmute joined the menu with Decision Log #905
+    // Mute / Unmute joined the menu with Decision Log #905, Report user with #987.
+    await expect(page.getByRole('menuitem')).toHaveText(['Copy Profile Link', `Mute ${owner.username}`, 'Report user', `Block ${owner.username}`]);
   });
 
   test('Settings: a failed save puts the switch back and shows the banner above the row (stubbed 500)', async ({ page }) => {

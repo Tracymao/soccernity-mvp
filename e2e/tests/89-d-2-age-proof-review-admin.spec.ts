@@ -207,7 +207,8 @@ test.describe('89-d-2 the reviewer: the queue and the review page', () => {
     expect(asked).toContain(b.t.id);
     await select.selectOption({ label: 'All tournaments' });
     await expect(page).not.toHaveURL(/tournament=/);
-    expect(asked).toContain('');
+    // Polled: the address changes a moment before the list request is sent.
+    await expect.poll(() => asked).toContain('');
 
     // Paging: ask the real API for one row at a time; the page says "so far" and Load more fetches the rest.
     await page.route(LIST, async (route: Route) => {

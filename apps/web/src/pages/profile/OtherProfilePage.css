@@ -104,6 +104,13 @@
   }
 }
 
+/* 44px to tap on a phone. Kept after the base button rule above. */
+@media (max-width: 820px) {
+  .other-profile__menu button {
+    min-height: 44px;
+  }
+}
+
 .other-profile__private-band {
   display: block;
   width: 100%;
