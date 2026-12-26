@@ -14,6 +14,7 @@
 import type { GuardianRelationship } from "../pages/signup/types";
 import { findRelationshipOtherRefusal } from "../pages/signup/guardianRelationshipOther";
 import { COOKIE_MODE_HEADERS } from "../lib/cookieMode";
+import { clearSignOutPending } from "../lib/signOutPending";
 import {
   TWO_FACTOR_CODE_LOCKED,
   TWO_FACTOR_INVALID_CHALLENGE,
@@ -177,6 +178,7 @@ export class AuthApiError extends Error {
 }
 
 export async function login(payload: LoginRequest): Promise<LoginResponse | TwoFactorChallenge> {
+  if (pendingLogout) await waitForPendingLogout(pendingLogout);
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}/auth/login`, {
@@ -820,6 +822,7 @@ export async function reactivateAccount(
   email: string,
   password: string,
 ): Promise<LoginResponse | TwoFactorChallenge> {
+  if (pendingLogout) await waitForPendingLogout(pendingLogout);
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}/auth/reactivate-account`, {
@@ -881,6 +884,7 @@ async function twoFactorStepError(response: Response, fallback: string): Promise
 //     try to tell them apart.
 //   two_factor_code_locked       -- 429: five wrong codes lock code entry for that account.
 export async function completeTwoFactorLogin(challengeToken: string, code: string): Promise<LoginResponse> {
+  if (pendingLogout) await waitForPendingLogout(pendingLogout);
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}/auth/login/two-factor`, {
@@ -1018,16 +1022,35 @@ export async function registerUser(payload: RegisterRequest): Promise<RegisterRe
 // Authorization header (that would only matter for `allSessions`). The API
 // requires an allow-listed Origin on this route. Best-effort -- the caller clears
 // local state regardless of the outcome, so this never throws.
-export async function logoutSession(): Promise<void> {
+export function logoutSession(): Promise<void> {
+  const request = sendLogout().finally(() => {
+    if (pendingLogout === request) pendingLogout = null;
+  });
+  pendingLogout = request;
+  return request;
+}
+
+async function sendLogout(): Promise<void> {
   try {
-    await fetch(`${API_BASE_URL}/auth/logout`, {
+    const response = await fetch(`${API_BASE_URL}/auth/logout`, {
       method: "POST",
       headers: COOKIE_MODE_HEADERS,
       credentials: "include",
       // keepalive: the request still reaches the server if the page is left or closed straight away.
       keepalive: true,
     });
+    // Decision Log #991: only an answer from the server ends the "sign-out pending" state.
+    if (response.ok) clearSignOutPending();
   } catch {
-    // Network failure: the local session is cleared by the caller anyway.
+    // Network failure: the local session is cleared by the caller anyway, and the sign-out is sent again later.
   }
+}
+
+// A sign-out still on its way is let finish before a new sign-in is sent, so its answer (which clears the session
+// cookie) cannot arrive after the new cookie and remove it. Capped: a stuck request never blocks signing in.
+let pendingLogout: Promise<void> | null = null;
+const PENDING_LOGOUT_WAIT_MS = 5000;
+
+function waitForPendingLogout(logout: Promise<void>): Promise<unknown> {
+  return Promise.race([logout, new Promise<void>((resolve) => setTimeout(resolve, PENDING_LOGOUT_WAIT_MS))]);
 }

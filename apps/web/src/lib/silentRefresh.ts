@@ -30,14 +30,17 @@
 // lock checks FIRST whether another tab already rotated: the winner broadcasts
 // the new access token on a BroadcastChannel (lib/session.ts) and the waiting
 // tab adopts it without calling the server at all.
+import { logoutSession } from "../api/auth";
 import { TWO_FACTOR_INCORRECT_PASSWORD, TWO_FACTOR_INVALID_CODE, errorBodyCode } from "../api/twoFactorCodes";
 import { COOKIE_MODE_HEADERS } from "./cookieMode";
 import {
   clearStoredSession,
+  getSessionEndCount,
   getStoredAccessToken,
   replaceAccessToken,
   setSessionRestoring,
 } from "./session";
+import { isSignOutPending } from "./signOutPending";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://localhost:3000";
 
@@ -170,6 +173,12 @@ function bearerFrom(headers: FetchInit["headers"]): string | null {
 }
 
 async function callRefresh(): Promise<RefreshOutcome> {
+  // Decision Log #991: after a sign-out the server has not confirmed, send it again and do not renew.
+  if (isSignOutPending()) {
+    void logoutSession();
+    return "signed-out";
+  }
+  const endsBefore = getSessionEndCount();
   try {
     const response = await callFetch(`${API_BASE_URL}/auth/refresh`, {
       method: "POST",
@@ -179,6 +188,8 @@ async function callRefresh(): Promise<RefreshOutcome> {
     if (response.ok) {
       const body = (await response.json()) as { accessToken?: string };
       if (typeof body.accessToken !== "string") return "failed";
+      // Signed out while this was on its way: drop the token. "failed" leaves whatever session is there now alone.
+      if (isSignOutPending() || getSessionEndCount() !== endsBefore) return "failed";
       replaceAccessToken(body.accessToken);
       return "ok";
     }

@@ -21,6 +21,7 @@
 
 import { clearDeletionCancelledNotice } from "./deletionCancelledNotice";
 import { isPushSupported, removeThisBrowserPush } from "./pushBrowser";
+import { clearSignOutPending } from "./signOutPending";
 
 let channelName = "sn-session";
 
@@ -36,6 +37,9 @@ let restoring = false;
 // broadcast), so a tab that waited on the cross-tab lock can tell that another
 // tab already refreshed.
 let tokenVersion = 0;
+// Bumped every time the session ends (here or in another tab), so a renewal that was already on its way when the
+// person signed out is not adopted.
+let endCount = 0;
 
 type ChannelMessage = { type: "token"; accessToken: string } | { type: "signout" };
 
@@ -53,6 +57,7 @@ function getChannel(): BroadcastChannel | null {
       const message = event.data as Partial<ChannelMessage> | null;
       if (!message || typeof message !== "object") return;
       if (message.type === "signout") {
+        endCount += 1;
         setToken(null);
       } else if (message.type === "token" && typeof message.accessToken === "string") {
         // Only a tab that has (or is restoring) a session adopts it.
@@ -108,6 +113,8 @@ export interface SessionTokens {
 // The one writer for a fresh sign-in (login, registration, reactivation). The
 // refresh token never reaches JavaScript: the API put it in the cookie.
 export function storeSession(tokens: SessionTokens): void {
+  // A new sign-in replaces the cookie: an earlier, unconfirmed sign-out no longer applies.
+  clearSignOutPending();
   setToken(tokens.accessToken);
 }
 
@@ -124,6 +131,7 @@ export function replaceAccessToken(next: string): void {
 // (deactivate / delete / a rejected refresh).
 export function clearStoredSession(): void {
   const endedToken = accessToken;
+  endCount += 1;
   setToken(null);
   post({ type: "signout" });
   // Privacy rule (founder, 2026-11-07): remove THIS browser's push subscription as the session
@@ -159,6 +167,10 @@ export function getSessionVersion(): number {
   return tokenVersion;
 }
 
+export function getSessionEndCount(): number {
+  return endCount;
+}
+
 // Test-only: BroadcastChannel delivers between worker threads of the same
 // process, so parallel test files would hear each other. Each file gets its own
 // channel name (src/test/setup.ts).
@@ -178,6 +190,8 @@ export function __resetSessionForTests(): void {
   pendingSessionEndWork = null;
   restoring = false;
   tokenVersion = 0;
+  endCount = 0;
+  clearSignOutPending();
   if (channel) {
     try {
       channel.close();
