@@ -3,15 +3,14 @@
 // (services/api/src/modules/sports/). Every READ here is genuinely public
 // and works logged out, matching api/blog.ts's convention.
 //
-// B-070 (Decision Log #472) -- ONE EXCEPTION, on purpose. The three reads that
-// carry a per-caller `kickoffAlert` flag (GET /sports/live-scores, /fixtures and
-// /matches/:id) sit behind the backend's OptionalJwtAuthGuard: they never reject,
-// but they only fill the flag in for a request that presents the signed-in
-// person's access token. Without it the flag is always false, so those three
-// reads send `Authorization: Bearer <token>` WHEN A SESSION EXISTS and send
-// nothing when logged out (same response as before). Every other read stays
-// credential-free. The two kickoff-alert writes (PUT/DELETE
-// /sports/matches/:id/subscription) require a session.
+// Every read sends `Authorization: Bearer <token>` WHEN A SESSION EXISTS and
+// nothing when logged out. The backend's sports routes sit behind
+// OptionalJwtAuthGuard, which never rejects, and use the token for two things:
+// a request without one counts against the per-address limit for visitors (and
+// their daily share of the provider budget), and only a request with one gets
+// the caller's own `kickoffAlert` flag (B-070, Decision Log #472) on the match,
+// fixtures, live-score and recent-result reads. The two kickoff-alert writes
+// (PUT/DELETE /sports/matches/:id/subscription) require a session.
 //
 // Response shapes mirror sports.service.ts's Public* interfaces exactly
 // -- this file never invents a field the backend doesn't return.
@@ -308,13 +307,12 @@ export class SportsApiError extends Error {
 }
 
 
-// `withCredentials`: send the access token when a session exists (see the header comment).
-// Only the three reads that carry `kickoffAlert` pass it; everything else is credential-free.
-async function get<T>(path: string, options?: { withCredentials?: boolean }): Promise<T> {
+// Sends the access token when a session exists (see the header comment).
+async function get<T>(path: string): Promise<T> {
   let response: Response;
   try {
-    const token = options?.withCredentials ? getStoredAccessToken() : null;
-    // Logged out (or a credential-free read): the request is exactly what it always was.
+    const token = getStoredAccessToken();
+    // Logged out: the request carries no headers at all.
     response = token
       ? await fetch(`${API_BASE_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } })
       : await fetch(`${API_BASE_URL}${path}`);
@@ -338,7 +336,7 @@ export async function listLiveScores(options?: { league?: string; cursor?: strin
   if (options?.league) params.set("league", options.league);
   if (options?.cursor) params.set("cursor", options.cursor);
   const qs = params.toString();
-  return get<MatchesPage>(`/sports/live-scores${qs ? `?${qs}` : ""}`, { withCredentials: true });
+  return get<MatchesPage>(`/sports/live-scores${qs ? `?${qs}` : ""}`);
 }
 
 // GET /sports/fixtures?date=&league=&cursor= -- `date` is required
@@ -352,7 +350,7 @@ export async function listFixtures(
   if (options?.status) params.set("status", options.status);
   if (options?.limit) params.set("limit", String(options.limit));
   if (options?.cursor) params.set("cursor", options.cursor);
-  return get<MatchesPage>(`/sports/fixtures?${params.toString()}`, { withCredentials: true });
+  return get<MatchesPage>(`/sports/fixtures?${params.toString()}`);
 }
 
 // GET /sports/results/recent -- finished matches of the most recent day that has any (server looks
@@ -364,7 +362,7 @@ export interface RecentResults {
 
 export async function listRecentResults(options?: { limit?: number }): Promise<RecentResults> {
   const qs = options?.limit ? `?limit=${options.limit}` : "";
-  return get<RecentResults>(`/sports/results/recent${qs}`, { withCredentials: true });
+  return get<RecentResults>(`/sports/results/recent${qs}`);
 }
 
 // GET /sports/leagues -- distinct leagues in cached match data, server-ordered (ranked leagues first).
@@ -383,7 +381,7 @@ export async function listLeagues(): Promise<League[]> {
 
 // GET /sports/matches/:id
 export async function getMatchById(matchId: string): Promise<MatchListItem> {
-  return get<MatchListItem>(`/sports/matches/${matchId}`, { withCredentials: true });
+  return get<MatchListItem>(`/sports/matches/${matchId}`);
 }
 
 // PUT / DELETE /sports/matches/:id/subscription -- turn the signed-in person's kickoff alert on
