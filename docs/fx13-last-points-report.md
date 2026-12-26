@@ -78,7 +78,7 @@ each place where a page action is followed by a read of stored state with no res
 the app code. A screen check counts as waiting only if the app shows that state after the request is answered.
 
 No place turned out to be a product problem. No assertion was weakened, and no fixed sleep or retry was added. One of
-the new waits showed that a test in spec 45 is out of date (see "Held for the founder" below).
+the new waits showed that a test in spec 45 is out of date (see "Spec 45, the inactive room" below).
 
 ### Changed
 
@@ -163,39 +163,33 @@ report).
 the local stack sends no other signal). The check is that nothing was added, so timing cannot fail it. It could pass
 before that work has run.
 
-## Held for the founder: spec 45, the inactive room
+## Spec 45, the inactive room (rewritten on the founder's decision)
 
-`e2e/tests/45-b117-bants-open-forum.spec.ts:127`, "an inactive room shows the grey dot and the Inactive pill, and can
-still be posted in". With the wait added for item 6 it fails at line 140: the post is answered **403**, not 201.
+The test "an inactive room shows the grey dot and the Inactive pill, and can still be posted in" expected a new post.
+With the wait added for item 6 it failed: the post was answered **403**, not 201.
 
-```ts
-const text = `Still talking ${Date.now()}`;
-await composer.fill(text);
-await pressPost(page);                              // expects 201, gets 403
-await expect(page.getByText(text)).toBeVisible();   // true of the words still in the composer
-```
+The product was following its rule: an inactive room takes no new posts (`services/api/src/modules/banter/README.md`,
+"Inactive rooms"; `banter-room-active.util.ts`, `assertBanterRoomActive`), and `92-n` tests the refusal. The spec was
+out of date (already noted in `docs/qa-prelaunch-q5-report.md`). It had passed only because `getByText(text)` matched
+the composer before the server answered.
 
-The product is following its rule: an inactive room takes no new posts
-(`services/api/src/modules/banter/README.md`, "Inactive rooms"; `banter-room-active.util.ts`,
-`assertBanterRoomActive`), and `92-n` tests the refusal. The spec is out of date (already noted in
-`docs/qa-prelaunch-q5-report.md`). It passed until now only because `getByText(text)` matched the composer before the
-server answered. The test has not been changed to pass. The next test in that serial file did not run.
-
-Proposed, if the founder agrees: keep the dot, pill and 390px checks, and expect the refusal (403 and its sentence, no
-post card, nothing stored).
+The founder agreed to rewrite it. It is now "... and refuses a new post": it expects the 403, the server's sentence
+under the composer, no post card and no stored post. It keeps the dot, pill, open composer, membership and 390px checks.
+The product is unchanged.
 
 **Related, not changed.** `92-n` (tests around lines 380, 487 and 537) checks a new post only with `getByText`, which the
 composer satisfies before the answer. No stored-state read follows, so it is outside item 6, and it cannot fail a run.
 
 ## Dispatches
 
-All on the branch through "E2E Playwright (on demand)", at `07b40a04`. No code or spec has changed since; the later
-commits change this report only.
+All on the branch through "E2E Playwright (on demand)". The first two ran at `07b40a04`. After them the only spec or
+code change is the spec 45 test, run again at `4a0ee78`; the other later commits change this report only.
 
 | Run | Filter | Passed | Failed | Skipped or did not run | Test minutes |
 |---|---|---|---|---|---|
 | [51948143391](https://github.com/Tracymao/soccernity-mvp/actions/runs/51948143391) | 41, 42, 45, 59, 62, 89-a-2, 89-f, 91-e, 91-j, 92-k, 92-l, 92-m, 92-o, 93-d | 264 | 1 (spec 45, above) | 1 (after it) | 14.2 |
 | [51950003493](https://github.com/Tracymao/soccernity-mvp/actions/runs/51950003493) | 08, 18, 20, 22, 26, 27, 28, 34, 47-b284-admin, 50-b286, 50-ch-q2, 51, 52, 53, 54, 55, 56, 58, 60, 64, 65, 66, 76, 81, 89-d-3, 93-a, 93-h, 93-i | 198 | 0 | 0 | 27.3 |
+| [51954603912](https://github.com/Tracymao/soccernity-mvp/actions/runs/51954603912) | 45-b117-bants-open-forum | 3 | 0 | 0 | 0.6 |
 
 Per file, run 51948143391: 41: 6 passed. 42: 5. 45: 1 passed, 1 failed, 1 did not run. 59: 7. 62: 3. 89-a-2: 31. 89-f: 57.
 91-e: 24. 91-j: 13. 92-k: 26. 92-l: 19. 92-m: 13. 92-o: 41. 93-d: 18.
@@ -210,7 +204,7 @@ Where each item's specs pass:
 - Item 2 (Activity log): 89-f in run 51948143391, and the other Activity log specs in run 51950003493.
 - Items 3 and 4 (Moderation queue): the Moderation queue specs in run 51950003493.
 - Item 5 (follower lists): the followers and following specs in run 51948143391.
-- Item 6 (spec timing): every changed spec passes in run 51948143391, except spec 45 (held, above).
+- Item 6 (spec timing): every changed spec passes in run 51948143391, and spec 45 in run 51954603912.
 
 Also matched by the search for Suggested, followers and following, and not dispatched: 89-a-1 ("Suggested" there is
 about tournament stages) and 91-a, 91-i, 91-k (they read the lists through the API only and open neither screen).
@@ -223,6 +217,12 @@ skipped). This branch does not change that test or the banner. It failed 1 of 3 
 container, then passed every later run. The likely cause, from reading the code and not proven, is that the test can
 click before the banner has subscribed to its state. The fix is outside the files this task may change, so it is not
 made here. The failed job was run again once.
+
+At `640cd44`, also a report-only change, a different web unit test failed: `LeaderboardPage.test.tsx`, "lists Your club
+first, then Clubs, and any club filters the board with the keyboard" (5251 passed, 1 failed, 28 skipped). This branch
+does not change that test or the leaderboard. The file run alone in the container failed 1 of 5 times, on another test
+in it ("closes on Escape without choosing"), after about the default one second wait for the club options. It reads as
+a timing failure in that file. No change is made here.
 
 ## What was not run
 
