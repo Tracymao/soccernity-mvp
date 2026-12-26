@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailViaApi, type Account } from '../support/helpers';
 
 // B-061 (Decision Log #472 (d) and (i)): the Direct Messages and Your Posts leaves under Privacy, in real
@@ -13,6 +13,11 @@ import { api, db, loginViaUi, me, registerViaApi, uniqueUsername, verifyEmailVia
 const OUT = path.resolve(__dirname, '..', '..', 'docs', 'b061-settings-screens');
 fs.mkdirSync(OUT, { recursive: true });
 const shot = (page: Page, name: string) => page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: true });
+
+// A choice or switch changes before its save is answered and stays enabled while saving (Decision Log #776); the
+// group or switch is aria-busy until the answer. Wait for that to clear before reading what was stored.
+const dmSaved = (page: Page) => expect(page.getByRole('group', { name: 'Who can message me' })).toHaveAttribute('aria-busy', 'false');
+const saved = (toggle: Locator) => expect(toggle).not.toHaveAttribute('aria-busy', 'true');
 
 async function signIn(page: Page, email: string): Promise<void> {
   await loginViaUi(page, email);
@@ -66,7 +71,7 @@ test.describe.serial('Privacy leaves: Direct Messages and Your Posts', () => {
 
     await page.getByText('No one', { exact: true }).click();
     await expect(page.getByRole('radio', { name: /no one/i })).toBeChecked();
-    await expect(page.getByRole('radio', { name: /no one/i })).toBeEnabled();
+    await dmSaved(page);
     expect((await settingsOf(owner)).dmPermission).toBe('none');
     expect((await db().user.findUnique({ where: { id: owner.userId } })).dmPermission).toBe('none');
     await shot(page, '02-direct-messages-no-one-desktop');
@@ -81,7 +86,7 @@ test.describe.serial('Privacy leaves: Direct Messages and Your Posts', () => {
 
     await page.getByText('Everyone the rules allow', { exact: true }).click();
     await expect(page.getByRole('radio', { name: /everyone the rules allow/i })).toBeChecked();
-    await expect(page.getByRole('radio', { name: /everyone the rules allow/i })).toBeEnabled();
+    await dmSaved(page);
     expect((await settingsOf(owner)).dmPermission).toBe('everyone');
     const allowed = await api('POST', '/conversations', { token, body: { recipientId: owner.userId } });
     expect([200, 201]).toContain(allowed.status);
@@ -115,7 +120,7 @@ test.describe.serial('Privacy leaves: Direct Messages and Your Posts', () => {
 
     await sw.click();
     await expect(sw).toHaveAttribute('aria-checked', 'true');
-    await expect(sw).toBeEnabled();
+    await saved(sw);
     expect((await settingsOf(owner)).mediaSensitive).toBe(true);
     expect((await db().user.findUnique({ where: { id: owner.userId } })).mediaSensitive).toBe(true);
     await shot(page, '05-your-posts-on-desktop');
@@ -127,7 +132,7 @@ test.describe.serial('Privacy leaves: Direct Messages and Your Posts', () => {
 
     await sw.click();
     await expect(sw).toHaveAttribute('aria-checked', 'false');
-    await expect(sw).toBeEnabled();
+    await saved(sw);
     expect((await settingsOf(owner)).mediaSensitive).toBe(false);
   });
 

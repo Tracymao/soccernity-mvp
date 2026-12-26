@@ -85,6 +85,8 @@ test.describe.serial('Bants open forum: room page', () => {
     const text = `Open forum post ${Date.now()}`;
     await composer.fill(text);
     await page.getByRole('button', { name: 'Post', exact: true }).click();
+    // The composer keeps the text until the post is saved, and getByText matches it there too.
+    await expect(composer).toHaveValue('');
     await expect(page.getByText(text)).toBeVisible();
 
     // Real server state: the post is in the room feed, written by the outsider, and no membership row exists.
@@ -128,6 +130,8 @@ test.describe.serial('Bants open forum: room page', () => {
     const text = `Still talking ${Date.now()}`;
     await composer.fill(text);
     await page.getByRole('button', { name: 'Post', exact: true }).click();
+    // The composer keeps the text until the post is saved, and getByText matches it there too.
+    await expect(composer).toHaveValue('');
     await expect(page.getByText(text)).toBeVisible();
     expect(await memberRows(inactiveRoomId, outsider.userId)).toBe(0);
 
