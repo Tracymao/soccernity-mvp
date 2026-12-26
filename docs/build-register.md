@@ -1334,6 +1334,10 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #989 | none (no B-ID added) | Yes (2026-12-24); default accepted by the founder: refused emergency-contact reveals and dismissals show plain notes in the Activity log. Built in FX9 (PR #1411). |
 | #990 | none (no B-ID added) | Yes (2026-12-26); founder-approved: signing out (user web and Admin Console) ends the whole sign-in, that is every refresh token rotated from the same login, not only the one sent; other sign-ins of the account are unchanged. Both sign-out requests use `keepalive`. On a browser with push, sign-out waits only for the browser's own subscription removal (still first, founder rule of 2026-11-07; at most half a second), not for the server to delete the row. |
 | #991 | none (no B-ID added) | Yes (2026-12-26); founder-approved: the web app remembers a sign-out until the server answers it (one `localStorage` key, `sn_signout_pending`, holding no token and nothing about the person). While it is set the browser does not renew a session and sends the sign-out again on the next page load. A new sign-in clears it. The legal draft names no storage keys, so no legal copy changed; include this key in the cookie and storage audit that draft calls for (Part C row 15). |
+| #992 | none (no B-ID added) | Yes (2026-12-26); founder decision: Suggested shows only accounts that have a username. Built in FX13 (PR #1422). |
+| #993 | none (no B-ID added) | Yes (2026-12-26); default accepted by the founder: the Activity log "Emergency contact shown" row reads in plain words. Built in FX13 (PR #1422). |
+| #994 | none (no B-ID added) | Yes (2026-12-26); default accepted by the founder: the Moderation queue text shows on the tab it describes. Built in FX13 (PR #1422). |
+| #995 | none (no B-ID added) | Yes (2026-12-26); default accepted by the founder: follower and following names look like links. Built in FX13 (PR #1422). |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9701,3 +9705,10 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Built as Decision Log #990 and #991 (rows in the Section 7 table). No schema, endpoint or legal-copy change.
 - Launch gate step 6.10 is unchanged: it stays open until a whole run is clean.
 - The Build Plan Decision Log table (docx) is not edited here; this register is the record.
+
+## 525. Updates 2026-12-26 (FX13, the last points before launch, and FX14, the counting run that closes launch gate step 6.10; founder decision of 2026-12-26; no B-ID; Decision Log #992 to #995; counter: register size unchanged)
+
+- FX13 (PR #1422, `docs/fx13-last-points-report.md`): Suggested shows only accounts with a username; the Activity log emergency-contact shown row and the Moderation queue wording; names in followers and following lists look like links; specs wait for saves.
+- FX14, the counting run, `main` at `aa9be84`: CI passed; the whole Playwright suite gave 1,941 passed, 0 failed, 0 flaky, 4 skipped by design; spec 16 and spec 24 passed alone. **Clean: launch gate step 6.10 is closed.** Report `docs/qa-prelaunch-fx14-report.md`, which also carries the Figma follow-ups from FX13.
+- Not covered: the same-site run on the real domains (B-267 (a)). It stays with launch gate step 6.5.
+- The founder decision of 2026-12-26 and the defaults accepted with it are Decision Log #992 to #995, rows in the Section 7 table. The Build Plan Decision Log table (docx) is not edited here; this register is the record.
