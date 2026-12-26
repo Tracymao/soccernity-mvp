@@ -9679,3 +9679,10 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - FX10 (PR #1413, `docs/fx10-playwright-shards-report.md`): a whole Playwright run is three parallel parts.
 - FX11, the final pre-launch counting run, `main` at `c9c28c2`: CI passed; the whole Playwright suite gave 1,934 passed, 3 failed, 0 flaky, 7 skipped; spec 16 and spec 24 passed alone. Both FX6 failures (Section 520) pass. **Not clean**: the three failures are in specs or spec support code (`49-b060-public-profile`, `89-a-2-admin-detail-setup`, `89-b-entry-and-players`), so launch gate step 6.10 stays open. Report `docs/qa-prelaunch-fx11-report.md`, which also gathers the Figma follow-ups from FX8 and FX9.
 - Founder decisions of 2026-12-24 are Decision Log #985 to #989, rows in the Section 7 table; #954 carries a dated pointer to #985. The Build Plan Decision Log table (docx) is not edited here; this register is the record.
+
+## 522. Updates 2026-12-26 (the counting run after the FX11 spec fixes; no B-ID; no new Decision Log entry; counter: register size unchanged)
+
+- The counting run was repeated on `main` at `8ff68af`, after #1414 and #1415. CI passed on the same commit.
+- Whole Playwright suite: 1,938 passed, 2 failed, 0 flaky, 4 skipped by design. Spec 16 (clock pinned) and spec 24 (two-factor enforced) passed alone. The three FX11 failures (Section 521) pass.
+- **Not clean**: two timing problems in specs (`89-d-2-age-proof-review-admin` E2 and `92-h-match-centre-tabs` 390 px), so launch gate step 6.10 stays open. Each file passed when run alone. Nothing was fixed.
+- Report: `docs/qa-prelaunch-fx11-rerun-report.md`.
