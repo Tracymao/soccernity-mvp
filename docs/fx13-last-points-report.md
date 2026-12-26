@@ -189,14 +189,40 @@ composer satisfies before the answer. No stored-state read follows, so it is out
 
 ## Dispatches
 
-All on the branch through "E2E Playwright (on demand)", at `07b40a04`.
+All on the branch through "E2E Playwright (on demand)", at `07b40a04`. No code or spec has changed since; the later
+commits change this report only.
 
 | Run | Filter | Passed | Failed | Skipped or did not run | Test minutes |
 |---|---|---|---|---|---|
 | [51948143391](https://github.com/Tracymao/soccernity-mvp/actions/runs/51948143391) | 41, 42, 45, 59, 62, 89-a-2, 89-f, 91-e, 91-j, 92-k, 92-l, 92-m, 92-o, 93-d | 264 | 1 (spec 45, above) | 1 (after it) | 14.2 |
+| [51950003493](https://github.com/Tracymao/soccernity-mvp/actions/runs/51950003493) | 08, 18, 20, 22, 26, 27, 28, 34, 47-b284-admin, 50-b286, 50-ch-q2, 51, 52, 53, 54, 55, 56, 58, 60, 64, 65, 66, 76, 81, 89-d-3, 93-a, 93-h, 93-i | 198 | 0 | 0 | 27.3 |
 
-Per file in that run: 41: 6 passed. 42: 5. 45: 1 passed, 1 failed, 1 did not run. 59: 7. 62: 3. 89-a-2: 31. 89-f: 57.
+Per file, run 51948143391: 41: 6 passed. 42: 5. 45: 1 passed, 1 failed, 1 did not run. 59: 7. 62: 3. 89-a-2: 31. 89-f: 57.
 91-e: 24. 91-j: 13. 92-k: 26. 92-l: 19. 92-m: 13. 92-o: 41. 93-d: 18.
+
+Per file, run 51950003493: 08: 26. 18: 8. 20: 7. 22: 7. 26: 6. 27: 6. 28: 4. 34: 7. 47-b284-admin: 5. 50-b286: 6.
+50-ch-q2: 8. 51: 8. 52: 4. 53: 5. 54: 4. 55: 9. 56: 3. 58: 3. 60: 8. 64: 5. 65: 4. 66: 5. 76: 3. 81: 5. 89-d-3: 9.
+93-a: 27. 93-h: 3. 93-i: 3.
+
+Where each item's specs pass:
+
+- Item 1 (Suggested): 92-l, 92-k, 92-m and 92-o in run 51948143391.
+- Item 2 (Activity log): 89-f in run 51948143391, and the other Activity log specs in run 51950003493.
+- Items 3 and 4 (Moderation queue): the Moderation queue specs in run 51950003493.
+- Item 5 (follower lists): the followers and following specs in run 51948143391.
+- Item 6 (spec timing): every changed spec passes in run 51948143391, except spec 45 (held, above).
+
+Also matched by the search for Suggested, followers and following, and not dispatched: 89-a-1 ("Suggested" there is
+about tournament stages) and 91-a, 91-i, 91-k (they read the lists through the API only and open neither screen).
+
+## CI on the pull request
+
+"build-and-test" passed at `07b40a04`. At `640f0f4`, which changes this report only, one web unit test failed on the
+first attempt: `apps/web` `DeletionCancelledBanner.test.tsx`, "Close takes it away" (5251 passed, 1 failed, 28
+skipped). This branch does not change that test or the banner. It failed 1 of 3 runs of that test alone in the
+container, then passed every later run. The likely cause, from reading the code and not proven, is that the test can
+click before the banner has subscribed to its state. The fix is outside the files this task may change, so it is not
+made here. The failed job was run again once.
 
 ## What was not run
 
