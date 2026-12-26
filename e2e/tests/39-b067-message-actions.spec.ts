@@ -326,7 +326,8 @@ test.describe.serial('Message actions', () => {
     await page.getByRole('dialog', { name: 'Delete for everyone?' }).getByRole('button', { name: 'Delete for everyone' }).click();
     await expect(page.getByText('This message was deleted')).toBeVisible();
     await shot(page, '17-mobile-placeholder');
-    expect((await db().message.findUnique({ where: { id: second } })).deletedForEveryoneAt).not.toBeNull();
+    // The placeholder shows before the delete is saved.
+    await expect.poll(async () => (await db().message.findUnique({ where: { id: second } })).deletedForEveryoneAt).not.toBeNull();
 
     // Conversation menu, then Delete chat: back to the inbox, conversation gone from it.
     await page.getByRole('button', { name: 'Conversation options' }).click();

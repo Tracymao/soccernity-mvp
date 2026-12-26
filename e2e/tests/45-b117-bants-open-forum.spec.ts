@@ -116,7 +116,7 @@ test.describe.serial('Bants open forum: room page', () => {
     await expect(page.getByText(text)).toBeVisible();
   });
 
-  test('an inactive room shows the grey dot and the Inactive pill, and can still be posted in', async ({ page }) => {
+  test('an inactive room shows the grey dot and the Inactive pill, and refuses a new post', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 780 });
     await openRoom(page, outsider, inactiveRoomId);
 
@@ -130,9 +130,10 @@ test.describe.serial('Bants open forum: room page', () => {
     const text = `Still talking ${Date.now()}`;
     await composer.fill(text);
     await page.getByRole('button', { name: 'Post', exact: true }).click();
-    // The composer keeps the text until the post is saved, and getByText matches it there too.
-    await expect(composer).toHaveValue('');
-    await expect(page.getByText(text)).toBeVisible();
+    // An inactive room is read-only: the post is refused, the text stays in the box and nothing is saved.
+    await expect(page.getByText('This Banter Room is not active right now.')).toBeVisible();
+    await expect(composer).toHaveValue(text);
+    expect(await db().post.count({ where: { banterRoomId: inactiveRoomId } })).toBe(0);
     expect(await memberRows(inactiveRoomId, outsider.userId)).toBe(0);
 
     // 390 px: no sideways scroll.
