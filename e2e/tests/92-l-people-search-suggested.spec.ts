@@ -293,7 +293,8 @@ test.describe('Suggested rows', () => {
     await row.getByRole('button', { name: `Follow ${target.username}` }).click();
     await expect(row.getByRole('button', { name: `Unfollow ${target.username}` })).toBeVisible();
     await row.getByRole('button', { name: `Unfollow ${target.username}` }).click();
-    await expect(row.getByRole('button', { name: `Follow ${target.username}` })).toBeVisible();
+    // exact: without it the name also matches "Unfollow <name>", so this passed before the unfollow was saved.
+    await expect(row.getByRole('button', { name: `Follow ${target.username}`, exact: true })).toBeVisible();
     expect(await db().follow.count({ where: { followerId: viewer.userId, followeeId: target.userId } })).toBe(0);
   });
 

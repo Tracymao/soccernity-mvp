@@ -213,6 +213,8 @@ test('slots: edit the headline and slot type with Save, move up and down, Sponso
   await h.fill('Renamed second clip');
   await slot(clips[1]).getByRole('button', { name: 'Save', exact: true }).click();
   await expect(slot(clips[1]).getByLabel('Headline')).toHaveValue('Renamed second clip');
+  // The box holds the typed value at once; it stays disabled until the save ends.
+  await expect(slot(clips[1]).getByLabel('Headline')).toBeEnabled();
   expect((await getWeek(next1)).items.find((i: { postId: string }) => i.postId === clips[1].postId).headline).toBe('Renamed second clip');
 
   await slot(clips[1]).getByLabel('Slot type for slot 2').selectOption('editor_pick');
