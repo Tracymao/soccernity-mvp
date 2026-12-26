@@ -91,7 +91,7 @@ describe("adminLogout", () => {
 
     await adminLogout(null);
 
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const [url, init] = fetchMock.mock.calls[0] as [string, { keepalive: boolean; credentials: string }];
     expect(url).toMatch(/\/admin\/auth\/logout$/);
     expect(init.keepalive).toBe(true);
     expect(init.credentials).toBe("include");
