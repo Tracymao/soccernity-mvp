@@ -211,7 +211,12 @@ test('slots: edit the headline and slot type with Save, move up and down, Sponso
   const h = slot(clips[1]).getByLabel('Headline');
   await expect(slot(clips[1]).getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
   await h.fill('Renamed second clip');
-  await slot(clips[1]).getByRole('button', { name: 'Save', exact: true }).click();
+  // The box already holds the typed words, so wait for the save itself before reading the week.
+  const [saved] = await Promise.all([
+    page.waitForResponse((r) => /\/admin\/talents\/weeks\/[^/]+\/items\/[^/]+$/.test(new URL(r.url()).pathname) && r.request().method() === 'PATCH'),
+    slot(clips[1]).getByRole('button', { name: 'Save', exact: true }).click(),
+  ]);
+  expect(saved.status()).toBe(200);
   await expect(slot(clips[1]).getByLabel('Headline')).toHaveValue('Renamed second clip');
   expect((await getWeek(next1)).items.find((i: { postId: string }) => i.postId === clips[1].postId).headline).toBe('Renamed second clip');
 

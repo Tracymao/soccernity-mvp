@@ -177,7 +177,12 @@ test.describe.serial('MEDIA_UPLOADS_ENABLED=false closes the upload routes and n
     await expect(page.getByRole('button', { name: /Picture/ })).toBeDisabled();
     await expect(page.getByRole('button', { name: /Video/ })).toBeDisabled();
     // The page is not stuck: the text post can still be sent.
-    await page.getByRole('button', { name: 'Post', exact: true }).click();
+    // The typed text is already on screen in the composer, so wait for the post request itself before the read.
+    const [posted] = await Promise.all([
+      page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/posts') && r.request().method() === 'POST'),
+      page.getByRole('button', { name: 'Post', exact: true }).click(),
+    ]);
+    expect(posted.status()).toBe(201);
     await expect(page.getByText(`b309 switch off ${RUN}`).first()).toBeVisible();
     expect(await db().postMedia.count({ where: { uploaderId: browserUser.userId } })).toBe(0);
   });

@@ -187,7 +187,12 @@ test.describe.serial('B-042: Bants room composer takes pictures and video', () =
     await expect(page.getByRole('button', { name: /Picture/ })).toBeDisabled();
     await expect(page.getByRole('button', { name: /Video/ })).toBeDisabled();
     await shot(page, '06-create-post-uploads-off-desktop');
-    await page.getByRole('button', { name: 'Post', exact: true }).click();
+    // The typed text is already on screen in the composer, so wait for the post request itself before the read.
+    const [posted] = await Promise.all([
+      page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/posts') && r.request().method() === 'POST'),
+      page.getByRole('button', { name: 'Post', exact: true }).click(),
+    ]);
+    expect(posted.status()).toBe(201);
     await expect(page.getByText(feedText).first()).toBeVisible();
 
     // Nothing was stored for either attempt.

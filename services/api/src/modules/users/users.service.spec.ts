@@ -1010,7 +1010,7 @@ describe('UsersService', () => {
 
   describe('getSuggestedUsers', () => {
     function suggestedRow(overrides: Partial<Record<string, unknown>> = {}) {
-      return { id: 'user-2', displayName: 'Suggested Person', ...overrides };
+      return { id: 'user-2', username: 'named_person', displayName: 'Suggested Person', ...overrides };
     }
 
     it('excludes the caller themselves, restricted-pending minors excluded/deactivated accounts, and already-followed users, ordered most-recently-joined-first', async () => {
@@ -1024,6 +1024,7 @@ describe('UsersService', () => {
       // (this mock leaves the caller unreadable, which counts as an adult: isMinor: false is added)
       expect(callArgs.where).toEqual({
         id: { not: 'caller-1' },
+        username: { not: null },
         isMinor: false,
         AND: [visibleAuthorWhere()],
         followedBy: { none: { followerId: 'caller-1' } },
@@ -1033,6 +1034,25 @@ describe('UsersService', () => {
       });
       expect(callArgs.orderBy).toEqual([{ createdAt: 'desc' }, { id: 'desc' }]);
       expect(callArgs.take).toBe(10);
+    });
+
+    // Founder decision 2026-12-26: only finished profiles. The rule is part of the query (not a filter on the rows read),
+    // so `take` still counts named people and the list fills up to its limit.
+    it.each([
+      ['an adult', { isMinor: false }],
+      ['a child', { isMinor: true }],
+      ['a caller who cannot be read', null],
+    ])('leaves accounts with no username out in the query for %s, with the limit unchanged', async (_who, caller) => {
+      const prisma = buildPrismaMock();
+      (prisma.user.findUnique as jest.Mock).mockResolvedValue(caller);
+      (prisma.user.findMany as jest.Mock).mockResolvedValue([]);
+      const service = new UsersService(prisma, buildTestDobEncryption(), policyStub());
+
+      await service.getSuggestedUsers('caller-1', 3);
+
+      const callArgs = (prisma.user.findMany as jest.Mock).mock.calls[0][0];
+      expect(callArgs.where.username).toEqual({ not: null });
+      expect(callArgs.take).toBe(3);
     });
 
     // Founder decision 2026-12-19: an adult is never shown an under-18 in Suggested.
@@ -1057,7 +1077,7 @@ describe('UsersService', () => {
       });
     });
 
-    it('a minor caller still gets visible minors and adults: the query is exactly as before', async () => {
+    it('a minor caller still gets visible minors and adults: the query adds no age rule', async () => {
       const prisma = buildPrismaMock();
       (prisma.user.findUnique as jest.Mock).mockResolvedValue({ isMinor: true });
       (prisma.user.findMany as jest.Mock).mockResolvedValue([suggestedRow()]);
@@ -1068,6 +1088,7 @@ describe('UsersService', () => {
       const callArgs = (prisma.user.findMany as jest.Mock).mock.calls[0][0];
       expect(callArgs.where).toEqual({
         id: { not: 'caller-1' },
+        username: { not: null },
         AND: [visibleAuthorWhere()],
         followedBy: { none: { followerId: 'caller-1' } },
         blockedBy: { none: { blockerId: 'caller-1' } },
@@ -1095,7 +1116,7 @@ describe('UsersService', () => {
 
       const result = await service.getSuggestedUsers('caller-1', 10);
 
-      expect(result.items).toEqual([{ id: 'user-2', publicName: 'Soccernity member' }]);
+      expect(result.items).toEqual([{ id: 'user-2', publicName: 'named_person' }]);
 
       const callArgs = (prisma.user.findMany as jest.Mock).mock.calls[0][0];
       expect(callArgs.select).not.toHaveProperty('passwordHash');
@@ -1106,7 +1127,7 @@ describe('UsersService', () => {
 
     it('passes limit straight through as a plain top-N cut — no nextCursor/pagination shape', async () => {
       const prisma = buildPrismaMock();
-      const rows = [suggestedRow({ id: 'user-2' }), suggestedRow({ id: 'user-3' })];
+      const rows = [suggestedRow({ id: 'user-2', username: 'named_two' }), suggestedRow({ id: 'user-3', username: 'named_three' })];
       (prisma.user.findMany as jest.Mock).mockResolvedValue(rows);
       const service = new UsersService(prisma, buildTestDobEncryption(), policyStub());
 
@@ -1114,8 +1135,8 @@ describe('UsersService', () => {
 
       expect(result).toEqual({
         items: [
-          { id: 'user-2', publicName: 'Soccernity member' },
-          { id: 'user-3', publicName: 'Soccernity member' },
+          { id: 'user-2', publicName: 'named_two' },
+          { id: 'user-3', publicName: 'named_three' },
         ],
       });
       expect(result).not.toHaveProperty('nextCursor');
