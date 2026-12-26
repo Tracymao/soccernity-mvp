@@ -9686,3 +9686,10 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Whole Playwright suite: 1,938 passed, 2 failed, 0 flaky, 4 skipped by design. Spec 16 (clock pinned) and spec 24 (two-factor enforced) passed alone. The three FX11 failures (Section 521) pass.
 - **Not clean**: two timing problems in specs (`89-d-2-age-proof-review-admin` E2 and `92-h-match-centre-tabs` 390 px), so launch gate step 6.10 stays open. Each file passed when run alone. Nothing was fixed.
 - Report: `docs/qa-prelaunch-fx11-rerun-report.md`.
+
+## 523. Updates 2026-12-26 (the counting run after #1417 and #1418; no B-ID; no new Decision Log entry; counter: register size unchanged)
+
+- The counting run was repeated on `main` at `35f077a`, after #1417 and #1418. CI passed on the same commit.
+- Whole Playwright suite: 1,936 passed, 1 failed, 0 flaky, 7 skipped (4 by design, 3 not run after the failure in the same file). Spec 16 (clock pinned) and spec 24 (two-factor enforced) passed alone. The two failures of the last run (Section 522) pass.
+- **Not clean**: one timing problem in a spec (`42-b062-notification-filters-muted`, the test reads the stored settings before the save is answered), so launch gate step 6.10 stays open. The file passed when run alone. Nothing was fixed.
+- Report: `docs/qa-prelaunch-610-run-35f077a-report.md`.
