@@ -1024,6 +1024,8 @@ export async function logoutSession(): Promise<void> {
       method: "POST",
       headers: COOKIE_MODE_HEADERS,
       credentials: "include",
+      // keepalive: the request still reaches the server if the page is left or closed straight away.
+      keepalive: true,
     });
   } catch {
     // Network failure: the local session is cleared by the caller anyway.

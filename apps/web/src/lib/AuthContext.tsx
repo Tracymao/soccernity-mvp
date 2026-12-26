@@ -54,8 +54,8 @@ function signIn(tokens: SessionTokens): void {
 function signOut(): void {
   clearStoredSession();
   // This browser's push subscription is removed first (privacy rule), then the refresh cookie is
-  // revoked. The screen signs out at once either way; with no push cleanup to wait for the server
-  // logout still starts immediately.
+  // revoked. Only the removal in the browser is waited for, never a server call. The screen signs
+  // out at once either way; with no push cleanup to wait for the server logout starts immediately.
   const pushCleanup = takePendingSessionEndWork();
   if (pushCleanup) void pushCleanup.finally(() => logoutSession());
   else void logoutSession();

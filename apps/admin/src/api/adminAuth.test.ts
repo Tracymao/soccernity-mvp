@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { adminLogin, changeAdminPassword } from "./adminAuth";
+import { adminLogin, adminLogout, changeAdminPassword } from "./adminAuth";
 import { replaceAdminAccessToken, getAdminAccessToken, clearAdminSession } from "../lib/adminSession";
 
 describe("adminLogin", () => {
@@ -81,5 +81,19 @@ describe("changeAdminPassword (B-310)", () => {
     await changeAdminPassword("old-pw", "new-password-1");
 
     expect(getAdminAccessToken()).toBe("old-access");
+  });
+});
+
+describe("adminLogout", () => {
+  it("sends the request so that it survives the page being left", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await adminLogout(null);
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/admin\/auth\/logout$/);
+    expect(init.keepalive).toBe(true);
+    expect(init.credentials).toBe("include");
   });
 });

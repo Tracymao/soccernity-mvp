@@ -80,6 +80,15 @@ describe("signOut with a push subscription on this browser", () => {
     expect(logoutSession).toHaveBeenCalledTimes(1);
   });
 
+  it("does not wait for the server to delete the subscription before logging out", async () => {
+    installPushBrowser({ endpoint: ENDPOINT, unsubscribe: async () => true });
+    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => undefined)));
+    let auth!: Auth;
+    render(<Probe onAuth={(a) => (auth = a)} />);
+    act(() => auth.signOut());
+    await vi.waitFor(() => expect(logoutSession).toHaveBeenCalledTimes(1), { timeout: 400 });
+  });
+
   it("still logs out when the browser has no subscription", async () => {
     installPushBrowser(null);
     vi.stubGlobal("fetch", vi.fn());
