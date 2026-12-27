@@ -61,7 +61,7 @@ API: `GET /search?scope=posts&sort=trending` and `GET /articles?q=`; the article
 
 Checks: API type check, lint, build and tests (11,688 passed, 8 skipped); web type check, lint, build and tests (5,269 passed, 28 skipped); the trending order and the article search tried against a real database and browser, desktop and mobile.
 
-The Figma Search frames (`2876:4628`, `5780:8581`) still show the For you state only. The other three tab states are **not drawn**.
+The other three tab states are now drawn (section 4).
 
 ### 2. Admin Report Detail
 
@@ -86,8 +86,41 @@ The frames grew by about 200px, so these moved (ids unchanged): `7041:61295` and
 
 On the Report Detail, between-weeks and past contest frames: no visible text under 12px, none outside its frame, no overlap with another top-level node (measured).
 
+## Third round: search tab states and usernames (2026-12-27)
+
+The founder's instruction: draw the three search states and change the remaining full names to usernames, on the same pull request.
+
+### 4. Search tab states
+
+| Frame | State |
+|---|---|
+| `8563:296580` | Trending, nothing typed (topics), desktop |
+| `8563:299052` | Trending, searched (posts), desktop |
+| `8563:301551` | News, desktop |
+| `8563:304037` | Sport, desktop (the app has no Sport tab on phones) |
+| `8564:297032` | Trending topics, mobile |
+| `8564:297176` | Trending posts, mobile |
+| `8564:297347` | News, mobile |
+
+Drawn from `TrendingTab.tsx`, `NewsTab.tsx`, `SportTab.tsx` and `PostRow.tsx`, with made-up sample content. The three placeholder "#" tags on the "Trends for you" card of `2876:4628` now read as tags. Checked: opened both (all seven); measured (paints bound to existing variables).
+
+### 5. Full names to usernames
+
+Where the web app shows another person's name it shows the username, so the sample data now does too: post and comment authors, message lists and headers, leaderboard and competition rows, rosters, follower and suggested lists, notification lines and the drawer and settings identity blocks. About 820 text layers changed, and also:
+
+- 13 message delete dialogs used a first name; the app puts the whole username there.
+- 6 competition podium rows used a first name.
+- 110 sender lines in the report-a-message context step lost an "@" the app does not draw.
+- The "@handle" line in the open navigation drawer is hidden as `ARCHIVED` (the app has none).
+
+**Kept on purpose:** admin console screens (they show full names), email, guardian and consent screens, the Old frames, name fields you type into (Edit Profile, Contact Us, sign-up), the first-name line under your own profile name, words people typed, and footballers, teams and places.
+
+Checked: measured (no changed line wraps, leaves its frame or runs into a neighbour; no admin screen with a changed username among the 30 candidates found); opened both (a sample of five frames).
+
+### Standing check after the third round
+
+5158 top-level nodes; the hash of the first 5146 ids is still `5ffd562d`. The twelve after them are the five from the first round and the seven search frames above. Hash of all 5158 ids: `8f96747b`. Per-node descendant counts were not compared block by block.
+
 ## For the founder
 
-1. **Full names elsewhere.** Sample posts, comments, messages and similar rows in many frames still show full names; the app shows usernames to other people. Only the past contest frames were in the list, so only they were changed.
-2. **Search tab states** are not drawn in Figma (see 1 above).
-3. **Follower and following lists** exist only on your own profile (already noted by FX13).
+1. **Follower and following lists** exist only on your own profile (already noted by FX13).
