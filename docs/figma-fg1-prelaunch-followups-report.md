@@ -1,8 +1,8 @@
 # FG1: Figma follow-ups from FX13, and the six frames that had never been inspected
 
-Date 2026-12-27. Register Section 526. Branch `figma/fg1-prelaunch-followups` from `main` at `d443978bd47aebe0f45eb9bfd4806d010a1d6eae`. Pull request into `main`, not merged. Figma and docs only: no application code and no spec. File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. The shipped code is the source of truth.
+Date 2026-12-27. Register Section 526. Branch `figma/fg1-prelaunch-followups` from `main` at `d443978bd47aebe0f45eb9bfd4806d010a1d6eae`. Pull request into `main` (#1425), not merged. The first round was Figma and docs only. The second round, after the founder's answers, also changes application code for the `/search` filter tabs (no spec change). File `weZWWqggy9j13eX8bhFgs6`, page `0:1`. The shipped code is the source of truth.
 
-**Result.** All six FX13 items are drawn. All six frames of launch gate step 6.11 (b) have been inspected: four needed changes or had successors that match, one was archived. Items for the founder are at the end.
+**Result.** All six FX13 items are drawn. All six frames of launch gate step 6.11 (b) have been inspected: four needed changes or had successors that match, one was archived. The founder then answered the open items; that work is under "Second round" below.
 
 "How checked": **opened both** = the frame screenshot was opened next to the code that renders the state. **measured** = read or checked by script. **rule only** = not used. **not reached** = not used.
 
@@ -44,14 +44,50 @@ Descendant counts per top-level node were compared in blocks of 100. The blocks 
 
 On the edited admin, follow-list, between-weeks and Bants frames: no visible text under 12px, none outside its frame, no overlapping text (measured, navbar excluded). Existing variables only; light mode only.
 
+## Second round: the founder's answers (2026-12-27)
+
+The first round listed differences it had not changed. The founder's instruction: make the search filters filter, and bring the Figma differences up to date, on the same pull request.
+
+### 1. `/search` filter tabs (application code, Decision Log #996)
+
+| Tab | What it shows |
+|---|---|
+| For you | The plain search: people, clubs and posts. It is not personalised. |
+| Trending | With nothing typed, the trending topics (choosing one searches it). With a search, recent matching posts ranked by likes plus comments. |
+| News | Articles, filtered by the search. |
+| Sport (desktop only, as before) | Matching clubs and today's fixtures filtered by team or competition, with a link to Sports Hub. |
+
+API: `GET /search?scope=posts&sort=trending` and `GET /articles?q=`; the article search is limited per address. Details in `apps/web/src/pages/search/README.md` and the API `search` and `blog` READMEs.
+
+Checks: API type check, lint, build and tests (11,688 passed, 8 skipped); web type check, lint, build and tests (5,269 passed, 28 skipped); the trending order and the article search tried against a real database and browser, desktop and mobile.
+
+The Figma Search frames (`2876:4628`, `5780:8581`) still show the For you state only. The other three tab states are **not drawn**.
+
+### 2. Admin Report Detail
+
+21 frames now read as `ReportDetailPage.tsx` does: the remove/record sentence, the "who is told" line for that kind of target, and the optional reason field.
+
+Frames: `5796:8635`, `6672:27278`, `6672:27349`, `6672:27420`, `6672:28898`, `6870:30620`, `6947:41119`, `6947:41276`, `7011:57551`, `7011:57728`, `7027:59180`, `7027:59472`, `7041:60951`, `7041:61123`, `7041:61295`, `7041:61467`, `7041:61631`, `7041:61798`, `7041:61965`, `7042:61845`, `7045:62777`. Checked: opened both (`7041:61631`, `7042:61845`); measured (all 21).
+
+The frames grew by about 200px, so these moved (ids unchanged): `7041:61295` and its label to x 6560; `7041:61631` and its label to x 4920; `7045:62777` and its label to x 8200; `6870:30620` to x 8100, y 63400; the note `7027:59662` to y 306500.
+
+### 3. The smaller differences
+
+| Difference | What changed | How checked |
+|---|---|---|
+| Between-weeks frames without "Weekly winners so far" | Added to `8025:244155`, `8025:244245`, `8129:253772`, `8129:253812`. The forfeited and no-winner frames are week 1, so they have no earlier winners. | opened both (two); measured (all four) |
+| "Updated 14:32" on rail cards | Added under 84 rail card titles (desktop, phone and the four Search panels). Error cards have none, as in the code. 12 old "Sample, not yet personalised" trends cards were replaced by the current card (old ones hidden as `ARCHIVED`). | opened both (a sample); measured |
+| Initials avatars for people | About 1,800 circles now show the default silhouette (Decision Log #932), including the shared avatar and header components. The old initials rule frame `6962:45997` is archived. Club, room, team and news letters stay, as in the app. Admin frames were not touched (the decision is web app only). | opened both (a sample); rule only (the rest) |
+| Full names on past contest frames | Usernames on `8030:245299`, `8030:245490`, `8030:245666`, `8030:245842`, `8030:245944`, `8030:246031`, `8085:252754`, `8085:252946`, `8085:253138`, `8085:253241`. | measured |
+
+### Standing check after the second round
+
+5151 top-level nodes; the hash of the first 5146 ids is still `5ffd562d`, followed by the same five frames. Hash of all 5151 ids: `b613eaba`. Descendant counts per top-level node were **not** compared block by block this time: the avatar change adds nodes to several hundred frames, and the plugin failed on the full count.
+
+On the Report Detail, between-weeks and past contest frames: no visible text under 12px, none outside its frame, no overlap with another top-level node (measured).
+
 ## For the founder
 
-Nothing here was changed. None of it comes from FX13.
-
-1. **Admin Report Detail frames** still say "Once actioned, both the reporter and the reported user are notified of the outcome." The shipped `ReportDetailPage.tsx` says who is told in more detail (for example `5796:8635`, `6947:41119`, `6947:41276`).
-2. **Other between-weeks frames** that list winners (`8025:244155`, `8025:244245`, `8129:253772`, `8129:253812`) do not draw "Weekly winners so far", which the code shows below the result.
-3. **"Updated 14:32" under rail card titles** is drawn on only a few frames; the code shows it on every rail card after a load.
-4. **Initials avatars** remain elsewhere in the file; the app shows the default silhouette.
-5. **Past contest frames** show full names; the app shows usernames.
-6. **Product question, `/search`:** the filter chips change their highlight but not the results. No change was made to code or frames.
-7. **Follower and following lists** exist only on your own profile (already noted by FX13).
+1. **Full names elsewhere.** Sample posts, comments, messages and similar rows in many frames still show full names; the app shows usernames to other people. Only the past contest frames were in the list, so only they were changed.
+2. **Search tab states** are not drawn in Figma (see 1 above).
+3. **Follower and following lists** exist only on your own profile (already noted by FX13).

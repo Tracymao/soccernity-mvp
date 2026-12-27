@@ -1338,6 +1338,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #993 | none (no B-ID added) | Yes (2026-12-26); default accepted by the founder: the Activity log "Emergency contact shown" row reads in plain words. Built in FX13 (PR #1422). |
 | #994 | none (no B-ID added) | Yes (2026-12-26); default accepted by the founder: the Moderation queue text shows on the tab it describes. Built in FX13 (PR #1422). |
 | #995 | none (no B-ID added) | Yes (2026-12-26); default accepted by the founder: follower and following names look like links. Built in FX13 (PR #1422). |
+| #996 | none (no B-ID added) | Yes (2026-12-27); founder instruction: the filter tabs on `/search` filter the results (For you: plain search; Trending; News; Sport). Built on PR #1425, see Section 526. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9713,9 +9714,10 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Not covered: the same-site run on the real domains (B-267 (a)). It stays with launch gate step 6.5.
 - The founder decision of 2026-12-26 and the defaults accepted with it are Decision Log #992 to #995, rows in the Section 7 table. The Build Plan Decision Log table (docx) is not edited here; this register is the record.
 
-## 526. Updates 2026-12-27 (FG1: Figma follow-ups from FX13 and the six frames that had never been inspected; no B-ID; no new Decision Log entry; counter: register size unchanged)
+## 526. Updates 2026-12-27 (FG1: Figma follow-ups from FX13 and the six frames that had never been inspected; no B-ID; Decision Log #996; counter: register size unchanged)
 
-- The six visible FX13 changes are drawn (Suggested rows show usernames; the Activity log emergency-contact row; the Moderation Queue Open Reports and Appeals tabs; the own Followers and Following lists). Figma and docs only. Report `docs/figma-fg1-prelaunch-followups-report.md`.
+- The six visible FX13 changes are drawn (Suggested rows show usernames; the Activity log emergency-contact row; the Moderation Queue Open Reports and Appeals tabs; the own Followers and Following lists). The first round was Figma and docs only. Report `docs/figma-fg1-prelaunch-followups-report.md`.
 - Launch gate step 6.11 (b): the six frames were compared with the code. `5802:9183`, `5815:8948` and `5803:8917` updated; `5542:7344` and `5542:7695` were already archived and their successors match; `2896:4837` archived (no such state). Part (a) of 6.11 stays open.
 - Also updated: the old "How Contest works" paragraph in 30 Contest frames.
-- Differences seen and not changed are listed in the report's founder section.
+- Differences seen in the first round were answered by the founder the same day. The `/search` filter tabs now filter (Decision Log #996: application code, `GET /search?scope=posts&sort=trending` and `GET /articles?q=`; the Build Plan Section 4 table is not edited here). Figma brought up to date: Admin Report Detail frames, between-weeks winners, rail card times, default avatars, past contest usernames.
+- Still open: the other three search tab states are not drawn; full names remain in other sample rows.
