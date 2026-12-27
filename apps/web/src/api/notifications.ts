@@ -144,9 +144,24 @@ export type NotificationData =
   | { media: { id: string; kind: "image" | "video" | string } }
   // username_review_decided (B-139 part (c), Decision Log #467): only the outcome. The admin's reason
   // is internal and never reaches the user, and no handle is sent.
-  | { usernameReview: { outcome: UsernameReviewOutcome } };
+  | { usernameReview: { outcome: UsernameReviewOutcome } }
+  // moderation_decision (report outcomes, Decision Log #997): which side of the report the reader is on and the
+  // outcome, and nothing else. Never the reason, a note, or anything about the other party.
+  | { moderation: { side: ModerationNoticeSide; outcome: ModerationNoticeOutcome } };
 
 export type UsernameReviewOutcome = "reinstated" | "declined";
+
+export type ModerationNoticeSide = "reporter" | "reported";
+export type ModerationNoticeOutcome =
+  | "content_removed"
+  | "warning_issued"
+  | "user_suspended"
+  | "room_deactivated"
+  | "dismissed"
+  | "appeal_upheld"
+  | "appeal_overturned"
+  // The report was reopened and has no new decision yet.
+  | "under_review";
 
 export interface Notification {
   id: string;

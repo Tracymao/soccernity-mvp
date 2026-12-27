@@ -391,16 +391,15 @@ describe('Message reports e2e (b067-message-report)', () => {
       expect(forReporter[0]).toMatchObject({ type: 'moderation_decision', payloadRefId: res.body.id });
     });
 
-    it('the sender is never told WHO reported them or that a message was reported (the notification carries only the report id; the user routes never return the report)', async () => {
+    it('the sender is never told of a dismissed report (no notification at all; the user routes never return the report)', async () => {
       const { prisma, recipient, sender, message } = await setup();
       const res = await report(recipient.accessToken, message.id).expect(201);
       // Nothing is sent to the sender when the report is merely FILED.
       expect(await prisma.notification.count({ where: { userId: sender.userId } })).toBe(0);
       const admin = await createAdmin();
       await request(server()).patch(`/admin/moderation/reports/${res.body.id}`).set(auth(admin.accessToken)).send({ action: 'dismissed' }).expect(200);
-      const note = await prisma.notification.findFirstOrThrow({ where: { userId: sender.userId } });
-      expect(JSON.stringify(note)).not.toContain(recipient.userId);
-      expect(JSON.stringify(note)).not.toContain(message.id);
+      // Decision Log #997: the reported person is never told about a dismissed report.
+      expect(await prisma.notification.count({ where: { userId: sender.userId } })).toBe(0);
       // The sender cannot read the report row (user token on the admin route is rejected).
       await request(server()).get(`/admin/moderation/reports/${res.body.id}`).set(auth(sender.accessToken)).expect(401);
     });

@@ -2209,6 +2209,11 @@ function reportOutcomeCopy(action: string): { label: string; reason: string } {
         label: 'Account suspended',
         reason: "The account involved was suspended for breaking Soccernity's community guidelines.",
       };
+    case 'room_deactivated':
+      return {
+        label: 'Room deactivated',
+        reason: "The room you reported was found to break Soccernity's community guidelines and has been deactivated.",
+      };
     case 'dismissed':
       return {
         label: 'No action taken',

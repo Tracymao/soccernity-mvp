@@ -1148,6 +1148,17 @@ describe('ModerationService', () => {
       );
     });
 
+    it('never notifies the reported person of a dismissed report', async () => {
+      const prisma = buildPrismaMock();
+      (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'open' }));
+      (prisma.post.findUnique as jest.Mock).mockResolvedValue({ authorId: 'post-author' });
+      (prisma.report.update as jest.Mock).mockResolvedValue(report({ status: 'reviewed', actionTaken: 'dismissed' }));
+
+      await buildService(prisma).actionReport('report-1', 'admin-1', { action: 'dismissed' });
+
+      expect((prisma.notification.create as jest.Mock).mock.calls.map(([a]) => a.data.userId)).toEqual(['reporter-1']);
+    });
+
     it("dismissed maps to status 'reviewed' and notifies only the reporter when the target is unresolvable", async () => {
       const prisma = buildPrismaMock();
       (prisma.report.findUnique as jest.Mock).mockResolvedValue(report({ status: 'open' }));
@@ -1477,7 +1488,7 @@ describe('ModerationService', () => {
       });
       expect(prisma.notification.create).toHaveBeenCalledTimes(1);
       expect(prisma.notification.create).toHaveBeenCalledWith({
-        data: { userId: 'post-author', type: 'moderation_decision', payloadRefId: 'report-1' },
+        data: { userId: 'post-author', type: 'moderation_decision', payloadRefId: 'report-1:appeal_upheld' },
       });
     });
 

@@ -52,6 +52,10 @@
 //     "... was decided. The username stays removed." (Figma 6956:46618 / 6956:47034). The frame also names the
 //     handle ("@adab is back"); the notification carries only the outcome, so the handle is left out. Links
 //     to /create-profile, which moves a reinstated user on. The admin's reason never reaches the user.
+//   - moderation_decision (report outcomes, Decision Log #997): worded from the reader's side (reporter or
+//     reported person) and the outcome, nothing else (moderationDecisionCopy.ts, DRAFT until safeguarding
+//     review). Not a link: there is no report or appeal screen, so tapping it marks it read. A removed report
+//     (`data: null`) says "There was an update about a report."
 //   - an unknown type: a generic "You have a new notification" row, not a link.
 //   - `data: null` (a stale/orphaned payloadRefId — Decision Log #290) is
 //     rendered as a generic "This notification is no longer available."
@@ -89,6 +93,7 @@ import notifImageAdd from "../assets/icons/notif-image-add.svg";
 import notifUsernameReview from "../assets/icons/notif-username-review.svg";
 import { USERNAME_REVIEW_APPROVED_REST, USERNAME_REVIEW_DECLINED_REST } from "./notifications/usernameReviewCopy";
 import { COMPETITION_NOTIFICATION_ROWS } from "./competitions/competitionCopy";
+import { MODERATION_FALLBACK_COPY, MODERATION_ROW_COPY } from "./notifications/moderationDecisionCopy";
 import "./notifications/NotificationCentrePage.css";
 import LoadingState from "../components/loading/LoadingState";
 import DefaultAvatar from "../components/DefaultAvatar/DefaultAvatar";
@@ -333,6 +338,10 @@ function bodyFor(n: Notification): { subject: string; rest: string } {
         rest: `’s consent to play in ${t?.tournamentName ?? "a tournament"} was withdrawn`,
       };
     }
+    case "moderation_decision": {
+      const notice = data && "moderation" in data ? data.moderation : null;
+      return (notice && MODERATION_ROW_COPY[notice.side]?.[notice.outcome]) || MODERATION_FALLBACK_COPY;
+    }
     case "age_milestone":
       // Plain, non-alarming, no age threshold in the copy (PR #277's
       // under-16 UI tone). Any milestone key gets the same message: the
@@ -364,6 +373,7 @@ const KNOWN_TYPES = new Set([
   "profile_image_rejected",
   "post_media_rejected",
   "username_review_decided",
+  "moderation_decision",
   "roster_invited",
   "roster_request_received",
   "roster_request_approved",
@@ -400,7 +410,8 @@ function RowAvatar({ notification }: { notification: Notification }) {
     type === "age_milestone" ||
     type === "profile_image_rejected" ||
     type === "post_media_rejected" ||
-    type === "username_review_decided";
+    type === "username_review_decided" ||
+    type === "moderation_decision";
   const className = usesIconDisc
     ? "notif-row__avatar notif-row__avatar--icon"
     : `notif-row__avatar ${read ? "notif-row__avatar--read" : "notif-row__avatar--unread"}`;
@@ -428,7 +439,7 @@ function RowAvatar({ notification }: { notification: Notification }) {
       </span>
     );
   }
-  if (type === "result_logged") {
+  if (type === "result_logged" || type === "moderation_decision") {
     return (
       <span className={className}>
         <img src={notifWhistle} alt="" width={20} height={20} />
@@ -480,7 +491,8 @@ function NotificationRow({ notification, onOpen, accessToken }: RowProps) {
     <>
       <RowAvatar notification={notification} />
       <span className="notif-row__body">
-        {notification.data || !isKnownType(notification.type) ? (
+        {/* A moderation row has its own wording for a removed report, so it never reads "no longer available". */}
+        {notification.data || !isKnownType(notification.type) || notification.type === "moderation_decision" ? (
           <span className="notif-row__text">
             <strong>{subject}</strong>
             {rest}

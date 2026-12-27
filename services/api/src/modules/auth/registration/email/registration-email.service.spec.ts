@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { RegistrationEmailService, SUSPENSION_GENERIC_REASON_LINE, suspensionReasonLine } from './registration-email.service';
+import { REPORT_ACTIONS, ReportAction } from '../../../moderation/moderation.constants';
 
 // CH-H18: these specs assert each template's OWN content, so the shared outer layout is stubbed to hand that content
 // straight back. The layout itself (and what it adds around every template) is covered by email-layout.spec.ts.
@@ -490,12 +491,15 @@ describe('RegistrationEmailService', () => {
       const service = new RegistrationEmailService(
         buildConfig({ EMAIL_PROVIDER_API_KEY: 'a-real-key', POSTMARK_FROM_EMAIL: 'no-reply@soccernity.example', WEB_APP_BASE_URL: 'https://app.soccernity.com' }),
       );
-      const expected: Record<string, string> = {
+      // Typed by ReportAction, so a new action does not compile until it has a label here.
+      const expected: Record<ReportAction, string> = {
         content_removed: 'Content removed',
         warning_issued: 'Warning issued',
         user_suspended: 'Account suspended',
         dismissed: 'No action taken',
+        room_deactivated: 'Room deactivated',
       };
+      expect(Object.keys(expected).sort()).toEqual([...REPORT_ACTIONS].sort());
 
       for (const [action, label] of Object.entries(expected)) {
         mockSendEmail.mockResolvedValueOnce({ MessageID: `msg-${action}` });

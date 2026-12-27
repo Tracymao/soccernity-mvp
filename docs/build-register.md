@@ -1339,6 +1339,7 @@ Items I could not determine or that the inputs contradict. None is guessed.
 | #994 | none (no B-ID added) | Yes (2026-12-26); default accepted by the founder: the Moderation queue text shows on the tab it describes. Built in FX13 (PR #1422). |
 | #995 | none (no B-ID added) | Yes (2026-12-26); default accepted by the founder: follower and following names look like links. Built in FX13 (PR #1422). |
 | #996 | none (no B-ID added) | Yes (2026-12-27); founder instruction: the filter tabs on `/search` filter the results (For you: plain search; Trending; News; Sport). Built on PR #1425, see Section 526. |
+| #997 | none (no B-ID added) | Yes (2026-12-27); founder instruction: the reported person is never told about a dismissed report. No in-app notification is created for them, and existing ones are hidden. This departs from Build Plan 8.4 ("both parties are notified of the outcome"); the reporter is still told. See Section 527. |
 
 ## 8. Updates 2026-10-14 (contest spec, decline cap, DOB correction, hosting, Section 6 answers)
 
@@ -9721,3 +9722,10 @@ Full record: `docs/figma-web-settings-account-report.md`. This section decides n
 - Also updated: the old "How Contest works" paragraph in 30 Contest frames.
 - Differences seen in the first round were answered by the founder the same day. The `/search` filter tabs now filter (Decision Log #996: application code, `GET /search?scope=posts&sort=trending` and `GET /articles?q=`; the Build Plan Section 4 table is not edited here). Figma brought up to date: Admin Report Detail frames, between-weeks winners, rail card times, default avatars, past contest usernames.
 - Third round, same pull request: the Trending, News and Sport states of Search are drawn (seven frames, `8563:296580` to `8564:297347`), and sample full names on web-app screens are now usernames. Admin, email, guardian, consent and typed-field content is unchanged. Detail in the report.
+
+## 527. Updates 2026-12-27 (report outcome notifications and the deactivated-room email; founder instruction of 2026-12-27; no B-ID; Decision Log #997; counter: register size unchanged)
+
+- A `moderation_decision` notification used to read "You have a new notification". `GET /notifications` now returns the reader's side (reporter or reported person) and the outcome, and nothing else, and the web app words a row for each. The wording is draft until safeguarding review. No new screens.
+- Decision Log #997: the reported person is never told about a dismissed report (departs from Build Plan 8.4). The Build Plan document is not edited here.
+- The retention purge also deletes a dismissed report's notification rows for anyone but the reporter, so they cannot reappear once the report is gone.
+- The reporter's outcome email now covers `room_deactivated`; before, it threw and no email was sent.
